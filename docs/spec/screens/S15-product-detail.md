@@ -111,7 +111,7 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | AI webhook runtime contract and conversation storage remain Plan decisions; see MFG-04 section 10. | Yes, before implementing AI | Open; product behavior is defined above |
+| 1 | AI workflow contract and conversation storage | No | Resolved in MFG-04 section 5.5; provider/model and endpoint configuration remain Plan choices. |
 
 ## Completion checklist
 
@@ -120,4 +120,4 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 - [x] Loading, empty, forbidden, error, retry, success, and conflict states are documented.
 - [x] Navigation and acceptance scenarios are explicit.
 - [x] Responsive and accessibility requirements are documented in this screen.
-- [ ] Resolve the MFG-04 AI integration handoff at Plan before implementation.
+- [x] MFG-04 AI integration contract and conversation handling are defined; provider/model and endpoint configuration remain Plan choices.

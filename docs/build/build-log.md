@@ -31,6 +31,19 @@ Copy this block for each run. Keep the newest entry at the bottom.
 | Spec issues found | none / open question `<n>` added to `docs/spec/spec-<MODULE>.md` |
 | Commit | `<first 7 characters of the hash>` |
 
+### Entry 1: 07/10/2026 Stack approval record
+
+| Field | Value |
+|---|---|
+| Path and agent | Codex side conversation |
+| Command and argument | User approved the proposed stack and requested that it be recorded in plan.md following Session 8. |
+| Feature and tasks | `specs/001-mfg-04-core/plan.md`; no implementation tasks executed. |
+| What the agent produced | Created a planning draft recording Python 3.12.x, Django 5.2 LTS, PostgreSQL 17, pytest/pytest-django, templates/JavaScript, and intended Render hosting. Added this log entry. |
+| Human review | Technology selection approved by the user; complete implementation plan remains pending. |
+| Tests | Not run; documentation-only change. |
+| Spec issues found | No baseline edits. Existing active-feature setting points to an absent directory; branch and active-feature state were preserved to avoid disrupting the main conversation. |
+| Commit | Not committed. |
+
 ## 3. Spec issues found while building
 
 Every gap the build uncovers goes back to `docs/spec/` as an open question or a spec change. It

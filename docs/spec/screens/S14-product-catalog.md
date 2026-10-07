@@ -65,7 +65,7 @@ Product Finder is the populated/focused search state of this same S14 catalogue,
 
 Each product row follows the same catalogue content as [S15](S15-product-detail.md): safe image, stored name with matching text highlighted, existing secondary name if available, supported colour swatches with names, material, SKU, catalogue price and MOQ. Emphasise a matched colour first. Price remains catalogue information under MFG-04 tier/surcharge rules, not a confirmed quote. Attribute labels come from stored catalogue values; matching uses all-token AND, normalisation, synonyms and typo limits in MFG-04, with no generated product claims.
 
-Debounce requests; use MFG-04 performance targets. Arrow keys move the active row and bring it into view; Enter opens the active product on S15, or runs full search on S14 when no row is active. Escape closes the panel; clear empties the input. Use a labelled combobox with announced expanded/loading/count/error state and active option, visible focus and a distinct active-row background. The four-row list must fit the 360px layout without horizontal overflow. Selecting a product rechecks its current Published status; hidden/archived products are never exposed by stale suggestions.
+Debounce requests by 250 ms; use MFG-04 performance targets and load profile. Arrow keys move the active row and bring it into view; Enter opens the active product on S15, or runs full search on S14 when no row is active. Escape closes the panel; clear empties the input. Use a labelled combobox with announced expanded/loading/count/error state and active option, visible focus and a distinct active-row background. The four-row list must fit the 360px layout without horizontal overflow. Selecting a product rechecks its current Published status; hidden/archived products are never exposed by stale suggestions.
 
 The optional service action references [S24](S24-design-service-request.md), preserving its login and availability rules. Product discovery stays public. Recent searches exist only for the current browser session; this extension adds no MFG-11 query tracking.
 
@@ -142,7 +142,7 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | AI webhook runtime contract and conversation storage remain Plan decisions; see MFG-04 section 10. | Yes, before implementing AI | Open; product behavior is defined above |
+| 1 | AI workflow contract and conversation storage | No | Resolved in MFG-04 section 5.5; provider/model and endpoint configuration remain Plan choices. |
 
 ## Completion checklist
 
@@ -151,4 +151,4 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 - [x] Loading, empty, forbidden, error, retry, success, and conflict states are documented.
 - [x] Navigation and acceptance scenarios are explicit.
 - [x] Responsive and accessibility requirements are documented in this screen.
-- [ ] Resolve the MFG-04 AI integration handoff at Plan before implementation.
+- [x] MFG-04 AI integration contract and conversation handling are defined; provider/model and endpoint configuration remain Plan choices.
