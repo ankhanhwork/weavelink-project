@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body><header><a href="/">WeaveLink</a><AccountMenu portal="Customer" /></header>{children}</body>
+      <body><header className="store-header"><a className="store-brand" href="/"><span className="brand-mark">W</span><span>WeaveLink<small>MADE TO ORDER</small></span></a><nav className="store-nav" aria-label="Main navigation"><a href="/">Home</a><a href="/catalog">Catalog</a></nav><AccountMenu portal="Customer" /></header>{children}</body>
     </html>
   );
 }

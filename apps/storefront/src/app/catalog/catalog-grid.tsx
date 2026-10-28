@@ -27,30 +27,37 @@ export function CatalogGrid() {
     window.location.assign(`/catalog${params.size?`?${params}`:""}`);
   }
   function pageHref(page:number) { const params=new URLSearchParams(query); params.set("page",String(page)); return `/catalog?${params}`; }
-  return <section aria-label="Product catalog">
+  return <section className="catalog-layout" aria-label="Product catalog">
     <form className="catalog-filters" onSubmit={apply}>
+      <div className="filter-heading"><strong>Filters</strong><a href="/catalog">Clear all</a></div>
       <label>Category<select value={category} onChange={event=>setCategory(event.target.value)}>
         <option value="">All categories</option>{data?.categories.map(value=><option key={value}>{value}</option>)}
       </select></label>
       <label>Sort by<select value={sort} onChange={event=>setSort(event.target.value)}>
         <option value="name">Name</option><option value="unit_price_vnd">Price</option><option value="created_at">Date added</option>
-      </select></label><button>Apply filters</button>
+      </select></label><button type="submit">Apply filters</button>
     </form>
-    {message?<p role="alert">{message} <a href="/catalog">Clear filters and retry</a></p>:null}
-    {!data&&!message?<p role="status">Loading products…</p>:null}
-    {data&&<><p aria-live="polite">{data.total} products · Made to order</p>
-      {data.products.length===0?<p>No matching products. <a href="/catalog">Clear filters</a></p>:
-        <div className="product-grid">{data.products.map(product=><article className="product-card" key={product.product_id}>
-          <a href={`/products/${product.product_id}${query?`?${query}`:""}`}>
-            {product.image_id?<img src={`/api/catalog/images/${product.image_id}`} alt={`Demo illustration of ${product.name}`} />:<div className="image-placeholder">Image unavailable</div>}
-            <span className="demo-label">Demo illustration</span><h2>{product.name}</h2></a>
-          <p>{product.category} · {product.sku}</p><p>{new Intl.NumberFormat("vi-VN").format(product.base_unit_price_vnd)} VND / garment</p>
-          <p>Minimum order: {product.min_order_quantity}</p>
-        </article>)}</div>}
-      <nav className="pagination" aria-label="Catalog pages">
-        {data.page>1&&<a href={pageHref(data.page-1)}>Previous</a>}
-        <span>Page {data.page} of {Math.max(1,Math.ceil(data.total/data.pageSize))}</span>
-        {data.page*data.pageSize<data.total&&<a href={pageHref(data.page+1)}>Next</a>}
-      </nav></>}
+    <div className="catalog-results">
+      {message?<p className="catalog-message" role="alert">{message} <a href="/catalog">Clear filters and retry</a></p>:null}
+      {!data&&!message?<p className="catalog-message" role="status">Loading products…</p>:null}
+      {data&&<><p className="results-count" aria-live="polite">Showing <strong>{data.products.length}</strong> of <strong>{data.total}</strong> products</p>
+        {data.products.length===0?<p className="catalog-message">No matching products. <a href="/catalog">Clear filters</a></p>:
+          <div className="product-grid">{data.products.map(product=><article className="product-card" key={product.product_id}>
+            <a className="product-image" href={`/products/${product.product_id}${query?`?${query}`:""}`}>
+              {product.image_id?<img src={`/api/catalog/images/${product.image_id}`} alt={`Demo illustration of ${product.name}`} />:<div className="image-placeholder">Image unavailable</div>}
+              <span className="demo-label">Demo illustration</span>
+            </a>
+            <div className="product-content"><div className="product-meta"><span>{product.sku}</span><span>{product.category}</span></div>
+              <h2><a href={`/products/${product.product_id}${query?`?${query}`:""}`}>{product.name}</a></h2>
+              <dl className="product-facts"><div><dt>From</dt><dd>{new Intl.NumberFormat("vi-VN").format(product.base_unit_price_vnd)} ₫</dd></div><div><dt>Minimum order</dt><dd>{product.min_order_quantity} garments</dd></div></dl>
+              <a className="product-action" href={`/products/${product.product_id}${query?`?${query}`:""}`}>View product <span aria-hidden="true">→</span></a>
+            </div>
+          </article>)}</div>}
+        <nav className="pagination" aria-label="Catalog pages">
+          {data.page>1&&<a href={pageHref(data.page-1)}>Previous</a>}
+          <span>Page {data.page} of {Math.max(1,Math.ceil(data.total/data.pageSize))}</span>
+          {data.page*data.pageSize<data.total&&<a href={pageHref(data.page+1)}>Next</a>}
+        </nav></>}
+    </div>
   </section>;
 }

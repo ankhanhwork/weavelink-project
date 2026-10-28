@@ -473,3 +473,8 @@ This section supersedes the status statements in sections 16–18. The owner app
 - Verification: `npm run typecheck`, both production builds, and 29 npm tests passed. SQL worker and registration limit tests passed against the development database. Local catalog HTTP and browser checks succeeded; remote deployment and actual end-user email delivery were not verified.
 
 Next: configure a verified Resend sender and an authenticated n8n schedule, test end-to-end delivery and recovery, then continue staff catalog management and remaining modules.
+
+
+## 20. S14 catalog visual alignment — 2026-10-28
+
+Sources: S14 written requirements and S14-01 mockup, with MVP priorities from the PRD. The owner requested a visual foundation close to the screens before team testing. Updated the storefront header and catalog to the reference's navy/yellow palette, breadcrumb, filter panel and product grid while retaining real Published data, demo labels, category/sort, pagination and detail navigation. Unsupported search, size/colour filters and AI actions are not presented as functional; these remain required future work. Tested typecheck, both builds, 29 npm tests, and the local desktop browser with three Published demo products. Responsive CSS was added but narrow viewport has not been visually verified.

@@ -448,6 +448,20 @@ Changed files and reasons for this entry:
 | `tools/check_catalog_seed.py` | Support the consolidated workflow or development checks. |
 | `tools/start_feature.py` | Support the consolidated workflow or development checks. |
 
+### Entry 15: S14 catalog visual alignment — 28/10/2026
+
+- **Result:** Aligned the catalog visual hierarchy with S14, preserving working data, filters and navigation.
+- **Evidence:** Typecheck, builds and 29 npm tests pass; the local desktop browser displayed three demo products. Mobile visual review and live Vercel runtime verification remain pending.
+
+| Changed file | Reason |
+|---|---|
+| `apps/storefront/src/app/layout.tsx` | Add functional storefront navigation and brand styling hooks. |
+| `apps/storefront/src/app/catalog/page.tsx` | Add the S14 heading and breadcrumb. |
+| `apps/storefront/src/app/catalog/catalog-grid.tsx` | Present the existing catalog results and working filters in the S14 layout. |
+| `apps/storefront/src/app/globals.css` | Style the catalog and header with a responsive navy and yellow design. |
+| `docs/development-plan.md` | Record source, scope, evidence and unfinished features. |
+| `docs/build/build-log.md` | Record the change and its file list. |
+
 ## 3. Spec issues found while building
 
 Every gap the build uncovers goes back to `docs/spec/` as an open question or a spec change. It
