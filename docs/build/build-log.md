@@ -462,6 +462,19 @@ Changed files and reasons for this entry:
 | `docs/development-plan.md` | Record source, scope, evidence and unfinished features. |
 | `docs/build/build-log.md` | Record the change and its file list. |
 
+### Entry 16: S15 product detail visual alignment — 28/10/2026
+
+- **Sources:** S15 screen requirements and reference image; approved MVP priorities.
+- **Result:** Reorganized existing product facts, demonstration image and pricing into a responsive detail layout. Unreleased customization and AI actions remain pending.
+- **Evidence:** Typecheck, both production builds and 29 npm tests passed; local browser verified Published product data and preserved catalog category in the back link. Mobile visual review remains pending.
+
+| Changed file | Reason |
+|---|---|
+| `apps/storefront/src/app/products/[id]/page.tsx` | Present current product data in the S15 detail layout and preserve catalog navigation. |
+| `apps/storefront/src/app/globals.css` | Style the detail page and its responsive layout. |
+| `docs/development-plan.md` | Record the source and scope of the S15 visual slice. |
+| `docs/build/build-log.md` | Record the change and its file list. |
+
 ## 3. Spec issues found while building
 
 Every gap the build uncovers goes back to `docs/spec/` as an open question or a spec change. It
