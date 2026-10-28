@@ -552,6 +552,19 @@ The Staff homepage now shows the product-list link only after server-side verifi
 | `apps/staff/src/app/admin/products/product-list.tsx` | Present functional status filters and product capacity/MOQ. |
 | `apps/staff/src/app/globals.css` | Style responsive Staff screens with shared navy/yellow colors. |
 
+### Entry 22: S16 layout refinement — 28/10/2026
+
+- **Source:** user screenshot and S16 written specification/mockup.
+- **Result:** Reduced duplicate branding and status filtering; improved sidebar, account bar, table and mobile layout while retaining existing read-only capabilities.
+- **Evidence:** Both builds and 34 tests passed; local SalesAdmin HTTP test verified search and status against Supabase. S16 mutations remain incomplete.
+
+| Changed file | Reason |
+|---|---|
+| `apps/staff/src/app/admin/products/product-list.tsx` | Remove duplicate status selection and improve the result list. |
+| `apps/staff/src/app/globals.css` | Align navigation, header and table layout with S16. |
+| `docs/development-plan.md` | Record the refinement and remaining scope. |
+| `docs/build/build-log.md` | Record evidence and changed-file list. |
+
 ## 3. Spec issues found while building
 
 Every gap the build uncovers goes back to `docs/spec/` as an open question or a spec change. It

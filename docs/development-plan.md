@@ -527,3 +527,8 @@ The Staff home checks its server-side session before displaying the product mana
 The owner requires each finished output to meet all three criteria in the acceptance gate above. S08/S16 visual alignment is in progress: internal Dony staff branding, responsive login card, staff catalog sidebar, status tabs and real capacity/MOQ fields. The current S16 search, status filter, pagination and protected read endpoint are operational. S16 create/edit/publish/archive/design rules and S08 password recovery are not implemented, so neither screen is accepted as complete under the new gate. Unsupported controls and routes are not presented as working.
 
 Verification: typecheck and both builds succeeded; 34 automated tests passed. Local browser visually reviewed S08. A real local SalesAdmin session against Supabase confirmed the S16 page, six products, Draft filtering and name/SKU search. Staff S16 visual review at 360px and authenticated remote runtime checks remain open.
+
+
+## 27. S16 layout refinement — 2026-10-28
+
+Owner reviewed the live interface and requested improvements. Compared S16 with its reference: removed duplicate header/side branding on desktop, separated account bar from navigation, made the sidebar continuous and removed duplicate status dropdown while preserving working status tabs and search. Added clearer product identity rows and responsive compact navigation. Existing read-only scope remains; S16 create/edit/publish/archive and other unsupported controls are not complete. Both builds, 34 npm tests and live local SalesAdmin combined search/status checks passed.
