@@ -1,0 +1,29 @@
+"use client";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+
+type Product = {product_id:string;sku:string;name:string|null;category:string|null;status:string;base_unit_price_vnd:number|null;current_version:number;updated_at:string};
+type Result = {products:Product[];total:number;page:number;pageSize:number};
+export function ProductList() {
+  const [data,setData]=useState<Result|null>(null), [error,setError]=useState(""), [query,setQuery]=useState(""), [status,setStatus]=useState("");
+  useEffect(()=>{
+    const controller=new AbortController(), params=new URLSearchParams(window.location.search);
+    setQuery(params.get("q")??""); setStatus(params.get("status")??"");
+    fetch(`/api/admin/products${params.size?`?${params}`:""}`,{signal:controller.signal,cache:"no-store"}).then(async response=>{
+      const body=await response.json(); if(!response.ok)throw new Error(body.error?.message??"Products unavailable."); setData(body);
+    }).catch(error=>{if(error.name!=="AbortError")setError(error.message);});
+    return ()=>controller.abort();
+  },[]);
+  function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();const params=new URLSearchParams();if(query.trim())params.set("q",query.trim());if(status)params.set("status",status);window.location.assign(`/admin/products${params.size?`?${params}`:""}`);}
+  function pageHref(page:number){const params=new URLSearchParams(window.location.search);params.set("page",String(page));return `/admin/products?${params}`;}
+  return <section aria-label="Product list"><form className="admin-filters" onSubmit={submit}>
+    <label>Search<input type="search" value={query} maxLength={100} onChange={event=>setQuery(event.target.value)} placeholder="Name or SKU" /></label>
+    <label>Status<select value={status} onChange={event=>setStatus(event.target.value)}><option value="">All statuses</option>{["Draft","Published","Hidden","Archived"].map(value=><option key={value}>{value}</option>)}</select></label>
+    <button>Apply filters</button><a href="/admin/products">Clear</a>
+  </form>
+  {error?<p className="admin-message" role="alert">{error}</p>:null}{!data&&!error?<p className="admin-message" role="status">Loading products…</p>:null}
+  {data&&<><p className="admin-count" aria-live="polite">{data.total} products</p><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col">Base price</th><th scope="col">Status</th><th scope="col">Version</th><th scope="col">Updated</th></tr></thead><tbody>
+    {data.products.map(product=><tr key={product.product_id}><td><strong>{product.name??"Unnamed draft"}</strong><small>{product.sku}</small></td><td>{product.category??"—"}</td><td>{product.base_unit_price_vnd===null?"—":`${new Intl.NumberFormat("vi-VN").format(product.base_unit_price_vnd)} ₫`}</td><td><span className={`admin-badge status-${product.status.toLowerCase()}`}>{product.status}</span></td><td>{product.current_version}</td><td>{new Intl.DateTimeFormat("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",dateStyle:"medium",timeStyle:"short"}).format(new Date(product.updated_at))}</td></tr>)}
+    </tbody></table></div>{data.products.length===0&&<p className="admin-message">No products match the filters.</p>}<nav className="admin-pagination" aria-label="Product pages">{data.page>1&&<a href={pageHref(data.page-1)}>Previous</a>}<span>Page {data.page} of {Math.max(1,Math.ceil(data.total/data.pageSize))}</span>{data.page*data.pageSize<data.total&&<a href={pageHref(data.page+1)}>Next</a>}</nav></>}
+  </section>;
+}

@@ -493,6 +493,39 @@ Changed files and reasons for this entry:
 | `docs/development-plan.md` | Record contract, evidence and remaining search work. |
 | `docs/build/build-log.md` | Record this slice and changed files. |
 
+### Entry 18: Staff catalog read foundation — pending approval
+
+- **Sources:** MFG-04 F-PROD-004 and S16; PRD priorities.
+- **Result:** Prepared a server-authorized read-only Staff product list and mocked role/validation tests. No database access migration has been applied; release and live tests remain blocked by automatic approval review. See `docs/build/catalog-admin-access-proposal.md`.
+
+| Changed file | Reason |
+|---|---|
+| `apps/staff/src/lib/staff-catalog.ts` | Check Staff session/role and read current product rows with bounded filters. |
+| `apps/staff/src/app/api/admin/products/route.ts` | Expose the authorized product-list endpoint. |
+| `apps/staff/src/app/admin/products/page.tsx` | Gate the product page on an active SalesAdmin session. |
+| `apps/staff/src/app/admin/products/product-list.tsx` | Render searchable and paginated read-only product list. |
+| `apps/staff/src/app/globals.css` | Style the S16 table and filters. |
+| `tests/staff-catalog.test.mjs` | Verify authorization, validation and restricted query order. |
+| `supabase/tests/catalog_admin_read.sql` | Prepare rollback-only checks for role and product visibility. |
+| `docs/build/catalog-admin-access-proposal.md` | Explain the blocked SQL, recipients and risk for review. |
+| `docs/development-plan.md` | Record pending access decision and unfinished actions. |
+| `docs/build/build-log.md` | Record the slice and changed-file list. |
+
+### Entry 19: Approved Staff catalog access and demo login — 28/10/2026
+
+- **Result:** Applied owner-approved read-only database role; verified role isolation and the synthetic SalesAdmin account with local real HTTP access. Added a safe return from Staff sign-in to S16.
+- **Evidence:** Rollback-only SQL checks and actual Staff login/list/unauthenticated checks pass; Supabase security advisor has no findings. Create/edit/publish/archive and Vercel runtime verification remain pending.
+
+| Changed file | Reason |
+|---|---|
+| `supabase/migrations/20261028094904_catalog_admin_read.sql` | Record the approved read-only role and RLS policies. |
+| `packages/auth/src/security.ts` | Allow the safe Staff product-list login return. |
+| `tests/auth.test.mjs` | Test the new allowlisted return path. |
+| `apps/staff/src/app/admin/products/page.tsx` | Preserve the product-list destination through sign-in. |
+| `docs/build/catalog-admin-access-proposal.md` | Record approval, applied migration and remaining risk. |
+| `docs/development-plan.md` | Record approved access, verification and remaining work. |
+| `docs/build/build-log.md` | Record this slice and changed-file list. |
+
 ## 3. Spec issues found while building
 
 Every gap the build uncovers goes back to `docs/spec/` as an open question or a spec change. It

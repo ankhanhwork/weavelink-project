@@ -490,3 +490,13 @@ Sources: S15 written specification and S15-01 reference; PRD release priorities.
 Sources: MFG-04 F-PROD-003, BR-009/010 and S14/S15, with MVP priority from docs/prd.md. Added bounded literal case-insensitive basic name/SKU/category search plus allowlisted category, size and color constraints applied to both counts and paginated Published results. Controls retain query/filter state through detail and back. The allowlists currently come from visible published data; a valid option with no visible products is therefore rejected. Product Finder F-PROD-012 is not enabled: diacritic folding, token matching, synonyms, ranking, suggestions and performance verification remain open, as do price/material filters, AI and staff catalog management. The basic search does not claim those advanced semantics.
 
 Evidence: tests written for invalid input and SQL parameterization, typecheck, builds and 31 npm tests passed; local development Supabase HTTP checks covered all three published products, combined search/size/color, no result and invalid values. Local browser confirmed the matching product and filter context.
+
+
+## 23. Staff catalog read slice — pending access approval
+
+Sources: MFG-04 F-PROD-004 and S16, PRD release priority. Prepared a SalesAdmin-only, server-checked read endpoint and a read-only S16 screen with search, status, pagination and current-version data; no create/edit/publish/archive actions are claimed. The development database migration to allow the restricted runtime to assume a read-only role was rejected by automatic approval review because the exact privilege change and recipients were not explicitly approved. The proposed SQL and risk are recorded in docs/build/catalog-admin-access-proposal.md. Do not deploy this slice or bypass the rejection; request explicit approval, then independently verify SQL grants/RLS and real Staff sessions before release.
+
+
+## 24. Staff catalog read approved and verified — 2026-10-28
+
+The owner explicitly approved role and grants proposed in section 23. Applied `20261028094904_catalog_admin_read` to the development Supabase project. Rollback-only tests verified Draft visibility for the read-only admin role, exclusion from the public catalog role, current-version filtering and absence of writes; security advisor reported no findings. An actual local SalesAdmin sign-in read six products, including Draft, while an unauthenticated request returned 401; the synthetic demo account already existed and its password remains in ignored local `.env`. The S16 list is read-only: creation, editing, publication and archival remain separate work. Cross-portal and live Vercel runtime verification remain open.

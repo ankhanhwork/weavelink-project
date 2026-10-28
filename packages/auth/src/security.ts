@@ -44,7 +44,7 @@ export function readSessionToken(header: string | null, portal: Portal): string 
 }
 
 export function safeReturnTo(value: unknown, portal: Portal): string {
-  const paths = portal === "Customer" ? ["/", "/catalog", "/orders", "/designs"] : ["/admin/orders", "/admin/pipeline", "/consultant/pipeline", "/system/configuration"];
+  const paths = portal === "Customer" ? ["/", "/catalog", "/orders", "/designs"] : ["/admin/orders", "/admin/products", "/admin/pipeline", "/consultant/pipeline", "/system/configuration"];
   return typeof value === "string" && paths.includes(value) ? value : paths[portal === "Customer" ? 1 : 0];
 }
 

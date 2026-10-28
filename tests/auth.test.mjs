@@ -38,6 +38,7 @@ test("US-2: redirects are allowlisted within the portal", () => {
   assert.equal(safeReturnTo("/orders", "Customer"), "/orders");
   assert.equal(safeReturnTo("/admin/orders", "Customer"), "/catalog");
   assert.equal(safeReturnTo("/catalog", "Staff"), "/admin/orders");
+  assert.equal(safeReturnTo("/admin/products", "Staff"), "/admin/products");
 });
 
 test("BR-004: CSRF validation requires the exact configured origin", () => {
