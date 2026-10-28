@@ -139,6 +139,21 @@ Tạo workspace tối thiểu cho hai app và packages thực sự cần dùng; 
 7. Đợt này chỉ chuyển hai file dưới root specs/ tới docs và bỏ các thư mục rỗng tương ứng theo yêu cầu đã duyệt. Mọi đợt xóa khác tiếp tục tuân theo AGENTS.md; không xóa công cụ hoặc baseline tiện tay.
 8. Sau tái cấu trúc, kiểm tra link, helper, source hashes và CI trên Windows/macOS. Giữ bằng chứng môn học trong docs/build thay vì lập nhiều log mới trùng nhau.
 
+## Tiêu chuẩn bắt buộc cho mỗi đầu ra — cập nhật theo yêu cầu chủ dự án
+
+Mỗi màn hình hoặc chức năng chỉ được đánh dấu **hoàn thành** khi đồng thời đạt ba điều kiện:
+
+1. **Đúng spec và screen:** đối chiếu yêu cầu bằng chữ, quyền, trạng thái, hành vi và mockup tương ứng trong `docs/spec/`; yêu cầu bằng chữ ưu tiên nếu hình minh họa khác. Kiểm tra responsive từ 360px và desktop. Ghi rõ phần còn thiếu; không gắn Done khi còn acceptance scenario chưa đạt.
+2. **Đồng bộ giao diện:** áp dụng nhận diện chung, màu, typography, thành phần và trạng thái nhất quán giữa các trang liên quan; Staff và Storefront giữ bố cục phù hợp từng portal. So sánh trực quan với mockup và các trang đã hoàn thiện; không đưa dữ liệu ví dụ trong mockup thành dữ liệu thật.
+3. **Tính năng hoạt động thực tế:** mọi điều khiển và luồng được phát hành phải có hành vi đúng, nối dữ liệu thật và kiểm tra quyền/lỗi; không đưa nút hoặc đường dẫn giả. Kiểm thử tự động phù hợp, kiểm tra trực quan, kiểm thử tích hợp dịch vụ liên quan và ghi rõ giới hạn nếu provider chưa sẵn sàng.
+
+### Cách triển khai và bàn giao
+
+- Làm từng luồng xuyên suốt từ dữ liệu, quyền, API đến hai giao diện cần thiết; sau mỗi lát cắt ghi nguồn, checklist ba điều kiện, kiểm thử và trạng thái vào build log.
+- Màn hình chưa đủ ba điều kiện được ghi là **đang phát triển**, kể cả khi một phần đã được đưa lên Preview. Nêu rõ hành vi chưa triển khai và giữ các đường dẫn chưa phát hành không hoạt động theo PRD.
+- Mỗi MFG có thể giao một thành viên kiểm thử ngay khi có bản đủ luồng; ghi lỗi và sửa trước khi đánh dấu MFG hoàn thành. MVP chỉ là thứ tự ưu tiên; toàn bộ phạm vi đã xác định vẫn phải được xây dựng.
+- Ưu tiên hiện tại: hoàn thiện S16–S19 (tạo/sửa, quản lý quy tắc và vòng đời sản phẩm với kiểm tra quyền, trạng thái, an toàn ảnh, idempotency và dữ liệu lịch sử), sau đó MFG-01/02/03 và các luồng tiếp theo trong roadmap. S08 còn thiếu khôi phục mật khẩu; S14 còn thiếu Product Finder và AI.
+
 ## 6. Roadmap theo phụ thuộc và bằng chứng hoàn tất
 
 | Mốc | Phạm vi | Bằng chứng để chuyển mốc |
@@ -505,3 +520,10 @@ The owner explicitly approved role and grants proposed in section 23. Applied `2
 ## 25. Staff product list navigation — 2026-10-28
 
 The Staff home checks its server-side session before displaying the product management link; it is shown only to SalesAdmin. The S08 default role landing remains unchanged because the specification directs Sales and Sales Admin to S36. Staff catalog creation, editing and publication remain unimplemented.
+
+
+## 26. Staff S08/S16 visual alignment and acceptance gate — 2026-10-28
+
+The owner requires each finished output to meet all three criteria in the acceptance gate above. S08/S16 visual alignment is in progress: internal Dony staff branding, responsive login card, staff catalog sidebar, status tabs and real capacity/MOQ fields. The current S16 search, status filter, pagination and protected read endpoint are operational. S16 create/edit/publish/archive/design rules and S08 password recovery are not implemented, so neither screen is accepted as complete under the new gate. Unsupported controls and routes are not presented as working.
+
+Verification: typecheck and both builds succeeded; 34 automated tests passed. Local browser visually reviewed S08. A real local SalesAdmin session against Supabase confirmed the S16 page, six products, Draft filtering and name/SKU search. Staff S16 visual review at 360px and authenticated remote runtime checks remain open.

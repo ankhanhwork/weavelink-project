@@ -536,6 +536,22 @@ The Staff homepage now shows the product-list link only after server-side verifi
 | `docs/development-plan.md` | Record the navigation scope and role landing constraint. |
 | `docs/build/build-log.md` | Record the change and file list. |
 
+### Entry 21: Staff visual alignment and three-condition acceptance gate — 28/10/2026
+
+- **Sources:** owner acceptance criteria, S08 and S16 screen specs/mockups, PRD priority.
+- **Result:** Reworked Staff branding/login and read-only product list styling; added functional status tabs and existing capacity/MOQ data. Updated the plan to require spec fidelity, consistent interface and working functionality for every completed output. S08 recovery and S16 mutations remain incomplete.
+- **Evidence:** typecheck, both builds and 34 automated tests pass. Local S08 visual inspection and real SalesAdmin HTTP checks for list, Draft filter and search pass. Mobile and authenticated Vercel visual checks remain open.
+
+| Changed file | Reason |
+|---|---|
+| `docs/development-plan.md` | Add mandatory acceptance criteria and record current scope. |
+| `docs/build/build-log.md` | Record evidence and changed-file list. |
+| `apps/staff/src/app/layout.tsx` | Align Staff shell branding with S08/S16. |
+| `apps/staff/src/app/staff/login/page.tsx` | Reorganize the Staff login page around the S08 reference. |
+| `apps/staff/src/app/admin/products/page.tsx` | Add the S16 catalog navigation and page shell. |
+| `apps/staff/src/app/admin/products/product-list.tsx` | Present functional status filters and product capacity/MOQ. |
+| `apps/staff/src/app/globals.css` | Style responsive Staff screens with shared navy/yellow colors. |
+
 ## 3. Spec issues found while building
 
 Every gap the build uncovers goes back to `docs/spec/` as an open question or a spec change. It

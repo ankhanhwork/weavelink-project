@@ -45,3 +45,44 @@ button:disabled { opacity: 0.65; cursor: wait; }
 .status-published { color: #087342; background: #dcf9e9; }
 .status-hidden { color: #875900; background: #fff3d0; }
 .admin-pagination { display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem; font-size: .9rem; }
+
+/* Shared Staff identity and S08/S16 layouts. */
+:root { background: #f6f8fc; color: #10234a; }
+.staff-header { min-height: 4.75rem; padding: .8rem max(1.5rem, calc((100% - 80rem) / 2)); background: #0c2854; border: 0; color: #fff; }
+.staff-brand { display: flex; align-items: center; gap: .65rem; color: white; font-size: 1.2rem; font-weight: 800; letter-spacing: .06em; text-decoration: none; }
+.staff-brand small { display: block; margin-top: .2rem; color: #b8c8df; font-size: .6rem; font-weight: 600; letter-spacing: .17em; }
+.staff-brand-mark { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 2px solid #f4b400; border-radius: 50%; font-size: .95rem; }
+.staff-header nav a { color: #fff; font-size: .9rem; font-weight: 700; }
+.staff-header nav button { border: 1px solid #aebed6; background: transparent; color: #fff; }
+body:has(.staff-login) .staff-header nav { display: none; }
+.staff-login { display: grid; justify-items: center; align-content: center; max-width: none; min-height: calc(100vh - 4.75rem); padding: 3.5rem 1.25rem 5rem; }
+.login-wordmark { margin-bottom: 1.5rem; border-bottom: 4px solid #f4b400; font-size: 2rem; font-weight: 900; letter-spacing: .1em; }
+.login-card { width: min(100%, 32rem); padding: clamp(1.5rem, 5vw, 3rem); border: 1px solid #dce3ef; border-radius: .45rem; background: #fff; box-shadow: 0 12px 35px #10234a0b; }
+.login-card h1 { margin: .5rem 0; font-size: clamp(1.75rem, 5vw, 2.25rem); line-height: 1.15; text-align: center; }
+.login-card > p:not(.login-kicker) { margin: 0 0 2rem; color: #52627a; text-align: center; }
+.login-kicker { margin: 0; color: #9a6b00; font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-align: center; }
+.staff-login .auth-form { max-width: none; }
+.staff-login .auth-form input { margin: 0 0 .75rem; border-color: #cbd6e5; color: #10234a; }
+.staff-login .auth-form button { width: 100%; margin-top: .5rem; border: 0; background: #0c2854; color: #fff; font-weight: 700; }
+.staff-login .auth-form button:hover { background: #153b73; }
+.admin-shell { display: grid; grid-template-columns: 14rem minmax(0, 1fr); min-height: calc(100vh - 4.75rem); }
+.admin-sidebar { padding: 1.75rem 1rem; background: #0c2854; color: white; }
+.sidebar-brand { display: block; padding: 0 .5rem 1.5rem; border-bottom: 1px solid #ffffff24; color: white; font-size: 1.15rem; font-weight: 800; letter-spacing: .12em; text-decoration: none; }
+.sidebar-brand small { display: block; margin-top: .35rem; color: #c2cfe1; font-size: .58rem; letter-spacing: .15em; }
+.admin-sidebar p { margin: 1.7rem .5rem .75rem; color: #bdcce0; font-size: .65rem; font-weight: 700; letter-spacing: .14em; }
+.admin-sidebar nav a { display: flex; gap: .7rem; align-items: center; min-height: 2.75rem; padding: .65rem .75rem; border-left: 3px solid #f4b400; border-radius: .25rem; background: #ffffff18; color: white; font-weight: 700; text-decoration: none; }
+.admin-products { width: 100%; max-width: 90rem; margin: 0 auto; padding: 2.5rem clamp(1rem,3vw,3rem) 5rem; }
+.admin-intro h1 { margin-top: 1.6rem; font-size: 2rem; }
+.admin-eyebrow { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.admin-eyebrow strong { color: #10234a; }
+.admin-tabs { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-bottom: 1.25rem; border-bottom: 1px solid #dce1e9; }
+.admin-tabs a { padding: .75rem .15rem; border-bottom: 2px solid transparent; color: #52627a; font-size: .88rem; font-weight: 700; text-decoration: none; }
+.admin-tabs a[aria-current="page"] { border-color: #f4b400; color: #10234a; }
+.admin-filters { gap: .75rem; }
+.admin-filters label { color: #52627a; }
+.admin-filters button { border-radius: .25rem; }
+.admin-table-wrap { box-shadow: 0 6px 20px #10234a08; }
+.admin-table th { letter-spacing: .04em; }
+.admin-badge { white-space: nowrap; }
+.admin-pagination a { color: #10234a; font-weight: 700; }
+@media (max-width: 700px) { .admin-shell { grid-template-columns: 1fr; } .admin-sidebar { padding: .8rem 1rem; } .sidebar-brand { padding-bottom: .7rem; } .admin-sidebar p { margin: .8rem .5rem .3rem; } .admin-products { padding-top: 1.5rem; } .admin-intro h1 { margin-top: 1rem; } .admin-filters label { flex: 1 1 10rem; } .admin-filters input,.admin-filters select { width: 100%; min-width: 0; } }
