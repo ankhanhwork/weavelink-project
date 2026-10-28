@@ -1,0 +1,27 @@
+:root {
+  color-scheme: light;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #1e2c43;
+  background: #edf1f6;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 52rem; margin: auto; padding: clamp(2rem, 8vw, 7rem) 1.5rem; }
+h1 { font-size: clamp(2.5rem, 7vw, 4.5rem); line-height: 1.08; letter-spacing: -0.04em; }
+p { max-width: 38rem; line-height: 1.7; }
+.eyebrow { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.14em; }
+.status { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid #b5c1d0; }
+
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.25rem 1.5rem; border-bottom: 1px solid currentColor; }
+a { color: inherit; }
+.auth-form { max-width: 28rem; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
+label { font-weight: 600; }
+input, button { font: inherit; border: 1px solid currentColor; border-radius: 0.3rem; padding: 0.8rem; min-height: 2.75rem; }
+input { width: 100%; background: white; color: #1e2c43; margin-bottom: 0.75rem; }
+button { background: #153b32; color: white; cursor: pointer; }
+button:disabled { opacity: 0.65; cursor: wait; }
+:focus-visible { outline: 3px solid #2673ba; outline-offset: 3px; }
+.auth-error { color: #9c2020; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

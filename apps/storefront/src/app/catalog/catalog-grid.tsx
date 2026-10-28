@@ -1,0 +1,56 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+
+type Product = {product_id:string; name:string; sku:string; category:string; base_unit_price_vnd:number; min_order_quantity:number; image_id:string|null};
+type Results = {products:Product[]; total:number; page:number; pageSize:number; categories:string[]};
+
+export function CatalogGrid() {
+  const [data,setData]=useState<Results|null>(null);
+  const [message,setMessage]=useState("");
+  const [category,setCategory]=useState("");
+  const [sort,setSort]=useState("name");
+  const [query,setQuery]=useState("");
+  useEffect(()=>{
+    const controller=new AbortController();
+    const params=new URLSearchParams(window.location.search);
+    setQuery(params.toString()); setCategory(params.get("category")??""); setSort(params.get("sort")??"name");
+    fetch(`/api/catalog${params.size?`?${params}`:""}`,{signal:controller.signal})
+      .then(async response=>{ const result=await response.json(); if(!response.ok) throw new Error(result.error?.message??"Catalog unavailable."); setData(result); })
+      .catch(error=>{if(error.name!=="AbortError")setMessage(error.message);});
+    return ()=>controller.abort();
+  },[]);
+  function apply(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const params=new URLSearchParams(); if(category)params.set("category",category); if(sort!=="name")params.set("sort",sort);
+    window.location.assign(`/catalog${params.size?`?${params}`:""}`);
+  }
+  function pageHref(page:number) { const params=new URLSearchParams(query); params.set("page",String(page)); return `/catalog?${params}`; }
+  return <section aria-label="Product catalog">
+    <form className="catalog-filters" onSubmit={apply}>
+      <label>Category<select value={category} onChange={event=>setCategory(event.target.value)}>
+        <option value="">All categories</option>{data?.categories.map(value=><option key={value}>{value}</option>)}
+      </select></label>
+      <label>Sort by<select value={sort} onChange={event=>setSort(event.target.value)}>
+        <option value="name">Name</option><option value="unit_price_vnd">Price</option><option value="created_at">Date added</option>
+      </select></label><button>Apply filters</button>
+    </form>
+    {message?<p role="alert">{message} <a href="/catalog">Clear filters and retry</a></p>:null}
+    {!data&&!message?<p role="status">Loading products…</p>:null}
+    {data&&<><p aria-live="polite">{data.total} products · Made to order</p>
+      {data.products.length===0?<p>No matching products. <a href="/catalog">Clear filters</a></p>:
+        <div className="product-grid">{data.products.map(product=><article className="product-card" key={product.product_id}>
+          <a href={`/products/${product.product_id}${query?`?${query}`:""}`}>
+            {product.image_id?<img src={`/api/catalog/images/${product.image_id}`} alt={`Demo illustration of ${product.name}`} />:<div className="image-placeholder">Image unavailable</div>}
+            <span className="demo-label">Demo illustration</span><h2>{product.name}</h2></a>
+          <p>{product.category} · {product.sku}</p><p>{new Intl.NumberFormat("vi-VN").format(product.base_unit_price_vnd)} VND / garment</p>
+          <p>Minimum order: {product.min_order_quantity}</p>
+        </article>)}</div>}
+      <nav className="pagination" aria-label="Catalog pages">
+        {data.page>1&&<a href={pageHref(data.page-1)}>Previous</a>}
+        <span>Page {data.page} of {Math.max(1,Math.ceil(data.total/data.pageSize))}</span>
+        {data.page*data.pageSize<data.total&&<a href={pageHref(data.page+1)}>Next</a>}
+      </nav></>}
+  </section>;
+}

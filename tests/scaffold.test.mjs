@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+import { createServer } from "node:net";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const next = require.resolve("next/dist/bin/next");
+
+for (const app of [
+  { directory: "storefront", title: "Storefront", absent: /WEAVELINK · DONY STAFF/, route: "/designs" },
+  { directory: "staff", title: "Staff CRM", absent: /WEAVELINK · STOREFRONT/, route: "/admin/orders" },
+]) {
+  test(`${app.directory}: production page, isolated shell and unreleased route`, { timeout: 30_000 }, async (t) => {
+    const listener = createServer();
+    listener.listen(0, "127.0.0.1");
+    await once(listener, "listening");
+    const port = listener.address().port;
+    await new Promise(resolve => listener.close(resolve));
+    const configuredOrigin = `http://127.0.0.1:${port}`;
+    const server = spawn(process.execPath, [next, "start", "--hostname", "127.0.0.1", "--port", String(port)], {
+      cwd: fileURLToPath(new URL(`../apps/${app.directory}/`, import.meta.url)),
+      env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", DATABASE_URL: "",
+        STOREFRONT_ORIGIN: configuredOrigin, STAFF_ORIGIN: configuredOrigin },
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const exited = once(server, "exit");
+    t.after(async () => {
+      if (server.exitCode === null && server.signalCode === null) server.kill();
+      await exited;
+    });
+
+    let output = "";
+    const ready = new Promise((resolve, reject) => {
+      const read = (chunk) => {
+        output += chunk.toString();
+        const address = output.match(/http:\/\/127\.0\.0\.1:(\d+)/);
+        if (address && /Ready in/.test(output)) resolve(address[0]);
+      };
+      server.stdout.on("data", read);
+      server.stderr.on("data", read);
+      server.once("error", reject);
+      server.once("exit", (code) => reject(new Error(`Next.js exited (${code}): ${output}`)));
+    });
+
+    const origin = await ready;
+    const response = await fetch(origin, { signal: AbortSignal.timeout(10_000) });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type"), /text\/html/);
+    const html = await response.text();
+    assert.ok(html.includes(`<title>WeaveLink | ${app.title}</title>`));
+    assert.match(html, /<main>/);
+    assert.doesNotMatch(html, app.absent);
+    const missing = await fetch(`${origin}${app.route}`, { signal: AbortSignal.timeout(10_000) });
+    assert.equal(missing.status, 404);
+    if (app.directory === "storefront") {
+      const catalog = await fetch(`${origin}/catalog`);
+      assert.equal(catalog.status, 200);
+      assert.match(await catalog.text(), /Product Catalog/);
+      assert.equal((await fetch(`${origin}/api/catalog`)).status, 503);
+      assert.equal((await fetch(`${origin}/api/catalog/not-a-uuid`)).status, 404);
+      const signup = await fetch(`${origin}/sign-up`);
+      assert.equal(signup.status,200);
+      assert.match(await signup.text(),/Sign Up/);
+      assert.equal((await fetch(`${origin}/verify-email`)).status,200);
+    } else {
+      assert.equal((await fetch(`${origin}/sign-up`)).status,404);
+    }
+
+    const loginPath = app.directory === "staff" ? "/staff/login" : "/login";
+    const loginPage = await fetch(`${origin}${loginPath}`);
+    assert.equal(loginPage.status, 200);
+    const form = await loginPage.text();
+    assert.match(form, /type="password"/);
+    assert.match(form, /autoComplete="current-password"/i);
+    assert.doesNotMatch(form, /Sign in with (Google|Facebook)/i);
+    assert.equal((await fetch(`${origin}${app.directory === "staff" ? "/login" : "/staff/login"}`)).status, 404);
+    const noSession = await fetch(`${origin}/api/auth/session`);
+    assert.equal(noSession.status, 401);
+    assert.match(noSession.headers.get("cache-control"), /no-store/);
+
+    const send = (path, body, requestOrigin = origin) => fetch(`${origin}/api/auth/${path}`, {
+      method: "POST", headers: { Origin: requestOrigin, "Content-Type": "application/json" }, body,
+    });
+    assert.equal((await send("login", "{}", "https://evil.invalid")).status, 403);
+    assert.equal((await send("login", "not-json")).status, 422);
+    assert.equal((await send("login", JSON.stringify({ email: "x".repeat(5000) }))).status, 422);
+    const unavailable = await send("login", JSON.stringify({ email: "synthetic@example.invalid", password: "synthetic password" }));
+    assert.equal(unavailable.status, 503);
+    assert.doesNotMatch(await unavailable.text(), /synthetic@example.invalid|synthetic password|DATABASE_URL|postgresql:\/\//);
+    assert.equal((await send("logout", "{}", "https://evil.invalid")).status, 403);
+    const signedOut = await send("logout", "{}");
+    assert.equal(signedOut.status, 200);
+    assert.match(signedOut.headers.get("set-cookie"), /Max-Age=0/);
+    assert.match(signedOut.headers.get("set-cookie"), /HttpOnly; Secure; SameSite=Lax/);
+    assert.equal((await signedOut.json()).return_to, loginPath);
+  });
+}

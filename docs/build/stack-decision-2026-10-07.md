@@ -1,7 +1,8 @@
 # Implementation Plan: MFG-04 Core
 
 **Date**: 2026-10-07  
-**Status**: Approved technology decision; implementation planning remains incomplete.  
+**Status**: Historical decision, superseded on 2026-10-27 by the user-approved [development plan](../development-plan.md). Retained for course evidence; do not implement this stack.
+
 **Source specification**: [MFG-04 Product Catalog](../../docs/spec/specs/spec-MFG-04.md)  
 **Release priorities**: [Approved MVP scope](../../docs/prd.md)
 
