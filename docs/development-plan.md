@@ -500,3 +500,8 @@ Sources: MFG-04 F-PROD-004 and S16, PRD release priority. Prepared a SalesAdmin-
 ## 24. Staff catalog read approved and verified — 2026-10-28
 
 The owner explicitly approved role and grants proposed in section 23. Applied `20261028094904_catalog_admin_read` to the development Supabase project. Rollback-only tests verified Draft visibility for the read-only admin role, exclusion from the public catalog role, current-version filtering and absence of writes; security advisor reported no findings. An actual local SalesAdmin sign-in read six products, including Draft, while an unauthenticated request returned 401; the synthetic demo account already existed and its password remains in ignored local `.env`. The S16 list is read-only: creation, editing, publication and archival remain separate work. Cross-portal and live Vercel runtime verification remain open.
+
+
+## 25. Staff product list navigation — 2026-10-28
+
+The Staff home checks its server-side session before displaying the product management link; it is shown only to SalesAdmin. The S08 default role landing remains unchanged because the specification directs Sales and Sales Admin to S36. Staff catalog creation, editing and publication remain unimplemented.

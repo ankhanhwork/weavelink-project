@@ -526,6 +526,16 @@ Changed files and reasons for this entry:
 | `docs/development-plan.md` | Record approved access, verification and remaining work. |
 | `docs/build/build-log.md` | Record this slice and changed-file list. |
 
+### Entry 20: Staff catalog navigation — 28/10/2026
+
+The Staff homepage now shows the product-list link only after server-side verification of a SalesAdmin session. Both builds and 34 npm tests passed; a real local Staff session verified the link is hidden from guests and shown to SalesAdmin.
+
+| Changed file | Reason |
+|---|---|
+| `apps/staff/src/app/page.tsx` | Show the product-list link to authorized Sales Admins. |
+| `docs/development-plan.md` | Record the navigation scope and role landing constraint. |
+| `docs/build/build-log.md` | Record the change and file list. |
+
 ## 3. Spec issues found while building
 
 Every gap the build uncovers goes back to `docs/spec/` as an open question or a spec change. It
