@@ -483,3 +483,10 @@ Sources: S14 written requirements and S14-01 mockup, with MVP priorities from th
 ## 21. S15 product detail visual alignment — 2026-10-28
 
 Sources: S15 written specification and S15-01 reference; PRD release priorities. Align detail page with the storefront palette and S15 structure using current Published product data. Preserve the validated back-to-catalog context, safe demo image, price and existing options; present quantity tiers in an accessible table. The design workspace, AI comparison and other unreleased actions remain pending.
+
+
+## 22. Catalog basic search and filters — 2026-10-28
+
+Sources: MFG-04 F-PROD-003, BR-009/010 and S14/S15, with MVP priority from docs/prd.md. Added bounded literal case-insensitive basic name/SKU/category search plus allowlisted category, size and color constraints applied to both counts and paginated Published results. Controls retain query/filter state through detail and back. The allowlists currently come from visible published data; a valid option with no visible products is therefore rejected. Product Finder F-PROD-012 is not enabled: diacritic folding, token matching, synonyms, ranking, suggestions and performance verification remain open, as do price/material filters, AI and staff catalog management. The basic search does not claim those advanced semantics.
+
+Evidence: tests written for invalid input and SQL parameterization, typecheck, builds and 31 npm tests passed; local development Supabase HTTP checks covered all three published products, combined search/size/color, no result and invalid values. Local browser confirmed the matching product and filter context.

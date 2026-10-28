@@ -10,17 +10,19 @@ test("FR-001: read catalog as a restricted role with safe filtering and counts e
   const calls=[];
   t.mock.method(Pool.prototype,"connect",async()=>({async query(sql,values=[]){
     calls.push({sql,values});
-    if(sql.includes("select distinct"))return {rows:[{category:"Sơ mi"}]};
+    if(sql.includes("select distinct category"))return {rows:[{category:"Sơ mi"}]};
+    if(sql.includes("select distinct size_label"))return {rows:[{size_label:"M"}]};
+    if(sql.includes("select distinct color_label"))return {rows:[{color_label:"Black"}]};
     if(sql.includes("count(*)"))return {rows:[{total:"3"}]};
     if(sql.includes("select p.product_id"))return {rows:[]};
     return {rows:[]};
   },release(){}}));
   const result=await readCatalog(new URLSearchParams("category=S%C6%A1+mi&page=2&page_size=2&sort=unit_price_vnd"));
-  assert.deepEqual(result,{products:[],total:3,page:2,pageSize:2,categories:["Sơ mi"]});
+  assert.deepEqual(result,{products:[],total:3,page:2,pageSize:2,categories:["Sơ mi"],sizes:["M"],colors:["Black"]});
   assert.ok(calls.some(call=>call.sql==="set local role weavelink_catalog"));
   assert.ok(calls.some(call=>call.sql==="set transaction isolation level repeatable read"));
   const page=calls.find(call=>call.sql.includes("select p.product_id"));
-  assert.deepEqual(page.values,["Sơ mi",2,2]);
+  assert.deepEqual(page.values,["Sơ mi",null,null,null,2,2]);
   assert.match(page.sql,/v\.base_unit_price_vnd/);
   assert.ok(calls.some(call=>call.sql==="commit"));
 });
@@ -68,4 +70,24 @@ test("FR-001: unknown category cannot broaden the database query",async t=>{
   await assert.rejects(readCatalog(new URLSearchParams("category=unknown")),{status:422});
   assert.ok(calls.includes("rollback"));
   assert.ok(!calls.some(sql=>sql.includes("select p.product_id")));
+});
+
+
+test("FR-003: search and option constraints apply to count and page using parameters",async t=>{
+  const calls=[];
+  t.mock.method(Pool.prototype,"connect",async()=>({async query(sql,values=[]){
+    calls.push({sql,values});
+    if(sql.includes("select distinct category"))return {rows:[{category:"Polo"}]};
+    if(sql.includes("select distinct size_label"))return {rows:[{size_label:"M"}]};
+    if(sql.includes("select distinct color_label"))return {rows:[{color_label:"Black"}]};
+    if(sql.includes("count(*)"))return {rows:[{total:"0"}]};
+    return {rows:[]};
+  },release(){}}));
+  await readCatalog(new URLSearchParams("q=polo&category=Polo&size=M&color=Black"));
+  const count=calls.find(call=>call.sql.includes("count(*)"));
+  const page=calls.find(call=>call.sql.includes("select p.product_id"));
+  assert.deepEqual(count.values,["Polo","polo","M","Black"]);
+  assert.deepEqual(page.values,["Polo","polo","M","Black",20,0]);
+  assert.match(count.sql,/p.status='Published'/);
+  assert.match(count.sql,/product_sizes/); assert.match(count.sql,/product_colors/);
 });

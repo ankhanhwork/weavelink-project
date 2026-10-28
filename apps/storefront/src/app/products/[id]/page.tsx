@@ -8,7 +8,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   if (!product) notFound();
   const search = await searchParams;
   const back = new URLSearchParams();
-  for (const key of ["category", "sort", "page", "page_size"]) if (typeof search[key] === "string") back.set(key, search[key]);
+  for (const key of ["category", "sort", "page", "page_size", "q", "size", "color"]) if (typeof search[key] === "string") back.set(key, search[key]);
   const catalogHref = `/catalog${back.size ? `?${back}` : ""}`;
   const price = (amount: number) => `${new Intl.NumberFormat("vi-VN").format(amount)} ₫`;
 

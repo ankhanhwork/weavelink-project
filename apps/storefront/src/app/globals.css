@@ -46,7 +46,7 @@ button:disabled { opacity: 0.65; cursor: wait; }
 .filter-heading { display: flex; justify-content: space-between; gap: .5rem; align-items: center; padding-bottom: .9rem; border-bottom: 1px solid #e6eaf0; }
 .filter-heading a { font-size: .75rem; font-weight: 700; }
 .catalog-filters label { display: grid; gap: .5rem; font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; }
-.catalog-filters select { width: 100%; min-width: 0; font: inherit; text-transform: none; min-height: 2.75rem; padding: .6rem; border: 1px solid #cfd7e2; background: white; color: #10234a; }
+.catalog-filters select, .catalog-filters input { width: 100%; min-width: 0; font: inherit; text-transform: none; min-height: 2.75rem; padding: .6rem; border: 1px solid #cfd7e2; background: white; color: #10234a; margin: 0; }
 .catalog-filters button, .product-action { display: flex; justify-content: center; align-items: center; min-height: 2.75rem; padding: .6rem; border: 0; border-radius: .2rem; background: #f4b400; color: #10234a; font-size: .875rem; font-weight: 800; text-decoration: none; }
 .catalog-filters button:hover, .product-action:hover { background: #e4a900; }
 .catalog-results { min-width: 0; }

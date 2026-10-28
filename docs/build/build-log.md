@@ -475,6 +475,24 @@ Changed files and reasons for this entry:
 | `docs/development-plan.md` | Record the source and scope of the S15 visual slice. |
 | `docs/build/build-log.md` | Record the change and its file list. |
 
+### Entry 17: Catalog basic search and filters — 28/10/2026
+
+- **Sources:** MFG-04 F-PROD-003, BR-009/010; S14/S15; PRD priority.
+- **Result:** Added bounded basic text search and allowlisted size/color filters, preserving state through product detail. Product Finder advanced matching, AI and staff management are still pending.
+- **Evidence:** Typecheck, builds, 31 npm tests and live development Supabase search/filter checks passed.
+
+| Changed file | Reason |
+|---|---|
+| `apps/storefront/src/lib/catalog-input.ts` | Validate bounded search and allowlisted filters. |
+| `apps/storefront/src/lib/catalog-query.ts` | Apply filters to Published products and counts. |
+| `apps/storefront/src/app/catalog/catalog-grid.tsx` | Expose working search, size and color controls. |
+| `apps/storefront/src/app/products/[id]/page.tsx` | Preserve search and filter context when returning to catalog. |
+| `apps/storefront/src/app/globals.css` | Style the search field with the filter controls. |
+| `tests/catalog-input.test.mjs` | Test invalid and bounded search/filter input. |
+| `tests/catalog-query.test.mjs` | Test parameterized filtering, counts and Published boundary. |
+| `docs/development-plan.md` | Record contract, evidence and remaining search work. |
+| `docs/build/build-log.md` | Record this slice and changed files. |
+
 ## 3. Spec issues found while building
 
 Every gap the build uncovers goes back to `docs/spec/` as an open question or a spec change. It
