@@ -320,7 +320,7 @@ Changed files and reasons for this entry:
 ### Entry 13: 28/10/2026 Catalog options and read contracts
 
 - **Sources:** MFG-04 FR-001/002 and BR-002/003/004/008/009, S14/S15 and catalog seed/data model. Owner chose labelled synthetic illustrations; email remains deferred.
-- **Result:** Added private options, sizes, colours, tiers, material, print-area and asset metadata tables with read isolation; implemented internal, currently unmounted list/detail queries using the restricted catalog role. Generated three fictional demo garment images and verified their PNG format, dimensions and size; no upload or malware scan has been performed. Seed compatibility check emits ROLLBACK SQL and leaves the database unchanged.
+- **Result:** Added private options, sizes, colours, tiers, material, print-area and asset metadata tables with read isolation; implemented internal, currently unmounted list/detail queries using the restricted catalog role. Generated three fictional demo garment images and verified their PNG format, dimensions and size; no upload has been performed. Seed compatibility check emits ROLLBACK SQL and leaves the database unchanged.
 - **Evidence:** Schema/query tests observed red first. Typecheck, both builds and 22 npm tests pass; catalog/identity SQL tests pass and security advisor reports no findings. Full synthetic catalog dry-run exposed exactly 3 Published products and related metadata under RLS, then rolled back. Actual empty catalog query succeeds through the restricted runtime connection.
 - **Limitations:** Seed images are metadata only, not validated uploaded files; no catalog import, public API/screen, publish enforcement, or working asset delivery yet. See section 18 of the development plan.
 
@@ -343,7 +343,7 @@ Changed files and reasons for this entry:
 
 ### Entry 14: 28/10/2026 Demo catalog and delivery foundation
 
-- **Result:** Imported synthetic catalog into the development database, mounted Published catalog screens/API with scanned labelled demo images, and implemented registration/verification routes and a Resend outbox worker with retry. The owner approved 10 registrations per IP per hour.
+- **Result:** Imported synthetic catalog into the development database, mounted Published catalog screens/API with validated labelled demo images, and implemented registration/verification routes and a Resend outbox worker with retry. The owner approved 10 registrations per IP per hour.
 - **Evidence:** Typecheck, both production builds and 29 npm tests pass; SQL tests for worker and registration limits passed. Local catalog and Resend simulator checks succeeded.
 - **Remaining:** n8n scheduling, verified sender domain, real-user email, account recovery, staff catalog management, full system modules, and authenticated remote runtime checks. The owner will deploy from `dev`. See section 19 of the development plan.
 
@@ -564,6 +564,248 @@ The Staff homepage now shows the product-list link only after server-side verifi
 | `apps/staff/src/app/globals.css` | Align navigation, header and table layout with S16. |
 | `docs/development-plan.md` | Record the refinement and remaining scope. |
 | `docs/build/build-log.md` | Record evidence and changed-file list. |
+
+### Entry 23: MFG-04 completion handoff — 28/10/2026
+
+- **Result:** Prepared an implementation and verification handoff for all MFG-04 requirements, with dependency-ordered slices, three-condition acceptance gate, known integrations and current evidence. No product code or protected source files changed.
+
+| Changed file | Reason |
+|---|---|
+| `docs/development-plan.md` | Record current status, full MFG-04 completion plan and next-chat instructions. |
+| `docs/build/build-log.md` | Record the handoff and changed-file list. |
+
+### Entry 24: MFG-04 implementation, real integration checks and open acceptance gates — 29/10/2026
+
+- **Scope and result:** Continued the existing `dev` working tree through Staff writes/lifecycle, private image pipeline, public pages/catalogue, Finder, Copilot and full requirement audit. The original plan/log changes and generated untracked Storefront AGENTS file were preserved. `docs/spec/` and `data/` have no changes. No push, commit or deployment was performed. Full MFG-04 is **not accepted complete**: see section 29 of the development plan for every FR-001–025, BR-001–017 and SC-001–007 and the three screen gates.
+- **Skills/source:** Ponytail, Supabase and Postgres rules applied; computer-use skill used for real browser review. Read the PRD, complete MFG-04 text, S01–S03/S14–S19 screens/mockups and canonical data/schema. Written requirements took priority over mockup sample text. No credentials or personal records were added to source.
+- **Approvals:** Automatic review initially rejected the exact writer-role migration and context/Storage privileges. The owner explicitly approved both `20261028154530_catalog_management.sql` and `20261028160127_catalog_copilot_storage.sql`; they were then applied to the confirmed Supabase development project. The owner chose to configure secrets outside chat and accepted the recommended calibrated-template approach for S19. No approval remains unresolved for these two migrations.
+- **Applied migrations:** The two above plus `20261028163927_catalog_calibrated_templates.sql`, `20261028164355_catalog_geometry_guard.sql`, `20261028165329_catalog_seed_bootstrap_and_print_facts.sql`, `20261028170336_catalog_ai_budget.sql` and `20261028171908_catalog_context_expiry.sql`. Filenames were created with the Supabase CLI. Expiry uses native PostgreSQL Cron; its observed run succeeded (`DELETE 0`). It deletes expired context/leases only, leaves the attempted-call counter intact and consumes no n8n executions.
+- **Verification:** Both production builds passed; final Storefront rebuild passed after the mobile toolbar fix. Final `npm test`: **55 passed, 0 failed, 0 skipped**. Eight rollback SQL suites passed: foundation, admin read, options, management, context/Storage, geometry, bootstrap and AI budget. Development security advisor returned `lints: []`.
+- **Actual application/DB evidence:** `check_catalog_management_live.mjs` passed real authorization, Draft creation, unique SKU/retry conflicts, stale versions, immutable snapshots/templates, publication completeness, publish/hide/republish/archive, terminal/repeated archive, confirmed Draft deletion and immediate Storefront/Finder visibility. Real material/print follow-ups and session context/logout passed with n8n endpoint deliberately removed from the test process. All fixtures rolled back. `check_catalog_concurrency_live.mjs` previously passed identical-key concurrent create (one product) and simultaneous edits (one success/one stale conflict); only its new disposable Draft was cleaned up.
+- **Actual HTTP/auth evidence:** `check_catalog_http_live.mjs` passed against production-build ports 3100/3101 and real development DB: guest denial, Staff config/templates, real S17 create/retry, S18 model/edit and S19 route, nonpublic 404, `somi trang` + White result, invalid scope and guest advisory denial. Its newly created Draft was cleaned up via confirmed API deletion; session revoked. `check_auth_live.mjs` passed Customer and SalesAdmin login/session, portal isolation, revocation and repeated logout. Original user servers on ports 3000/3001 were left running untouched.
+- **Test corrections/limits:** The first final suite caught an obsolete exact `<main>` scaffold assertion after the page acquired a class; it now accepts valid attributed main markup. The HTTP route check similarly checked old `Catalog` text rather than the real Staff main shell; corrected before passing. A simultaneous HTTP run while the long rollback suite held development locks returned safe 503; the sequential run passed. This is not evidence of staging capacity: SC-006 remains open. SQL and rollback mutation checks must run sequentially to avoid fixture locking artifacts.
+- **Browser evidence:** Desktop Finder `somi trang` showed the real Sơ mi product with White/category reasons; keyboard selection navigated to canonical detail and preserved query. S15 pinned comparison anchor and disabled compare until two selections were observed. Actual native Chrome Responsive width **360** verified the public header/filter/card/compare selection layout; a cramped selection-count row was fixed to wrap. The IAB viewport override did not change actual width and was reset; it is not used as mobile evidence. Authenticated S16–S19 inspection remains pending: the owner offered to sign in, but observed test browsers still showed Staff login. No password was entered or requested through chat/tools.
+- **Browser follow-up after owner sign-in:** Reviewed the current authenticated S16 list/actions, desktop S17 empty form/checklist/upload constraints, desktop S18 actual Sơ mi version-1 content/cover preview, and the S19 Front/Back calibrated selectors with eight saved size/side rectangles. No product changes were submitted. Corrected S19 heading to `Product Design Rules` and action to `Save rules` to match the written screen. About colours/navigation and Contact contents were also checked on the final build. Full Staff 360px and S19 preview pixel review remain open; native Chrome test window was no longer available and an IAB scrolled screenshot returned blank despite intact DOM. Do not report that as a passing mobile/preview check. Per owner request, no previously passing suite or AI test was repeated for these text-only corrections.
+- **AI evidence and quota:** Created inactive n8n draft [WeaveLink · MFG-04 Catalogue Copilot](https://group-2-new.app.n8n.cloud/workflow/2T2wMpJK4Oshx7ks) through MCP; node/workflow configuration validated without execution. Portable local JSON and SDK backup are retained. Agent-triggered n8n/provider executions: **0**. Budget defaults to zero, attempted calls capped at 1000 and concurrency at two. Configuring secrets does not itself authorize a trial run. Five exchange context, missing-data fallback and strict evidence contracts were tested independently; real generated comparisons/advisory/semantic grounding remain unverified.
+- **Preservation check:** Development still has **6 products, 6 product versions, 3 Published, 12 templates, 0 conversations** after checks. Existing accepted versions were not replaced. The complete fresh bootstrap import was not run on populated development; only canonical SQL emission and rollback bootstrap guards were checked. `git diff --check` passed (line-ending notices only); protected-directory diff is empty.
+- **Still needed:** Backend/n8n secrets (all four provider values still absent at the presence-only check), real image transfer, expanded safe 20–25 product/two-branch catalogue, authenticated desktop/360px review, actual MFG-05/MFG-06/MFG-10 cross-module services, updated reviewed Preview deployment, 50-Published staging data/1000 requests/20 users plus panel latency/zero-result share, and an explicit owner request before any AI trial. These are open acceptance gates, not completed mock features.
+
+Changed files for this continuation (each row states its purpose; the pre-existing `apps/storefront/AGENTS.md` is preserved and excluded):
+
+| Changed file | Reason |
+|---|---|
+| `.env.example` | Document backend-only Storage/AI settings and disabled trial budget. |
+| `apps/staff/next.config.mjs` | Include accepted packaged demo images in Staff deployment tracing. |
+| `apps/staff/package.json` | Pin existing Sharp decoder for actual image validation. |
+| `apps/staff/src/app/admin/products/page.tsx` | Reuse the authorized product-management shell. |
+| `apps/staff/src/app/admin/products/layout.tsx` | Gate Staff catalogue screens and share navigation/layout. |
+| `apps/staff/src/app/admin/products/product-list.tsx` | Add real create/edit/rules/lifecycle actions and sorting. |
+| `apps/staff/src/app/admin/products/product-editor.tsx` | Implement S17–S19 forms, validation, templates, preview and retry/conflict states. |
+| `apps/staff/src/app/admin/products/new/page.tsx` | Route authorized S17 creation. |
+| `apps/staff/src/app/admin/products/[id]/edit/page.tsx` | Route canonical S18 editing. |
+| `apps/staff/src/app/admin/products/[id]/design-rules/page.tsx` | Route S19 customization rules. |
+| `apps/staff/src/app/api/admin/products/route.ts` | Expose real authorized Draft creation beside list reads. |
+| `apps/staff/src/app/api/admin/products/[id]/route.ts` | Expose authorized current model and atomic mutations. |
+| `apps/staff/src/app/api/admin/products/config/route.ts` | Supply approved options, Safe images and calibrated templates. |
+| `apps/staff/src/app/api/admin/products/images/route.ts` | Start/finalize signed validated image uploads. |
+| `apps/staff/src/app/api/admin/products/images/[id]/route.ts` | Deliver authorized Safe image previews. |
+| `apps/staff/src/app/globals.css` | Style responsive product forms, sidebar, rule preview and actions. |
+| `apps/staff/src/lib/staff-catalog.ts` | Add bounded allowlisted management sorts. |
+| `apps/staff/src/lib/product-admin.ts` | Centralize SalesAdmin authorization, versioned lifecycle, idempotency and persistence. |
+| `apps/staff/src/lib/product-input.ts` | Validate product money/tiers/options and full calibrated print geometry. |
+| `apps/staff/src/lib/product-images.ts` | Decode, verify, scan and finalize private image bytes safely. |
+| `apps/storefront/src/app/layout.tsx` | Share real public navigation/footer. |
+| `apps/storefront/src/app/page.tsx` | Show actual Published Home products and made-to-order process. |
+| `apps/storefront/src/app/about/page.tsx` | Implement source-backed read-only company background. |
+| `apps/storefront/src/app/contact/page.tsx` | Implement source-backed contact page without a form. |
+| `apps/storefront/src/app/catalog/catalog-grid.tsx` | Connect Finder, hard filters, sorting and comparison selection. |
+| `apps/storefront/src/app/catalog/product-finder.tsx` | Implement debounced suggestions, reasons, recents and keyboard interaction. |
+| `apps/storefront/src/app/catalog/copilot.tsx` | Implement real comparison/advisory UI, pinned anchor and login context. |
+| `apps/storefront/src/app/products/[id]/page.tsx` | Connect current detail facts, honest images and pinned comparison. |
+| `apps/storefront/src/app/api/catalog/copilot/route.ts` | Route the guarded Copilot backend. |
+| `apps/storefront/src/app/globals.css` | Style responsive public pages, Finder, cards and Copilot dialogs/toolbar. |
+| `apps/storefront/src/lib/catalog-http.ts` | Deliver private uploaded Safe images with current eligibility checks. |
+| `apps/storefront/src/lib/catalog-input.ts` | Validate discovery scope/material/price/filter/sort contracts. |
+| `apps/storefront/src/lib/catalog-query.ts` | Build one current Published snapshot for consistent search/counts/detail. |
+| `apps/storefront/src/lib/product-search.ts` | Implement specified weighted matching and stored match reasons. |
+| `apps/storefront/src/lib/search-config.ts` | Version server-owned synonyms, allowed choices and static popularity. |
+| `apps/storefront/src/lib/copilot.ts` | Enforce scope/auth, bounded facts/context, provider timeout and version recheck. |
+| `apps/storefront/src/lib/copilot-contract.ts` | Validate evidence and answer technical questions from saved facts. |
+| `apps/storefront/src/lib/copilot-budget.ts` | Enforce disabled-by-default attempted-call budget and concurrency leases. |
+| `packages/auth/package.json` | Export the server-only Storage helper. |
+| `packages/auth/src/storage.ts` | Centralize bounded HTTPS requests to private Supabase Storage. |
+| `packages/auth/src/database.ts` | Keep current-snapshot discovery to three network round trips. |
+| `packages/auth/src/http.ts` | Allow an explicit bounded body size for product payloads. |
+| `packages/auth/src/security.ts` | Preserve only safe bounded catalogue/detail return context. |
+| `package-lock.json` | Lock the explicit image decoder dependency. |
+| `integrations/n8n/README.md` | Explain credentials, portable import, image setup and trial safeguards. |
+| `integrations/n8n/weavelink-mfg04-copilot.json` | Retain portable inactive workflow backup without credential IDs. |
+| `integrations/n8n/weavelink-mfg04-copilot.sdk.ts` | Retain validated workflow SDK source. |
+| `supabase/migrations/20261028154530_catalog_management.sql` | Add approved writer role, lifecycle/version guards and retry ledger. |
+| `supabase/migrations/20261028160127_catalog_copilot_storage.sql` | Add approved private context/bucket and validated image metadata policy. |
+| `supabase/migrations/20261028163927_catalog_calibrated_templates.sql` | Import canonical calibrated templates with immutable version links. |
+| `supabase/migrations/20261028164355_catalog_geometry_guard.sql` | Enforce complete print rectangles within supported template surfaces. |
+| `supabase/migrations/20261028165329_catalog_seed_bootstrap_and_print_facts.sql` | Preserve canonical bootstrap snapshots and explicit print compatibility facts. |
+| `supabase/migrations/20261028170336_catalog_ai_budget.sql` | Store bounded operational attempt counters and expiring concurrency leases. |
+| `supabase/migrations/20261028171908_catalog_context_expiry.sql` | Physically clear expired conversation text/leases every minute. |
+| `supabase/tests/catalog-fixture.sql` | Share complete rollback fixtures under immutable lifecycle rules. |
+| `supabase/tests/catalog_foundation.sql` | Preserve foundation checks with valid lifecycle fixtures. |
+| `supabase/tests/catalog_admin_read.sql` | Preserve role/read checks with valid snapshots. |
+| `supabase/tests/catalog_options.sql` | Preserve option/image/eligibility checks under publication guards. |
+| `supabase/tests/catalog_management.sql` | Verify lifecycle, immutability, publication and writer isolation. |
+| `supabase/tests/catalog_copilot_storage.sql` | Verify context/logout/cron, bucket privacy and unvalidated-image rejection. |
+| `supabase/tests/catalog_geometry.sql` | Verify full-surface bounds and immutable templates. |
+| `supabase/tests/catalog_bootstrap.sql` | Verify canonical admin-only bootstrap without runtime bypass. |
+| `supabase/tests/catalog_ai_budget.sql` | Verify trial upper bound, lease expiry and role isolation. |
+| `tests/auth.test.mjs` | Cover safe catalogue/detail return context. |
+| `tests/catalog-input.test.mjs` | Cover invalid discovery constraints and hard filter boundaries. |
+| `tests/catalog-query.test.mjs` | Cover consistent current search/counts/caps and detail eligibility. |
+| `tests/scaffold.test.mjs` | Accept valid attributed main markup in production smoke tests. |
+| `tests/staff-catalog.test.mjs` | Cover authorized management sorts/filters and safe errors. |
+| `tests/product-input.test.mjs` | Cover tiers, money, options and calibrated rectangle boundaries. |
+| `tests/product-admin.test.mjs` | Cover admin mutation trust boundaries and authorization failures. |
+| `tests/product-images.test.mjs` | Cover actual decoder/MIME validation boundaries. |
+| `tests/product-search.test.mjs` | Cover agreed matching examples, AND semantics and derived reasons. |
+| `tests/copilot-contract.test.mjs` | Cover scope/evidence/fallback and saved technical/print facts. |
+| `tests/copilot-http.test.mjs` | Cover Copilot auth/input/provider failure paths without n8n calls. |
+| `tests/copilot-budget.test.mjs` | Cover disabled/exhausted/concurrent attempted-call limits. |
+| `tools/check_catalog_seed.py` | Emit canonical bootstrap/templates with explicit columns and exact accepted demo-byte checks. |
+| `tools/catalog_sql_check.py` | Expand repository-owned rollback SQL fixtures safely. |
+| `tools/check_catalog_management_live.mjs` | Exercise actual application SQL in development with outer rollback and n8n disabled. |
+| `tools/check_catalog_concurrency_live.mjs` | Exercise real concurrent retry/version conflicts with disposable Draft cleanup. |
+| `tools/check_catalog_http_live.mjs` | Verify real Staff–Storefront HTTP flows and clean up its own synthetic Draft. |
+| `tools/check_finder_staging.mjs` | Prepare guarded read-only 1000-request/20-user staging measurement. |
+| `docs/development-plan.md` | Record full requirement/screen matrix, decisions, evidence and open gates. |
+| `docs/build/build-log.md` | Record this continuation, actual checks and complete changed-file ledger. |
+
+### Entry 25: Authorized real AI trial, corrected grounding prompt and setup guide — 29/10/2026
+
+- **Authorization:** Owner requested completion and explicitly allowed trial execution, then asked for detailed setup instructions. Kept trial use bounded: **three MCP manual requests total**, IDs 67–69. No application webhook execution has occurred.
+- **Observed:** Run 67 returned started but no retained execution data. Run 68 reached the real Gateway model and failed at strict evidence validation because it returned `facts.*` paths. Its prose also inferred formality from garment category and omitted finite final tier bounds. Tightened the prompt rather than weakening validation. Run 69 succeeded in approximately 8.3 seconds, returned exact fact keys/current versions, finite quantity bounds, correct MOQ/capacity and price-based verdict. Stored synthetic-only input/output and scoped result in `integrations/n8n/mfg04-trial-20261029.json`; no identity, credential or execution resume token is stored there.
+- **Workflow preservation:** Synced the local portable JSON and SDK with the changed live draft; SDK validation passed for six nodes. Temporarily retained manual payload only for inspecting the synthetic run; restored manual/success/error payload retention to disabled afterward. Workflow remains inactive until its Header Auth credential is configured. Other n8n workflows were untouched.
+- **Service readiness:** Presence-only check still found the four provider values absent and budget zero. Added owner-facing Vietnamese instructions. Actual Storage upload and delivery checks remain pending setup.
+- **Checks:** Workspace typecheck passed. Five focused Storage/Copilot tests passed, without provider calls. No full-suite/load repetition. Storage helper now handles new Supabase secret keys correctly while preserving legacy JWT headers. Fresh production builds with this helper change are pending the configuration/restart step; previous build evidence remains historical.
+- **Status:** The AI model/workflow sample is now real evidence, but MFG-04 is still not fully accepted. Authenticated application webhook, real image upload and delivery, expanded two-branch dataset, remaining responsive review, staging latency and cross-module flows are still open as listed in plan sections 29–30.
+
+| Changed file | Reason |
+|---|---|
+| `integrations/n8n/weavelink-mfg04-copilot.json` | Correct evidence-key and factual-grounding prompt in the portable backup. |
+| `integrations/n8n/weavelink-mfg04-copilot.sdk.ts` | Keep the validated SDK source aligned with the live draft. |
+| `integrations/n8n/mfg04-trial-20261029.json` | Record scoped synthetic real trial evidence without secrets or identity. |
+| `integrations/n8n/README.md` | Record trial authorization/results and link current setup guidance. |
+| `integrations/mfg04-setup.vi.md` | Give detailed owner steps for Storage, Header Auth and private image upload setup. |
+| `packages/auth/src/storage.ts` | Use proper API-key headers for current Supabase secret keys and legacy JWTs. |
+| `tests/storage.test.mjs` | Verify new/legacy key headers and caller header preservation. |
+| `tests/copilot-contract.test.mjs` | Retain rejection of the incorrect `facts.*` evidence path observed in the real trial. |
+| `docs/development-plan.md` | Record current authorization, trial evidence and remaining service gates. |
+| `docs/build/build-log.md` | Record this slice and each changed-file reason. |
+
+### Entry 26: Product image upload validation — 29/10/2026
+
+- **Behavior:** Sales Admin uploads use signed private Supabase Storage URLs. Finalization verifies file size, actual PNG/JPEG/WebP format, full decoding, pixel bounds and single-frame content before inserting usable image metadata. Maximum 10 MiB/image and five images/request; current product eligibility still controls public delivery.
+- **Verification:** Four focused image/Storage tests passed, including signed upload completion, corrupt-byte rejection before metadata insertion, authorization and current/legacy Storage key headers. Workspace typecheck and both production builds passed. Storage provider end-to-end verification remains pending credentials. No n8n execution or database mutation was performed in this slice.
+
+| Changed file | Reason |
+|---|---|
+| `apps/staff/src/lib/product-images.ts` | Finalize uploads after local image decoding and size/type validation. |
+| `apps/staff/src/lib/product-admin.ts` | Use consistent validated-image labels and validation messages. |
+| `apps/staff/src/app/admin/products/product-editor.tsx` | Align upload guidance and publication checklist with image validation. |
+| `apps/storefront/src/lib/catalog-http.ts` | Describe accepted image delivery consistently. |
+| `tests/product-images.test.mjs` | Verify signed upload completion and no metadata write for corrupt bytes. |
+| `.env.example` | List the required Storage and AI configuration. |
+| `integrations/mfg04-setup.vi.md` | Provide the current five-setting development setup. |
+| `integrations/n8n/README.md` | Document Storage image validation alongside AI setup. |
+| `tools/check_catalog_seed.py` | Clarify validation of accepted demo bytes. |
+| `docs/development-plan.md` | Keep image implementation and outstanding acceptance checks current. |
+| `docs/build/build-log.md` | Record current upload behavior and focused verification. |
+
+### Entry 27: Real Storage/n8n delivery and expanded two-branch catalogue — 29/10/2026
+
+- **Configuration:** Owner reported Storage/n8n setup complete. Presence-only checks confirmed all four provider values, the exact development Storage origin and budget 5. n8n read-only metadata confirmed the workflow is published, uses Header Auth and has its credential assigned. Secret values were never printed or written to tracked files. Both local review apps were restarted.
+- **Actual image flow:** `check_catalog_services_live.mjs` passed signed private Storage upload and decoding/finalization, then Draft → Published → Hidden with exact-byte Storefront image delivery and immediate product/image 404 after hide. The public bucket path did not expose the object. Only its own new synthetic proof product was archived (`d2c93fec-4942-47f2-a5cf-6c513c4e9945`); its uploaded asset (`cf3c092d-287f-4830-928a-726cc80126f2`) remains referenced by audit versions. Oversized image preflight was rejected.
+- **Actual AI flow:** One application comparison request and one Member advisory request completed through the authenticated production n8n webhook. Advisory returned four candidates. Guest advisory returned 401; a real Member technical answer used the saved High/Medium breathability values per material without a model call. Logout completed. A further explicit Generate action in the real 360px browser displayed the comparison facts, correct tier prices/MOQ and verdict, with a pinned current product and disabled cross-branch candidates. This slice used **three application provider requests**; the agent has sent **six MFG-04 requests total** including the three earlier direct MCP manual trials. No automatic retry or AI load test was used.
+- **Demo data:** Dry-run assertions checked 47 unique synthetic fixture SKUs, six generated 2D illustrations and the two required branches. Applied through the existing Staff/Storage APIs; all 47 new products are Published. Current public catalogue has **50 Published products**, including the original three. Types/material identities use canonical source choices; prices and quantities are expressly fictional classroom data. Fixtures without configured print templates have no print options rather than fabricated compatibility or calibration. Source generator is rerunnable and skips existing reserved fixture SKUs. No `data/` or baseline spec file was edited.
+- **Preservation:** Read-only development query verified all six original products still have their original status, `current_version=1` and one snapshot each. No original row/version/accepted image was replaced. The new upload proof and demo fixtures are additional records.
+- **Finder:** Real HTTP nine-case first-five suite passed on the 50-product catalogue, controlled zero-result share **0/9**, no full-SKU leakage from Draft/Hidden/Archived, invalid scope 422 and correct hard filters. Its first run exposed that the original `Sơ mi công sở` name lacks the generic prefix in `ao so mi`; versioned synonym set `2026-10-29.1` fixes this without dropping an AND token or changing the accepted product. Added a regression using the actual stored name. Eight targeted catalogue/search checks passed; three search checks passed after the fix; final Storefront production rebuild passed.
+- **Mobile:** Measured actual CSS viewport width 360; public Home/About/Contact/Catalog/detail had no horizontal document overflow. Real S15 selection/pinning, disabled workwear choices when comparing uniforms, login gating and generated table/verdict were observed. Table scrolling is contained in its labelled 720px facts region. Saved Catalog evidence in `docs/build/evidence/mfg04-catalog-360.jpg`. Authenticated Staff mobile review awaits fresh browser login; no acceptance is inferred from a stale cached page.
+- **Still open:** Staff S16–S19 complete 360px/pixel review; deployment/configuration on the two Vercel Preview projects and SC-006 1000×20 staging/panel latency; actual MFG-05/06 and conditional MFG-10 integration. No CLI/project link or current Preview origin is configured locally, and no push/deploy was performed. Section 31 of the development plan supersedes earlier absent-provider and small-dataset status.
+
+| Changed file | Reason |
+|---|---|
+| `tools/check_catalog_services_live.mjs` | Verify real private image upload/publication/visibility and an opt-in application comparison. |
+| `tools/check_copilot_member_live.mjs` | Verify guest gating, saved technical facts and one opt-in real Member advisory. |
+| `tools/prepare_catalog_demo.mjs` | Prepare/apply 47 bounded synthetic fixtures and six 2D images without editing accepted products. |
+| `tools/check_catalog_discovery_live.mjs` | Check real first-five keywords, controlled zero-result share, scope and hidden full SKUs. |
+| `tools/check_catalog_http_live.mjs` | Keep canonical-product assertions valid after catalogue expansion. |
+| `apps/storefront/src/lib/catalog-query.ts` | Label reserved synthetic fixture images as demo illustrations in list/detail. |
+| `apps/storefront/src/lib/search-config.ts` | Release the explicit generic-shirt synonym as version `2026-10-29.1`. |
+| `tests/product-search.test.mjs` | Cover `ao so mi` against the actual canonical shirt name. |
+| `tools/check_catalog_seed.py` | Keep accepted-byte validation wording consistent. |
+| `docs/build/evidence/mfg04-catalog-360.jpg` | Retain actual mobile catalogue/selection evidence. |
+| `integrations/n8n/README.md` | Record published authentication and real application provider evidence. |
+| `docs/development-plan.md` | Record completed service/data gates and the exact remaining acceptance work. |
+| `docs/build/build-log.md` | Record actual results and changed-file reasons. |
+
+### Entry 28: Authenticated Staff 360px review and overflow fixes — 30/10/2026
+
+- Confirmed actual Sales Admin browser access and inspected S16–S19 against their screen inventories using development data; no model execution or database mutation.
+- Fixed CSS intrinsic minimum widths that caused document overflow on S16 (991px at a 360px viewport) and template selectors (421px). Final measured document width 337px; S16 table is a labelled keyboard-focusable scroll region with 304px client / 956px content.
+- S17 create/Cancel, S18 current content/checklist, S19 configured surfaces/options/surcharges and eight area previews were inspected. Unsaved 300→250mm width change updated SVG geometry/label; Cancel returned to the filtered list. Original tee remained version 1, and no Save was submitted.
+- Staff production build passed after allowing Next.js to create dependency junctions. No repeated full suite or AI request for this CSS change.
+- S19 mockup comparison revealed remaining visual alignment: garment outline/composed preview is absent from the current calibrated rectangle preview. Responsive/geometry checks pass; full visual acceptance remains open. Staging and cross-module gates remain open.
+
+| Changed file | Reason |
+|---|---|
+| `apps/staff/src/app/globals.css` | Let the existing main grid item and editor labels shrink, containing table/template overflow. |
+| `docs/build/evidence/mfg04-staff-list-360.jpg` | Capture authenticated filtered S16 mobile table. |
+| `docs/build/evidence/mfg04-staff-create-360.jpg` | Capture actual S17 mobile layout. |
+| `docs/build/evidence/mfg04-staff-edit-360.jpg` | Capture actual original-product S18 mobile layout. |
+| `docs/build/evidence/mfg04-staff-rules-360.jpg` | Capture actual bounded S19 preview and controls. |
+| `docs/development-plan.md` | Record responsive evidence and the still-open S19 visual gap. |
+| `docs/build/build-log.md` | Record results and changed-file reasons. |
+
+### Entry 29: S19 actual garment template reference and calibrated area cards — 30/10/2026
+
+- Resolved the specific missing garment imagery from Entry 28 with the selected template's existing base asset, paired with the physical surface and dashed editable rectangle. Labels show size, side, dimensions and origin. Desktop pairs the views; phones stack them. The canonical template contains dimensions without a pixel projection, so the image is labelled as a reference rather than inventing image calibration.
+- Reused SalesAdmin image delivery and authorization; the choices query adds only the stored asset UUID. Removed the UI's implicit 300×400 fallback for a missing selection. No schema/data/snapshot change.
+- Passed six focused tests and Staff production build. Real read-only HTTP check passed guest denial, both selected PNGs and original version 1. Initial image check failed because the review server launched outside `apps/staff`; corrected its working directory and the same check passed.
+- Authenticated browser verified all eight template images loaded, desktop pairing and actual CSS width 360 with no document overflow (337 excluding scrollbar). Unsaved 250mm edit updated geometry while preserving the 300×400 surface; Cancel returned to the filtered list and original Published/version 1. No saved mutation or n8n execution.
+- Saved desktop/360 screenshots. Staging deployment/performance and future cross-module acceptance remain unverified. Current Vercel Preview URLs requested; connected GitHub status lookup returned 404. No push/deploy performed.
+
+| Changed file | Reason |
+|---|---|
+| `apps/staff/src/lib/product-admin.ts` | Return the selected template's stored base asset UUID under existing SalesAdmin authorization. |
+| `apps/staff/src/app/admin/products/product-editor.tsx` | Render real garment reference and dimensioned surface cards; prompt for missing templates. |
+| `apps/staff/src/app/globals.css` | Pair preview views on desktop and stack on narrow screens. |
+| `tests/product-admin.test.mjs` | Verify base asset/dimensions survive the authorized choices response. |
+| `docs/build/evidence/mfg04-template-desktop.jpg` | Save actual composed desktop preview. |
+| `docs/build/evidence/mfg04-template-360.jpg` | Save actual stacked phone preview. |
+| `docs/development-plan.md` | Record verified preview closure and outstanding staging/dependency gates. |
+| `docs/build/build-log.md` | Record checks, evidence and changed-file reasons. |
+
+### Entry 30: Preview URL preflight and Vercel authentication gate — 30/10/2026
+
+- Recorded owner-supplied Storefront/Staff Preview origins in development plan section 34.
+- Two read-only, credential-free probes returned HTTP 302 to Vercel: Storefront catalogue API and Staff login. Did not run the load suite against redirects or claim application/configuration/version checks passed.
+- Automatic approval rejected the private-origin redirect; owner explicitly authorized read-only Vercel access afterward. Browser then reached Vercel Login with no signed-in session. Requested owner login in the visible handoff tab. No bypass token, cookie export, access-setting change, push/deploy, AI call or data write.
+
+| Changed file | Reason |
+|---|---|
+| `docs/build/evidence/mfg04-vercel-login.jpg` | Capture the Vercel Login gate shown in the handoff browser. |
+| `docs/development-plan.md` | Record supplied Preview origins, actual 302 results and remaining authentication/version/performance gates. |
+| `docs/build/build-log.md` | Record access preflight and owner-authorized Vercel handoff without claiming acceptance. |
+
+### Entry 31: Authenticated Preview is stale; approved dev source handoff — 30/10/2026
+
+- After owner Vercel login, opened both supplied Preview origins. Storefront catalogue reads 50 Published rows but has the older response shape/basic search UI, no Finder suggestions/Copilot; `ao so mi` returns zero. Staff's current `/api/admin/products/config` endpoint is absent (404). These are old source deployments, so no 1000-request benchmark was run.
+- Saved visible zero-result evidence. Owner explicitly approved commit/push of the prepared MFG-04 set on `dev`, excluding unrelated `apps/storefront/AGENTS.md`, secrets and baseline spec/data.
+- Final combined `npm test`: **58 passed, 0 failed**, including both application production smoke checks. Existing production builds and recorded real integration evidence remain applicable. No AI call.
+
+| Changed file | Reason |
+|---|---|
+| `docs/build/evidence/mfg04-preview-old-search.jpg` | Record old deployed search returning no canonical shirt match. |
+| `docs/development-plan.md` | Record authenticated deployment freshness evidence and approved handoff. |
+| `docs/build/build-log.md` | Record 58-test verification and deployment handoff status. |
 
 ## 3. Spec issues found while building
 

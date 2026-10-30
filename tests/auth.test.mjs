@@ -48,3 +48,10 @@ test("BR-004: CSRF validation requires the exact configured origin", () => {
     assert.equal(sameOrigin(value, origin), false);
   }
 });
+test("MFG-04 comparison return preserves bounded discovery context without open redirects",()=>{
+ const id="00000000-0000-4000-8000-000000000001";
+ const route=`/catalog?q=polo&color=Black#compare=${id}`;
+ assert.equal(safeReturnTo(route,"Customer"),route);
+ assert.equal(safeReturnTo(`/products/${id}#compare=${id}`,"Customer"),`/products/${id}#compare=${id}`);
+ for(const bad of ["//evil.invalid/catalog","/catalog?redirect=https://evil.invalid","/catalog#compare=bad","/catalog?color=x&color=y","/catalog\\evil.invalid"])assert.equal(safeReturnTo(bad,"Customer"),"/catalog");
+});

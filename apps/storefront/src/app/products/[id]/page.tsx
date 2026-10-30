@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { readProduct } from "../../../lib/catalog-query";
+import {Copilot} from "../../catalog/copilot";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   if (!product) notFound();
   const search = await searchParams;
   const back = new URLSearchParams();
-  for (const key of ["category", "sort", "page", "page_size", "q", "size", "color"]) if (typeof search[key] === "string") back.set(key, search[key]);
+  for (const key of ["category", "scope", "sort", "page", "page_size", "q", "size", "color", "material", "min_price", "max_price"]) if (typeof search[key] === "string") back.set(key, search[key]);
   const catalogHref = `/catalog${back.size ? `?${back}` : ""}`;
   const price = (amount: number) => `${new Intl.NumberFormat("vi-VN").format(amount)} ₫`;
 
@@ -19,8 +20,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     <a className="detail-back" href={catalogHref}>← Back to results</a>
     <div className="product-detail">
       <div className="detail-visual">
-        {product.safe_image_ids[0] ? <img className="detail-image" src={`/api/catalog/images/${product.safe_image_ids[0]}`} alt={`Demo illustration of ${product.name}`} /> : <div className="detail-image detail-image-empty">Image unavailable</div>}
-        {product.safe_image_ids[0] && <span className="demo-label">Demo illustration</span>}
+        {product.safe_image_ids[0] ? <img className="detail-image" src={`/api/catalog/images/${product.safe_image_ids[0]}`} alt={`${product.demo_image_ids.includes(product.safe_image_ids[0])?"Demo illustration of ":""}${product.name}`} /> : <div className="detail-image detail-image-empty">Image unavailable</div>}
+        {product.demo_image_ids.includes(product.safe_image_ids[0]) && <span className="demo-label">Demo illustration</span>}
       </div>
       <section className="detail-summary" aria-labelledby="product-name">
         <p className="detail-meta">{product.sku} <span aria-hidden="true">·</span> {product.category}</p>
@@ -36,6 +37,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <p className="detail-notice"><strong>Made to order</strong><br />This is a configurable garment base. Pricing can vary by quantity and options.</p>
       </section>
     </div>
+    <Copilot products={[{product_id:product.product_id,name:product.name,branch:product.branch}]} anchor={{product_id:product.product_id,name:product.name,branch:product.branch}}/>
     <div className="detail-panels">
       <section className="detail-panel" aria-labelledby="materials-title"><p className="detail-kicker">PRODUCT OPTIONS</p><h2 id="materials-title">Materials</h2>
         {product.materials.length ? <ul className="detail-list">{product.materials.map((item:{label:string;surcharge_vnd:number}) => <li key={item.label}><span>{item.label}</span><strong>{item.surcharge_vnd ? `+${price(item.surcharge_vnd)} / garment` : "No surcharge"}</strong></li>)}</ul> : <p className="detail-empty">No materials specified.</p>}

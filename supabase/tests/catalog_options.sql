@@ -6,9 +6,9 @@ declare
   material uuid:=gen_random_uuid(); asset uuid:=gen_random_uuid(); unsafe uuid:=gen_random_uuid();
 begin
   assert to_regclass('app_private.product_sizes') is not null,'Catalog option migration missing';
-  insert into app_private.products(product_id,sku,status,current_version) values(p,'FIXTURE-OPT-P','Published',1),(h,'FIXTURE-OPT-H','Hidden',1);
+  insert into app_private.products(product_id,sku,status,current_version) values(p,'FIXTURE-OPT-P','Draft',1),(h,'FIXTURE-OPT-H','Draft',1);
   insert into app_private.product_versions(product_version_id,product_id,version,name,category,branch,base_unit_price_vnd,min_order_quantity,max_units_per_order)
-    values(v,p,1,'Synthetic Published','Fixture','Đồng phục',100000,10,100),(hv,h,1,'Synthetic Hidden','Fixture','Đồng phục',100000,10,100);
+    values(v,p,2,'Synthetic Published','Fixture','Đồng phục',100000,10,100),(hv,h,2,'Synthetic Hidden','Fixture','Đồng phục',100000,10,100);
   insert into app_private.product_sizes(product_version_id,size_label,display_order) values(v,'M',1),(hv,'M',1);
   insert into app_private.product_colors(product_version_id,color_label,display_order) values(v,'Black',1),(hv,'Black',1);
   insert into app_private.material_profiles(material_profile_id,material_label) values(material,'Synthetic material');
@@ -29,6 +29,11 @@ begin
   exception when check_violation then null; end;
   assert not has_table_privilege('anon','app_private.product_sizes','SELECT');
   assert not has_table_privilege('weavelink_catalog','app_private.product_colors','INSERT');
+  update app_private.products set status='Published',current_version=2 where product_id=p;
+  update app_private.products set status='Published',current_version=2 where product_id=h;
+  insert into app_private.product_versions(product_id,version,name) values(h,3,'Synthetic Hidden');
+  update app_private.products set status='Hidden',current_version=3 where product_id=h;
+  set constraints all immediate;
   set local role weavelink_catalog;
   assert (select count(*)=1 from app_private.product_sizes where product_version_id in (v,hv));
   assert (select count(*)=1 from app_private.product_colors where product_version_id in (v,hv));
@@ -39,7 +44,8 @@ begin
   assert (select count(*)=1 from app_private.product_images i join app_private.assets a using(asset_id)
     where i.product_version_id in (v,hv)), 'Unsafe or hidden image was returned';
   reset role;
-  update app_private.products set status='Hidden' where product_id=p;
+  insert into app_private.product_versions(product_id,version,name) values(p,3,'Synthetic Hidden');
+  update app_private.products set status='Hidden',current_version=3 where product_id=p;
   set local role weavelink_catalog;
   assert not exists(select 1 from app_private.product_sizes where product_version_id=v);
   assert not exists(select 1 from app_private.assets where asset_id=asset);

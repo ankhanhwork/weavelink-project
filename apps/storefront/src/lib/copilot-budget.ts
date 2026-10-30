@@ -1,0 +1,21 @@
+import "server-only";
+import {withAuthConnection} from "@weavelink/auth/catalog-db";
+import {tokenHash} from "@weavelink/auth/security";
+export async function reserveAiCall(endpoint:string) {
+  const raw=process.env.MFG04_AI_REQUEST_BUDGET??"0";
+  if(!/^[1-9][0-9]*$/.test(raw)||Number(raw)>1000)return null;
+  const budget=Number(raw),hash=tokenHash(endpoint),id=crypto.randomUUID();
+  return withAuthConnection(async client=>{
+    await client.query("insert into app_private.catalog_ai_budgets(endpoint_hash) values($1) on conflict do nothing",[hash]);
+    const {rows}=await client.query("select used from app_private.catalog_ai_budgets where endpoint_hash=$1 for update",[hash]);
+    await client.query("delete from app_private.catalog_ai_leases where expires_at<=now()");
+    const active=await client.query("select count(*)::integer as n from app_private.catalog_ai_leases where endpoint_hash=$1",[hash]);
+    if(rows[0].used>=budget||active.rows[0].n>=2)return null;
+    await client.query("update app_private.catalog_ai_budgets set used=used+1 where endpoint_hash=$1",[hash]);
+    await client.query("insert into app_private.catalog_ai_leases(request_id,endpoint_hash,expires_at) values($1,$2,now()+interval '20 seconds')",[id,hash]);
+    return id;
+  });
+}
+export async function releaseAiCall(id:string) {
+  await withAuthConnection(client=>client.query("delete from app_private.catalog_ai_leases where request_id=$1",[id]));
+}

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./storage": "./src/storage.ts",
     "./server": "./src/http.ts",
     "./verification-server": "./src/verification-http.ts",
     "./verification-worker": "./src/verification-worker.ts",

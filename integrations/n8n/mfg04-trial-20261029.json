@@ -1,0 +1,352 @@
+{
+  "date": "2026-10-29",
+  "workflow_id": "2T2wMpJK4Oshx7ks",
+  "attempts": [
+    {
+      "id": "67",
+      "status": "started",
+      "output": "not retained; outcome unverified"
+    },
+    {
+      "id": "68",
+      "status": "error",
+      "error": "INVALID_EVIDENCE: generated facts.* paths; subjective style inference and finite tier formatting corrected in prompt"
+    },
+    {
+      "id": "69",
+      "status": "success",
+      "started_at": "2026-10-29T05:55:07.546Z",
+      "stopped_at": "2026-10-29T05:55:15.843Z"
+    }
+  ],
+  "request": {
+    "contract_version": 1,
+    "mode": "compare",
+    "question": "So sánh hai sản phẩm cho đồng phục công ty. Nêu giá theo số lượng, ưu nhược điểm có dữ liệu và kết luận; không hứa ngày giao.",
+    "products": [
+      {
+        "product_id": "35f37346-e794-57d5-b077-84d35fa8d11f",
+        "product_version": 1,
+        "branch": "Đồng phục",
+        "facts": {
+          "sku": "DEMO-POLO-002",
+          "name": "Áo polo doanh nghiệp",
+          "tiers": [
+            {
+              "to": 49,
+              "from": 1,
+              "unit_price_vnd": 175000
+            },
+            {
+              "to": 199,
+              "from": 50,
+              "unit_price_vnd": 155000
+            },
+            {
+              "to": 10000,
+              "from": 200,
+              "unit_price_vnd": 135000
+            }
+          ],
+          "colors": [
+            "Black",
+            "Navy",
+            "White"
+          ],
+          "category": "Polo",
+          "keywords": "đồng phục may theo đơn",
+          "materials": [
+            {
+              "label": "65/35 cotton-polyester",
+              "profile": {
+                "cons_json": [
+                  "cần xác nhận mẫu thực tế"
+                ],
+                "pros_json": [
+                  "dữ liệu demo có căn cứ kỹ thuật"
+                ],
+                "durability": "Medium",
+                "breathability": "Medium",
+                "material_label": "65/35 cotton-polyester",
+                "wash_durability": "High",
+                "stain_resistance": "Medium",
+                "wrinkle_resistance": "High",
+                "abrasion_resistance": "Medium",
+                "suited_seasons_json": [
+                  "quanh năm"
+                ],
+                "suited_occupations_json": [
+                  "văn phòng"
+                ]
+              },
+              "surcharge_vnd": 20000
+            },
+            {
+              "label": "100% cotton",
+              "profile": {
+                "cons_json": [
+                  "cần xác nhận mẫu thực tế"
+                ],
+                "pros_json": [
+                  "dữ liệu demo có căn cứ kỹ thuật"
+                ],
+                "durability": "Medium",
+                "breathability": "High",
+                "material_label": "100% cotton",
+                "wash_durability": "High",
+                "stain_resistance": "Medium",
+                "wrinkle_resistance": "Medium",
+                "abrasion_resistance": "Medium",
+                "suited_seasons_json": [
+                  "quanh năm"
+                ],
+                "suited_occupations_json": [
+                  "văn phòng"
+                ]
+              },
+              "surcharge_vnd": 0
+            }
+          ],
+          "print_methods": [
+            {
+              "method": {
+                "name": "Direct print",
+                "notes": "Supported demo option from MFG-04 §9.",
+                "multicolor_support": true,
+                "fine_detail_support": true,
+                "compatible_materials_json": [
+                  "100% cotton",
+                  "65/35 cotton-polyester"
+                ],
+                "incompatible_materials_json": null
+              },
+              "option": "Back",
+              "surcharge_vnd": 25000
+            },
+            {
+              "method": {
+                "name": "Direct print",
+                "notes": "Supported demo option from MFG-04 §9.",
+                "multicolor_support": true,
+                "fine_detail_support": true,
+                "compatible_materials_json": [
+                  "100% cotton",
+                  "65/35 cotton-polyester"
+                ],
+                "incompatible_materials_json": null
+              },
+              "option": "Front",
+              "surcharge_vnd": 15000
+            }
+          ],
+          "min_order_quantity": 10,
+          "base_unit_price_vnd": 175000,
+          "max_units_per_order": 10000
+        }
+      },
+      {
+        "product_id": "5c164018-f3c8-5a17-a8ac-71770c0d0e75",
+        "product_version": 1,
+        "branch": "Đồng phục",
+        "facts": {
+          "sku": "DEMO-TEE-001",
+          "name": "Áo thun cổ tròn",
+          "tiers": [
+            {
+              "to": 49,
+              "from": 1,
+              "unit_price_vnd": 150000
+            },
+            {
+              "to": 199,
+              "from": 50,
+              "unit_price_vnd": 130000
+            },
+            {
+              "to": 10000,
+              "from": 200,
+              "unit_price_vnd": 110000
+            }
+          ],
+          "colors": [
+            "Black",
+            "Navy",
+            "White"
+          ],
+          "category": "Thun",
+          "keywords": "đồng phục may theo đơn",
+          "materials": [
+            {
+              "label": "65/35 cotton-polyester",
+              "profile": {
+                "cons_json": [
+                  "cần xác nhận mẫu thực tế"
+                ],
+                "pros_json": [
+                  "dữ liệu demo có căn cứ kỹ thuật"
+                ],
+                "durability": "Medium",
+                "breathability": "Medium",
+                "material_label": "65/35 cotton-polyester",
+                "wash_durability": "High",
+                "stain_resistance": "Medium",
+                "wrinkle_resistance": "High",
+                "abrasion_resistance": "Medium",
+                "suited_seasons_json": [
+                  "quanh năm"
+                ],
+                "suited_occupations_json": [
+                  "văn phòng"
+                ]
+              },
+              "surcharge_vnd": 20000
+            },
+            {
+              "label": "100% cotton",
+              "profile": {
+                "cons_json": [
+                  "cần xác nhận mẫu thực tế"
+                ],
+                "pros_json": [
+                  "dữ liệu demo có căn cứ kỹ thuật"
+                ],
+                "durability": "Medium",
+                "breathability": "High",
+                "material_label": "100% cotton",
+                "wash_durability": "High",
+                "stain_resistance": "Medium",
+                "wrinkle_resistance": "Medium",
+                "abrasion_resistance": "Medium",
+                "suited_seasons_json": [
+                  "quanh năm"
+                ],
+                "suited_occupations_json": [
+                  "văn phòng"
+                ]
+              },
+              "surcharge_vnd": 0
+            }
+          ],
+          "print_methods": [
+            {
+              "method": {
+                "name": "Direct print",
+                "notes": "Supported demo option from MFG-04 §9.",
+                "multicolor_support": true,
+                "fine_detail_support": true,
+                "compatible_materials_json": [
+                  "100% cotton",
+                  "65/35 cotton-polyester"
+                ],
+                "incompatible_materials_json": null
+              },
+              "option": "Back",
+              "surcharge_vnd": 25000
+            },
+            {
+              "method": {
+                "name": "Direct print",
+                "notes": "Supported demo option from MFG-04 §9.",
+                "multicolor_support": true,
+                "fine_detail_support": true,
+                "compatible_materials_json": [
+                  "100% cotton",
+                  "65/35 cotton-polyester"
+                ],
+                "incompatible_materials_json": null
+              },
+              "option": "Front",
+              "surcharge_vnd": 15000
+            }
+          ],
+          "min_order_quantity": 10,
+          "base_unit_price_vnd": 150000,
+          "max_units_per_order": 10000
+        }
+      }
+    ],
+    "history": [],
+    "candidate_limit": 4
+  },
+  "response": {
+    "contract_version": 1,
+    "answer": "So sánh 2 sản phẩm cùng nhánh “Đồng phục”:\n\n1) Áo polo doanh nghiệp (product_version 1)\n- SKU: DEMO-POLO-002\n- MOQ: 10 áo\n- Tối đa mỗi đơn: 10.000 áo\n- Bảng giá theo số lượng:\n  - 1–49: 175.000 VND/áo\n  - 50–199: 155.000 VND/áo\n  - 200–10.000: 135.000 VND/áo\n- Màu: Black, Navy, White\n- Vật liệu:\n  - 65/35 cotton-polyester: phụ phí 20.000 VND/áo\n  - 100% cotton: phụ phí 0 VND/áo\n- In trực tiếp:\n  - Mặt sau: phụ phí 25.000 VND/áo\n  - Mặt trước: phụ phí 15.000 VND/áo\n  - Tương thích với 100% cotton và 65/35 cotton-polyester\n\n2) Áo thun cổ tròn (product_version 1)\n- SKU: DEMO-TEE-001\n- MOQ: 10 áo\n- Tối đa mỗi đơn: 10.000 áo\n- Bảng giá theo số lượng:\n  - 1–49: 150.000 VND/áo\n  - 50–199: 130.000 VND/áo\n  - 200–10.000: 110.000 VND/áo\n- Màu: Black, Navy, White\n- Vật liệu:\n  - 65/35 cotton-polyester: phụ phí 20.000 VND/áo\n  - 100% cotton: phụ phí 0 VND/áo\n- In trực tiếp:\n  - Mặt sau: phụ phí 25.000 VND/áo\n  - Mặt trước: phụ phí 15.000 VND/áo\n  - Tương thích với 100% cotton và 65/35 cotton-polyester\n\nƯu/nhược điểm có dữ liệu:\n- Áo thun cổ tròn có giá nền thấp hơn áo polo doanh nghiệp ở cả 3 mốc số lượng: thấp hơn 25.000 VND/áo ở mọi mức.\n- Hai sản phẩm không có khác biệt dữ liệu về MOQ, số màu, vật liệu, hay khả năng in: đều giống nhau ở các trường này.\n- Không có dữ liệu chứng minh khác biệt nào khác ngoài giá và tên sản phẩm.\n\nKết luận:\n- Nếu ưu tiên chi phí theo số lượng, Áo thun cổ tròn có lợi hơn vì giá thấp hơn ở mọi mốc.\n- Nếu cần so sánh theo tiêu chí khác ngoài giá, Chưa đủ dữ liệu, Dony sẽ liên hệ trực tiếp.",
+    "candidate_product_ids": [
+      "5c164018-f3c8-5a17-a8ac-71770c0d0e75",
+      "35f37346-e794-57d5-b077-84d35fa8d11f"
+    ],
+    "evidence": [
+      {
+        "product_id": "35f37346-e794-57d5-b077-84d35fa8d11f",
+        "product_version": 1,
+        "field": "base_unit_price_vnd"
+      },
+      {
+        "product_id": "35f37346-e794-57d5-b077-84d35fa8d11f",
+        "product_version": 1,
+        "field": "tiers"
+      },
+      {
+        "product_id": "35f37346-e794-57d5-b077-84d35fa8d11f",
+        "product_version": 1,
+        "field": "min_order_quantity"
+      },
+      {
+        "product_id": "35f37346-e794-57d5-b077-84d35fa8d11f",
+        "product_version": 1,
+        "field": "max_units_per_order"
+      },
+      {
+        "product_id": "35f37346-e794-57d5-b077-84d35fa8d11f",
+        "product_version": 1,
+        "field": "colors"
+      },
+      {
+        "product_id": "35f37346-e794-57d5-b077-84d35fa8d11f",
+        "product_version": 1,
+        "field": "materials"
+      },
+      {
+        "product_id": "35f37346-e794-57d5-b077-84d35fa8d11f",
+        "product_version": 1,
+        "field": "print_methods"
+      },
+      {
+        "product_id": "5c164018-f3c8-5a17-a8ac-71770c0d0e75",
+        "product_version": 1,
+        "field": "base_unit_price_vnd"
+      },
+      {
+        "product_id": "5c164018-f3c8-5a17-a8ac-71770c0d0e75",
+        "product_version": 1,
+        "field": "tiers"
+      },
+      {
+        "product_id": "5c164018-f3c8-5a17-a8ac-71770c0d0e75",
+        "product_version": 1,
+        "field": "min_order_quantity"
+      },
+      {
+        "product_id": "5c164018-f3c8-5a17-a8ac-71770c0d0e75",
+        "product_version": 1,
+        "field": "max_units_per_order"
+      },
+      {
+        "product_id": "5c164018-f3c8-5a17-a8ac-71770c0d0e75",
+        "product_version": 1,
+        "field": "colors"
+      },
+      {
+        "product_id": "5c164018-f3c8-5a17-a8ac-71770c0d0e75",
+        "product_version": 1,
+        "field": "materials"
+      },
+      {
+        "product_id": "5c164018-f3c8-5a17-a8ac-71770c0d0e75",
+        "product_version": 1,
+        "field": "print_methods"
+      }
+    ]
+  },
+  "scope": "Direct MCP manual workflow test over current Published synthetic product facts; not authenticated application webhook end-to-end acceptance."
+}

@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { withCatalogConnection } from "@weavelink/auth/catalog-db";
 import { readCatalog, readProduct } from "./catalog-query.ts";
+import {readStorageImage} from "@weavelink/auth/storage";
 
 const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const missing = () => Response.json({ error: { code: "NOT_FOUND", message: "Product not found.", field_errors: {}, request_id: randomUUID() } }, { status: 404, headers });
@@ -24,11 +25,20 @@ export async function productResponse(id: string) {
 export async function imageResponse(id: string) {
   if (!uuid.test(id)) return missing();
   try {
-    const result = await withCatalogConnection(client => client.query<{storage_key:string; size_bytes:string}>(
-      "select storage_key,size_bytes from app_private.assets where asset_id=$1", [id]));
+    const result = await withCatalogConnection(client => client.query<{storage_key:string; size_bytes:string;mime_type:string}>(
+      "select storage_key,size_bytes,mime_type from app_private.assets where asset_id=$1", [id]));
     const asset = result.rows[0];
+    if(asset?.storage_key.startsWith("product-images/")){
+      const data=await readStorageImage(asset.storage_key);
+      if(data.length!==Number(asset.size_bytes))throw new Error("Invalid stored size");
+      // Visibility may have changed while Storage was responding.
+      const eligible=await withCatalogConnection(client=>client.query("select asset_id from app_private.assets where asset_id=$1",[id]));
+      if(!eligible.rows[0])return missing();
+      const mime=({PNG:"image/png",JPEG:"image/jpeg",WebP:"image/webp"} as Record<string,string>)[asset.mime_type];if(!mime)return missing();
+      return new Response(new Uint8Array(data),{headers:{...headers,"Content-Type":mime}});
+    }
     if (!asset || !/^demo-assets\/[a-f0-9-]{36}\.png$/.test(asset.storage_key)) return missing();
-    // shortcut: demo images are packaged locally; use private Storage for uploaded assets.
+    // Preserve the accepted, validated demo illustrations alongside private uploaded assets.
     const data = await readFile(path.join(process.cwd(), "demo-assets", path.basename(asset.storage_key)));
     if (data.length !== Number(asset.size_bytes) || !data.subarray(0,8).equals(Buffer.from("89504e470d0a1a0a","hex"))) throw new Error("Invalid demo image");
     return new Response(new Uint8Array(data), { headers: { ...headers, "Content-Type": "image/png" } });

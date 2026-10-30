@@ -18,10 +18,14 @@ async function withConnection<T>(role: "auth" | "catalog" | "mailer", operation:
   }
   const client = await pool.connect();
   try {
-    await client.query("begin");
-    if (role === "catalog") await client.query("set transaction isolation level repeatable read");
-    await client.query(role === "catalog" ? "set local role weavelink_catalog" : role === "mailer" ? "set local role weavelink_mailer" : "set local role weavelink_auth");
-    await client.query("set local statement_timeout = '5s'");
+    if(role==="catalog"){
+      // Keep discovery to three network round trips without caching visibility or product versions.
+      await client.query("begin isolation level repeatable read; set local role weavelink_catalog; set local statement_timeout = '5s'");
+    }else{
+      await client.query("begin");
+      await client.query(role === "mailer" ? "set local role weavelink_mailer" : "set local role weavelink_auth");
+      await client.query("set local statement_timeout = '5s'");
+    }
     const result = await operation(client);
     await client.query("commit");
     return result;

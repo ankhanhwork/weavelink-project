@@ -45,6 +45,14 @@ export function readSessionToken(header: string | null, portal: Portal): string 
 
 export function safeReturnTo(value: unknown, portal: Portal): string {
   const paths = portal === "Customer" ? ["/", "/catalog", "/orders", "/designs"] : ["/admin/orders", "/admin/products", "/admin/pipeline", "/consultant/pipeline", "/system/configuration"];
+  if(portal==="Customer"&&typeof value==="string"&&value.length<=2000&&!/[\\\r\n]/.test(value)&&value.startsWith("/")&&!value.startsWith("//")){
+    const url=new URL(value,"https://return.example.invalid");
+    if(url.origin==="https://return.example.invalid"&&(url.pathname==="/catalog"||/^\/products\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.pathname))){
+      const keys=["q","category","scope","size","color","material","min_price","max_price","sort","page","page_size"];
+      const hash=new URLSearchParams(url.hash.slice(1));
+      if([...url.searchParams].every(([k,v])=>keys.includes(k)&&url.searchParams.getAll(k).length===1&&v.length<=120)&&[...hash].every(([k,v])=>hash.getAll(k).length===1&&((k==="compare"&&v.split(",").length<=4&&v.split(",").every(id=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id)))||(k==="advisory"&&v==="1"))))return url.pathname+url.search+url.hash;
+    }
+  }
   return typeof value === "string" && paths.includes(value) ? value : paths[portal === "Customer" ? 1 : 0];
 }
 

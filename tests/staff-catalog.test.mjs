@@ -39,4 +39,5 @@ test("S16: invalid filters and backend errors do not expose data",async t=>{
   assert.equal((await staffCatalog(request("?status=Secret"))).status,422);
   assert.equal((await staffCatalog(request("?page=0"))).status,400);
   assert.equal((await staffCatalog(request("?role=SalesAdmin"))).status,400);
+  assert.equal((await staffCatalog(request("?sort=unknown"))).status,400);
 });

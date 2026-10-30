@@ -26,7 +26,7 @@ export function clientIp(request: Request): string {
   return isIP(ip) ? ip : "unknown";
 }
 
-export async function readBody(request: Request): Promise<Record<string, unknown>> {
+export async function readBody(request: Request, maxBytes=4096): Promise<Record<string, unknown>> {
   if (!request.headers.get("content-type")?.startsWith("application/json")) throw new Error("Invalid JSON request");
   if (!request.body) throw new Error("Missing body");
   const reader = request.body.getReader();
@@ -37,7 +37,7 @@ export async function readBody(request: Request): Promise<Record<string, unknown
       const { done, value } = await reader.read();
       if (done) break;
       length += value.length;
-      if (length > 4096) { await reader.cancel(); throw new Error("Request too large"); }
+      if (length > maxBytes) { await reader.cancel(); throw new Error("Request too large"); }
       parts.push(value);
     }
   } finally { reader.releaseLock(); }

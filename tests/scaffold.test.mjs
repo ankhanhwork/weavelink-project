@@ -52,7 +52,7 @@ for (const app of [
     assert.match(response.headers.get("content-type"), /text\/html/);
     const html = await response.text();
     assert.ok(html.includes(`<title>WeaveLink | ${app.title}</title>`));
-    assert.match(html, /<main>/);
+    assert.match(html, /<main(?:\s[^>]*)?>/);
     assert.doesNotMatch(html, app.absent);
     const missing = await fetch(`${origin}${app.route}`, { signal: AbortSignal.timeout(10_000) });
     assert.equal(missing.status, 404);

@@ -12,7 +12,10 @@ export async function staffCatalog(request: Request): Promise<Response> {
       if (!identity.rows[0]) return failure(401, "AUTHENTICATION_REQUIRED", "Please sign in.");
       if (identity.rows[0].capability !== "SalesAdmin") return failure(403, "FORBIDDEN", "You cannot access products.");
       const params = new URL(request.url).searchParams;
-      for (const key of params.keys()) if (!["q", "status", "page", "page_size"].includes(key) || params.getAll(key).length !== 1) return failure(400, "INVALID_REQUEST", "Check the filters.");
+      for (const key of params.keys()) if (!["q", "status", "page", "page_size", "sort"].includes(key) || params.getAll(key).length !== 1) return failure(400, "INVALID_REQUEST", "Check the filters.");
+      const sort=params.get("sort");
+      const orders:Record<string,string>={name:"v.name asc nulls last",unit_price_vnd:"v.base_unit_price_vnd asc nulls last",created_at:"p.created_at desc"};
+      if(sort!==null&&!Object.hasOwn(orders,sort))return failure(400,"INVALID_SORT","Choose a supported sort.");
       const parsePage = (key: string, fallback: number, max: number) => {
         const raw=params.get(key); if (raw === null) return fallback;
         if (!/^[1-9][0-9]*$/.test(raw)) return null;
@@ -29,7 +32,7 @@ export async function staffCatalog(request: Request): Promise<Response> {
       const source = `from app_private.products p join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version
         where ($1::text is null or p.status=$1) and ($2::text is null or position(lower($2) in lower(coalesce(v.name,'')))>0 or position(lower($2) in lower(p.sku))>0)`;
       const count=await client.query<{total:string}>(`select count(*)::text as total ${source}`,[status,q]);
-      const rows=await client.query(`select p.product_id,p.sku,p.status,p.updated_at,p.current_version,v.name,v.category,v.base_unit_price_vnd,v.min_order_quantity,v.max_units_per_order ${source} order by p.updated_at desc,p.product_id limit $3 offset $4`,[status,q,pageSize,(page-1)*pageSize]);
+      const rows=await client.query(`select p.product_id,p.sku,p.status,p.updated_at,p.current_version,v.name,v.category,v.base_unit_price_vnd,v.min_order_quantity,v.max_units_per_order ${source} order by ${sort?orders[sort]:"p.updated_at desc"},p.product_id limit $3 offset $4`,[status,q,pageSize,(page-1)*pageSize]);
       const products=rows.rows.map(row => {
         if (row.base_unit_price_vnd === null) return row;
         const value=Number(row.base_unit_price_vnd);

@@ -2,6 +2,7 @@
 
 import csv
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -23,6 +24,7 @@ mapping = [
     ("07", "products"), ("18", "product_versions"), ("25", "print_areas"),
     ("26", "product_colors"), ("28", "product_materials"), ("30", "product_options"),
     ("31", "product_sizes"), ("36", "volume_pricing_tiers"), ("27", "product_images"),
+    ("29", "product_mockup_templates"),
 ]
 tables = {name: read(prefix) for prefix, name in mapping}
 images = tables["product_images"]
@@ -49,7 +51,7 @@ for product in tables["products"]:
         assert previous["quantity_to"] and int(previous["quantity_to"]) < int(current["quantity_from"])
 
 if apply_demo:
-    # Only locally generated and scanned Published illustrations are marked Safe.
+    # Reuse only the previously accepted and validated Git illustration bytes.
     root = seed.parent.parent / "apps" / "storefront" / "demo-assets"
     published = {versions[(p["product_id"], p["current_version"])]["product_version_id"]
                  for p in tables["products"] if p["status"] == "Published"}
@@ -62,22 +64,30 @@ if apply_demo:
         path = root / (version_id + ".png")
         content = path.read_bytes()
         assert content.startswith(b"\x89PNG\r\n\x1a\n") and len(content) <= 10485760
+        accepted = subprocess.run(["git", "show", "HEAD:apps/storefront/demo-assets/" + path.name],
+                                  cwd=seed.parent.parent, capture_output=True, check=True).stdout
+        assert content == accepted, "Illustration differs from the accepted Git snapshot; validate it before import"
         asset["storage_key"] = "demo-assets/" + path.name
         asset["size_bytes"] = str(len(content))
         asset["mime_type"] = "PNG"
 
 print("begin;")
-if apply_demo:
-    print("do $$ begin assert not exists(select 1 from app_private.products) "
-          "and not exists(select 1 from app_private.assets), 'Demo seed requires an empty catalog'; end $$;")
+print("do $$ begin assert current_user='postgres', 'Bootstrap requires the administrator'; "
+      "assert not exists(select 1 from app_private.products) "
+      "and not exists(select 1 from app_private.assets), 'Seed requires an empty catalog'; end $$;")
+print("set local weavelink.catalog_bootstrap='on';")
 for _, name in mapping:
     records = []
     for source in tables[name]:
         row = {key: (json.loads(value) if key.endswith("_json") and value else value or None)
                for key, value in source.items()}
+        if name == "print_methods":
+            row["compatible_materials_json"] = ["100% cotton", "65/35 cotton-polyester"] if row["name"] == "Direct print" else None
         records.append(row)
     payload = json.dumps(records, ensure_ascii=True, separators=(",", ":")).replace("'", "''")
-    print(f"insert into app_private.{name} select * from jsonb_populate_recordset(null::app_private.{name}, '{payload}'::jsonb);")
+    columns = ",".join('"' + key.replace('"', '""') + '"' for key in records[0])
+    print(f"insert into app_private.{name}({columns}) select {columns} from jsonb_populate_recordset(null::app_private.{name}, '{payload}'::jsonb);")
+print("set constraints all immediate;")
 print("set local role weavelink_catalog;")
 print("select (select count(*) from app_private.products) as visible_products,"
       "(select count(*) from app_private.product_versions) as visible_versions,"
