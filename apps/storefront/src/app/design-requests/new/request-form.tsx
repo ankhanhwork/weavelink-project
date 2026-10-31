@@ -7,7 +7,7 @@ export function RequestForm({productId}:{productId:string}){
   const [name,setName]=useState(""),[requirements,setRequirements]=useState(""),[deadline,setDeadline]=useState(""),[files,setFiles]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const staged=useRef<{id:string;ticket:string}[]|null>(null),mutation=useRef<{payload:string;key:string}|null>(null);
   useEffect(()=>{const c=new AbortController();call(`/api/designs/workspace?product_id=${productId}`,{signal:c.signal}).then(b=>setName(b.rules.name)).catch(e=>{if(!c.signal.aborted)setError(e.message);});return()=>c.abort();},[productId]);
-  async function submit(e:FormEvent){
+  async function submit(e:FormEvent<HTMLFormElement>){
     e.preventDefault();if(busy)return;
     const selectedDeadline=String(new FormData(e.currentTarget).get("requested_deadline")??"");
     setDeadline(selectedDeadline);setBusy(true);setError("");
