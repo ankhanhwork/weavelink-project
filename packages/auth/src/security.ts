@@ -47,6 +47,21 @@ export function safeReturnTo(value: unknown, portal: Portal): string {
   const paths = portal === "Customer" ? ["/", "/catalog", "/orders", "/designs"] : ["/admin/orders", "/admin/products", "/admin/pipeline", "/consultant/pipeline", "/system/configuration"];
   if(portal==="Customer"&&typeof value==="string"&&value.length<=2000&&!/[\\\r\n]/.test(value)&&value.startsWith("/")&&!value.startsWith("//")){
     const url=new URL(value,"https://return.example.invalid");
+    if(url.origin==="https://return.example.invalid"&&url.pathname==="/designs"&&!url.hash){
+      const keys=["tab","page","product_id","status"];
+      if([...url.searchParams.keys()].every(k=>keys.includes(k)&&url.searchParams.getAll(k).length===1)&&
+        (!url.searchParams.has("tab")||url.searchParams.get("tab")==="saved")&&
+        (!url.searchParams.has("status")||url.searchParams.get("status")==="Saved")&&
+        (!url.searchParams.has("page")||(/^[1-9]\d{0,4}$/.test(url.searchParams.get("page")??"")&&Number(url.searchParams.get("page"))<=10000))&&
+        (!url.searchParams.has("product_id")||/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.searchParams.get("product_id")??"")))return url.pathname+url.search;
+    }
+    if(url.origin==="https://return.example.invalid"&&url.pathname==="/designs/new"&&!url.hash){
+      const keys=["product_id","design_id","return_to"];
+      if([...url.searchParams.keys()].every(k=>keys.includes(k)&&url.searchParams.getAll(k).length===1)&&
+        /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.searchParams.get("product_id")??"")&&
+        (!url.searchParams.has("design_id")||/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.searchParams.get("design_id")??""))&&
+        (!url.searchParams.has("return_to")||safeReturnTo(url.searchParams.get("return_to"),portal)===url.searchParams.get("return_to")))return url.pathname+url.search;
+    }
     if(url.origin==="https://return.example.invalid"&&(url.pathname==="/catalog"||/^\/products\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.pathname))){
       const keys=["q","category","scope","size","color","material","min_price","max_price","sort","page","page_size"];
       const hash=new URLSearchParams(url.hash.slice(1));

@@ -35,6 +35,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <div><dt>Maximum per order</dt><dd>{product.max_units_per_order} garments</dd></div>
         </dl>
         <p className="detail-notice"><strong>Made to order</strong><br />This is a configurable garment base. Pricing can vary by quantity and options.</p>
+        <a className="design-link-button" href={`/designs/new?${new URLSearchParams({product_id:product.product_id,return_to:`/products/${product.product_id}${back.size?`?${back}`:""}`})}`}>Customize this product</a>
       </section>
     </div>
     <Copilot products={[{product_id:product.product_id,name:product.name,branch:product.branch}]} anchor={{product_id:product.product_id,name:product.name,branch:product.branch}}/>

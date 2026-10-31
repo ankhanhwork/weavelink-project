@@ -1,0 +1,36 @@
+import "server-only";
+import {createHmac,timingSafeEqual} from "node:crypto";
+import type {PoolClient} from "pg";
+import sharp from "sharp";
+import {storageConfig,readStorageImage} from "@weavelink/auth/storage";
+import {DesignError,uuid} from "../../../../packages/domain/design/model.ts";
+export const formats:Record<string,{extension:string;db:string;format:string}>={"image/png":{extension:"png",db:"PNG",format:"png"},"image/jpeg":{extension:"jpg",db:"JPEG",format:"jpeg"},"image/webp":{extension:"webp",db:"WebP",format:"webp"}};
+export type Upload={id:string;actor:string;mime:string;size:number;key:string;expires:number};
+const sign=(value:string)=>createHmac("sha256",storageConfig().secret).update(value).digest("base64url");
+export function ticket(u:Upload){const raw=Buffer.from(JSON.stringify(u)).toString("base64url");return `${raw}.${sign(raw)}`;}
+function verify(value:unknown,actor:string):Upload {
+  if(typeof value!=="string"||value.length>2048)throw new DesignError(422,"INVALID_UPLOAD","Invalid upload ticket.");
+  const [raw,sig,...rest]=value.split(".");
+  if(!raw||!sig||rest.length)throw new DesignError(422,"INVALID_UPLOAD","Invalid upload ticket.");
+  const a=Buffer.from(sig),b=Buffer.from(sign(raw));
+  if(a.length!==b.length||!timingSafeEqual(a,b))throw new DesignError(422,"INVALID_UPLOAD","Invalid upload ticket.");
+  const u=JSON.parse(Buffer.from(raw,"base64url").toString("utf8")) as Upload;
+  if(u.actor!==actor||u.expires<Date.now()||!uuid.test(u.id)||!formats[u.mime]||u.key!==`design-images/${u.id}.${formats[u.mime].extension}`)throw new DesignError(422,"INVALID_UPLOAD","Upload expired or belongs to another Customer.");
+  return u;
+}
+export async function scanArtwork(data:Buffer,mime:string) {
+  if(!formats[mime]||!data.length||data.length>10485760)throw new DesignError(422,"INVALID_IMAGE","Use PNG/JPEG/WebP up to 10 MiB.");
+  try{
+    const image=sharp(data,{limitInputPixels:16000000,failOn:"warning"}),meta=await image.metadata();
+    if(meta.format!==formats[mime].format||(meta.pages??1)!==1)throw new Error("Invalid image");
+    await image.raw().toBuffer();
+  }catch{throw new DesignError(422,"INVALID_IMAGE","Image is corrupt, animated, too large or does not match its declared type.");}
+}
+export async function registerUploads(client:Pick<PoolClient,"query">,actor:string,tickets:unknown,assetIds:string[]) {
+  if(!Array.isArray(tickets)||tickets.length>10)throw new DesignError(422,"INVALID_UPLOAD","Submit at most five artworks and their five originals.");
+  const uploads=tickets.map(t=>verify(t,actor));
+  if(new Set(uploads.map(u=>u.id)).size!==uploads.length||uploads.some(u=>!assetIds.includes(u.id)))throw new DesignError(422,"INVALID_UPLOAD","Upload tickets must identify distinct artworks in this design.");
+  // Scan everything before inserting Safe metadata in the caller's save transaction.
+  for(const u of uploads){const data=await readStorageImage(u.key);if(data.length!==u.size)throw new DesignError(422,"INVALID_IMAGE","Artwork size changed during upload.");await scanArtwork(data,u.mime);}
+  for(const u of uploads)await client.query("insert into app_private.assets(asset_id,owner_user_id,ownership,mime_type,scan_status,storage_key,size_bytes) values($1,$2,'User',$3,'Safe',$4,$5) on conflict(asset_id) do nothing",[u.id,actor,formats[u.mime].db,u.key,u.size]);
+}

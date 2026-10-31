@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const next = require.resolve("next/dist/bin/next");
 
 for (const app of [
-  { directory: "storefront", title: "Storefront", absent: /WEAVELINK · DONY STAFF/, route: "/designs" },
+  { directory: "storefront", title: "Storefront", absent: /WEAVELINK · DONY STAFF/, route: "/design-requests" },
   { directory: "staff", title: "Staff CRM", absent: /WEAVELINK · STOREFRONT/, route: "/admin/orders" },
 ]) {
   test(`${app.directory}: production page, isolated shell and unreleased route`, { timeout: 30_000 }, async (t) => {
@@ -66,6 +66,13 @@ for (const app of [
       assert.equal(signup.status,200);
       assert.match(await signup.text(),/Sign Up/);
       assert.equal((await fetch(`${origin}/verify-email`)).status,200);
+      const designEntry=await fetch(`${origin}/designs/new?product_id=f5000000-0000-4000-8000-000000000002`,{redirect:"manual"});
+      assert.equal(designEntry.status,307);
+      assert.match(designEntry.headers.get("location"),/^\/login\?return_to=/);
+      assert.equal((await fetch(`${origin}/designs`,{redirect:"manual"})).status,307);
+      assert.equal((await fetch(`${origin}/api/designs`)).status,401);
+      assert.equal((await fetch(`${origin}/api/designs/workspace?product_id=f5000000-0000-4000-8000-000000000002`)).status,401);
+      assert.equal((await fetch(`${origin}/api/designs/images/f5000000-0000-4000-8000-000000000002`)).status,401);
     } else {
       assert.equal((await fetch(`${origin}/sign-up`)).status,404);
     }
