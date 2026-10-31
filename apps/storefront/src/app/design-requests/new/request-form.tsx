@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import type {FormEvent} from "react";
 import {artworkMime} from "../../../../../../packages/domain/design/image-type";
-async function call(url:string,init?:RequestInit){const r=await fetch(url,{...init,cache:"no-store"}),b=await r.json();if(!r.ok)throw new Error(`${b.error.code}: ${b.error.message} · ${b.error.request_id}`);return b;}
+async function call(url:string,init?:RequestInit){const r=await fetch(url,{...init,cache:"no-store"}),b=await r.json();if(!r.ok)throw new Error(`${b.error.code}: ${b.error.message}${Object.entries(b.error.field_errors??{}).map(([field,message])=>` · ${field}: ${message}`).join("")} · ${b.error.request_id}`);return b;}
 export function RequestForm({productId}:{productId:string}){
   const [name,setName]=useState(""),[requirements,setRequirements]=useState(""),[files,setFiles]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const staged=useRef<{id:string;ticket:string}[]|null>(null),mutation=useRef<{payload:string;key:string}|null>(null);
