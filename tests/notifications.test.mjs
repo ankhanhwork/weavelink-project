@@ -1,0 +1,38 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {notificationList,notificationMark,notificationOpen} from "../packages/auth/src/notifications.ts";
+const require=createRequire(new URL("../packages/auth/package.json",import.meta.url)),{Pool}=require("pg");
+const actor=crypto.randomUUID(),notice=crypto.randomUUID(),requestId=crypto.randomUUID(),readAt="2026-10-30T00:00:00.000Z";
+process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
+process.env.STOREFRONT_ORIGIN="https://store.example.invalid";process.env.STAFF_ORIGIN="https://staff.example.invalid";
+const request=(portal="Customer",body,path="/api/notifications",origin)=>new Request((portal==="Customer"?process.env.STOREFRONT_ORIGIN:process.env.STAFF_ORIGIN)+path,{method:body?"POST":"GET",headers:{Cookie:`__Host-weavelink_${portal.toLowerCase()}=`+"a".repeat(64),Origin:origin??(portal==="Customer"?process.env.STOREFRONT_ORIGIN:process.env.STAFF_ORIGIN),"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+function db(t,{role="Customer",visible=true,route=`/design-requests/${requestId}`,session=true,owned=true}={}){const calls=[];t.mock.method(Pool.prototype,"connect",async()=>({async query(sql,args){calls.push({sql,args});if(sql.includes("resolve_session"))return {rows:session?[{user_id:actor,capability:role}]:[]};if(sql.includes("count(*)"))return {rows:[{total:1,unread:1}]};if(sql.startsWith("select notification_id,title"))return {rows:[{notification_id:notice,title:"Synthetic notice",body:"No payment",target_route:route,email_delivery_state:"Pending",created_at:readAt,read_at:null}]};if(sql.startsWith("select target_route"))return {rows:owned?[{target_route:route}]:[]};if(sql.startsWith("select design_request_id"))return {rows:visible?[{design_request_id:requestId}]:[]};if(sql.startsWith("update app_private.notifications"))return {rows:owned?[{notification_id:notice,read_at:readAt}]:[]};return {rows:[]};},release(){}}));return calls;}
+test("Inbox denies guests/revoked sessions and arbitrary recipient, duplicate or unbounded filters",async t=>{
+ const calls=db(t,{session:false});assert.equal((await notificationList(new Request("https://store.example.invalid/api/notifications"),"Customer")).status,401);
+ assert.equal((await notificationList(request(),"Customer")).status,401);
+ for(const query of ["recipient_user_id="+actor,"page=0","page=10001","page=1&page=2","unread=true"])assert.equal((await notificationList(request("Customer",null,"/api/notifications?"+query),"Customer")).status,422);
+ assert.ok(!calls.some(c=>c.sql==="set local role weavelink_notifications"));
+});
+test("Inbox derives recipient, batches target reauthorization, exposes no stored target URL and counts unread",async t=>{
+ const calls=db(t);const r=await notificationList(request("Customer",null,"/api/notifications?unread=1"),"Customer");assert.equal(r.status,200);const b=await r.json();assert.equal(b.unread,1);assert.equal(b.notifications[0].can_open,true);assert.ok(!("target_route" in b.notifications[0]));
+ assert.deepEqual(calls.find(c=>c.sql.includes("set_config('app.notice_user'")).args,[actor,"Customer"]);
+ const list=calls.find(c=>c.sql.startsWith("select notification_id,title"));assert.deepEqual(list.args,[actor,true,0]);assert.equal(calls.filter(c=>c.sql.startsWith("select design_request_id")).length,1);
+});
+test("Old Admin targets disappear for Sales after role change; missing and arbitrary targets are hidden",async t=>{
+ const calls=db(t,{role:"Sales",route:`/admin/design-requests?request_id=${requestId}`});
+ const b=await(await notificationList(request("Staff"),"Staff")).json();assert.equal(b.notifications[0].can_open,false);
+ assert.equal((await notificationOpen(request("Staff"),notice,"Staff")).status,404);assert.ok(!calls.some(c=>c.sql.startsWith("select design_request_id")));
+});
+test("Open rechecks current target access and safely redirects only an owned request or current SalesAdmin triage",async t=>{
+ await t.test("Customer owned",async t=>{db(t);const r=await notificationOpen(request(),notice,"Customer");assert.equal(r.status,303);assert.equal(r.headers.get("location"),`https://store.example.invalid/design-requests/${requestId}`);});
+ for(const settings of [{visible:false},{owned:false},{route:"https://evil.invalid/"},{route:"//evil.invalid/"},{route:`/design-requests/${requestId}?role=Admin`}])await t.test(JSON.stringify(settings),async t=>{db(t,settings);assert.equal((await notificationOpen(request(),notice,"Customer")).status,404);});
+ await t.test("Admin",async t=>{db(t,{role:"SalesAdmin",route:`/admin/design-requests?request_id=${requestId}`});assert.equal((await notificationOpen(request("Staff"),notice,"Staff")).status,303);});
+});
+test("Mark-read rejects foreign origin/client read_at, derives owner and preserves an existing read timestamp",async t=>{
+ const calls=db(t);assert.equal((await notificationMark(request("Customer",{notification_id:notice},undefined,"https://evil.invalid"),"Customer")).status,403);
+ assert.equal((await notificationMark(request("Customer",{notification_id:notice,read_at:readAt}),"Customer")).status,422);
+ const first=await(await notificationMark(request("Customer",{notification_id:notice}),"Customer")).json();
+ const second=await(await notificationMark(request("Customer",{notification_id:notice}),"Customer")).json();assert.deepEqual(first,second);
+ const update=calls.find(c=>c.sql.startsWith("update app_private.notifications"));assert.ok(update.sql.includes("coalesce(read_at,now())"));assert.deepEqual(update.args,[notice,actor]);
+});

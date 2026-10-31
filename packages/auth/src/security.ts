@@ -44,6 +44,7 @@ export function readSessionToken(header: string | null, portal: Portal): string 
 }
 
 export function safeReturnTo(value: unknown, portal: Portal): string {
+  if(value==="/notifications")return value;
   const paths = portal === "Customer" ? ["/", "/catalog", "/orders", "/designs"] : ["/admin/orders", "/admin/products", "/admin/pipeline", "/consultant/pipeline", "/system/configuration"];
   if(portal==="Staff"&&typeof value==="string"&&value.length<=2000&&!/[\\\r\n]/.test(value)&&value.startsWith("/admin/design-requests")&&!value.startsWith("//")){
     const url=new URL(value,"https://return.example.invalid");

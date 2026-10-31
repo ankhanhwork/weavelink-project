@@ -1,4 +1,5 @@
 "use client";
+import "./notification-panel.css";
 
 import { useEffect, useState } from "react";
 
@@ -28,7 +29,7 @@ export function AccountMenu({ portal }: { portal: "Customer" | "Staff" }) {
 
   return (
     <nav aria-label="Account">
-      {signedIn ? <button onClick={signOut} disabled={pending}>{pending ? "Signing out…" : "Sign out"}</button>
+      {signedIn ? <><a href={`/notifications?return_to=${encodeURIComponent(window.location.pathname+window.location.search)}`} className="account-notifications">Notifications</a><button onClick={signOut} disabled={pending}>{pending ? "Signing out…" : "Sign out"}</button></>
         : <a href={portal === "Customer" ? "/login" : "/staff/login"}>Sign in</a>}
       {message && <span role="alert">{message}</span>}
     </nav>

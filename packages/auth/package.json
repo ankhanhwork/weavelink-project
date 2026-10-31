@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./notifications": "./src/notifications.ts",
+    "./notification-panel": "./src/notification-panel.tsx",
     "./storage": "./src/storage.ts",
     "./server": "./src/http.ts",
     "./verification-server": "./src/verification-http.ts",
