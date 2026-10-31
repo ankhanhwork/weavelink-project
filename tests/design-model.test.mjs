@@ -55,7 +55,8 @@ test("Customer login returns to the exact allowlisted workspace without open red
  const path=`/designs/new?${new URLSearchParams({product_id:product,return_to:`/products/${product}?q=polo`})}`;
  assert.equal(safeReturnTo(path,"Customer"),path);
  assert.equal(safeReturnTo(`/designs?tab=saved&page=2&product_id=${product}`,"Customer"),`/designs?tab=saved&page=2&product_id=${product}`);
- for(const value of ["/designs?tab=requested","/designs?page=0","/designs?page=10001","/designs?status=Draft","/designs?return_to=//evil.invalid"])assert.equal(safeReturnTo(value,"Customer"),"/catalog");
+ assert.equal(safeReturnTo("/designs?tab=requested","Customer"),"/designs?tab=requested");
+ for(const value of ["/designs?tab=private","/designs?page=0","/designs?page=10001","/designs?status=Draft","/designs?return_to=//evil.invalid"])assert.equal(safeReturnTo(value,"Customer"),"/catalog");
  for(const path of [`/designs/new?product_id=${product}&return_to=https://evil.invalid`,`/designs/new?product_id=${product}&role=Admin`,`/designs/new?product_id=${product}&product_id=${product}`,"/designs/new?product_id=bad"])assert.equal(safeReturnTo(path,"Customer"),"/catalog");
 });
 test("Local preview checks actual PNG/JPEG/WebP headers before browser decoding",()=>{

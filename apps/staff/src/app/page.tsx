@@ -11,6 +11,7 @@ export default async function Home() {
       <h1>Staff CRM</h1>
       <p>A dedicated workspace for the Dony team.</p>
       {identity?.capability === "SalesAdmin" && <p><a href="/admin/products">Manage products →</a></p>}
+      {identity?.capability === "SalesAdmin" && <p><a href="/admin/design-requests">Review design requests →</a></p>}
       <p className="status">Order and operations tools are being built.</p>
     </main>
   );

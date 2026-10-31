@@ -50,11 +50,17 @@ export function safeReturnTo(value: unknown, portal: Portal): string {
     if(url.origin==="https://return.example.invalid"&&url.pathname==="/designs"&&!url.hash){
       const keys=["tab","page","product_id","status"];
       if([...url.searchParams.keys()].every(k=>keys.includes(k)&&url.searchParams.getAll(k).length===1)&&
-        (!url.searchParams.has("tab")||url.searchParams.get("tab")==="saved")&&
-        (!url.searchParams.has("status")||url.searchParams.get("status")==="Saved")&&
+          (!url.searchParams.has("tab")||["saved","requested"].includes(url.searchParams.get("tab")??""))&&
+          (!url.searchParams.has("status")||(url.searchParams.get("tab")==="requested"?["Submitted","UnderReview","FeeProposed","Approved","Assigned","InProgress","Delivered","Cancelled","Rejected"]:["Saved"]).includes(url.searchParams.get("status")??""))&&
         (!url.searchParams.has("page")||(/^[1-9]\d{0,4}$/.test(url.searchParams.get("page")??"")&&Number(url.searchParams.get("page"))<=10000))&&
         (!url.searchParams.has("product_id")||/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.searchParams.get("product_id")??"")))return url.pathname+url.search;
     }
+    if(url.origin==="https://return.example.invalid"&&!url.hash&&/^\/design-requests\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.pathname)){
+      if(!url.search)return url.pathname;
+      const back=url.searchParams.get("return_to");
+      if([...url.searchParams.keys()].length===1&&back&&(back==="/designs"||back.startsWith("/designs?"))&&safeReturnTo(back,portal)===back)return url.pathname+url.search;
+    }
+    if(url.origin==="https://return.example.invalid"&&!url.hash&&url.pathname==="/design-requests/new"&&[...url.searchParams.keys()].length===1&&url.searchParams.getAll("product_id").length===1&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.searchParams.get("product_id")??""))return url.pathname+url.search;
     if(url.origin==="https://return.example.invalid"&&url.pathname==="/designs/new"&&!url.hash){
       const keys=["product_id","design_id","return_to"];
       if([...url.searchParams.keys()].every(k=>keys.includes(k)&&url.searchParams.getAll(k).length===1)&&
