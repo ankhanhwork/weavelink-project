@@ -4,13 +4,13 @@ import type {FormEvent} from "react";
 import {artworkMime} from "../../../../../../packages/domain/design/image-type";
 async function call(url:string,init?:RequestInit){const r=await fetch(url,{...init,cache:"no-store"}),b=await r.json();if(!r.ok)throw new Error(`${b.error.code}: ${b.error.message} · ${b.error.request_id}`);return b;}
 export function RequestForm({productId}:{productId:string}){
-  const [name,setName]=useState(""),[requirements,setRequirements]=useState(""),[deadline,setDeadline]=useState(""),[files,setFiles]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState("");
+  const [name,setName]=useState(""),[requirements,setRequirements]=useState(""),[files,setFiles]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const staged=useRef<{id:string;ticket:string}[]|null>(null),mutation=useRef<{payload:string;key:string}|null>(null);
   useEffect(()=>{const c=new AbortController();call(`/api/designs/workspace?product_id=${productId}`,{signal:c.signal}).then(b=>setName(b.rules.name)).catch(e=>{if(!c.signal.aborted)setError(e.message);});return()=>c.abort();},[productId]);
   async function submit(e:FormEvent<HTMLFormElement>){
     e.preventDefault();if(busy)return;
     const selectedDeadline=String(new FormData(e.currentTarget).get("requested_deadline")??"");
-    setDeadline(selectedDeadline);setBusy(true);setError("");
+    setBusy(true);setError("");
     try{
       if(files.length&&!staged.current){
         const descriptors=[];for(const f of files){const mime=artworkMime(new Uint8Array(await f.slice(0,12).arrayBuffer()));if(!mime||!f.size||f.size>10485760)throw new Error("Use PNG/JPEG/WebP up to 10 MiB per reference.");descriptors.push({mime,size:f.size});}
@@ -27,7 +27,7 @@ export function RequestForm({productId}:{productId:string}){
     <div className="design-request-layout"><form className="design-panel design-request-form" onSubmit={submit}>
       <h2>1. Selected garment</h2><p aria-live="polite">{name||"Loading Published product…"}</p>
       <label>2. Requirements<textarea required maxLength={10000} rows={7} disabled={busy} value={requirements} onChange={e=>setRequirements(e.target.value)} aria-describedby="requirements-count"/></label><small id="requirements-count">{[...requirements.trim()].length} / 5000 · minimum 20 characters</small>
-      <label>3. Requested deadline (optional)<input type="date" name="requested_deadline" disabled={busy} value={deadline} onChange={e=>setDeadline(e.target.value)}/></label><p className="design-note">At least three calendar days ahead in Vietnam. This is a request, not a commitment.</p>
+      <label>3. Requested deadline (optional)<input type="date" name="requested_deadline" disabled={busy}/></label><p className="design-note">At least three calendar days ahead in Vietnam. This is a request, not a commitment.</p>
       <label>4. Reference images (optional)<input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const next=Array.from(e.target.files??[]);if(next.length>5){setError("Choose up to five reference images.");return;}setFiles(next);staged.current=null;mutation.current=null;}}/></label><p className="design-note">PNG, JPEG, WebP · up to five files, 10 MiB each. References are checked before submission and never become an approved design automatically.</p>
       <ul>{files.map((f,i)=><li key={`${i}-${f.name}`}>{f.name}</li>)}</ul>
       {error&&<p role="alert" className="design-alert">{error}</p>}<div className="design-actions"><a href={`/products/${productId}`} onClick={e=>{if(requirements&&!window.confirm("Discard this unsubmitted request?"))e.preventDefault();}}>Cancel</a><button disabled={busy||!name} type="submit">{busy?"Submitting…":"Submit request"}</button></div>
