@@ -2,6 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {notificationList,notificationMark,notificationOpen} from "../packages/auth/src/notifications.ts";
+import {safeReturnTo} from "../packages/auth/src/security.ts";
 const require=createRequire(new URL("../packages/auth/package.json",import.meta.url)),{Pool}=require("pg");
 const actor=crypto.randomUUID(),notice=crypto.randomUUID(),requestId=crypto.randomUUID(),readAt="2026-10-30T00:00:00.000Z";
 process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
@@ -9,6 +10,8 @@ process.env.STOREFRONT_ORIGIN="https://store.example.invalid";process.env.STAFF_
 const request=(portal="Customer",body,path="/api/notifications",origin)=>new Request((portal==="Customer"?process.env.STOREFRONT_ORIGIN:process.env.STAFF_ORIGIN)+path,{method:body?"POST":"GET",headers:{Cookie:`__Host-weavelink_${portal.toLowerCase()}=`+"a".repeat(64),Origin:origin??(portal==="Customer"?process.env.STOREFRONT_ORIGIN:process.env.STAFF_ORIGIN),"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
 function db(t,{role="Customer",visible=true,route=`/design-requests/${requestId}`,session=true,owned=true}={}){const calls=[];t.mock.method(Pool.prototype,"connect",async()=>({async query(sql,args){calls.push({sql,args});if(sql.includes("resolve_session"))return {rows:session?[{user_id:actor,capability:role}]:[]};if(sql.includes("count(*)"))return {rows:[{total:1,unread:1}]};if(sql.startsWith("select notification_id,title"))return {rows:[{notification_id:notice,title:"Synthetic notice",body:"No payment",target_route:route,email_delivery_state:"Pending",created_at:readAt,read_at:null}]};if(sql.startsWith("select target_route"))return {rows:owned?[{target_route:route}]:[]};if(sql.startsWith("select design_request_id"))return {rows:visible?[{design_request_id:requestId}]:[]};if(sql.startsWith("update app_private.notifications"))return {rows:owned?[{notification_id:notice,read_at:readAt}]:[]};return {rows:[]};},release(){}}));return calls;}
 test("Inbox denies guests/revoked sessions and arbitrary recipient, duplicate or unbounded filters",async t=>{
+ for(const [portal,back] of [["Customer","/catalog?q=polo"],["Staff",`/admin/design-requests?request_id=${requestId}`],["Staff","/"]]){const url=`/notifications?${new URLSearchParams({return_to:back})}`;assert.equal(safeReturnTo(url,portal),url);}
+ for(const back of ["https://evil.invalid/","//evil.invalid/","/notifications?return_to=/"]){const url=`/notifications?${new URLSearchParams({return_to:back})}`;assert.equal(safeReturnTo(url,"Customer"),"/catalog");}
  const calls=db(t,{session:false});assert.equal((await notificationList(new Request("https://store.example.invalid/api/notifications"),"Customer")).status,401);
  assert.equal((await notificationList(request(),"Customer")).status,401);
  for(const query of ["recipient_user_id="+actor,"page=0","page=10001","page=1&page=2","unread=true"])assert.equal((await notificationList(request("Customer",null,"/api/notifications?"+query),"Customer")).status,422);
