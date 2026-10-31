@@ -45,6 +45,12 @@ export function readSessionToken(header: string | null, portal: Portal): string 
 
 export function safeReturnTo(value: unknown, portal: Portal): string {
   const paths = portal === "Customer" ? ["/", "/catalog", "/orders", "/designs"] : ["/admin/orders", "/admin/products", "/admin/pipeline", "/consultant/pipeline", "/system/configuration"];
+  if(portal==="Staff"&&typeof value==="string"&&value.length<=2000&&!/[\\\r\n]/.test(value)&&value.startsWith("/admin/design-requests")&&!value.startsWith("//")){
+    const url=new URL(value,"https://return.example.invalid");
+    if(url.origin==="https://return.example.invalid"&&url.pathname==="/admin/design-requests"&&!url.hash&&[...url.searchParams.keys()].every(k=>["request_id","page"].includes(k)&&url.searchParams.getAll(k).length===1)&&
+      (!url.searchParams.has("request_id")||/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.searchParams.get("request_id")??""))&&
+      (!url.searchParams.has("page")||(/^[1-9]\d{0,4}$/.test(url.searchParams.get("page")??"")&&Number(url.searchParams.get("page"))<=10000)))return url.pathname+url.search;
+  }
   if(portal==="Customer"&&typeof value==="string"&&value.length<=2000&&!/[\\\r\n]/.test(value)&&value.startsWith("/")&&!value.startsWith("//")){
     const url=new URL(value,"https://return.example.invalid");
     if(url.origin==="https://return.example.invalid"&&url.pathname==="/designs"&&!url.hash){

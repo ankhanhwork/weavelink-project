@@ -65,4 +65,6 @@ test("Owned detail/list enforce safe IDs and filters, and Admin triage denies Cu
  assert.ok(calls.some(c=>c.sql==="set local role weavelink_design_admin"));
  for(const path of [`/design-requests/new?product_id=${product}`,`/design-requests/${id}`,"/designs?tab=requested&status=Submitted"])assert.equal(safeReturnTo(path,"Customer"),path);
  for(const path of [`/design-requests/${id}?customer_id=${actor}`,`/design-requests/new?product_id=${product}&product_id=${product}`,"//evil.invalid/design-requests/new"])assert.equal(safeReturnTo(path,"Customer"),"/catalog");
+ assert.equal(safeReturnTo(`/admin/design-requests?request_id=${id}`,"Staff"),`/admin/design-requests?request_id=${id}`);
+ assert.equal(safeReturnTo("/admin/design-requests?role=SalesAdmin","Staff"),"/admin/orders");
 });
