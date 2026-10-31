@@ -10,6 +10,8 @@ async function withConnection<T>(role: "auth" | "catalog" | "mailer", operation:
     if (!process.env.DATABASE_URL) throw new Error("Database connection is not configured");
     const url = new URL(process.env.DATABASE_URL);
     if (!/^weavelink_web(?:\.[a-z]+)?$/.test(decodeURIComponent(url.username))) throw new Error("A restricted runtime database login is required");
+    // Serverless instances must not pin the shared pooler's limited session slots.
+    if (process.env.VERCEL === "1" && url.hostname.endsWith(".pooler.supabase.com") && url.port === "5432") url.port = "6543";
     // URL sslmode must not override certificate validation in node-postgres.
     for (const key of ["sslmode", "sslcert", "sslkey", "sslrootcert"]) url.searchParams.delete(key);
     pool = new pg.Pool({ connectionString: url.toString(), ssl: { rejectUnauthorized: true, ca: supabaseCa }, max: 3,

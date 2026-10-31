@@ -807,6 +807,85 @@ Changed files for this continuation (each row states its purpose; the pre-existi
 | `docs/development-plan.md` | Record authenticated deployment freshness evidence and approved handoff. |
 | `docs/build/build-log.md` | Record 58-test verification and deployment handoff status. |
 
+### Entry 32: Current dev deployed; staging Finder verified and missing provider settings identified — 30/10/2026
+
+- Committed/pushed approved source as `fb967d17` to `origin/dev`; 99 scoped files, no ignored environment or baseline data/spec changes. Preserved untracked unrelated Storefront AGENTS. Known-value check required only a documented public-header coincidence exception; owner informed that the AI credential must become a random value in n8n and server config.
+- Both Vercel builds Ready on the exact commit. New immutable URLs/deployment IDs and stable branch aliases are documented in plan section 36/setup guide. Staging Finder returns nine matches for `ao so mi`, canonical shirt first; result→detail→back preserves discovery context. Detail shows real price tiers/capacity; Guest advisory is login-gated without model execution. Staff config API exists and denies Guest authentication.
+- Name/scope-only inspection of Vercel settings found provider keys absent: Storage in both projects, n8n in Storefront. Actual Storage-backed images fail. No secrets revealed or settings changed; non-secret origin reveal required step-up verification and was cancelled. Requested owner configuration and new Staff sign-in; setup guide supplies Preview-only variables/origins/redeploy steps.
+- Added protected-staging runner support for an explicitly supplied automation token via header, fail-fast on auth redirects/old source, and two focused tests. Both pass using fake transport; no real load or AI calls. Actual SC-006/per-panel p95 remains unmeasured.
+
+| Changed file | Reason |
+|---|---|
+| `.env.example` | List empty local staging benchmark origin/automation credential settings without values. |
+| `tools/check_finder_staging.mjs` | Accept approved automation access and fail before load on protected/stale responses. |
+| `tests/finder-staging.test.mjs` | Verify preflight and 1000-read bound without external requests or secret logging. |
+| `integrations/mfg04-setup.vi.md` | Give exact missing Preview provider/origin configuration and protected benchmark prerequisites. |
+| `docs/build/evidence/mfg04-preview-current-finder.jpg` | Save actual current-deployment Finder evidence. |
+| `docs/development-plan.md` | Record pushed commit, Ready deployments and remaining runtime/acceptance gates. |
+| `docs/build/build-log.md` | Record deployment verification and focused test evidence. |
+
+### Entry 33: Provider variables exist but Preview scope is missing — 31/10/2026
+
+- Confirmed five Storefront provider variables and two Staff Storage variables were added as write-only secrets, all with Production scope only. Preview dev aliases still run the prior builds; Storefront's first page has 19 failed Storage-backed images / 20 total. Did not infer credential validity or call AI.
+- Prepared Preview selection in the existing AI URL edit form without Save or value disclosure. Asked owner approval to extend scope for the seven entries and redeploy both Preview apps. Account settings review screenshot stays outside the repository; no personal account identifiers copied into source/evidence.
+
+| Changed file | Reason |
+|---|---|
+| `docs/development-plan.md` | Record actual environment-scope diagnosis and precise pending action. |
+| `docs/build/build-log.md` | Record verified scope metadata without secrets or account details. |
+
+### Entry 34: Seven Preview scopes saved; step-up verification required for redeploy — 31/10/2026
+
+- Owner approved the exact seven-entry scope extension and both Preview redeploys. Saved five provider entries on Storefront and two Storage entries on Staff, preserving Production and without editing/revealing values. Authoritative metadata/name filtering shows Production and Preview. No Development scope persisted.
+- Both redeploy dialogs target Preview on the existing `dev` source/aliases. Vercel requires account reauthentication by email code before proceeding; no new build confirmed. Handed that account-verification step to owner directly in the browser, with no OTP in chat. No production promotion, provider trial or data mutation.
+
+| Changed file | Reason |
+|---|---|
+| `docs/development-plan.md` | Record approved scope completion and the precise account-verification gate. |
+| `docs/build/build-log.md` | Record settings verification and pending redeploy without secrets/account identifiers. |
+
+### Entry 35: Both configured Previews Ready; all first-page images delivered — 31/10/2026
+
+- Owner completed account step-up. Redeployed both approved Preview apps on unchanged `fb967d17`; new deployment IDs/immutable URLs are in plan section 39, and dev aliases point to them. No Production promotion.
+- Real Storefront Catalog rendered **20 images, 20 loaded, 0 failed, 0 pending** after the Preview scope changes. This replaces the earlier configuration-failure evidence. Saved a public synthetic screenshot.
+- Staff dev alias correctly sends an unauthenticated browser to login; requested an app SalesAdmin session for actual staging admin review. No AI requests, upload/product writes or staging load performed. Independent runner still lacks an owner-provided automation credential; protected performance and cloud AI delivery are not marked verified.
+
+| Changed file | Reason |
+|---|---|
+| `docs/build/evidence/mfg04-preview-storage-ready.jpg` | Capture actual deployed Catalog after private Storage image delivery succeeds. |
+| `docs/development-plan.md` | Record final redeploy identities, image evidence and remaining gates. |
+| `docs/build/build-log.md` | Record provider-scope verification outcome without secret/account details. |
+
+### Entry 36: Exact automation-token instructions and Staff session check — 31/10/2026
+
+- Opened the actual Storefront Deployment Protection section and located Add Secret. Credential creation remains an owner handoff; no secret generated/read or protection changed.
+- Added beginner instructions with the exact Storefront alias, settings link, root `.env` lines and save/completion steps. No terminal work is required from owner.
+- Staff initially displayed 54 products, but fresh navigation and the session endpoint required authentication. Restored login; authenticated staging form/upload acceptance remains open. No catalogue write or AI call.
+
+| Changed file | Reason |
+|---|---|
+| `integrations/mfg04-setup.vi.md` | Explain the exact buttons, URL, local file and paste/save steps without technical assumptions. |
+| `docs/development-plan.md` | Record credential handoff and the actual fresh-session result. |
+| `docs/build/build-log.md` | Record instructions and verification limits. |
+
+### Entry 37: Real load uncovered session-pool exhaustion; corrected serverless routing — 31/10/2026
+
+- Authorized staging credential/preflight worked. First real 1000×20 run aborted on 503 before completing the acceptance sample; no accepted p95 or exact partial count from that original runner.
+- Read-only DB diagnostic returned EMAXCONNSESSION / session pool limit 15. Same restricted login on the project's transaction pooler passed a real SELECT. Vercel-only shared-pooler routing now uses 6543 without altering credentials, TLS or transaction-local role behavior. No migration/data change.
+- Observed staging compute `iad1` with DB in `ap-southeast-1`; app-root Vercel configs target `sin1`. Runner now awaits in-flight work/stops new scheduling after failure and reports safe counts. No load retry until deployed, no provider/model call.
+- Full suite **62 passed, 0 failed**; both production builds passed. Vercel region JSON parsed/asserted. No repeated load or loosened acceptance threshold.
+
+| Changed file | Reason |
+|---|---|
+| `packages/auth/src/database.ts` | Use Supabase transaction pooling for Vercel shared-pooler session URLs. |
+| `tests/database.test.mjs` | Verify credentials/TLS/local endpoints remain intact across connection routing cases. |
+| `apps/staff/vercel.json` | Place Staff server functions beside the Singapore development DB. |
+| `apps/storefront/vercel.json` | Place Storefront server functions beside the Singapore development DB. |
+| `tools/check_finder_staging.mjs` | Stop scheduling on failure and retain a safe partial report. |
+| `tests/finder-staging.test.mjs` | Verify bounded failure scheduling and honest report semantics. |
+| `docs/development-plan.md` | Record actual failed load, diagnosed limit and verified fix scope. |
+| `docs/build/build-log.md` | Record evidence, checks and changed-file reasons. |
+
 ## 3. Spec issues found while building
 
 Every gap the build uncovers goes back to `docs/spec/` as an open question or a spec change. It
