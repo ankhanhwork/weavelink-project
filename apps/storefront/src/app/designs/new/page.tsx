@@ -8,10 +8,17 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const p=await searchParams;
   if(typeof p.product_id!=="string"||!uuid.test(p.product_id)||(p.design_id!==undefined&&(typeof p.design_id!=="string"||!uuid.test(p.design_id))))notFound();
   if(p.mode!==undefined&&(typeof p.mode!=="string"||!["mockups","try-on","design"].includes(p.mode)))notFound();
+  if(p.dialog!==undefined||p.asset_id!==undefined){
+    if(p.dialog!=="remove-background"||typeof p.asset_id!=="string"||!uuid.test(p.asset_id)||!p.design_id||(p.mode!==undefined&&p.mode!=="design"))notFound();
+  }
   const back=safeReturnTo(p.return_to,"Customer");
   const query=new URLSearchParams({product_id:p.product_id,return_to:back});
   if(typeof p.mode==="string")query.set("mode",p.mode);
   if(typeof p.design_id==="string")query.set("design_id",p.design_id);
+  if(typeof p.asset_id==="string"){
+    query.set("dialog","remove-background");
+    query.set("asset_id",p.asset_id);
+  }
   if(!readSessionToken((await cookies()).toString(),"Customer"))redirect(`/login?return_to=${encodeURIComponent(`/designs/new?${query}`)}`);
-  return <DesignWorkspace productId={p.product_id} designId={typeof p.design_id==="string"?p.design_id:undefined} back={back} initialMode={p.mode==="mockups"||p.mode==="try-on"?p.mode:"design"}/>;
+  return <DesignWorkspace productId={p.product_id} designId={typeof p.design_id==="string"?p.design_id:undefined} back={back} initialMode={p.mode==="mockups"||p.mode==="try-on"?p.mode:"design"} linkedArtwork={typeof p.asset_id==="string"?p.asset_id:undefined}/>;
 }

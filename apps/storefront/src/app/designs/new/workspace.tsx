@@ -18,7 +18,7 @@ async function api(url:string,init?:RequestInit){
   if(!response.ok)throw new Error(`${body.error?.code??response.status}: ${body.error?.message??"Request failed"}${body.error?.field_errors?Object.entries(body.error.field_errors).map(([k,v])=>` · ${k}: ${v}`).join(""):""}${body.error?.request_id?` · ${body.error.request_id}`:""}`);
   return body;
 }
-export function DesignWorkspace({productId,designId,back,initialMode="design"}:{productId:string;designId?:string;back:string;initialMode?:"design"|"mockups"|"try-on"}){
+export function DesignWorkspace({productId,designId,back,initialMode="design",linkedArtwork}:{productId:string;designId?:string;back:string;initialMode?:"design"|"mockups"|"try-on";linkedArtwork?:string}){
   const [rules,setRules]=useState<Rules|null>(null),[draft,setDraft]=useState<Configuration>({color:"",material:"",print_method:"",placements:[]});
   const [artworks,setArtworks]=useState<Artwork[]>([]),[selected,setSelected]=useState<string|null>(null),[side,setSide]=useState<Side>("Front");
   const [zoom,setZoom]=useState(100),[dirty,setDirty]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
@@ -28,6 +28,7 @@ export function DesignWorkspace({productId,designId,back,initialMode="design"}:{
   const drag=useRef<{id:string;x:number;y:number;p:Placement;resize:boolean}|null>(null);
   const [view,setView]=useState<"design"|"mockups"|"try-on">(initialMode);
   const [removing,setRemoving]=useState(false);
+  const pendingRemoval=useRef(linkedArtwork);
   const [revision,setRevision]=useState(0);
   const [preview,setPreview]=useState<{id:string;key:string;mode:string}|null>(null),[previewError,setPreviewError]=useState(""),[previewAttempt,setPreviewAttempt]=useState(0);
   const previewKey=JSON.stringify([draft,rules?.product_version_id,revision]);
@@ -43,6 +44,14 @@ export function DesignWorkspace({productId,designId,back,initialMode="design"}:{
   function switchMode(mode:"design"|"mockups"|"try-on"){
     setView(mode);const url=new URL(window.location.href);
     if(mode==="design")url.searchParams.delete("mode");else url.searchParams.set("mode",mode);
+    window.history.replaceState(null,"",url);
+  }
+  function closeRemoval(){
+    setRemoving(false);
+    const url=new URL(window.location.href);
+    if(!url.searchParams.has("dialog"))return;
+    url.searchParams.delete("dialog");
+    url.searchParams.delete("asset_id");
     window.history.replaceState(null,"",url);
   }
   useEffect(()=>{
@@ -70,7 +79,16 @@ export function DesignWorkspace({productId,designId,back,initialMode="design"}:{
         setDraft(config);setSaved({design_id:designId,design_version_id:d.design_version_id,version:d.current_version,product_version_id:d.product_version_id});setVersions(data.versions);
         setArtworks(config.placements.map(p=>({id:p.asset_id,url:`/api/designs/images/${p.asset_id}`,mime:"image/png",name:"Saved artwork",uploaded:p.asset_id,
           ...(p.original_asset_id?{original:{url:`/api/designs/images/${p.original_asset_id}`,mime:"image/png",uploaded:p.original_asset_id}}:{})})));
-        setSelected(config.placements[0]?.asset_id??null);setSide(config.placements[0]?.side??model.rules.areas[0]?.side??"Front");
+        const target=pendingRemoval.current;
+        pendingRemoval.current=undefined;
+        const linked=target?config.placements.find(p=>p.asset_id===target):undefined;
+        const first=linked??config.placements[0];
+        setSelected(first?.asset_id??null);setSide(first?.side??model.rules.areas[0]?.side??"Front");
+        if(linked)setRemoving(true);
+        else if(target){
+          closeRemoval();
+          setError("NOT_FOUND: Artwork not found in this design.");
+        }
         setNeedsReview(d.product_version_id!==model.rules.product_version_id);markDirty(!!version&&version!==d.current_version);
       }else{setDraft({color:model.rules.colors[0]??"",material:model.rules.materials[0]??"",print_method:model.rules.methods[0]?.id??"",placements:[]});setSide(model.rules.areas[0]?.side??"Front");}
     }catch(e){setError(e instanceof Error?e.message:"Unable to load workspace.");}finally{setBusy(false);}
@@ -201,12 +219,12 @@ export function DesignWorkspace({productId,designId,back,initialMode="design"}:{
       </div>}
       {invalid&&<p role="alert" className="design-alert">{invalid}</p>}
       <div className="design-actions"><a href={back}>Back</a><a href="/designs">My designs</a><button disabled={busy||!!invalid||needsReview} onClick={()=>void save()}>Save immutable version</button><p>Checkout is awaiting MFG-06; no order is created here.</p></div>
-      {removing&&artwork&&placement&&<BackgroundDialog url={artwork.original?.url??artwork.url} onClose={()=>setRemoving(false)} onApply={blob=>{
+      {removing&&artwork&&placement&&<BackgroundDialog url={artwork.original?.url??artwork.url} onClose={closeRemoval} onApply={blob=>{
         const url=remember(blob);
         if(artwork.original)release(artwork.url);
         setArtworks(artworks.map(a=>a.id===artwork.id?{...a,original:a.original??{url:a.url,file:a.file,mime:a.mime,uploaded:a.uploaded,ticket:a.ticket},file:blob,mime:"image/png",url,uploaded:undefined,ticket:undefined}:a));
         replace({...placement,processing_method:"SolidBackgroundRemoval"});
-        setRemoving(false);
+        closeRemoval();
       }}/>}
     </>}
   </main>;
