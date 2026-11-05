@@ -17,14 +17,19 @@ function Photo({draft,index,person=false,small=false}:{draft:RenderDraft;index:n
 }
 export function PhotoPreview({configuration,artworks,colour,person=false,revision,compact=false,previewId}:{configuration:Configuration;artworks:ImageSource[];colour:string;person?:boolean;revision:number;compact?:boolean;previewId?:string}){
   const [images,setImages]=useState<{key:string;values:Map<string,ImageBitmap>}|null>(null),[error,setError]=useState(""),[attempt,setAttempt]=useState(0),[angle,setAngle]=useState(0),[preset,setPreset]=useState(0);
+  const [templateMode,setTemplateMode]=useState<boolean|null>(null);
   const sources=JSON.stringify(artworks.map(a=>({id:a.id,url:a.url})));
+  useEffect(()=>{
+    let active=true;setTemplateMode(null);
+    void loadTemplates(person).then(()=>{if(active)setTemplateMode(person);}).catch(()=>{if(active)setError("Template read failed. Retry; your draft is retained.");});
+    return()=>{active=false;};
+  },[person,attempt]);
   useEffect(()=>{
     const controller=new AbortController(),decoded:ImageBitmap[]=[];let active=true;
     const timeout=setTimeout(()=>controller.abort(),30000);
     setError("");setImages(null);
     void (async()=>{
       try{
-        await loadTemplates(person);
         const entries=await Promise.all((JSON.parse(sources) as ImageSource[]).map(async a=>{
           const response=await fetch(a.url,{cache:"no-store",signal:controller.signal});
           if(!response.ok)throw new Error("Artwork is unavailable. Sign in again or retry the read.");
@@ -36,10 +41,10 @@ export function PhotoPreview({configuration,artworks,colour,person=false,revisio
       }catch(e){if(active){for(const image of decoded)image.close();setImages(null);setError(controller.signal.aborted?"Artwork read timed out. Retry; your draft is retained.":e instanceof Error?e.message:"Unable to load templates.");active=false;}}finally{clearTimeout(timeout);}
     })();
     return()=>{active=false;clearTimeout(timeout);controller.abort();for(const image of decoded)image.close();};
-  },[sources,attempt,person]);
+  },[sources,attempt]);
   const draft=useMemo<RenderDraft|null>(()=>images?.key===sources?{colour,assets:configuration.placements.map(p=>({image:images.values.get(p.asset_id)!,x:p.x_mm,y:p.y_mm,w:p.width_mm,h:p.height_mm,side:p.side.toLowerCase()}))}:null,[images,sources,colour,configuration]);
   if(error)return <div role="alert"><p>{error}</p><button onClick={()=>setAttempt(n=>n+1)}>Retry preview</button></div>;
-  if(!draft)return <p role="status">Loading photographic templates and private artwork…</p>;
+  if(!draft||templateMode!==person)return <p role="status">Loading photographic templates and private artwork…</p>;
   if(draft.assets.some(a=>!a.image))return <p role="alert">Artwork changed. Reopen the preview to load its current image.</p>;
   if(compact)return <Photo draft={draft} index={configuration.placements.some(p=>p.side==="Front")?0:4}/>;
   return <section className="design-panel design-photo-panel" data-preview-id={previewId}><h2>{person?"Try on you · synthetic presets":"Product mockups"}</h2><p>{configuration.color} · {configuration.material} · revision {revision}</p>
