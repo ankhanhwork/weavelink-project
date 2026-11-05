@@ -29,8 +29,8 @@ export function DesignWorkspace({productId,designId,back,initialMode="design"}:{
   const [view,setView]=useState<"design"|"mockups"|"try-on">(initialMode);
   const [removing,setRemoving]=useState(false);
   const [revision,setRevision]=useState(0);
-  const [preview,setPreview]=useState<{id:string;key:string}|null>(null),[previewError,setPreviewError]=useState(""),[previewAttempt,setPreviewAttempt]=useState(0);
-  const previewKey=JSON.stringify([draft,rules?.product_version_id,revision,view]);
+  const [preview,setPreview]=useState<{id:string;key:string;mode:string}|null>(null),[previewError,setPreviewError]=useState(""),[previewAttempt,setPreviewAttempt]=useState(0);
+  const previewKey=JSON.stringify([draft,rules?.product_version_id,revision]);
   const [background,setBackground]=useState<{url:string;x:number;y:number;width:number;height:number}|null>(null);
   const [templateError,setTemplateError]=useState("");
   const support=rules?previewSupport(productId,rules.product_version_id,draft):{reason:"Loading product rules."};
@@ -48,12 +48,12 @@ export function DesignWorkspace({productId,designId,back,initialMode="design"}:{
   useEffect(()=>{
     if(view==="design"||!rules||needsReview)return;
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);let active=true;
-    setPreview(null);setPreviewError("");
+    setPreview(current=>current?.key===previewKey?current:null);setPreviewError("");
     void api(`/api/designs/workspace?product_id=${productId}`,{signal:controller.signal}).then(data=>{
       if(!active)return;
       if(data.rules.product_version_id!==rules.product_version_id){setNeedsReview(true);throw new Error("STALE_PRODUCT: Product rules changed. Reload rules for review before previewing.");}
       validateConfiguration(draft,data.rules);
-      setPreview({id:crypto.randomUUID(),key:previewKey});
+      setPreview({id:crypto.randomUUID(),key:previewKey,mode:view});
     }).catch(e=>{if(active)setPreviewError(controller.signal.aborted?"Preview validation timed out. Retry; your draft is retained.":e instanceof Error?e.message:"Preview validation failed.");}).finally(()=>clearTimeout(timeout));
     return()=>{active=false;clearTimeout(timeout);controller.abort();};
   },[view,previewKey,previewAttempt,rules,needsReview,productId]);
@@ -165,7 +165,7 @@ export function DesignWorkspace({productId,designId,back,initialMode="design"}:{
     {rules&&<>
       <nav className="design-modes" aria-label="Design modes">{([["design","1. Design"],["mockups","2. Mockups"],["try-on","3. Try on you"]] as const).map(([mode,label])=><button key={mode} aria-pressed={view===mode} onClick={()=>switchMode(mode)}>{label}</button>)}</nav>
       {needsReview&&<div className="design-alert">This version uses older product rules. Your saved content is intact. <button disabled={busy} onClick={()=>void reloadRules()}>Reload current rules for review</button></div>}
-      {view!=="design"?<>{previewReason||invalid?<section className="design-panel"><h2>Preview unavailable</h2><p role="status">{previewReason||invalid}</p><p>The draft is retained. Return to design to review its options.</p></section>:previewError?<section className="design-panel" role="alert"><p>{previewError}</p><button onClick={()=>setPreviewAttempt(n=>n+1)}>Retry preview validation</button></section>:preview?.key===previewKey?<PhotoPreview configuration={draft} artworks={artworks} colour={support.colour!} person={view==="try-on"} revision={revision} previewId={preview.id}/>:<p role="status">Checking current Published product rules…</p>}<button onClick={()=>switchMode("design")}>Back to design</button></>:
+      {view!=="design"?<>{previewReason||invalid?<section className="design-panel"><h2>Preview unavailable</h2><p role="status">{previewReason||invalid}</p><p>The draft is retained. Return to design to review its options.</p></section>:previewError?<section className="design-panel" role="alert"><p>{previewError}</p><button onClick={()=>setPreviewAttempt(n=>n+1)}>Retry preview validation</button></section>:preview?.key===previewKey?<PhotoPreview configuration={draft} artworks={artworks} colour={support.colour!} person={view==="try-on"} revision={revision} previewId={preview.id} validating={preview.mode!==view}/>:<p role="status">Checking current Published product rules…</p>}<button onClick={()=>switchMode("design")}>Back to design</button></>:
       <div className="design-columns">
         <section className="design-panel"><h2>Product options</h2><fieldset disabled={busy}>
           {([['color','Colour',rules.colors],['material','Fabric / material',rules.materials],['print_method','Print method',rules.methods.map(m=>m.id)]] as const).map(([field,label,options])=><label key={field}>{label}<select value={draft[field]} onChange={e=>change({...draft,[field]:e.target.value})}><option value="">Choose {label.toLowerCase()}</option>{options.map(o=><option key={o} value={o}>{field==='print_method'?rules.methods.find(m=>m.id===o)?.name:o}</option>)}</select></label>)}

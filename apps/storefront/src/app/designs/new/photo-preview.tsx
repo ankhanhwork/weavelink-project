@@ -15,7 +15,7 @@ function Photo({draft,index,person=false,small=false}:{draft:RenderDraft;index:n
   },[draft,index,person]);
   return error?<p role="alert">{error}</p>:<canvas ref={canvas} width={small?128:512} height={person?(small?256:1024):(small?128:512)} className="design-photo" role="img" aria-label={`${person?people[index].name:views[index].name} · current design · deterministic synthetic mockup`}/>;
 }
-export function PhotoPreview({configuration,artworks,colour,person=false,revision,compact=false,previewId}:{configuration:Configuration;artworks:ImageSource[];colour:string;person?:boolean;revision:number;compact?:boolean;previewId?:string}){
+export function PhotoPreview({configuration,artworks,colour,person=false,revision,compact=false,previewId,validating=false}:{configuration:Configuration;artworks:ImageSource[];colour:string;person?:boolean;revision:number;compact?:boolean;previewId?:string;validating?:boolean}){
   const [images,setImages]=useState<{key:string;values:Map<string,ImageBitmap>}|null>(null),[error,setError]=useState(""),[attempt,setAttempt]=useState(0),[angle,setAngle]=useState(0),[preset,setPreset]=useState(0);
   const [templateMode,setTemplateMode]=useState<boolean|null>(null);
   const sources=JSON.stringify(artworks.map(a=>({id:a.id,url:a.url})));
@@ -44,6 +44,7 @@ export function PhotoPreview({configuration,artworks,colour,person=false,revisio
   },[sources,attempt]);
   const draft=useMemo<RenderDraft|null>(()=>images?.key===sources?{colour,assets:configuration.placements.map(p=>({image:images.values.get(p.asset_id)!,x:p.x_mm,y:p.y_mm,w:p.width_mm,h:p.height_mm,side:p.side.toLowerCase()}))}:null,[images,sources,colour,configuration]);
   if(error)return <div role="alert"><p>{error}</p><button onClick={()=>setAttempt(n=>n+1)}>Retry preview</button></div>;
+  if(validating)return <p role="status">Checking current Published product rules…</p>;
   if(!draft||templateMode!==person)return <p role="status">Loading photographic templates and private artwork…</p>;
   if(draft.assets.some(a=>!a.image))return <p role="alert">Artwork changed. Reopen the preview to load its current image.</p>;
   if(compact)return <Photo draft={draft} index={configuration.placements.some(p=>p.side==="Front")?0:4}/>;
