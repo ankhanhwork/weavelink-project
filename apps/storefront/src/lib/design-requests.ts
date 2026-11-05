@@ -3,7 +3,7 @@ import {randomUUID} from "node:crypto";
 import type {PoolClient} from "pg";
 import {headers} from "@weavelink/auth/server";
 import {DesignError,object,uuid} from "../../../../packages/domain/design/model.ts";
-import {canCancelRequest,requestInput} from "../../../../packages/domain/design/request.ts";
+import {canCancelRequest,requestInput,requestStates} from "../../../../packages/domain/design/request.ts";
 import {designBody,designFailure,designOrigin,designOwner,designRules} from "./design-server.ts";
 import {registerUploads} from "./design-upload.ts";
 
@@ -61,7 +61,7 @@ export async function readRequest(request:Request,id:string){
 export async function listRequests(request:Request){
   try{
     const p=new URL(request.url).searchParams,page=Number(p.get("page")??1),product=p.get("product_id"),state=p.get("status");
-    if([...p.keys()].some(k=>!["tab","page","product_id","status"].includes(k)||p.getAll(k).length!==1)||p.get("tab")!=="requested"||!Number.isInteger(page)||page<1||page>10000||(product&&!uuid.test(product))||(state&&!["Submitted","UnderReview","FeeProposed","Approved","Assigned","InProgress","Delivered","Cancelled","Rejected"].includes(state)))throw new DesignError(422,"INVALID_FILTER","Choose a valid request filter.");
+    if([...p.keys()].some(k=>!["tab","page","product_id","status"].includes(k)||p.getAll(k).length!==1)||p.get("tab")!=="requested"||!Number.isInteger(page)||page<1||page>10000||(product&&!uuid.test(product))||(state&&!requestStates.includes(state)))throw new DesignError(422,"INVALID_FILTER","Choose a valid request filter.");
     return await designOwner(request,async(client,actor)=>{
       const args=[actor,product,state];
       const total=(await client.query("select count(*)::integer as total from app_private.design_requests r where customer_id=$1 and ($2::uuid is null or product_id=$2) and ($3::text is null or state=$3)",args)).rows[0].total;

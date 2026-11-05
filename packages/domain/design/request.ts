@@ -1,5 +1,7 @@
 import {DesignError,object,uuid} from "./model.ts";
 
+export const requestStates:readonly string[]=["Submitted","UnderReview","FeeProposed","Approved","Assigned","InProgress","Delivered","Cancelled","Rejected"];
+
 export function requestInput(value:unknown,today:string){
   const b=object(value,["product_id","requirements","attachment_ids","requested_deadline","upload_tickets"]);
   if(typeof b.product_id!=="string"||!uuid.test(b.product_id))throw new DesignError(422,"INVALID_PRODUCT","Choose a Published product.");

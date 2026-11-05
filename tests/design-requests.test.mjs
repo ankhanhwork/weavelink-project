@@ -60,6 +60,10 @@ test("Owned detail/list enforce safe IDs and filters, and Admin triage denies Cu
  assert.equal((await readRequest(req(null),id)).status,404);
  assert.equal((await listRequests(req(null,"/api/designs?tab=requested"))).status,200);
  assert.equal((await listRequests(req(null,"/api/designs?tab=requested&customer_id="+actor))).status,422);
+ for(const filter of ["status=Draft","status=Saved","status=Submitted&status=Cancelled"]){
+  assert.equal((await listRequests(req(null,"/api/designs?tab=requested&"+filter))).status,422);
+ }
+ assert.equal((await listRequests(req(null,"/api/designs?tab=requested&status=Cancelled"))).status,200);
  for(const role of ["Customer","Sales","SystemAdmin"]){capability=role;assert.equal((await triageRequests(req(null,"/api/admin/design-requests",staffCookie))).status,403);}
  capability="SalesAdmin";assert.equal((await triageRequests(req(null,"/api/admin/design-requests",staffCookie))).status,200);
  assert.ok(calls.some(c=>c.sql==="set local role weavelink_design_admin"));
