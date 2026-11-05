@@ -13,7 +13,7 @@ function Photo({draft,index,person=false,small=false}:{draft:RenderDraft;index:n
     catch{setError("Unable to render this view. Reopen the preview to retry; your draft is retained.");}
     return()=>{const c=canvas.current;c?.getContext("2d")?.clearRect(0,0,c.width,c.height);};
   },[draft,index,person]);
-  return error?<p role="alert">{error}</p>:<canvas ref={canvas} width={small?128:512} height={small?128:person?1024:512} className="design-photo" role="img" aria-label={`${person?people[index].name:views[index].name} · current design · deterministic synthetic mockup`}/>;
+  return error?<p role="alert">{error}</p>:<canvas ref={canvas} width={small?128:512} height={person?(small?256:1024):(small?128:512)} className="design-photo" role="img" aria-label={`${person?people[index].name:views[index].name} · current design · deterministic synthetic mockup`}/>;
 }
 export function PhotoPreview({configuration,artworks,colour,person=false,revision,compact=false}:{configuration:Configuration;artworks:ImageSource[];colour:string;person?:boolean;revision:number;compact?:boolean}){
   const [images,setImages]=useState<{key:string;values:Map<string,ImageBitmap>}|null>(null),[error,setError]=useState(""),[attempt,setAttempt]=useState(0),[angle,setAngle]=useState(0),[preset,setPreset]=useState(0);
@@ -23,7 +23,7 @@ export function PhotoPreview({configuration,artworks,colour,person=false,revisio
     setError("");setImages(null);
     void (async()=>{
       try{
-        await loadTemplates();
+        await loadTemplates(person);
         const entries=await Promise.all((JSON.parse(sources) as ImageSource[]).map(async a=>{
           const response=await fetch(a.url,{cache:"no-store",signal:controller.signal});
           if(!response.ok)throw new Error("Artwork is unavailable. Sign in again or retry the read.");
@@ -35,15 +35,15 @@ export function PhotoPreview({configuration,artworks,colour,person=false,revisio
       }catch(e){if(active){for(const image of decoded)image.close();setImages(null);setError(e instanceof Error?e.message:"Unable to load templates.");active=false;}}
     })();
     return()=>{active=false;controller.abort();for(const image of decoded)image.close();};
-  },[sources,attempt]);
+  },[sources,attempt,person]);
   const draft=useMemo<RenderDraft|null>(()=>images?.key===sources?{colour,assets:configuration.placements.map(p=>({image:images.values.get(p.asset_id)!,x:p.x_mm,y:p.y_mm,w:p.width_mm,h:p.height_mm,side:p.side.toLowerCase()}))}:null,[images,sources,colour,configuration]);
   if(error)return <div role="alert"><p>{error}</p><button onClick={()=>setAttempt(n=>n+1)}>Retry preview</button></div>;
   if(!draft)return <p role="status">Loading photographic templates and private artwork…</p>;
   if(draft.assets.some(a=>!a.image))return <p role="alert">Artwork changed. Reopen the preview to load its current image.</p>;
   if(compact)return <Photo draft={draft} index={configuration.placements.some(p=>p.side==="Front")?0:4}/>;
   return <section className="design-panel design-photo-panel"><h2>{person?"Try on you · synthetic presets":"Product mockups"}</h2><p>{configuration.color} · {configuration.material} · revision {revision}</p>
-    <div className="design-photo-main"><Photo draft={draft} index={person?preset:angle} person={person}/></div>
-    <div className="design-photo-choices" aria-label={person?"Synthetic person presets":"Garment angles"}>{person?people.map((p,i)=><button key={p.name} aria-pressed={preset===i} onClick={()=>setPreset(i)}>{p.name} · synthetic</button>):views.map((v,i)=><button key={v.name} aria-pressed={angle===i} onClick={()=>setAngle(i)}><Photo draft={draft} index={i} small/>{v.name}</button>)}</div>
+    <div className="design-photo-layout"><div className="design-photo-main"><Photo draft={draft} index={person?preset:angle} person={person}/></div>
+    <div className="design-photo-choices" aria-label={person?"Synthetic person presets":"Garment angles"}>{person?people.map((p,i)=><button key={p.name} aria-pressed={preset===i} onClick={()=>setPreset(i)}><Photo draft={draft} index={i} person small/>{p.name} · synthetic</button>):views.map((v,i)=><button key={v.name} aria-pressed={angle===i} onClick={()=>setAngle(i)}><Photo draft={draft} index={i} small/>{v.name}</button>)}</div></div>
     <p className="design-note">Deterministic 2D synthetic mockup. Appearance only; not colour, size, fit or manufacturing proof. No AI request.</p>
     {person&&<p role="status">Personal photo editing is unavailable while provider retention, authenticated quotas and the AI connection are being verified. No personal image is collected or transmitted.</p>}
   </section>;

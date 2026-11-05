@@ -45,12 +45,18 @@ function foldPoint(area,p){
   const limit=v=>Math.max(-.003,Math.min(.003,v));
   return [p[0]+limit((light(-4,0)-light(4,0))*.00012),p[1]+limit((light(0,-4)-light(0,4))*.00012)];
 }
-export function imageFrom(src) { return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Không đọc được ảnh.'));img.src=src;}); }
-let loading;
-export function loadTemplates(){
-  if(!loading)loading=Promise.all([imageFrom('/design-templates/polo-demo-v1/polo-views.png'),imageFrom('/design-templates/polo-demo-v1/people.png')])
-    .then(([polo,people])=>{poloSheet=polo;peopleSheet=people;}).catch(error=>{loading=undefined;throw error;});
-  return loading;
+export function imageFrom(src) {
+  return new Promise((resolve,reject)=>{
+    const img=new Image(),finish=error=>{clearTimeout(timer);img.onload=null;img.onerror=null;if(error)reject(new Error('Template read failed. Retry without changing the draft.'));else resolve(img);};
+    const timer=setTimeout(()=>{finish(true);img.src='';},30000);
+    img.onload=()=>finish(false);img.onerror=()=>finish(true);img.src=src;
+  });
+}
+let loading,peopleLoading;
+export function loadTemplates(includePeople=false){
+  if(!loading)loading=imageFrom('/design-templates/polo-demo-v1/polo-views.png').then(polo=>{poloSheet=polo;}).catch(error=>{loading=undefined;throw error;});
+  if(includePeople&&!peopleLoading)peopleLoading=imageFrom('/design-templates/polo-demo-v1/people.png').then(people=>{peopleSheet=people;}).catch(error=>{peopleLoading=undefined;throw error;});
+  return includePeople?Promise.all([loading,peopleLoading]):loading;
 }
 export function editorBackground(side,colour){
   const view=views[side==='Front'?0:4];

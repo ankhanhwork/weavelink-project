@@ -143,3 +143,5 @@ body:has(.info-page){background:#fff;color:#10234a;}.info-page h1,.info-page h2,
 .design-photo-choices button{flex:0 0 140px;white-space:normal;border:2px solid transparent;border-radius:8px;padding:.35rem;color:var(--navy,#19334f);background:#f5f6f8}
 .design-photo-choices button[aria-pressed=true]{border-color:#19334f;background:#fff5d8}
 .design-photo-choices button:focus-visible{outline:3px solid #a77822;outline-offset:2px}
+
+@media(min-width:720px){.design-photo-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:1rem;align-items:start}.design-photo-main{grid-column:2;grid-row:1;width:100%}.design-photo-choices{grid-column:1;grid-row:1;display:grid;grid-template-columns:1fr 1fr;overflow:visible;padding:0}.design-photo-choices button{min-width:0}.design-photo-choices .design-photo{max-height:160px;object-fit:contain}}
