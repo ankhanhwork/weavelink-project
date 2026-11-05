@@ -59,6 +59,14 @@ test("Customer login returns to the exact allowlisted workspace without open red
  for(const value of ["/designs?tab=private","/designs?page=0","/designs?page=10001","/designs?status=Draft","/designs?return_to=//evil.invalid"])assert.equal(safeReturnTo(value,"Customer"),"/catalog");
  for(const path of [`/designs/new?product_id=${product}&return_to=https://evil.invalid`,`/designs/new?product_id=${product}&role=Admin`,`/designs/new?product_id=${product}&product_id=${product}`,"/designs/new?product_id=bad"])assert.equal(safeReturnTo(path,"Customer"),"/catalog");
 });
+test("Customer login preserves only a valid saved artwork removal link",()=>{
+ const workspace=`/designs/new?product_id=${product}&design_id=${product}`;
+ const removal=`&dialog=remove-background&asset_id=${product}`;
+ assert.equal(safeReturnTo(workspace+removal+"&mode=design","Customer"),workspace+removal+"&mode=design");
+ for(const invalid of [workspace+removal+"&mode=try-on",workspace+"&dialog=remove-background",workspace+`&asset_id=${product}`,workspace+removal+"&asset_id=bad",`/designs/new?product_id=${product}`+removal]){
+  assert.equal(safeReturnTo(invalid,"Customer"),"/catalog");
+ }
+});
 test("Local preview checks actual PNG/JPEG/WebP headers before browser decoding",()=>{
  assert.equal(artworkMime(new Uint8Array([137,80,78,71,13,10,26,10])),"image/png");
  assert.equal(artworkMime(new Uint8Array([255,216,255])),"image/jpeg");

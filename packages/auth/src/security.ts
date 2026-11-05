@@ -73,10 +73,14 @@ export function safeReturnTo(value: unknown, portal: Portal): string {
     }
     if(url.origin==="https://return.example.invalid"&&!url.hash&&url.pathname==="/design-requests/new"&&[...url.searchParams.keys()].length===1&&url.searchParams.getAll("product_id").length===1&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.searchParams.get("product_id")??""))return url.pathname+url.search;
     if(url.origin==="https://return.example.invalid"&&url.pathname==="/designs/new"&&!url.hash){
-      const keys=["product_id","design_id","return_to","mode"];
+      const keys=["product_id","design_id","return_to","mode","dialog","asset_id"];
+      const mode=url.searchParams.get("mode"),dialog=url.searchParams.get("dialog"),asset=url.searchParams.get("asset_id");
+      const removalLink=dialog==="remove-background"&&url.searchParams.has("design_id")&&(mode===null||mode==="design")&&
+        /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(asset??"");
       if([...url.searchParams.keys()].every(k=>keys.includes(k)&&url.searchParams.getAll(k).length===1)&&
         /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.searchParams.get("product_id")??"")&&
-        (!url.searchParams.has("mode")||["design","mockups","try-on"].includes(url.searchParams.get("mode")??""))&&
+        (mode===null||["design","mockups","try-on"].includes(mode))&&
+        ((dialog===null&&asset===null)||removalLink)&&
         (!url.searchParams.has("design_id")||/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.searchParams.get("design_id")??""))&&
         (!url.searchParams.has("return_to")||safeReturnTo(url.searchParams.get("return_to"),portal)===url.searchParams.get("return_to")))return url.pathname+url.search;
     }
