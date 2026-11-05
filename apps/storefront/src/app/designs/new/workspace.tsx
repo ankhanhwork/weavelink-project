@@ -83,6 +83,7 @@ export function DesignWorkspace({productId,designId,back,initialMode="design"}:{
   let invalid="";if(rules)try{validateConfiguration(draft,rules);}catch(e){invalid=e instanceof Error?e.message:"Invalid draft";}
   function replace(p:Placement){change({...draft,placements:draft.placements.map(x=>x.asset_id===p.asset_id?p:x)});}
   function remember(blob:Blob){const url=URL.createObjectURL(blob);urls.current.add(url);return url;}
+  function release(url:string){if(urls.current.delete(url))URL.revokeObjectURL(url);}
   async function addFiles(files:FileList|null){
     if(!files)return;setError("");setBusy(true);
     const added:Artwork[]=[],placements:Placement[]=[];
@@ -189,13 +190,24 @@ export function DesignWorkspace({productId,designId,back,initialMode="design"}:{
             <h3>Placement · mm</h3><div className="design-numbers">{(["x_mm","y_mm","width_mm","height_mm"] as const).map(field=><label key={field}>{field.replace("_mm","")}<input type="number" min={field==="x_mm"||field==="y_mm"?0:0.1} step="0.1" value={Number.isFinite(placement[field])?Math.round(placement[field]*1000)/1000:""} onChange={e=>replace({...placement,[field]:e.target.valueAsNumber})}/></label>)}</div>
             <button onClick={()=>{setArtworks(artworks.filter(a=>a.id!==selected));change({...draft,placements:draft.placements.filter(p=>p.asset_id!==selected)});setSelected(null);}}>Remove from draft</button>
             <button onClick={()=>setRemoving(true)}>Remove background</button>
-            {artwork.original&&<button onClick={()=>{setArtworks(artworks.map(a=>a.id===artwork.id?{...a,...a.original,original:undefined}:a));replace({...placement,processing_method:"Original",original_asset_id:undefined});}}>Restore original</button>}
+            {artwork.original&&<button onClick={()=>{
+              const original=artwork.original!;
+              setArtworks(artworks.map(a=>a.id===artwork.id?{id:a.id,name:a.name,...original}:a));
+              release(artwork.url);
+              replace({...placement,processing_method:"Original",original_asset_id:undefined});
+            }}>Restore original</button>}
           </>}
         </fieldset></section>
       </div>}
       {invalid&&<p role="alert" className="design-alert">{invalid}</p>}
       <div className="design-actions"><a href={back}>Back</a><a href="/designs">My designs</a><button disabled={busy||!!invalid||needsReview} onClick={()=>void save()}>Save immutable version</button><p>Checkout is awaiting MFG-06; no order is created here.</p></div>
-      {removing&&artwork&&placement&&<BackgroundDialog url={artwork.original?.url??artwork.url} onClose={()=>setRemoving(false)} onApply={blob=>{setArtworks(artworks.map(a=>a.id===artwork.id?{...a,original:a.original??{url:a.url,file:a.file,mime:a.mime,uploaded:a.uploaded,ticket:a.ticket},file:blob,mime:"image/png",url:remember(blob),uploaded:undefined,ticket:undefined}:a));replace({...placement,processing_method:"SolidBackgroundRemoval"});setRemoving(false);}}/>}
+      {removing&&artwork&&placement&&<BackgroundDialog url={artwork.original?.url??artwork.url} onClose={()=>setRemoving(false)} onApply={blob=>{
+        const url=remember(blob);
+        if(artwork.original)release(artwork.url);
+        setArtworks(artworks.map(a=>a.id===artwork.id?{...a,original:a.original??{url:a.url,file:a.file,mime:a.mime,uploaded:a.uploaded,ticket:a.ticket},file:blob,mime:"image/png",url,uploaded:undefined,ticket:undefined}:a));
+        replace({...placement,processing_method:"SolidBackgroundRemoval"});
+        setRemoving(false);
+      }}/>}
     </>}
   </main>;
 }
