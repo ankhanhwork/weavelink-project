@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {previewSupport} from "../../../../../packages/domain/design/calibration";
 import type {Placement} from "../../../../../packages/domain/design/model";
 import {requestStates} from "../../../../../packages/domain/design/request";
@@ -36,6 +36,13 @@ export function DesignGallery(){
 }
 
 function SavedPreview({design:d}:{design:Card}){
+  const target=useRef<HTMLDivElement>(null),[visible,setVisible]=useState(false);
+  useEffect(()=>{
+    if(!target.current)return;
+    if(!("IntersectionObserver" in window)){setVisible(true);return;}
+    const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){setVisible(true);observer.disconnect();}},{rootMargin:"200px"});
+    observer.observe(target.current);return()=>observer.disconnect();
+  },[]);
   const support=previewSupport(d.product_id,d.product_version_id,d.configuration_json);
-  return support.colour?<PhotoPreview compact configuration={{...d.configuration_json,placements:d.placements}} artworks={d.placements.map(p=>({id:p.asset_id,url:`/api/designs/images/${p.asset_id}`}))} colour={support.colour} revision={d.current_version}/>:<p className="design-note">{support.reason}</p>;
+  return <div ref={target} style={{minHeight:support.colour?200:undefined}}>{support.colour?visible?<PhotoPreview compact configuration={{...d.configuration_json,placements:d.placements}} artworks={d.placements.map(p=>({id:p.asset_id,url:`/api/designs/images/${p.asset_id}`}))} colour={support.colour} revision={d.current_version}/>:<p role="status">Preview loads when this card is visible.</p>:<p className="design-note">{support.reason}</p>}</div>;
 }

@@ -52,6 +52,12 @@ export function imageFrom(src) {
     img.onload=()=>finish(false);img.onerror=()=>finish(true);img.src=src;
   });
 }
+export async function decodeArtwork(blob){
+  const original=await createImageBitmap(blob),scale=Math.min(1,512/original.width,512/original.height);
+  if(scale===1)return original;
+  try{return await createImageBitmap(original,{resizeWidth:Math.max(1,Math.round(original.width*scale)),resizeHeight:Math.max(1,Math.round(original.height*scale)),resizeQuality:'high'});}
+  finally{original.close();}
+}
 let loading,peopleLoading;
 export function loadTemplates(includePeople=false){
   if(!loading)loading=imageFrom('/design-templates/polo-demo-v1/polo-views.png').then(polo=>{poloSheet=polo;}).catch(error=>{loading=undefined;throw error;});

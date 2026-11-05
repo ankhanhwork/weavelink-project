@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
 import type {Configuration} from "../../../../../../packages/domain/design/model";
-import {loadTemplates,renderPolo,renderPerson,views,people} from "../../../lib/design-preview/render.js";
+import {decodeArtwork,loadTemplates,renderPolo,renderPerson,views,people} from "../../../lib/design-preview/render.js";
 
 type ImageSource={id:string;url:string};
 type RenderDraft={colour:string;assets:{image:ImageBitmap;x:number;y:number;w:number;h:number;side:string}[]};
@@ -33,7 +33,7 @@ export function PhotoPreview({configuration,artworks,colour,person=false,revisio
         const entries=await Promise.all((JSON.parse(sources) as ImageSource[]).map(async a=>{
           const response=await fetch(a.url,{cache:"no-store",signal:controller.signal});
           if(!response.ok)throw new Error("Artwork is unavailable. Sign in again or retry the read.");
-          const image=await createImageBitmap(await response.blob());
+          const image=await decodeArtwork(await response.blob());
           if(!active){image.close();throw new Error("Preview cancelled.");}
           decoded.push(image);return [a.id,image] as const;
         }));

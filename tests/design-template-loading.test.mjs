@@ -25,3 +25,16 @@ test("a stalled image read times out without retaining event handlers",async t=>
   t.mock.timers.tick(30000);await read;
   assert.equal(image.onload,null);assert.equal(image.onerror,null);assert.equal(image.url,"");
 });
+
+test("preview bitmap resizing bounds memory, preserves aspect ratio and closes full-resolution intermediates",async t=>{
+  const previous=globalThis.createImageBitmap;t.after(()=>{globalThis.createImageBitmap=previous;});
+  const {decodeArtwork}=await import("../apps/storefront/src/lib/design-preview/render.js");
+  let fail=false,closed=0,options;
+  const original={width:4000,height:2000,close(){closed++;}},small={width:512,height:256};
+  globalThis.createImageBitmap=async(input,resize)=>{if(!resize)return original;options=resize;if(fail)throw new Error("Decoder unavailable");return small;};
+  assert.equal(await decodeArtwork(new Blob()),small);
+  assert.deepEqual(options,{resizeWidth:512,resizeHeight:256,resizeQuality:"high"});assert.equal(closed,1);
+  fail=true;await assert.rejects(decodeArtwork(new Blob()),/Decoder unavailable/);assert.equal(closed,2);
+  original.width=256;original.height=128;
+  assert.equal(await decodeArtwork(new Blob()),original);assert.equal(closed,2);
+});
