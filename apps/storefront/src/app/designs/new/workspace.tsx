@@ -4,6 +4,9 @@ import type {PointerEvent} from "react";
 import {configuration,shortcut,validateConfiguration} from "../../../../../../packages/domain/design/model";
 import type {Configuration,Placement,Rules,Side} from "../../../../../../packages/domain/design/model";
 import {artworkMime} from "../../../../../../packages/domain/design/image-type";
+import {calibratedRules,previewSupport} from "../../../../../../packages/domain/design/calibration";
+import {loadTemplates,editorBackground} from "../../../lib/design-preview/render.js";
+import {PhotoPreview} from "./photo-preview";
 import {BackgroundDialog} from "./background-dialog";
 
 type Artwork={id:string;url:string;file?:Blob;mime:string;name:string;original?:{url:string;file?:Blob;mime:string;uploaded?:string;ticket?:string};uploaded?:string;ticket?:string};
@@ -15,7 +18,7 @@ async function api(url:string,init?:RequestInit){
   if(!response.ok)throw new Error(`${body.error?.code??response.status}: ${body.error?.message??"Request failed"}${body.error?.field_errors?Object.entries(body.error.field_errors).map(([k,v])=>` · ${k}: ${v}`).join(""):""}${body.error?.request_id?` · ${body.error.request_id}`:""}`);
   return body;
 }
-export function DesignWorkspace({productId,designId,back}:{productId:string;designId?:string;back:string}){
+export function DesignWorkspace({productId,designId,back,initialMode="design"}:{productId:string;designId?:string;back:string;initialMode?:"design"|"mockups"|"try-on"}){
   const [rules,setRules]=useState<Rules|null>(null),[draft,setDraft]=useState<Configuration>({color:"",material:"",print_method:"",placements:[]});
   const [artworks,setArtworks]=useState<Artwork[]>([]),[selected,setSelected]=useState<string|null>(null),[side,setSide]=useState<Side>("Front");
   const [zoom,setZoom]=useState(100),[dirty,setDirty]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
@@ -23,9 +26,23 @@ export function DesignWorkspace({productId,designId,back}:{productId:string;desi
   const key=useRef<{payload:string;key:string}|null>(null),urls=useRef(new Set<string>()),canvas=useRef<SVGSVGElement>(null);
   const draftDirty=useRef(false);
   const drag=useRef<{id:string;x:number;y:number;p:Placement;resize:boolean}|null>(null);
-  const [view,setView]=useState<"design"|"mockups">("design");
+  const [view,setView]=useState<"design"|"mockups"|"try-on">(initialMode);
   const [removing,setRemoving]=useState(false);
   const [revision,setRevision]=useState(0);
+  const [background,setBackground]=useState<{url:string;x:number;y:number;width:number;height:number}|null>(null);
+  const [templateError,setTemplateError]=useState("");
+  const support=rules?previewSupport(productId,rules.product_version_id,draft):{reason:"Loading product rules."};
+  const previewReason=needsReview?"Review current product rules before previewing.":!rules||!calibratedRules(rules)?"This product version has no matching calibrated surface.":support.reason;
+  useEffect(()=>{
+    let active=true;setBackground(null);setTemplateError("");
+    if(!previewReason&&support.colour)void loadTemplates().then(()=>{if(active)setBackground(editorBackground(side,support.colour));}).catch(()=>{if(active)setTemplateError("Template read failed. Reload product rules to retry; the physical draft is retained.");});
+    return()=>{active=false;};
+  },[previewReason,support.colour,side,rules]);
+  function switchMode(mode:"design"|"mockups"|"try-on"){
+    setView(mode);const url=new URL(window.location.href);
+    if(mode==="design")url.searchParams.delete("mode");else url.searchParams.set("mode",mode);
+    window.history.replaceState(null,"",url);
+  }
   function markDirty(value:boolean){draftDirty.current=value;setDirty(value);}
   function change(next:Configuration){setDraft(next);markDirty(true);setRevision(n=>n+1);setMessage("");key.current=null;}
   async function load(version?:number){
@@ -75,7 +92,7 @@ export function DesignWorkspace({productId,designId,back}:{productId:string;desi
   }
   function pointerMove(e:PointerEvent<SVGSVGElement>){
     const d=drag.current,rect=canvas.current?.getBoundingClientRect();if(!d||!rect||!area)return;
-    const dx=(e.clientX-d.x)*area.width_mm/rect.width,dy=(e.clientY-d.y)*area.height_mm/rect.height;
+    const dx=(e.clientX-d.x)*(background?.width??area.width_mm)/rect.width,dy=(e.clientY-d.y)*(background?.height??area.height_mm)/rect.height;
     const p=d.resize?{...d.p,width_mm:Math.max(.1,Math.min(area.width_mm-d.p.x_mm,d.p.width_mm+dx)),height_mm:Math.max(.1,Math.min(area.height_mm-d.p.y_mm,d.p.height_mm+dy))}:{...d.p,x_mm:Math.max(0,Math.min(area.width_mm-d.p.width_mm,d.p.x_mm+dx)),y_mm:Math.max(0,Math.min(area.height_mm-d.p.height_mm,d.p.y_mm+dy))};
     replace(p);
   }
@@ -132,9 +149,9 @@ export function DesignWorkspace({productId,designId,back}:{productId:string;desi
     {error.startsWith("STALE_DESIGN:")&&designId&&<button disabled={busy} onClick={()=>{if(window.confirm("Discard unsaved changes and reopen the latest saved version?"))void load();}}>Reopen latest saved version</button>}
     <p role="status" aria-live="polite">{busy?"Working…":message}</p>
     {rules&&<>
-      <div className="design-modes"><button aria-pressed={view==="design"} onClick={()=>setView("design")}>1. Design</button><button aria-pressed={view==="mockups"} onClick={()=>setView("mockups")}>2. Mockup availability</button><span>Try on you: awaiting calibrated templates and AI connection.</span></div>
+      <nav className="design-modes" aria-label="Design modes">{([["design","1. Design"],["mockups","2. Mockups"],["try-on","3. Try on you"]] as const).map(([mode,label])=><button key={mode} aria-pressed={view===mode} onClick={()=>switchMode(mode)}>{label}</button>)}</nav>
       {needsReview&&<div className="design-alert">This version uses older product rules. Your saved content is intact. <button disabled={busy} onClick={()=>void reloadRules()}>Reload current rules for review</button></div>}
-      {view==="mockups"?<section className="design-panel"><h2>Prepared views</h2><p>Garment composition needs a calibrated image projection, clipping, occlusion and fabric shading. Existing templates contain physical dimensions only; no appearance preview is available yet.</p><ul>{["Front flat lay","Front shaped","Left angle","Right angle","Back flat lay","Back shaped"].map(v=><li key={v}>{v} — unavailable: calibrated image surface required</li>)}</ul><p>Mockups illustrate appearance; they are not colour, fit or manufacturing proof.</p><button onClick={()=>setView("design")}>Back to design</button></section>:
+      {view!=="design"?<>{previewReason||invalid?<section className="design-panel"><h2>Preview unavailable</h2><p role="status">{previewReason||invalid}</p><p>The draft is retained. Return to design to review its options.</p></section>:<PhotoPreview configuration={draft} artworks={artworks} colour={support.colour!} person={view==="try-on"} revision={revision}/>}<button onClick={()=>switchMode("design")}>Back to design</button></>:
       <div className="design-columns">
         <section className="design-panel"><h2>Product options</h2><fieldset disabled={busy}>
           {([['color','Colour',rules.colors],['material','Fabric / material',rules.materials],['print_method','Print method',rules.methods.map(m=>m.id)]] as const).map(([field,label,options])=><label key={field}>{label}<select value={draft[field]} onChange={e=>change({...draft,[field]:e.target.value})}><option value="">Choose {label.toLowerCase()}</option>{options.map(o=><option key={o} value={o}>{field==='print_method'?rules.methods.find(m=>m.id===o)?.name:o}</option>)}</select></label>)}
@@ -144,10 +161,11 @@ export function DesignWorkspace({productId,designId,back}:{productId:string;desi
         </fieldset></section>
         <section className="design-canvas-panel" aria-label="Physical artwork workspace">
           <div className="design-tools">{(["Front","Back"] as const).map(s=><button key={s} disabled={!rules.areas.some(a=>a.side===s)||busy} aria-pressed={side===s} onClick={()=>{setSide(s);setSelected(draft.placements.find(p=>p.side===s)?.asset_id??null);}}>{s}</button>)}<label>Zoom<select value={zoom} onChange={e=>setZoom(Number(e.target.value))}>{[50,75,100,125,150,200].map(n=><option key={n} value={n}>{n}%</option>)}</select></label></div>
-          {area?<><p>Editing surface {area.width_mm} × {area.height_mm} mm · {side}</p><div className="design-canvas-scroll" role="region" aria-label="Scrollable physical print area"><svg ref={canvas} className="design-physical-canvas" viewBox={`0 0 ${area.width_mm} ${area.height_mm}`} style={{width:`${zoom}%`}} onPointerMove={pointerMove} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}} role="img" aria-label={`${side} print area, ${area.width_mm} by ${area.height_mm} millimetres`}>
-            <rect width={area.width_mm} height={area.height_mm} fill="white" stroke="#778ba8" strokeDasharray="3 2"/>
+          {area?<><p>Editing surface {area.width_mm} × {area.height_mm} mm · {side}</p><div className="design-canvas-scroll" role="region" aria-label="Scrollable physical print area"><svg ref={canvas} className="design-physical-canvas" viewBox={background?`${background.x} ${background.y} ${background.width} ${background.height}`:`0 0 ${area.width_mm} ${area.height_mm}`} style={{width:`${zoom}%`,aspectRatio:background?`${background.width}/${background.height}`:`${area.width_mm}/${area.height_mm}`}} onPointerMove={pointerMove} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}} role="img" aria-label={`${side} print area, ${area.width_mm} by ${area.height_mm} millimetres`}>
+            {background&&<image href={background.url} x={background.x} y={background.y} width={background.width} height={background.height}/>}
+            <rect width={area.width_mm} height={area.height_mm} fill={background?"transparent":"white"} stroke="#778ba8" strokeDasharray="3 2"/>
             {draft.placements.filter(p=>p.side===side&&!invalid).map(p=>{const a=artworks.find(a=>a.id===p.asset_id);return <g key={p.asset_id}><image href={a?.url} x={p.x_mm} y={p.y_mm} width={p.width_mm} height={p.height_mm} preserveAspectRatio="none" onPointerDown={e=>pointerStart(e,p)}/>{selected===p.asset_id&&<><rect x={p.x_mm} y={p.y_mm} width={p.width_mm} height={p.height_mm} fill="none" stroke="#125ac1" strokeWidth="1" pointerEvents="none"/><rect x={p.x_mm+p.width_mm-5} y={p.y_mm+p.height_mm-5} width="10" height="10" fill="#125ac1" onPointerDown={e=>pointerStart(e,p,true)} style={{cursor:"nwse-resize"}}/></>}</g>;})}
-          </svg></div><p className="design-note">Physical layout only. Garment image calibration is pending; this is not an appearance preview. Order creation must recheck every selected size.</p><details><summary>Printable areas by order size</summary><ul>{rules.areas.filter(a=>a.side===side).map(a=><li key={a.size}>{a.size}: {a.width_mm} × {a.height_mm} mm; surface origin {a.origin_x_mm}, {a.origin_y_mm} mm</li>)}</ul></details></>:<p>No configured printable area. This side is unavailable.</p>}
+          </svg></div><p className="design-note">{background?"Calibrated synthetic polo surface. Mockups show perspective and fabric light.":templateError||previewReason||"Loading garment surface…"} Order creation must recheck every selected size.</p><details><summary>Printable areas by order size</summary><ul>{rules.areas.filter(a=>a.side===side).map(a=><li key={a.size}>{a.size}: {a.width_mm} × {a.height_mm} mm; surface origin {a.origin_x_mm}, {a.origin_y_mm} mm</li>)}</ul></details></>:<p>No configured printable area. This side is unavailable.</p>}
         </section>
         <section className="design-panel"><h2>Artwork ({artworks.length} of 5)</h2><fieldset disabled={busy}>
           <label>Upload artwork<input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={e=>{void addFiles(e.target.files);e.target.value="";}}/></label><p className="design-note">PNG, JPEG, WebP · 10 MiB each · 16 million pixels. Server checks run before saving.</p>

@@ -133,3 +133,13 @@ button:disabled { opacity: 0.65; cursor: wait; }
 @media(max-width:700px){.info-hero,.info-stats,.info-columns,.contact-cards{grid-template-columns:1fr;}.store-nav{flex-wrap:wrap;}.store-footer{padding:2rem 1rem;}.store-footer nav{flex-direction:column;}}
 .compare-toolbar button,.copilot-dialog button {background:#15345f;color:#fff;border-color:#15345f;min-height:2.5rem;}.compare-toolbar button:hover,.copilot-dialog button:hover {background:#214b83;}.compare-toolbar button:disabled,.copilot-dialog button:disabled{opacity:.55;cursor:not-allowed;}
 body:has(.info-page){background:#fff;color:#10234a;}.info-page h1,.info-page h2,.info-page h3,.info-page a{color:#10234a;}.home-page .product-grid{margin:1.5rem 0;}.home-page h1{font-size:clamp(2.5rem,5vw,4rem);line-height:1.15;}
+
+/* Calibrated 2D previews share the current physical draft. */
+.design-photo-panel{max-width:960px;margin:0 auto 1rem;min-width:0}
+.design-photo-main{max-width:580px;margin:auto}
+.design-photo{display:block;width:100%;height:auto;background:#fff}
+.design-photo-main .design-photo{max-height:65vh;object-fit:contain}
+.design-photo-choices{display:flex;gap:.6rem;overflow-x:auto;padding:.8rem 0}
+.design-photo-choices button{flex:0 0 140px;white-space:normal;border:2px solid transparent;border-radius:8px;padding:.35rem;color:var(--navy,#19334f);background:#f5f6f8}
+.design-photo-choices button[aria-pressed=true]{border-color:#19334f;background:#fff5d8}
+.design-photo-choices button:focus-visible{outline:3px solid #a77822;outline-offset:2px}

@@ -1,0 +1,22 @@
+import type {Configuration,Rules} from "./model";
+
+// Authored geometry belongs only to this synthetic polo, never to another product.
+export const poloCalibration={
+  id:"polo-demo-v1",
+  source_commit:"754e79637a5b972967268fd0e0919226a80d3e07",
+  product_id:"35f37346-e794-57d5-b077-84d35fa8d11f",
+  product_version_id:"e76dfcaf-a753-5422-85e4-b542208bb11f",
+  width_mm:300,height_mm:400,
+};
+const colors:Record<string,string>={White:"#ffffff",Navy:"#263442",Black:"#30302f"};
+export function previewSupport(product:string,version:string,c:Pick<Configuration,"color"|"material">){
+  if(product!==poloCalibration.product_id||version!==poloCalibration.product_version_id)return {reason:"This product version has no calibrated photographic template."};
+  if(!colors[c.color])return {reason:"This colour has no prepared photographic recipe."};
+  if(c.material!=="100% cotton")return {reason:"This fabric has no verified photographic appearance. The draft remains editable and saveable."};
+  return {colour:colors[c.color],reason:""};
+}
+export function calibratedRules(r:Rules){
+  return r.product_id===poloCalibration.product_id&&r.product_version_id===poloCalibration.product_version_id&&
+    (["Front","Back"] as const).every(side=>r.templates.some(t=>t.side===side&&t.surface.width_mm===300&&t.surface.height_mm===400)&&
+      r.areas.filter(a=>a.side===side).length>0&&r.areas.filter(a=>a.side===side).every(a=>a.width_mm===300&&a.height_mm===400&&a.origin_x_mm===0&&a.origin_y_mm===0));
+}
