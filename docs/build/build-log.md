@@ -886,6 +886,318 @@ Changed files for this continuation (each row states its purpose; the pre-existi
 | `docs/development-plan.md` | Record actual failed load, diagnosed limit and verified fix scope. |
 | `docs/build/build-log.md` | Record evidence, checks and changed-file reasons. |
 
+### Entry 38: Staging 1000×20 API benchmark passed after pool/region fix — 31/10/2026
+
+- Both deployments of `199e8c4d` succeeded. Actual Storefront header confirms `sin1`; preflight confirms 50 Published/current Finder. One full post-fix run: **1000/1000 HTTP 200, concurrency 20, p95 245.2015ms**, no failure; target <500ms passed.
+- Read-only transaction-pooler role checks passed for catalogue Published-only visibility and subsequent auth role. Controlled nine-keyword staging suite passed, zero-result share 0, no nonpublic full-SKU leaks, correct scope/hard filters. No model request or data write.
+- Saved aggregate JSON reports without credentials. Response-to-panel p95 and the other explicit staging/cross-module gates remain open; API performance pass is not full MFG-04 acceptance.
+
+| Changed file | Reason |
+|---|---|
+| `tools/check_catalog_discovery_live.mjs` | Reuse the same controlled correctness suite on an explicitly configured protected HTTPS staging origin. |
+| `docs/build/evidence/mfg04-finder-staging-20261031.json` | Save actual 1000×20 API latency/status evidence and its measurement limits. |
+| `docs/build/evidence/mfg04-discovery-staging-20261031.json` | Save actual staged keyword/visibility/filter evidence. |
+| `docs/development-plan.md` | Update acceptance with measured passes and the precise remaining gates. |
+| `docs/build/build-log.md` | Record post-fix results and changed-file reasons. |
+
+### Entry 39: Synthetic Customer provisioned; Preview origin fix awaiting Vercel verification — 31/10/2026
+
+- Created one requested synthetic, active and verified Customer through existing runtime-role functions. Verified its password hash and flags in the same transaction. Credentials are delivered only to the owner, not repository files.
+- Customer Preview login failed before password validation with `ORIGIN_DENIED` (403). Preview origin Config edit is blocked by Vercel email step-up; owner must enter that code directly. No config save/deployment yet. Preserve strict origin checks. No model call.
+
+| Changed file | Reason |
+|---|---|
+| `docs/development-plan.md` | Track the concrete Customer login blocker and scoped configuration fix. |
+| `docs/build/build-log.md` | Record provisioning checks, verification handoff and pending login evidence without credentials. |
+
+### Entry 40: Customer Preview login restored by exact origin configuration — 31/10/2026
+
+- After owner verification, replaced only Preview `STOREFRONT_ORIGIN` stale staging URL with the existing Storefront dev alias. Redeployed existing dev commit `199e8c4`: `ECQ5ZmMpXyZ9UAHaherk3ucRqwCv`, Ready. No code, Production variable, credential or permission change.
+- Real protected Preview: login 200, Customer session 200, foreign Origin 403 `ORIGIN_DENIED`, logout 200 and revoked session 401. Zero AI executions.
+
+| Changed file | Reason |
+|---|---|
+| `docs/development-plan.md` | Record resolved origin mismatch and scoped Preview acceptance. |
+| `docs/build/build-log.md` | Record deployment identity and real login/session/security checks. |
+
+- Browser login submit proceeded to the requested Catalog URL, but the in-app browser then reported `ERR_NAME_NOT_RESOLVED`; browser Catalog/session rendering was not verified. Independent HTTPS login/session/logout checks above passed. No browser security warning bypass attempted.
+
+### Entry 41: R3 MFG-05 self-design foundation, UI and verification blockers — 31/10/2026
+
+- Followed the owner's current instruction to stay on `dev`; preserved the existing MFG-04 discovery runner, evidence, plan/log edits and untracked generated Storefront AGENTS. Read baseline sources and compared S20/S25 mockups before changing code. No baseline spec/data edits, product snapshot writes, commit/push/deploy or repeated Finder benchmark.
+- Added the self-design model and actual API implementations for Published product rules, ownership, safe private image uploads/reads, immutable save/retry, history/restore and Saved gallery. ProductOption/PrintMethod compatibility uses stored links, including canonical PrintSide rows. The self-save branch rejects assisted lineage/imports rather than relabelling them. Prepared an additive private schema/RLS/bucket migration and rollback SQL checks; it is **not applied**.
+- S20 uses a dimensioned physical canvas with pointer and numeric editing, view-only zoom, preserved side drafts and recoverable errors; S25 provides owned Saved records and filters/pages. S21 solid removal is local/session-only with checkerboard review/apply/cancel/restore. No fake checkout, service request or try-on button. Six garment views explicitly state missing calibration. Full S20/S25/S21 acceptance remains open.
+- Actual restricted-login TLS preflight succeeded and reported `schema_ready=false`, `role_ready=false`. CLI administrative access returned AccessTokenRequiredError and Supabase/n8n MCP are absent from this turn's inventory. Owner replied that they will reconnect Supabase MCP. No runtime privilege escalation or external schema change was attempted. The first sandbox network probe could not resolve the pooler; host-network preflight then established the actual schema state.
+- Focused tests cover strict/finite input, mm bounds, every selected order size, method/material/side compatibility, image headers/full decode, retry replay/conflict, stale versions, foreign session/Origin/assets, private gallery reads and connected-background preservation. These use fake DB/Storage transport plus real image decoding; they are not SQL/RLS or Storage acceptance evidence.
+- Both production builds passed with required normal Turbopack junction access; sandbox build failure was filesystem-related. Final regression results are recorded below. Existing exact Sharp 0.35.5 was declared for Storefront and referenced from the existing lock entry; no new library/version added. No account credential or personal data entered source/evidence.
+- Final review moved ticket scanning and Safe metadata insertion into the design-save transaction; the old independently committing finish action now rejects. A new regression confirms stale rules cause no scan and commit failure rolls back both metadata/design operations. Final **77/77 npm tests passed**, including both production smoke checks; final Storefront build/type compilation and the unchanged Staff production build passed. SQL/RLS/advisors and real Storage remain unexecuted until administrative access returns.
+- Final standalone `npm run typecheck` completed successfully for all three workspaces. Compared the S21-01 reference as well: side-by-side review, tolerance and explicit Apply/Cancel match the prepared solid subset; subject mode/full S21 and the three-condition acceptance remain open.
+- Isolated production-build UI fixture, on loopback with fake pg transport and synthetic data only: fresh accessible-target wearer-left action produced X=190/Y=80/W=70/H=70 mm; zoom 100→200% preserved all four. Solid removal rendered the actual before/after, Apply retained coordinates and Restore original removed the processed state. Actual 360px viewport measured document width 345px, no horizontal page overflow. This verifies selected UI interactions only. A locator attempt unexpectedly removed the disposable artwork; repeated the check with fresh native accessibility targets, which succeeded. No actual Storage upload/save or AI provider execution was used for this evidence.
+- Section 44 of the development plan maps **each FR-001–021, BR-001–012 and SC-001–006** to current evidence and missing work. S22/S23 need calibrated image surfaces/provider workflows; S24/S26/S29 require real request/notification/assignment boundaries; S30/MFG-06/09 must lock/revalidate and snapshot exact versions. No MFG-04/R2/R3 completion is inferred.
+
+| Changed file | One-line reason |
+|---|---|
+| `.env.example` | Document an empty synthetic-email setting for the rollback-only live check. |
+| `apps/storefront/package.json` | Declare the already-installed exact Sharp version used by artwork validation. |
+| `package-lock.json` | Add that existing dependency to the Storefront workspace manifest entry. |
+| `packages/domain/design/model.ts` | Centralize strict physical draft/options/size/shortcut validation and error contracts. |
+| `packages/domain/design/background.ts` | Implement border-connected solid removal without changing original pixels. |
+| `packages/domain/design/image-type.ts` | Check actual PNG/JPEG/WebP signatures before local preview decoding. |
+| `packages/auth/src/security.ts` | Preserve only allowlisted workspace/gallery context through login/back navigation. |
+| `packages/auth/src/storage.ts` | Allow bounded reads from the new private design-image bucket as well as product images. |
+| `apps/storefront/src/lib/design-server.ts` | Implement session/owner-bound rule, save/retry/history and Saved gallery APIs. |
+| `apps/storefront/src/lib/design-images.ts` | Implement owner-bound signed uploads, full scans and private no-store image delivery. |
+| `apps/storefront/src/lib/design-upload.ts` | Share ticket/scanning logic so Safe asset metadata commits only with the design transaction. |
+| `apps/storefront/src/app/api/designs/route.ts` | Expose authenticated gallery GET and immutable save POST. |
+| `apps/storefront/src/app/api/designs/workspace/route.ts` | Expose the current Published workspace rules. |
+| `apps/storefront/src/app/api/designs/[id]/route.ts` | Expose owner-only current/historical self-design reads. |
+| `apps/storefront/src/app/api/designs/images/route.ts` | Sign authenticated pending uploads; registration/scanning commits through design Save. |
+| `apps/storefront/src/app/api/designs/images/[id]/route.ts` | Expose only the requesting owner's safe artwork bytes. |
+| `apps/storefront/src/app/designs/new/page.tsx` | Validate product/design identifiers and preserve the Customer login destination. |
+| `apps/storefront/src/app/designs/new/workspace.tsx` | Connect S20 physical editing, explicit save, conflict recovery and history restoration. |
+| `apps/storefront/src/app/designs/new/background-dialog.tsx` | Provide reversible, session-only solid-background review and application. |
+| `apps/storefront/src/app/designs/page.tsx` | Gate the gallery route behind Customer sign-in. |
+| `apps/storefront/src/app/designs/gallery.tsx` | Display real API-owned Saved cards, product filtering, pagination and edit/back context. |
+| `apps/storefront/src/app/products/[id]/page.tsx` | Link a Published product to its real S20 route and originating discovery context. |
+| `apps/storefront/src/app/layout.tsx` | Add the implemented My designs entry to the Storefront shell. |
+| `apps/storefront/src/app/globals.css` | Style S20/S21/S25 in the shared navy/gold system and stack controls at 360px. |
+| `supabase/migrations/20261031080509_design_self_save.sql` | Prepare additive owner RLS, immutable design persistence/retry and private Storage foundation. |
+| `supabase/tests/design_self_save.sql` | Prepare rollback-only owner/foreign/draft/immutable/privilege checks for the real database. |
+| `tests/design-model.test.mjs` | Exercise geometry/compatibility/shortcuts/removal/header and safe-return edge cases. |
+| `tests/design-http.test.mjs` | Exercise authorization, immutable transaction contracts, retries, conflicts and gallery boundaries. |
+| `tests/design-images.test.mjs` | Exercise full image decode and signed-ticket ownership before Safe metadata insertion. |
+| `tests/fixtures/design-preview.mjs` | Isolate synthetic browser layout testing from every real database/provider. |
+| `tests/scaffold.test.mjs` | Verify production guest redirects/API denial while keeping service routes unreleased. |
+| `tools/check_design_live.mjs` | Add an actual schema preflight and bounded rollback-only self-save/history runner. |
+| `docs/build/evidence/mfg05-solid-review-fixture-desktop.jpg` | Capture the local synthetic original/result checkerboard review. |
+| `docs/build/evidence/mfg05-workspace-fixture-desktop.jpg` | Capture the final physical editor at actual 1280px with explicit calibration limits. |
+| `docs/build/evidence/mfg05-workspace-fixture-360.jpg` | Capture the stacked editor at measured 360px/document 345px. |
+| `docs/build/evidence/mfg05-gallery-fixture-360.jpg` | Capture the settled fixture-only Saved gallery at measured 360px/document 345px. |
+| `docs/development-plan.md` | Record R3 source audit, all requirements, three-condition gaps and exact cross-module contracts. |
+| `docs/build/build-log.md` | Record implementation, genuine versus fixture evidence and changed-file reasons. |
+
+### Entry 42: R3 actual cloud persistence, request foundation and connected AI draft — 31/10/2026
+
+- Owner authorized scoped R3/CI commit/push to existing `dev` and approved Vercel team access. Preserved unrelated MFG-04 changes, generated Storefront AGENTS, existing evidence and mixed development-plan/build-log edits. No baseline spec/data modifications, Production promotion, local app/test/build/ML execution or repeated Finder load run after the owner's online-only instruction.
+- Applied three additive Supabase migrations on confirmed development project: `design_self_save`, `design_owner_policy_initplans`, `design_request_submission`. Actual rollback SQL suites passed. Security advisor: zero lints. Product snapshots still 54 products / 104 versions; design bucket private. Owner-policy EXPLAIN has a scalar InitPlan and customer index despite remaining performance-advisor initplan notices.
+- Commits `29a7441e` / `55862c24` passed cloud CI; first run [41187623366](https://github.com/ankhanhwork/weavelink-project/actions/runs/41187623366) had 79 passing tests. Genuine Preview Customer journey saved and reopened Original v1 and processed v2 with distinct original FK, Safe User assets and identical 190/80/70/70 mm coordinates. Original v1 unchanged. Actual restored workspace measured 360px viewport / 345px document, with new Preview screenshots distinct from the historical local fixtures.
+- `ab63db2e` adds S24, S26 request mode, Requested gallery, owner cancellation and SalesAdmin-only read triage. Cloud [41189414744](https://github.com/ankhanhwork/weavelink-project/actions/runs/41189414744): typecheck, both production builds and **85 tests passed, 0 failed**. Both Vercel projects Ready for that exact commit.
+- Actual first synthetic request `77dc2761-ffc7-4ef2-9a84-4a648d7de296` created Submitted then Cancelled v2. SQL: fee null, no assignee, two events / two Admin notices, original requirements unchanged. Do not delete or present it as a manufacturing order. Preview found a date picker value/state mismatch; `4f20bae3` captured native FormData, `e3d6517a` fixed the form event type caught by cloud CI, and `ecb9490d` removed duplicate React date state so file-selection renders cannot revert the visible native value. The invalid two-day date is now rejected while requirements/date remain visible. Final valid-date/reference and phone proof are recorded after the corrected deployment settles.
+- n8n MCP is connected. Gateway image edit coverage confirmed; created validated inactive [synthetic evaluation draft](https://group-2-new.app.n8n.cloud/workflow/Khw3r9WwLchgG7wQ) and local credential-free JSON/SDK. No AI execution, publication or app webhook. One edit, medium quality/high input fidelity, zero retry; payload retention/progress saving disabled, timeout 120s, callers disabled. Credit balance/free expiry and personal-photo binary retention are unverified; this is not complete S23 or subject segmentation.
+- Automatic approval review rejected the Vercel fetch operation that would automatically create a 23-hour share link. No share link was created; ordinary authenticated Preview browsing succeeded without changing deployment protection.
+- Final corrected S24 walkthrough passed: invalid two-day deadline rejected with entered requirements/date preserved; valid **2026-11-03** survived reference selection and persisted with one checked owned reference, no fee/assignment and one Admin notice. Actual 360px form/detail/Requested gallery had document width 345px. After owner sign-in, SalesAdmin triage showed the two real synthetic requests and committed notices 1/2; desktop 1280/1265 and phone 360/345. `974aad4c` cloud [41190419265](https://github.com/ankhanhwork/weavelink-project/actions/runs/41190419265) passed both builds/typecheck and **85/85 tests**; both exact-commit Vercel projects Ready. `e357cc87` adds visible API field errors and preserves Requested status filters; its final remote result is recorded below.
+- Full R3 remains open: calibrated garment canvas/six views, subject segmentation, complete S23, assessed fees, service delivery/replies/approval and complete notification inbox/email. Missing MFG-08 verified Customer classification/current assignee and MFG-06/09 quote/order fee allocation remain explicit dependencies. No fake actions or complete-integration claim. Section 45 of the plan updates every FR and preserves the individual BR/SC audit from section 44.
+- Final code commit **`e357cc87e8d74b6a1e44f9cb86371667e81b7a3d`**: cloud [41190638246](https://github.com/ankhanhwork/weavelink-project/actions/runs/41190638246) passed typecheck, both builds and **85 tests / 85 pass / 0 fail**. Exact-commit Storefront `dpl_58CwcA1q9hPY3VWs41BczbxWxpY1` and Staff `dpl_9FthtEUEpStUYayRudVmMt4TjDaM` Ready. Actual filtered Requested → S26 → Back retained status Submitted, product and page. Sanitized scope/results/remaining gaps are in `evidence/mfg05-cloud-20261031.json`; plan/log and image evidence remain local because those documentation files contain preserved unrelated edits. No complete R3 claim.
+
+Changed files in this continuation (one reason per file; earlier unchanged self-design files remain listed in entry 41):
+
+| File | Reason |
+|---|---|
+| `.github/workflows/ci.yml` | Run existing cloud checks on authorized dev pushes and manual dispatch. |
+| `packages/domain/design/model.ts` | Validate distinct original lineage for processed artwork. |
+| `apps/storefront/src/lib/design-server.ts` | Atomically save/reopen/check original and processed assets. |
+| `apps/storefront/src/lib/design-upload.ts` | Scan/register up to five original/result pairs in the caller transaction. |
+| `apps/storefront/src/app/designs/new/workspace.tsx` | Retain original upload/ticket lineage across save, reopen, restore and retry. |
+| `supabase/migrations/20261031080509_design_self_save.sql` | Add the original-asset FK and owner constraints before first cloud application. |
+| `supabase/migrations/20261031091415_design_owner_policy_initplans.sql` | Evaluate owner settings once and index asset ownership. |
+| `supabase/tests/design_self_save.sql` | Check foreign original rejection and owned original/result acceptance. |
+| `tests/design-http.test.mjs` | Cover original-lineage ownership and atomic registration failure. |
+| `tests/design-model.test.mjs` | Check processed-original invariants and allowlisted Requested returns. |
+| `packages/domain/design/request.ts` | Validate request fields/calendar dates and cancellation eligibility. |
+| `supabase/migrations/20261031092540_design_request_submission.sql` | Add immutable requests/references, owner cancellation, durable notices and Admin reads. |
+| `supabase/tests/design_request_submission.sql` | Verify real SQL/RLS, deadlines, immutable snapshots, replay locks and notice boundaries with rollback. |
+| `apps/storefront/src/lib/design-requests.ts` | Implement transactional submission/read/list/cancel, idempotency and committed Admin notices. |
+| `apps/storefront/src/app/api/design-requests/route.ts` | Expose the authenticated submission endpoint. |
+| `apps/storefront/src/app/api/design-requests/[id]/route.ts` | Expose owned request detail. |
+| `apps/storefront/src/app/api/design-requests/[id]/cancel/route.ts` | Expose confirmed, versioned owner cancellation. |
+| `apps/storefront/src/app/api/designs/route.ts` | Route the Requested gallery to owned requests. |
+| `apps/storefront/src/app/design-requests/new/page.tsx` | Preserve valid product context across Customer login for S24. |
+| `apps/storefront/src/app/design-requests/new/request-form.tsx` | Render S24, bounded reference staging and retry-preserving native date submission. |
+| `apps/storefront/src/app/design-requests/[id]/page.tsx` | Protect S26 request navigation and validated gallery return. |
+| `apps/storefront/src/app/design-requests/[id]/request-detail.tsx` | Render immutable source/reference, no-fee status and confirmed eligible cancellation. |
+| `apps/storefront/src/app/designs/gallery.tsx` | Add the actual Requested list and request-detail links. |
+| `apps/storefront/src/app/products/[id]/page.tsx` | Link Published products to implemented S24. |
+| `apps/storefront/src/app/globals.css` | Style service form/detail/reference layouts consistently through 360px. |
+| `packages/auth/src/security.ts` | Allow only validated request and Requested-gallery return routes. |
+| `apps/staff/src/lib/design-request-triage.ts` | Authorize current SalesAdmin and expose bounded read-only request/notice triage. |
+| `apps/staff/src/app/api/admin/design-requests/route.ts` | Expose Admin-only triage reads. |
+| `apps/staff/src/app/admin/design-requests/page.tsx` | Present the real triage page and explicit CRM dependency. |
+| `apps/staff/src/app/admin/design-requests/request-triage.tsx` | Render authorized persisted requests and notices with pagination/retry. |
+| `apps/staff/src/app/page.tsx` | Add the SalesAdmin entry to request triage. |
+| `apps/staff/src/app/globals.css` | Keep triage readable on desktop and phone. |
+| `tests/design-requests.test.mjs` | Cover dates, Unicode, ownership, notices/rollback, retry, cancel states and staff authorization. |
+| `integrations/n8n/weavelink-mfg05-tryon.sdk.ts` | Store the connected-instance validated synthetic image-edit workflow source. |
+| `integrations/n8n/weavelink-mfg05-tryon.json` | Export an inactive portable backup without credential references. |
+| `integrations/n8n/MFG05.md` | Document execution prohibition, trial uncertainty and S23 retention/integration gates. |
+| `docs/build/evidence/mfg05-preview-restored-v2-desktop.jpg` | Show actual cloud v2/original recovery in the desktop workspace. |
+| `docs/build/evidence/mfg05-preview-restored-v2-360.jpg` | Show actual cloud workspace at measured 360px with no page overflow. |
+| `docs/build/evidence/mfg05-preview-request-cancelled.jpg` | Show actual persisted request cancellation and unchanged original requirements. |
+| `docs/build/evidence/mfg05-preview-request-form-desktop.jpg` | Compare real S24's product/fields/instructions split with its screen reference. |
+| `docs/build/evidence/mfg05-preview-request-form-360.jpg` | Verify S24 field stacking and native date on a 360px viewport. |
+| `docs/build/evidence/mfg05-preview-request-detail-360.jpg` | Show actual stored deadline/reference and no assessed fee in S26 request mode. |
+| `docs/build/evidence/mfg05-preview-requested-gallery-360.jpg` | Show real owned Submitted/Cancelled requests under the Requested provenance tab. |
+| `docs/build/evidence/mfg05-preview-admin-triage-desktop.jpg` | Show authorized real Admin request/notice reads at 1280px. |
+| `docs/build/evidence/mfg05-preview-admin-triage-360.jpg` | Verify authorized triage stacks without phone page overflow. |
+| `docs/build/evidence/mfg05-cloud-20261031.json` | Preserve sanitized exact-commit CI/deployment/DB/UI evidence and explicit remaining gaps. |
+| `docs/development-plan.md` | Supersede connection blockers, record cloud evidence and audit all remaining MFG-05 requirements. |
+| `docs/build/build-log.md` | Record checks, discovered date failure, correction, limitations and changed-file reasons. |
+
+### Entry 43: Recipient-only S13 inbox and fresh target authorization — 31/10/2026
+
+- Continued the independently buildable work found in the R3 audit. Read S13 text/mockup and canonical identity notification fields; reused shared auth/session/transaction helpers and both app shells. No new package, scheduler, worker, external message or baseline edit.
+- Applied `20261031100211_design_notification_inbox.sql` on the confirmed development project. Rollback `supabase/tests/design_notification_inbox.sql` passed: current recipient only, prior mark-read timestamp preserved, content update denied, foreign Customer/changed Sales role cannot read targets, SalesAdmin cannot bypass recipient ownership, Data API has no access. Security advisor: zero lints.
+- Committed/pushed scoped R3 code **`6a807cf3f1309061a23b139c97ba5f077bca310c`** under existing owner authorization. Remote [41191540488](https://github.com/ankhanhwork/weavelink-project/actions/runs/41191540488) passed typecheck, both builds and **97 tests, 97 pass, 0 fail**. Both exact-commit Vercel projects Ready. No local test/build/server or ML execution.
+- Inbox shows real All/Unread counts, bounded pages, read state, secondary-email status and an empty state. Mark-read is recipient-bound/idempotent and has no business-state side effects. Opening uses a freshly reauthorized backend redirect; it never follows an arbitrary saved URL. Shared mobile shell styles keep the new Notifications entry from forcing header overflow. Close preserves validated originating route/filter context.
+- Real browser acceptance/evidence follows below. Future service/CRM/order event producers and targets plus secondary email remain open; this is not full MFG-05 or R3 completion.
+
+| File | Reason |
+|---|---|
+| `packages/auth/package.json` | Export the shared notification backend and UI without adding dependencies. |
+| `packages/auth/src/notifications.ts` | Implement current-recipient reads, stable mark-read and fresh target authorization in both portals. |
+| `packages/auth/src/notification-panel.tsx` | Render real All/Unread/paging/read/open/empty states with accessible controls. |
+| `packages/auth/src/notification-panel.css` | Match the S13 right-panel layout and keep both authenticated mobile headers usable. |
+| `packages/auth/src/account-menu.tsx` | Add an authenticated Notifications entry retaining its originating route and filters. |
+| `packages/auth/src/security.ts` | Allow the exact notification route across login. |
+| `apps/storefront/src/app/notifications/page.tsx` | Protect Customer inbox entry and validated close navigation. |
+| `apps/storefront/src/app/api/notifications/route.ts` | Expose Customer list/mark endpoints through the shared implementation. |
+| `apps/storefront/src/app/api/notifications/[id]/open/route.ts` | Reauthorize Customer targets before redirecting. |
+| `apps/staff/src/app/notifications/page.tsx` | Protect Staff inbox entry and validated close navigation. |
+| `apps/staff/src/app/api/notifications/route.ts` | Expose Staff list/mark endpoints through the shared implementation. |
+| `apps/staff/src/app/api/notifications/[id]/open/route.ts` | Reauthorize current SalesAdmin request targets before redirecting. |
+| `supabase/migrations/20261031100211_design_notification_inbox.sql` | Grant only recipient notice reads/read_at updates and role/owner request-target reads. |
+| `supabase/tests/design_notification_inbox.sql` | Verify actual database isolation, read idempotence and target-role boundaries with rollback. |
+| `tests/notifications.test.mjs` | Cover revoked/foreign sessions, filters, ownership, role changes, safe redirects and read-state mutation. |
+| `docs/development-plan.md` | Record S13 scope, actual cloud checks and unchanged full-R3 gaps. |
+| `docs/build/build-log.md` | Record the added independent slice and per-file reasons. |
+
+### Entry 44: n8n Group B account migration — 03/11/2026; handover 05/11/2026
+
+- **Authorization:** Owner reviewed the inventory/migration plan and approved transferring both existing workflow backups, publishing only Copilot, updating local/Vercel URLs and at most two live AI checks. Owner personally configured the new Header Auth credential and confirmed completion.
+- **Delivery:** Published [Catalogue Copilot](https://group-b-1.app.n8n.cloud/workflow/H87g3ZAgJleI7mCd) and preserved [synthetic Try-on](https://group-b-1.app.n8n.cloud/workflow/fDPZ0Vw7dzRLqciy) as an inactive, unexecuted draft. Node and complete SDK validation passed for both; Gateway credentials were auto-assigned. Business logic/models and no-retry behavior remain unchanged; payload/progress saving is disabled.
+- **Configuration:** Replaced the old account webhook in ignored local `.env` and Storefront's existing Vercel Preview/Production variables; generated a fresh secret without committing it. Temporarily capped attempts at 2 for verification, then restored the previous operating cap 5. Two attempted calls used that endpoint's budget, leaving three at the time of verification unless later traffic consumes them.
+- **Evidence:** Missing/wrong webhook secrets each returned 403. Two actual Preview provider requests passed: comparison 200, two products/16 evidence references; Member advisory 200, four candidates/16 evidence references. Guest advisory 401; synthetic Member login/logout 200. Nine focused Copilot tests, portable-backup safety assertions, script syntax and whitespace checks passed. No image generation, automatic retry, schema migration or seed change.
+- **Hosting:** Redeployed the existing `dev` commit `fae4a851c046cedd810adbd770791ab4ead27063`. Final deployment `dpl_EGDabz6qjGz3AcGd85vxTJ2VQDPn` is Ready, rechecked on 05/11. Production variables are migrated, but no Production release was made: its inspected prior deployment was already Error on older scaffold code. Staff/email remain unchanged. Kept the existing mixed checkout intact; no branch reset, commit or push.
+- **Limits:** Credit balance/expiry and exhaustive AI semantic quality are unverified. The two-call evidence belongs to 03/11, not a new run on 05/11. Execution history is intentionally not retained. Full MFG-04/MFG-05 and a functioning Production release remain separate work.
+
+| Changed file | Reason |
+|---|---|
+| `.env` (ignored) | Point local Copilot to the new webhook with the matching rotated secret and restored budget 5. |
+| `tools/check_catalog_services_live.mjs` | Replace the test's old-account origin guard with the new n8n origin. |
+| `integrations/n8n/weavelink-mfg04-copilot.json` | Preserve disabled execution-progress saving in the credential-free inactive backup. |
+| `integrations/n8n/README.md` | Record current workflow/link, authentication, two-call evidence and hosting limits. |
+| `integrations/n8n/MFG05.md` | Point to the migrated inactive synthetic draft and record validation/no execution. |
+| `integrations/mfg04-setup.vi.md` | Update setup links, current migration state and budget instructions. |
+| `docs/development-plan.md` | Record migrated configuration, validation, deployments and remaining scope. |
+| `docs/build/build-log.md` | Preserve migration authorization/evidence and this per-file change ledger. |
+
+### Entry 45: Fresh n8n integration checks and account-switch runbook — 05/11/2026
+
+- **Scope:** Owner requested a retest and one reusable step-by-step Markdown file. Existing mixed changes were preserved; no runtime/configuration change, commit or push.
+- **Actual checks:** Preview catalog 200, absent/wrong webhook secrets 403/403, Guest question/advisory 401, duplicate product IDs 422. Two new provider attempts: comparison 200 (two products, 18 evidence references), Member advisory 200 (four candidates, 10 evidence references). Synthetic login/logout both 200. Technical follow-up returned stored High/Medium material facts without model use. No retry or Try-on execution.
+- **Other validation:** Nine focused Copilot tests passed; n8n metadata confirms Copilot active/Header Auth configured and Try-on inactive/caller none. The current limit remains 5; four attempts in total were used by this chat at the new endpoint, leaving at most one if no other traffic consumed it. No quota reset or increase.
+- **Delivery:** Added the Vietnamese runbook with export/import, credentials, models, local/Vercel configuration, publication/redeploy, optional MCP connection, bounded tests and troubleshooting/rollback. Checked relevant official documentation and installed CLI help. Retest is API-level application-to-provider evidence; browser UI, Production and generated Try-on output remain untested.
+
+| Changed file | Reason |
+|---|---|
+| `integrations/n8n/account-migration.vi.md` | Provide the requested reusable account-switch procedure and fresh test results. |
+| `integrations/n8n/README.md` | Link the runbook from the integration entry point. |
+| `docs/development-plan.md` | Record current retest evidence, consumed budget and limits. |
+| `docs/build/build-log.md` | Record verification and this per-file change ledger. |
+
+### Entry 46: Codex-oriented migration runbook and required local workflow JSON — 05/11/2026
+
+- **Request:** Owner clarified that future Codex sessions will read the runbook after a destination MCP is connected, and explicitly requested a repository rule requiring local workflow JSON.
+- **Changes:** Replaced manual UI-first instructions with an agent execution sequence: discover tools and destination, resume existing work, validate/migrate without changing business behavior, synchronize credentials/configuration within authorization, verify bounded attempts, read back and sanitize portable JSON, then record a checkpoint. Historical account/quota data is marked stale until reverified.
+- **Backup rule:** `AGENTS.md` requires synchronized JSON under `integrations/n8n/` for every created/modified workflow before reporting completion, preserving graph/parameters/settings while excluding credential bindings, secrets, pin/execution/personal data and keeping the portable copy inactive. Existing SDK stays aligned when applicable.
+- **Validation:** Checked Markdown local links/code fences, the AGENTS runbook path, rule wording and diff whitespace. No runtime tests or provider calls were needed for documentation-only changes.
+
+| Changed file | Reason |
+|---|---|
+| `AGENTS.md` | Require portable local JSON and direct future migration sessions to the runbook. |
+| `integrations/n8n/account-migration.vi.md` | Make migration executable and resumable by Codex after destination MCP connection. |
+| `integrations/n8n/README.md` | Identify the document as the Codex execution entry point and link historical evidence. |
+| `docs/development-plan.md` | Record the owner-approved workflow-backup convention and documentation scope. |
+| `docs/build/build-log.md` | Record the requested changes and documentation validation. |
+
+### Entry 47: Approved polo prototype integration and remaining R3 gates — 05/11/2026
+
+- **Owner handoff:** approved prototype located on `ankhanh/polo-design-demo`; inspected commit `754e79637a5b972967268fd0e0919226a80d3e07` through Git without switching `dev`, reading prototype secrets or executing its local server/ML/AI.
+- **Changes:** version-bound S20 photograph/physical coordinates; six deterministic S22 views; three deterministic S23 presets; current Published-rule revalidation and ephemeral preview UUID; genuine private-artwork gallery thumbnails and allowlisted status controls/context; bounded template/image reads, 512px preview bitmaps, deferred offscreen gallery reads, disposal and explicit retry. Reused approved numeric grids, alpha-safe raster and fabric light. Unsupported blend/other product appearance is explicit, not borrowed.
+- **Real data:** saved synthetic cotton v3 through the actual Preview. SQL confirms v1/v2, original/processed asset IDs, side and 190/80/70/70 mm remain unchanged. Product/version counts remain 54/104. No order, assessment, assignment, fee acceptance or AI image was created.
+- **Validation:** remote CI 41944580738 passed 115 tests and both app builds/typechecks; 41945688432 passed 117 tests. Final commit `205c6c853f4606e6bc787fb17f67b2eb59a45c98` passed CI 41949624100 with 118/118 tests, both builds/typechecks, and both exact-commit Previews Ready; browser readback is recorded in section 48 and the sanitized JSON. Desktop/360px Preview comparisons use the real saved design and private image endpoint; viewport/document 360/345. A real transient image-read timeout retained the draft and offered explicit Retry; subsequent fixes avoid public/private read waterfalls and unnecessary decode disposal between modes.
+- **Dependencies:** full S21 subject segmentation, S23 personal AI/retention/quotas/authorized evaluation; MFG-08 audited linkage/classification/assignment and assessed S26/S29 collaboration; MFG-06/09 immutable order/fee consumer; owner-deferred secondary email. No fake provider/checkout/collaboration control or full R3/MFG-04/R2 completion claim.
+- **Preservation:** no baseline spec/data edit, local app/test/build/AI execution, Finder load rerun or Production promotion. Existing mixed docs/rules, n8n migration and unrelated MFG-04 edits remain outside the scoped R3 code commits. No n8n workflow was changed or executed in this continuation.
+
+| Changed file | Reason |
+|---|---|
+| `apps/storefront/public/design-templates/polo-demo-v1/people.png` | Reuse the exact approved synthetic male/female/child sheet. |
+| `apps/storefront/public/design-templates/polo-demo-v1/polo-views.png` | Reuse the exact approved six-view synthetic polo sheet. |
+| `apps/storefront/src/app/designs/gallery.tsx` | Render real owned photographic cards and preserve product/status/page context. |
+| `apps/storefront/src/app/designs/new/background-dialog.tsx` | Abort disposed review reads and reject late cancelled PNG results. |
+| `apps/storefront/src/app/designs/new/page.tsx` | Resolve allowlisted S22/S23 modes through authenticated navigation. |
+| `apps/storefront/src/app/designs/new/photo-preview.tsx` | Render current-draft six-angle/person canvases with bounded transient image reads. |
+| `apps/storefront/src/app/designs/new/workspace.tsx` | Bind the physical editor to calibrated photos and revalidate preview rules/UUIDs. |
+| `apps/storefront/src/app/globals.css` | Match desktop thumbnail/large-image layout and scroll choices at phone widths. |
+| `apps/storefront/src/lib/design-preview/render.js` | Adapt approved perspective, masks, colour and fabric-light rendering without demo server paths. |
+| `apps/storefront/src/lib/design-requests.ts` | Reuse the status allowlist for owned Requested filtering. |
+| `apps/storefront/src/lib/design-server.ts` | Include owned exact-version placements in bounded gallery reads. |
+| `packages/auth/src/security.ts` | Allow only documented preview modes in safe return URLs. |
+| `packages/domain/design/calibration.ts` | Bind photographic support to exact product/version/surface and prepared options. |
+| `packages/domain/design/geometry.js` | Reuse approved homography, inverse mapping and authored mesh interpolation. |
+| `packages/domain/design/print-surface.js` | Reuse alpha-safe rasterization and bounded garment-light transfer. |
+| `packages/domain/design/request.ts` | Share request-status choices between UI and backend validation. |
+| `tests/design-calibration.test.mjs` | Check cross-version/option/origin rejection, safe modes and original image blob hashes. |
+| `tests/design-geometry.test.mjs` | Check six-view round trips, angle landmarks and non-folding meshes. |
+| `tests/design-print-surface.test.mjs` | Check alpha edges, shared-triangle seams, clipping and fabric light. |
+| `tests/design-requests.test.mjs` | Reject invalid/duplicate status filters while retaining readable terminal history. |
+| `tests/design-template-loading.test.mjs` | Check lazy/deduplicated template reads, explicit retry, timeout disposal and full-resolution bitmap cleanup. |
+| `docs/development-plan.md` | Record source mapping, acceptance evidence and individual FR/BR/SC gaps in section 48. |
+| `docs/build/build-log.md` | Record implementation, cloud verification and this changed-file ledger. |
+| `docs/build/evidence/mfg05-calibration-cloud-20261105.json` | Keep sanitized exact-commit cloud evidence and remaining dependencies. |
+| `docs/build/evidence/mfg05-notifications-customer-empty-desktop.jpg` | Record the real empty Customer inbox and preserved Requested close target. |
+| `docs/build/evidence/mfg05-calibrated-editor-desktop.jpg` | Record the named actual Preview canvas/gallery/preset state; no fixture or personal photo. |
+| `docs/build/evidence/mfg05-calibrated-gallery-desktop.jpg` | Record the named actual Preview canvas/gallery/preset state; no fixture or personal photo. |
+| `docs/build/evidence/mfg05-calibrated-left-desktop.jpg` | Record the named actual Preview canvas/gallery/preset state; no fixture or personal photo. |
+| `docs/build/evidence/mfg05-calibrated-mockups-360.jpg` | Record the named actual Preview canvas/gallery/preset state; no fixture or personal photo. |
+| `docs/build/evidence/mfg05-calibrated-preset-female-desktop.jpg` | Record the named actual Preview canvas/gallery/preset state; no fixture or personal photo. |
+| `docs/build/evidence/mfg05-calibrated-presets-360.jpg` | Record the named actual Preview canvas/gallery/preset state; no fixture or personal photo. |
+| `docs/build/evidence/mfg05-calibrated-right-desktop.jpg` | Record the named actual Preview canvas/gallery/preset state; no fixture or personal photo. |
+| `packages/auth/src/account-menu.tsx` | Refresh notification origin at activation after in-page mode/filter URL changes. |
+| `docs/build/evidence/mfg05-calibrated-back-360.jpg` | Record the named actual Preview interaction or responsive state with synthetic data. |
+| `docs/build/evidence/mfg05-calibrated-centre-navy-360.jpg` | Record the named actual Preview interaction or responsive state with synthetic data. |
+| `docs/build/evidence/mfg05-calibrated-editor-360.jpg` | Record the named actual Preview interaction or responsive state with synthetic data. |
+| `docs/build/evidence/mfg05-calibrated-request-filter-360.jpg` | Record the named actual Preview interaction or responsive state with synthetic data. |
+| `docs/build/evidence/mfg05-calibrated-review-cancel-360.jpg` | Record the named actual Preview interaction or responsive state with synthetic data. |
+| `docs/build/evidence/mfg05-calibrated-notification-origin-360.jpg` | Record the named actual Preview state with synthetic data. |
+| `docs/build/evidence/mfg05-calibrated-gallery-360.jpg` | Record the named actual Preview state with synthetic data. |
+
+### Entry 48: Assessment input contract and conditional synthetic AI authorization — 05/11/2026
+
+- Owner authorized at most one synthetic Try-on run only after verifying sufficient free credit. No inference executed; MCP coverage alone does not meet the condition. Current n8n web sign-in is pending owner action. Workflow remains unchanged/inactive.
+- Supabase read-only table inventory confirms missing MFG-08 consultations/assignment/classification foundation. Read canonical MFG-08 schema and S27/S29 before extending the service path; no fabricated ownership/classification.
+- Commit 6f45351d: cloud CI 41950866027 passed both builds/typechecks and 120/120 tests. Assessment contract only; no service transaction, API or UI completion claimed.
+
+| Changed file | Reason |
+|---|---|
+| `packages/domain/design/assessment.ts` | Validate distinct assessment/review/reject inputs, exact fee rules and expected version without accepting client authority. |
+| `tests/design-assessment.test.mjs` | Exercise Unicode/fee/version boundaries and rejection of forged authority/mixed actions. |
+| `docs/development-plan.md` | Record conditional execution authorization, real CRM dependency inventory and current cloud evidence. |
+| `docs/build/build-log.md` | Record this slice and its per-file ledger. |
+
+### Entry 49. Bounded synthetic Try-on test — 05/11/2026
+
+One authorized n8n test returned success as execution 6 with the image edit node unpinned. The trial UI displayed $1.96 Gateway credit before and after. Execution output could not be read back with payload saving disabled. Visual fidelity and per-request provider usage remain unverified. No repeat attempt was made.
+
+| Changed file | Reason |
+|---|---|
+| `integrations/n8n/weavelink-mfg05-tryon.json` | Synchronize the inactive Gateway-listed Sunburst graph and settings without credential or test payload data. |
+| `integrations/n8n/weavelink-mfg05-tryon.sdk.ts` | Match the current model and remove the legacy fidelity parameter. |
+| `integrations/n8n/MFG05.md` | Record the real test result and evidence limits. |
+| `docs/build/evidence/mfg05-tryon-person-preview.jpg` | Capture the synthetic White polo person input from Preview. |
+| `docs/build/evidence/mfg05-tryon-garment-preview.jpg` | Capture the synthetic Navy polo front reference from Preview. |
+| `docs/development-plan.md` | Update the R3 acceptance boundary after execution 6. |
+| `docs/build/build-log.md` | Keep the test evidence and changed-file ledger. |
+
 ## 3. Spec issues found while building
 
 Every gap the build uncovers goes back to `docs/spec/` as an open question or a spec change. It
@@ -904,3 +1216,41 @@ does not happen again.
 | Entry | What went wrong | How it was caught | Prevention |
 |---|---|---|---|
 | | | | |
+
+### Entry 50. R3 cloud Storage write-once verification — 05/11/2026
+
+- Tested a single fresh synthetic JPEG on Supabase cloud Storage using the sign request used by MFG-05. Sign 200, initial PUT 200, modified same-length replay with `x-upsert: true` 400, private read 200 with original SHA-256, public read 400. SQL confirmed a private bucket, one unregistered staging object for the probe and three existing design versions.
+- Preview demo login returned 401. Storage behavior was verified directly. Authenticated application upload/read and staging cleanup remain open. CRM tables for consultations and current customer assignments were still absent. n8n Gateway discovery found image editing but no dedicated segmentation operation. No further AI execution or local application execution was performed.
+- Changed files: `docs/development-plan.md` updates FR-003 and related gates. `docs/build/build-log.md` records probe results and scope.
+
+### Entry 51. R3 synthetic Try-on output verified — 05/11/2026
+
+- n8n MCP execution 7 succeeded with one PNG, 1024 × 1536 and 1,940,523 bytes, from the two existing synthetic Preview fixtures. The navy polo and approximate chest artwork placement are visible. Exact crop, scale and print detail vary.
+- Verified USD 1.93 trial credit before and USD 1.91 after refresh. Temporarily enabled successful/manual execution retention to read this synthetic output, then restored the exact pre-test graph and settings. The workflow remains inactive. The synthetic execution may still appear in history.
+- Changed files: `docs/development-plan.md` records the visual evidence and limits. `docs/build/build-log.md` records execution and configuration verification. `integrations/n8n/MFG05.md` records the rerun and retention handling.
+
+### Entry 52. R3 n8n negative cases — 05/11/2026
+
+- n8n MCP returned the expected validation errors for missing authorization (8), out-of-scope input (9) and invalid PNG bytes (10). All three stopped at the input guard. No provider call or local application run was needed. The inactive workflow graph and configuration were not edited.
+- Changed files: `docs/development-plan.md` adds the verification and remaining acceptance gates. `docs/build/build-log.md` records the cloud execution IDs and expected failures.
+
+### Entry 53. R3 restore original upload-state fix — 05/11/2026
+
+- Pushed only S21 workspace code in `557c9136`. GitHub Actions 41976178612 passed. Authenticated Vercel Preview on that commit passed solid removal, Apply and Restore original against the synthetic v3 without saving. Geometry stayed 190/80/70/70 mm and the restored artwork used a private reference.
+- Changed files: `apps/storefront/src/app/designs/new/workspace.tsx` restores original artwork state without retaining processed fields and releases superseded object URLs. `docs/development-plan.md` records acceptance and dependencies. `docs/build/build-log.md` records CI and Preview evidence.
+
+### Entry 54. R3 S21 saved artwork route — 05/11/2026
+
+- Pushed `49e7757b` to dev. GitHub Actions 41978431808 passed and Vercel resolved dev to that commit. Browser navigation timed out on the deep link. The deployment protection fetch was rejected because it may grant temporary access. Desktop deep-link behavior remains unverified.
+- Changed files: `apps/storefront/src/app/designs/new/page.tsx` validates and preserves the modal query. `apps/storefront/src/app/designs/new/workspace.tsx` selects only a matching placement from the authorized design and clears the modal query when closed. `docs/development-plan.md` tracks acceptance. `docs/build/build-log.md` records CI, Preview and the verification limit.
+
+### Entry 55. R3 S21 sign-in return and desktop verification — 05/11/2026
+
+- `cc0ec4e7` passed GitHub Actions 41979376370. On the matching Vercel Preview, an owned v3 asset link opened S21, Cancel cleared the query, and an unrelated UUID returned a safe message. No design was saved.
+- Changed files: `packages/auth/src/security.ts` allows only valid S21 return links. `tests/design-model.test.mjs` adds regression coverage. `docs/development-plan.md` records acceptance and the external segmentation dependency. `docs/build/build-log.md` records CI and desktop results.
+
+### Entry 56. R3 handoff for merge and roadmap continuation — 06/11/2026
+
+- R3 is explicitly left **open**. The code commits through `cc0ec4e7` are already pushed to `dev`; owner will merge the branch to `main` before creating later R branches. Later R work must branch from updated `main`. Starting R3 does not complete MFG-04 or R2.
+- Handoff records the remaining S21 provider, S23 personal-data controls, MFG-08 collaboration, MFG-06/09 order handoff, Storage staging cleanup and owner-deferred email gates. The owner reported remove.bg's notice that its standalone service ends on 01/12/2026 at 09:00 CET. No new remove.bg integration should be started.
+- Changed files: `docs/development-plan.md` is the authoritative R3 handoff and dependency checklist. `docs/build/build-log.md` records the handoff point. Existing unrelated workspace changes remain uncommitted.

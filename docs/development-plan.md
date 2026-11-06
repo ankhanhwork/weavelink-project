@@ -6,7 +6,7 @@ Storefront và Staff CRM là hai website có domain, application root và Vercel
 
 ## 1. Mục tiêu và căn cứ
 
-Phát triển toàn bộ hành vi đã định nghĩa của MFG-01 đến MFG-12, qua hai giao diện Storefront và Staff CRM. Must/Should/Could/Won't tiếp tục là nhãn ưu tiên của bài nộp MVP; không dùng Won't của MVP để loại MFG-12 khỏi sản phẩm đầy đủ.
+Phát triển toàn bộ hành vi đã định nghĩa của MFG-01 đến MFG-11, qua hai giao diện Storefront và Staff CRM. Must/Should/Could/Won't tiếp tục là nhãn ưu tiên của bài nộp MVP. **MFG-12 (System Operations, S49/S50) nằm ngoài phạm vi triển khai theo quyết định của chủ dự án ngày 2026-11-05** (xem §50); spec MFG-12 vẫn giữ nguyên làm tài liệu tham chiếu.
 
 Căn cứ đã rà soát: AGENTS.md; quy tắc workspace; constitution; PRD; chỉ mục chức năng/màn hình; phạm vi và bảng yêu cầu các MFG; cấu trúc 50 screen specs; kiến trúc; README/review/edge cases/traceability của data; plan cũ; helper Spec Kit và cấu hình repo. Chưa thực hiện kiểm chứng từng trường dữ liệu hoặc xem toàn bộ ảnh mockup. Việc đó thuộc bước chuẩn bị từng lát cắt, trước khi viết code.
 
@@ -167,7 +167,7 @@ Mỗi màn hình hoặc chức năng chỉ được đánh dấu **hoàn thành*
 | R6 — Hoàn thiện thương mại | MFG-06/07/09 phần đầy đủ: refund, late settlement, timers, Overdue, template admin và signing challenge | Hủy/hoàn tiền trước sản xuất; retry có kiểm soát; timer không chạy hai lần; hợp đồng cũ không đổi theo template/config mới |
 | R7 — Sản xuất và ghép đơn | MFG-10, S31/S32/S46; tích hợp S19 và quote/contract | Chạy existing-run, flexible group và individual fallback; test lịch làm việc/capacity/discount; scheduler không tự approve/start |
 | R8 — AI, preview nâng cao và analytics | Catalog AI; S21–S23; MFG-11 toàn bộ | Mockups đủ góc theo spec; provider thật qua ca đánh giá; charts/export/AI cùng metric snapshot; không rò dữ liệu ảnh hay prompt |
-| R9 — Operations đầy đủ | MFG-12 S49/S50 trên nền backup đã kiểm chứng | Cấu hình atomic, redacted logs; diễn tập DB + assets + log replay + external payment journal; chứng minh không settle/refund hai lần |
+| R9 — Operations đầy đủ | **Không thực hiện** (MFG-12 S49/S50 bị loại khỏi phạm vi, xem §50) | Không áp dụng; R10 không yêu cầu bằng chứng MFG-12 |
 | R10 — Bản tích hợp để bàn giao | Chạy lại coverage, regression, deployment/runbooks | Tất cả yêu cầu trong phạm vi có test/evidence; không có mục blocked bị gắn Done; staging cố định để 6 người UAT |
 
 Thứ tự là khung phụ thuộc; mỗi mốc chia thành nhiều user stories nhỏ. Trong R4 xây một đường xuyên suốt trước, rồi bổ sung nhánh lỗi/revision. Không viết toàn frontend trước rồi mới nối backend.
@@ -223,7 +223,7 @@ Thiết lập local development + staging ngay R1: mỗi môi trường có hai 
 - Khi release: CI -> migration review/backup -> migration tương thích -> deploy từng app -> smoke test hai portal/provider -> ghi commit/version của cả hai. Hai deployments không atomic: schema/contracts phải tương thích với phiên bản đang chạy của app còn lại; migration chạy một lần qua luồng riêng, không từ build của từng app. Rollback ứng dụng không mặc nhiên rollback DB; chuẩn bị cách phục hồi migration trước khi chạy.
 - Không có secret trong repo hay tin nhắn: local .env, env của hosting và credential store n8n. .env.example chỉ ghi tên và giá trị giả.
 
-### Điều kiện MFG-12
+### Điều kiện MFG-12 (không còn áp dụng — MFG-12 đã bị loại khỏi phạm vi, xem §50; nội dung dưới đây giữ làm lý do)
 
 Supabase database backups không chứa các object Storage, nên phải có phương án bảo vệ assets riêng. PITR và các gói dịch vụ cần kiểm tra thực tế trước khi cam kết ngân sách: https://supabase.com/docs/guides/platform/backups.
 
@@ -236,7 +236,7 @@ R0/R1 phải thử khả năng phục hồi tới watermark, kiểm tra thiếu/
 | Người | QA chính | Điểm giao với module khác |
 |---|---|---|
 | 1 — chủ dự án/integration owner | MFG-01, MFG-02 | Hai portal, recovery/session, quyền toàn hệ thống |
-| 2 | MFG-03, MFG-12 | Staff lifecycle, cấu hình, logs, restore với người 1 |
+| 2 | MFG-03 (MFG-12 đã loại, xem §50) | Staff lifecycle, thu hồi quyền với người 1 |
 | 3 | MFG-04, MFG-11 | Catalog/pricing rules, analytics evidence và đối chiếu số liệu |
 | 4 | MFG-05 | Canvas, assets, design service, version/feedback, UI trên hai portal |
 | 5 | MFG-06, MFG-09 | Quote/contract/deposit/balance/refund và concurrent callback |
@@ -776,3 +776,398 @@ MFG-04's service configuration and actual image/AI delivery gates are now eviden
 - Actual staging request header showed processing in `iad1`, while the development DB region is `ap-southeast-1`. Added one-region Vercel configuration `sin1` under each app's configured project root, colocating server functions with the database instead of the US default. No access/protection settings change.
 - Improved runner to stop scheduling new work after the first failure, await in-flight workers and emit a safe partial report with status counts/attempts; failures never produce an acceptance p95. It still has no retries or AI path. New failure-report test plus shared-connection test bring the full suite to **62/62 passed**; both production builds passed. Real load retry waits until the corrected source is deployed.
 - Sources: Supabase Connecting to Postgres (shared pooler transaction mode for serverless, port 6543) and Vercel project-configuration regions reference. No cache of product eligibility was introduced.
+
+
+## 42. Corrected staging API load and controlled discovery passed — 2026-10-31
+
+- Fix commit `199e8c4d62799544cfacabe99e6da096eefba3dd` pushed to existing `dev`; both Vercel checks report success (Storefront deployment `2Pn1x4gRVU9Gih9Wuta4Gb8X1deF`, Staff `8NJLe3w9NxHQiAoJXjfG6o2Jd3jh`). Preflight on the fixed Storefront alias confirms 50 Published products, synonym version `2026-10-29.1` and compute header `hkg1::sin1` rather than the prior `iad1` region.
+- The single post-fix full load run **passed: 1000 attempted / 1000 successful HTTP 200, concurrency 20, no failure, p95 end-to-end 245.2015ms < 500ms**. No retry loop/model request, baseline data change, connection-limit increase, visibility cache or relaxed threshold. Earlier failed attempt remains recorded in section 41.
+- Actual transaction-pooler role-isolation SELECTs passed: public catalogue role sees exactly 50 Published rows, then the auth role is restored for the next transaction. This verifies transaction-local permissions survive the transport change without exposing other lifecycle states.
+- Reused the controlled discovery checker on the explicitly configured HTTPS staging origin with the same owner-provided automation header. Nine keyword cases passed, controlled zero-result share 0/9, hidden/Draft/Archived full SKUs suppressed, invalid scope 422 and hard filters retained. This is a small correctness pass, not another load test. Zero n8n executions.
+- Durable reports: `docs/build/evidence/mfg04-finder-staging-20261031.json` and `docs/build/evidence/mfg04-discovery-staging-20261031.json`. They contain synthetic public SKUs and aggregate timing only; no token/cookie/raw connection URL.
+- SC-004/005 controlled staged checks and the SC-006 **API end-to-end** target are evidenced. SC-006 response-to-panel p95 remains unmeasured; authenticated Staff staging mutation/upload walkthrough, cloud AI verification under the current credential and future cross-module gates remain open. Do not mark the whole module complete from this API benchmark.
+
+
+## 43. Customer Preview origin correction — 2026-10-31
+
+- Owner requested a new synthetic Customer demo. Created and activated exactly one new identity through the existing restricted registration/confirmation functions; stored only the normal password hash. No existing identity, accepted product snapshot or repository credential changed.
+- Preview login returned HTTP 403 `ORIGIN_DENIED` for the fixed Storefront dev alias before password validation. Shared auth intentionally checks the configured exact `STOREFRONT_ORIGIN`; keep that protection intact and correct Preview configuration rather than accepting arbitrary request hosts.
+- Opened the Preview-only Config variable in Vercel. Vercel requires email step-up verification before its value can be edited/revealed. No configuration was saved and no deployment was triggered. Owner handoff pending; then set the fixed dev alias, redeploy Storefront Preview and verify Customer login/session/logout plus foreign-origin rejection. No AI execution.
+
+- Owner completed Vercel email step-up. Confirmed Preview Config held a stale staging origin, corrected only `STOREFRONT_ORIGIN` to `https://weavelink-storefront-git-dev-ankhanh2305-2316s-projects.vercel.app`, then redeployed the existing dev source `199e8c4` as Preview deployment `ECQ5ZmMpXyZ9UAHaherk3ucRqwCv` (Ready). Production configuration, auth origin-validation code and credentials unchanged.
+- Real Preview checks passed: Customer login HTTP 200, session capability Customer, foreign origin rejected HTTP 403, logout HTTP 200 and revoked session HTTP 401. No load run or AI execution.
+
+- Browser login submit proceeded to the requested Catalog URL, but the in-app browser then reported `ERR_NAME_NOT_RESOLVED`; browser Catalog/session rendering was not verified. Independent HTTPS login/session/logout checks above passed. No browser security warning bypass attempted.
+
+## 44. R3 / MFG-05 first implementation slice — 2026-10-31
+
+**Status: in development; no MFG-05 screen or R3 milestone is accepted yet. R2/MFG-04 remain open under their existing gates.** Continue on `dev` per the current owner instruction, preserving the uncommitted section 42–43/log/discovery changes and untracked Storefront AGENTS/evidence. No switch/pull/reset, commit, push, deployment, baseline spec/data modification or Finder load rerun.
+
+### Source audit and dependency order
+
+Read AGENTS, ponytail, Supabase/Postgres guidance, PRD, the acceptance gate/roadmap and sections 28–43, build log, MFG-05 v1.4, S15/S20–S26/S29/S30 and relevant S27/S28 collaboration rules, the MFG-05/canonical data models, seed print options/areas/templates and runtime catalog/auth/Storage code. Compared S20-01, S21-01 and S25-01 mockups visually. Written rules override obsolete mockup size/order/service controls.
+
+Before this slice the runtime contained Published product/version/option reads, safe product-image delivery, Staff rule authoring and twelve dimensioned Front/Back templates. There was no design workspace, owned design storage/gallery, version persistence, design-image bucket, removal/review or service collaboration implementation. A real restricted-login preflight confirms `designs` and `weavelink_design` are still absent in the development database.
+
+Dependencies: Published Catalog → current product options/areas → physical draft/artwork → immutable save/history → owned gallery → S30. Then calibrated garment composition/S22, subject removal/S21, synthetic/consent-gated S23, and S24/S26/S29 with MFG-08 orchestration. MVP prioritizes this sequence; it does not remove FR-005–021.
+
+### Code now prepared
+
+- Shared `packages/domain/design` contract: strict allowlisted configuration, up to five distinct assets, finite millimetres, entire rectangle bounds, method/material/side compatibility, wearer-relative shortcuts and per-selected-size S30 validation. No size/quantity/photo/rotation/text layer enters a design configuration. Methods resolve through actual ProductOption → PrintMethod links, including the canonical seed's PrintSide rows; missing compatibility is not guessed.
+- Storefront S15 links into the authenticated S20 route with safe discovery return context. S20 has product options, Front/Back preservation, numeric placement, pointer drag/resize, view-only zoom, upload list, unsaved warning, rule reload, immutable save and history restore. Its physical diagram is explicitly labelled **not a garment appearance preview**. S22 availability explains the six missing calibrated views. There is no fake S30/service/AI action.
+- Customer API: first-party session/Origin checks, transaction-local owner context and dedicated backend role; product row lock and current Published version validation; strict asset ownership/Safe MIME/bounds; advisory retry lock + persisted request/result; expected design version lock; append-only version/placement content; historical reads and owned filtered/paginated Saved gallery. Assisted imports/lineage are rejected by this self-design mutation rather than silently reclassified.
+- Private design-image pipeline: signed bounded uploads, owner-bound expiring tickets, actual Sharp decode/MIME/animation/16M-pixel/10MiB checks before any Safe metadata, authenticated no-store image reads. Ticket validation/scanning and Safe metadata insertion run inside the same database transaction as immutable design save; there is no independently committing finish endpoint. Stale rules are checked before scanning; any later failure rolls back metadata and design together. The browser uploads new/processed artwork only after explicit Save. Personal try-on images/results have no field or endpoint here. Sharp reuses the exact version already installed/locked for Staff; no new library was introduced.
+- S21 solid removal: border-connected fill, tolerance 5–100/default 35, before/after checkerboard, Apply/Cancel/Escape and session Restore original. Coordinates and selected artwork ID stay in the draft; apply changes pixels and draft revision. Original/processed distinction is recorded by processing_method; full persistent original-asset lineage and subject segmentation remain to verify/finish. No provider call occurs.
+- Additive migration `20261031080509_design_self_save.sql`: private designs/versions/placements/retry ledger, owner RLS, narrowly granted backend role, immutable content/current-version checks and private bucket. This file has **not been applied**. The nullable service provenance column intentionally has no FK until the real request table exists; the self-save role cannot populate it.
+
+### Three-condition gate and actual evidence
+
+| Condition | Evidence | Still required |
+|---|---|---|
+| Written spec + mockup | S20/S25 reference comparison, model/HTTP/image tests; full FR matrix below | Real garment projection, complete S20/S25 scenarios and remaining service/AI screens |
+| Consistent desktop + phone UI | Synthetic local production-build browser: wearer-left 190/80/70/70 mm; zoom 100→200% unchanged; removal Apply/Restore unchanged; actual viewport 360 / document 345, no horizontal page overflow | Actual Supabase-backed UI, complete keyboard/drag/history/gallery walkthrough and final visual approval |
+| Real services + appropriate tests | Actual read-only DB preflight: schema_ready=false / role_ready=false; local tests and builds recorded in build log | Apply migration, SQL/RLS/rollback/race checks, actual private Storage scan/read/save/reopen and staging journeys |
+
+Browser fixture evidence uses `tests/fixtures/design-preview.mjs`, a preload for a loopback-only Next process with fake pg transport, synthetic identities and no actual DB/Storage/AI credentials. It is **layout/interaction evidence only**, never a persistence or authorization acceptance result. `mfg05-solid-review-fixture-desktop.jpg` shows the actual local solid-removal result on an existing synthetic demonstration image.
+
+Final build screenshots: `mfg05-workspace-fixture-desktop.jpg` (actual viewport 1280 / document 1265), `mfg05-workspace-fixture-360.jpg` and `mfg05-gallery-fixture-360.jpg` (actual viewport 360 / document 345). Browser overrides were restored afterward. Final regression: **77 passed, 0 failed**, including the atomic artwork-metadata/design-save failure case and both production smoke checks. Both app production builds passed; no SQL/Storage/AI acceptance is implied.
+
+### Requirement-by-requirement audit
+
+“Prepared/tested” below means local implementation evidence, **not Done under all three gates**.
+
+| MFG-05 requirement | Current evidence | Missing verification / dependency |
+|---|---|---|
+| FR-001 / F-DES-001 | Published locked workspace contract; S15 → Customer S20; model/API tests | Real rule reads after migration; calibrated garment canvas |
+| FR-002 / F-DES-002 | Strict options, owned Safe assets, physical bounds, per-size validator, nonpersistent physical layout | Fully scanned/current appearance preview and preview UUID; real assets/calibration |
+| FR-003 / F-DES-003 | Transactional immutable save, retry ledger, product/design locks, history restore; HTTP tests | DB application, retry/race/rollback/save-reopen with Storage; assisted copies not implemented |
+| FR-004 / F-DES-004 | Owned Saved gallery, product filter/pages and self-version reads; empty/foreign-ID tests | Real gallery previews/UI; Requested/S26 service subset |
+| FR-005 / F-DES-005 | S24 input contract retained in spec; no fake fee/payment form | Implement S24 after verified self-design foundation |
+| FR-006 / F-DES-006 | Required standalone Submitted/no-payment contract identified | Request tables/API, attachment scans, idempotency and S26 navigation |
+| FR-007 / F-DES-007 | UnderReview → Simple/Complex/reject, expected-version contract identified | S27 classification/assessment, atomic MFG-08 assignment |
+| FR-008 / F-DES-008 | Committed event/recipient deduplication dependency identified | Request transactions + authoritative in-app notifications/outbox |
+| FR-009 / F-DES-009 | Admin versus assigned Sales boundary identified | MFG-08 linkage/classification/current assignment and staff queue |
+| FR-010 / F-DES-010 | Immutable content foundation; self-save cannot impersonate assisted work | S29 private drafts/share, separate review state, provenance and atomic request/CRM projections |
+| FR-011 / F-DES-011 | S26/S29 audience/event contract identified | Committed sharing/feedback/reply/approval notification delivery |
+| FR-012 / F-DES-012 | Exact fee/proposal/expected-version/no-payment contract identified | S26 acceptance transaction, consent evidence and MFG-08 assignment hook |
+| FR-013 / F-DES-013 | Eligible unassigned states and assignment race identified | Owned cancel/replay with request lock and notifications |
+| FR-014 / F-DES-014 | Solid algorithm tests + browser review/apply/restore; no automatic persistence | Subject segmentation/provider, full original lineage, cancel/stale and real processed-save/reopen proof |
+| FR-015 / F-DES-015 | Same draft and explicit six-view unavailability; no image-generation call | Per-product pixel projection/grid, perspective, masks/occlusion/shading and supported colour/material views |
+| FR-016 / F-DES-016 | Photo/result fields rejected; no AI endpoint/provider execution | Synthetic person presets, S23 consent/revision/session lifecycle, quotas/concurrency and connected n8n workflow JSON |
+| FR-017 / F-DES-017 | Version-bound owner feedback/one-decision contract identified | S26 feedback, safe attachments, append-only evidence and staff notice |
+| FR-018 / F-DES-018 | Exact-current-version owner approval contract identified | Approved/Delivered transaction across design/request; stale/competing decisions |
+| FR-019 / F-DES-019 | Assisted imports cannot enter the self-save branch | Classified linked Customer/MFG-08 scope, unchanged import and source evidence in S29 |
+| FR-020 / F-DES-020 | Source confirmation kept distinct from approval in the dependency contract | S26/S29 exact-file CustomerProvidedConfirmation and eligibility transaction |
+| FR-021 / F-DES-021 | Public version-bound replies kept distinct from internal notes in contract | Assigned staff/Admin reply API/UI, safe attachments and owner notification |
+
+| Business rule | Evidence / remaining scope |
+|---|---|
+| BR-001 | Self Saved append-only versions prepared; assisted status/current/shared/fee lineage remains unbuilt |
+| BR-002 | Full request state machine is retained; no request states/API released |
+| BR-003 | Assignment/cancel must lock the same request; commitment remains Admin-only; awaits MFG-08 |
+| BR-004 | No standalone design payment or invented submission fee; assessment/first-order allocation awaits MFG-08/06/09 |
+| BR-005 | Five/10MiB/MIME/decode/ownership checks tested locally; actual private Storage and service attachments unverified |
+| BR-006 | No CRM or order status mutations introduced; cross-module lifecycle still to build |
+| BR-007 | Current proposal acceptance/idempotency evidence is specified but not implemented |
+| BR-008 | Published materials/method compatibility and size-free configuration prepared/tested; real reads pending |
+| BR-009 | 70mm/90mm/aspect/bounds tests and local wearer-left/zoom check; calibrated garment placement still missing |
+| BR-010 | Explicit-save-only browser uploads, processing_method and immutable version code; full original lineage/live persistence not verified; personal photos absent |
+| BR-011 | No client/provider secret or AI endpoint added; owner authorization/quota/concurrency for AI still required |
+| BR-012 | No try-on generation exists; consent/stale job/cancel/provider-billing behavior remains unimplemented |
+
+| Success criterion | Status |
+|---|---|
+| SC-001 | Local contract/API tests; real save/orderable snapshot not verified |
+| SC-002 | Service assessment/acceptance/cancellation/fee/assignment not implemented |
+| SC-003 | Self-design negative/retry tests; real DB/RLS/concurrent delivery and full function coverage not verified |
+| SC-004 | Solid interior-colour/input immutability tests and local apply/restore; subject/save-reopen incomplete |
+| SC-005 | Blocked by missing calibrated image surfaces; dimension-only templates do not prove garment composition |
+| SC-006 | Strict save payload excludes photos/results; full S23 consent/storage/log/session/provider evaluation remains unbuilt |
+
+### Concrete blockers and next executable checks
+
+1. **Database administration:** CLI Management API preflight returned AccessTokenRequiredError; Supabase MCP is not exposed in this turn's tools. Owner replied that they will reconnect MCP. Restricted runtime TCP/TLS preflight works and confirms the migration is absent. Do not broaden the runtime login or use a postgres URL in app configuration. Once connected, review/apply the additive migration on confirmed project `teuzimpjbapkmovepmlc`, run `supabase/tests/design_self_save.sql`, advisors and `tools/check_design_live.mjs` with an ignored synthetic `MFG05_TEST_CUSTOMER_EMAIL` plus existing demo password. The runner rolls back, including session mutations, and does not call AI/load or claim Storage/concurrency coverage.
+2. **Calibration:** existing canonical grids contain width_mm/height_mm only, with empty masks. Do not reuse a different product's offsets or label the physical rectangle as a garment preview. Prepare/verify per-product synthetic image projection and support/mask/shading assets in a separate runtime slice, preserving accepted product versions. No permission to edit `data/` or `docs/spec/` is inferred.
+3. **n8n/AI:** n8n MCP is also absent from this tool inventory. No workflow was executed or invented/exported as if connected. Subject removal/try-on need the actual connected workflow, local sanitized JSON, provider/retention disclosure and quotas before any separately authorized AI execution.
+4. **Checkout contract:** S30 receives exact design_id/design_version_id/product_version_id, resolves the Customer itself, locks/rechecks current Saved/Delivered eligibility, current Published rules and all selected sizes via the shared validator, and persists the exact immutable version in quote/order. Old orders never follow current_version. No S30 route/action is exposed here; MFG-06/09 fee/snapshot work remains a real dependency.
+5. **Collaboration contract:** MFG-08 must provide verified linked Customer, classified customer_model/design_source and current Sales owner; approval/fee acceptance/lead assignment/reassignment must update eligible request assignment atomically under the same request lock as cancellation. S26/S29 must use exact immutable version decisions, separate CustomerProvidedConfirmation/CustomerApproval, append-only replies and committed deduplicated notification projections. These contracts are documented dependencies, not implemented integrations.
+
+Private Storage staging objects can remain after a cancelled/failed explicit save even though the database transaction leaves no Safe asset/design rows. They are never exposed by owner image reads without committed Safe metadata. Real signed-upload immutability and a scoped staging-object cleanup policy still require service verification; no object deletion/cleanup job was silently added.
+
+Next: close self-design SQL/Storage/visual gates first; then implement the independent request/notification foundation and remaining service collaboration with actual assignment boundaries. Continue all FR-005–021 after MVP priorities; do not mark R2, MFG-04, MFG-05 or R3 complete from this first slice.
+
+## 45. R3 cloud verification and standalone requests — 2026-10-31
+
+**R3 / MFG-05 remain in development.** This entry supersedes section 44's connection/deployment blockers, not its unimplemented requirements. Owner authorized scoped R3/CI commits and pushes on existing `dev`, then approved Vercel team access. Preserve unrelated MFG-04 changes and mixed plan/log edits outside these commits. After the owner's online-only instruction, no local app server, npm test/build, ML runtime or Finder load measurement was started. Verification uses GitHub Actions, Vercel Preview and Supabase MCP. Production was not promoted.
+
+### Applied changes and genuine service evidence
+
+- `29a7441e`: immutable self-design/Storage/UI plus `dev` CI trigger. GitHub run [41187623366](https://github.com/ankhanhwork/weavelink-project/actions/runs/41187623366) passed typecheck, both builds and **79 tests**. `55862c24`: owner-policy scalar initplans and asset-owner index; its cloud CI also passed.
+- Applied additive `design_self_save`, `design_owner_policy_initplans` and `design_request_submission` on confirmed development Supabase `teuzimpjbapkmovepmlc`. Both rollback SQL suites ran successfully on the actual database. No baseline files or accepted catalog snapshots were rewritten. Product/version counts remain **54 / 104**; `design-images` is private.
+- Normal Customer login on the stable Vercel dev Preview succeeded. Actual journey: canonical Published polo → Customize → owner workspace → synthetic PNG upload → wearer-left placement **190/80/70/70 mm** → immutable save → gallery → reopen. Second save retained the processed PNG's distinct original asset, scan status Safe, User ownership and identical coordinates. SQL confirms Original v1 remains unchanged and SolidBackgroundRemoval v2 retains its original. This is real DB/Storage evidence, not the older fixture screenshots.
+- Actual restored workspace measured viewport/document **360/345 px**, with desktop and phone screenshots under `docs/build/evidence/mfg05-preview-restored-v2-*`. It remains an explicitly labelled physical editing surface, not the missing calibrated garment preview.
+- `ab63db2e`: standalone S24 submission, S26 request mode, Requested gallery, eligible owner cancellation, durable Admin notices and read-only Admin triage. Remote run [41189414744](https://github.com/ankhanhwork/weavelink-project/actions/runs/41189414744) passed typecheck, both builds and **85 tests, 0 failures**. Both exact-commit Vercel projects reached Ready.
+- Real Preview submission/cancellation created an explicitly synthetic request, then Cancelled v2; SQL confirms null fee, no assignee, exactly two lifecycle events and two Admin notices. Original requirements remain unchanged. The date picker revealed a visible-value/submitted-state mismatch; `4f20bae3` reads the native form date before disabling controls. Its CI caught a missing form-event generic, corrected by `e3d6517a`. Final corrected Preview date/reference and responsive checks are recorded below once verified; do not use the first null-date request as date-validation evidence.
+- Supabase security advisor reports **zero lints** after the request migration. Earlier performance advice still reports owner initplan notices despite an actual EXPLAIN showing a once-per-statement InitPlan and customer index scan. Do not claim a clean performance-advisor result or drop fresh indexes merely because new tables are small.
+
+### Request boundaries and unfinished integration
+
+S24 derives ownership from the Customer session, rechecks the current Published product, validates 20–5000 trimmed Unicode characters, at most five owned checked images and an optional Vietnam-calendar deadline at least three days ahead. Reference metadata, immutable original request, lifecycle outbox, per-recipient Admin notices and retry result commit together. No fee, payment, assignment or Design is created. A reference is never silently promoted to V1.
+
+S26 request mode reads only the owner and permits confirmed cancellation of unassigned Submitted/UnderReview/FeeProposed/Approved. It locks the request used by future assignment, checks expected_version and records one committed event; identical retries and already-Cancelled requests return the result. Assigned, InProgress, Delivered and Rejected cannot cancel. The SQL suite also verifies cancelled-row lock visibility, snapshot/reference immutability, foreign-customer invisibility, Admin-only triage/notice reads and no public Data API grants.
+
+Read-only `/admin/design-requests` is a real SalesAdmin queue with committed-notice counts. **It is not complete S27 or S13.** Missing MFG-08 Customer linkage/classification/current Sales ownership blocks assessment, fees, assignment and staff work. No guessed customer model, Sales assignee or approval bypass was added. Notification email delivery and a full S13 inbox/read-state remain unbuilt; persisted in-app evidence survives email outage.
+
+### Connected n8n preparation, no AI execution
+
+Connected MCP confirmed Gateway coverage for OpenAI image edits. Created and validated inactive [MFG-05 synthetic evaluation draft](https://group-2-new.app.n8n.cloud/workflow/Khw3r9WwLchgG7wQ), with portable credential-free JSON and SDK in `integrations/n8n/`. The provider step takes the synthetic person first and exact garment composite second, high input fidelity, medium quality, one PNG and no automatic retries. Success/error/manual payload retention and execution-progress saving are disabled, timeout 120 seconds, workflow callers disabled. **No AI execution occurred.** Gateway coverage does not expose free balance or expiry and is not proof of unlimited/free execution.
+
+This draft is not connected to an app button or public webhook and rejects personal-photo use. Before S23: verify binary persistence/retention and allowance; prepare deterministic synthetic person presets and calibrated garment composites; implement authenticated quotas/concurrency, unchecked per-photo consent, stale design/photo/session invalidation, disposal and provider disclosure; then obtain the separately requested execution authorization. Generic generative image editing is not evidence of subject segmentation.
+
+### Updated requirement audit
+
+“Verified slice” means only the bounded behavior named here; no row claims full module completion.
+
+| Requirement | Current evidence / status | Remaining gate or dependency |
+|---|---|---|
+| FR-001 | Real Published Catalog → owner workspace | Calibrated front/back garment canvas and appearance preview |
+| FR-002 | Real options, Safe private upload and mm geometry; 85-test suite | Full preview/render and all interactive scenarios |
+| FR-003 | Real v1/v2 save/reopen; original lineage; SQL immutable/RLS/rollback | Concurrent service/save races, assisted copy flow and checkout snapshot consumer |
+| FR-004 | Real Saved gallery; Requested requests and separate detail implemented | Requested responsive proof, shared/previously assisted designs and preview thumbnails |
+| FR-005 | S24 form/no-payment boundary implemented, cloud deployed | Corrected date/reference desktop/phone verification pending below |
+| FR-006 | Actual standalone Submitted, durable Admin notice, S26 navigation | Corrected date/reference verification; missing classification goes to triage |
+| FR-007 | Dependency contract retained | S27 assessment after MFG-08 verified classification |
+| FR-008 | Submission/cancellation notices commit atomically; real events/rows | Assessment/acceptance events, complete S13 inbox and secondary email delivery |
+| FR-009 | SalesAdmin-only real triage read; Sales denied in tests | MFG-08 current owner/classification and staff work queue |
+| FR-010 | Immutable self-version foundation and source guards | S29 Draft/share, service lineage/projection transactions |
+| FR-011 | No fake delivery/feedback notifications | Sharing/feedback/replies/approval and complete recipient projections |
+| FR-012 | No premature fee/payment/acceptance control | Exact assessed proposal acceptance and atomic MFG-08 assignment |
+| FR-013 | Actual Submitted → Cancelled; lock/version/replay/RLS tests | Real future assignment race and other eligible assessed states |
+| FR-014 | Actual processed PNG save/reopen with original FK, unchanged mm | Subject segmentation, stale processing/cancel coverage and full acceptance |
+| FR-015 | Explicit missing-view availability only | Genuine six-view assets/grid/perspective/masks/fabric shading |
+| FR-016 | Connected inactive synthetic evaluation draft + portable JSON | Complete S23 app/presets/consent/retention/quotas, separately authorized evaluation |
+| FR-017 | Exact-version feedback contract retained | S26 feedback and safe append-only attachments |
+| FR-018 | Exact-current owner approval contract retained | Atomic approval/Delivered and competing decisions |
+| FR-019 | Self-save rejects assisted/import provenance | Classified MFG-08 Customer linkage and unchanged source import |
+| FR-020 | Confirmation remains separate from approval in contract | Actual source-confirmation evidence and eligibility transaction |
+| FR-021 | Public replies remain separate from CRM notes in contract | Assigned staff/Admin append-only replies, attachments and notice |
+
+BR-001/005/008/009/010 gain real self-save/Storage/geometry evidence; BR-002/003 gain submitted/cancelled request behavior only. BR-004/006/007 still depend on assessed service/CRM/order integration. BR-011/012 have no executed AI, quota or session-lifecycle acceptance. SC-001/003/004 remain partial despite these verified foundations; SC-002 needs complete service collaboration, SC-005 needs real calibration, SC-006 needs the complete S23 implementation and provider evaluation. Section 44 retains the individual baseline BR/SC mapping.
+
+**Next:** complete corrected S24 date/reference and 360px/S26/Requested/Admin Preview checks, then retain an explicit unverified/dependency list. Remaining full R3 work is not waived by MVP priority. MFG-06/09 exact-version quote/order/fee allocation and MFG-08 verified ownership/classification are genuine module dependencies; no fake checkout, fee acceptance, assessment or delivery actions should appear.
+
+### Final cloud walkthrough for this slice
+
+- Corrected native date handling (`ecb9490d`) passed remote [41190039155](https://github.com/ankhanhwork/weavelink-project/actions/runs/41190039155). A two-day deadline returned `INVALID_DEADLINE` with requirements/date intact. A three-day deadline remained **2026-11-03 after choosing a reference**, and actual S26/SQL confirm that exact date, one checked private reference, fee null, no assignee and one committed Admin notice for synthetic request `70f6fc46-57a7-4437-bcd3-52f44b6702cd`. The earlier synthetic request remains Cancelled; no test records were deleted.
+- Actual S24 form, S26 request detail and Requested gallery were inspected at 360px (document 345px, no horizontal page overflow); S24 desktop follows the source form/instructions split. Original reference image loads through the private owned-image route. S26 returns to Requested and preserves validated originating filters. New screenshots have `mfg05-preview-request-*` / `mfg05-preview-requested-gallery-*` names.
+- After owner Staff sign-in, real SalesAdmin home → request triage returned the Submitted and Cancelled requests with correct deadlines and committed notice counts 1/2. Triage measured desktop **1280/1265** and phone **360/345**; screenshots record both. No customer name, email or CRM note is returned by this queue. This verifies the limited read-only triage, not assessment or complete S13.
+- `974aad4c` fixes the actual Staff login route and allowlisted request return path. Exact-commit remote [41190419265](https://github.com/ankhanhwork/weavelink-project/actions/runs/41190419265) passed typecheck, both builds and **85 tests, 0 failures**; Storefront and Staff Vercel deployments Ready. `e357cc87` subsequently preserves Requested status filters in S26 return links and displays API field errors; final CI/deployment evidence is recorded in the build log.
+- Final actual data counts after rollback checks and bounded browser journeys: **54 products / 104 product versions / 1 synthetic design / 2 immutable versions / 2 synthetic requests / 3 Admin notifications**. Design bucket remains private. No quote, order, payment, AI execution or Finder load run was created.
+
+| Three-condition gate | Verified for this slice | Still open for full MFG-05 |
+|---|---|---|
+| Written spec and screen comparison | Source/read/model checks plus actual S24/S26 request-mode/S25 flows and S20 physical edits | S20 garment appearance, S21 subject mode, S22/S23, assessed service/collaboration/notifications |
+| Desktop and phone usability | Actual private-data workspaces, submission/detail/gallery and Admin triage; documented 360px/desktop dimensions | Drag/history/keyboard completeness, missing screens and final owner visual acceptance |
+| Real functions/services and suitable checks | Three applied cloud migrations, both rollback SQL suites, actual Storage save/reopen and request/reference/cancel/notices, cloud CI | Real concurrency/delivery lifecycle, signed-upload overwrite rejection, AI/provider evaluation and missing-module integrations |
+
+FR-005/006 now have actual date/reference and responsive evidence for the standalone unclassified submission slice. FR-004 gains actual Requested-request navigation; FR-009 gains authorized Admin read UI; FR-013 gains actual owner cancellation. Their remaining assisted-design, classification, assessment and assignment conditions remain open as listed above. **R3, MFG-05, R2 and MFG-04 are not marked complete.**
+
+Final exact code `e357cc87e8d74b6a1e44f9cb86371667e81b7a3d`: [CI 41190638246](https://github.com/ankhanhwork/weavelink-project/actions/runs/41190638246) passed typecheck, both builds and **85/85 tests**; both Vercel projects Ready. Actual filtered Requested → S26 → Back preserved Submitted status, product and page. Sanitized detailed evidence: `docs/build/evidence/mfg05-cloud-20261031.json`. Documentation/evidence remain local outside the scoped code commits to preserve the pre-existing mixed changes.
+
+## 46. R3 independent S13 notification inbox — 2026-10-31
+
+The final section-45 audit identified another independent executable slice: persisted notices needed an actual inbox rather than only Admin triage counts. Sources: MFG-05 FR-008/011 and S13 written rules/mockup; canonical `notifications`/`outbox_events` in `data/schema/schema-MFG-01.sql`. No baseline file changed.
+
+- `6a807cf3f1309061a23b139c97ba5f077bca310c` adds shared recipient-only backend/UI, `/notifications` and list/mark/open routes in both apps, and authenticated shell navigation with validated originating context.
+- All/Unread, bounded 20-row pagination, unread count and explicit mark-read use real persisted rows. Mark-read preserves the first `read_at`; it never approves a design, accepts a fee or changes a request. Opening uses a backend 303 only after current session, recipient and request ownership/SalesAdmin checks. Unknown or revoked targets have no link and return 404 on a stale open. No stored arbitrary URL is exposed to the client.
+- Applied additive `design_notification_inbox` on the same confirmed development project. Real rollback SQL verifies recipient isolation, stable read timestamp, immutable notice content through column grants, Customer/foreign/changed-role target boundaries and no public grants. Security advisor still has zero lints.
+- Exact-commit [CI 41191540488](https://github.com/ankhanhwork/weavelink-project/actions/runs/41191540488): typecheck, both builds and **97 tests / 97 pass / 0 fail**. Exact-commit Storefront `dpl_57nRYNt3cFws1UcK1d8b5QtkRuDp` and Staff `dpl_98SYBSeg45fUZ2fnHTxpgqHUmcEM` reached Ready.
+- This implements inbox/read/open for currently emitted standalone request notices. Future shared-version/fee/CRM/order targets and event producers remain dependencies, and secondary email delivery remains unbuilt. No fake notification examples, automatic email send, AI execution, local feature/test/build or Finder load rerun.
+
+Browser acceptance is recorded in build-log entry 43 after the real recipient read/mark/open and phone/desktop checks. This supersedes section 45's missing-inbox item only. Full R3 still requires calibrated garment previews, subject segmentation, complete S23, assessment/assignment and staff collaboration/approval plus the recorded MFG-08/06/09 contracts.
+
+## 47. n8n account migration — 2026-11-03; handover verified 2026-11-05
+
+Owner approved migrating the existing workflows and replacing integration URLs after the former account's trial expired. Sources: MFG-04 comparison/advisory contract, MFG-05 synthetic-only draft boundaries, sections 8/31/44 and the credential-free JSON/SDK under `integrations/n8n/`. This changes provider location, not product requirements.
+
+- Restored and validated Catalogue Copilot (six nodes) as [H87g3ZAgJleI7mCd](https://group-b-1.app.n8n.cloud/workflow/H87g3ZAgJleI7mCd); the owner saved `WeaveLink backend header`, then the workflow was published. Gateway credits were automatically assigned; model `gpt-5.4-mini`, prompt, contract v1 and no-retry behavior were preserved. Success/error/manual payload retention and execution-progress saving are disabled; workflow timeout 15 seconds, model timeout 14 seconds.
+- Restored and validated synthetic Try-on (four nodes) as [fDPZ0Vw7dzRLqciy](https://group-b-1.app.n8n.cloud/workflow/fDPZ0Vw7dzRLqciy). It remains inactive, has no application webhook, permits no workflow callers and was not executed. Image model `gpt-image-1`, timeout 120 seconds and disabled payload/progress retention were preserved. Gateway coverage is available; account credit balance/expiry remain unknown.
+- Changed ignored local `.env` and the existing Storefront Vercel Preview/Production variables to `https://group-b-1.app.n8n.cloud/webhook/weavelink-mfg04-copilot-v1`, with a fresh random 256-bit secret shared with n8n. Secrets were not added to tracked artifacts. Header Auth rejects both missing and wrong secrets with 403. Email remains a backend Resend worker; no email workflow, schedule or Staff configuration was added.
+- Exactly two provider requests were made through the Storefront Preview: Guest comparison returned 200 with two products/16 evidence references; authenticated synthetic Member advisory returned 200 with four candidates/16 evidence references. Guest advisory returned 401, and the synthetic Member logged out with 200. No retries, image generation or load tests occurred. These responses passed backend validation; they are bounded integration evidence, not exhaustive semantic evaluation.
+- Migration checks temporarily used budget 2; the original operating budget 5 was restored afterward in local and Vercel configuration. The endpoint-specific counter consumed two attempts during these checks; three remained at that point unless subsequent traffic consumes them. This is not an n8n account balance or a daily reset.
+- Final Preview redeploy [dpl_EGDabz6qjGz3AcGd85vxTJ2VQDPn](https://weavelink-storefront-5e8dacwss-ankhanh2305-2316s-projects.vercel.app) reached Ready on unchanged `dev` commit `fae4a851c046cedd810adbd770791ab4ead27063`; the stable dev alias remains the application entry point. Production variables were updated, but its prior deployment `dpl_7TMpu5peidBCAcx5YBUshXDaiN2q` was already Error on old scaffold commit `2ab3c4ba`. No new Production release was made as part of an integration migration.
+- Nine focused Copilot contract/HTTP/budget tests passed. Portable-backup assertions verified inactive exports, omitted credential references, disabled retention/progress, authenticated Copilot and caller-disabled Try-on. Script syntax and diff whitespace checks passed. Existing mixed local edits were preserved; no commit/push, baseline spec/data changes or database migration was performed.
+
+Remaining: a separately scoped Production release/fix, normal credit monitoring and the existing full MFG-04/MFG-05 acceptance gates. This migration does not complete those modules.
+
+### 47.1 Owner-requested integration retest and reusable runbook — 2026-11-05
+
+The owner requested fresh functional checks and a step-by-step Markdown procedure for the next account change. Read-only n8n checks confirmed Copilot active with assigned Header Auth and disabled execution-data/progress saving; Try-on remains inactive with caller policy none and no application webhook. No workflow configuration was changed.
+
+- Preview catalog 200; webhook missing/wrong secret 403/403; Guest question/advisory 401; duplicate compare selection 422.
+- Exactly two new application/provider attempts, zero retry: Guest comparison 200 with two products/18 evidence references; Member advisory 200 with four candidates/10 evidence references. Synthetic Member login/logout 200; selected-material technical follow-up returned the saved Cotton High / cotton-polyester Medium values without invoking the model.
+- Nine focused contract/HTTP/budget tests passed again. No browser UI walkthrough, Production test, image generation, storage fixture or load test was run. Budget remains 5; this chat has now consumed four attempts at the new endpoint, leaving at most one unless other traffic consumed it. Provider credit balance/expiry remain unknown.
+- Added `integrations/n8n/account-migration.vi.md` with verified current results, backup/import, model and retention settings, Header Auth rotation, local/Vercel scopes and redeploy, inactive Try-on transfer, optional Codex MCP login, bounded acceptance and error/rollback instructions. Linked it from the integration README. Official n8n import/webhook/credential/MCP and Vercel environment-variable documentation was checked; Codex command syntax was checked against installed CLI help.
+
+### 47.2 Codex execution runbook and mandatory portable backups — 2026-11-05
+
+At the owner's request, rewrote the migration document for a future Codex session after destination MCP connection. The runbook requires fresh inventory/target verification, checkpoint reuse, credential/configuration handoff, authorized execution limits, local/Vercel cutover, readback and portable JSON synchronization. Historical IDs, statuses and allowance are explicitly reference evidence, not current configuration or reusable authorization. `AGENTS.md` now requires a sanitized inactive local JSON after every workflow creation/modification, preservation of graph/execution settings and alignment with existing SDK source where applicable; it links the runbook for discovery. Documentation/rule changes only; no workflow, credential, hosting setting or AI execution changed.
+
+
+## 48. R3 calibrated polo handoff and remaining acceptance — 2026-11-05
+
+**R3/MFG-05 remain in development; R2/MFG-04 are not marked complete.** The owner located the approved prototype on `ankhanh/polo-design-demo`. Read its handoff and named web sources through Git, without switching the current `dev` checkout or running the prototype. Source commit: `754e79637a5b972967268fd0e0919226a80d3e07`. No prototype server, rembg runtime, environment file or provider call was used.
+
+### Implemented independent slices
+
+- Imported the exact synthetic polo/person sheets and authored geometry, including both five-by-five angle grids, occlusion and alpha-safe single-assignment rasterization with fabric light. Tests pin the original Git blob hashes. Removed unused prototype sample-artwork/placement/session-server paths; the existing domain placement and immutable-save rules remain authoritative.
+- Versioned preview mapping is restricted to polo product `35f37346-e794-57d5-b077-84d35fa8d11f`, product version `e76dfcaf-a753-5422-85e4-b542208bb11f`, matching Front/Back 300 × 400 mm templates and zero-origin print areas. No product/template rows or accepted catalogue snapshots were rewritten. White/Navy/Black photographic recipes support 100% cotton; blend and other products/versions explicitly report unsupported appearance rather than borrow this geometry.
+- S20 now places its existing millimetre SVG controls over the calibrated front/back photograph. Pointer movement scales through the photographic viewBox, independent of stored physical coordinates and zoom. S22 has six actual current-draft canvases/thumbnails. S23 has three labelled deterministic synthetic presets; personal-photo editing remains unavailable, with no fake Generate/upload control.
+- S22/S23 route modes survive authentication and share the current draft. Entering a preview re-reads the authenticated current Published rules, validates compatibility/bounds and produces a session-only preview UUID; stale versions require explicit rule review. This UUID carries no save/order authority. Unsaved artwork is decoded and MIME-checked in the browser; the existing backend full scan/ownership check still occurs on explicit Save. No client preview is represented as a server scan certificate.
+- Public template reads are deduplicated, lazily load people only for S23, and time out with explicit retry. Private image reads and rule revalidation are bounded; decoded private artwork remains scoped to the mounted workspace/preview and is closed on disposal. Angle/preset changes do not call AI. Cancelled S21 reads/late PNG output cannot re-enter a closed review.
+- S25 uses owned placements and exact product versions for genuine photographic cards. Status controls use the shared allowlist and preserve product/status/page on detail/back. Requested history remains separate from self-created Saved lineage; missing assisted designs are not fabricated.
+
+### Actual evidence and three simultaneous gates
+
+- Prior prototype-integration commit `694dd36f` passed [CI 41944580738](https://github.com/ankhanhwork/weavelink-project/actions/runs/41944580738): both app typechecks/builds, **115/115 tests**. Loading-test commit `b8f4ac84` passed [CI 41945688432](https://github.com/ankhanhwork/weavelink-project/actions/runs/41945688432), **117/117 tests**. Final exact-commit checks are recorded below after readback; these historical passes do not certify a later commit automatically.
+- Real Vercel walkthrough reopened synthetic v2 with its original blend, processed/original lineage and **190/80/70/70 mm**, reported unsupported blend appearance, changed only the draft to cotton, displayed six views and all three presets, then explicitly saved **new immutable v3**. Supabase readback confirms v1/v2 are unchanged; v3 reuses the same original/processed artwork and physical coordinates with cotton. Products/product versions remain **54/104**. This was a design save, not an order or manufacture request.
+- Compared S20/S22/S23 written inventories and PNGs. Desktop retains the three-column editor and a two-column thumbnail/large-preview layout; at actual viewport/document **360/345 px**, mockups and presets stack with horizontally scrollable choices and reachable controls. Evidence lives under `docs/build/evidence/mfg05-calibrated-*`. Full hardware/device performance and exhaustive keyboard/drag combinations are not claimed.
+- Customer S13 empty inbox, persisted zero unread and Close → Requested origin were checked online. Earlier Staff recipient read/mark/open evidence remains in entry 43; it was not replaced with fabricated notifications.
+- A real image-read timeout preserved the draft and exposed explicit Retry. The renderer was changed to fetch public templates/private artwork concurrently and retain decoded artwork across preview-mode revalidation. Final recovery/UUID/colour/filter checks are recorded below, rather than assuming that CI proves browser behavior.
+
+| Gate | Evidence for this slice | Limits for the full module |
+|---|---|---|
+| Written spec and screen/mockup | Approved source grids reused verbatim; S20 physical editor, S22 six views, S23 preset subset and S25 real thumbnails | S21 subject mode, S23 personal AI and assisted S26/S29 remain open |
+| Desktop and phone | Real desktop/360px Preview canvases, controls and gallery; exact snapshot dimensions preserved | Browser viewport emulation is not physical-device performance or exhaustive accessibility acceptance |
+| Real functions/services and suitable tests | Actual private images, authenticated Published reads, immutable v3 save, SQL preservation readback, cloud builds/tests | No AI inference, provider-retention certification or missing CRM/order integration is implied |
+
+### Final requirement audit for the current implementation
+
+“Verified subset” names completed behavior only; it does not mark the entire requirement Done.
+
+| Requirement | Implemented/evidence | Unverified or external dependency |
+|---|---|---|
+| FR-001 | Published Catalog → authenticated owner workspace; actual calibrated polo Front/Back | Other product photographic resources must be authored/versioned; no offset reuse |
+| FR-002 | Actual options/MIME decoding/mm compatibility; fresh server rule read; ephemeral preview UUID; deterministic current-draft appearance | Backend full scanning remains on explicit save; exhaustive stale/race scenarios and all product template combinations not certified |
+| FR-003 | Real immutable v1/v2/v3, history, original lineage, replay/locking/RLS/rollback checks; signed-upload overwrite rejection verified directly on cloud Storage (§51) | Fresh authenticated Preview upload/sign/read and staging expiry cleanup remain unverified; assisted copy/import provenance and MFG-06 snapshot consumer |
+| FR-004 | Real Saved thumbnail, Requested request history, bounded filters/pages and context navigation | Assisted/imported Saved/ProofDelivered/Delivered items depend on their producers; optional sort variants not specified by S25 |
+| FR-005 | Real S24 Published request form and validation, desktop/phone evidence | Full classified service lifecycle |
+| FR-006 | Real standalone Submitted, safe references, exact date/no fee/no assignee, durable notices | MFG-08 classification/linkage before assessment |
+| FR-007 | Exact assessment/rejection/fee/version contract retained in §44 | MFG-08 verified Customer linkage/classification/current owner and S27 assessment transaction |
+| FR-008 | Submission/cancellation events and recipient-deduplicated durable inbox | Assessment/acceptance producers and secondary email delivery |
+| FR-009 | SalesAdmin-only actual triage read, negative-role tests and earlier real Staff UI | Assigned Sales queue and current CRM assignment |
+| FR-010 | Immutable self-design foundation; self-save cannot forge assisted provenance | S29 private Draft/share and atomic CRM/request projections |
+| FR-011 | Real recipient-owned S13 read/open reauthorization for existing request events | Share/feedback/reply/approval producers and recipient projections |
+| FR-012 | No premature payment/fee acceptance button; exact immutable proposal contract | Assessed proposal and atomic MFG-08 assignment hook |
+| FR-013 | Actual owner Submitted cancellation, replay/stale/assignment guards | Live race with future assignment and other assessed states |
+| FR-014 | Actual solid removal/review/apply/restore/save/reopen with unchanged geometry; closed-review disposal | A connected subject-segmentation service; no local ML fallback was run |
+| FR-015 | Six genuine supported views, unchanged approved grids, perspective/masks/fabric light, alpha/geometry tests | Unsupported fabric/product resources explicitly unavailable; no new grid approval asserted |
+| FR-016 | Three actual deterministic presets; inactive credential-free n8n draft retained | Personal upload/consent/job/quota integration, retention, credit allowance and separately authorized synthetic AI evaluation |
+| FR-017 | Exact-version feedback/attachment contract retained | Shared assisted version and real feedback producer/UI |
+| FR-018 | Exact-current owner approval/Delivered contract retained | Shared version decisions and competing transition transaction |
+| FR-019 | Self-save rejects imported/assisted source impersonation | MFG-08 audited verified linkage and unchanged Customer import flow |
+| FR-020 | Source confirmation remains distinct from approval in contract | Real import/evidence eligibility and transaction |
+| FR-021 | Public replies remain separate from CRM private notes in contract | Assigned staff/Admin append-only version replies and notices |
+
+BR-001: self-created immutable snapshots verified; assisted review/order eligibility remain dependencies. BR-002: Submitted/Cancelled only verified. BR-003: cancellation guards tested; real CRM assignment/commitment remains. BR-004: null pre-assessment fee verified; assessed/allocated fee remains. BR-005: current private image validation/limits verified. BR-006: no order state mutated; actual CRM orchestration remains. BR-007: exact-fee acceptance remains unbuilt. BR-008: Published options/no design size and template-version guards verified. BR-009: existing wearer-relative shortcut and physical bounds retained. BR-010: real original/processed lineage and save-only persistence verified; personal AI absent. BR-011/012: no credential exposure or AI execution in this slice; personal-job authorization/quotas/concurrency/consent/retention are not accepted merely because the inactive workflow exists.
+
+SC-001 has real self-design/save evidence but still needs the order consumer. SC-003 has current ownership/idempotency checks but still needs actual assignment/concurrent delivery and full FR coverage. SC-002 awaits service collaboration. SC-004 has solid-mode evidence and still needs subject segmentation. SC-005 has real six-angle calibrated-polo evidence within the supported resource mapping. SC-006 has preset evidence only; personal AI is not complete.
+
+### Concrete remaining dependencies; no fake connected flow
+
+1. **MFG-08 / S27–S29:** provide an audited verified Customer link, classified customer_model/design_source, and current Sales owner. Assessment, fee acceptance/assignment/reassignment and cancellation must take the same request lock and recheck expected versions; update request/CRM/committed notifications atomically. No guessed name/phone match, default buyer class or fake assigned consultant was introduced.
+2. **MFG-06/09 / S30:** consume exact design_id/design_version_id/product_version_id, derive ownership on the server, recheck Saved/Delivered/source-confirmation eligibility and every chosen size, persist an immutable order snapshot and lineage fee allocation. Existing §44 contract remains; no checkout button or orderability claim was added.
+3. **S21 subject segmentation:** needs a suitable connected online service, actual alpha/detail evidence and safe transient handling. Generic generative image editing is not a segmentation certificate; no rembg/ML feature was started locally.
+4. **S23 personal AI:** current n8n gateway reports credit availability and image-edit coverage, not balance/expiry or managed binary-retention guarantees. Draft `fDPZ0Vw7dzRLqciy` remains inactive, synthetic-only, caller-disabled and without a public webhook. Do not execute it without the owner's separate request. Finish authenticated quotas/concurrency, per-photo consent, stale/cancel disposal and retention disclosure before accepting personal inputs. No workflow was changed, so this slice requires no new portable export.
+5. **Email:** owner-deferred secondary delivery remains separate from authoritative durable in-app notices.
+
+No local app/test/build/AI feature or Finder load rerun was performed in this continuation. Scope-only code commits were pushed to authorized `dev`; the pre-existing mixed docs, rules, MFG-04 integration edits and unrelated evidence remain outside those commits. Documentation/evidence were updated in place without changing baseline `docs/spec/` or `data/`.
+
+### Cloud/browser readback and final memory bound for §48
+
+- Notification-context verification code: **985b715377bae2e5e5f33eaabde5fee1fad31a08** (superseded only by the preview-memory fix below). [CI 41948782237](https://github.com/ankhanhwork/weavelink-project/actions/runs/41948782237) passed typecheck, both builds and **117/117 tests, zero failures**. Storefront `dpl_GnLAeFL6FJbt4pRgPN2iUgY2JTG1` and Staff `dpl_4Sr3hDTyxm8pG3UccSAvqJTbJoU5` are Ready on this exact SHA. No Production promotion.
+- Actual preview UUIDs were present after fresh rule validation; a new mode received a new UUID while angle changes kept the current draft/revision. Navy + Centre produced **115/165/70/70 mm**, revision 2, and rendered in both angled views. Back views contained no front artwork. Black was checked in the physical editor. These were disposable unsaved edits; cloud v3 remains White/cotton at **190/80/70/70 mm**.
+- S21 Process → Cancel retained the same four physical values and revision; no Apply/save occurred. A subsequent native `window.confirm` during restoring the disposable test draft blocked that tab's browser-control APIs. No successful restoration is claimed for that attempt; verification continued in a fresh tab, whose real Saved gallery still showed unchanged v3. This is a browser-tool limitation, not evidence that a save/restore committed.
+- In the fresh final Preview, Requested → Status Cancelled returned exactly one real historical request. The Saved edit link retained its Saved status context. Found and fixed an AccountMenu stale-origin bug: opening Notifications after a `history.replaceState` filter/mode change now recomputes the native link at activation, retaining current filters rather than the mount-time URL. Actual destination and Close link both preserve **Requested + Cancelled + page 1**.
+- Phone checks recorded both **360/345** (classic scrollbar) and **360/360** (overlay scrollbar) viewport/document widths; the document never exceeded its client width. The six-thumbnail strip intentionally scrolls horizontally inside its own 294px region. This does not claim physical-device performance or complete keyboard/drag coverage.
+- Transient image/rule read timeouts were actually observed; an explicit retry recovered the current Navy/revision-2 preview without losing draft geometry. Bounded diagnostic reads found an idle runtime database connection in one sample and no console events in the retained ten-minute Vercel window; they do not prove a latency cause or clean production performance. No global pool/accepted Finder path was changed and no load test was rerun.
+
+The full FR/BR/SC audit above remains the completion boundary. In particular, **S21 subject segmentation, S23 personal AI, assessed/assigned collaboration, imported-source confirmation and actual order/fee consumption are not marked complete**.
+
+- **Final code after memory bound:** `205c6c853f4606e6bc787fb17f67b2eb59a45c98`, [CI 41949624100](https://github.com/ankhanhwork/weavelink-project/actions/runs/41949624100): typecheck, both builds and **118/118 tests, zero failures**. Storefront `dpl_3QUaKLsGWTZa4UwWnR9RsBXTjeD4` and Staff `dpl_6ctnPWFQHU8BzMy7zEjUeMT2H3zV` are Ready on this exact SHA. Preview artwork bitmaps are capped at 512px on their longest edge; full-resolution intermediates close even if resize fails, while original upload/save files remain unchanged. Gallery cards defer private reads until near the viewport. No new library, thumbnail service, bucket or image persistence was introduced.
+- Real final inbox completed with zero notifications; Close returned to the exact Requested/Cancelled/page-1 URL. The actual S26 Cancelled detail retained the same return target and Back navigated to that filtered gallery. No further save/request mutation occurred. Final SQL counts remain **54 products / 104 product versions / 3 synthetic design versions / 2 requests**.
+- Existing Storage follow-up remains explicitly unverified: rejection of a second PUT using a still-valid signed upload URL and the owner's staging-cleanup policy. Database snapshot immutability/RLS tests do not by themselves certify object-store overwrite semantics. No cleanup/delete job or new production integration was added to conceal this gap.
+
+## 49. R3 continuation: assessment boundary and conditional AI authorization — 2026-11-05
+
+Owner requested full R3 completion and separately authorized at most one synthetic-only Try-on evaluation, conditional on verified sufficient free credit, with no purchase or personal images. Authorization is not permission to ignore the free-credit condition. MCP readback confirms draft fDPZ0Vw7dzRLqciy inactive, caller-disabled, timeout 120 seconds and disabled execution/progress retention. Gateway coverage is available but provides no balance/expiry. The current n8n web UI requires sign-in; owner is logging in. No AI evaluation has run and the one permitted attempt remains unused. No workflow was changed.
+
+Read-only Supabase inventory confirms no consultations, assignments, classified-lead or organization tables in app_private; only the existing design tables are present. MFG-08 canonical schema and S27/S29 require verified Customer linkage/classification/current owner before assisted work. No default classification or synthetic assignment was invented.
+
+Commit 6f45351db37ea8a9553296bfc1b45dfd907f854d prepares the shared assessment input boundary: separate review/reject/assess inputs, current positive version, trimmed Unicode rationale/rejection limits, Simple fee exactly zero, Complex integer fee 1..9999999999 VND, and rejection of client authority/assignment fields. This is an integration contract, not an exposed assessment API or completed service flow. No DB mutation or UI action was added. Cloud CI 41950866027 passed typecheck, both builds and 120/120 tests. No local app/test/build ran. Continue CRM prerequisite and transaction implementation, Storage verification and AI-credit readback; R3 remains open.
+
+## 50. Quyết định phạm vi: loại MFG-12 khỏi triển khai — 2026-11-05
+
+Chủ dự án quyết định **không triển khai MFG-12 (System Operations: S49 cấu hình/backup/restore, S50 log viewer)**.
+
+- Lý do: MFG-12 là Won't của MVP (`docs/prd.md`: một admin login và cấu hình `.env` là đủ ở giai đoạn đầu). Dự án dùng Supabase gói miễn phí, không có PITR hay lưu trữ transaction log liên tục, nên FR-005 và BR-003 (restore tới watermark qua chuỗi log liên tục) không thể đáp ứng, và §8 cấm nút backup giả.
+- Ảnh hưởng: R9 không thực hiện; R10 và coverage ledger đánh dấu F-SYS-001–008 là **Out of scope (owner decision)**, không phải Done. Không tạo S49/S50, bảng `SystemConfig`/`Backup`/restore journal, hay nút backup/restore.
+- Giữ nguyên: `docs/spec/specs/spec-MFG-12.md`, `docs/prd.md` và `data/` không bị sửa. Audit/outbox nền dùng từ R1 vẫn tiếp tục như hạ tầng nội bộ cho các module khác; cấu hình tiếp tục qua biến môi trường (`.env`, Vercel env).
+- Mở lại khi: nâng gói Supabase hỗ trợ PITR hoặc chủ dự án yêu cầu sửa FR-005 bằng thay đổi spec cụ thể.
+
+## 50. R3 synthetic Try-on test — 05/11/2026
+
+Gateway UI showed $1.96 trial credit and required a paid upgrade for top-up/auto-top-up. Replaced retired GPT Image 1 with Gateway-listed GPT Image 2.5 Sunburst in the inactive synthetic workflow and synchronized local JSON and SDK. One authorized n8n test used a male synthetic preset and Navy polo front canvas from the real Preview. Only the trigger was pinned. n8n returned success (execution 6). Disabled payload saving prevented output readback, and the displayed credit stayed $1.96. The result supports workflow test completion. Visual fidelity, provider usage attribution, managed binary retention and the personal-photo app flow remain unverified. The authorized one-attempt allowance is consumed. R3 remains open.
+
+## 51. R3 cloud Storage write-once check — 05/11/2026
+
+- On the project's private `design-images` bucket, used the same signing request as the deployed MFG-05 handler for a fresh synthetic JPEG. Sign and first PUT returned 200. A second PUT with changed bytes of the same size and `x-upsert: true` returned 400. Authenticated Storage read returned 200 and SHA-256 still matched the original. Public object read returned 400.
+- Supabase SQL confirmed the staging object `8c14ae76-9ec3-49f3-b5b3-2c7768643c68.jpg` exists, has no registered asset, and the design version count remains three. The synthetic staging object remains private. This test did not verify staging expiry or cleanup.
+- The demo login on Storefront Preview returned 401. The direct Storage probe covers the write-once boundary. A fresh authenticated Preview sign/upload/read remains unverified in this pass.
+- Supabase still lacks `app_private.consultations` and `app_private.customer_assignments`. Keep the §48/§49 contracts for CRM and order checkout. The n8n Gateway currently covers image edit but lists no dedicated subject-segmentation operation. [Hugging Face documents a mask API](https://huggingface.co/docs/inference-providers/tasks/image-segmentation) and [limited trial credit](https://huggingface.co/docs/inference-providers/pricing). Eligibility, image handling and suitable output have not been verified on a connected account. The one authorized Try-on remains recorded in §50.
+- Files changed: `docs/development-plan.md` updates the FR-003 evidence and gates. `docs/build/build-log.md` records the cloud probe. No source, schema or workflow changes in this check.
+
+## 52. R3 synthetic Try-on visual readback — 05/11/2026
+
+- The owner authorized another n8n run. The signed-in Gateway UI showed USD 1.93 in trial credit with 12 days left and paid upgrade required for top-up and auto-top-up.
+- Ran the inactive draft `fDPZ0Vw7dzRLqciy` once, pinning only the synthetic input. Execution 7 returned one PNG (1024 × 1536, 1,940,523 bytes) in approximately 16 seconds. Compared it against the two existing Preview fixtures. The output shows the navy polo, recognizable pose and face, and the small shirt graphic on the left chest. The crop, garment shading and exact artwork size/detail differ. This is visual evidence for the synthetic evaluation only.
+- Temporarily retained the synthetic execution to read the result. Restored and verified the original inactive graph and settings, including disabled execution payload saving and caller policy `none`. Execution 7 may remain in n8n history. The portable JSON and SDK still match the restored configuration. The refreshed trial balance showed USD 1.91. No credit was purchased.
+- FR-016/SC-006 remain partial. S23 still needs authenticated consent, quotas and concurrency, stale result handling, session disposal and provider retention verification before accepting personal photos. S21 segmentation and the §48 CRM/checkout dependencies remain separate.
+
+## 53. R3 n8n input rejection checks — 05/11/2026
+
+- Ran three authorized negative cases against the inactive synthetic Try-on workflow with only the trigger pinned. Execution 8 rejected missing `owner_authorized`. Execution 9 rejected `synthetic_only: false`. Execution 10 rejected invalid PNG bytes. Each stopped at the input validation node, before the provider node. No real image was submitted in these cases.
+- Together with execution 7 (§52), this verifies the synthetic workflow's success and input rejection paths. The test flag is not the S23 customer consent flow. Personal-photo handling, S21 segmentation, CRM and checkout remain subject to the gates in §48 and §52.
+
+## 54. R3 S21 original artwork restore fix — 05/11/2026
+
+- Commit `557c9136` restores the original artwork state as a unit. Processed Blob and upload state cannot leak into the restored original. Replacing or restoring a processed image also revokes the superseded object URL while preserving the current draft's original.
+- [GitHub Actions 41976178612](https://github.com/ankhanhwork/weavelink-project/actions/runs/41976178612) passed typecheck, build and tests. Vercel confirmed the dev alias serves that commit. On authenticated Preview, reopened the existing synthetic v3, ran solid removal, applied the result and restored the original. The draft kept geometry 190/80/70/70 mm, used a private artwork reference again and remained unsaved. No new version was written. The failed-save staging ticket scenario and phone-width interaction were not repeated on this commit.
+- The approved prototype branch uses loopback rembg for subject segmentation. The connected n8n image-edit test does not provide a detail-preserving segmentation mask. S21 segmentation still requires a suitable online service. S23 personal processing and CRM/checkout keep their existing §48/§52 acceptance gates.
+
+## 55. R3 S21 saved artwork links — 05/11/2026
+
+- Commit `49e7757b` validates the S21 query and preserves it through login. The workspace opens the review only after an authenticated design read returns a matching placement. Invalid or unrelated assets cannot start a review. Apply and Cancel remove the modal query.
+- [GitHub Actions 41978431808](https://github.com/ankhanhwork/weavelink-project/actions/runs/41978431808) passed typecheck, build and tests. Vercel confirmed the dev alias serves this commit. The authenticated browser timed out navigating the new URL. A direct HTTP request reached Vercel protection and the connector fetch was rejected because it may create a temporary access link. The owned and unrelated artwork deep links still need interactive verification. Phone verification was waived by the owner.
+- This slice covers saved artwork links. In-memory uploads cannot be reconstructed from a URL. Subject segmentation, personal Try-on, CRM and checkout keep the earlier acceptance gates.
+
+## 56. R3 S21 sign-in return and desktop deep-link verification — 05/11/2026
+
+- Commit `cc0ec4e7` allows the S21 modal parameters through the Customer return-path filter only as a valid pair for a saved design in design mode. Added positive and negative cases for malformed, missing, duplicated and wrong-mode parameters. [GitHub Actions 41979376370](https://github.com/ankhanhwork/weavelink-project/actions/runs/41979376370) passed.
+- Vercel dev alias resolved to the new commit. In an authenticated desktop browser, the owned v3 artwork link opened the S21 modal. Cancel closed it, removed the modal query and left version 3 unchanged. An unrelated UUID showed the safe artwork-not-found message and did not open a modal. The login return-path contract was checked in CI. A full sign-out/sign-in round trip was not repeated. The owner waived phone testing.
+- S21 subject segmentation can use an authenticated HTTP Request node in n8n. The connected Gateway has no dedicated segmentation operation. [remove.bg](https://www.remove.bg/i/api) documents 50 low-resolution API previews per month with an account key. Preview-only output does not establish print-detail preservation. A connected provider and alpha/detail evidence are still required before enabling Subject mode.
+
+## 57. R3 handoff before other roadmap releases — 06/11/2026
+
+R3 is **not complete**. Merge the already-pushed R3 commits from `dev` into `main` when ready, then create later release branches from the updated `main`. Do not mark MFG-04 or R2 complete as a result of starting R3.
+
+Remaining MFG-05 gates:
+
+- **S21 subject segmentation:** paused pending a replacement provider. On 06/11/2026 the owner reported the remove.bg notice that its standalone service is scheduled to end on 01/12/2026 at 09:00 CET. Do not create a new remove.bg integration. Choose a supported provider, verify API access/data retention/free quota, then test alpha and artwork detail using synthetic input before enabling the mode. Solid-background removal, review/apply/cancel/restore, and saved-artwork deep links are implemented and verified.
+- **S23 personal-photo AI:** the synthetic n8n draft has success and rejection-path evidence, but personal photo consent, authenticated quotas/concurrency, stale-result cancellation/disposal and provider retention are not implemented or accepted. Keep the workflow inactive and personal inputs unavailable until those controls and disclosures are verified.
+- **MFG-08 collaboration:** assessment input contract exists; CRM consultation/classification/current-assignment modules are absent from the live database. Implement and verify the shared request lock, assessment/fee acceptance/assignment, consultant versions, customer feedback/approval and replies with the owning MFG-08 module. Do not invent assignment or fake the staff flow.
+- **MFG-06/09 order handoff:** preserve the exact design/version/print-area contract. Verify actual size eligibility, immutable order snapshot and design-service lineage fee through the owning checkout module. No order or fee is claimed complete here.
+- **Storage lifecycle:** write-once upload behavior is verified. Authenticated application sign/upload/read and the owner-approved policy for unregistered staging object expiry/cleanup remain unverified.
+- **Email:** secondary email delivery remains owner-deferred; durable in-app notifications are the current verified channel.
+
+Last R3 commit on `dev`: `cc0ec4e755fc3b45a59b98588df67bfe1e98166d`. The code commits are already pushed. This handoff adds no implementation or schema. Existing source-of-truth spec and data files remain unchanged.
