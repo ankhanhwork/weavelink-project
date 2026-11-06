@@ -1,0 +1,133 @@
+{
+  "date": "2026-10-31",
+  "branch": "dev",
+  "commit": "e357cc87e8d74b6a1e44f9cb86371667e81b7a3d",
+  "status": "R3/MFG-05 incomplete; verified self-save and standalone request slices",
+  "verification": {
+    "execution_location": "GitHub Actions / Vercel Preview / Supabase MCP",
+    "ci": {
+      "url": "https://github.com/ankhanhwork/weavelink-project/actions/runs/41190638246",
+      "typecheck": "passed",
+      "builds": [
+        "staff: passed",
+        "storefront: passed"
+      ],
+      "tests": 85,
+      "passed": 85,
+      "failed": 0
+    },
+    "deployments": [
+      {
+        "id": "dpl_9FthtEUEpStUYayRudVmMt4TjDaM",
+        "state": "READY",
+        "sha": "e357cc87e8d74b6a1e44f9cb86371667e81b7a3d",
+        "url": "weavelink-staff-a866pf6rf-ankhanh2305-2316s-projects.vercel.app"
+      },
+      {
+        "id": "dpl_58CwcA1q9hPY3VWs41BczbxWxpY1",
+        "state": "READY",
+        "sha": "e357cc87e8d74b6a1e44f9cb86371667e81b7a3d",
+        "url": "weavelink-storefront-1dh6aqmbp-ankhanh2305-2316s-projects.vercel.app"
+      }
+    ],
+    "supabase": {
+      "project_ref": "teuzimpjbapkmovepmlc",
+      "applied_migrations": [
+        "design_self_save",
+        "design_owner_policy_initplans",
+        "design_request_submission"
+      ],
+      "rollback_suites": [
+        "supabase/tests/design_self_save.sql",
+        "supabase/tests/design_request_submission.sql"
+      ],
+      "security_lints": 0,
+      "bucket_public": false,
+      "counts": {
+        "products": 54,
+        "product_versions": 104,
+        "synthetic_designs": 1,
+        "immutable_design_versions": 2,
+        "synthetic_requests": 2,
+        "admin_notifications": 3
+      }
+    },
+    "browser": {
+      "self_save": "Published polo → private upload → original v1 → processed v2 → reopen; 190/80/70/70 mm unchanged; original FK retained",
+      "request": "Invalid two-day date rejected with input preserved. Valid 2026-11-03 retained after reference selection and persisted with one Safe owned reference, null fee, no assignee, one notice.",
+      "cancellation": "First explicitly synthetic request Cancelled v2; two events and two Admin notices; original requirements unchanged",
+      "gallery": "Saved / Requested; actual status/product/page return context verified",
+      "staff": "Owner signed in; current SalesAdmin reads both actual synthetic requests and correct committed notice counts",
+      "responsive": {
+        "workspace_phone": [
+          360,
+          345
+        ],
+        "request_form_phone": [
+          360,
+          345
+        ],
+        "request_detail_phone": [
+          360,
+          345
+        ],
+        "requested_gallery_phone": [
+          360,
+          345
+        ],
+        "admin_phone": [
+          360,
+          345
+        ],
+        "admin_desktop": [
+          1280,
+          1265
+        ]
+      }
+    },
+    "n8n": {
+      "workflow_id": "Khw3r9WwLchgG7wQ",
+      "active": false,
+      "executions_by_agent": 0,
+      "scope": "synthetic evaluation draft only; no personal photos or application webhook",
+      "gateway_coverage": "available for image/edit; free balance and expiry unverified",
+      "retention_settings": "success/error/manual payload and execution-progress saving disabled",
+      "retries": 0,
+      "timeout_seconds": 120
+    }
+  },
+  "unverified": [
+    "Calibrated garment canvas and six-angle projection/masks/shading",
+    "Subject segmentation",
+    "Full S23 presets/consent/session invalidation/quotas/binary retention/provider evaluation",
+    "Assessment, fee acceptance, assignment and immutable staff collaboration/replies/approval",
+    "Full S13 inbox and secondary email notices",
+    "Actual concurrency races and signed-upload overwrite rejection"
+  ],
+  "dependencies": [
+    "MFG-08 verified Customer linkage/classification/current Sales owner and atomic request assignment",
+    "MFG-06/09 exact design/product version snapshots, all-size revalidation and deferred fee allocation"
+  ],
+  "preserved": [
+    "Accepted catalog product/version snapshots",
+    "Unrelated MFG-04 changes and mixed documentation outside commits",
+    "docs/spec and data read-only"
+  ],
+  "did_not_run": [
+    "Local app server/tests/build/ML after online-only instruction",
+    "AI workflow execution",
+    "Finder load benchmark rerun",
+    "Production promotion"
+  ],
+  "screenshots": [
+    "mfg05-preview-restored-v2-desktop.jpg",
+    "mfg05-preview-restored-v2-360.jpg",
+    "mfg05-preview-request-cancelled.jpg",
+    "mfg05-preview-request-form-desktop.jpg",
+    "mfg05-preview-request-form-360.jpg",
+    "mfg05-preview-request-detail-360.jpg",
+    "mfg05-preview-requested-gallery-360.jpg",
+    "mfg05-preview-admin-triage-desktop.jpg",
+    "mfg05-preview-admin-triage-360.jpg"
+  ]
+}

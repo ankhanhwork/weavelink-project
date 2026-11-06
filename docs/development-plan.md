@@ -1155,7 +1155,7 @@ Gateway UI showed $1.96 trial credit and required a paid upgrade for top-up/auto
 
 - Commit `cc0ec4e7` allows the S21 modal parameters through the Customer return-path filter only as a valid pair for a saved design in design mode. Added positive and negative cases for malformed, missing, duplicated and wrong-mode parameters. [GitHub Actions 41979376370](https://github.com/ankhanhwork/weavelink-project/actions/runs/41979376370) passed.
 - Vercel dev alias resolved to the new commit. In an authenticated desktop browser, the owned v3 artwork link opened the S21 modal. Cancel closed it, removed the modal query and left version 3 unchanged. An unrelated UUID showed the safe artwork-not-found message and did not open a modal. The login return-path contract was checked in CI. A full sign-out/sign-in round trip was not repeated. The owner waived phone testing.
-- S21 subject segmentation can use an authenticated HTTP Request node in n8n. The connected Gateway has no dedicated segmentation operation. [remove.bg](https://www.remove.bg/i/api) documents 50 low-resolution API previews per month with an account key. Preview-only output does not establish print-detail preservation. A connected provider and alpha/detail evidence are still required before enabling Subject mode.
+- S21 subject segmentation can use an authenticated HTTP Request node in n8n. The connected Gateway has no dedicated segmentation operation. The owner reported the remove.bg shutdown notice on 06/11/2026; do not start a new remove.bg integration. A replacement provider and alpha/detail evidence are still required before enabling Subject mode.
 
 ## 57. R3 handoff before other roadmap releases — 06/11/2026
 

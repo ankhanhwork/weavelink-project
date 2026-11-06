@@ -183,7 +183,8 @@
     "executionTimeout": 15,
     "saveDataSuccessExecution": "none",
     "saveDataErrorExecution": "none",
-    "saveManualExecutions": false
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
   },
   "active": false
 }

@@ -1,0 +1,242 @@
+{
+  "date": "2026-11-05",
+  "branch": "dev",
+  "commit": "205c6c853f4606e6bc787fb17f67b2eb59a45c98",
+  "status": "R3/MFG-05 incomplete; bounded calibrated-polo and self-design/request/inbox subsets verified",
+  "prototype": {
+    "branch": "ankhanh/polo-design-demo",
+    "local_and_remote_commit": "754e79637a5b972967268fd0e0919226a80d3e07",
+    "polo_git_blob": "47b62298db51aef817c06a7fc61149b02976f9ae",
+    "people_git_blob": "3fc92ada45bd4f1b27bd86589940e62e6c713771",
+    "numeric_grids": "reused unchanged; not applied to other products"
+  },
+  "support": {
+    "resource": "polo-demo-v1",
+    "product_id": "35f37346-e794-57d5-b077-84d35fa8d11f",
+    "product_version_id": "e76dfcaf-a753-5422-85e4-b542208bb11f",
+    "surface_mm": [
+      300,
+      400
+    ],
+    "origin_mm": [
+      0,
+      0
+    ],
+    "colors": [
+      "White",
+      "Navy",
+      "Black"
+    ],
+    "material": "100% cotton",
+    "other_combinations": "explicit unavailable reason"
+  },
+  "cloud_ci": {
+    "final_status": "passed",
+    "previous_verified": {
+      "commit": "dafeff66e9a9bb90e477766e87258af819a56463",
+      "run": "https://github.com/ankhanhwork/weavelink-project/actions/runs/41947155031",
+      "typecheck": "passed",
+      "builds": [
+        "storefront passed",
+        "staff passed"
+      ],
+      "tests": 117,
+      "passed": 117,
+      "failed": 0
+    },
+    "final": {
+      "commit": "205c6c853f4606e6bc787fb17f67b2eb59a45c98",
+      "run": "https://github.com/ankhanhwork/weavelink-project/actions/runs/41949624100",
+      "typecheck": "passed",
+      "builds": [
+        "storefront passed",
+        "staff passed"
+      ],
+      "tests": 118,
+      "passed": 118,
+      "failed": 0
+    },
+    "notification_fix_verified": {
+      "commit": "985b715377bae2e5e5f33eaabde5fee1fad31a08",
+      "run": "https://github.com/ankhanhwork/weavelink-project/actions/runs/41948782237",
+      "typecheck": "passed",
+      "builds": [
+        "storefront passed",
+        "staff passed"
+      ],
+      "tests": 117,
+      "passed": 117,
+      "failed": 0
+    }
+  },
+  "supabase": {
+    "project": "teuzimpjbapkmovepmlc",
+    "new_migrations_this_continuation": 0,
+    "product_count": 54,
+    "product_version_count": 104,
+    "synthetic_design_id": "e39a9769-153c-46e9-969d-ea34ab33172f",
+    "versions": [
+      {
+        "version": 1,
+        "material": "65/35 cotton-polyester",
+        "processing": "Original",
+        "asset_id": "932557de-c5e2-4d57-ad48-ae3f976dfb61"
+      },
+      {
+        "version": 2,
+        "material": "65/35 cotton-polyester",
+        "processing": "SolidBackgroundRemoval",
+        "asset_id": "9146982a-f98b-46ad-8c98-49e4abd57b38",
+        "original_asset_id": "932557de-c5e2-4d57-ad48-ae3f976dfb61"
+      },
+      {
+        "version": 3,
+        "material": "100% cotton",
+        "processing": "SolidBackgroundRemoval",
+        "asset_id": "9146982a-f98b-46ad-8c98-49e4abd57b38",
+        "original_asset_id": "932557de-c5e2-4d57-ad48-ae3f976dfb61"
+      }
+    ],
+    "all_saved_placements": {
+      "side": "Front",
+      "x_mm": 190,
+      "y_mm": 80,
+      "width_mm": 70,
+      "height_mm": 70
+    },
+    "old_versions": "unchanged in SQL readback; only new v3 appended",
+    "final_counts": {
+      "products": 54,
+      "product_versions": 104,
+      "synthetic_design_versions": 3,
+      "synthetic_current_version": 3,
+      "requests": 2
+    }
+  },
+  "browser": {
+    "application": "Vercel Preview, real owner API/private Storage",
+    "observed": [
+      "all six angle choices and matching view labels",
+      "all three deterministic presets",
+      "back view contains no front artwork",
+      "unsupported blend preserves saved v2",
+      "real explicit cotton save creates v3 and owned gallery thumbnail",
+      "new draft Navy + Centre at 115/165/70/70 mm, revision 2, not saved",
+      "Black editor selected, no extra save",
+      "Cancel S21 retains 115/165/70/70 mm and revision 3",
+      "real image-read and rule-read timeouts retain input and explicit retry recovers",
+      "direct mode=try-on authenticated reload works",
+      "ephemeral preview UUIDs present and bound to current rule/draft/mode checks",
+      "empty Customer notification inbox and Close target Requested",
+      "final Requested status Cancelled filter returned exactly one historical request",
+      "Saved edit link preserves Saved status context",
+      "Notifications activation after in-page filter change preserved Requested/Cancelled/page 1 in destination and Close link",
+      "actual empty inbox Close returns to Requested/Cancelled/page 1",
+      "actual Cancelled S26 detail and Back preserve gallery filters",
+      "final 205c6c85 Saved gallery renders the v3 photographic thumbnail with bounded bitmap decoding; actual 360/345 layout, viewport override reset afterward"
+    ],
+    "preview_uuid_examples": [
+      "cb4a1273-bd08-4851-9ed5-dbc3dd1ad338",
+      "89d0ae43-4d77-4e49-b187-f6afa19d7697",
+      "42bbaa04-8e8f-42b0-8caa-d2edc6a0dd4f"
+    ],
+    "viewport_samples": [
+      {
+        "viewport": 360,
+        "document": 345
+      },
+      {
+        "viewport": 360,
+        "client": 360,
+        "document": 360,
+        "body": 360,
+        "page_overflow": false,
+        "thumbnail_strip": {
+          "client": 294,
+          "scroll": 888,
+          "intentional_horizontal_scroll": true
+        }
+      },
+      {
+        "viewport": 360,
+        "client": 360,
+        "document": 360,
+        "body": 360,
+        "page_overflow": false
+      }
+    ],
+    "tool_limit": "An agent-created test tab became blocked at native window.confirm during restoring a disposable draft. Dialog/keyboard/close APIs timed out; no restoration completion is claimed. Continued in a fresh Preview tab; saved v3 remains White/cotton and untouched.",
+    "current_notification_return": "/designs?tab=requested&status=Cancelled&page=1"
+  },
+  "n8n": {
+    "domain": "group-b-1.app.n8n.cloud",
+    "workflow_id": "fDPZ0Vw7dzRLqciy",
+    "active": false,
+    "caller_policy": "none",
+    "public_webhook": false,
+    "workflow_changed": false,
+    "ai_executions_this_continuation": 0,
+    "gateway_credit_availability": true,
+    "image_edit_coverage": true,
+    "credit_balance_expiry": "unknown",
+    "managed_binary_retention": "unverified"
+  },
+  "not_run": [
+    "local app servers",
+    "local test/build scripts",
+    "local prototype/ML/rembg",
+    "AI workflows or providers",
+    "Finder load measurement",
+    "Production promotion"
+  ],
+  "remaining": [
+    "subject segmentation via suitable online service",
+    "S23 personal consent/job/quota/retention and separately authorized synthetic AI evaluation",
+    "MFG-08 verified Customer linkage, classification/current owner and assessed assignment/collaboration",
+    "S26/S29 assisted share/feedback/approval/import confirmation/public replies",
+    "MFG-06/09 immutable order/fee snapshot consumer",
+    "owner-deferred secondary email",
+    "full physical-device, accessibility, race and all-product acceptance",
+    "live signed-upload second-PUT rejection and staging-cleanup policy remain unverified"
+  ],
+  "screenshots": [
+    "docs/build/evidence/mfg05-calibrated-back-360.jpg",
+    "docs/build/evidence/mfg05-calibrated-centre-navy-360.jpg",
+    "docs/build/evidence/mfg05-calibrated-editor-360.jpg",
+    "docs/build/evidence/mfg05-calibrated-editor-desktop.jpg",
+    "docs/build/evidence/mfg05-calibrated-gallery-360.jpg",
+    "docs/build/evidence/mfg05-calibrated-gallery-desktop.jpg",
+    "docs/build/evidence/mfg05-calibrated-left-desktop.jpg",
+    "docs/build/evidence/mfg05-calibrated-mockups-360.jpg",
+    "docs/build/evidence/mfg05-calibrated-notification-origin-360.jpg",
+    "docs/build/evidence/mfg05-calibrated-preset-female-desktop.jpg",
+    "docs/build/evidence/mfg05-calibrated-presets-360.jpg",
+    "docs/build/evidence/mfg05-calibrated-request-filter-360.jpg",
+    "docs/build/evidence/mfg05-calibrated-review-cancel-360.jpg",
+    "docs/build/evidence/mfg05-calibrated-right-desktop.jpg"
+  ],
+  "deployments": [
+    {
+      "project": "storefront",
+      "id": "dpl_3QUaKLsGWTZa4UwWnR9RsBXTjeD4",
+      "state": "READY",
+      "sha": "205c6c853f4606e6bc787fb17f67b2eb59a45c98"
+    },
+    {
+      "project": "staff",
+      "id": "dpl_6ctnPWFQHU8BzMy7zEjUeMT2H3zV",
+      "state": "READY",
+      "sha": "205c6c853f4606e6bc787fb17f67b2eb59a45c98"
+    }
+  ],
+  "diagnostics": {
+    "runtime_logs": "1h query outside available retention; narrowed 10m query returned no console events. No request-latency conclusion drawn.",
+    "db_connection_snapshot": "one idle Supavisor client, no active runtime query/lock wait in this bounded sample; not a load test."
+  },
+  "preview_memory": {
+    "max_bitmap_longest_edge_px": 512,
+    "original_uploads": "unchanged",
+    "full_resolution_intermediate": "closed after resize success or failure",
+    "gallery_reads": "deferred until card approaches viewport"
+  }
+}

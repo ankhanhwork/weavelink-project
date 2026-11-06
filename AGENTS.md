@@ -37,6 +37,7 @@ Read this file first at the start of every task.
 5. Never run `git push`, `git reset --hard`, `git clean` or delete files without asking first.
 6. After any change, show the list of changed files and a one-line reason for each.
 7. Change only the files the current task needs. Never reformat, rename or reorder files you were not asked to touch.
+8. After creating or modifying any n8n workflow, synchronize its portable JSON in `integrations/n8n/` before reporting completion. Preserve nodes, connections, parameters and execution settings; omit credential bindings, secrets, pin/execution data and personal data, and save the portable copy as inactive. Keep an existing SDK source aligned when applicable. For account migration, first read `integrations/n8n/account-migration.vi.md` and verify the destination through the currently connected MCP; historical URLs are not live configuration.
 
 ## 5. Repository map
 

@@ -21,6 +21,8 @@ Nguồn: https://supabase.com/docs/guides/getting-started/api-keys và https://s
 
 ## 2. n8n: tạo bí mật và gắn Header Auth
 
+Trạng thái chuyển tài khoản: đã hoàn tất ngày 03/11/2026, kiểm tra bàn giao ngày 05/11. Workflow bên dưới đã publish; hai lượt so sánh/tư vấn qua Preview đều đạt. Secret mới đã đồng bộ giữa `.env`, n8n và Vercel; không tạo lại secret nếu chỉ muốn sử dụng cấu hình hiện có. Hạn mức vận hành đã khôi phục về `5` sau hai lượt thử, còn ba lượt tại thời điểm nghiệm thu nếu chưa phát sinh yêu cầu khác. Số này là budget backend, không phải số dư credits n8n. Các bước dưới đây dành cho cấu hình lại hoặc chuyển tài khoản lần tiếp theo.
+
 1. Mở PowerShell trên máy của bạn. Chạy lệnh này để tạo một secret ngẫu nhiên vào clipboard, không in ra terminal:
 
 ```powershell
@@ -28,25 +30,25 @@ node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('h
 ```
 
 2. Dán secret đó vào `.env` sau `MFG04_AI_SECRET=`. Giữ clipboard để dán cùng giá trị vào n8n.
-3. Mở workflow https://group-2-new.app.n8n.cloud/workflow/2T2wMpJK4Oshx7ks.
+3. Mở workflow https://group-b-1.app.n8n.cloud/workflow/H87g3ZAgJleI7mCd.
 4. Mở node **Catalogue webhook**. Giữ HTTP Method `POST`, Authentication `Header Auth`. Ở mục credential, chọn **Create new credential**:
    - Tên credential để dễ nhận biết: `WeaveLink backend header`.
    - Header **Name**: `X-WeaveLink-Secret`.
    - Header **Value**: dán đúng secret vừa tạo.
 5. Save credential, xác nhận credential này đã được chọn ở node, rồi lưu workflow. Không chọn Authentication `None`.
-6. Node **Catalogue model** đã chạy được bằng Gateway của tài khoản trong lượt thử 69. Không cần tự dán OpenAI API key để lặp lại cấu hình này. Nếu giao diện báo thiếu quyền/credits, báo lại nguyên thông báo, không gửi khóa.
+6. Node **Catalogue model** trên tài khoản mới đã được tự gắn Gateway và chạy đạt hai lượt so sánh/tư vấn qua Preview ngày 03/11. Lượt thử 69 là bằng chứng riêng của tài khoản cũ. Không cần tự dán OpenAI API key để lặp lại cấu hình này. Nếu giao diện báo thiếu quyền/credits, báo lại nguyên thông báo, không gửi khóa.
 7. Sau khi credential đã gắn, bấm **Publish** để đăng ký Production webhook. Việc publish không tự gửi một câu hỏi thử. Không cần bấm Execute/Listen repeatedly.
 8. Thêm/sửa các dòng sau trong `.env`:
 
 ```dotenv
-MFG04_AI_URL=https://group-2-new.app.n8n.cloud/webhook/weavelink-mfg04-copilot-v1
+MFG04_AI_URL=https://group-b-1.app.n8n.cloud/webhook/weavelink-mfg04-copilot-v1
 MFG04_AI_SECRET=DAN_CUNG_SECRET_DA_LUU_TRONG_HEADER_AUTH
 MFG04_AI_REQUEST_BUDGET=5
 ```
 
-Dùng `/webhook/`, không dùng `/webhook-test/`. Budget 5 chỉ dành cho vài lượt kiểm chứng qua ứng dụng; không đặt 1000 để thử. Ba lượt MCP 67–69 đã được gửi trong đợt này, nằm ngoài bộ đếm backend. Tất cả workflow trên tài khoản vẫn chia sẻ hạn mức trial n8n.
+Dùng `/webhook/`, không dùng `/webhook-test/`. Khi chuyển tài khoản, đã tạm giới hạn budget 2 cho đúng hai lượt kiểm chứng, rồi khôi phục hạn mức vận hành cũ là 5. Không đặt 1000 để thử. Ba lượt MCP 67–69 là lịch sử của tài khoản cũ; hai lượt qua ứng dụng trên tài khoản mới nằm trong bộ đếm backend. Tất cả workflow trên tài khoản vẫn chia sẻ hạn mức trial n8n.
 
-Workflow đang tắt lưu payload tự động. Lượt thử 69 đã qua sau khi sửa prompt; bản JSON/SDK trong `integrations/n8n/` đã được cập nhật. Khi chuyển tài khoản sau trial phải import JSON và tạo/gắn lại credential.
+Workflow mới đã publish với Header Auth; cấu hình đã tắt lưu payload và execution progress. Hai lượt AI qua Preview đã đạt trên tài khoản mới. Bản JSON/SDK trong `integrations/n8n/` giữ logic đã được kiểm chứng và bản JSON portable vẫn inactive, không chứa credential. Khi chuyển tài khoản sau trial phải import JSON và tạo/gắn lại credential.
 
 Nguồn Header Auth: https://docs.n8n.io/integrations/builtin/credentials/webhook/.
 
@@ -69,7 +71,7 @@ Upload dùng PNG/JPEG/WebP, tối đa 10 MiB mỗi ảnh và năm ảnh mỗi y�
 | Cả Storefront và Staff | `SUPABASE_STORAGE_SECRET` | Secret Storage phía server trong `.env`; giữ ở loại Secret |
 | Storefront | `MFG04_AI_URL` | Production webhook của workflow n8n trong mục 2 |
 | Storefront | `MFG04_AI_SECRET` | Cùng secret ngẫu nhiên đã lưu trong Header Auth n8n; giữ ở loại Secret |
-| Storefront | `MFG04_AI_REQUEST_BUDGET` | `5` cho vài lượt nghiệm thu; bài đo Finder không gọi AI |
+| Storefront | `MFG04_AI_REQUEST_BUDGET` | `5` là hạn mức vận hành cũ đã khôi phục sau hai lượt thử; bài đo Finder không gọi AI |
 
 `MFG04_AI_SECRET` là **giá trị bí mật**, khác với tên header `x-weavelink-secret`. Tạo chuỗi ngẫu nhiên theo mục 2 và cập nhật cùng giá trị ở `.env`, Header Auth n8n và Vercel. Không cần Execute workflow khi đổi cấu hình; giữ bản JSON local.
 
