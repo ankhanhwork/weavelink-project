@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+import { staffCatalog } from "../apps/staff/src/lib/staff-catalog.ts";
+const require = createRequire(new URL("../packages/auth/package.json", import.meta.url));
+const { Pool } = require("pg");
+process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
+const cookie="__Host-weavelink_staff="+"a".repeat(64);
+const request=(query="", token=cookie)=>new Request(`https://staff.example.invalid/api/admin/products${query}`,{headers:token?{Cookie:token}:{}});
+function database(t, capability) {
+  const calls=[];
+  t.mock.method(Pool.prototype,"connect",async()=>({async query(sql,values=[]){
+    calls.push({sql,values});
+    if(sql.includes("resolve_session")) return {rows:capability?[{user_id:"synthetic",capability}]:[]};
+    if(sql.includes("count(*)")) return {rows:[{total:"1"}]};
+    if(sql.includes("select p.product_id")) return {rows:[{product_id:"synthetic",sku:"SKU",name:"Draft",status:"Draft",base_unit_price_vnd:"150000",updated_at:new Date("2026-01-01T00:00:00Z"),current_version:1}]};
+    return {rows:[]};
+  },release(){}}));
+  return calls;
+}
+test("S16: anonymous and non-SalesAdmin users cannot access product data",async t=>{
+  const calls=database(t,"Sales");
+  assert.equal((await staffCatalog(request("",null))).status,401);
+  assert.equal((await staffCatalog(request())).status,403);
+  assert.ok(!calls.some(call=>call.sql.includes("select p.product_id")));
+  assert.ok(!calls.some(call=>call.sql.includes("weavelink_catalog_admin")));
+});
+test("S16: SalesAdmin can read filtered current products with parameterized input",async t=>{
+  const calls=database(t,"SalesAdmin");
+  const response=await staffCatalog(request("?status=Draft&q=shirt&page=2&page_size=10"));
+  assert.equal(response.status,200);
+  const data=await response.json(); assert.equal(data.products[0].base_unit_price_vnd,150000);
+  const page=calls.find(call=>call.sql.includes("select p.product_id"));
+  assert.deepEqual(page.values,["Draft","shirt",10,10]);
+  assert.ok(calls.findIndex(call=>call.sql.includes("resolve_session")) < calls.findIndex(call=>call.sql.includes("weavelink_catalog_admin")));
+});
+test("S16: invalid filters and backend errors do not expose data",async t=>{
+  database(t,"SalesAdmin");
+  assert.equal((await staffCatalog(request("?status=Secret"))).status,422);
+  assert.equal((await staffCatalog(request("?page=0"))).status,400);
+  assert.equal((await staffCatalog(request("?role=SalesAdmin"))).status,400);
+  assert.equal((await staffCatalog(request("?sort=unknown"))).status,400);
+});

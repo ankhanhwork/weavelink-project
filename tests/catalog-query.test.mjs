@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {test} from "node:test";
+import {readCatalog,readProduct} from "../apps/storefront/src/lib/catalog-query.ts";
+const require=createRequire(new URL("../packages/auth/package.json",import.meta.url)),{Pool}=require("pg");
+process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
+const product=(i,extra={})=>({product_id:String(i),sku:`SKU-${i}`,name:"Áo polo",category:"Polo",keywords:"đồng phục",base_unit_price_vnd:"100000",sizes:["M"],colors:["Black"],materials:["100% cotton"],created_at:"2026-01-01",...extra});
+function database(t,rows=[]){const calls=[];t.mock.method(Pool.prototype,"connect",async()=>({async query(sql,values=[]){calls.push({sql,values});return {rows:sql.includes("select p.product_id")?rows:[]};},release(){}}));return calls;}
+test("FR-001/012..017: one current Published snapshot drives totals, suggestions and empty pages",async t=>{
+ const calls=database(t,[product(1),product(2),product(3)]);
+ const result=await readCatalog(new URLSearchParams("q=polo&page=3&page_size=2"));
+ assert.equal(result.total,3);assert.equal(result.products.length,0);assert.equal(result.suggestions.length,3);
+ assert.ok(calls.some(c=>c.sql.includes("set local role weavelink_catalog")));
+ assert.ok(calls.some(c=>c.sql.includes("isolation level repeatable read")));
+ const query=calls.find(c=>c.sql.includes("select p.product_id"));
+ assert.match(query.sql,/p.status='Published'/);assert.match(query.sql,/v.version=p.current_version/);
+ assert.match(query.sql,/join app_private.assets/);assert.match(query.sql,/product_sizes/);assert.match(query.sql,/product_colors/);
+});
+test("FR-003/010: hard filters constrain count, grid and capped suggestions identically",async t=>{
+ database(t,[product(1),product(2,{colors:["White"]}),product(3,{base_unit_price_vnd:"200000"}),product(4,{category:"Thun"})]);
+ const result=await readCatalog(new URLSearchParams("q=polo&category=Polo&size=M&color=Black&material=100%25+cotton&min_price=90000&max_price=150000"));
+ assert.equal(result.total,1);assert.equal(result.products[0].product_id,"1");assert.equal(result.suggestions[0].product_id,"1");
+ assert.equal(result.products[0].base_unit_price_vnd,100000);
+});
+test("FR-013/014: featured cap four, results cap ten; no-match never substitutes products",async t=>{
+ database(t,Array.from({length:15},(_,i)=>product(i)));
+ assert.equal((await readCatalog(new URLSearchParams())).suggestions.length,4);
+ const all=await readCatalog(new URLSearchParams("q=polo"));assert.equal(all.total,15);assert.equal(all.suggestions.length,10);
+ const empty=await readCatalog(new URLSearchParams("q=unrelated"));assert.equal(empty.total,0);assert.deepEqual(empty.suggestions,[]);
+});
+test("FR-001/016: invalid constraints cause no database query, including unavailable configured options",async t=>{
+ const calls=database(t);
+ await assert.rejects(readCatalog(new URLSearchParams("category=unknown")),{status:422});
+ assert.equal(calls.length,0);
+ assert.equal((await readCatalog(new URLSearchParams("category=Polo&color=Black"))).total,0);
+});
+test("FR-002: malformed/nonpublic detail cannot leak, integer options and safe images retained",async t=>{
+ const calls=database(t);assert.equal(await readProduct("invalid"),null);assert.equal(calls.length,0);
+ assert.equal(await readProduct("00000000-0000-4000-8000-000000000001"),null);
+ database(t,[{base_unit_price_vnd:"100000",sizes:["M"],colors:["Black"],materials:[{label:"Cotton",surcharge_vnd:"20000"}],options:[{type:"PrintSide",value:"Front",surcharge_vnd:"5000"}],tiers:[{from:1,to:49,unit_price_vnd:"90000"}],safe_image_ids:[]}]);
+ const detail=await readProduct("00000000-0000-4000-8000-000000000001");
+ assert.equal(detail.materials[0].surcharge_vnd,20000);assert.equal(detail.tiers[0].unit_price_vnd,90000);
+});

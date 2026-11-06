@@ -1,0 +1,108 @@
+{
+  "published": 50,
+  "branches": 2,
+  "keywords": [
+    {
+      "q": "ao so mi",
+      "first_five": [
+        "DEMO-SHIRT-003",
+        "DEMO-MFG04-SHIRT-01",
+        "DEMO-MFG04-SHIRT-02",
+        "DEMO-MFG04-SHIRT-03",
+        "DEMO-MFG04-SHIRT-04"
+      ],
+      "zero": false
+    },
+    {
+      "q": "so mi",
+      "first_five": [
+        "DEMO-SHIRT-003",
+        "DEMO-MFG04-SHIRT-01",
+        "DEMO-MFG04-SHIRT-02",
+        "DEMO-MFG04-SHIRT-03",
+        "DEMO-MFG04-SHIRT-04"
+      ],
+      "zero": false
+    },
+    {
+      "q": "somi trang",
+      "first_five": [
+        "DEMO-SHIRT-003",
+        "DEMO-MFG04-SHIRT-01",
+        "DEMO-MFG04-SHIRT-02",
+        "DEMO-MFG04-SHIRT-03",
+        "DEMO-MFG04-SHIRT-04"
+      ],
+      "zero": false
+    },
+    {
+      "q": "aothun",
+      "first_five": [
+        "DEMO-TEE-001",
+        "DEMO-MFG04-TEE-01",
+        "DEMO-MFG04-TEE-02",
+        "DEMO-MFG04-TEE-03",
+        "DEMO-MFG04-TEE-04"
+      ],
+      "zero": false
+    },
+    {
+      "q": "polp",
+      "first_five": [
+        "DEMO-POLO-002",
+        "DEMO-MFG04-POLO-01",
+        "DEMO-MFG04-POLO-02",
+        "DEMO-MFG04-POLO-03",
+        "DEMO-MFG04-POLO-04"
+      ],
+      "zero": false
+    },
+    {
+      "q": "polo den",
+      "first_five": [
+        "DEMO-POLO-002",
+        "DEMO-MFG04-POLO-01",
+        "DEMO-MFG04-POLO-02",
+        "DEMO-MFG04-POLO-03",
+        "DEMO-MFG04-POLO-04"
+      ],
+      "zero": false
+    },
+    {
+      "q": "DEMO-TEE-001",
+      "first_five": [
+        "DEMO-TEE-001"
+      ],
+      "zero": false
+    },
+    {
+      "q": "kaki",
+      "first_five": [
+        "DEMO-MFG04-WORK-01",
+        "DEMO-MFG04-WORK-03",
+        "DEMO-MFG04-WORK-04",
+        "DEMO-MFG04-WORK-05",
+        "DEMO-MFG04-WORK-06"
+      ],
+      "zero": false
+    },
+    {
+      "q": "bh",
+      "first_five": [
+        "DEMO-MFG04-WORK-01",
+        "DEMO-MFG04-WORK-02",
+        "DEMO-MFG04-WORK-03",
+        "DEMO-MFG04-WORK-04",
+        "DEMO-MFG04-WORK-05"
+      ],
+      "zero": false
+    }
+  ],
+  "zero_result_share": 0,
+  "nonpublic_full_skus_hidden": true,
+  "invalid_scope_rejected": true,
+  "n8n_calls": 0,
+  "date": "2026-10-31",
+  "source_commit": "199e8c4d62799544cfacabe99e6da096eefba3dd",
+  "origin": "https://weavelink-storefront-git-dev-ankhanh2305-2316s-projects.vercel.app"
+}

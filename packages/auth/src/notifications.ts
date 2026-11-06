@@ -1,0 +1,56 @@
+import "server-only";
+import type {PoolClient} from "pg";
+import {withAuthConnection} from "./database.ts";
+import {failure,headers,originFor,readBody} from "./http.ts";
+import {readSessionToken,sameOrigin,tokenHash} from "./security.ts";
+import type {Portal} from "./security.ts";
+const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+type Actor={user_id:string;capability:string};
+async function recipient(request:Request,portal:Portal,operation:(client:PoolClient,actor:Actor)=>Promise<Response>){
+  const token=readSessionToken(request.headers.get("cookie"),portal);
+  if(!token)return failure(401,"AUTHENTICATION_REQUIRED","Please sign in.");
+  try{return await withAuthConnection(async client=>{
+    const actor=(await client.query("select user_id,capability from app_private.resolve_session($1,$2)",[tokenHash(token),portal])).rows[0] as Actor|undefined;
+    if(!actor)return failure(401,"AUTHENTICATION_REQUIRED","Your session has ended. Sign in again.");
+    await client.query("set local role weavelink_notifications");
+    await client.query("select set_config('app.notice_user',$1,true),set_config('app.notice_capability',$2,true)",[actor.user_id,actor.capability]);
+    return operation(client,actor);
+  });}catch{return failure(503,"NOTIFICATIONS_UNAVAILABLE","Notifications are temporarily unavailable. Try again.");}
+}
+function targetId(route:unknown,portal:Portal,actor:Actor){
+  if(typeof route!=="string"||route.length>200)return null;
+  if(portal==="Customer"&&actor.capability==="Customer")return route.match(/^\/design-requests\/([a-f0-9-]{36})$/i)?.[1]??null;
+  if(portal==="Staff"&&actor.capability==="SalesAdmin")return route.match(/^\/admin\/design-requests\?request_id=([a-f0-9-]{36})$/i)?.[1]??null;
+  return null;
+}
+export async function notificationList(request:Request,portal:Portal){
+  const p=new URL(request.url).searchParams,page=Number(p.get("page")??1),unread=p.get("unread");
+  if([...p.keys()].some(k=>!["page","unread"].includes(k)||p.getAll(k).length!==1)||!Number.isInteger(page)||page<1||page>10000||(unread!==null&&unread!=="1"))return failure(422,"INVALID_FILTER","Choose All or Unread and a valid page.");
+  return recipient(request,portal,async(client,actor)=>{
+    const counts=(await client.query("select count(*)::integer as total,count(*) filter(where read_at is null)::integer as unread from app_private.notifications where recipient_user_id=$1",[actor.user_id])).rows[0];
+    const rows=(await client.query(`select notification_id,title,body,target_route,email_delivery_state,created_at,read_at
+      from app_private.notifications where recipient_user_id=$1 and ($2::boolean=false or read_at is null)
+      order by created_at desc,notification_id desc limit 20 offset $3`,[actor.user_id,unread==="1",(page-1)*20])).rows;
+    const ids=rows.map(n=>targetId(n.target_route,portal,actor)).filter((id):id is string=>!!id&&uuid.test(id));
+    const allowed=new Set<string>(ids.length?(await client.query("select design_request_id from app_private.design_requests where design_request_id=any($1::uuid[])",[ids])).rows.map(r=>r.design_request_id):[]);
+    return Response.json({notifications:rows.map(({target_route,...n})=>({...n,can_open:allowed.has(targetId(target_route,portal,actor)??"")})),total:unread==="1"?counts.unread:counts.total,unread:counts.unread,page,page_size:20},{headers});
+  });
+}
+export async function notificationMark(request:Request,portal:Portal){
+  try{if(!sameOrigin(request.headers.get("origin"),originFor(portal)))return failure(403,"ORIGIN_DENIED","This request is not allowed.");}catch{return failure(503,"NOTIFICATIONS_UNAVAILABLE","Notifications are temporarily unavailable.");}
+  let body:Record<string,unknown>;try{body=await readBody(request,1024);}catch{return failure(400,"INVALID_REQUEST","Use a bounded JSON object.");}
+  if(Object.keys(body).length!==1||typeof body.notification_id!=="string"||!uuid.test(body.notification_id))return failure(422,"INVALID_NOTIFICATION","Choose a notification UUID.");
+  return recipient(request,portal,async(client,actor)=>{
+    const row=(await client.query("update app_private.notifications set read_at=coalesce(read_at,now()) where notification_id=$1 and recipient_user_id=$2 returning notification_id,read_at",[body.notification_id,actor.user_id])).rows[0];
+    return row?Response.json(row,{headers}):failure(404,"NOT_FOUND","Notification not found.");
+  });
+}
+export async function notificationOpen(request:Request,id:string,portal:Portal){
+  if(!uuid.test(id))return failure(404,"NOT_FOUND","Notification not found.");
+  return recipient(request,portal,async(client,actor)=>{
+    const row=(await client.query("select target_route from app_private.notifications where notification_id=$1 and recipient_user_id=$2",[id,actor.user_id])).rows[0];
+    const target=targetId(row?.target_route,portal,actor);
+    if(!target||!uuid.test(target)||!(await client.query("select design_request_id from app_private.design_requests where design_request_id=$1",[target])).rows[0])return failure(404,"NOT_FOUND","This notification target is unavailable or no longer accessible.");
+    return new Response(null,{status:303,headers:{...headers,Location:originFor(portal)+row.target_route}});
+  });
+}

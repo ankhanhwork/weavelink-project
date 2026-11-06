@@ -1,0 +1,20 @@
+{
+  "date": "2026-10-31",
+  "source_commit": "199e8c4d62799544cfacabe99e6da096eefba3dd",
+  "origin": "https://weavelink-storefront-git-dev-ankhanh2305-2316s-projects.vercel.app",
+  "published_products": 50,
+  "attempted": 1000,
+  "requests": 1000,
+  "concurrency": 20,
+  "status_counts": {
+    "200": 1000
+  },
+  "first_failure": null,
+  "p95_end_to_end_ms": 245.20150000000012,
+  "end_to_end_target_ms": 500,
+  "end_to_end_passed": true,
+  "function_region": "sin1",
+  "database_region": "ap-southeast-1",
+  "panel_latency": "Not measured; separate real-browser evidence required",
+  "n8n_calls": 0
+}

@@ -1,0 +1,126 @@
+import "server-only";
+import type { PoolClient } from "pg";
+import { withAuthConnection } from "@weavelink/auth/catalog-db";
+import { readSessionToken, tokenHash, sameOrigin } from "@weavelink/auth/security";
+import { failure, headers, originFor,readBody } from "@weavelink/auth/server";
+import { ProductError, productInput, uuid } from "./product-input.ts";
+import type { ProductInput } from "./product-input.ts";
+
+export async function authorized<T>(request:Request, operation:(client:PoolClient,actor:string)=>Promise<T>) {
+  const token=readSessionToken(request.headers.get("cookie"),"Staff");
+  if(!token)throw new ProductError(401,"AUTHENTICATION_REQUIRED","Please sign in.");
+  return withAuthConnection(async client=>{
+    const {rows}=await client.query("select user_id,capability from app_private.resolve_session($1,'Staff')",[tokenHash(token)]);
+    if(!rows[0])throw new ProductError(401,"AUTHENTICATION_REQUIRED","Please sign in.");
+    if(rows[0].capability!=="SalesAdmin")throw new ProductError(403,"FORBIDDEN","Sales Admin access is required.");
+    await client.query("reset role");await client.query("set local role weavelink_catalog_writer");
+    return operation(client,rows[0].user_id);
+  });
+}
+async function choices(client:PoolClient) {
+  const labels=async(table:string,column:string)=>(await client.query(`select distinct ${column} as label from app_private.${table} where ${column} is not null order by label`)).rows.map(r=>r.label as string);
+  return {categories:await labels("product_versions","category"),sizes:await labels("product_sizes","size_label"),colors:await labels("product_colors","color_label"),
+    materials:(await client.query("select material_profile_id as id,material_label as label from app_private.material_profiles order by material_label")).rows as {id:string;label:string}[],
+    methods:(await client.query("select print_method_id as id,name as label from app_private.print_methods order by name")).rows as {id:string;label:string}[],
+    images:(await client.query("select asset_id as id,case when storage_key like 'demo-assets/%' then 'Demo illustration' else 'Validated product image' end || ' · ' || mime_type as label from app_private.assets order by created_at desc limit 100")).rows as {id:string;label:string}[],
+    templates:(await client.query(`select t.mockup_template_id as id,v.name||' · '||t.view_id||' · '||(t.surface_grid_json->>'width_mm')||'×'||(t.surface_grid_json->>'height_mm')||' mm' as label,t.view_id as side,t.base_asset_id as asset_id,(t.surface_grid_json->>'width_mm')::float8 as width,(t.surface_grid_json->>'height_mm')::float8 as height from app_private.product_mockup_templates t join app_private.product_versions v using(product_version_id) join app_private.assets a on a.asset_id=t.base_asset_id order by v.name,t.view_id,t.mockup_template_id limit 100`)).rows as {id:string;label:string;side:string;asset_id:string;width:number;height:number}[]};
+}
+async function model(client:PoolClient,id:string) {
+  const {rows}=await client.query(`select p.*,v.* from app_private.products p join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version where p.product_id=$1`,[id]);
+  const row=rows[0];if(!row)throw new ProductError(404,"PRODUCT_NOT_FOUND","Product not found.");
+  const children=async(table:string,columns:string)=>(await client.query(`select ${columns} from app_private.${table} where product_version_id=$1`,[row.product_version_id])).rows;
+  const money=(n:unknown)=>{const v=Number(n);if(!Number.isSafeInteger(v)||v<0)throw new Error("Invalid stored money");return v;};
+  const materials=await children("product_materials","material_profile_id,option_surcharge_vnd");
+  const tiers=await children("volume_pricing_tiers","quantity_from,quantity_to,unit_price_vnd");
+  const options=await children("product_options","option_type,option_value,print_method_id,option_surcharge_vnd");
+  return {id:row.product_id,version:row.current_version,status:row.status,ever_published:row.ever_published,product:{
+    name:row.name??"",sku:row.sku,category:row.category??"",branch:row.branch??"",sub_type:row.sub_type??"",description:row.description??"",keywords:row.keywords??"",
+    base_unit_price_vnd:money(row.base_unit_price_vnd??0),min_order_quantity:row.min_order_quantity??10,max_units_per_order:row.max_units_per_order??10000,
+    sizes:(await children("product_sizes","size_label,display_order")).sort((a,b)=>a.display_order-b.display_order).map(r=>r.size_label),
+    colors:(await children("product_colors","color_label,display_order")).sort((a,b)=>a.display_order-b.display_order).map(r=>r.color_label),
+    materials:materials.map(m=>({...m,option_surcharge_vnd:money(m.option_surcharge_vnd)})),
+    tiers:tiers.sort((a,b)=>a.quantity_from-b.quantity_from).map(t=>({...t,unit_price_vnd:money(t.unit_price_vnd)})),
+    options:options.map(o=>({...o,option_surcharge_vnd:money(o.option_surcharge_vnd)})),
+    areas:(await children("print_areas","size_label,side,width_mm,height_mm,origin_x_mm,origin_y_mm")).map(a=>({...a,width_mm:Number(a.width_mm),height_mm:Number(a.height_mm),origin_x_mm:Number(a.origin_x_mm),origin_y_mm:Number(a.origin_y_mm)})),
+    image_asset_ids:(await children("product_images","asset_id,display_order")).sort((a,b)=>a.display_order-b.display_order).map(r=>r.asset_id),
+    template_ids:(await client.query("select t.mockup_template_id from app_private.product_mockup_templates t join app_private.assets a on a.asset_id=t.base_asset_id where t.product_version_id=$1 order by t.view_id",[row.product_version_id])).rows.map(r=>r.mockup_template_id)
+  } as ProductInput};
+}
+export async function productModel(request:Request,id?:string) {
+  try{return await authorized(request,async client=>{
+    if(id&&!uuid.test(id))throw new ProductError(404,"PRODUCT_NOT_FOUND","Product not found.");
+    return Response.json({choices:await choices(client),...(id?await model(client,id):{})},{headers});
+  });}catch(error){return errorResponse(error);}
+}
+export function errorResponse(error:unknown) {
+  if(error instanceof ProductError)return Response.json({error:{code:error.code,message:error.message,field_errors:error.fields,request_id:crypto.randomUUID()}},{status:error.status,headers});
+  const code=(error as {code?:string}).code;
+  if(code==="23505")return failure(409,"DUPLICATE_PRODUCT","SKU or option already exists.");
+  if(code==="23514"||code==="23503")return failure(422,"INVALID_PRODUCT","Check product fields, images and lifecycle.");
+  if(code==="40001"||code==="40P01")return failure(409,"VERSION_CONFLICT","Reload the current product before saving.");
+  return failure(503,"CATALOG_UNAVAILABLE","Products are temporarily unavailable.");
+}
+async function insertVersion(client:PoolClient,id:string,version:number,p:ProductInput) {
+  const {rows}=await client.query(`insert into app_private.product_versions(product_id,version,name,description,category,branch,base_unit_price_vnd,min_order_quantity,max_units_per_order,keywords,sub_type)
+    values($1,$2,nullif($3,''),$4,nullif($5,''),nullif($6,''),$7,$8,$9,$10,$11) returning product_version_id`,[id,version,p.name,p.description,p.category,p.branch,p.base_unit_price_vnd,p.min_order_quantity,p.max_units_per_order,p.keywords,p.sub_type]);
+  const vid=rows[0].product_version_id;
+  const insert=async(table:string,cols:string[],values:unknown[])=>client.query(`insert into app_private.${table}(product_version_id,${cols.join(",")}) values($1,${values.map((_,i)=>`$${i+2}`).join(",")})`,[vid,...values]);
+  for(const [i,label] of p.sizes.entries())await insert("product_sizes",["size_label","display_order"],[label,i]);
+  for(const [i,label] of p.colors.entries())await insert("product_colors",["color_label","display_order"],[label,i]);
+  for(const m of p.materials)await client.query(`insert into app_private.product_materials(product_version_id,material_profile_id,material_label_snapshot,option_surcharge_vnd) select $1,material_profile_id,material_label,$3 from app_private.material_profiles where material_profile_id=$2`,[vid,m.material_profile_id,m.option_surcharge_vnd]);
+  for(const t of p.tiers)await insert("volume_pricing_tiers",["quantity_from","quantity_to","unit_price_vnd"],[t.quantity_from,t.quantity_to,t.unit_price_vnd]);
+  for(const o of p.options)await insert("product_options",["option_type","option_value","print_method_id","option_surcharge_vnd"],[o.option_type,o.option_value,o.print_method_id,o.option_surcharge_vnd]);
+  for(const a of p.areas)await insert("print_areas",["size_label","side","width_mm","height_mm","origin_x_mm","origin_y_mm"],[a.size_label,a.side,a.width_mm,a.height_mm,a.origin_x_mm,a.origin_y_mm]);
+  for(const [i,asset] of p.image_asset_ids.entries())await insert("product_images",["asset_id","display_order"],[asset,i]);
+  for(const template of p.template_ids){const copied=await client.query(`insert into app_private.product_mockup_templates(product_version_id,view_id,base_asset_id,surface_grid_json,masks_json,material_color_support_json) select $1,view_id,base_asset_id,surface_grid_json,masks_json,material_color_support_json from app_private.product_mockup_templates where mockup_template_id=$2 returning mockup_template_id`,[vid,template]);if(!copied.rows[0])throw new ProductError(409,"TEMPLATE_CHANGED","The selected template is no longer available.");}
+}
+export async function mutateProduct(request:Request,id?:string) {
+  try {
+    if(!sameOrigin(request.headers.get("origin"),originFor("Staff")))return failure(403,"ORIGIN_DENIED","This request is not allowed.");
+    return await authorized(request,async(client,actor)=>{
+      if(id&&!uuid.test(id))throw new ProductError(404,"PRODUCT_NOT_FOUND","Product not found.");
+      let body:Record<string,unknown>;try{body=await readBody(request,65536);}catch{throw new ProductError(400,"INVALID_REQUEST","Use valid JSON up to 64 KiB.");}
+      if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(k=>!["key","expected_version","action","product","confirmed"].includes(k))||typeof body.key!=="string"||!uuid.test(body.key))throw new ProductError(422,"INVALID_REQUEST","Supply an idempotency key and allowed fields.");
+      const payload={id:id??null,...body};
+      await client.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`${actor}:${body.key}`]);
+      const prior=await client.query("select result,payload=$3::jsonb as identical from app_private.catalog_mutations where actor_id=$1 and key=$2",[actor,body.key,JSON.stringify(payload)]);
+      if(prior.rows[0]){if(!prior.rows[0].identical)throw new ProductError(409,"IDEMPOTENCY_CONFLICT","Use the original payload with this key.");return Response.json(prior.rows[0].result,{headers});}
+      let current:Awaited<ReturnType<typeof model>>|undefined;
+      if(id){await client.query("select product_id from app_private.products where product_id=$1 for update",[id]);current=await model(client,id);}
+      const action=body.action;
+      if(!["save","publish","hide","archive","delete"].includes(String(action)))throw new ProductError(422,"INVALID_ACTION","Choose an explicit action.");
+      if(current?.status==="Archived"&&action!=="archive")throw new ProductError(409,"ARCHIVED","Archived products cannot change.");
+      const repeatArchive=current?.status==="Archived"&&action==="archive";
+      if(current&&!repeatArchive&&body.expected_version!==current.version)throw new ProductError(409,"VERSION_CONFLICT","Product changed. Reload before saving.");
+      if((action==="archive"||action==="delete")&&body.confirmed!==true)throw new ProductError(422,"CONFIRMATION_REQUIRED","Confirm this action.");
+      if(!id&&!["save","publish"].includes(String(action)))throw new ProductError(422,"INVALID_ACTION","Create a Draft first.");
+      let result:Record<string,unknown>;
+      if(repeatArchive)result={id,version:current!.version,status:"Archived"};
+      else if(action==="delete"){
+        if(current!.status!=="Draft"||current!.ever_published)throw new ProductError(409,"HARD_DELETE_FORBIDDEN","Only never-published Drafts can be deleted.");
+        for(const table of ["product_mockup_templates","product_images","print_areas","product_options","volume_pricing_tiers","product_materials","product_colors","product_sizes"])await client.query(`delete from app_private.${table} where product_version_id in(select product_version_id from app_private.product_versions where product_id=$1)`,[id]);
+        await client.query("delete from app_private.product_versions where product_id=$1",[id]);await client.query("delete from app_private.products where product_id=$1",[id]);result={id,deleted:true};
+      }else{
+        const config=await choices(client);
+        const p=productInput(body.product??current?.product,{...config,materials:config.materials.map(m=>m.id),methods:config.methods.map(m=>m.id)});
+        const safe=await client.query("select asset_id from app_private.assets where asset_id=any($1::uuid[])",[p.image_asset_ids]);
+        if(safe.rows.length!==p.image_asset_ids.length)throw new ProductError(422,"UNSAFE_IMAGE","Choose validated Dony images.");
+        const next=action==="publish"?"Published":action==="hide"?"Hidden":action==="archive"?"Archived":current?.status??"Draft";
+        if(current?.status==="Draft"&&["Hidden","Archived"].includes(next))throw new ProductError(409,"INVALID_TRANSITION","Drafts may be published or permanently deleted.");
+        if(next==="Published"&&(!p.name||!p.category||!p.branch||!p.sizes.length||!p.colors.length||!p.materials.length||!p.tiers.length||!p.image_asset_ids.length))throw new ProductError(422,"PUBLICATION_INCOMPLETE","Add name, category, branch, sizes, colours, materials, tiers and a safe image.");
+        const productId=id??crypto.randomUUID();let version=(current?.version??0)+1;
+        if(!id)await client.query("insert into app_private.products(product_id,sku,status,current_version) values($1,$2,'Draft',1)",[productId,p.sku]);
+        await insertVersion(client,productId,version,p);
+        if(id)await client.query("update app_private.products set sku=$2,status=$3,current_version=$4 where product_id=$1",[productId,p.sku,next,version]);
+        else if(next==="Published"){
+          // Publication is a second version so every lifecycle change retains its prior snapshot.
+          version=2;await insertVersion(client,productId,version,p);await client.query("update app_private.products set status='Published',current_version=2 where product_id=$1",[productId]);
+        }
+        result={id:productId,version,status:next};
+      }
+      await client.query("set constraints all immediate");
+      await client.query("insert into app_private.catalog_mutations(actor_id,key,payload,result) values($1,$2,$3,$4)",[actor,body.key,JSON.stringify(payload),JSON.stringify(result)]);
+      return Response.json(result,{headers});
+    });
+  }catch(error){return errorResponse(error);}
+}

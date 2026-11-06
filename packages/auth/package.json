@@ -1,0 +1,23 @@
+{
+  "name": "@weavelink/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./notifications": "./src/notifications.ts",
+    "./notification-panel": "./src/notification-panel.tsx",
+    "./storage": "./src/storage.ts",
+    "./server": "./src/http.ts",
+    "./verification-server": "./src/verification-http.ts",
+    "./verification-worker": "./src/verification-worker.ts",
+    "./resend-form": "./src/resend-form.tsx",
+    "./catalog-db": "./src/database.ts",
+    "./security": "./src/security.ts",
+    "./login-form": "./src/login-form.tsx",
+    "./account-menu": "./src/account-menu.tsx"
+  },
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "dependencies": { "pg": "8.23.1", "server-only": "0.0.1" },
+  "peerDependencies": { "react": "19.3.1" },
+  "devDependencies": { "@types/pg": "8.23.1" }
+}

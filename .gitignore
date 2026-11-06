@@ -16,6 +16,11 @@ data/schema/*.db
 
 # Node
 node_modules/
+.next/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+supabase/.temp/
 
 # Personal agent settings (shared settings stay committed)
 CLAUDE.local.md
