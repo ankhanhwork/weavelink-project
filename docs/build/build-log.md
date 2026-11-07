@@ -1351,3 +1351,13 @@ does not happen again.
 |---|---|
 | `apps/storefront/src/lib/orders.ts` | Resolve the saved print-method UUID through its linked product options and calculate the quote with valid side surcharges. |
 | `docs/development-plan.md`, `docs/build/build-log.md` | Record the additional UAT finding and verification. |
+
+### Entry 64: R4 quote submission SQL correction — 07/11/2026
+
+- Authenticated UAT on the `dev` Preview reached quote review for the saved v4 design: 10 size-M units, merchandise 1,750,000 VND, shipping 30,000 VND, total 1,780,000 VND. Submitting the quote returned the safe `ORDER_UNAVAILABLE` response. Supabase Postgres logs pinpointed the final quote-consumption SQL syntax error: two JSON aggregation subqueries lacked their closing aggregate parenthesis. Corrected both in `apps/storefront/src/lib/orders.ts`.
+- Verification after correction: `npm run typecheck` passed, `npm test` passed 130/130, both production builds passed, and `git diff --check` passed. The app fix is ready for deploy and browser UAT retry.
+
+| Changed file | Reason |
+|---|---|
+| `apps/storefront/src/lib/orders.ts` | Correct quote-consumption SQL so an accepted quote can pass through final order snapshot validation. |
+| `docs/development-plan.md`, `docs/build/build-log.md` | Record the live failure, Supabase log evidence and verification. |
