@@ -1401,3 +1401,16 @@ does not happen again.
 |---|---|
 | `packages/domain/orders/events.ts` | Keep notification source event IDs typed as UUID in both fan-out branches. |
 | `docs/development-plan.md`, `docs/build/build-log.md` | Record live Postgres evidence and the verification result. |
+
+### Entry 69: R4 end-to-end authenticated UAT and PDF download fix — 07/11/2026
+
+- Authenticated Customer and Staff Preview UAT drove `SO-2026-0001` through `Completed`: digital approval, sample review/approval, staff sample handling, demo contract, customer acknowledgement, failed deposit and retry, production/shipment, synthetic delivery evidence, receipt confirmation, and successful simulated balance. Supabase independently confirms the completed order, total 1,780,000 VND, deposit/balance 890,000 VND each, one sample and one contract.
+- UAT exposed a missing owner-scoped `UPDATE` policy on payment attempts. Applied and captured the least-privilege `payment_owner_settlement` migration. The failed-attempt path leaves the order awaiting deposit, a retry succeeds, and balance settlement reaches `Completed`.
+- The private contract PDF link failed because its navigation GET required an `Origin` header. Removed only that Origin requirement; session validation and contract/order/customer ownership lookup remain mandatory. Deployment `dpl_79zfNSWtGyR35mPJ9Hp5p7NenrbV` for Storefront `dev` commit `3601bfc5` became READY; the authenticated contract link now redirects to a short-lived private Storage URL successfully.
+- Local verification after the route fix: typecheck passed, tests 130/130 passed, both app production builds passed, and `git diff --check` passed. Payment and carrier evidence are synthetic classroom data; no VNPay or bank was contacted.
+
+| Changed file | Reason |
+|---|---|
+| `apps/storefront/src/lib/orders.ts` | Allow authenticated owner navigation to the private contract PDF endpoint when browsers omit `Origin`; retain session and ownership checks. |
+| `supabase/migrations/20261107124318_payment_attempt_owner_settlement.sql` | Apply owner-scoped RLS UPDATE policy needed to settle a customer’s own simulated payment attempt. |
+| `docs/development-plan.md`, `docs/build/build-log.md` | Record end-to-end UAT evidence, runtime fixes and remaining CRM/provider scope. |
