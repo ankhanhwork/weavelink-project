@@ -1341,3 +1341,13 @@ does not happen again.
 |---|---|
 | `apps/storefront/src/lib/orders.ts` | Fix normalized placement reads for quote geometry, print-side pricing and final quote revalidation. |
 | `docs/development-plan.md`, `docs/build/build-log.md` | Record diagnosis, fix and verification evidence. |
+
+### Entry 63: R4 quote option lookup correction — 07/11/2026
+
+- Preview UAT of the saved v4 design surfaced a second schema/code mismatch after normalized placements were fixed: `configuration_json.print_method` stores the method UUID, while supported methods are related through `product_options.print_method_id`; print methods have no separate option surcharge. Quote and final order validation now verify that method relationship and apply only the configured material and actual print-side surcharges.
+- Verification: `npm run typecheck` passed, `npm test` passed 130/130, Storefront and Staff builds passed, and `git diff --check` passed. Authenticated browser UAT is being retried against the deployment for this commit.
+
+| Changed file | Reason |
+|---|---|
+| `apps/storefront/src/lib/orders.ts` | Resolve the saved print-method UUID through its linked product options and calculate the quote with valid side surcharges. |
+| `docs/development-plan.md`, `docs/build/build-log.md` | Record the additional UAT finding and verification. |
