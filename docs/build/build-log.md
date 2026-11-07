@@ -1414,3 +1414,15 @@ does not happen again.
 | `apps/storefront/src/lib/orders.ts` | Allow authenticated owner navigation to the private contract PDF endpoint when browsers omit `Origin`; retain session and ownership checks. |
 | `supabase/migrations/20261107124318_payment_attempt_owner_settlement.sql` | Apply owner-scoped RLS UPDATE policy needed to settle a customer’s own simulated payment attempt. |
 | `docs/development-plan.md`, `docs/build/build-log.md` | Record end-to-end UAT evidence, runtime fixes and remaining CRM/provider scope. |
+
+### Entry 70: Assigned Sales order access — 07/11/2026
+
+- Added the active customer-assignment relation required for MFG-07 and seeded one existing synthetic Sales-to-customer assignment in the connected demo project. Sales reads are RLS-scoped to assigned customers; Sales Admin operations remain available. Sales cannot write order events, change orders, or download contract PDFs.
+- Live verification: one assigned order visible, zero unrelated-customer orders visible, order/event writes denied and Supabase Security Advisor clean. Preview UAT on commit `853bef0d`: Sales sign-in succeeded, `SO-2026-0001` appeared in S36 and its S37 detail opened without operation or PDF-download controls. Test suite 132/132, typecheck and both builds passed. Simulated payment only; no VNPay/IPN credential was used.
+
+| Changed file | Reason |
+|---|---|
+| `supabase/migrations/20261107125950_mfg07_assigned_sales_order_scope.sql`, `supabase/migrations/20261107131113_mfg07_sales_order_event_write_guard.sql` | Enforce active assignment-scoped Sales reads and deny Sales order-event writes. |
+| `apps/staff/src/lib/order-operations.ts`, `apps/staff/src/app/admin/orders/` | Apply role-scoped reads and Sales read-only order interface. |
+| `tests/staff-order-scope.test.mjs` | Cover Sales order visibility and denied mutation. |
+| `docs/development-plan.md`, `docs/build/build-log.md` | Record implementation and verification evidence. |

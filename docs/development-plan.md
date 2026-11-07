@@ -1258,3 +1258,16 @@ Authenticated Customer and Staff UAT completed on the `dev` Preview against `SO-
 UAT exposed two runtime gaps and both were corrected: payment attempts lacked a narrowly scoped RLS UPDATE policy to settle their owner's attempt; the private contract GET route rejected navigation without an `Origin` header. The RLS policy is applied and captured in `supabase/migrations/20261107124318_payment_attempt_owner_settlement.sql`. The download route still requires an active Customer session and verifies the contract belongs to the requested order and customer; it no longer requires `Origin` for this read-only GET.
 
 Local checks after the download fix: typecheck passed, tests 130/130 passed, Staff and Storefront production builds passed, and `git diff --check` passed. The migration is applied in the connected Supabase project. Core customer/staff lifecycle UAT passes, including a successful authorized redirect to the expiring private PDF URL on the corrected Preview. Assigned-Sales CRM behavior and live VNPay/IPN are outside this verified slice; payment is intentionally simulated as directed.
+
+## 63. Assigned Sales order access — 2026-11-07
+
+Added the minimal active customer-assignment relation required for MFG-07, with one existing synthetic demo assignment. Sales can read orders and related lifecycle/payment/sample/contract metadata only for actively assigned customers; Sales Admin retains the existing operational scope. Sales order actions and contract PDF download remain denied. The migrations `20261107125950_mfg07_assigned_sales_order_scope` and `20261107131113_mfg07_sales_order_event_write_guard` are applied to the connected Supabase project and are present locally.
+
+Verification: live RLS query as Sales returned one assigned order and zero unrelated-customer orders; a live write check confirmed Sales cannot add order events or update orders. Security Advisor returned no findings. Automated checks passed (132/132 tests, typecheck and both production builds). Authenticated Preview UAT on deployment commit `853bef0d` verified the seeded Sales user can sign in, sees `SO-2026-0001`, and opens its detail page; no action or PDF-download control is exposed in the UI. A direct API action denial is covered by the automated test. Demo payment remains synthetic; live VNPay/IPN and unassigned Sales views were not exercised.
+
+| Changed file | Reason |
+|---|---|
+| `supabase/migrations/20261107125950_mfg07_assigned_sales_order_scope.sql`, `supabase/migrations/20261107131113_mfg07_sales_order_event_write_guard.sql` | Add and constrain active assignment-based Sales visibility and event writes. |
+| `apps/staff/src/lib/order-operations.ts`, `apps/staff/src/app/admin/orders/` | Scope order reads by role and hide Sales operation/contract download controls. |
+| `tests/staff-order-scope.test.mjs` | Check assigned Sales read scope and denied mutation. |
+| `docs/development-plan.md`, `docs/build/build-log.md` | Record migration, live checks, Preview UAT and remaining limits. |
