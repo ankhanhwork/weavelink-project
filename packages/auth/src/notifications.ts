@@ -19,8 +19,8 @@ async function recipient(request:Request,portal:Portal,operation:(client:PoolCli
 }
 function targetId(route:unknown,portal:Portal,actor:Actor){
   if(typeof route!=="string"||route.length>200)return null;
-  if(portal==="Customer"&&actor.capability==="Customer")return route.match(/^\/design-requests\/([a-f0-9-]{36})$/i)?.[1]??null;
-  if(portal==="Staff"&&actor.capability==="SalesAdmin")return route.match(/^\/admin\/design-requests\?request_id=([a-f0-9-]{36})$/i)?.[1]??null;
+  if(portal==="Customer"&&actor.capability==="Customer"){const m=route.match(/^\/(design-requests|orders)\/([a-f0-9-]{36})$/i);return m?[m[1],m[2]]:null;}
+  if(portal==="Staff"&&actor.capability==="SalesAdmin"){const m=route.match(/^\/admin\/(design-requests\?request_id=|orders\/)([a-f0-9-]{36})$/i);return m?[m[1],m[2]]:null;}
   return null;
 }
 export async function notificationList(request:Request,portal:Portal){
@@ -31,9 +31,13 @@ export async function notificationList(request:Request,portal:Portal){
     const rows=(await client.query(`select notification_id,title,body,target_route,email_delivery_state,created_at,read_at
       from app_private.notifications where recipient_user_id=$1 and ($2::boolean=false or read_at is null)
       order by created_at desc,notification_id desc limit 20 offset $3`,[actor.user_id,unread==="1",(page-1)*20])).rows;
-    const ids=rows.map(n=>targetId(n.target_route,portal,actor)).filter((id):id is string=>!!id&&uuid.test(id));
-    const allowed=new Set<string>(ids.length?(await client.query("select design_request_id from app_private.design_requests where design_request_id=any($1::uuid[])",[ids])).rows.map(r=>r.design_request_id):[]);
-    return Response.json({notifications:rows.map(({target_route,...n})=>({...n,can_open:allowed.has(targetId(target_route,portal,actor)??"")})),total:unread==="1"?counts.unread:counts.total,unread:counts.unread,page,page_size:20},{headers});
+    const targets=rows.map(n=>targetId(n.target_route,portal,actor)).filter((target):target is [string,string]=>!!target&&uuid.test(target[1]));
+    const requestIds=targets.filter(([kind])=>kind==="design-requests"||kind.startsWith("design-requests?")).map(([,id])=>id);
+    const orderIds=targets.filter(([kind])=>kind==="orders"||kind==="orders/").map(([,id])=>id);
+    const allowed=new Set<string>();
+    if(requestIds.length)(await client.query("select design_request_id as id from app_private.design_requests where design_request_id=any($1::uuid[])",[requestIds])).rows.forEach(r=>allowed.add(r.id));
+    if(orderIds.length)(await client.query("select order_id as id from app_private.orders where order_id=any($1::uuid[])",[orderIds])).rows.forEach(r=>allowed.add(r.id));
+    return Response.json({notifications:rows.map(({target_route,...n})=>({...n,can_open:allowed.has(targetId(target_route,portal,actor)?.[1]??"")})),total:unread==="1"?counts.unread:counts.total,unread:counts.unread,page,page_size:20},{headers});
   });
 }
 export async function notificationMark(request:Request,portal:Portal){
@@ -50,7 +54,7 @@ export async function notificationOpen(request:Request,id:string,portal:Portal){
   return recipient(request,portal,async(client,actor)=>{
     const row=(await client.query("select target_route from app_private.notifications where notification_id=$1 and recipient_user_id=$2",[id,actor.user_id])).rows[0];
     const target=targetId(row?.target_route,portal,actor);
-    if(!target||!uuid.test(target)||!(await client.query("select design_request_id from app_private.design_requests where design_request_id=$1",[target])).rows[0])return failure(404,"NOT_FOUND","This notification target is unavailable or no longer accessible.");
+    if(!target||!uuid.test(target[1])||!(await client.query(target[0].startsWith("design-requests")?"select design_request_id from app_private.design_requests where design_request_id=$1":"select order_id from app_private.orders where order_id=$1",[target[1]])).rows[0])return failure(404,"NOT_FOUND","This notification target is unavailable or no longer accessible.");
     return new Response(null,{status:303,headers:{...headers,Location:originFor(portal)+row.target_route}});
   });
 }

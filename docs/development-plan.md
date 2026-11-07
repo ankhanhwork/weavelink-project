@@ -1171,3 +1171,103 @@ Remaining MFG-05 gates:
 - **Email:** secondary email delivery remains owner-deferred; durable in-app notifications are the current verified channel.
 
 Last R3 commit on `dev`: `cc0ec4e755fc3b45a59b98588df67bfe1e98166d`. The code commits are already pushed. This handoff adds no implementation or schema. Existing source-of-truth spec and data files remain unchanged.
+
+## 58. R4–R8 implementation preflight — 2026-11-06
+
+The owner requested R4–R8 in one session. The source audit confirms these are not ready to mark complete: R3 remains open; no runtime order/payment, CRM, contract, production-planning or analytics service is present; and the §57 handoff identifies missing live MFG-08 tables and exact MFG-06/09 checkout handoff. The owning module specifications and S30–S47 screen mockups remain authoritative; no requirement or mockup was changed.
+
+- Implemented a **local MFG-06/07 domain foundation only** in `packages/domain/orders/model.ts`: canonical MVP states, successive transition/evidence gates, BR-019 cancellation eligibility and integer-VND deposit/balance calculations. This module is not wired to persistence, an API, either portal or a payment provider; do not count it as an order flow or R4 acceptance.
+- Local verification: `npm test` passed 124/124 tests; `npm run typecheck` passed for both applications and shared auth package; `npm run build` completed for Staff and Storefront. No staging/browser/UAT acceptance was performed.
+- This task made **zero n8n executions**. The requested ceiling of 30 is not evidence of remaining provider credits; existing §47–§53 records describe prior account usage and the Try-on flow is still inactive. Do not execute either workflow as a substitute for an R4–R8 backend.
+- R4 remains blocked on a reviewed Postgres migration/roles/policies and runtime operations, S30–S40 customer/staff flows, fixed-template PDF storage/signature evidence, and configured VNPay sandbox IPN/reconciliation. R5 requires verified MFG-08 classification, ownership and assignment tables before assessment/fee acceptance or staff design collaboration is enabled. R6 full refunds, timers, Overdue and signing challenge remain distinct from MVP BR-019. R7 remains dependent on reviewed MFG-10 calendar/capacity and human approval gates. R8 remains dependent on approved S21 segmentation, S23 personal-photo retention/consent controls, analytics source events/aggregates and a selected AI provider; no mock data may be presented as live metrics.
+- The checkout was already on `dev` with unrelated staged/uncommitted work. It was preserved; no branch switch, commit, push, cloud migration, deploy, credential change or provider run was made. Continue after the owner integrates the dirty work and establishes the required release branch from updated `main`.
+
+This is a preflight and isolated domain slice, **not completion of R4, R5, R6, R7 or R8**. Next implementation must continue in dependency order with database contract/migration and idempotent MFG-06 operations before storefront/staff screens or provider verification.
+
+## 59. R4–R8 implementation continuation — 2026-11-06 (checkpoint superseded by §60)
+
+At this checkpoint the owner had clarified that payment is a visibly simulated, in-app classroom interface; no VNPay credentials or live provider calls are wanted. The local order implementation was not yet connected or applied. The later Supabase MCP verification and R4 progress in §60 supersede those connection and migration statements. Approved specs were not edited.
+
+- The classroom payment remains internal simulation only and cannot contact a bank/VNPay. The order API now uses owner-scoped reads, server-derived quote snapshots, idempotency and explicit workflow gates; see §60 for what is verified and what is still incomplete.
+- MFG-09 fixed-template PDF/private storage, sample-revision history, notifications and several S30–S40 requirements remain open. R4 is not accepted. R5–R8 are outside this follow-up and are not implemented or accepted.
+- The then-current local checks were typecheck, 124/124 tests and both builds; no external browser/UAT/deploy or n8n workflow execution was part of that checkpoint. §60 records the newer verification.
+
+## 60. R4 order-flow implementation status — 2026-11-07
+
+Supabase project `weavelink-database` is connected and the four MFG-06 migrations are present in its migration history: `20261107005429`, `20261107005935`, `20261107010437` and `20261107010958`. The matching local filenames preserve this applied history. Live inspection confirmed the order, quote, contract, payment and event tables exist, RLS is enabled on these tables, and they currently contain no orders. A rollback-only `weavelink_orders` role insert/query check passed earlier in this session; this is database-contract evidence, not authenticated browser acceptance.
+
+- Customer flow now covers S30 create/quote, S33 quote review, S34 order list, S35 order detail, digital approval, MVP cancellation, sample approval, contract acknowledgement and internal simulated deposit/balance. Both quote and submission revalidate selected sizes against immutable design geometry. Digital and sample approval reject stale design/product versions. Payment is a classroom simulation and never calls VNPay.
+- Staff flow covers the S36 order list and S37 order detail, with Sales Admin-only sample start/dispatch, production start, goods shipment, delivery evidence, receipt confirmation on behalf of the Customer and demo-contract generation. The storefront and staff server routes enforce their respective sessions/role and execute against the restricted order role.
+- R4 remains **open** against the approved Must requirements. Sample revision/new immutable design and quote cycle is not implemented. Contract is currently inline text: private PDF rendering/storage and expiring authorized downloads are not implemented. Order/contract notifications and S13 projections are not emitted. Delivery estimates, balance due date, zero-balance auto-completion, receipt evidence/receipt artifact, and several list filters/visual details remain incomplete. No browser/UAT has verified the supplied S30–S37 mockups end to end.
+- Supabase security advisor currently reports a critical RLS-disabled table, `app_private.order_number_counters`. MCP explicitly requires the owner to choose the policy and says not to apply remediation automatically. Suggested enablement is `ALTER TABLE "app_private"."order_number_counters" ENABLE ROW LEVEL SECURITY;`; decide/add the needed policy before production. The MFG-06 runtime relies on this private table for serialized order numbering.
+- R5–R8 remain outside this R4 continuation and are not claimed implemented. No n8n workflow execution was needed or made; no deploy, commit or push was made. Existing uncommitted workspace changes were preserved.
+
+Verification in this continuation: final `npm run typecheck` passed for all workspaces; `npm test` passed 125/125; both apps passed production builds after adding S37 and geometry/snapshot validation; `git diff --check` passed. No browser/UAT acceptance is inferred. The final status is recorded in build-log entry 60.
+
+## 61. R4 order flow completion pass — 2026-11-07
+
+R4 is implemented through the classroom order lifecycle with the approved no-provider payment simulation. The final schema migration `20261107020938_mfg06_r4_completion` is applied to Supabase project `teuzimpjbapkmovepmlc`; the local migration filename matches the applied version. Cloud verification confirms the new sample/order/quote/contract columns and RLS policies, a private `contracts` Storage bucket limited to 10 MiB `application/pdf`, Security advisor with no lint findings, and zero order rows after verification. The migration did not seed or create test orders.
+
+- Customer S30/S33/S34/S35 now includes server-priced checkout, geometry checks, idempotent submission, order detail/timeline, digital and physical sample approval, sample-revision reason/history, immutable buyer/delivery/quantity snapshots for revision quotes, pre-deposit cancellation, contract review/sign acknowledgement and simulated deposit/balance. Revision quoting requires a changed saved design and revalidates the current design/product/price before consumption.
+- Staff S36/S37 now records sample cycles, shipping/tracking and optional date estimates, production/shipment, delivery evidence and receipt on behalf. Receipt sets the seven-calendar-day balance deadline; the zero-balance path records receipt and completes. Staff contract generation requires the currently approved sample and writes a Vietnamese fixed-template PDF to private Storage, with SHA-256 evidence and owner-authorized five-minute downloads.
+- Order lifecycle events create outbox records and in-app notices. S13 target opening rechecks Customer ownership or active Sales Admin capability. Order data and sample rows remain RLS protected.
+- Classroom payment is intentionally simulated per the owner’s instruction; no VNPay credential or n8n execution was used. This satisfies the course demo flow but does not verify the broader PRD’s live VNPay/IPN provider behavior.
+- R4 still needs authenticated browser/UAT against the supplied S30–S40 screenshots and an owner acceptance pass. Sales read-only access for assigned orders is not enabled: the current checkout has no verified MFG-08 assignment relation, so exposing all orders to Sales would be unsafe. The PRD’s assigned-Sales behavior remains pending that upstream CRM dependency.
+
+Verification: `npm run typecheck` passed; `npm test` passed 130/130; Storefront and Staff production builds passed; `git diff --check` passed. Supabase migration history reports version `20261107020938`; the Storage environment variable names are present locally (values were not printed). Performance advisor still reports informational/unindexed foreign-key and existing RLS-initplan findings; no destructive remediation was applied.
+
+| Changed file | Reason |
+|---|---|
+| `supabase/migrations/20261107020938_mfg06_r4_completion.sql` | Add sample-revision history, delivery/contract snapshots, private PDF bucket and scoped policies; applied to the connected Supabase project. |
+| `apps/storefront/src/lib/orders.ts`, `apps/storefront/src/app/orders/`, `apps/storefront/src/app/api/orders/` | Complete revision quote, order approval, signing, receipt/deadline and private contract-download paths. |
+| `apps/staff/src/lib/order-operations.ts`, `apps/staff/src/lib/contract-pdf.ts`, `apps/staff/src/app/admin/orders/`, `apps/staff/src/app/api/admin/orders/` | Add sample cycle/fulfillment handling, fixed-template PDF generation and staff-authorized contract download. |
+| `packages/auth/src/storage.ts`, `packages/auth/src/notifications.ts`, `packages/domain/orders/events.ts` | Reuse private Storage safely and deliver/re-authorize order notifications. |
+| `tests/contract-pdf.test.mjs`, `tests/storage.test.mjs`, `tests/notifications.test.mjs` | Verify PDF output, private signed download behavior and order target ownership. |
+| `apps/staff/package.json`, `package-lock.json`, `apps/staff/next.config.mjs` | Pin PDF/font dependencies and include server-side font assets in the Staff build output. |
+| `docs/development-plan.md`, `docs/build/build-log.md` | Record cloud migration, verification, owner-selected simulated payment, and remaining acceptance gates. |
+
+S40 payment is a dedicated `/orders/{id}/payment` route with order snapshot, deposit/balance due amount, attempt history, and local success/failure controls. S35 now routes pending attempts back to that screen. Final verification after this UI correction: `npm run typecheck` passed, `npm test` passed 130/130, `npm run build` passed for Staff and Storefront, and `git diff --check` passed.
+
+## Active deployment entry points — 2026-11-07
+
+- Storefront production: https://weavelink-storefront.vercel.app/
+- Storefront deployment URL supplied by owner (revision not yet verified): https://weavelink-storefront-ldp4bor0o-ankhanh2305-2316s-projects.vercel.app/
+- Staff production: https://weavelink-staff.vercel.app/
+- Staff deployment URL supplied by owner (revision not yet verified): https://weavelink-staff-bkcg8lhjq-ankhanh2305-2316s-projects.vercel.app/
+
+## R4 checkout placement follow-up — 2026-11-07
+
+The owner confirmed the design is saved. Inspection showed its `configuration_json` contains option selections while the two artwork placements are stored in `app_private.design_placements`, as intended by the normalized model. Quote creation and final order submission incorrectly expected placements inside the JSON; they now load the exact current design-version placements and use those rows for physical fit validation and print-side surcharges. Validation passed: typecheck, all 130 tests, both production builds and diff check. Browser UAT must be repeated on the deployment built from this fix.
+
+A second authenticated Preview attempt on the saved design reached quote calculation and exposed an option-schema mismatch: the saved print-method value is an ID, and `product_options` links support using `print_method_id`; print methods are not surcharge rows. Quote creation and final submission now validate the method linkage and sum material plus selected side surcharges only. Local validation passed: typecheck, 130 tests, both production builds and diff check.
+
+Authenticated Preview UAT successfully quoted the saved v4 design (10 size-M pieces; merchandise 1,750,000 VND; shipping 30,000 VND; total 1,780,000 VND). Final submission then returned `ORDER_UNAVAILABLE`. Supabase Postgres logs identified a missing closing parenthesis in two JSON aggregation expressions in the submission query; both were fixed. Typecheck, all 130 tests, both app builds and diff check pass after the correction. Retry final order submission on the deployment built from this change.
+
+The retry showed the SQL was now parsing but selected `p.name`, which is not a `products` column. Supabase logs identified the hint to use `pv.name`; corrected the source query. No order row was created on the failed request. Typecheck, 130 tests, both builds and diff check pass; final Preview retry remains.
+
+Supabase logs then showed `permission denied for table designs` on `FOR SHARE` in final order revalidation. Live grant inspection confirmed the `weavelink_orders` role has SELECT only, intentionally preserving immutable design/catalog data. Removed the row lock instead of granting writes; stale snapshots remain blocked at digital approval. Typecheck, all 130 tests, both builds and diff check passed; deployment retry is next.
+
+Supabase Postgres logs from the last retry showed the final insert had an ambiguous parameter type (`integer` versus `bigint`) for merchandise subtotal plus shipping. Cast both operands of the total expression to bigint. The quote stayed unconsumed and no order was created by the failed request. Typecheck, 130 tests, both builds and diff check pass; deploy and retry the same quote.
+
+The next Preview retry reached order event recording but notification fan-out failed because a UUID outbox event ID was inferred as text across a `UNION`. Both branches now cast the event ID to UUID, preventing the notification trigger from rolling back order creation. Typecheck, all 130 tests, and both builds pass. Authenticated Preview UAT then created `SO-2026-0001` (1,780,000 VND, `AwaitingDigitalApproval`); Supabase confirms the order row and consumed quote. R4 customer quote-to-order submission now passes in the `dev` Preview. Subsequent Sales/Admin lifecycle stages remain separate acceptance work.
+
+## 62. R4 authenticated Preview UAT — 2026-11-07
+
+Authenticated Customer and Staff UAT completed on the `dev` Preview against `SO-2026-0001`. The order reached `Completed` after customer digital/sample approval, staff sample dispatch and contract generation, customer demo-contract acknowledgement, a failed deposit attempt followed by a successful retry, staff production/shipment and synthetic delivery evidence, customer receipt confirmation, and successful balance simulation. Supabase independently confirms total 1,780,000 VND, deposit and balance 890,000 VND each, one sample cycle, one contract and payment attempts Failed/Succeeded/Succeeded. No real payment provider was contacted.
+
+UAT exposed two runtime gaps and both were corrected: payment attempts lacked a narrowly scoped RLS UPDATE policy to settle their owner's attempt; the private contract GET route rejected navigation without an `Origin` header. The RLS policy is applied and captured in `supabase/migrations/20261107124318_payment_attempt_owner_settlement.sql`. The download route still requires an active Customer session and verifies the contract belongs to the requested order and customer; it no longer requires `Origin` for this read-only GET.
+
+Local checks after the download fix: typecheck passed, tests 130/130 passed, Staff and Storefront production builds passed, and `git diff --check` passed. The migration is applied in the connected Supabase project. Core customer/staff lifecycle UAT passes, including a successful authorized redirect to the expiring private PDF URL on the corrected Preview. Assigned-Sales CRM behavior and live VNPay/IPN are outside this verified slice; payment is intentionally simulated as directed.
+
+## 63. Assigned Sales order access — 2026-11-07
+
+Added the minimal active customer-assignment relation required for MFG-07, with one existing synthetic demo assignment. Sales can read orders and related lifecycle/payment/sample/contract metadata only for actively assigned customers; Sales Admin retains the existing operational scope. Sales order actions and contract PDF download remain denied. The migrations `20261107125950_mfg07_assigned_sales_order_scope` and `20261107131113_mfg07_sales_order_event_write_guard` are applied to the connected Supabase project and are present locally.
+
+Verification: live RLS query as Sales returned one assigned order and zero unrelated-customer orders; a live write check confirmed Sales cannot add order events or update orders. Security Advisor returned no findings. Automated checks passed (132/132 tests, typecheck and both production builds). Authenticated Preview UAT on deployment commit `853bef0d` verified the seeded Sales user can sign in, sees `SO-2026-0001`, and opens its detail page; no action or PDF-download control is exposed in the UI. A direct API action denial is covered by the automated test. Demo payment remains synthetic; live VNPay/IPN and unassigned Sales views were not exercised.
+
+| Changed file | Reason |
+|---|---|
+| `supabase/migrations/20261107125950_mfg07_assigned_sales_order_scope.sql`, `supabase/migrations/20261107131113_mfg07_sales_order_event_write_guard.sql` | Add and constrain active assignment-based Sales visibility and event writes. |
+| `apps/staff/src/lib/order-operations.ts`, `apps/staff/src/app/admin/orders/` | Scope order reads by role and hide Sales operation/contract download controls. |
+| `tests/staff-order-scope.test.mjs` | Check assigned Sales read scope and denied mutation. |
+| `docs/development-plan.md`, `docs/build/build-log.md` | Record migration, live checks, Preview UAT and remaining limits. |

@@ -11,7 +11,7 @@ const next = require.resolve("next/dist/bin/next");
 
 for (const app of [
   { directory: "storefront", title: "Storefront", absent: /WEAVELINK · DONY STAFF/, route: "/design-requests" },
-  { directory: "staff", title: "Staff CRM", absent: /WEAVELINK · STOREFRONT/, route: "/admin/orders" },
+  { directory: "staff", title: "Staff CRM", absent: /WEAVELINK · STOREFRONT/, route: "/admin/orders", released: /Order lifecycle/ },
 ]) {
   test(`${app.directory}: production page, isolated shell and unreleased route`, { timeout: 30_000 }, async (t) => {
     const listener = createServer();
@@ -55,7 +55,8 @@ for (const app of [
     assert.match(html, /<main(?:\s[^>]*)?>/);
     assert.doesNotMatch(html, app.absent);
     const missing = await fetch(`${origin}${app.route}`, { signal: AbortSignal.timeout(10_000) });
-    assert.equal(missing.status, 404);
+    assert.equal(missing.status, app.released ? 200 : 404);
+    if (app.released) assert.match(await missing.text(), app.released);
     if (app.directory === "storefront") {
       const catalog = await fetch(`${origin}/catalog`);
       assert.equal(catalog.status, 200);
