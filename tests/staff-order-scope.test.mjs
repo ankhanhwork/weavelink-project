@@ -1,0 +1,26 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {staffOrders,staffOrderAction} from "../apps/staff/src/lib/order-operations.ts";
+
+const require=createRequire(new URL("../packages/auth/package.json",import.meta.url)),{Pool}=require("pg");
+const actor="8a406b9e-570d-56f2-b283-a17f635ac846",orderId="a891a766-f811-41c4-b2b0-14b5a00cc553";
+process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
+process.env.STAFF_ORIGIN="https://staff.example.invalid";
+const request=(path="/api/admin/orders",body)=>new Request(process.env.STAFF_ORIGIN+path,{method:body?"POST":"GET",headers:{Cookie:`__Host-weavelink_staff=${"a".repeat(64)}`,Origin:process.env.STAFF_ORIGIN,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+
+function mockDb(t,role="Sales"){
+ const calls=[];let connection=0;
+ t.mock.method(Pool.prototype,"connect",async()=>{const client=connection++;return{async query(sql,args){calls.push({connection:client,sql,args});if(sql.includes("resolve_session"))return{rows:[{user_id:actor,capability:role}]};if(sql.startsWith("select o.order_id,o.order_number"))return{rows:[{order_id:orderId,order_number:"SO-2026-0001",product_name_snapshot:"Demo polo",status:"Completed",total_vnd:1780000,version:8,delivery_evidence:"DEMO-POD-2026-0001"}]};return{rows:[]};},release(){}};});return calls;
+}
+
+test("assigned Sales list runs under Sales RLS scope and exposes no operational controls",async t=>{
+ const calls=mockDb(t),response=await staffOrders(request()),body=await response.json();
+ assert.equal(response.status,200);assert.equal(body.can_operate,false);assert.deepEqual(body.orders.map(o=>o.order_id),[orderId]);
+ assert.ok(calls.some(c=>c.sql.includes("set_config('app.order_actor'")&&c.args[1]==="Sales"));
+});
+
+test("assigned Sales cannot mutate an order through the Staff action API",async t=>{
+ const calls=mockDb(t),response=await staffOrderAction(request(`/api/admin/orders/${orderId}/actions`,{action:"start-production",expected_version:8}),orderId),body=await response.json();
+ assert.equal(response.status,403);assert.equal(body.error.code,"FORBIDDEN");assert.ok(!calls.some(c=>c.sql.includes("for update")));
+});
