@@ -1381,3 +1381,13 @@ does not happen again.
 |---|---|
 | `apps/storefront/src/lib/orders.ts` | Keep the final checkout read-only for design/catalog roles and respect immutable source-row permissions. |
 | `docs/development-plan.md`, `docs/build/build-log.md` | Record the authorization diagnosis and least-privilege fix. |
+
+### Entry 67: R4 bigint quote total binding — 07/11/2026
+
+- Supabase logs from the immutable-read deployment pinpointed the final order insert failure: PostgreSQL inferred the subtotal placeholder `$20` as both integer and bigint in `$20 + 30000`. The total expression now casts operands to bigint explicitly. Previous failed submission left its quote unconsumed and created no order.
+- Verification: typecheck passed, tests 130/130 passed, both production builds passed and `git diff --check` passed. Final browser order submission retry is pending deployment.
+
+| Changed file | Reason |
+|---|---|
+| `apps/storefront/src/lib/orders.ts` | Make the integer-VND total expression use explicit bigint operands at the SQL boundary. |
+| `docs/development-plan.md`, `docs/build/build-log.md` | Record exact Postgres failure and correction evidence. |
