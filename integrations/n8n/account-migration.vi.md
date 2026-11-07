@@ -5,7 +5,7 @@
 ## 1. Bắt đầu và tiếp tục một phiên dở dang
 
 1. Đọc `AGENTS.md`, kiểm tra `git status`, bảo toàn thay đổi có sẵn. Không reset/stash/đổi checkout làm mất công việc chỉ để thực hiện runbook.
-2. Đọc mục 47 trong `docs/development-plan.md`, các entry mới nhất của `docs/build/build-log.md`, README/MFG05 và JSON/SDK trong thư mục này. Nếu thay đổi hành vi sản phẩm, đọc thêm PRD/spec liên quan; migration giữ nguyên hành vi.
+2. Đọc handoff hiện hành trong `docs/build/development-plan.md`, mục lịch sử 47 và các entry mới nhất của `docs/build/build-log.md`, README/MFG05 và JSON/SDK trong thư mục này. Nếu thay đổi hành vi sản phẩm, đọc thêm PRD/spec liên quan; migration giữ nguyên hành vi.
 3. Discover tool qua inventory hiện tại, ưu tiên MCP/plugin thay vì browser. Tên connector có thể khác `n8n-group-b`; không cố gọi tên tool của phiên trước. Đọc schema và chỉ dẫn của tool trước khi dùng.
 4. Dùng MCP đọc workflow, metadata project và credential **không lấy giá trị secret**. Xác minh domain/tài khoản đích bằng dữ liệu trả về và yêu cầu của người dùng. Nếu đích chưa xác định được, hỏi đúng thông tin thiếu trước khi ghi.
 5. Chỉ kiểm tra tên biến, scope và trạng thái có/không trong `.env` và hosting. Chỉ đọc giá trị secret vào bộ nhớ khi thực sự cần đồng bộ; không đưa giá trị vào output, chat, đối số process hoặc tracked file.
