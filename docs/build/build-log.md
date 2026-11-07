@@ -1331,3 +1331,13 @@ does not happen again.
 |---|---|
 | `docs/development-plan.md` | Store current Storefront and Staff entry URLs in the operational plan. |
 | `docs/build/build-log.md` | Record URL provenance and observed initial page state. |
+
+## R4 checkout placement fix — 2026-11-07
+
+- Fixed quote creation and quote consumption to read artwork placements from `app_private.design_placements` for the exact current `design_version_id`. `configuration_json` intentionally holds option selections only. Geometry checks and per-side print surcharges now use the normalized placement rows, preserving version-scoped saved artwork.
+- Verification: `npm run typecheck` passed, `npm test` passed 130/130, both workspace production builds passed, and `git diff --check` passed. Browser UAT on the owner’s saved design remains to be repeated against the new Preview deployment.
+
+| Changed file | Reason |
+|---|---|
+| `apps/storefront/src/lib/orders.ts` | Fix normalized placement reads for quote geometry, print-side pricing and final quote revalidation. |
+| `docs/development-plan.md`, `docs/build/build-log.md` | Record diagnosis, fix and verification evidence. |

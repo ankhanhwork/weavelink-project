@@ -1234,3 +1234,7 @@ S40 payment is a dedicated `/orders/{id}/payment` route with order snapshot, dep
 - Storefront deployment URL supplied by owner (revision not yet verified): https://weavelink-storefront-ldp4bor0o-ankhanh2305-2316s-projects.vercel.app/
 - Staff production: https://weavelink-staff.vercel.app/
 - Staff deployment URL supplied by owner (revision not yet verified): https://weavelink-staff-bkcg8lhjq-ankhanh2305-2316s-projects.vercel.app/
+
+## R4 checkout placement follow-up — 2026-11-07
+
+The owner confirmed the design is saved. Inspection showed its `configuration_json` contains option selections while the two artwork placements are stored in `app_private.design_placements`, as intended by the normalized model. Quote creation and final order submission incorrectly expected placements inside the JSON; they now load the exact current design-version placements and use those rows for physical fit validation and print-side surcharges. Validation passed: typecheck, all 130 tests, both production builds and diff check. Browser UAT must be repeated on the deployment built from this fix.
