@@ -1,0 +1,574 @@
+# WeaveLink — Kế hoạch phát triển toàn hệ thống
+
+Cập nhật: 2026-11-08. Trạng thái: stack, hai deployment và roadmap đã được chủ dự án duyệt; scaffold được cho phép. Các mốc tích hợp vẫn cần bằng chứng thực tế.
+
+Storefront và Staff CRM là hai website có domain, application root và Vercel project riêng trong cùng repository. Chốt Next.js, React, TypeScript, HTML/CSS, npm workspaces, Supabase, n8n và Vercel. Supabase Auth còn cần chứng minh tương thích với spec.
+
+## 1. Mục tiêu và căn cứ
+
+Phát triển toàn bộ hành vi đã định nghĩa của MFG-01 đến MFG-11, qua hai giao diện Storefront và Staff CRM. Must/Should/Could/Won't tiếp tục là nhãn ưu tiên của bài nộp MVP. **MFG-12 (System Operations, S49/S50) nằm ngoài phạm vi triển khai theo quyết định của chủ dự án ngày 2026-11-05** (xem §50); spec MFG-12 vẫn giữ nguyên làm tài liệu tham chiếu.
+
+Căn cứ đã rà soát: AGENTS.md; quy tắc workspace; constitution; PRD; chỉ mục chức năng/màn hình; phạm vi và bảng yêu cầu các MFG; cấu trúc 50 screen specs; kiến trúc; README/review/edge cases/traceability của data; plan cũ; helper Spec Kit và cấu hình repo. Chưa thực hiện kiểm chứng từng trường dữ liệu hoặc xem toàn bộ ảnh mockup. Việc đó thuộc bước chuẩn bị từng lát cắt, trước khi viết code.
+
+Repo hiện chứa 12 MFG, 111 chức năng theo chỉ mục, 50 màn hình và seed cho 66 bảng logic. Đây là phạm vi để lập bảng bao phủ, không phải bằng chứng ứng dụng đã chạy. SQLite trong data/schema chỉ là công cụ kiểm chứng bộ dữ liệu.
+
+Nguồn chuẩn:
+
+- docs/spec/: hành vi, quyền, luồng, màn hình và business rules.
+- docs/prd.md: ưu tiên và ngoại lệ riêng cho bản MVP.
+- data/: mô hình và dữ liệu mẫu dẫn xuất từ yêu cầu.
+- docs/build/development-plan.md và docs/build/build-log.md: quyết định, tasks và bằng chứng triển khai; tham chiếu nguồn chuẩn, không thay thế nguồn chuẩn. Không tạo root specs/.
+
+Khi docs và data mâu thuẫn: ghi rõ hai vị trí, nêu tác động, đề xuất thay đổi và chờ quyết định về yêu cầu; không tự chọn một cách hiểu rồi viết code. Tài liệu được phép tiến hóa, nhưng quyền sửa một file cụ thể vẫn phải tuân theo AGENTS.md. Lời cho phép chung rằng tài liệu có thể thay đổi chưa phải chỉ thị sửa toàn bộ docs/spec và data.
+
+## 2. Quyết định kiến trúc và điều kiện tích hợp
+
+| Vấn đề đã có bằng chứng | Hướng đề xuất | Điều kiện hoàn tất |
+|---|---|---|
+| PRD và MFG-06 BR-019 có ngoại lệ MVP về hủy/hoàn tiền/timer/Overdue | Bản đầy đủ dùng quy tắc đầy đủ, các đơn/quote/contract cũ giữ snapshot; bài MVP được chứng minh bằng mốc phát hành và checklist riêng | Có ma trận chỉ rõ quy tắc nào áp dụng cho release nào; không tạo hai bộ codebase |
+| Spec identity quy định cookie HttpOnly, idle 30 phút, absolute 24 giờ, token một lần và thu hồi session | Làm thử nghiệm auth trước; không coi mặc định Supabase Auth là tương đương | Test chứng minh MFG-01/02/03; ghi ánh xạ User/Session/OneTimeToken/StaffInvitation |
+| MFG-12 yêu cầu continuous log archive, backup assets và payment journal ngoài snapshot | Khảo sát năng lực dịch vụ và diễn tập phục hồi sớm | Chọn giải pháp hỗ trợ đúng yêu cầu cùng chi phí; nếu không đáp ứng phải xin đổi yêu cầu trước, không đánh dấu hoàn thành |
+| Provider/model AI và giới hạn runtime chưa được chọn | Chọn riêng cho catalog, image processing/try-on và analytical explanation | Có ngân sách, timeout, concurrency, giới hạn kết quả, chính sách dữ liệu và bộ ca đánh giá từ spec |
+
+Không sửa constitution để bỏ test-first hoặc human review. Một agent triển khai được toàn hệ thống theo nhiều lát cắt; việc dùng một agent không thay thế kiểm thử tích hợp và kiểm tra của con người.
+
+## 3. Kiến trúc đề xuất
+
+Kiến trúc đã duyệt: monorepo chứa hai ứng dụng Next.js + TypeScript triển khai riêng trên Vercel, dùng chung Supabase PostgreSQL và Storage theo từng môi trường; n8n chạy riêng để điều phối tác vụ. Phiên bản scaffold: Node.js 24 LTS (đã kiểm tra 24.15.0), npm 11.12.1, Next.js 16.4.3, React/React DOM 19.3.1 và TypeScript 5.9.3. Khóa dependency trực tiếp và commit package-lock.json. Không thêm Supabase SDK trước lát cắt sử dụng nó. Next.js được Vercel hỗ trợ trực tiếp: https://vercel.com/docs/frameworks/full-stack/nextjs.
+
+| Website | Vercel project đề xuất | Root Directory | Domain |
+|---|---|---|---|
+| Storefront | weavelink-storefront | apps/storefront | Domain khách hàng, chọn tên khi cấu hình |
+| Staff CRM | weavelink-staff | apps/staff | Domain nhân viên riêng, chọn tên khi cấu hình |
+
+Hai project kết nối cùng Git repository; mỗi project có env, preview, domain và deployment riêng. Vercel hỗ trợ nhập từng directory của monorepo thành project với Root Directory riêng: https://vercel.com/docs/monorepos. Hai subdomain hoặc hai domain gốc khác nhau đều đáp ứng việc tách website; tên cụ thể chưa được chọn.
+
+### Stack hiện hành — nguồn cấu hình trong repo
+
+| Thành phần | Lựa chọn hiện hành | Nguồn kiểm tra |
+|---|---|---|
+| Runtime/package manager | Node.js 24.x, npm 11.12.1, npm workspaces | `package.json`, `package-lock.json` |
+| Web/backend | Next.js App Router 16.4.3, React/React DOM 19.3.1, TypeScript 5.9.3, HTML/CSS | Root và app `package.json`; hai ứng dụng Storefront/Staff |
+| Database/assets | Supabase PostgreSQL và Storage; migrations/roles/RLS được kiểm chứng theo lát cắt | `supabase/migrations/`, `supabase/tests/`, checkpoint trong build log |
+| Identity/session | Shared server-only auth theo spec; không mặc định dùng Supabase Auth thay thế contract hiện có | `packages/auth/` và bằng chứng auth trong build log |
+| Automation | n8n Cloud qua MCP; workflow online và portable JSON/SDK local | `integrations/n8n/`; ngân sách và migration ở §8 |
+| Hosting | Hai Vercel projects, root riêng cho mỗi app, Preview trên `dev`, Production trên `main` | Cấu hình deployment và checkpoint đã ghi trong build log |
+| Kiểm thử | Node.js test runner, TypeScript typecheck, build hai app và kiểm chứng DB/provider/UI theo phạm vi | Scripts trong `package.json`, `tests/`, `supabase/tests/` |
+| Công cụ dữ liệu | Python/uv và SQLite phục vụ kiểm tra data/seed; SQLite không phải runtime DB | `tools/` và data baseline hiện có |
+
+Phiên bản trên được đối chiếu với manifest trong repo, không phải xác nhận phiên bản mới nhất hoặc trạng thái dịch vụ đang chạy. Secrets chỉ nằm trong `.env` git-ignored và secret store của dịch vụ; không mua/provision dịch vụ có phí chỉ vì đã chọn stack.
+
+Các nguyên tắc còn hiệu lực được giữ trong plan: requirements từ PRD/spec, data từ baseline, bảo toàn synthetic IDs/relations khi import, kiểm tra auth thay vì tin framework defaults, business-rule tests theo constitution, private storage và durable jobs theo contract của module. Việc chọn stack không tự phê duyệt provider/model AI, credentials, chi phí hay kích hoạt chức năng còn hoãn.
+
+```text
+Storefront domain                    Staff CRM domain
+Vercel: apps/storefront               Vercel: apps/staff
+Guest / Customer                     Sales / Sales Admin / System Admin
+Own UI + server endpoints            Own UI + server endpoints
+            \                         /
+             Shared server-only domain packages
+             Shared transactional database operations
+                              |
+                   Supabase PostgreSQL + Storage
+                         |
+                Durable outbox / job state
+                         |
+             n8n orchestration on a separate host
+             SMTP / AI / exports / scheduled requests
+
+VNPay IPN -> verified server handler -> durable payment journal
+                                      -> transactional settlement
+```
+
+- Giữ pathname trong screen specs, phân bổ sang đúng origin: /catalog và /orders trên Storefront; /staff/login, /admin, /consultant và /system trên Staff CRM. Các trang chung dùng shell theo portal/context đã quy định. Nếu muốn rút /staff/login thành /login ở domain staff, phải cập nhật spec và link liên quan thành một thay đổi riêng.
+- Mỗi app gọi server endpoints cùng origin của mình. Backend của hai app import cùng server-only domain code; không sao chép business rules và chưa cần thêm một API service deploy thứ ba. Packages dùng chung là mã nguồn được đóng gói vào hai deployment, không phải một dịch vụ backend đang chạy chung.
+- Domain riêng giúp triển khai/UI độc lập nhưng không tự tạo ranh giới phân quyền. Đề xuất session cookie host-only và auth callback/recovery URL allowlist riêng mỗi portal; không truyền token qua URL hoặc mặc định chia sẻ cookie. Kiểm chứng idle/absolute expiry và thu hồi session trên cả hai origin. Không bổ sung SSO nếu chưa được yêu cầu.
+- Dony là một nhà sản xuất; Business Buyer và Reseller Shop là khách hàng, không tạo kiến trúc multi-tenant.
+- Backend kiểm tra Customer ownership, Sales assignment, Sales Admin operations và System Admin operations. System Admin không mặc nhiên có quyền tài chính hoặc sửa đơn.
+- Quy tắc trạng thái/giá/duyệt nằm một nơi trong module nghiệp vụ. Giao diện chỉ yêu cầu hành động và hiển thị kết quả.
+- Các giao dịch nhiều bảng phải atomic trong Postgres, gồm version checks, idempotency và outbox. Không ghép nhiều lệnh REST độc lập rồi coi là một transaction.
+- Supabase Auth là ứng viên cần chứng minh, không phải lựa chọn mặc định đã duyệt. Nếu dùng, server quản lý session phù hợp spec và ánh xạ identity rõ ràng; không lưu thêm bản sao password hash. Không tự sửa baseline data để hợp thức hóa SDK.
+- Chốt đường truy cập dữ liệu và quyền DB trước implementation. Bật RLS cho bảng được expose; test truy cập trực tiếp để tránh vượt backend. Với kết nối backend có quyền vượt RLS, phải kiểm tra quyền ngay tại thao tác nghiệp vụ và giới hạn credential. Không dùng service-role key trong browser.
+
+## 4. Cấu trúc repo đích
+
+Chỉ tạo thư mục khi có nội dung cần dùng; cây dưới đây là đích đề xuất sau khi duyệt stack.
+
+```text
+AGENTS.md                       # First read; short current rules
+README.md                       # Project map and verified quickstart
+docs/
+  prd.md                        # Course MVP priorities
+  spec/                         # Existing requirement baseline and mockups
+  env/                          # Existing environment evidence
+  build/
+    development-plan.md         # Stack, roadmap, decisions and active tasks
+    build-log.md                # Shared execution history and evidence
+  runbooks/                     # Deploy, restore, integrations, team testing
+data/                           # Existing model, SQLite checks, seed package
+apps/
+  storefront/
+    src/app/                    # Customer routes, layout and server endpoints
+  staff/
+    src/app/                    # Staff routes, layout and server endpoints
+packages/
+  domain/                       # Server-only business code shared by both apps
+    identity/                   # MFG-01/02/03
+    catalog/                    # MFG-04
+    design/                     # MFG-05
+    orders/                     # MFG-06/07; shared state transitions
+    sales/                      # MFG-08
+    contracts/                  # MFG-09
+    production/                 # MFG-10
+    analytics/                  # MFG-11
+    operations/                 # MFG-12
+  ui/                           # Shared visual primitives, when actually reused
+  infrastructure/               # Server-only DB/auth/storage/provider connections
+supabase/
+  migrations/                   # One authoritative runtime migration history
+  tests/                        # Database constraints, RLS, transactions
+integrations/n8n/               # Sanitized workflow exports and setup notes
+tests/                          # Cross-module integration and browser journeys
+tools/                          # Reuse existing helpers; seed import if needed
+.github/                        # PR template and CI
+.agents/                        # Shared workspace rules and skills
+.specify/                       # Retained reference tooling; generators retired
+.env.example                    # Variable names/placeholders only
+package.json                    # Workspace scripts and shared package declarations
+package-lock.json               # One npm workspace lockfile
+```
+
+Không sao chép data/schema SQLite thành runtime schema. SQL triển khai là sự hiện thực hóa có migration của mô hình data, không phải nguồn yêu cầu thứ ba. Không dùng đồng thời nhiều migration engine để sửa cùng bảng.
+
+Tạo workspace tối thiểu cho hai app và packages thực sự cần dùng; chưa cần Turborepo/Nx hoặc microservices. Giữ module nghiệp vụ dưới packages/domain theo cây trên. Package domain/infrastructure phải chặn import từ client bundle; dữ liệu trả cho UI dùng contract không chứa secret. Các module nhỏ không cần đủ bộ service/repository/controller nếu chưa có nhu cầu thực tế.
+
+## 5. Dọn repo theo thay đổi có kiểm soát
+
+1. Giữ nguyên docs/spec và data trong đợt dọn đầu; đường dẫn hiện tại được tham chiếu chéo và dùng bởi checker.
+2. Giữ stack và roadmap tại docs/build/development-plan.md (§3 là stack hiện hành); lịch sử thực thi ở build log. Không tạo file stack riêng hoặc root specs/; giữ docs/spec/specs/ là nguồn baseline.
+3. tools/start_feature.py được ngừng sử dụng, không tạo snapshot hay root specs/ nữa. Cập nhật PR template và alpha checklist theo workflow đọc trực tiếp nguồn chuẩn.
+4. Tasks và quyết định của lát cắt nằm trong tài liệu này, dùng source references và git diff để kiểm tra thay đổi docs/data; không duy trì thêm bản spec sao chép. .specify và skills cũ được giữ tham khảo, không chạy generator tạo file theo cấu trúc đã bỏ.
+5. .claude là integration đã đăng ký; chỉ gỡ khi nhóm xác nhận bỏ Claude. Nếu gỡ, kiểm tra cả .specify integration manifests và quy trình gọi skill trước.
+6. Không di chuyển mockup, đổi tên seed CSV hoặc sửa import paths chỉ để cây thư mục đẹp hơn.
+7. Đợt này chỉ chuyển hai file dưới root specs/ tới docs và bỏ các thư mục rỗng tương ứng theo yêu cầu đã duyệt. Mọi đợt xóa khác tiếp tục tuân theo AGENTS.md; không xóa công cụ hoặc baseline tiện tay.
+8. Sau tái cấu trúc, kiểm tra link, helper, source hashes và CI trên Windows/macOS. Giữ bằng chứng môn học trong docs/build thay vì lập nhiều log mới trùng nhau.
+
+## Tiêu chuẩn bắt buộc cho mỗi đầu ra — cập nhật theo yêu cầu chủ dự án
+
+Mỗi màn hình hoặc chức năng chỉ được đánh dấu **hoàn thành** khi đồng thời đạt ba điều kiện:
+
+1. **Đúng spec và screen:** đối chiếu yêu cầu bằng chữ, quyền, trạng thái, hành vi và mockup tương ứng trong `docs/spec/`; yêu cầu bằng chữ ưu tiên nếu hình minh họa khác. Kiểm tra responsive từ 360px và desktop. Ghi rõ phần còn thiếu; không gắn Done khi còn acceptance scenario chưa đạt.
+2. **Đồng bộ giao diện:** áp dụng nhận diện chung, màu, typography, thành phần và trạng thái nhất quán giữa các trang liên quan; Staff và Storefront giữ bố cục phù hợp từng portal. So sánh trực quan với mockup và các trang đã hoàn thiện; không đưa dữ liệu ví dụ trong mockup thành dữ liệu thật.
+3. **Tính năng hoạt động thực tế:** mọi điều khiển và luồng được phát hành phải có hành vi đúng, nối dữ liệu thật và kiểm tra quyền/lỗi; không đưa nút hoặc đường dẫn giả. Kiểm thử tự động phù hợp, kiểm tra trực quan, kiểm thử tích hợp dịch vụ liên quan và ghi rõ giới hạn nếu provider chưa sẵn sàng.
+
+### Cách triển khai và bàn giao
+
+- Làm từng luồng xuyên suốt từ dữ liệu, quyền, API đến hai giao diện cần thiết; sau mỗi lát cắt ghi nguồn, checklist ba điều kiện, kiểm thử và trạng thái vào build log.
+- Màn hình chưa đủ ba điều kiện được ghi là **đang phát triển**, kể cả khi một phần đã được đưa lên Preview. Nêu rõ hành vi chưa triển khai và giữ các đường dẫn chưa phát hành không hoạt động theo PRD.
+- Mỗi MFG có thể giao một thành viên kiểm thử ngay khi có bản đủ luồng; ghi lỗi và sửa trước khi đánh dấu MFG hoàn thành. MVP chỉ là thứ tự ưu tiên; toàn bộ phạm vi đã xác định vẫn phải được xây dựng.
+- Ưu tiên hiện tại: hoàn thiện S16–S19 (tạo/sửa, quản lý quy tắc và vòng đời sản phẩm với kiểm tra quyền, trạng thái, an toàn ảnh, idempotency và dữ liệu lịch sử), sau đó MFG-01/02/03 và các luồng tiếp theo trong roadmap. S08 còn thiếu khôi phục mật khẩu; S14 còn thiếu Product Finder và AI.
+
+## 6. Roadmap theo phụ thuộc và bằng chứng hoàn tất
+
+| Mốc | Phạm vi | Bằng chứng để chuyển mốc |
+|---|---|---|
+| R0 — Chuẩn hóa quyết định | Cập nhật quy tắc và quyết định stack/scope; lập coverage ledger; đánh giá auth và backup | Không còn xung đột về stack/release; có phương án MFG-12 khả thi, đầu vào dịch vụ và danh sách câu hỏi có owner |
+| R1 — Nền tảng chạy thật | Scaffold theo technical plan bên dưới; workspace hai app; hai Vercel projects/root directories/domains; migrations; importer; quyền; audit/outbox; kết nối Supabase và n8n | Clean clone chạy được cả hai app; hai staging origins deploy được; shared packages build được từ từng root khi được thêm; đọc DB, xử lý một job thử có retry; test callback/session và quyền âm trên hai portal |
+| R2 — Identity và catalog | MFG-01/02/03; MFG-04 public + admin và rules; S01–S19, S48 | Customer đăng ký/khôi phục; staff được mời/thu hồi; catalog admin thay đổi dữ liệu có hiệu lực đúng, dữ liệu lịch sử giữ nguyên |
+| R3 — Self-design | MFG-05 self-design, gallery và versions; kiểm chứng canvas/calibration/assets | S20 -> S25 -> checkout dùng đúng immutable design version; kiểm tra kích thước, giới hạn upload, quyền và responsive |
+| R4 — Luồng đơn tiêu chuẩn | MFG-06/07/09 core: quote, approval, sample/revision, contract, deposit, production, delivery, balance | Luồng hai portal từ chọn sản phẩm đến Completed chạy VNPay sandbox; test lặp IPN, sai tiền, sai quyền, stale version và gates |
+| R5 — CRM và thiết kế dịch vụ | MFG-08 và phần collaboration MFG-05; S24–S29 | Assignment, assessment/fee acceptance, versions/feedback và scope CRM thông nhau; phí chỉ phân bổ một lần đúng lineage |
+| R6 — Hoàn thiện thương mại | MFG-06/07/09 phần đầy đủ: refund, late settlement, timers, Overdue, template admin và signing challenge | Hủy/hoàn tiền trước sản xuất; retry có kiểm soát; timer không chạy hai lần; hợp đồng cũ không đổi theo template/config mới |
+| R7 — Sản xuất và ghép đơn | MFG-10, S31/S32/S46; tích hợp S19 và quote/contract | Chạy existing-run, flexible group và individual fallback; test lịch làm việc/capacity/discount; scheduler không tự approve/start |
+| R8 — AI, preview nâng cao và analytics | Catalog AI; S21–S23; MFG-11 toàn bộ | Mockups đủ góc theo spec; provider thật qua ca đánh giá; charts/export/AI cùng metric snapshot; không rò dữ liệu ảnh hay prompt |
+| R9 — Operations đầy đủ | **Không thực hiện** (MFG-12 S49/S50 bị loại khỏi phạm vi, xem §50) | Không áp dụng; R10 không yêu cầu bằng chứng MFG-12 |
+| R10 — Bản tích hợp để bàn giao | Chạy lại coverage, regression, deployment/runbooks | Tất cả yêu cầu trong phạm vi có test/evidence; không có mục blocked bị gắn Done; staging cố định để 6 người UAT |
+
+Thứ tự là khung phụ thuộc; mỗi mốc chia thành nhiều user stories nhỏ. Trong R4 xây một đường xuyên suốt trước, rồi bổ sung nhánh lỗi/revision. Không viết toàn frontend trước rồi mới nối backend.
+
+Thu thập analytics evidence đúng quy định ngay từ R1–R4; R8 là thời điểm hoàn thiện dashboard, không phải lúc mới bắt đầu ghi journey/order correlation. Outbox/audit cần dùng từ đầu; giao diện quản trị chúng có thể đến R9.
+
+Ưu tiên VNPay sandbox sớm: xác minh IPN công khai, chữ ký, amount/reference, query/refund capability và credential trước khi đầu tư toàn bộ checkout. Test mock không thay thế bằng chứng provider thật. Không đặt deadline bằng số ngày khi chưa biết tốc độ thực tế; đo R1 và một lát cắt R4 rồi ước lượng lại.
+
+## 7. Workflow của agent và nhóm
+
+Mỗi lượt làm việc:
+
+1. Mỗi phiên đọc AGENTS.md đầu tiên, tiếp theo plan hiện hành và các entry mới nhất/checkpoint liên quan trong build log để xác định bước hiện tại, bằng chứng, gate còn mở và lát cắt tiếp theo được phép làm; kiểm tra git status và nhiệm vụ hiện tại; yêu cầu viết/sửa code phải đọc `.agents/skills/ponytail/SKILL.md`. Khi bắt đầu task mới: cập nhật `dev` và tạo nhánh theo quy ước; không chuyển nhánh làm mất công việc đang dở.
+2. Đọc module spec, linked screens, data model và quyết định liên quan. Ghi rõ FR/BR, scenario, caller, bảng và file cần chạm. Không đọc lại toàn repo mỗi lượt.
+3. Nếu nguồn thay đổi, kiểm tra diff/hash của cả docs lẫn data. Giải quyết drift trước khi tiếp tục.
+4. Ghi source references, plan và tasks nhỏ cho lát cắt trong tài liệu này; áp dụng bước research/contract/test-first hữu ích của Spec Kit, không chạy generator sinh root specs/ hoặc các file kế hoạch trùng nhau.
+5. Viết test cho từng BR/acceptance scenario của lát cắt và quan sát fail trước khi implement theo constitution. Chỉ phần giao diện thuần hiển thị mới kiểm tra hình ảnh thay vì test lặp implementation.
+6. Implement từ DB/transaction và quyền đến shared server-only domain operation, endpoints và hai portal có liên quan, outbox/integrations. Đổi shared package thì build/test cả hai app; sửa riêng UI một app thì kiểm tra app đó cùng các luồng giao nhau bị tác động.
+7. Cập nhật coverage, tasks và docs/build/build-log.md; báo changed files và lý do. Có screenshot/log/test evidence đủ để reviewer tái hiện; lỗi provider chưa chạy phải ghi chưa xác minh.
+8. Một thành viên khác review trước merge. Không push/merge tự động. Sau mỗi mốc cập nhật cả hai staging deployments cần thiết, ghi commit/version của từng app và chạy lại smoke test xuyên module/origin.
+
+Coverage từng lát cắt ghi ngay trong tài liệu này, tham chiếu data/07-end-to-end-traceability.md thay vì tạo bộ yêu cầu mới. Mỗi dòng gồm module-qualified FR/BR/scenario, source path/revision, screens, entities, runtime operation, test/evidence, release, trạng thái và QA owner. Phân biệt Planned, Built, Automated-tested, Provider-verified, UAT-passed; seed coverage không có nghĩa là feature hoàn thành.
+
+Chỉ một lát cắt implementation đang hoạt động cho agent chính. Có thể đổi chat để giữ context gọn: chat mới đọc AGENTS, roadmap, active slice và build log trước. Tính nhất quán đến từ contract/test/decisions, không phụ thuộc agent nhớ toàn bộ hội thoại.
+
+## 8. Supabase, n8n, Vercel trước bàn giao
+
+### MCP và ngân sách trial — cập nhật 2026-11-07
+
+- Dự án phát triển bằng AI Coding Agent truy cập Supabase, Vercel và n8n qua MCP để đọc cấu hình và thực hiện các thao tác nằm trong phạm vi được giao. Trước thao tác dịch vụ, discover tools hiện tại, gọi kiểm tra read-only và xác nhận đúng tài khoản/project/môi trường. Có tên tool chưa đủ chứng minh đã kết nối. Nếu thiếu kết nối hoặc không đủ quyền, yêu cầu người dùng kết nối/kết nối lại dịch vụ tương ứng; dừng phần phụ thuộc, tiếp tục phần local độc lập. Thành viên mới pull repo phải tự kiểm tra kết nối của mình; kết nối MCP không đi kèm Git clone.
+- Theo thông tin chủ dự án cung cấp: **n8n Cloud trial 14 ngày, tối đa 1.000 executions và USD 2 credit AI miễn phí**. Đây là ngân sách đầu vào, chưa phải số dư tài khoản đã kiểm chứng; chưa xác định ngày bắt đầu/hết trial. Trước mỗi đợt test, kiểm tra thời hạn/số dư thực tế trên tài khoản, ghi số đã dùng/còn lại nếu lấy được; không suy ra còn nguyên 1.000 lượt hoặc USD 2. Credit AI và execution là hai hạn mức riêng; không mặc định credit này chi trả mọi model/provider.
+- Ưu tiên kiểm tra JSON/SDK/contract và mock ở local; chỉ chạy trên n8n các ca tích hợp cần thiết với số lượt dự kiến cụ thể. Tính cả retry, lịch chạy và các lượt lỗi theo cách tính của tài khoản; tránh gọi lại AI khi đã có bằng chứng hợp lệ. Ghi usage thực tế hoặc `unknown` trong build log, không tăng quota/mua thêm credit khi chưa được phép. Kiểm tra trạng thái execution qua thao tác đọc thay vì kích hoạt lại workflow để chờ kết quả.
+- Mỗi workflow được tạo/sửa phải tồn tại trên n8n và có bản portable JSON tương ứng trong `integrations/n8n/` trước khi bàn giao; đồng bộ SDK hiện có. Bản local inactive, giữ graph/parameters/settings, loại credential bindings, secrets, pin/execution data và dữ liệu cá nhân. Đối chiếu bản đọc lại từ n8n với bản local; ghi workflow ID, thời điểm và trạng thái draft/published. Nếu mất kết nối, ghi rõ chưa đồng bộ, không báo hoàn tất. Credential được cấu hình lại an toàn trên tài khoản đích, không đóng gói vào Git.
+- Trước khi hết trial, kiểm tra backup parse được và đủ thông tin khôi phục; dùng `integrations/n8n/account-migration.vi.md` khi chuyển tài khoản. Xác minh đích bằng MCP hiện tại, tạo bản inactive, nối lại credential và cập nhật webhook/env đúng scope theo runbook; không dùng URL lịch sử như cấu hình hiện hành. Việc lưu bản local phục vụ khôi phục, không tự gia hạn trial hoặc chuyển credit.
+
+### Tổ chức tài liệu và làm việc nhiều thành viên — 2026-11-07
+
+Giữ hai đầu mối sẵn có: `docs/build/development-plan.md` cho quyết định hiện hành, roadmap, active tasks, dependencies và câu hỏi mở; `docs/build/build-log.md` cho lịch sử từng lượt, kết quả kiểm thử và liên kết evidence. Không tạo thêm file roadmap hoặc build log theo từng thành viên. Đã chuyển nguyên nội dung lịch sử từ §11 trở đi sang phụ lục build log ngày 2026-11-07; chỉ mục cuối file giữ anchor và liên kết chuyển tiếp cho các tham chiếu cũ. Không chép thêm kết quả từng lượt vào plan; cập nhật tóm tắt hiện hành tại §10 và append bằng chứng vào log. Các mục lịch sử cũ có thể đã được thay thế, phải đối chiếu checkpoint mới nhất trước khi dùng.
+
+Log dùng chung theo entry độc lập có ngày/giờ, thành viên, branch, task, file thay đổi, checks/evidence, usage dịch vụ và phần còn lại. Không cấp số entry tuần tự giữa các nhánh đang làm song song; dùng ngày/giờ + thành viên + branch để nhận diện. Mỗi người append phần của mình, không sửa lịch sử người khác; khi conflict giữ cả hai entry. Phân công một người review thay đổi plan trên mỗi PR, mỗi nhánh cập nhật từ `dev` trước công việc phụ thuộc. Chỉ cân nhắc tách log theo lát cắt/PR nếu conflict lặp lại thực tế.
+
+Thiết lập local development + staging ngay R1: mỗi môi trường có hai app origins, dùng chung backend data của môi trường đó. Production cấu hình riêng và chỉ mở sau acceptance. Preview của nhánh không được trỏ vào DB production hoặc dùng webhook thanh toán thật; ghép đúng hai preview deployments khi kiểm tra luồng liên portal.
+
+### Supabase
+
+- Migrations tạo cấu trúc theo data; importer giữ UUID/relations, xử lý FK cycles và kiểu JSON/time/VND rõ ràng. Khóa chạy seed nhầm môi trường; không dùng seed reset cho dữ liệu UAT đã phát sinh.
+- Synthetic password/token/asset references trong CSV không phải tài khoản hay file hoạt động. Chuẩn bị tài khoản test qua đường tạo identity được chọn, fixture asset thật tổng hợp và manifest mapping; giữ data baseline không đổi nếu chưa được yêu cầu sửa.
+- Kiểm tra constraints/RLS/ownership/assignment trực tiếp ở DB/API, bao gồm ID đoán được và session bị thu hồi. Chính sách Storage theo owner và loại tài liệu; download riêng tư được tái kiểm tra quyền.
+- Kiểm tra auth policy bằng thử nghiệm, nhất là HttpOnly so với SDK browser; tài liệu Supabase nói HttpOnly không phù hợp với mô hình browser client thông thường. Không đổi yêu cầu cookie ngầm để dùng ví dụ SDK: https://supabase.com/docs/guides/auth/server-side/advanced-guide.
+
+### n8n
+
+- Nơi điều phối: gửi outbox/email, yêu cầu xử lý reconciliation, scheduled delivery/Overdue checks, notification merge, export và một số provider jobs theo contract đã duyệt.
+- Backend/DB quyết định giá, quyền và state transition. n8n gọi endpoint nội bộ có quyền hẹp; không được gửi status tùy ý hoặc tự chấp thuận sản xuất.
+- Lập bảng owner cho webhook/job endpoints ở R1. Đề xuất VNPay IPN/browser return thuộc server Storefront; các endpoint điều phối nội bộ của n8n thuộc server Staff CRM, có xác thực riêng. Chỉ đăng ký một đầu nhận chính cho từng loại sự kiện; shared domain và idempotency DB bảo vệ retry. Không đăng ký cùng một lịch xử lý ở cả hai app.
+- Job claim có lease, retry/backoff và correlation/idempotency key; sau crash được tiếp tục. Lưu trạng thái job nghiệp vụ trong DB để xem được cả khi workflow thất bại. Nếu n8n chết, settlement đã commit và outbox không mất.
+- Không đưa credential vào workflow JSON. Không lưu ảnh try-on, prompt, token hoặc thông tin riêng trong execution logs; cấu hình lưu/pruning theo từng loại workflow, kể cả lỗi. Hướng dẫn: https://docs.n8n.io/hosting/scaling/execution-data/.
+- Export dài chạy qua job/polling. Try-on là luồng xử lý transient riêng; chỉ dùng n8n nếu chứng minh được không lưu binary/history trái spec. Nếu không, gọi provider qua adapter phù hợp.
+- Backup worker cần năng lực độc lập đã xác minh; n8n chỉ lên lịch/theo dõi, không biến một file dump thành bằng chứng continuous log recovery.
+
+### Vercel và release
+
+- Deploy sớm hai Vercel projects từ apps/storefront và apps/staff; cấu hình workspace để từng project build được packages ngoài application root. Chọn vùng gần DB, kết nối/pool phù hợp serverless, env riêng và callback URLs đúng.
+- CI build từng app và các dependencies khai báo của nó. Shared domain/infrastructure thay đổi thì test/build cả hai app; chưa thêm build orchestration tool khi workspace scripts đã đủ.
+- Upload asset lớn đi qua cơ chế upload được cấp quyền tới Storage, rồi kiểm tra MIME/size/finalization trước khi dùng. Không gửi tất cả ảnh qua Function; Vercel hiện giới hạn payload Function 4.5 MB: https://vercel.com/docs/functions/limitations.
+- Không chạy vòng lặp worker sống mãi trong request; jobs có checkpoint/retry và endpoint trả job ID.
+- Khi release: CI -> migration review/backup -> migration tương thích -> deploy từng app -> smoke test hai portal/provider -> ghi commit/version của cả hai. Hai deployments không atomic: schema/contracts phải tương thích với phiên bản đang chạy của app còn lại; migration chạy một lần qua luồng riêng, không từ build của từng app. Rollback ứng dụng không mặc nhiên rollback DB; chuẩn bị cách phục hồi migration trước khi chạy.
+- Không có secret trong repo hay tin nhắn: local .env, env của hosting và credential store n8n. .env.example chỉ ghi tên và giá trị giả.
+
+### Điều kiện MFG-12 (không còn áp dụng — MFG-12 đã bị loại khỏi phạm vi, xem §50; nội dung dưới đây giữ làm lý do)
+
+Supabase database backups không chứa các object Storage, nên phải có phương án bảo vệ assets riêng. PITR và các gói dịch vụ cần kiểm tra thực tế trước khi cam kết ngân sách: https://supabase.com/docs/guides/platform/backups.
+
+R0/R1 phải thử khả năng phục hồi tới watermark, kiểm tra thiếu/corrupt log, bảo vệ journal khỏi snapshot restore và đối soát lại payment events. Nếu dịch vụ hiện chọn không cho đáp ứng contract, trình phương án hạ tầng bổ sung hoặc thay đổi spec cụ thể để người dùng duyệt. Không thay yêu cầu bằng một nút backup giả, không tuyên bố toàn hệ thống hoàn thành khi phần này còn chặn.
+
+## 9. Phân công 6 người kiểm thử và sửa
+
+Đây là phân nhóm đề xuất, chưa gán tên; MFG-05/06/10 nặng hơn các MFG khác nên cân bằng bằng test cases, không chỉ đếm hai MFG/người.
+
+| Người | QA chính | Điểm giao với module khác |
+|---|---|---|
+| 1 — chủ dự án/integration owner | MFG-01, MFG-02 | Hai portal, recovery/session, quyền toàn hệ thống |
+| 2 | MFG-03 (MFG-12 đã loại, xem §50) | Staff lifecycle, thu hồi quyền với người 1 |
+| 3 | MFG-04, MFG-11 | Catalog/pricing rules, analytics evidence và đối chiếu số liệu |
+| 4 | MFG-05 | Canvas, assets, design service, version/feedback, UI trên hai portal |
+| 5 | MFG-06, MFG-09 | Quote/contract/deposit/balance/refund và concurrent callback |
+| 6 | MFG-07, MFG-08, MFG-10 | Assignment, order lifecycle, production/capacity; người 1 hỗ trợ regression |
+
+Mỗi người nhận: tài khoản theo role, cả hai staging URLs và version tương ứng, dữ liệu/tình huống xác định, FR/BR + screen list, lệnh chạy/test, video/ảnh luồng chuẩn, known issues và mẫu báo lỗi. Chia sẻ secret bằng cơ chế cấp quyền riêng ngoài repo.
+
+Có một người nhận chính và một người kiểm tra chéo cho mỗi luồng xuyên module. Người 4 + 6 kiểm tra thiết kế dịch vụ/CRM; người 5 + 6 kiểm tra approval/contract/payment/production; người 3 + 5 đối chiếu analytics với tiền; người 1 + 2 kiểm tra thu hồi quyền và restore.
+
+Nhóm có thể làm quen tài liệu/test case từ R0; quyền sửa code chính thức sau R10 theo dự định của chủ dự án. Không chờ tới cuối mới phát hiện khó dùng: chủ dự án nghiệm thu UI ngắn ở từng mốc.
+
+Lỗi ghi source FR/BR hoặc màn hình, role, fixture ID, bước tái hiện, expected/actual, ảnh/log đã bỏ dữ liệu nhạy cảm và severity. Mỗi lỗi một issue/nhánh; đổi giao diện không được thay nghiệp vụ ngầm. Shared code, migration và layout chung do integration owner điều phối; không sửa DB trực tiếp ngoài migration. Các fix ảnh hưởng module khác phải chạy lại luồng giao nhau và được reviewer kiểm tra.
+
+## 10. Hoàn tất và bước kế tiếp
+
+Hoàn tất toàn hệ thống khi coverage không thiếu chức năng đã định nghĩa, tất cả BR/scenario trong scope có bằng chứng, hai portal hoạt động theo quyền, provider integration đã kiểm chứng, R10 pass và nhóm đã UAT. Không lấy số màn hình render được làm tiêu chí hoàn thành.
+
+Trạng thái bàn giao hiện hành (tổng hợp checkpoint §57 và §61–63, chưa kiểm tra lại dịch vụ trong lần dọn tài liệu này):
+
+| Phần việc | Trạng thái và bước tiếp theo |
+|---|---|
+| R4 order flow | Customer/Staff lifecycle và PDF đã có Preview UAT với đơn synthetic; assigned Sales đã kiểm tra quyền đọc và chặn ghi (§62–63). Không coi đây là nghiệm thu toàn bộ R4 hoặc R5–R8. |
+| Payment | Mô phỏng nội bộ theo quyết định chủ dự án (§59); không gọi ngân hàng/VNPay. Tích hợp thanh toán thật không thuộc phần đã kiểm chứng. |
+| R3 / MFG-05 | Chưa đóng: S21 segmentation cần provider thay thế; S23 ảnh cá nhân cần consent/quota/concurrency/retention; Storage lifecycle và MFG-08 collaboration còn gate (§57). Giữ Try-on inactive cho đến khi có phạm vi thực thi phù hợp. |
+| R5–R8 | Tiếp tục theo phụ thuộc roadmap và spec: CRM/collaboration, full-system order rules, production/capacity, AI/analytics. Không dùng checkpoint §58 về thiếu toàn bộ runtime làm trạng thái hiện hành sau các cập nhật R4. |
+| Email | Vẫn owner-deferred; không tự đưa email/recovery trở lại phạm vi đang triển khai. |
+| MFG-12 | Loại khỏi triển khai theo quyết định 2026-11-05; spec giữ nguyên. Xem mục lịch sử “50. Quyết định phạm vi” trong chỉ mục bên dưới. |
+
+Trước lát cắt mới: cập nhật từ `dev`, đọc task/spec và checkpoint liên quan trong log; xác minh lại code, migrations và MCP cần dùng. Những câu hỏi về ngân sách/provider phải giải quyết trước phần phụ thuộc. Lưu FR/BR, tasks, QA owner và câu hỏi mở của lát cắt đang làm tại đây; chỉ ghi kết quả thực thi chi tiết trong build log.
+
+
+
+## Chỉ mục lịch sử đã chuyển sang build log
+
+Các số §11–63 là số cũ, không phải thứ tự task mới. Hai mục §50 được phân biệt bằng tiêu đề. Anchor cũ được giữ tại đây để liên kết ngoài repo vẫn có điểm đến; nội dung đầy đủ nằm trong log.
+
+<a id="11-technical-plan--scaffold-hai-app"></a>
+
+- [11. Technical plan — scaffold hai app](build-log.md#plan-history-0)
+
+<a id="research-và-lựa-chọn"></a>
+<a id="dữ-liệu-và-contract"></a>
+<a id="constitution-check-trước-và-sau-thiết-kế"></a>
+<a id="tasks-và-kiểm-chứng"></a>
+<a id="12-supabaseauth-preflight--2026-10-28"></a>
+
+- [12. Supabase/auth preflight — 2026-10-28](build-log.md#plan-history-5)
+
+<a id="kết-quả-đã-kiểm-tra"></a>
+<a id="đối-chiếu-auth-với-nguồn-chuẩn"></a>
+<a id="tasks-tiếp-theo-theo-thứ-tự-đã-được-duyệt"></a>
+<a id="13-identitysession-database-foundation--2026-10-28"></a>
+
+- [13. Identity/session database foundation — 2026-10-28](build-log.md#plan-history-9)
+
+<a id="quyết-định-và-phạm-vi"></a>
+<a id="mapping-và-contract-backend"></a>
+<a id="migration-và-kiểm-chứng"></a>
+<a id="14-shared-loginsession-http-slice--2026-10-28"></a>
+
+- [14. Shared login/session HTTP slice — 2026-10-28](build-log.md#plan-history-13)
+
+<a id="code-và-ranh-giới-bảo-mật"></a>
+<a id="db-transport-và-rate-limit"></a>
+<a id="cấu-hình-và-phần-cần-người-dùng"></a>
+<a id="bằng-chứng-và-phần-chưa-hoàn-tất"></a>
+<a id="15-verified-runtime-pooler-and-real-http-authentication--2026-10-28"></a>
+
+- [15. Verified runtime pooler and real HTTP authentication — 2026-10-28](build-log.md#plan-history-18)
+
+<a id="16-customer-verification-and-outbox-foundation--2026-10-28"></a>
+
+- [16. Customer verification and outbox foundation — 2026-10-28](build-log.md#plan-history-19)
+
+<a id="source-and-owner-decisions"></a>
+<a id="implemented-and-verified"></a>
+<a id="release-work-remaining"></a>
+<a id="17-catalog-foundation-email-temporarily-deferred--2026-10-28"></a>
+
+- [17. Catalog foundation; email temporarily deferred — 2026-10-28](build-log.md#plan-history-23)
+
+<a id="18-catalog-options-and-seed-compatibility--2026-10-28"></a>
+
+- [18. Catalog options and seed compatibility — 2026-10-28](build-log.md#plan-history-24)
+
+<a id="sources-and-user-direction"></a>
+<a id="implemented"></a>
+<a id="evidence-and-remaining-work"></a>
+<a id="19-demo-catalog-registration-delivery-foundation-and-deployment-handoff--2026-10-28"></a>
+
+- [19. Demo catalog, registration delivery foundation and deployment handoff — 2026-10-28](build-log.md#plan-history-28)
+
+<a id="20-s14-catalog-visual-alignment--2026-10-28"></a>
+
+- [20. S14 catalog visual alignment — 2026-10-28](build-log.md#plan-history-29)
+
+<a id="21-s15-product-detail-visual-alignment--2026-10-28"></a>
+
+- [21. S15 product detail visual alignment — 2026-10-28](build-log.md#plan-history-30)
+
+<a id="22-catalog-basic-search-and-filters--2026-10-28"></a>
+
+- [22. Catalog basic search and filters — 2026-10-28](build-log.md#plan-history-31)
+
+<a id="23-staff-catalog-read-slice--pending-access-approval"></a>
+
+- [23. Staff catalog read slice — pending access approval](build-log.md#plan-history-32)
+
+<a id="24-staff-catalog-read-approved-and-verified--2026-10-28"></a>
+
+- [24. Staff catalog read approved and verified — 2026-10-28](build-log.md#plan-history-33)
+
+<a id="25-staff-product-list-navigation--2026-10-28"></a>
+
+- [25. Staff product list navigation — 2026-10-28](build-log.md#plan-history-34)
+
+<a id="26-staff-s08s16-visual-alignment-and-acceptance-gate--2026-10-28"></a>
+
+- [26. Staff S08/S16 visual alignment and acceptance gate — 2026-10-28](build-log.md#plan-history-35)
+
+<a id="27-s16-layout-refinement--2026-10-28"></a>
+
+- [27. S16 layout refinement — 2026-10-28](build-log.md#plan-history-36)
+
+<a id="28-mfg-04-completion-plan-and-handoff--2026-10-28"></a>
+
+- [28. MFG-04 completion plan and handoff — 2026-10-28](build-log.md#plan-history-37)
+
+<a id="objective-and-source-authority"></a>
+<a id="active-implementation-evidence-continuation"></a>
+<a id="current-state-verify-again-before-implementation"></a>
+<a id="dependency-ordered-implementation-slices"></a>
+<a id="operating-instructions-for-the-next-chat"></a>
+<a id="29-mfg-04-implementation-and-acceptance-audit--2026-10-29"></a>
+
+- [29. MFG-04 implementation and acceptance audit — 2026-10-29](build-log.md#plan-history-43)
+
+<a id="implemented-slices-and-design-decisions"></a>
+<a id="requirement-by-requirement-evidence"></a>
+<a id="three-gate-screen-status"></a>
+<a id="remaining-work-in-dependency-order"></a>
+<a id="30-owner-authorized-ai-trial-and-service-setup--2026-10-29"></a>
+
+- [30. Owner-authorized AI trial and service setup — 2026-10-29](build-log.md#plan-history-48)
+
+<a id="31-connected-services-expanded-demo-catalogue-and-current-acceptance--2026-10-29"></a>
+
+- [31. Connected services, expanded demo catalogue and current acceptance — 2026-10-29](build-log.md#plan-history-49)
+
+<a id="completed-integration-evidence"></a>
+<a id="remaining-gates"></a>
+<a id="32-authenticated-staff-responsive-review--2026-10-30"></a>
+
+- [32. Authenticated Staff responsive review — 2026-10-30](build-log.md#plan-history-52)
+
+<a id="33-s19-template-imagery-and-calibrated-preview--2026-10-30"></a>
+
+- [33. S19 template imagery and calibrated preview — 2026-10-30](build-log.md#plan-history-53)
+
+<a id="34-supplied-vercel-preview-origins-and-access-preflight--2026-10-30"></a>
+
+- [34. Supplied Vercel Preview origins and access preflight — 2026-10-30](build-log.md#plan-history-54)
+
+<a id="35-authenticated-preview-inspection-and-approved-source-handoff--2026-10-30"></a>
+
+- [35. Authenticated Preview inspection and approved source handoff — 2026-10-30](build-log.md#plan-history-55)
+
+<a id="36-pushed-source-ready-previews-and-runtime-configuration-gaps--2026-10-30"></a>
+
+- [36. Pushed source, Ready Previews and runtime configuration gaps — 2026-10-30](build-log.md#plan-history-56)
+
+<a id="37-provider-settings-saved-to-production-only--2026-10-31"></a>
+
+- [37. Provider settings saved to Production only — 2026-10-31](build-log.md#plan-history-57)
+
+<a id="38-approved-preview-scopes-saved-vercel-step-up-blocks-redeploy--2026-10-31"></a>
+
+- [38. Approved Preview scopes saved; Vercel step-up blocks redeploy — 2026-10-31](build-log.md#plan-history-58)
+
+<a id="39-preview-configuration-applied-and-storage-delivery-verified--2026-10-31"></a>
+
+- [39. Preview configuration applied and Storage delivery verified — 2026-10-31](build-log.md#plan-history-59)
+
+<a id="40-beginner-automation-access-handoff-and-current-staff-session--2026-10-31"></a>
+
+- [40. Beginner automation-access handoff and current Staff session — 2026-10-31](build-log.md#plan-history-60)
+
+<a id="41-first-real-load-failure-and-serverless-connection-fix--2026-10-31"></a>
+
+- [41. First real load failure and serverless connection fix — 2026-10-31](build-log.md#plan-history-61)
+
+<a id="42-corrected-staging-api-load-and-controlled-discovery-passed--2026-10-31"></a>
+
+- [42. Corrected staging API load and controlled discovery passed — 2026-10-31](build-log.md#plan-history-62)
+
+<a id="43-customer-preview-origin-correction--2026-10-31"></a>
+
+- [43. Customer Preview origin correction — 2026-10-31](build-log.md#plan-history-63)
+
+<a id="44-r3--mfg-05-first-implementation-slice--2026-10-31"></a>
+
+- [44. R3 / MFG-05 first implementation slice — 2026-10-31](build-log.md#plan-history-64)
+
+<a id="source-audit-and-dependency-order"></a>
+<a id="code-now-prepared"></a>
+<a id="three-condition-gate-and-actual-evidence"></a>
+<a id="requirement-by-requirement-audit"></a>
+<a id="concrete-blockers-and-next-executable-checks"></a>
+<a id="45-r3-cloud-verification-and-standalone-requests--2026-10-31"></a>
+
+- [45. R3 cloud verification and standalone requests — 2026-10-31](build-log.md#plan-history-70)
+
+<a id="applied-changes-and-genuine-service-evidence"></a>
+<a id="request-boundaries-and-unfinished-integration"></a>
+<a id="connected-n8n-preparation-no-ai-execution"></a>
+<a id="updated-requirement-audit"></a>
+<a id="final-cloud-walkthrough-for-this-slice"></a>
+<a id="46-r3-independent-s13-notification-inbox--2026-10-31"></a>
+
+- [46. R3 independent S13 notification inbox — 2026-10-31](build-log.md#plan-history-76)
+
+<a id="47-n8n-account-migration--2026-11-03-handover-verified-2026-11-05"></a>
+
+- [47. n8n account migration — 2026-11-03; handover verified 2026-11-05](build-log.md#plan-history-77)
+
+<a id="471-owner-requested-integration-retest-and-reusable-runbook--2026-11-05"></a>
+<a id="472-codex-execution-runbook-and-mandatory-portable-backups--2026-11-05"></a>
+<a id="48-r3-calibrated-polo-handoff-and-remaining-acceptance--2026-11-05"></a>
+
+- [48. R3 calibrated polo handoff and remaining acceptance — 2026-11-05](build-log.md#plan-history-80)
+
+<a id="implemented-independent-slices"></a>
+<a id="actual-evidence-and-three-simultaneous-gates"></a>
+<a id="final-requirement-audit-for-the-current-implementation"></a>
+<a id="concrete-remaining-dependencies-no-fake-connected-flow"></a>
+<a id="cloudbrowser-readback-and-final-memory-bound-for-48"></a>
+<a id="49-r3-continuation-assessment-boundary-and-conditional-ai-authorization--2026-11-05"></a>
+
+- [49. R3 continuation: assessment boundary and conditional AI authorization — 2026-11-05](build-log.md#plan-history-86)
+
+<a id="50-quyết-định-phạm-vi-loại-mfg-12-khỏi-triển-khai--2026-11-05"></a>
+
+- [50. Quyết định phạm vi: loại MFG-12 khỏi triển khai — 2026-11-05](build-log.md#plan-history-87)
+
+<a id="50-r3-synthetic-try-on-test--05112026"></a>
+
+- [50. R3 synthetic Try-on test — 05/11/2026](build-log.md#plan-history-88)
+
+<a id="51-r3-cloud-storage-write-once-check--05112026"></a>
+
+- [51. R3 cloud Storage write-once check — 05/11/2026](build-log.md#plan-history-89)
+
+<a id="52-r3-synthetic-try-on-visual-readback--05112026"></a>
+
+- [52. R3 synthetic Try-on visual readback — 05/11/2026](build-log.md#plan-history-90)
+
+<a id="53-r3-n8n-input-rejection-checks--05112026"></a>
+
+- [53. R3 n8n input rejection checks — 05/11/2026](build-log.md#plan-history-91)
+
+<a id="54-r3-s21-original-artwork-restore-fix--05112026"></a>
+
+- [54. R3 S21 original artwork restore fix — 05/11/2026](build-log.md#plan-history-92)
+
+<a id="55-r3-s21-saved-artwork-links--05112026"></a>
+
+- [55. R3 S21 saved artwork links — 05/11/2026](build-log.md#plan-history-93)
+
+<a id="56-r3-s21-sign-in-return-and-desktop-deep-link-verification--05112026"></a>
+
+- [56. R3 S21 sign-in return and desktop deep-link verification — 05/11/2026](build-log.md#plan-history-94)
+
+<a id="57-r3-handoff-before-other-roadmap-releases--06112026"></a>
+
+- [57. R3 handoff before other roadmap releases — 06/11/2026](build-log.md#plan-history-95)
+
+<a id="58-r4r8-implementation-preflight--2026-11-06"></a>
+
+- [58. R4–R8 implementation preflight — 2026-11-06](build-log.md#plan-history-96)
+
+<a id="59-r4r8-implementation-continuation--2026-11-06-checkpoint-superseded-by-60"></a>
+
+- [59. R4–R8 implementation continuation — 2026-11-06 (checkpoint superseded by §60)](build-log.md#plan-history-97)
+
+<a id="60-r4-order-flow-implementation-status--2026-11-07"></a>
+
+- [60. R4 order-flow implementation status — 2026-11-07](build-log.md#plan-history-98)
+
+<a id="61-r4-order-flow-completion-pass--2026-11-07"></a>
+
+- [61. R4 order flow completion pass — 2026-11-07](build-log.md#plan-history-99)
+
+<a id="active-deployment-entry-points--2026-11-07"></a>
+
+- [Active deployment entry points — 2026-11-07](build-log.md#plan-history-100)
+
+<a id="r4-checkout-placement-follow-up--2026-11-07"></a>
+
+- [R4 checkout placement follow-up — 2026-11-07](build-log.md#plan-history-101)
+
+<a id="62-r4-authenticated-preview-uat--2026-11-07"></a>
+
+- [62. R4 authenticated Preview UAT — 2026-11-07](build-log.md#plan-history-102)
+
+<a id="63-assigned-sales-order-access--2026-11-07"></a>
+
+- [63. Assigned Sales order access — 2026-11-07](build-log.md#plan-history-103)

@@ -9,10 +9,10 @@ Read [AGENTS.md](AGENTS.md) before working in this repository.
 - [Product specifications](docs/spec/README.md): approved module behavior and screens.
 - [MVP priorities](docs/prd.md): course release priorities; the full roadmap includes all specified modules.
 - [Data package](data/README.md): logical models, SQLite validation and synthetic seed.
-- [Development plan](docs/development-plan.md): approved stack, architecture, roadmap and current tasks.
+- [Development plan](docs/build/development-plan.md): approved stack, architecture, roadmap and current tasks.
 - [Build log](docs/build/build-log.md): implementation and verification evidence.
 
-The root `specs/` workflow has been replaced by the consolidated development plan. The former Django/Render decision is retained as [superseded course evidence](docs/build/stack-decision-2026-10-07.md). `.specify/` and installed skills remain as reference tooling; do not run their legacy generators to recreate feature folders.
+The root `specs/` workflow has been replaced by the consolidated development plan. The current stack is documented in the [development plan](docs/build/development-plan.md). `.specify/` and installed skills remain as reference tooling; do not run their legacy generators to recreate feature folders.
 
 ## Local quickstart
 
@@ -72,7 +72,7 @@ Do not connect preview builds to production data or use production payment callb
 
 ## Current limitations
 
-Eleven migrations have been applied to the development Supabase project: private identity/session and verification foundations, and catalog product/version/option tables. SQL tests passed against PostgreSQL 17.11 with rollback-only fixtures; Security Advisor reported no findings. See [the development plan](docs/development-plan.md) for exact contracts and verification evidence.
+Eleven migrations have been applied to the development Supabase project: private identity/session and verification foundations, and catalog product/version/option tables. SQL tests passed against PostgreSQL 17.11 with rollback-only fixtures; Security Advisor reported no findings. See [the development plan](docs/build/development-plan.md) for exact contracts and verification evidence.
 
 To repeat database tests, run the complete `supabase/tests/identity_session.sql`, `login_limits.sql`, `verification_outbox.sql`, and `customer_verification.sql` files through MCP or the project's SQL Editor as an administrator. Each uses BEGIN/ROLLBACK and leaves no fixture rows. The development plan lists the CLI command and required permissions. These SQL tests are separate from `npm test` and are not yet part of GitHub CI.
 
