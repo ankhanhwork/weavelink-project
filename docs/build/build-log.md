@@ -1395,7 +1395,7 @@ does not happen again.
 ### Entry 68: R4 order event notification UUID — 07/11/2026
 
 - The next Preview submission reached order event recording but the notification fan-out query treated an outbox UUID parameter as text across a `UNION`, causing PostgreSQL to roll back the order transaction. Explicitly cast the parameter to UUID in both branches. This preserves the transaction and least-privilege database grants.
-- Verification: typecheck passed, all 130 tests passed, and Staff and Storefront production builds passed. Deploy the fix to `dev` and retry the still-unconsumed quote.
+- Verification: typecheck passed, all 130 tests passed, and Staff and Storefront production builds passed. After deployment `dpl_Dby7wZ4WCzTD7vzVCHB3NE9fXwJ2` became READY, authenticated Preview UAT submitted the quote successfully as `SO-2026-0001`; Supabase confirms total 1,780,000 VND and the quote was consumed. The order page shows `AwaitingDigitalApproval` and its `OrderCreated` lifecycle event.
 
 | Changed file | Reason |
 |---|---|
