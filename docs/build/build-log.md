@@ -1371,3 +1371,13 @@ does not happen again.
 |---|---|
 | `apps/storefront/src/lib/orders.ts` | Read the product name from its authoritative version row during quote consumption. |
 | `docs/development-plan.md`, `docs/build/build-log.md` | Record Supabase log evidence and local validation. |
+
+### Entry 66: R4 immutable-design permissions — 07/11/2026
+
+- The final-order retry reached the source snapshot query and Supabase logs showed the expected least-privilege boundary: `weavelink_orders` has SELECT-only access to immutable design/product rows, so `FOR SHARE` (which requires row-update privilege) failed. Confirmed live SELECT grants are present; removed the unnecessary row lock without widening database permissions. Current design/product version revalidation remains in place, and stale orders are rejected at digital-approval time.
+- Verification: typecheck passed, tests 130/130 passed, both app production builds passed and diff check passed. Preview submission retry pending deployment.
+
+| Changed file | Reason |
+|---|---|
+| `apps/storefront/src/lib/orders.ts` | Keep the final checkout read-only for design/catalog roles and respect immutable source-row permissions. |
+| `docs/development-plan.md`, `docs/build/build-log.md` | Record the authorization diagnosis and least-privilege fix. |
