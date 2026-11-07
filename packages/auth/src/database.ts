@@ -5,7 +5,7 @@ import { supabaseCa } from "./supabase-ca.ts";
 
 let pool: pg.Pool | undefined;
 
-async function withConnection<T>(role: "auth" | "catalog" | "mailer", operation: (client: PoolClient) => Promise<T>): Promise<T> {
+async function withConnection<T>(role: "auth" | "catalog" | "mailer" | "orders", operation: (client: PoolClient) => Promise<T>): Promise<T> {
   if (!pool) {
     if (!process.env.DATABASE_URL) throw new Error("Database connection is not configured");
     const url = new URL(process.env.DATABASE_URL);
@@ -25,7 +25,7 @@ async function withConnection<T>(role: "auth" | "catalog" | "mailer", operation:
       await client.query("begin isolation level repeatable read; set local role weavelink_catalog; set local statement_timeout = '5s'");
     }else{
       await client.query("begin");
-      await client.query(role === "mailer" ? "set local role weavelink_mailer" : "set local role weavelink_auth");
+      await client.query(role === "mailer" ? "set local role weavelink_mailer" : role === "orders" ? "set local role weavelink_orders" : "set local role weavelink_auth");
       await client.query("set local statement_timeout = '5s'");
     }
     const result = await operation(client);
@@ -42,3 +42,4 @@ async function withConnection<T>(role: "auth" | "catalog" | "mailer", operation:
 export const withAuthConnection = <T>(operation: (client: PoolClient) => Promise<T>) => withConnection("auth", operation);
 export const withCatalogConnection = <T>(operation: (client: PoolClient) => Promise<T>) => withConnection("catalog", operation);
 export const withMailerConnection = <T>(operation: (client: PoolClient) => Promise<T>) => withConnection("mailer", operation);
+export const withOrdersConnection = <T>(operation: (client: PoolClient) => Promise<T>) => withConnection("orders", operation);

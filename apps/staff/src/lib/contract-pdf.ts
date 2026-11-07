@@ -1,0 +1,26 @@
+import "server-only";
+import {join} from "node:path";
+import {existsSync} from "node:fs";
+import {readFile} from "node:fs/promises";
+import fontkit from "@pdf-lib/fontkit";
+import {PDFDocument,StandardFonts,rgb} from "pdf-lib";
+
+const localFontDir=join(process.cwd(),"node_modules","@fontsource","noto-sans","files");
+const fontDir=existsSync(localFontDir)?localFontDir:join(process.cwd(),"..","..","node_modules","@fontsource","noto-sans","files");
+const latinFont=readFile(join(fontDir,"noto-sans-latin-400-normal.woff"));
+const vietnameseFont=readFile(join(fontDir,"noto-sans-vietnamese-400-normal.woff"));
+export type ContractSnapshot={orderNumber:string;buyerName:string;buyerType:string;taxId:string;billingAddress:string;recipient:string;phone:string;deliveryAddress:string;product:string;sku:string;designVersion:string;sampleCycle:number;quantities:Record<string,number>;merchandiseVnd:number;designFeeVnd:number;shippingVnd:number;discountVnd:number;taxVnd:number;totalVnd:number;depositPercent:number;generatedAt:string};
+export async function renderContractPdf(data:ContractSnapshot){
+ if(!data.orderNumber||!data.buyerName||!data.recipient||![data.merchandiseVnd,data.designFeeVnd,data.shippingVnd,data.discountVnd,data.taxVnd,data.totalVnd].every(Number.isSafeInteger)||![data.merchandiseVnd,data.designFeeVnd,data.shippingVnd,data.discountVnd,data.taxVnd,data.totalVnd].every(n=>n>=0)||data.totalVnd!==data.merchandiseVnd+data.designFeeVnd+data.shippingVnd-data.discountVnd+data.taxVnd||!Number.isInteger(data.depositPercent)||data.depositPercent<0||data.depositPercent>100)throw new RangeError("Invalid contract snapshot");
+ const pdf=await PDFDocument.create();pdf.registerFontkit(fontkit);const fonts=await Promise.all([latinFont,vietnameseFont].map(async bytes=>pdf.embedFont(await bytes,{subset:true})));const bold=await pdf.embedFont(StandardFonts.HelveticaBold),regular=await pdf.embedFont(StandardFonts.Helvetica);let page=pdf.addPage([595.28,841.89]),y=785;const ink=rgb(.07,.15,.29),muted=rgb(.34,.40,.49),gold=rgb(.91,.65,.03),margin=48;
+ const draw=(text:string,x:number,at:number,size=10,color=ink)=>{let cursor=x;for(const ch of [...text]){const font=fonts.find(f=>f.getCharacterSet().includes(ch.codePointAt(0)!))??regular;page.drawText(ch,{x:cursor,y:at,size,font,color});cursor+=font.widthOfTextAtSize(ch,size);}};
+ const line=(label:string,value:string)=>{if(y<90){page=pdf.addPage([595.28,841.89]);y=785;}draw(label,margin,y,10,muted);draw(value,margin+220,y,10,ink);y-=23;};
+ page.drawText("DONY",{x:margin,y,size:23,font:bold,color:ink});page.drawRectangle({x:margin,y:y-8,width:60,height:3,color:gold});y-=35;draw("HỢP ĐỒNG ĐẶT MAY · BẢN DEMO HỌC TẬP",margin,y,12,ink);y-=28;
+ draw("Tài liệu mô phỏng cho dự án môn học, không phải hợp đồng thương mại hay tư vấn pháp lý.",margin,y,9,muted);y-=33;
+ const section=(title:string)=>{if(y<115){page=pdf.addPage([595.28,841.89]);y=785;}draw(title.toLocaleUpperCase("vi-VN"),margin,y,10,ink);page.drawRectangle({x:margin,y:y-8,width:499,height:1,color:gold});y-=25;};
+ section("Thông tin đơn hàng");line("Mã đơn",data.orderNumber);line("Ngày lập",data.generatedAt);line("Thiết kế đã duyệt",data.designVersion);line("Mẫu đã duyệt",`Chu kỳ ${data.sampleCycle}`);
+ section("Các bên và giao hàng");line("Bên mua",`${data.buyerName} · ${data.buyerType}`);line("Mã số thuế",data.taxId||"—");line("Địa chỉ thanh toán",data.billingAddress);line("Người nhận",data.recipient);line("Điện thoại",data.phone);line("Địa chỉ giao",data.deliveryAddress);
+ section("Sản phẩm và giá trị");line("Sản phẩm",`${data.product} · ${data.sku}`);line("Số lượng",Object.entries(data.quantities).map(([size,count])=>`${size}: ${count}`).join(" · "));line("Tiền hàng",`${data.merchandiseVnd.toLocaleString("vi-VN")} VND`);line("Phí dịch vụ thiết kế",`${data.designFeeVnd.toLocaleString("vi-VN")} VND`);line("Vận chuyển",`${data.shippingVnd.toLocaleString("vi-VN")} VND`);line("Giảm giá",`${data.discountVnd.toLocaleString("vi-VN")} VND`);line("Thuế demo",`${data.taxVnd.toLocaleString("vi-VN")} VND`);draw("TỔNG CỘNG",margin,y,11,ink);draw(`${data.totalVnd.toLocaleString("vi-VN")} VND`,margin+220,y,11,ink);y-=30;
+ section("Thanh toán và xác nhận");const deposit=Math.floor(data.totalVnd*data.depositPercent/100);line("Tạm ứng",`${data.depositPercent}% · ${deposit.toLocaleString("vi-VN")} VND`);line("Còn lại",`${(data.totalVnd-deposit).toLocaleString("vi-VN")} VND`);line("Hạn thanh toán", "Trong 7 ngày lịch từ khi xác nhận đã nhận hàng");y-=8;draw("Khách hàng xác nhận đã đọc các snapshot đơn hàng và đồng ý các điều khoản thanh toán nêu trên.",margin,y,9,muted);y-=30;draw("Họ tên khách hàng: __________________________________    Ngày xác nhận: ______________",margin,y,9,ink);
+ for(const [index,p] of pdf.getPages().entries())p.drawText(`WEAVELINK · ${data.orderNumber} · ${index+1}/${pdf.getPageCount()}`,{x:margin,y:25,size:8,font:regular,color:muted});return Buffer.from(await pdf.save());
+}

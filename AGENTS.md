@@ -63,7 +63,7 @@ Read this file first at the start of every task.
 
 ## 6. Conventions
 
-- Start every task from an up-to-date main: `git switch main`, `git pull`, then a new branch.
+- Start feature work from an up-to-date `dev` branch in a feature branch. Test and review on `dev` Preview, then merge the approved change into `main` for Production. Keep `dev` available for ongoing development; do not use `main` as the feature-development base.
 - Branch names: `<member>/<short-topic>`, for example `an/env-setup`.
 - One owner per shared file (see section 7). Others propose changes to that file through a pull request.
 - Commit messages: `type: summary` where type is one of `feat`, `fix`, `docs`, `chore`, `test`.

@@ -12,6 +12,7 @@
     "./verification-worker": "./src/verification-worker.ts",
     "./resend-form": "./src/resend-form.tsx",
     "./catalog-db": "./src/database.ts",
+    "./orders-db": "./src/database.ts",
     "./security": "./src/security.ts",
     "./login-form": "./src/login-form.tsx",
     "./account-menu": "./src/account-menu.tsx"

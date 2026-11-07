@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body><header className="staff-header"><a className="staff-brand" href="/"><span className="staff-brand-mark">D</span><span>DONY<small>STAFF PORTAL</small></span></a><AccountMenu portal="Staff" /></header>{children}</body>
+      <body><header className="staff-header"><a className="staff-brand" href="/"><span className="staff-brand-mark">D</span><span>DONY<small>STAFF PORTAL</small></span></a><nav className="staff-nav"><a href="/admin/orders">Orders</a><a href="/admin/design-requests">Design requests</a><a href="/admin/products">Products</a></nav><AccountMenu portal="Staff" /></header>{children}</body>
     </html>
   );
 }
