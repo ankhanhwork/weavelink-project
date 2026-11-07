@@ -289,11 +289,14 @@ Trạng thái bàn giao hiện hành (tổng hợp checkpoint §57 và §61–63
 | R4 order flow | Customer/Staff lifecycle và PDF đã có Preview UAT với đơn synthetic; assigned Sales đã kiểm tra quyền đọc và chặn ghi (§62–63). Không coi đây là nghiệm thu toàn bộ R4 hoặc R5–R8. |
 | Payment | Mô phỏng nội bộ theo quyết định chủ dự án (§59); không gọi ngân hàng/VNPay. Tích hợp thanh toán thật không thuộc phần đã kiểm chứng. |
 | R3 / MFG-05 | Chưa đóng: S21 segmentation cần provider thay thế; S23 ảnh cá nhân cần consent/quota/concurrency/retention; Storage lifecycle và MFG-08 collaboration còn gate (§57). Giữ Try-on inactive cho đến khi có phạm vi thực thi phù hợp. |
-| R5–R8 | Tiếp tục theo phụ thuộc roadmap và spec: CRM/collaboration, full-system order rules, production/capacity, AI/analytics. Không dùng checkpoint §58 về thiếu toàn bộ runtime làm trạng thái hiện hành sau các cập nhật R4. |
+| R5 | CRM assignment/stage gates/interaction/notes/review request, filtered/paginated list and detail/review projections, design-request assessment/fee acceptance, one-time fee allocation, S26 customer version review, and S29 staff proof/version/reply APIs have local implementation; migrations are applied on the connected Supabase project. R5 remains open: valid fee-to-order transaction evidence, authenticated Preview UAT, and visual/spec review of S26/S29 are not verified. See latest R5 entry in build-log. |
+| R6–R8 | Continue by dependency: full-system order rules, production/capacity, AI/analytics. |
 | Email | Vẫn owner-deferred; không tự đưa email/recovery trở lại phạm vi đang triển khai. |
 | MFG-12 | Loại khỏi triển khai theo quyết định 2026-11-05; spec giữ nguyên. Xem mục lịch sử “50. Quyết định phạm vi” trong chỉ mục bên dưới. |
 
 Trước lát cắt mới: cập nhật từ `dev`, đọc task/spec và checkpoint liên quan trong log; xác minh lại code, migrations và MCP cần dùng. Những câu hỏi về ngân sách/provider phải giải quyết trước phần phụ thuộc. Lưu FR/BR, tasks, QA owner và câu hỏi mở của lát cắt đang làm tại đây; chỉ ghi kết quả thực thi chi tiết trong build log.
+
+R5 đang triển khai trực tiếp trên `dev` theo yêu cầu chủ dự án. CRM assignment/stage gates, filtered list/detail/review decision, assessment/fee acceptance; S26 customer feedback/approval; S29 staff proof/version/reply; và fee quote/one-time allocation đã có code, các migration liên quan đã áp dụng. Chưa nghiệm thu R5: valid fee-to-order transaction, authenticated Preview UAT và visual/spec review còn mở. Preview deployments hiện tại chưa chứa thay đổi worktree này. Xem entry R5 gần nhất trong build log.
 
 
 

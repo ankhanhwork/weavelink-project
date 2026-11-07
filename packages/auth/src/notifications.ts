@@ -19,6 +19,7 @@ async function recipient(request:Request,portal:Portal,operation:(client:PoolCli
 }
 function targetId(route:unknown,portal:Portal,actor:Actor){
   if(typeof route!=="string"||route.length>200)return null;
+  if(portal==="Staff"&&(actor.capability==="Sales"||actor.capability==="SalesAdmin")){const m=route.match(/^\/consultant\/pipeline\?lead=([a-f0-9-]{36})$/i);if(m)return ["pipeline",m[1]];}
   if(portal==="Customer"&&actor.capability==="Customer"){const m=route.match(/^\/(design-requests|orders)\/([a-f0-9-]{36})$/i);return m?[m[1],m[2]]:null;}
   if(portal==="Staff"&&actor.capability==="SalesAdmin"){const m=route.match(/^\/admin\/(design-requests\?request_id=|orders\/)([a-f0-9-]{36})$/i);return m?[m[1],m[2]]:null;}
   return null;
@@ -35,6 +36,8 @@ export async function notificationList(request:Request,portal:Portal){
     const requestIds=targets.filter(([kind])=>kind==="design-requests"||kind.startsWith("design-requests?")).map(([,id])=>id);
     const orderIds=targets.filter(([kind])=>kind==="orders"||kind==="orders/").map(([,id])=>id);
     const allowed=new Set<string>();
+    const leadIds=targets.filter(([kind])=>kind==="pipeline").map(([,id])=>id);
+    if(leadIds.length)(await client.query("select consultation_id as id from app_private.sales_consultations where consultation_id=any($1::uuid[])",[leadIds])).rows.forEach(r=>allowed.add(r.id));
     if(requestIds.length)(await client.query("select design_request_id as id from app_private.design_requests where design_request_id=any($1::uuid[])",[requestIds])).rows.forEach(r=>allowed.add(r.id));
     if(orderIds.length)(await client.query("select order_id as id from app_private.orders where order_id=any($1::uuid[])",[orderIds])).rows.forEach(r=>allowed.add(r.id));
     return Response.json({notifications:rows.map(({target_route,...n})=>({...n,can_open:allowed.has(targetId(target_route,portal,actor)?.[1]??"")})),total:unread==="1"?counts.unread:counts.total,unread:counts.unread,page,page_size:20},{headers});
@@ -54,7 +57,7 @@ export async function notificationOpen(request:Request,id:string,portal:Portal){
   return recipient(request,portal,async(client,actor)=>{
     const row=(await client.query("select target_route from app_private.notifications where notification_id=$1 and recipient_user_id=$2",[id,actor.user_id])).rows[0];
     const target=targetId(row?.target_route,portal,actor);
-    if(!target||!uuid.test(target[1])||!(await client.query(target[0].startsWith("design-requests")?"select design_request_id from app_private.design_requests where design_request_id=$1":"select order_id from app_private.orders where order_id=$1",[target[1]])).rows[0])return failure(404,"NOT_FOUND","This notification target is unavailable or no longer accessible.");
+    if(!target||!uuid.test(target[1])||!(await client.query(target[0]==="pipeline"?"select consultation_id from app_private.sales_consultations where consultation_id=$1":target[0].startsWith("design-requests")?"select design_request_id from app_private.design_requests where design_request_id=$1":"select order_id from app_private.orders where order_id=$1",[target[1]])).rows[0])return failure(404,"NOT_FOUND","This notification target is unavailable or no longer accessible.");
     return new Response(null,{status:303,headers:{...headers,Location:originFor(portal)+row.target_route}});
   });
 }
