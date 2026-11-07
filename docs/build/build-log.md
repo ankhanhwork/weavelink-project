@@ -1361,3 +1361,13 @@ does not happen again.
 |---|---|
 | `apps/storefront/src/lib/orders.ts` | Correct quote-consumption SQL so an accepted quote can pass through final order snapshot validation. |
 | `docs/development-plan.md`, `docs/build/build-log.md` | Record the live failure, Supabase log evidence and verification. |
+
+### Entry 65: R4 order submission product-name field — 07/11/2026
+
+- After correcting the aggregation syntax, Supabase logs identified the next submission-query mismatch: product display name belongs to `product_versions`, not `products`. The query now selects `pv.name` consistently with the quote path. No order row was created by the failed request.
+- Verification: typecheck passed, tests 130/130 passed, both app builds passed and `git diff --check` passed. Awaiting the `dev` Preview build for final submission retry.
+
+| Changed file | Reason |
+|---|---|
+| `apps/storefront/src/lib/orders.ts` | Read the product name from its authoritative version row during quote consumption. |
+| `docs/development-plan.md`, `docs/build/build-log.md` | Record Supabase log evidence and local validation. |
