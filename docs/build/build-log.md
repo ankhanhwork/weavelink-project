@@ -1391,3 +1391,13 @@ does not happen again.
 |---|---|
 | `apps/storefront/src/lib/orders.ts` | Make the integer-VND total expression use explicit bigint operands at the SQL boundary. |
 | `docs/development-plan.md`, `docs/build/build-log.md` | Record exact Postgres failure and correction evidence. |
+
+### Entry 68: R4 order event notification UUID — 07/11/2026
+
+- The next Preview submission reached order event recording but the notification fan-out query treated an outbox UUID parameter as text across a `UNION`, causing PostgreSQL to roll back the order transaction. Explicitly cast the parameter to UUID in both branches. This preserves the transaction and least-privilege database grants.
+- Verification: typecheck passed, all 130 tests passed, and Staff and Storefront production builds passed. Deploy the fix to `dev` and retry the still-unconsumed quote.
+
+| Changed file | Reason |
+|---|---|
+| `packages/domain/orders/events.ts` | Keep notification source event IDs typed as UUID in both fan-out branches. |
+| `docs/development-plan.md`, `docs/build/build-log.md` | Record live Postgres evidence and the verification result. |
