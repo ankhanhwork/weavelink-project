@@ -4,7 +4,9 @@ Instructions for every AI coding agent working in this repository
 (Claude Code, Codex, and Antigravity). Humans: keep this file short, factual,
 and current.
 
-Read this file first at the start of every task. At the start of every session, before software development, read `docs/build/development-plan.md` (current handoff, roadmap and active tasks), then the newest entries and relevant checkpoints in `docs/build/build-log.md`. Identify the current project step, verified work, open gates and next authorized slice before editing code; do not rely on chat memory or an older checkpoint.
+Read this file first at the start of every task. Before doing the requested work, always read `docs/build/development-plan.md` (current handoff, roadmap and active tasks), then the newest entries and relevant checkpoints in `docs/build/build-log.md`. Identify the current project step, verified work, open gates and next authorized slice before editing code; do not rely on chat memory or an older checkpoint. After completing an important step, append its results, checks and remaining work to the build log and update the development plan when status, decisions or next steps change.
+
+Infer and carry out the best approach within the requested scope, following the written project documents. Continue through implementation and necessary verification, then report what changed. Stop and ask only when a necessary decision cannot safely be inferred, required access or authorization is missing, or business requirements conflict or leave essential behavior undefined. The team studies business and is not expected to make coding decisions: resolve routine technical choices yourself and explain necessary questions in plain language, focusing on business behavior and impact.
 
 For every request to write or change code, read `.agents/skills/ponytail/SKILL.md` before coding and apply it (default: full). Do not rely only on a previous chat or a globally installed copy; this repository copy is shared with every member.
 
@@ -21,7 +23,7 @@ For every request to write or change code, read `.agents/skills/ponytail/SKILL.m
 - Approved: Next.js App Router, React, TypeScript and HTML/CSS; npm workspaces; Supabase PostgreSQL/Storage, n8n and Vercel. Exact versions and pending integration decisions are in `docs/build/development-plan.md`.
 - Two apps: `apps/storefront` and `apps/staff`, each with its own domain, Vercel project and Root Directory. Share domain logic only when needed; never copy business rules between apps.
 - The scaffold is authorized. Supabase Auth, migrations and provider workflows need their own verified implementation slice; a working scaffold does not mean those integrations are ready.
-- AI coding agents use the connected Supabase, Vercel and n8n MCP tools for authorized service work. Before service operations, discover the current tools and perform a read-only check of each required connection and its target account/project/environment. Tool availability alone is not proof of access. If missing, disconnected or unauthorized, ask the user to connect/reconnect that service and pause dependent operations; independent local work may continue. A connection does not grant permission for unrelated changes.
+- AI coding agents use the connected Supabase and n8n MCP tools for authorized service work. Before operations on either service, discover the current tools and perform a read-only check of the required connection and its target account/project/environment. Tool availability alone is not proof of access. If missing, disconnected or unauthorized, ask the user to connect/reconnect that service and pause dependent operations; independent local work may continue. A connection does not grant permission for unrelated changes. Vercel MCP checks are not required for routine development or local testing.
 - n8n Cloud trial budget supplied by the owner: 14 days, 1,000 executions and USD 2 AI credit. Before workflow tests, verify remaining trial time, executions and applicable AI credit; plan the smallest test batch, prefer local validation, avoid unnecessary polling/retries, and record actual usage or mark it unknown. Do not assume a new session resets the allowance or that AI credit covers every provider. Keep workflows on n8n and their portable local backups synchronized under rule 8 so migration remains possible after expiry.
 
 ## 3. Commands that are safe to run
@@ -35,7 +37,7 @@ For every request to write or change code, read `.agents/skills/ponytail/SKILL.m
 ## 4. Hard rules
 
 1. Never edit files under `docs/spec/` or `data/` unless the human asks for that exact change in the current prompt.
-2. Never invent requirements. If the spec is silent or ambiguous, stop and list the question.
+2. Follow the approved written requirements; never invent business rules. If business requirements conflict, or an essential business rule is missing or ambiguous, stop the affected work, cite the relevant documents and ask the human to decide. Resolve routine technical details independently within those requirements.
 3. Never put real personal data in the repository. Seed data is synthetic only.
 4. Never write secrets (API keys, passwords, tokens) into any file. Secrets live in `.env`, which is git-ignored.
 5. Never run `git reset --hard`, `git clean` or delete files without asking first. Git branch creation and `git push` to the user-requested branch are authorized when the user explicitly requests the branch/PR workflow; never force-push.
@@ -67,8 +69,9 @@ For every request to write or change code, read `.agents/skills/ponytail/SKILL.m
 
 ## 6. Conventions
 
-- Start feature work from an up-to-date `dev` branch in a feature branch. Test and review on `dev` Preview, then merge the approved change into `main` for Production. Keep `dev` available for ongoing development; do not use `main` as the feature-development base.
-- Branch names: `<member>/<short-topic>`, for example `an/env-setup`.
+- Before starting implementation, create a new branch from `dev`. Always switch to `dev` and pull its latest remote version with `git pull --ff-only` before creating the branch; if the pull fails or local changes prevent a safe switch, resolve the blocker without discarding work. Keep `dev` available for ongoing development; do not use `main` as the development base. Merge reviewed changes through `dev`, then merge approved releases into `main` for Production.
+- Branch names: `dev-<member-initials>-<short-task>`, for example `dev-an-catalog-ui`. If the requester has not requested branch creation, remind them that a new branch is required before implementation and ask for their initials/name and the task to use in the branch name. Reuse details already supplied; do not ask again for known information. Complete this branch prerequisite before editing implementation files.
+- Run necessary application tests on localhost using the relevant local app server; inspect the affected flow there. Do not open Vercel links or use Preview as the default test target. Open or test a Vercel link only when the human explicitly requests it.
 - One owner per shared file (see section 7). Others propose changes to that file through a pull request.
 - Commit messages: `type: summary` where type is one of `feat`, `fix`, `docs`, `chore`, `test`.
 - Language: code, comments and commit messages in English.
