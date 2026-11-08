@@ -74,6 +74,12 @@ test("Empty gallery pages succeed; unavailable Requested is distinct; owner read
  assert.equal((await readDesign(req(null,"/api/designs?version=bad"),design)).status,422);
  assert.ok(calls.some(c=>c.sql.includes("d.customer_id=$2")&&c.args[1]===actor));
 });
+test("Customer design detail projects only version-bound feedback and staff replies",async t=>{
+ const versionId=crypto.randomUUID(),feedback={decision:"RevisionRequested",change_request_text:"Move the artwork toward the center."},reply={staff_reply_id:crypto.randomUUID(),reply_text:"We will center it in the next version."};
+ const calls=database(t,{query:sql=>sql.includes("select d.design_id,d.product_id,d.current_version")?[{design_id:design,product_id:product,current_version:2,status:"ProofDelivered",source_design_request_id:null,design_version_id:versionId,product_version_id:productVersion,configuration_json:{},version:2,source:"DonyTechnicalAdjustment",review_state:"SharedForReview",change_note:"Center the artwork"}]:sql.includes("from app_private.design_placements")?[]:sql.includes("from app_private.design_versions v where v.design_id")?[{design_version_id:versionId,version:2,source:"DonyTechnicalAdjustment",review_state:"SharedForReview",feedback,replies:[reply]}]:undefined});
+ const result=await readDesign(req(null,`/api/designs/${design}`),design);assert.equal(result.status,200);const data=await result.json();assert.deepEqual(data.versions[0].feedback,feedback);assert.deepEqual(data.versions[0].replies,[reply]);
+ const projection=calls.find(c=>c.sql.includes("from app_private.design_versions v where v.design_id"));assert.match(projection.sql,/app_private\.design_feedback/);assert.match(projection.sql,/app_private\.staff_replies/);
+});
 test("Stale rules are rejected before scanning; Safe metadata and design writes roll back together on commit failure",async t=>{
  process.env.SUPABASE_STORAGE_URL="https://synthetic.supabase.co";process.env.SUPABASE_STORAGE_SECRET="synthetic-test-only";
  const sharp=createRequire(new URL("../apps/storefront/package.json",import.meta.url))("sharp");
