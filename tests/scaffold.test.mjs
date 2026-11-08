@@ -76,6 +76,9 @@ for (const app of [
       assert.equal((await fetch(`${origin}/api/designs/images/f5000000-0000-4000-8000-000000000002`)).status,401);
     } else {
       assert.equal((await fetch(`${origin}/sign-up`)).status,404);
+      const workspace = await fetch(`${origin}/consultant/design-workspace/f5000000-0000-4000-8000-000000000002`);
+      assert.equal(workspace.status, 200);
+      assert.match(await workspace.text(), /Design workspace/);
     }
 
     const loginPath = app.directory === "staff" ? "/staff/login" : "/login";

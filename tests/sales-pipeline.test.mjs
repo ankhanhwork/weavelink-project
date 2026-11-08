@@ -33,6 +33,12 @@ test('CRM filters call the scoped paginated read RPC',async t=>{
  const call=calls.find(c=>c.sql.includes('sales_pipeline_search'));assert.deepEqual(call.args.slice(1),['QUALIFIED','BusinessBuyer',null,2]);assert.match(call.args[0],/^[a-f0-9]{64}$/);
 });
 
+test('CRM rejects the retired Negotiation stage before querying the database',async t=>{
+ let connected=false;t.mock.method(Pool.prototype,'connect',async()=>{connected=true;return {query:async()=>({rows:[{result:{leads:[]}}]}),release(){}};});
+ const r=await salesPipeline(new Request('https://staff.example.invalid/api/sales/pipeline?stage=NEGOTIATION',{headers:{cookie}}));
+ assert.equal(r.status,422);assert.equal(connected,false);
+});
+
 test('CRM review decisions validate Staff origin and call the locked review decision RPC',async t=>{
  const calls=[];t.mock.method(Pool.prototype,'connect',async()=>({query:async(sql,args)=>{calls.push({sql,args});return {rows:[{result:{status:'Approved'}}]};},release(){}}));
  const body={action:'review_decide',consultation_id:crypto.randomUUID(),review_id:crypto.randomUUID(),decision:'Approved',decision_note:''};

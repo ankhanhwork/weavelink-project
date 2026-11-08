@@ -83,7 +83,7 @@ export async function reviewSharedDesign(request:Request,id:string){
     designOrigin(request);
     if(!uuid.test(id))throw new DesignError(404,"NOT_FOUND","Design not found.");
     const token=readSessionToken(request.headers.get("cookie"),"Customer");
-    return await designOwner(request,async(client)=>{
+    return await designOwner(request,async(client,actor)=>{
       const b=object(await designBody(request),["action","expected_version","feedback"]),key=request.headers.get("Idempotency-Key");
       if(!token||!key||!uuid.test(key)||!Number.isSafeInteger(b.expected_version)||Number(b.expected_version)<1||!(b.action==="approve"||b.action==="revision"))throw new DesignError(422,"INVALID_INPUT","Supply the current version, review action and idempotency key.");
       let feedback:Record<string,unknown>={};
@@ -93,7 +93,9 @@ export async function reviewSharedDesign(request:Request,id:string){
         feedback={change_request_text:(feedback.change_request_text as string).trim(),preferred_colour:typeof feedback.preferred_colour==="string"?feedback.preferred_colour.trim():"",additional_notes:typeof feedback.additional_notes==="string"?feedback.additional_notes.trim():""};
       }else if(b.feedback!==undefined&&Object.keys(object(b.feedback,[])).length)throw new DesignError(422,"INVALID_INPUT","Approval does not accept feedback fields.");
       try{
-        const result=await client.query("select app_private.review_shared_design($1,$2,$3,$4,$5::jsonb,$6::uuid) as result",[tokenHash(token),id,b.expected_version,b.action,JSON.stringify(feedback),key]);
+        const design=(await client.query("select d.design_id from app_private.designs d where (d.source_design_request_id=$1 or d.design_id=$1) and d.customer_id=$2 and d.shared_version is not null",[id,actor])).rows[0];
+        if(!design)throw new DesignError(404,"NOT_FOUND","Design not found.");
+        const result=await client.query("select app_private.review_shared_design($1,$2,$3,$4,$5::jsonb,$6::uuid) as result",[tokenHash(token),design.design_id,b.expected_version,b.action,JSON.stringify(feedback),key]);
         return Response.json(result.rows[0].result,{headers});
       }catch(e){const code=(e as {code?:string}).code;if(code==="28000")throw new DesignError(401,"AUTHENTICATION_REQUIRED","Please sign in again.");if(code==="P0002")throw new DesignError(404,"NOT_FOUND","Design not found.");if(code==="40001"||code==="23505")throw new DesignError(409,"REVIEW_CONFLICT","This version was already decided or has changed. Reload the request.");if(code==="22023")throw new DesignError(422,"INVALID_INPUT","Review details are invalid.");throw e;}
     });

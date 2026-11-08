@@ -24,3 +24,10 @@ test('S29 workspace passes only the hashed Staff session to the secured RPC',asy
  const response=await designWorkspace(request(body));assert.equal(response.status,200);
  const call=calls.find(c=>c.sql.includes('staff_design_workspace'));assert.match(call.args[0],/^[a-f0-9]{64}$/);assert.notEqual(call.args[0],'a'.repeat(64));assert.ok(calls.some(c=>c.sql==='commit'));
 });
+
+test('S29 customer import requires product options and routes the validated action to its scoped RPC',async t=>{
+ const calls=[];t.mock.method(Pool.prototype,'connect',async()=>({query:async(sql,args)=>{calls.push({sql,args});if(sql.includes('staff_customer_design_action'))return {rows:[{result:{design_id:'imported',source:'CustomerProvidedImport',review_state:'Draft'}}]};return {rows:[]};},release(){}}));
+ const body={action:'import',lead_id:id(),product_version_id:id(),material_id:id(),print_method_id:id(),channel:'Zalo',asset_id:id(),side:'Front',x:0,y:0,width:10,height:10};
+ const response=await designWorkspace(request(body));assert.equal(response.status,200);const call=calls.find(c=>c.sql.includes('staff_customer_design_action'));assert.ok(call);assert.match(call.args[0],/^[a-f0-9]{64}$/);assert.equal(call.args[1],'import');
+ const invalid=await designWorkspace(request({...body,print_method_id:''}));assert.equal(invalid.status,422);assert.equal(calls.filter(c=>c.sql.includes('staff_customer_design_action')).length,1);
+});

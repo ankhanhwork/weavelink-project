@@ -11,6 +11,10 @@ export async function salesPipeline(request:Request){
     let action="list",body:Record<string,unknown>={},key:string|null=null;
     const filters=new URL(request.url).searchParams;
     if(request.method==="GET"&&([...filters.keys()].some(k=>!["stage","model","q","page"].includes(k)||filters.getAll(k).length!==1))){return failure(422,"INVALID_FILTER","Choose supported pipeline filters.");}
+    if(request.method==="GET"){
+      const stage=filters.get("stage"),model=filters.get("model"),search=filters.get("q"),page=Number(filters.get("page")??1);
+      if(!Number.isInteger(page)||page<1||page>10000||(stage&&!['LEAD_IN','ASSIGNED','CONTACTED','QUALIFIED','DESIGN_CONSULTATION','PROPOSAL_QUOTATION','CLOSED_WON','CLOSED_LOST'].includes(stage))||(model&&!['BusinessBuyer','ResellerShop'].includes(model))||(search&&search.length>100))return failure(422,"INVALID_FILTER","Choose a supported stage, customer type, search and page.");
+    }
     if(request.method==="POST"){
       if(!sameOrigin(request.headers.get("origin"),originFor("Staff")))return failure(403,"ORIGIN_DENIED","This request is not allowed.");
       try{body=await readBody(request,4096);}catch{return failure(422,"INVALID_INPUT","Supply a JSON command.");}
@@ -24,7 +28,6 @@ export async function salesPipeline(request:Request){
     return await withAuthConnection(async client=>{
       if(action==="list"){
         const stage=filters.get("stage"),model=filters.get("model"),search=filters.get("q"),page=Number(filters.get("page")??1);
-        if(!Number.isInteger(page)||page<1||page>10000||(stage&&!['LEAD_IN','ASSIGNED','CONTACTED','QUALIFIED','DESIGN_CONSULTATION','PROPOSAL_QUOTATION','NEGOTIATION','CLOSED_WON','CLOSED_LOST'].includes(stage))||(model&&!['BusinessBuyer','ResellerShop'].includes(model))||(search&&search.length>100))return failure(422,"INVALID_FILTER","Choose a supported stage, customer type, search and page.");
         const result=await client.query("select app_private.sales_pipeline_search($1,$2,$3,$4,$5) as result",[tokenHash(token),stage,model,search,page]);return Response.json(result.rows[0].result,{headers});
       }
       if(action==="stage"){
