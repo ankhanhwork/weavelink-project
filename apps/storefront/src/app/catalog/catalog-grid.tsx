@@ -5,7 +5,7 @@ import type { FormEvent } from "react";
 import {ProductFinder} from "./product-finder";
 import {Copilot} from "./copilot";
 
-type Product = {product_id:string; name:string; sku:string; category:string; branch:string; base_unit_price_vnd:number; min_order_quantity:number; image_id:string|null;image_is_demo:boolean};
+type Product = {product_id:string; name:string; sku:string; category:string; branch:string; base_unit_price_vnd:number; min_order_quantity:number; image_id:string|null;image_is_demo:boolean;catalog_image_url?:string};
 type Results = {products:Product[]; total:number; page:number; pageSize:number; categories:string[]; sizes:string[]; colors:string[];materials:string[]};
 
 export function CatalogGrid() {
@@ -63,10 +63,10 @@ export function CatalogGrid() {
         <Copilot products={data.products}>{({selecting,selected,toggle,disabled})=>data.products.length===0?<p className="catalog-message">No matching products. <a href="/catalog">Clear filters</a></p>:<div className="product-grid">{data.products.map(product=><article className="product-card" key={product.product_id}>
             {selecting&&<label className="compare-check"><input type="checkbox" checked={selected.includes(product.product_id)} disabled={disabled(product)} onChange={()=>toggle(product)}/>Compare {product.name}</label>}
             <a className="product-image" href={`/products/${product.product_id}${query?`?${query}`:""}`}>
-              {product.image_id?<img src={`/api/catalog/images/${product.image_id}`} alt={`${product.image_is_demo?"Demo illustration of ":""}${product.name}`} />:<div className="image-placeholder">Image unavailable</div>}
-              {product.image_is_demo&&<span className="demo-label">Demo illustration</span>}
+              {product.catalog_image_url?<img src={product.catalog_image_url} alt={product.name} />:product.image_id?<img src={`/api/catalog/images/${product.image_id}`} alt={`${product.image_is_demo?"Demo illustration of ":""}${product.name}`} />:<div className="image-placeholder">Image unavailable</div>}
+              {product.image_is_demo&&!product.catalog_image_url&&<span className="demo-label">Demo illustration</span>}
             </a>
-            <div className="product-content"><div className="product-meta"><span>{product.sku}</span><span>{product.category}</span></div>
+            <div className="product-content"><div className="product-meta"><span>{product.category}</span></div>
               <h2><a href={`/products/${product.product_id}${query?`?${query}`:""}`}>{product.name}</a></h2>
               <dl className="product-facts"><div><dt>Base price</dt><dd>{new Intl.NumberFormat("vi-VN").format(product.base_unit_price_vnd)} ₫</dd></div><div><dt>Minimum order</dt><dd>{product.min_order_quantity} garments</dd></div></dl>
               <a className="product-action" href={`/products/${product.product_id}${query?`?${query}`:""}`}>View product <span aria-hidden="true">→</span></a>

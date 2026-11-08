@@ -6,15 +6,13 @@ export default async function Home() {
   const response = await session(new Request("http://localhost/api/auth/session", { headers: { cookie: incoming.get("cookie") ?? "" } }), "Staff");
   const identity = response.ok ? await response.json() : null;
   return (
-    <main>
-      <p className="eyebrow">WEAVELINK · DONY STAFF</p>
-      <h1>Staff CRM</h1>
-      <p>A dedicated workspace for the Dony team.</p>
-      {identity?.capability === "SalesAdmin" && <p><a href="/admin/pipeline">Sales pipeline →</a></p>}
-      {identity?.capability === "Sales" && <p><a href="/consultant/pipeline">My Sales pipeline →</a></p>}
-      {identity?.capability === "SalesAdmin" && <p><a href="/admin/products">Manage products →</a></p>}
-      {identity?.capability === "SalesAdmin" && <p><a href="/admin/design-requests">Review design requests →</a></p>}
-      <p className="status">Order and operations tools are being built.</p>
+    <main className="staff-home">
+      <p className="eyebrow">DONY · STAFF WORKSPACE</p>
+      <h1>Good work starts here.</h1>
+      <p>Manage customer orders, product information and design requests from one place.</p>
+      {!identity && <a className="staff-home-action" href="/staff/login">Sign in to your workspace <span aria-hidden="true">→</span></a>}
+      {identity?.capability === "SalesAdmin" && <nav aria-label="Staff workspace"><a href="/admin/pipeline">Sales pipeline <span aria-hidden="true">→</span></a><a href="/admin/products">Manage products <span aria-hidden="true">→</span></a><a href="/admin/design-requests">Design requests <span aria-hidden="true">→</span></a></nav>}
+      {identity?.capability === "Sales" && <a className="staff-home-action" href="/consultant/pipeline">Open my Sales pipeline <span aria-hidden="true">→</span></a>}
     </main>
   );
 }
