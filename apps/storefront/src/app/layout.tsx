@@ -6,7 +6,7 @@ import { StoreNavigation } from "./store-navigation";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Dony | Garment Manufacturing",
+  title: "WeaveLink | Storefront",
   description: "Made-to-order garment manufacturing by Dony.",
   robots: { index: false, follow: false },
 };
