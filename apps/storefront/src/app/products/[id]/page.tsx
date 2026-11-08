@@ -20,11 +20,11 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     <a className="detail-back" href={catalogHref}>← Back to results</a>
     <div className="product-detail">
       <div className="detail-visual">
-        {product.safe_image_ids[0] ? <img className="detail-image" src={`/api/catalog/images/${product.safe_image_ids[0]}`} alt={`${product.demo_image_ids.includes(product.safe_image_ids[0])?"Demo illustration of ":""}${product.name}`} /> : <div className="detail-image detail-image-empty">Image unavailable</div>}
-        {product.demo_image_ids.includes(product.safe_image_ids[0]) && <span className="demo-label">Demo illustration</span>}
+        {product.catalog_image_url ? <img className="detail-image" src={product.catalog_image_url} alt={product.name} /> : product.safe_image_ids[0] ? <img className="detail-image" src={`/api/catalog/images/${product.safe_image_ids[0]}`} alt={`${product.demo_image_ids.includes(product.safe_image_ids[0])?"Demo illustration of ":""}${product.name}`} /> : <div className="detail-image detail-image-empty">Image unavailable</div>}
+        {!product.catalog_image_url&&product.demo_image_ids.includes(product.safe_image_ids[0]) && <span className="demo-label">Demo illustration</span>}
       </div>
       <section className="detail-summary" aria-labelledby="product-name">
-        <p className="detail-meta">{product.sku} <span aria-hidden="true">·</span> {product.category}</p>
+        <p className="detail-meta">{product.category}</p>
         <h1 id="product-name">{product.name}</h1>
         <p className="detail-price"><span>Base price</span> {price(product.base_unit_price_vnd)} <small>per garment</small></p>
         {product.description && <p className="detail-description">{product.description}</p>}

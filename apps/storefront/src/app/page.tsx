@@ -1,19 +1,29 @@
 import {readCatalog} from "../lib/catalog-query";
+
+const steps=[
+  ["Customize design","Choose a garment, colors and materials, then add your logo and details."],
+  ["Approve digital design","Review the digital mockup and confirm it with our team."],
+  ["Receive and approve sample","We send a physical sample for your review before production."],
+  ["Sign contract and pay deposit","Review the contract and pay the deposit to begin production."],
+  ["Production and delivery","We manufacture your order and deliver it as agreed."],
+  ["Confirm receipt and pay balance","After delivery, confirm receipt and pay any remaining balance."],
+];
+const categories=[{name:"T-shirts",value:"Thun"},{name:"Polo shirts",value:"Polo"},{name:"Uniform shirts",value:"Sơ mi"},{name:"Jackets",value:"Khoác"}];
+function JourneyIcon({index}:{index:number}){
+  const paths=["M4 5h16v11H4zM9 20h6m-3-4v4","m12 3 8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z m-3 9 2 2 4-5","M12 21V11m0 0-4 4m4-4 4 4M5 7l7-4 7 4-2 4h-3v3h-4v-3H7z","M6 3h9l4 4v14H6zM15 3v5h4m-9 4h6m-6 4h6","M3 18h18v3H3zm4 0V9h7v9m-4-9V6h7l3 3M6 12h2","m4 8 8-5 8 5-8 5zm0 0v9l8 4 8-4V8m-8 5v8"];
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={paths[index]}/></svg>;
+}
+
 export const dynamic="force-dynamic";
-export default async function Home() {
+export default async function Home(){
   let catalog:Awaited<ReturnType<typeof readCatalog>>|undefined;
-  try{catalog=await readCatalog(new URLSearchParams("page_size=4"));}catch{}
-  return (
-    <main className="info-page home-page">
-      <p className="eyebrow">WEAVELINK · STOREFRONT</p>
-      <h1>Made for your next idea.</h1>
-      <p>
-        A place to explore garment bases, develop your designs and follow your
-        made-to-order journey.
-      </p>
-      <p className="status"><a href="/catalog">Explore the catalog →</a></p>
-      <section className="home-process"><h2>Your made-to-order journey</h2><ol><li>Choose a configurable garment base and prepare your design.</li><li>Approve the digital design, then receive and approve the physical sample.</li><li>Sign the contract and pay the deposit.</li><li>Production and delivery, followed by the balance payment.</li></ol></section>
-      <section><h2>Published garment bases</h2>{!catalog?<p role="status">The catalog is temporarily unavailable. <a href="/catalog">Retry catalog</a></p>:!catalog.total?<p>No Published products are available yet.</p>:<div className="product-grid">{catalog.suggestions.map(p=><article className="product-card" key={p.product_id}><a href={`/products/${p.product_id}`} className="product-image">{p.image_id&&<img src={`/api/catalog/images/${p.image_id}`} alt=""/>}{p.image_is_demo===true&&<span className="demo-label">Demo illustration</span>}</a><div className="product-content"><h3><a href={`/products/${p.product_id}`}>{p.name}</a></h3><p>{p.base_unit_price_vnd.toLocaleString("vi-VN")} ₫ / garment</p><small>Made to order · MOQ {String(p.min_order_quantity)}</small></div></article>)}</div>}</section>
-    </main>
-  );
+  try{catalog=await readCatalog(new URLSearchParams("page_size=20"));}catch{}
+  const categoryProducts=catalog?categories.map(category=>({category,product:catalog.products.find(product=>product.category===category.value)})).filter(item=>item.product):[];
+  return <main className="store-page home-page">
+    <section className="home-hero"><div className="home-hero-copy"><p className="eyebrow">UNIFORM MANUFACTURING · HO CHI MINH CITY</p><h1>Made to order.<br/>Made with care.</h1><p className="home-hero-tagline">Custom uniforms for your team, from design to delivery.</p><p>Dony is a garment manufacturer in Bình Chánh, Ho Chi Minh City. We help businesses and organizations create custom uniforms with a focus on quality and reliable production.</p><a className="home-hero-action" href="/catalog">Browse catalog <span aria-hidden="true">→</span></a></div><img src="/images/dony-workshop-hero.png" alt="Garment makers sewing and inspecting workwear in a bright workshop"/></section>
+    <section className="home-products"><div className="home-section-heading"><div><p className="catalog-kicker">EXPLORE GARMENT BASES</p><h2>Choose a product to customize</h2><p>Select a published garment base for your team.</p></div><a href="/catalog">View full catalog <span aria-hidden="true">→</span></a></div>{!catalog?<p role="status">The catalog is temporarily unavailable. <a href="/catalog">Browse catalog</a></p>:!catalog.suggestions.length?<p>No published products are available yet.</p>:<div className="product-grid">{catalog.suggestions.map(product=><article className="product-card" key={product.product_id}><a href={`/products/${product.product_id}`} className="product-image">{product.catalog_image_url&&<img src={product.catalog_image_url} alt={product.name}/>}</a><div className="product-content"><small className="home-product-meta"><span>{product.category}</span></small><h3><a href={`/products/${product.product_id}`}>{product.name}</a></h3><dl><div><dt>Material</dt><dd>{product.materials?.[0]??"See product details"}</dd></div><div><dt>Sizes</dt><dd>{product.sizes?.join("–")??"See product details"}</dd></div></dl><a className="home-customize" href={`/products/${product.product_id}`}>Customize <span aria-hidden="true">→</span></a></div></article>)}</div>}</section>
+    <section className="home-process"><div className="section-heading"><p className="catalog-kicker">HOW IT WORKS</p><h2>From idea to uniform</h2><p>A clear process for made-to-order garments.</p></div><ol>{steps.map(([title,description],index)=><li key={title}><span className={`journey-number${index===0?" journey-number-active":""}`}>{index+1}</span><h3>{title}</h3><JourneyIcon index={index}/><p>{description}</p></li>)}</ol></section>
+    {categoryProducts.length>0&&<section className="home-categories"><div className="section-heading"><p className="catalog-kicker">BROWSE BY CATEGORY</p><h2>Uniform solutions for every team</h2><p>Explore garment bases and customize them for your organization.</p></div><div className="category-grid">{categoryProducts.map(({category,product})=><a className="category-card" href={`/catalog?category=${encodeURIComponent(category.value)}`} key={category.value}><span className="category-image">{product?.catalog_image_url&&<img src={product.catalog_image_url} alt=""/>}</span><strong>{category.name}</strong><span aria-hidden="true">→</span></a>)}</div></section>}
+    <section className="home-cta"><div><h2>Get started today</h2><p>Explore garment bases and create custom uniforms for your team.</p></div><a href="/catalog">Browse catalog <span aria-hidden="true">→</span></a></section>
+  </main>;
 }

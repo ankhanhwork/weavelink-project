@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
-import {gallery,readDesign,saveDesign,workspace} from "../apps/storefront/src/lib/design-server.ts";
+import {gallery,readDesign,readDesignVersionImage,saveDesign,workspace} from "../apps/storefront/src/lib/design-server.ts";
 import {ticket} from "../apps/storefront/src/lib/design-upload.ts";
 const require=createRequire(new URL("../packages/auth/package.json",import.meta.url)),{Pool}=require("pg");
 process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
@@ -73,6 +73,20 @@ test("Empty gallery pages succeed; unavailable Requested is distinct; owner read
  assert.equal((await readDesign(req(null),design)).status,404);
  assert.equal((await readDesign(req(null,"/api/designs?version=bad"),design)).status,422);
  assert.ok(calls.some(c=>c.sql.includes("d.customer_id=$2")&&c.args[1]===actor));
+});
+test("Customer design detail projects only version-bound feedback and staff replies",async t=>{
+ const versionId=crypto.randomUUID(),feedback={decision:"RevisionRequested",change_request_text:"Move the artwork toward the center."},reply={staff_reply_id:crypto.randomUUID(),reply_text:"We will center it in the next version."};
+ const calls=database(t,{query:sql=>sql.includes("select d.design_id,d.product_id,d.current_version")?[{design_id:design,product_id:product,current_version:2,status:"ProofDelivered",source_design_request_id:null,design_version_id:versionId,product_version_id:productVersion,configuration_json:{},version:2,source:"DonyTechnicalAdjustment",review_state:"SharedForReview",change_note:"Center the artwork"}]:sql.includes("from app_private.design_placements")?[]:sql.includes("from app_private.design_versions v where v.design_id")?[{design_version_id:versionId,version:2,source:"DonyTechnicalAdjustment",review_state:"SharedForReview",feedback,replies:[reply]}]:undefined});
+ const result=await readDesign(req(null,`/api/designs/${design}`),design);assert.equal(result.status,200);const data=await result.json();assert.deepEqual(data.versions[0].feedback,feedback);assert.deepEqual(data.versions[0].replies,[reply]);
+ const projection=calls.find(c=>c.sql.includes("from app_private.design_versions v where v.design_id"));assert.match(projection.sql,/app_private\.design_feedback/);assert.match(projection.sql,/app_private\.staff_replies/);
+});
+test("Customer artwork reads allow only safe assets attached to shared Dony versions",async t=>{
+ process.env.SUPABASE_STORAGE_URL="https://synthetic.supabase.co";process.env.SUPABASE_STORAGE_SECRET="synthetic-test-only";
+ const versionId=crypto.randomUUID(),calls=database(t,{query:sql=>sql.includes("select a.storage_key")?[{storage_key:`design-images/${asset}.png`,size_bytes:4,mime_type:"PNG"}]:undefined});
+ t.mock.method(globalThis,"fetch",async()=>new Response(Uint8Array.from([137,80,78,71])));
+ const result=await readDesignVersionImage(req(null,`/api/designs/${design}/versions/${versionId}/images/${asset}`),design,versionId,asset);
+ assert.equal(result.status,200);assert.equal(result.headers.get("Content-Type"),"image/png");
+ assert.match(calls.find(c=>c.sql.includes("select a.storage_key")).sql,/v\.source in \('DonyDesign','DonyTechnicalAdjustment'\)/);
 });
 test("Stale rules are rejected before scanning; Safe metadata and design writes roll back together on commit failure",async t=>{
  process.env.SUPABASE_STORAGE_URL="https://synthetic.supabase.co";process.env.SUPABASE_STORAGE_SECRET="synthetic-test-only";

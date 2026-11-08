@@ -2,6 +2,8 @@ import "server-only";
 import {randomUUID} from "node:crypto";
 import type {PoolClient} from "pg";
 import {headers} from "@weavelink/auth/server";
+import {readStorageImage} from "@weavelink/auth/storage";
+import {readSessionToken,tokenHash} from "@weavelink/auth/security";
 import {DesignError,object,uuid} from "../../../../packages/domain/design/model.ts";
 import {canCancelRequest,requestInput,requestStates} from "../../../../packages/domain/design/request.ts";
 import {designBody,designFailure,designOrigin,designOwner,designRules} from "./design-server.ts";
@@ -15,8 +17,8 @@ async function replay(client:PoolClient,actor:string,key:string|null,payload:unk
   return row?.result;
 }
 async function remember(client:PoolClient,actor:string,key:string,payload:unknown,result:unknown){await client.query("insert into app_private.design_mutations(actor_id,key,payload,result) values($1,$2,$3,$4)",[actor,key,JSON.stringify(payload),JSON.stringify(result)]);}
-async function notify(client:PoolClient,id:string,cancelled:boolean){
-  const type=cancelled?"DesignRequestCancelled":"DesignRequestSubmitted";
+async function notify(client:PoolClient,id:string,cancelled:boolean,eventType=cancelled?"DesignRequestCancelled":"DesignRequestSubmitted"){
+  const type=eventType;
   const event=(await client.query("insert into app_private.outbox_events(source_module,source_entity_type,source_entity_id,event_type,payload_json) values('MFG-05','DesignRequest',$1,$2,jsonb_build_object('request_id',$1::uuid)) returning outbox_event_id",[id,type])).rows[0];
   await client.query(`insert into app_private.notifications(recipient_user_id,source_event_id,type,title,body,target_route)
     select user_id,$1,$2,$3,$4,$5 from app_private.staff_accounts where role='SalesAdmin' and status='Active'`,[event.outbox_event_id,type,cancelled?"Design request cancelled":"Design request submitted",cancelled?"The Customer cancelled an unassigned request.":"A Customer request awaits classified lead triage. No fee or assignment has been created.",`/admin/design-requests?request_id=${id}`]);
@@ -54,7 +56,48 @@ export async function readRequest(request:Request,id:string){
         from app_private.design_requests r join app_private.product_versions p using(product_version_id) where r.design_request_id=$1 and r.customer_id=$2`,[id,actor])).rows[0];
       if(!row)throw new DesignError(404,"NOT_FOUND","Request not found.");
       const assets=(await client.query("select asset_id from app_private.design_request_assets where design_request_id=$1 order by display_order",[id])).rows;
-      return Response.json({request:{...row,attachment_ids:assets.map(a=>a.asset_id),can_cancel:canCancelRequest(row.state,row.assigned?"assigned":null)}},{headers});
+      const shared_versions=(await client.query(`select d.design_id,d.shared_version=v.version as is_current,v.design_version_id,v.version,v.source,v.review_state,v.change_note,v.created_at,
+        coalesce((select jsonb_agg(jsonb_build_object('asset_id',pl.asset_id,'side',pl.side) order by pl.placement_id) from app_private.design_placements pl where pl.design_version_id=v.design_version_id),'[]') as assets,
+        (select to_jsonb(f) from app_private.design_feedback f where f.design_version_id=v.design_version_id) as feedback,
+        (select to_jsonb(a) from app_private.customer_approvals a where a.design_version_id=v.design_version_id) as approval,
+        coalesce((select jsonb_agg(to_jsonb(s) order by s.created_at) from app_private.staff_replies s where s.design_version_id=v.design_version_id),'[]') as replies
+        from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id
+        where d.source_design_request_id=$1 and d.customer_id=$2 and v.source in ('DonyDesign','DonyTechnicalAdjustment') and v.review_state in ('SharedForReview','Approved','Superseded')
+        order by v.created_at desc,v.design_version_id`,[id,actor])).rows;
+      return Response.json({request:{...row,attachment_ids:assets.map(a=>a.asset_id),shared_versions,can_cancel:canCancelRequest(row.state,row.assigned?"assigned":null)}},{headers});
+    });
+  }catch(error){return designFailure(error);}
+}
+export async function readSharedDesignImage(request:Request,id:string,versionId:string,assetId:string){
+ try{
+  if(![id,versionId,assetId].every(uuid.test.bind(uuid)))throw new DesignError(404,"NOT_FOUND","Image not found.");
+  return await designOwner(request,async(client,actor)=>{
+   const row=(await client.query(`select a.storage_key,a.size_bytes,a.mime_type from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id join app_private.design_placements pl on pl.design_version_id=v.design_version_id join app_private.assets a on a.asset_id=pl.asset_id where d.source_design_request_id=$1 and d.customer_id=$2 and v.design_version_id=$3 and pl.asset_id=$4 and v.source in ('DonyDesign','DonyTechnicalAdjustment') and v.review_state in ('SharedForReview','Approved','Superseded')`,[id,actor,versionId,assetId])).rows[0];
+   if(!row)throw new DesignError(404,"NOT_FOUND","Image not found.");const data=await readStorageImage(row.storage_key);if(data.length!==Number(row.size_bytes))throw new Error("Stored image mismatch");const mime=({PNG:"image/png",JPEG:"image/jpeg",WebP:"image/webp"} as Record<string,string>)[row.mime_type];if(!mime)throw new DesignError(404,"NOT_FOUND","Image not found.");return new Response(new Uint8Array(data),{headers:{...headers,"Content-Type":mime,"X-Content-Type-Options":"nosniff","Cache-Control":"private, no-store"}});
+  });
+ }catch(error){return designFailure(error);}
+}
+
+export async function reviewSharedDesign(request:Request,id:string){
+  try{
+    designOrigin(request);
+    if(!uuid.test(id))throw new DesignError(404,"NOT_FOUND","Design not found.");
+    const token=readSessionToken(request.headers.get("cookie"),"Customer");
+    return await designOwner(request,async(client,actor)=>{
+      const b=object(await designBody(request),["action","expected_version","feedback"]),key=request.headers.get("Idempotency-Key");
+      if(!token||!key||!uuid.test(key)||!Number.isSafeInteger(b.expected_version)||Number(b.expected_version)<1||!(b.action==="approve"||b.action==="revision"))throw new DesignError(422,"INVALID_INPUT","Supply the current version, review action and idempotency key.");
+      let feedback:Record<string,unknown>={};
+      if(b.action==="revision"){
+        feedback=object(b.feedback,["change_request_text","preferred_colour","additional_notes"]);
+        if(typeof feedback.change_request_text!=="string"||feedback.change_request_text.trim().length<10||feedback.change_request_text.trim().length>500||[feedback.preferred_colour,feedback.additional_notes].some(x=>x!==undefined&&(typeof x!=="string"||x.length>500)))throw new DesignError(422,"INVALID_FEEDBACK","Describe the requested changes in 10–500 characters.");
+        feedback={change_request_text:(feedback.change_request_text as string).trim(),preferred_colour:typeof feedback.preferred_colour==="string"?feedback.preferred_colour.trim():"",additional_notes:typeof feedback.additional_notes==="string"?feedback.additional_notes.trim():""};
+      }else if(b.feedback!==undefined&&Object.keys(object(b.feedback,[])).length)throw new DesignError(422,"INVALID_INPUT","Approval does not accept feedback fields.");
+      try{
+        const design=(await client.query("select d.design_id from app_private.designs d where (d.source_design_request_id=$1 or d.design_id=$1) and d.customer_id=$2 and d.shared_version is not null",[id,actor])).rows[0];
+        if(!design)throw new DesignError(404,"NOT_FOUND","Design not found.");
+        const result=await client.query("select app_private.review_shared_design($1,$2,$3,$4,$5::jsonb,$6::uuid) as result",[tokenHash(token),design.design_id,b.expected_version,b.action,JSON.stringify(feedback),key]);
+        return Response.json(result.rows[0].result,{headers});
+      }catch(e){const code=(e as {code?:string}).code;if(code==="28000")throw new DesignError(401,"AUTHENTICATION_REQUIRED","Please sign in again.");if(code==="P0002")throw new DesignError(404,"NOT_FOUND","Design not found.");if(code==="40001"||code==="23505")throw new DesignError(409,"REVIEW_CONFLICT","This version was already decided or has changed. Reload the request.");if(code==="22023")throw new DesignError(422,"INVALID_INPUT","Review details are invalid.");throw e;}
     });
   }catch(error){return designFailure(error);}
 }
@@ -90,6 +133,27 @@ export async function cancelRequest(request:Request,id:string){
         await notify(client,id,true);
       }
       const result={request_id:id,state:"Cancelled",version:row.state==="Cancelled"?row.version:row.version+1};
+      await remember(client,actor,key!,payload,result);return Response.json(result,{headers});
+    });
+  }catch(error){return designFailure(error);}
+}
+
+export async function acceptDesignFee(request:Request,id:string){
+  try{
+    designOrigin(request);
+    if(!uuid.test(id))throw new DesignError(404,"NOT_FOUND","Request not found.");
+    return await designOwner(request,async(client,actor)=>{
+      const body=object(await designBody(request),["expected_version"]),key=request.headers.get("Idempotency-Key"),payload={action:"accept-design-fee",id,body};
+      if(!Number.isSafeInteger(body.expected_version)||Number(body.expected_version)<1)throw new DesignError(422,"INVALID_VERSION","Supply the current request version.");
+      const previous=await replay(client,actor,key,payload);if(previous)return Response.json(previous,{headers});
+      const row=(await client.query("select state,version,complexity,fee_vnd,proposal_version,accepted_fee_version,assignee_staff_id,customer_id from app_private.design_requests where design_request_id=$1 and customer_id=$2 for update",[id,actor])).rows[0];
+      if(!row)throw new DesignError(404,"NOT_FOUND","Request not found.");
+      if(row.version!==body.expected_version||row.state!=="FeeProposed"||row.complexity!=="Complex"||row.accepted_fee_version!==null||!row.proposal_version||!Number.isSafeInteger(Number(row.fee_vnd))||Number(row.fee_vnd)<1)throw new DesignError(409,"REQUEST_CONFLICT","The current fee proposal is unavailable. Reload the request.");
+      const owner=(await client.query("select s.staff_account_id from app_private.sales_consultations c join app_private.staff_accounts s on s.staff_account_id=c.owner_staff_id where c.customer_id=$1 and c.customer_model is not null and c.pipeline_stage not in ('CLOSED_WON','CLOSED_LOST') and s.status='Active'",[actor])).rows[0];
+      const result=owner
+        ?(await client.query("update app_private.design_requests set accepted_fee_version=proposal_version,accepted_fee_vnd=fee_vnd,accepted_by_user_id=$3,accepted_at=now(),assignee_staff_id=$2,state='Assigned',version=version+1,updated_at=now() where design_request_id=$1 returning design_request_id as request_id,state,version,accepted_fee_version,accepted_fee_vnd::text",[id,owner.staff_account_id,actor])).rows[0]
+        :(await client.query("update app_private.design_requests set accepted_fee_version=proposal_version,accepted_fee_vnd=fee_vnd,accepted_by_user_id=$2,accepted_at=now(),state='Approved',version=version+1,updated_at=now() where design_request_id=$1 returning design_request_id as request_id,state,version,accepted_fee_version,accepted_fee_vnd::text",[id,actor])).rows[0];
+      await notify(client,id,false,"DesignFeeAccepted");
       await remember(client,actor,key!,payload,result);return Response.json(result,{headers});
     });
   }catch(error){return designFailure(error);}

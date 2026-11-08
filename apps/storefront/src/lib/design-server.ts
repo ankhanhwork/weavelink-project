@@ -4,6 +4,7 @@ import type {PoolClient} from "pg";
 import {withAuthConnection} from "@weavelink/auth/catalog-db";
 import {failure,headers,originFor,readBody} from "@weavelink/auth/server";
 import {readSessionToken,sameOrigin,tokenHash} from "@weavelink/auth/security";
+import {readStorageImage} from "@weavelink/auth/storage";
 import {configuration,DesignError,object,uuid,validateConfiguration} from "../../../../packages/domain/design/model.ts";
 import type {Rules} from "../../../../packages/domain/design/model.ts";
 import {registerUploads} from "./design-upload.ts";
@@ -95,13 +96,29 @@ export async function readDesign(request:Request,id:string) {
     const raw=new URL(request.url).searchParams.get("version"),version=raw===null?null:Number(raw);
     if(version!==null&&(!Number.isSafeInteger(version)||version<1))throw new DesignError(422,"INVALID_VERSION","Choose a positive design version.");
     return await designOwner(request,async(client,actor)=>{
-      const d=(await client.query(`select d.design_id,d.product_id,d.current_version,d.status,d.source_design_request_id,v.design_version_id,v.product_version_id,v.configuration_json,v.version
+      const d=(await client.query(`select d.design_id,d.product_id,d.current_version,d.status,d.source_design_request_id,v.design_version_id,v.product_version_id,v.configuration_json,v.version,v.source,v.review_state,v.change_note
         from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id and v.version=coalesce($3,d.current_version)
-        where d.design_id=$1 and d.customer_id=$2 and v.source='CustomerUploaded' and v.review_state='Approved'`,[id,actor,version])).rows[0];
+        where d.design_id=$1 and d.customer_id=$2 and ((v.source in ('CustomerUploaded','CustomerProvidedImport') and v.review_state='Approved') or (v.source='DonyTechnicalAdjustment' and v.review_state in ('SharedForReview','Approved','Superseded')))` ,[id,actor,version])).rows[0];
       if(!d)throw new DesignError(404,"NOT_FOUND","Design not found.");
       const placements=(await client.query(`select asset_id,original_asset_id,side,x_mm::float8,y_mm::float8,width_mm::float8,height_mm::float8,processing_method from app_private.design_placements where design_version_id=$1 order by placement_id`,[d.design_version_id])).rows.map(({original_asset_id,...p})=>original_asset_id?{...p,original_asset_id}:p);
-      const versions=(await client.query("select design_version_id,version,product_version_id,created_at from app_private.design_versions where design_id=$1 and source='CustomerUploaded' and review_state='Approved' order by version desc",[id])).rows;
+      const versions=(await client.query(`select v.design_version_id,v.version,v.product_version_id,v.source,v.review_state,v.change_note,v.created_at,
+        (select jsonb_build_object('decision',f.decision,'change_request_text',f.change_request_text,'preferred_colour',f.preferred_colour,'additional_notes',f.additional_notes,'created_at',f.created_at) from app_private.design_feedback f where f.design_version_id=v.design_version_id) as feedback,
+        coalesce((select jsonb_agg(jsonb_build_object('staff_reply_id',s.staff_reply_id,'reply_text',s.reply_text,'created_at',s.created_at) order by s.created_at) from app_private.staff_replies s where s.design_version_id=v.design_version_id),'[]') as replies
+        from app_private.design_versions v where v.design_id=$1 and ((v.source in ('CustomerUploaded','CustomerProvidedImport') and v.review_state='Approved') or (v.source='DonyTechnicalAdjustment' and v.review_state in ('SharedForReview','Approved','Superseded'))) order by v.version desc`,[id])).rows;
       return Response.json({design:{...d,configuration:{...d.configuration_json,placements}},versions},{headers});
+    });
+  }catch(error){return designFailure(error);}
+}
+export async function readDesignVersionImage(request:Request,id:string,versionId:string,assetId:string){
+  try{
+    if(![id,versionId,assetId].every(value=>uuid.test(value)))throw new DesignError(404,"NOT_FOUND","Image not found.");
+    return await designOwner(request,async(client,actor)=>{
+      const asset=(await client.query(`select a.storage_key,a.size_bytes,a.mime_type from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id join app_private.design_placements p on p.design_version_id=v.design_version_id join app_private.assets a on a.asset_id=p.asset_id
+        where d.design_id=$1 and d.customer_id=$2 and v.design_version_id=$3 and p.asset_id=$4 and ((v.source in ('CustomerUploaded','CustomerProvidedImport') and v.review_state='Approved' and (v.source<>'CustomerProvidedImport' or exists(select 1 from app_private.customer_provided_confirmations c where c.design_version_id=v.design_version_id))) or (v.source in ('DonyDesign','DonyTechnicalAdjustment') and v.review_state in ('SharedForReview','Approved','Superseded')))` ,[id,actor,versionId,assetId])).rows[0];
+      if(!asset)throw new DesignError(404,"NOT_FOUND","Image not found.");
+      const bytes=await readStorageImage(asset.storage_key);if(bytes.length!==Number(asset.size_bytes))throw new Error("Stored image mismatch");
+      const mime=({PNG:"image/png",JPEG:"image/jpeg",WebP:"image/webp"} as Record<string,string>)[asset.mime_type];if(!mime)throw new DesignError(404,"NOT_FOUND","Image not found.");
+      return new Response(new Uint8Array(bytes),{headers:{...headers,"Content-Type":mime,"X-Content-Type-Options":"nosniff","Cache-Control":"private, no-store"}});
     });
   }catch(error){return designFailure(error);}
 }
@@ -114,19 +131,20 @@ export async function gallery(request:Request) {
     if(!Number.isInteger(page)||page<1||page>10000||(product&&!uuid.test(product))||(status&&status!=="Saved"))throw new DesignError(422,"INVALID_FILTER","Choose a valid page, product and Saved status.");
     return await designOwner(request,async(client,actor)=>{
       const filters=[actor,product,status];
-      const count=(await client.query("select count(*)::integer as total from app_private.designs d where customer_id=$1 and source_design_request_id is null and status='Saved' and exists(select 1 from app_private.design_versions v where v.design_id=d.design_id and v.version=d.current_version and v.source='CustomerUploaded' and v.review_state='Approved') and ($2::uuid is null or product_id=$2) and ($3::text is null or status=$3)",filters)).rows[0].total;
-      const designs=(await client.query(`select d.design_id,d.product_id,d.current_version,d.status,d.updated_at,v.design_version_id,v.product_version_id,p.name,v.configuration_json,
+      const visible="((v.source='CustomerUploaded' and v.review_state='Approved') or (v.source='CustomerProvidedImport' and v.review_state='Approved' and exists(select 1 from app_private.customer_provided_confirmations c where c.design_version_id=v.design_version_id)))";
+      const count=(await client.query(`select count(*)::integer as total from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version where d.customer_id=$1 and d.source_design_request_id is null and d.status='Saved' and ${visible} and ($2::uuid is null or d.product_id=$2) and ($3::text is null or d.status=$3)`,filters)).rows[0].total;
+      const designs=(await client.query(`select d.design_id,d.product_id,d.current_version,d.status,d.updated_at,v.design_version_id,v.product_version_id,v.source,p.name,v.configuration_json,
         coalesce((select jsonb_agg(jsonb_build_object('asset_id',a.asset_id,'side',a.side,'x_mm',a.x_mm,'y_mm',a.y_mm,'width_mm',a.width_mm,'height_mm',a.height_mm,'processing_method',a.processing_method) order by a.placement_id) from app_private.design_placements a where a.design_version_id=v.design_version_id),'[]') as placements,
         (select m.name from app_private.print_methods m where m.print_method_id::text=v.configuration_json->>'print_method') as print_method_name
         from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version
         join app_private.product_versions p on p.product_version_id=v.product_version_id
-        where d.customer_id=$1 and d.source_design_request_id is null and d.status='Saved' and v.source='CustomerUploaded' and v.review_state='Approved'
+        where d.customer_id=$1 and d.source_design_request_id is null and d.status='Saved' and ${visible}
         and ($2::uuid is null or d.product_id=$2) and ($3::text is null or d.status=$3)
         order by d.updated_at desc,d.design_id limit 12 offset $4`,[...filters,(page-1)*12])).rows;
       const products=(await client.query(`select distinct on (d.product_id) d.product_id,p.name from app_private.designs d
         join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version
         join app_private.product_versions p on p.product_version_id=v.product_version_id
-        where d.customer_id=$1 and d.source_design_request_id is null and d.status='Saved' and v.source='CustomerUploaded' and v.review_state='Approved'
+        where d.customer_id=$1 and d.source_design_request_id is null and d.status='Saved' and ${visible}
         order by d.product_id,d.updated_at desc`,[actor])).rows;
       return Response.json({designs,total:count,page,page_size:12,products},{headers});
     });

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AccountMenu } from "@weavelink/auth/account-menu";
+import Link from "next/link";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body><header className="staff-header"><a className="staff-brand" href="/"><span className="staff-brand-mark">D</span><span>DONY<small>STAFF PORTAL</small></span></a><nav className="staff-nav"><a href="/admin/orders">Orders</a><a href="/admin/design-requests">Design requests</a><a href="/admin/products">Products</a></nav><AccountMenu portal="Staff" /></header>{children}</body>
+      <body><header className="staff-header"><Link className="staff-brand" href="/"><span className="staff-brand-mark">D</span><span>DONY<small>STAFF PORTAL</small></span></Link><nav className="staff-nav"><Link href="/admin/orders">Orders</Link><Link href="/admin/design-requests">Design requests</Link><Link href="/admin/products">Products</Link></nav><AccountMenu portal="Staff" /></header>{children}</body>
     </html>
   );
 }

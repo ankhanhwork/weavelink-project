@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {requestInput,canCancelRequest} from "../packages/domain/design/request.ts";
-import {submitRequest,cancelRequest,readRequest,listRequests} from "../apps/storefront/src/lib/design-requests.ts";
+import {submitRequest,cancelRequest,readRequest,listRequests,reviewSharedDesign} from "../apps/storefront/src/lib/design-requests.ts";
 import {triageRequests} from "../apps/staff/src/lib/design-request-triage.ts";
 import {safeReturnTo} from "../packages/auth/src/security.ts";
 const require=createRequire(new URL("../packages/auth/package.json",import.meta.url)),{Pool}=require("pg");
@@ -43,6 +43,15 @@ test("Exact replay bypasses changed rules, changed key payload conflicts and for
  assert.deepEqual(await(await submitRequest(req(input))).json(),replay.result);assert.ok(!calls.some(c=>c.sql.includes("for share of p")));
  replay.same=false;assert.equal((await submitRequest(req(input))).status,409);replay=null;foreign=true;
  assert.equal((await submitRequest(req(input))).status,422);assert.ok(!calls.some(c=>c.sql.startsWith("insert into app_private.design_requests")));
+});
+test("Request detail resolves its owned request to the design before recording S26 feedback",async t=>{
+ const design=crypto.randomUUID(),calls=db(t,sql=>sql.includes("select d.design_id from app_private.designs")?[{design_id:design}]:sql.includes("review_shared_design")?[{result:{design_id:design,decision:"RevisionRequested"}}]:undefined);
+ const response=await reviewSharedDesign(req({action:"revision",expected_version:1,feedback:{change_request_text:"Please change the collar color."}},`/api/design-requests/${id}/review`),id);
+ assert.equal(response.status,200);
+ const lookup=calls.find(c=>c.sql.includes("select d.design_id from app_private.designs"));
+ assert.deepEqual(lookup.args,[id,actor]);
+ const review=calls.find(c=>c.sql.includes("review_shared_design"));
+ assert.equal(review.args[1],design);
 });
 test("Cancellation locks the same request, rejects assignment/stale state and records once; already Cancelled replays",async t=>{
  let state="Submitted",version=1,assigned=null;
