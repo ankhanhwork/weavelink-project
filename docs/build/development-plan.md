@@ -294,6 +294,18 @@ Trạng thái bàn giao hiện hành (tổng hợp checkpoint §57 và §61–63
 | Email | Vẫn owner-deferred; không tự đưa email/recovery trở lại phạm vi đang triển khai. |
 | MFG-12 | Loại khỏi triển khai theo quyết định 2026-11-05; spec giữ nguyên. Xem mục lịch sử “50. Quyết định phạm vi” trong chỉ mục bên dưới. |
 
+### R6 — Dev 1, nhánh `dev-qa-r6-commerce` (2026-11-08)
+
+Nguồn: MFG-06 US-3/US-4/US-5, BR-006/007/008/013/014; MFG-07 US-2/US-3, FR-003/004/006; MFG-09 US-1/US-2/US-3, FR-001/002/006/007/008; screens S35, S37, S38, S39, S41–S45. Thanh toán và hoàn tiền vẫn mô phỏng nội bộ; không gọi VNPay. Chủ nhánh được phép áp dụng migration lên Supabase dev dùng chung (xác nhận 2026-11-08). QA độc lập: Tester 3.
+
+| Lát cắt | Phạm vi | Trạng thái |
+|---|---|---|
+| R6-1 Hủy và hoàn tiền | Hủy từ `AwaitingDigitalApproval` đến `Confirmed` (Customer hoặc Sales Admin, lý do 1–500 ký tự, expected version, idempotency); 409 từ `InProduction`; hoàn 100% khoản đã thu (mô phỏng), lỗi hiển thị và thử lại được; đặt cọc thành công muộn trên đơn đã hủy tự tạo hoàn tiền, không mở lại đơn; hợp đồng Ready/Signed chuyển `Voided`; trả lại phân bổ phí thiết kế khi tiền đã hoàn xong. Chưa có MFG-10 nên chưa có lịch/đợt cần giải phóng. | Built + automated/local-tested; migration `20261108155554` đã áp dụng; chờ Tester 3 kiểm tra độc lập (xem build log 2026-11-08 16:02 UTC) |
+| R6-2 Hẹn giờ | Tự xác nhận nhận hàng sau 3 ngày từ bằng chứng giao hàng; `Overdue` khi quá `balance_due_at`, báo Customer và Sales Admin, không phạt/hủy. | Chưa làm |
+| R6-3 Mẫu hợp đồng | S43–S45 tạo/sửa/phát hành/lưu trữ mẫu có phiên bản; chọn mẫu ở S39; tạo lại hợp đồng chưa ký (Superseded). | Chưa làm |
+| R6-4 Ký có xác thực | Nhập lại mật khẩu (≤5 phút) và challenge một lần, hết hạn 10 phút, gắn với contract ID/version/hash. | Chưa làm |
+| R6-5 Giao dịch | S41/S42 danh sách/chi tiết giao dịch và hoàn tiền, đối soát thủ công. | Chưa làm |
+
 ### Tài khoản demo cho kiểm thử giao diện
 
 Owner đã cho phép dùng hai tài khoản demo cho kiểm thử local/dev Preview mà không cần hỏi lại: Customer `demo.user07@example.invalid` và Staff `demo.user01@example.invalid`. Giá trị mật khẩu chỉ lưu trong `.env` bị git-ignore, theo các khóa `DEMO_CUSTOMER_PASSWORD` và `DEMO_STAFF_PASSWORD`; không sao chép password vào development plan, build log, source code hoặc kết quả công cụ. Các kiểm thử đăng nhập cần đăng xuất/xác nhận thu hồi session sau khi xong.

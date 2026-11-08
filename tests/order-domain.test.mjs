@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { balanceDueVnd, canAdvanceOrder, canCancelMvpOrder, depositDueVnd, orderDesignSnapshotMatches } from "../packages/domain/orders/model.ts";
+import { balanceDueVnd, canAdvanceOrder, canCancelOrder, depositDueVnd, orderDesignSnapshotMatches, refundsDue } from "../packages/domain/orders/model.ts";
 
 test("MFG-06/07 gates prevent skipped payment, receipt and completion transitions", () => {
   assert.equal(canAdvanceOrder("SampleShipped", "PendingContract"), false);
@@ -15,11 +15,18 @@ test("MFG-06/07 gates prevent skipped payment, receipt and completion transition
   assert.equal(canAdvanceOrder("AwaitingDigitalApproval", "PendingContract", { verifiedDeposit: true }), false);
 });
 
-test("MFG-06 BR-019 allows cancellation only before a successful deposit", () => {
-  assert.equal(canCancelMvpOrder("AwaitingDeposit", false), true);
-  assert.equal(canCancelMvpOrder("AwaitingDeposit", true), false);
-  assert.equal(canCancelMvpOrder("Confirmed", false), false);
-  assert.equal(canCancelMvpOrder("Completed", false), false);
+test("MFG-07 US-2 allows cancellation through Confirmed and rejects it from InProduction", () => {
+  for (const state of ["AwaitingDigitalApproval", "DigitalDesignApproved", "SampleInPreparation", "SampleShipped", "PendingContract", "AwaitingDeposit", "Confirmed"]) assert.equal(canCancelOrder(state), true, state);
+  for (const state of ["InProduction", "Shipped", "DeliveredAwaitingBalance", "Completed", "Cancelled"]) assert.equal(canCancelOrder(state), false, state);
+});
+
+test("MFG-06 BR-013 refunds each captured payment once and retries only failed refunds", () => {
+  const paid = { payment_attempt_id: "p1", status: "Succeeded", amount_vnd: 890000 };
+  assert.deepEqual(refundsDue([paid, { payment_attempt_id: "p2", status: "Failed", amount_vnd: 890000 }, { payment_attempt_id: "p3", status: "Pending", amount_vnd: 1 }], []), [{ payment_attempt_id: "p1", amount_vnd: 890000 }]);
+  assert.deepEqual(refundsDue([paid], [{ payment_attempt_id: "p1", status: "Pending" }]), []);
+  assert.deepEqual(refundsDue([paid], [{ payment_attempt_id: "p1", status: "Succeeded" }]), []);
+  assert.deepEqual(refundsDue([paid], [{ payment_attempt_id: "p1", status: "Failed" }]), [{ payment_attempt_id: "p1", amount_vnd: 890000 }]);
+  assert.deepEqual(refundsDue([paid], [{ payment_attempt_id: "p1", status: "Failed" }, { payment_attempt_id: "p1", status: "Succeeded" }]), []);
 });
 
 test("MFG-06 calculates exact integer VND deposit and balance amounts", () => {

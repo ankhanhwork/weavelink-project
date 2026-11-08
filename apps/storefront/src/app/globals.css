@@ -169,6 +169,7 @@ main { width: 100%; }
 .product-card img { background: #f3f5f7; }
 .product-content h2 a:hover, .detail-list a:hover { color: #245a9b; }
 .catalog-filters, .orders-table, .order-card, .design-panel { background-color: #fff; }
+.order-card { min-width: 0; overflow-wrap: anywhere; }
 .catalog-filters button, .product-action, .order-primary, .design-page button, .design-link-button { border-radius: .55rem; }
 .catalog-filters button, .product-action { background: #15345f; color: #fff; }
 .catalog-filters button:hover, .product-action:hover { background: #214b83; }

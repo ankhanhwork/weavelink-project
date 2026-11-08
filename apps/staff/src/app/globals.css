@@ -229,6 +229,7 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
 .staff-main-column .staff-orders { max-width: none; }
 .staff-main-column .staff-orders > p:first-child { color: #66758d; font-size: .75rem; }
 .staff-main-column .staff-orders > h1 { margin-top: .4rem; }
+.staff-order-card { min-width: 0; overflow-wrap: anywhere; }
 .staff-main-column .staff-orders > p:nth-child(3) { max-width: none; margin: 0 0 1.5rem; color: #66758d; font-size: .87rem; }
 .sales-pipeline { max-width: none; padding: 1.25rem clamp(1rem,3vw,2.5rem) 4rem !important; }
 .sales-pipeline-header { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 1.2rem; }
