@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AccountMenu } from "@weavelink/auth/account-menu";
 import Link from "next/link";
 import "./globals.css";
+import "../../../../packages/auth/src/notification-panel.css";
 
 export const metadata: Metadata = {
   title: "WeaveLink | Staff CRM",
