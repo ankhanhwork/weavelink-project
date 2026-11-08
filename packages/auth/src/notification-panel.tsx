@@ -1,5 +1,4 @@
 "use client";
-import "./notification-panel.css";
 import {useEffect,useState} from "react";
 type Notice={notification_id:string;title:string;body:string;email_delivery_state:string;created_at:string;read_at:string|null};
 export function NotificationPanel({back,portal,inline=false,id,onClose}:{back?:string;portal:"Customer"|"Staff";inline?:boolean;id?:string;onClose?:()=>void}){

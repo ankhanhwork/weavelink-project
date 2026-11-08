@@ -4,7 +4,7 @@ import { catalogInput } from "./catalog-input.ts";
 import {searchProducts} from "./product-search.ts";
 import type {SearchProduct} from "./product-search.ts";
 import {catalogChoices,synonymSetVersion,popularityVersion,popularKeywords} from "./search-config.ts";
-import {hasCatalogPresentation,presentCatalogProduct} from "./catalog-presentation";
+import {hasCatalogPresentation,presentCatalogProduct} from "./catalog-presentation.ts";
 
 function vnd(value: unknown): number {
   if (typeof value !== "string" || !/^\d+$/.test(value)) throw new Error("Invalid catalog price");

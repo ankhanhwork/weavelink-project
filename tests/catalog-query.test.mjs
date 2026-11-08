@@ -4,7 +4,7 @@ import {test} from "node:test";
 import {readCatalog,readProduct} from "../apps/storefront/src/lib/catalog-query.ts";
 const require=createRequire(new URL("../packages/auth/package.json",import.meta.url)),{Pool}=require("pg");
 process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
-const product=(i,extra={})=>({product_id:String(i),sku:`SKU-${i}`,name:"Áo polo",category:"Polo",keywords:"đồng phục",base_unit_price_vnd:"100000",sizes:["M"],colors:["Black"],materials:["100% cotton"],created_at:"2026-01-01",...extra});
+const product=(i,extra={})=>({product_id:String(i),sku:"DEMO-MFG04-POLO-01",name:"Áo polo",image_id:"00000000-0000-4000-8000-000000000099",category:"Polo",keywords:"đồng phục",base_unit_price_vnd:"100000",sizes:["M"],colors:["Black"],materials:["100% cotton"],created_at:"2026-01-01",...extra});
 function database(t,rows=[]){const calls=[];t.mock.method(Pool.prototype,"connect",async()=>({async query(sql,values=[]){calls.push({sql,values});return {rows:sql.includes("select p.product_id")?rows:[]};},release(){}}));return calls;}
 test("FR-001/012..017: one current Published snapshot drives totals, suggestions and empty pages",async t=>{
  const calls=database(t,[product(1),product(2),product(3)]);

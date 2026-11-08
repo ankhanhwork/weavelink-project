@@ -2941,3 +2941,17 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Checks: workspace `npm run typecheck` and `git diff --check` passed. Storefront Home showed 4/4 product images loaded; Catalog showed 20/20 distinct local product images loaded. Moving from Home to Catalog kept the signed-in account controls stable. Staff source changes typechecked, but the open Staff tab is signed out at `/staff/login`, so its authenticated navigation was not visually exercised. No database/service mutation or deployment.
 - Changed files and reasons: `apps/storefront/src/app/page.tsx`, `contact/page.tsx`, `catalog/product-finder.tsx` (use the mapped product imagery and remove demo labels); `apps/storefront/src/app/store-navigation.tsx`, `layout.tsx`, `globals.css` (client route navigation and page fade); `apps/staff/src/app/staff-shell.tsx`, `layout.tsx`, `globals.css` (same navigation/transition behavior); `packages/auth/src/account-menu.tsx`, `notification-panel.css` (reserve account space during session resolution and fade in resolved state); `docs/build/development-plan.md` (update current UI handoff); this log (record fixes and checks).
 - Remaining: visually inspect Staff navigation while authenticated. The Storefront Home tab remains open for review. No Preview/Production deployment; full build and test suite not run.
+
+### 2026-11-08 13:22 UTC — Codex — dev — Repair Storefront CI failures
+
+- Fixed the Node test runner's ESM resolution for the new catalog presentation import. Updated catalog-query fixtures to model published products with mapped image-backed SKUs, matching the new Storefront eligibility contract. Restored the scaffold's expected Storefront document title while keeping the DONY branding in the visible UI.
+- Checks: `npm run build` passed for Staff and Storefront; `npm test` passed 143/143, including both Catalog suites and both production scaffold checks; `git diff --check` passed. Node emitted existing module-type performance warnings for the TypeScript test imports. No database/service mutation or deployment.
+- Changed files and reasons: `apps/storefront/src/lib/catalog-query.ts` (include the `.ts` extension required by Node's ESM test runner); `apps/storefront/src/app/layout.tsx` (align document title with the scaffold contract); `tests/catalog-query.test.mjs` (use valid image-backed published catalog fixtures); this log (record the fix and verification).
+- Remaining: push this fix to `dev` and allow PR #19 checks to rerun. No Production change.
+
+### 2026-11-08 13:29 UTC — Codex — dev — Move shared notification CSS to app layouts
+
+- Removed global CSS imports from the shared auth components and imported the stylesheet from each app root layout, where Next.js owns global CSS loading. This removes the editor's CSS resolution warning at the shared package import while keeping notification styles available in both portals.
+- Checks: `npx tsc --noEmit -p packages/auth/tsconfig.json` passed; `npm run build` passed for Staff and Storefront; `git diff --check` passed. No database/service mutation.
+- Changed files and reasons: `packages/auth/src/account-menu.tsx` and `packages/auth/src/notification-panel.tsx` (remove package component global CSS imports); `apps/storefront/src/app/layout.tsx` and `apps/staff/src/app/layout.tsx` (load shared notification stylesheet from app roots); this log (record cause and checks).
+- Remaining: push the correction to the open PR #20. No Production deployment.

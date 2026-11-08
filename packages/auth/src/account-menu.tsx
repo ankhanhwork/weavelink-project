@@ -1,5 +1,4 @@
 "use client";
-import "./notification-panel.css";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
