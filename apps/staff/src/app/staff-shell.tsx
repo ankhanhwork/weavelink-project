@@ -8,6 +8,7 @@ const adminLinks = [
   ["/admin/pipeline", "Sales pipeline", "↗"],
   ["/admin/design-requests", "Design requests", "◇"],
   ["/admin/orders", "Orders", "▤"],
+  ["/admin/production-planning", "Production planning", "↳"],
   ["/admin/products", "Products", "◈"],
 ];
 const consultantLinks = [

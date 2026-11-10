@@ -20,3 +20,10 @@ test('analytics write failures leave business transactions usable',async()=>{
   assert.equal(calls.at(-2),'rollback to savepoint analytics_checkout_attribution');assert.equal(calls.at(-1),'release savepoint analytics_checkout_attribution');
  }
 });
+test('order attribution follows an explicit production-terms replacement quote only',async()=>{
+ const calls=[];const client={async query(sql,args){calls.push(sql);return {rows:[]};}};
+ process.env.ANALYTICS_CHECKOUT_TRACKING_ENABLED='true';
+ await attributeOrder(client,'00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003');
+ const insert=calls.find(s=>s.includes('analytics_order_attribution'));
+ assert.match(insert,/a\.quote_id=q\.replaces_quote_id/);assert.match(insert,/limit 1/);assert.doesNotMatch(insert,/customer_id=\$3 and j\./);
+});

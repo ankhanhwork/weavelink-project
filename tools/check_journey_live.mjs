@@ -10,7 +10,8 @@ try{
  assert.equal((await send('/api/analytics/journey',{})).status,401);
  const login=await send('/api/auth/login',{email:'demo.user07@example.invalid',password:process.env.DEMO_CUSTOMER_PASSWORD});await json(login);cookie=login.headers.get('set-cookie')?.split(';')[0];assert.ok(cookie);
  const actor=(await json(await read('/api/auth/session'))).user_id;
- const product='35f37346-e794-57d5-b077-84d35fa8d11f',entry=crypto.randomUUID(),journey=crypto.randomUUID();
+ // --flexible uses the merge-enabled synthetic product and submits through the MFG-10 replacement quote.
+ const flexible=process.argv.includes('--flexible'),product=flexible?'ac3781b9-fb2a-45f8-a60d-3c542b107590':'35f37346-e794-57d5-b077-84d35fa8d11f',entry=crypto.randomUUID(),journey=crypto.randomUUID();
  const headers={'X-WeaveLink-Customer':actor};
  await json(await send('/api/analytics/product-entry',{product_entry_id:entry,product_id:product},headers));
  const input={journey_id:journey,product_id:product,template:'self_design',product_entry_id:entry};
@@ -34,10 +35,16 @@ try{
   const buyer={design_id:saved.design_id,recipient_name:'Synthetic Journey Contact',phone:'0900000000',address_line:'Synthetic test address',ward:'Test ward',province:'Test province',country:'VN',buyer_type:'BusinessBuyer',buyer_legal_name:'Synthetic Journey Company',buyer_tax_id:'SYNTHETIC-JOURNEY-ONLY',billing_address:'Synthetic billing address',size_quantities:quantities};
   const quoteKey=crypto.randomUUID(),quote=await json(await send('/api/orders/quote',buyer,{'Idempotency-Key':quoteKey,'X-WeaveLink-Journey':journey}),201);
   assert.deepEqual(await json(await send('/api/orders/quote',buyer,{'Idempotency-Key':quoteKey,'X-WeaveLink-Journey':journey})),quote);
-  const orderKey=crypto.randomUUID(),order=await json(await send('/api/orders',{quote_id:quote.quote_id},{'Idempotency-Key':orderKey}),201);
-  assert.deepEqual(await json(await send('/api/orders',{quote_id:quote.quote_id},{'Idempotency-Key':orderKey})),order);
+  let submitted=quote.quote_id;
+  if(flexible){
+   assert.equal(quote.flexible_offer?.eligible,true,'synthetic flexible offer must be eligible');
+   const choice=await json(await send(`/api/orders/quote/${quote.quote_id}/production-choice`,{merge_opt_in:true,accepted_policy_version:quote.flexible_offer.policy_version},{'Idempotency-Key':crypto.randomUUID()}),201);
+   assert.notEqual(choice.quote_id,quote.quote_id);assert.equal(choice.merge_opt_in,true);submitted=choice.quote_id;
+  }
+  const orderKey=crypto.randomUUID(),order=await json(await send('/api/orders',{quote_id:submitted},{'Idempotency-Key':orderKey}),201);
+  assert.deepEqual(await json(await send('/api/orders',{quote_id:submitted},{'Idempotency-Key':orderKey})),order);
   assert.equal(order.status,'AwaitingDigitalApproval');
-  console.log(JSON.stringify({checkout_evidence:{journey_id:journey,design_id:saved.design_id,quote_id:quote.quote_id,order_id:order.order_id}}));
+  console.log(JSON.stringify({checkout_evidence:{journey_id:journey,design_id:saved.design_id,quote_id:quote.quote_id,submitted_quote_id:submitted,flexible,order_id:order.order_id}}));
  }
  const second=crypto.randomUUID();await json(await send('/api/analytics/journey',{journey_id:second,product_id:product,template:'self_design'},headers));
  await json(await send('/api/designs',{...payload,design_id:saved.design_id,expected_version:1},{'Idempotency-Key':crypto.randomUUID(),'X-WeaveLink-Journey':second}));

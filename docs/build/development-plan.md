@@ -294,6 +294,29 @@ Trạng thái bàn giao hiện hành (tổng hợp checkpoint §57 và §61–63
 | Email | Vẫn owner-deferred; không tự đưa email/recovery trở lại phạm vi đang triển khai. |
 | MFG-12 | Loại khỏi triển khai theo quyết định 2026-11-05; spec giữ nguyên. Xem mục lịch sử “50. Quyết định phạm vi” trong chỉ mục bên dưới. |
 
+### R6 — Dev 1, nhánh `dev-qa-r6-commerce` (2026-11-08)
+
+Nguồn: MFG-06 US-3/US-4/US-5, BR-006/007/008/013/014; MFG-07 US-2/US-3, FR-003/004/006; MFG-09 US-1/US-2/US-3, FR-001/002/006/007/008; screens S35, S37, S38, S39, S41–S45. Thanh toán và hoàn tiền vẫn mô phỏng nội bộ; không gọi VNPay. Chủ nhánh được phép áp dụng migration lên Supabase dev dùng chung (xác nhận 2026-11-08). QA độc lập: Tester 3.
+
+| Lát cắt | Phạm vi | Trạng thái |
+|---|---|---|
+| R6-1 Hủy và hoàn tiền | Hủy từ `AwaitingDigitalApproval` đến `Confirmed` (Customer hoặc Sales Admin, lý do 1–500 ký tự, expected version, idempotency); 409 từ `InProduction`; hoàn 100% khoản đã thu (mô phỏng), lỗi hiển thị và thử lại được; đặt cọc thành công muộn trên đơn đã hủy tự tạo hoàn tiền, không mở lại đơn; hợp đồng Ready/Signed chuyển `Voided`; trả lại phân bổ phí thiết kế khi tiền đã hoàn xong. Chưa có MFG-10 nên chưa có lịch/đợt cần giải phóng. | Built + automated/local-tested; migration `20261108155554` đã áp dụng; chờ Tester 3 kiểm tra độc lập (xem build log 2026-11-08 16:02 UTC) |
+| R6-2 Hẹn giờ | Tự xác nhận nhận hàng sau 3 ngày từ bằng chứng giao hàng; `Overdue` khi quá `balance_due_at`, báo Customer và Sales Admin, không phạt/hủy. | Chưa làm |
+| R6-3 Mẫu hợp đồng | S43–S45 tạo/sửa/phát hành/lưu trữ mẫu có phiên bản; chọn mẫu ở S39; tạo lại hợp đồng chưa ký (Superseded). | Chưa làm |
+| R6-4 Ký có xác thực | Nhập lại mật khẩu (≤5 phút) và challenge một lần, hết hạn 10 phút, gắn với contract ID/version/hash. | Chưa làm |
+| R6-5 Giao dịch | S41/S42 danh sách/chi tiết giao dịch và hoàn tiền, đối soát thủ công. | Chưa làm |
+
+### R7 — Dev 1, nhánh `dev-qa-r7-production` (tách từ `dev-qa-r6-commerce`, 2026-11-10)
+
+Nguồn: MFG-10 v4.2 (US-1…US-3, BR-001…BR-010, §5.3–§5.4); MFG-07 BR-001/002; screens S19, S31, S32, S35, S37, S46. Nhánh tách từ R6 theo quyết định của chủ nhánh vì R7 cần sửa luồng hủy đơn của R6; khi R6 merge vào `dev`, PR của R7 chỉ còn phần R7. Quyết định 2026-11-10: đơn tiêu chuẩn giữ cam kết hiện hành 7 ngày lịch (MFG-06 BR-011); chỉ đơn linh hoạt dùng 7 ngày chờ + 8–14 ngày sản xuất. Được phép sửa S19 (Tester 1 được báo). QA độc lập: Tester 1.
+
+| Lát cắt | Phạm vi | Trạng thái |
+|---|---|---|
+| R7-1 Thiết lập + lịch | S19: bật ghép đơn, ngưỡng đơn nhỏ, loại may, công suất/ngày dùng chung theo loại may + chất liệu; hàm thuần lịch làm việc, công suất, chiết khấu, kinh tế mô hình theo ví dụ spec. | Built + tested; migration `20261110132735` đã áp dụng |
+| R7-2 Khách chọn linh hoạt | S31/S32, báo giá thay thế có chiết khấu, snapshot chính sách/điều khoản trên đơn và hợp đồng, readiness khi cọc được xác nhận. Kiểm tra "đợt mở phù hợp" đã nối với sổ đợt thật ở R7-3. | Built + local-tested; migration `20261110135703` đã áp dụng |
+| R7-3 S46 lập kế hoạch | Đợt có sẵn trước, nhóm linh hoạt, sổ công suất, duyệt/thêm/khóa/bắt đầu, sản xuất riêng, hủy đơn giải phóng membership, S37 nhất quán. Kế hoạch riêng chưa chiếm sổ công suất. Báo giá linh hoạt bị ẩn khi đơn vừa một đợt ScheduledOpen còn đủ công suất và hạn. | Built + local-tested; migrations `20261110145411`, `20261110150919` đã áp dụng |
+| R7-4 Nhắc hạn | warning_lead_workdays (1–6, lưu thành phiên bản trên S46); pg_cron 5 phút gửi Sales Admin một cảnh báo trước hạn và một thông báo hết hạn chờ cho đơn linh hoạt chưa có kế hoạch, chống trùng theo đơn + ngày chờ cuối; không tự duyệt/bắt đầu. Chưa có cảnh báo khi kế hoạch đã duyệt đe dọa hạn (US-3.4). R6-2 dùng lại pg_cron. | Built + local-tested; migration `20261110151950` đã áp dụng |
+
 ### DEV2 — R8 analytics (2026-11-10)
 
 Active branch: `dev-dev2-analytics-snapshot`, based on updated `dev`. The phase A assignment in `working-plan.md` remains active. S47 currently supports order counts, created-cohort cancellations, global first-order customers, daily series and immutable buyer-group filtering under fresh Sales Admin authorization. Financial metrics remain explicitly unavailable pending verified R6 source mapping. The dataset is development/synthetic; available history is not claimed to be complete.
