@@ -339,3 +339,24 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
 .staff-order-item>b,.staff-order-money dd,.staff-order-ledger b{white-space:nowrap}.staff-order-kicker .staff-order-pill{text-transform:none;letter-spacing:0}
 .staff-order-stepper{flex-wrap:wrap;row-gap:.7rem;overflow:visible}.staff-order-form>button{justify-self:end;min-width:min(100%,12rem);padding-inline:1.2rem}
 @media(max-width:600px){.staff-order-stepper{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}.staff-order-stepper li{padding-right:0}.staff-order-stepper li::after{display:none}}
+
+/* S46 Production planning, aligned with docs/spec/screens/img/S46-01-production-planning.png. */
+.staff-planning-layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(17rem,1fr);gap:1.1rem;align-items:start;margin-bottom:1.1rem}
+.staff-planning-table{overflow-x:auto}.staff-planning-table table{width:100%;border-collapse:collapse;font-size:.84rem}
+.staff-planning-table th{padding:.55rem .5rem;color:#5b6b82;font-size:.68rem;letter-spacing:.06em;text-align:left;text-transform:uppercase;border-bottom:1px solid #e3e8ef}
+.staff-planning-table td{padding:.55rem .5rem;border-bottom:1px solid #eef1f5;vertical-align:middle}.staff-planning-table tr.is-group td{background:#f6f8fb;color:#203756}
+.staff-planning-table a{color:#153b73;font-weight:700}.staff-planning-table input[type=radio]{width:1.1rem;height:1.1rem;min-height:0}
+.staff-planning-table tr.is-expired td:nth-child(7){color:#b42318;font-weight:700}
+.staff-planning-dark{padding:1rem 1.15rem;border-radius:.65rem;background:#0c2854;color:#fff}.staff-planning-dark h2{margin:0;color:#ffd15a!important;font-size:1rem}
+.staff-planning-dark>p{margin:.2rem 0 .7rem;color:#c8d4e6;font-size:.8rem}.staff-planning-dark dl{margin:0;padding:.3rem .8rem;border-radius:.45rem;background:#fff;color:#17263f}
+.staff-planning-dark dl div{display:flex;justify-content:space-between;gap:1rem;padding:.45rem 0;border-top:1px solid #edf0f5;font-size:.85rem}.staff-planning-dark dl div:first-child{border-top:0}
+.staff-planning-dark dd{margin:0;font-weight:700;text-align:right}.staff-planning-dark small{display:block;margin-top:.5rem;color:#c8d4e6}
+.staff-planning-dark .is-positive dd{color:#17803d}.staff-planning-dark .is-negative dd{color:#b42318}
+.staff-planning-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.5rem}
+.staff-planning-primary{min-height:2.8rem;border:0;border-radius:.5rem;background:#f4b400;color:#10234a;font-weight:800}
+.staff-planning-secondary{min-height:2.6rem;border:1px solid #cdd6e3;border-radius:.5rem;background:#fff;color:#10234a;font-weight:700}.staff-planning-secondary:disabled{color:#8592a6;background:#eef1f5}
+.staff-planning-link{white-space:nowrap;min-height:2.2rem;padding:.35rem .7rem;border:1px solid #cdd6e3;border-radius:.4rem;background:#fff;color:#153b73;font-weight:700;font-size:.8rem}
+.staff-planning-waiting td{white-space:nowrap}.staff-planning-lead{display:flex;gap:.6rem;align-items:end;flex-wrap:wrap}.staff-planning-lead label{display:grid;gap:.3rem;font-size:.8rem;font-weight:700;color:#10234a}.staff-planning-lead input{width:7rem;min-height:2.6rem;padding:0 .6rem;border:1px solid #cdd6e3;border-radius:.5rem}.staff-planning-lead button{padding:0 1rem}
+.staff-planning-note{margin:0;padding:.7rem .9rem;border-radius:.55rem;background:#e8f1fd;color:#1d4f91;font-size:.82rem}
+@media(max-width:1023px){.staff-planning-layout{grid-template-columns:1fr}}
+.staff-planning-table table{min-width:46rem}.staff-planning-table th{white-space:nowrap}

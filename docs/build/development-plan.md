@@ -306,6 +306,17 @@ Nguồn: MFG-06 US-3/US-4/US-5, BR-006/007/008/013/014; MFG-07 US-2/US-3, FR-003
 | R6-4 Ký có xác thực | Nhập lại mật khẩu (≤5 phút) và challenge một lần, hết hạn 10 phút, gắn với contract ID/version/hash. | Chưa làm |
 | R6-5 Giao dịch | S41/S42 danh sách/chi tiết giao dịch và hoàn tiền, đối soát thủ công. | Chưa làm |
 
+### R7 — Dev 1, nhánh `dev-qa-r7-production` (tách từ `dev-qa-r6-commerce`, 2026-11-10)
+
+Nguồn: MFG-10 v4.2 (US-1…US-3, BR-001…BR-010, §5.3–§5.4); MFG-07 BR-001/002; screens S19, S31, S32, S35, S37, S46. Nhánh tách từ R6 theo quyết định của chủ nhánh vì R7 cần sửa luồng hủy đơn của R6; khi R6 merge vào `dev`, PR của R7 chỉ còn phần R7. Quyết định 2026-11-10: đơn tiêu chuẩn giữ cam kết hiện hành 7 ngày lịch (MFG-06 BR-011); chỉ đơn linh hoạt dùng 7 ngày chờ + 8–14 ngày sản xuất. Được phép sửa S19 (Tester 1 được báo). QA độc lập: Tester 1.
+
+| Lát cắt | Phạm vi | Trạng thái |
+|---|---|---|
+| R7-1 Thiết lập + lịch | S19: bật ghép đơn, ngưỡng đơn nhỏ, loại may, công suất/ngày dùng chung theo loại may + chất liệu; hàm thuần lịch làm việc, công suất, chiết khấu, kinh tế mô hình theo ví dụ spec. | Built + tested; migration `20261110132735` đã áp dụng |
+| R7-2 Khách chọn linh hoạt | S31/S32, báo giá thay thế có chiết khấu, snapshot chính sách/điều khoản trên đơn và hợp đồng, readiness khi cọc được xác nhận. Kiểm tra "đợt mở phù hợp" đã nối với sổ đợt thật ở R7-3. | Built + local-tested; migration `20261110135703` đã áp dụng |
+| R7-3 S46 lập kế hoạch | Đợt có sẵn trước, nhóm linh hoạt, sổ công suất, duyệt/thêm/khóa/bắt đầu, sản xuất riêng, hủy đơn giải phóng membership, S37 nhất quán. Kế hoạch riêng chưa chiếm sổ công suất. Báo giá linh hoạt bị ẩn khi đơn vừa một đợt ScheduledOpen còn đủ công suất và hạn. | Built + local-tested; migrations `20261110145411`, `20261110150919` đã áp dụng |
+| R7-4 Nhắc hạn | warning_lead_workdays (1–6, lưu thành phiên bản trên S46); pg_cron 5 phút gửi Sales Admin một cảnh báo trước hạn và một thông báo hết hạn chờ cho đơn linh hoạt chưa có kế hoạch, chống trùng theo đơn + ngày chờ cuối; không tự duyệt/bắt đầu. Chưa có cảnh báo khi kế hoạch đã duyệt đe dọa hạn (US-3.4). R6-2 dùng lại pg_cron. | Built + local-tested; migration `20261110151950` đã áp dụng |
+
 ### Tài khoản demo cho kiểm thử giao diện
 
 Owner đã cho phép dùng hai tài khoản demo cho kiểm thử local/dev Preview mà không cần hỏi lại: Customer `demo.user07@example.invalid` và Staff `demo.user01@example.invalid`. Giá trị mật khẩu chỉ lưu trong `.env` bị git-ignore, theo các khóa `DEMO_CUSTOMER_PASSWORD` và `DEMO_STAFF_PASSWORD`; không sao chép password vào development plan, build log, source code hoặc kết quả công cụ. Các kiểm thử đăng nhập cần đăng xuất/xác nhận thu hồi session sau khi xong.

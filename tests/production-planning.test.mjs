@@ -1,0 +1,145 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { workingDate, readinessCalendar, capacityEstimate, flexibleIncentiveVnd, runEconomics, programmeEconomics, flexibleEligible } from "../packages/domain/production/planning.ts";
+
+test("MFG-10 §5.3: working dates are Monday–Friday and counted inclusively from day 1", () => {
+  assert.equal(workingDate("2026-09-28", 1), "2026-09-28"); // Monday
+  assert.equal(workingDate("2026-10-03", 1), "2026-10-05"); // Saturday rolls to Monday
+  assert.equal(workingDate("2026-09-28", 7), "2026-10-06");
+  assert.throws(() => workingDate("2026-02-30", 1), RangeError);
+  assert.throws(() => workingDate("2026-09-28", 0), RangeError);
+});
+
+test("MFG-10 §5.3 example: readiness Monday 2026-09-28 gives day 7, day 8 and the 15–21 range", () => {
+  const c = readinessCalendar("2026-09-28T03:00:00Z");
+  assert.equal(c.readiness_day_1, "2026-09-28");
+  assert.equal(c.last_waiting_date, "2026-10-06");
+  assert.equal(c.production_window_first_date, "2026-10-07");
+  assert.equal(c.earliest_completion_date, "2026-10-16");
+  assert.equal(c.production_due_date, "2026-10-26");
+  assert.equal(c.wait_end_exclusive_at, "2026-10-06T17:00:00.000Z"); // midnight 2026-10-07 in Asia/Ho_Chi_Minh
+  assert.equal(c.production_due_end_exclusive_at, "2026-10-26T17:00:00.000Z");
+});
+
+test("MFG-10 BR-002: readiness uses the Asia/Ho_Chi_Minh local date and weekend readiness rolls forward", () => {
+  assert.equal(readinessCalendar("2026-10-03T05:00:00Z").readiness_day_1, "2026-10-05"); // Saturday local
+  assert.equal(readinessCalendar("2026-09-27T18:00:00Z").readiness_day_1, "2026-09-28"); // Sunday 18:00Z is Monday 01:00 local
+  assert.equal(readinessCalendar("2026-09-25T17:30:00Z").readiness_day_1, "2026-09-28"); // Friday 17:30Z is Saturday local
+});
+
+test("MFG-10 BR-005: required workdays, flexible estimate max(8,…) and >14 is infeasible, never clamped", () => {
+  assert.deepEqual(capacityEstimate(350, 50), { required_workdays: 7, estimated_production_workdays: 8, feasible: true });
+  assert.deepEqual(capacityEstimate(350, 20), { required_workdays: 18, estimated_production_workdays: 18, feasible: false });
+  assert.deepEqual(capacityEstimate(200, 50), { required_workdays: 4, estimated_production_workdays: 8, feasible: true });
+  assert.deepEqual(capacityEstimate(700, 50), { required_workdays: 14, estimated_production_workdays: 14, feasible: true });
+  assert.throws(() => capacityEstimate(100, 0), RangeError);
+  assert.throws(() => capacityEstimate(0, 50), RangeError);
+});
+
+test("MFG-10 BR-001: flexible incentive is floor(5% of merchandise) capped at 250000 VND", () => {
+  assert.equal(flexibleIncentiveVnd(1_750_000), 87_500);
+  assert.equal(flexibleIncentiveVnd(1_000_019), 50_000);
+  assert.equal(flexibleIncentiveVnd(5_000_000), 250_000);
+  assert.equal(flexibleIncentiveVnd(20_000_000), 250_000);
+  assert.throws(() => flexibleIncentiveVnd(-1), RangeError);
+});
+
+test("MFG-10 §5.4 scenarios A, B and C match the published modeled values", () => {
+  assert.deepEqual(runEconomics({ kind: "BaseRun", members: 3, incentives: [0, 0] }),
+    { avoided_setups: 2, gross_vnd: 780_000, coordination_vnd: 90_000, incentives_vnd: 0, net_vnd: 690_000, avoided_labor_hours: 12 });
+  assert.deepEqual(runEconomics({ kind: "NewSewingGroup", members: 4, incentives: [250_000, 250_000, 250_000, 250_000] }),
+    { avoided_setups: 3, gross_vnd: 1_170_000, coordination_vnd: 90_000, incentives_vnd: 1_000_000, net_vnd: 80_000, avoided_labor_hours: 18 });
+  assert.deepEqual(runEconomics({ kind: "Individual", members: 1, incentives: [250_000] }),
+    { avoided_setups: 0, gross_vnd: 0, coordination_vnd: 0, incentives_vnd: 250_000, net_vnd: -250_000, avoided_labor_hours: 0 });
+  assert.throws(() => runEconomics({ kind: "NewSewingGroup", members: 1, incentives: [0] }), RangeError);
+});
+
+test("MFG-10 §5.4 100-order programme illustration sums to 9,600,000 VND", () => {
+  const runs = [
+    ...Array.from({ length: 20 }, () => ({ kind: "BaseRun", members: 3, incentives: [0, 0] })),
+    ...Array.from({ length: 10 }, () => ({ kind: "NewSewingGroup", members: 4, incentives: [250_000, 250_000, 250_000, 250_000] })),
+    ...Array.from({ length: 20 }, () => ({ kind: "Individual", members: 1, incentives: [250_000] })),
+  ];
+  assert.deepEqual(programmeEconomics(runs), { gross_vnd: 27_300_000, coordination_vnd: 2_700_000, incentives_vnd: 15_000_000, net_vnd: 9_600_000 });
+});
+
+test("MFG-10 BR-004: flexible terms only for an enabled product within MOQ..threshold with a feasible saved capacity", () => {
+  const base = { merge_enabled: true, min_order_quantity: 10, small_order_max_quantity: 200, quantity: 100, daily_output_capacity: 45, fitting_open_run: false };
+  assert.equal(flexibleEligible(base), true);
+  assert.equal(flexibleEligible({ ...base, merge_enabled: false }), false);
+  assert.equal(flexibleEligible({ ...base, quantity: 201 }), false);
+  assert.equal(flexibleEligible({ ...base, quantity: 9 }), false);
+  assert.equal(flexibleEligible({ ...base, daily_output_capacity: null }), false);
+  assert.equal(flexibleEligible({ ...base, quantity: 200, daily_output_capacity: 10 }), false); // 20 workdays > 14
+  assert.equal(flexibleEligible({ ...base, fitting_open_run: true }), false);
+});
+
+test("MFG-10 BR-001/MFG-06 BR-012: the flexible discount applies once to merchandise only, never to shipping, tax or design fee", async () => {
+  const { quoteTotals } = await import("../packages/domain/production/planning.ts");
+  assert.deepEqual(quoteTotals({ merchandise_subtotal_vnd: 2_800_000, shipping_vnd: 30_000, tax_vnd: 0, design_fee_vnd: 0, merge_opt_in: true }),
+    { merge_discount_vnd: 140_000, total_vnd: 2_690_000 }); // S31 mockup example
+  assert.deepEqual(quoteTotals({ merchandise_subtotal_vnd: 2_800_000, shipping_vnd: 30_000, tax_vnd: 0, design_fee_vnd: 300_000, merge_opt_in: false }),
+    { merge_discount_vnd: 0, total_vnd: 3_130_000 });
+  assert.deepEqual(quoteTotals({ merchandise_subtotal_vnd: 9_000_000, shipping_vnd: 30_000, tax_vnd: 0, design_fee_vnd: 500_000, merge_opt_in: true }),
+    { merge_discount_vnd: 250_000, total_vnd: 9_280_000 });
+});
+
+test("MFG-10 §5.3: a run is allocated against residual daily capacity left by approved runs on the same profile", async () => {
+  const { allocateRun } = await import("../packages/domain/production/planning.ts");
+  // 350 garments at 50/day on an empty ledger: Mon 2026-09-28 … Tue 2026-10-06 (7 working days).
+  assert.deepEqual(allocateRun(50, [], "2026-09-28", 350), { first_date: "2026-09-28", finish_date: "2026-10-06", workday_span: 7 });
+  // Another approved run of 300 from the same start uses 6 full days, so the new run starts on day 7 and spans 13 working days.
+  assert.deepEqual(allocateRun(50, [{ start: "2026-09-28", quantity: 300 }], "2026-09-28", 350), { first_date: "2026-10-06", finish_date: "2026-10-14", workday_span: 13 });
+  // Partial residual is reused, never double-booked: 30 used on day 1 leaves 20.
+  assert.deepEqual(allocateRun(50, [{ start: "2026-09-28", quantity: 30 }], "2026-09-28", 70), { first_date: "2026-09-28", finish_date: "2026-09-29", workday_span: 2 });
+  // Weekend start rolls forward.
+  assert.equal(allocateRun(50, [], "2026-10-03", 50).first_date, "2026-10-05");
+  assert.throws(() => allocateRun(0, [], "2026-09-28", 10), RangeError);
+});
+
+test("MFG-10 §5.4/S46 economics: a flexible pair at the cap is −200,000 VND", async () => {
+  const { runEconomics } = await import("../packages/domain/production/planning.ts");
+  assert.equal(runEconomics({ kind: "NewSewingGroup", members: 2, incentives: [250_000, 250_000] }).net_vnd, -200_000);
+});
+
+test("Owner decision: a standard order's production commitment is 7 calendar days after the verified deposit (local date)", async () => {
+  const { standardDueDate } = await import("../packages/domain/production/planning.ts");
+  assert.equal(standardDueDate("2026-11-10T14:02:01Z"), "2026-11-17");
+  assert.equal(standardDueDate("2026-11-10T18:00:00Z"), "2026-11-18"); // already 11 Nov in Asia/Ho_Chi_Minh
+});
+
+test("MFG-10 FR-004: existing open runs come first, then flexible groups of at least two, then expiry approvals; nothing is reserved", async () => {
+  const { recommend } = await import("../packages/domain/production/planning.ts");
+  const order = (id, o = {}) => ({ order_id: id, quantity: 100, flexible: true, incentive_vnd: 250_000, profile_id: "P", capacity: 50, due_date: "2026-12-08", wait_end_exclusive_at: "2026-11-18T17:00:00.000Z", ...o });
+  const run = { batch_id: "B", profile_id: "P", status: "ScheduledOpen", start: "2026-11-11", quantity: 100, members: [{ order_id: "M", due_date: "2026-11-20", flexible: false, incentive_vnd: 0 }] };
+  const r = recommend({ today: "2026-11-11", now: "2026-11-11T03:00:00Z", candidates: [order("A", { flexible: false, incentive_vnd: 0, due_date: "2026-11-18" }), order("F1"), order("F2"), order("X", { profile_id: null, capacity: null })], runs: [run] });
+  assert.deepEqual(r.additions.map(a => [a.batch_id, a.order_id]), [["B", "A"], ["B", "F1"], ["B", "F2"]]);
+  assert.ok(r.additions.every(a => a.finish_date <= "2026-11-18"));
+  assert.deepEqual(r.excluded.map(e => [e.order_id, e.reason]), [["X", "No shared capacity profile for this garment type and material."]]);
+  // Without an open run the two flexible orders form one group; the standard order stays on its own committed schedule.
+  const g = recommend({ today: "2026-11-11", now: "2026-11-11T03:00:00Z", candidates: [order("A", { flexible: false, incentive_vnd: 0 }), order("F1"), order("F2")], runs: [] });
+  assert.equal(g.groups.length, 1);
+  assert.deepEqual(g.groups[0].order_ids, ["F1", "F2"]);
+  assert.equal(g.groups[0].economics.net_vnd, -200_000);
+  assert.equal(g.groups[0].estimated_production_workdays, 8);
+  assert.deepEqual(g.standard_individual, ["A"]);
+  // A single flexible order cannot form a group; after its waiting window it needs Admin approval of an individual plan.
+  const e = recommend({ today: "2026-11-19", now: "2026-11-19T03:00:00Z", candidates: [order("F1")], runs: [] });
+  assert.equal(e.groups.length, 0);
+  assert.deepEqual(e.approval_required, ["F1"]);
+  // Capacity used by an approved run on the profile is subtracted, so an over-full group is infeasible and excluded.
+  const full = recommend({ today: "2026-11-11", now: "2026-11-11T03:00:00Z", candidates: [order("F1", { quantity: 400 }), order("F2", { quantity: 400 })], runs: [{ ...run, status: "Locked", quantity: 500, members: [] }] });
+  assert.equal(full.groups.length, 0);
+});
+
+test("MFG-10 BR-004/US-1.2: a quote fits an open run only if the amended run still meets every existing member's date", async () => {
+  const { fitsOpenRun } = await import("../packages/domain/production/planning.ts");
+  const open = { batch_id: "B", status: "ScheduledOpen", start: "2026-11-11", quantity: 100, min_due: "2026-11-18" };
+  assert.equal(fitsOpenRun(50, [open], 100), true);   // 200 garments finish 2026-11-16
+  assert.equal(fitsOpenRun(50, [open], 300), false);  // 400 garments finish 2026-11-20, after 2026-11-18
+  assert.equal(fitsOpenRun(50, [{ ...open, status: "Locked" }], 10), false); // locked runs take no additions
+  // Another approved run on the profile is allocated first, so its slots are not reused.
+  assert.equal(fitsOpenRun(50, [open, { batch_id: "C", status: "InProduction", start: "2026-11-11", quantity: 250, min_due: "2026-12-31" }], 100), false);
+  assert.equal(fitsOpenRun(50, [], 100), false);
+  assert.equal(fitsOpenRun(50, [{ ...open, quantity: 0, min_due: null }], 10), false); // emptied by cancellations
+});
