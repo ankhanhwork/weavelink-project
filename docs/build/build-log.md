@@ -2991,3 +2991,12 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Synthetic data added for review: `SO-2026-0007` (Confirmed) and `SO-2026-0008` (AwaitingDeposit, pending deposit attempt), demo Customer. No database migration, n8n, AI, email or deployment.
 - Not covered: SampleShipped, PendingContract-with-Ready-contract and Shipped banners were not opened in the browser (no fixture in those states); the assigned-Sales read-only layout was not viewed. Mockup content that needs data the API does not return (customer avatar/email, consultant name, item thumbnail, actor names in Activity) is omitted.
 - Changed files: `apps/storefront/src/app/orders/[id]/detail.tsx`, `apps/storefront/src/app/globals.css`, `apps/staff/src/app/admin/orders/[id]/detail.tsx`, `apps/staff/src/app/globals.css` (mockup layout); this log.
+
+### 2026-11-10 01:29 UTC — Dev 1 (anhquoc1330-stack) — dev-qa-r6-commerce — R6-1 test case run
+
+- Ran the 24 cases in `docs/build/test-cases/r6-1-cancellation-refund.md` in the browser on localhost (demo Customer + Sales Admin). Result: 23 Pass, 1 Not run (ST-10: assigned Sales `demo.user02` has no authorized password). Per-case results and DB cross-checks are recorded in section D of that file.
+- Fixed during the run: S35/S37 showed the estimated delivery date column as a raw UTC timestamp one day early (12–14/11 shown as `2026-11-11T17:00:00.000Z…`). Both pages now format it as the Asia/Ho_Chi_Minh date; re-run shows "12/11/2026 – 14/11/2026". The stored values were already correct.
+- Checks after fix: `npm test` 144/144, typecheck and both builds passed, `git diff --check` passed.
+- Synthetic data: `SO-2026-0009` (Shipped) and `SO-2026-0010` (Cancelled) added; `SO-2026-0007`/`0008` cancelled with refunds (0008 refund still Pending). No migration, n8n, AI, email or deployment.
+- Out-of-scope observations handed to Tester 3 are listed in the test file (receipt button before delivery evidence, S34 URL status filter, slow staff actions, balance-due text on cancelled orders).
+- Changed files: `apps/storefront/src/app/orders/[id]/detail.tsx`, `apps/staff/src/app/admin/orders/[id]/detail.tsx` (date display); `docs/build/test-cases/r6-1-cancellation-refund.md` (results); this log.

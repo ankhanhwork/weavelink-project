@@ -8,7 +8,8 @@ const vnd=(n:unknown)=>`${Number(n??0).toLocaleString("vi-VN")} VND`;
 const when=(t:unknown)=>t?new Date(String(t)).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
 const day=(t:unknown)=>t?new Date(String(t)).toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
 const label=(type:string)=>type.replace(/([a-z])([A-Z])/g,"$1 $2");
-const range=(from:unknown,to:unknown)=>from?`${from} – ${to??from}`:null;
+// Estimated delivery is a date column; show it as the Asia/Ho_Chi_Minh calendar date, never the raw UTC timestamp.
+const range=(from:unknown,to:unknown)=>from?`${day(from)} – ${day(to??from)}`:null;
 
 export function OrderDetail({id}:{id:string}){
  const[data,setData]=useState<Data|null>(null),[revisionReason,setRevisionReason]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[attempt,setAttempt]=useState(0),[consent,setConsent]=useState(false),[name,setName]=useState(""),[cancelReason,setCancelReason]=useState("");
