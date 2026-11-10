@@ -325,6 +325,8 @@ DEV2 continuation (10 November, 23:20 +07): design-service journey template buil
 
 DEV2 continuation (11 November, 02:45 +07): journey retention function and maintenance call prepared per MFG-11 §5.7; migration `20261110154549_mfg11_journey_retention` applied 11 November; rollback-only test and one maintenance pass passed (nothing is eligible today). See latest build-log entry.
 
+DEV2 continuation (11 November, 03:40 +07): Catalog AI golden evaluation (16 SC-007 cases) passed after fixing advisory ranking (garment type no longer drowned by generic words; one slot per named type) and Copilot prompt (product names, colour price rule). Open: Tester 1 review. See latest build-log entry.
+
 ### Tài khoản demo cho kiểm thử giao diện
 
 DEV2 update — 2026-11-10 20:20 +07: owner-approved checkout migration `20261110130841_mfg11_checkout_attribution.sql` is applied and rollback-only permissions passed. Local full entry → intent → design → checkout → quote → order integration and immutable replay passed. `/admin/analytics/intents` now supports captured product-entry/self-design/existing-design-checkout cohorts through committed order creation, saved replay and aggregate exports with explicit incomplete-collection labels. Full regression reached 251/251 before the final continuation guard; targeted lifecycle checks passed afterward. Production activation, retention, complete visual acceptance and linked-order downstream details remain open. The previous statement that checkout attribution and entry/journey reports are wholly unbuilt is superseded by this partial implemented scope. No AI calls or deployment. See latest build-log entry for exact service usage and file inventory.
