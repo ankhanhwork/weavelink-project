@@ -15,3 +15,14 @@ test('failed storage deletion preserves the export record; only unreferenced exp
  assert.ok(!calls.some(s=>s.startsWith('delete from app_private.analytics_export_requests')));
  assert.ok(calls.some(s=>s.startsWith('delete from app_private.analytics_results')&&s.includes('not exists')&&s.includes('expires_at<=statement_timestamp()')));
 });
+test('maintenance retires only through the bounded retention function and reports its counts',async t=>{
+ const calls=[],counts={journeys:0,product_entries:0,design_links:0,checkouts:0,quote_links:0,order_links:0};
+ t.mock.method(Pool.prototype,'connect',async()=>({release(){},async query(sql){calls.push(sql);if(sql.includes('analytics_retire_journey_facts'))return {rows:[{counts}]};return {rows:[],rowCount:0};}}));
+ const result=await maintainAnalytics(request());assert.equal(result.status,200);assert.deepEqual((await result.json()).retired_journey_facts,counts);
+ assert.ok(calls.some(s=>s.includes('analytics_retire_journey_facts(500)')));
+ assert.ok(!calls.some(s=>/delete from app_private\.(orders|order_quotes|designs|payment_attempts|order_refunds|order_contracts)/.test(s)),'business records are never deleted');
+});
+test('a retention failure does not stop export recovery or result cleanup',async t=>{
+ t.mock.method(Pool.prototype,'connect',async()=>({release(){},async query(sql){if(sql.includes('analytics_retire_journey_facts'))throw Error('function does not exist');return {rows:[],rowCount:0};}}));
+ const result=await maintainAnalytics(request());assert.equal(result.status,200);assert.equal((await result.json()).retired_journey_facts,'unavailable');
+});

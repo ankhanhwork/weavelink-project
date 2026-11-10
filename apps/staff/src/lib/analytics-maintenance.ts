@@ -33,6 +33,12 @@ export async function maintainAnalytics(request:Request){
    await client.query('reset role; set local role weavelink_analytics_worker');
    return (await client.query(`delete from app_private.analytics_results where result_id in (select r.result_id from app_private.analytics_results r where r.expires_at<=statement_timestamp() and not exists(select 1 from app_private.analytics_export_requests e where e.result_id=r.result_id) order by r.expires_at limit 100)`)).rowCount;
   });
-  return Response.json({processed:jobs.length,removed_exports:removed,removed_results:results},{headers});
+  // MFG-11 §5.7: analytics-only journey facts past 13 months, never needed by an in-window cohort or open order.
+  // Retention failure (e.g. function not yet deployed) must not stop export recovery or cleanup.
+  const retired=await withOrdersConnection(async client=>{
+   await client.query('reset role; set local role weavelink_analytics_worker');
+   return (await client.query('select app_private.analytics_retire_journey_facts(500) counts')).rows[0]?.counts??null;
+  }).catch(()=>'unavailable');
+  return Response.json({processed:jobs.length,removed_exports:removed,removed_results:results,retired_journey_facts:retired},{headers});
  }catch{return failure(503,'MAINTENANCE_UNAVAILABLE','Analytics maintenance will retry later.');}
 }
