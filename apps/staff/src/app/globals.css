@@ -290,3 +290,16 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
 @media (max-width: 1023px) { .design-detail-layout { grid-template-columns: 1fr; } .design-summary { position: static; } .design-summary dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 1rem; } }
 @media (max-width: 760px) { .staff-sidebar { position: sticky; inset: 0 0 auto; width: auto; padding: .7rem .8rem; } .staff-sidebar-brand,.staff-sidebar-label { display: none; } .staff-sidebar nav { display: flex; gap: .25rem; overflow-x: auto; } .staff-sidebar nav a { flex: 0 0 auto; min-height: 2.5rem; padding: .5rem .65rem; font-size: .78rem; } .staff-main-column { margin-left: 0; } .staff-toolbar { min-height: 3.5rem; } .staff-main-column > main { min-height: calc(100vh - 6rem); padding-top: 1.3rem; } .sales-pipeline-header { align-items: start; flex-direction: column; } }
 @keyframes staff-route-in{from{opacity:.75}to{opacity:1}}main{animation:staff-route-in 180ms ease-out both}@media(prefers-reduced-motion:reduce){main{animation:none}}
+
+/* Tester 1 S16-S19 UI: tab counts, thumbnails, primary action, field errors and 24px touch targets (scoped to product pages). */
+.admin-tab-count { margin-left: .4rem; padding: .05rem .45rem; border-radius: 999px; background: #e8eef8; color: #31537f; font-size: .72rem; font-weight: 700; }
+.admin-tabs a[aria-current="page"] .admin-tab-count { background: #163b76; color: #fff; }
+.admin-product-thumb { flex: 0 0 2.75rem; width: 2.75rem; height: 2.75rem; border: 1px solid #e2e8f2; border-radius: .3rem; background: #f3f6fb; object-fit: cover; }
+.admin-filters a.admin-primary-link { display: inline-flex; align-items: center; min-height: 2.75rem; margin-left: auto; padding: .65rem 1.1rem; border-radius: .5rem; background: #f4b400; color: #10234a; font-size: .9rem; font-weight: 800; text-decoration: none; }
+.admin-filters a, .editor-heading a, .editor-actions a, .admin-pagination a, .admin-empty a { display: inline-flex; align-items: center; min-height: 1.5rem; }
+.field-error { display: block; margin-top: .25rem; color: #b42318; font-size: .8rem; font-weight: 600; }
+.product-editor [aria-invalid="true"] { border-color: #b42318; }
+@media (max-width: 700px) { .admin-filters a.admin-primary-link { margin-left: 0; width: 100%; justify-content: center; } }
+
+/* Tester 1 BUG-12 (CSS only): on narrow screens wrap the sidebar links so the current page is never scrolled out of view. */
+@media (max-width: 760px) { .staff-sidebar nav { flex-wrap: wrap; overflow-x: visible; } .staff-sidebar nav a { flex: 1 1 calc(50% - .25rem); justify-content: center; } }

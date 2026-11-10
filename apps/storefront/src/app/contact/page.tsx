@@ -1,4 +1,5 @@
 import {readCatalog} from "../../lib/catalog-query";
+export const metadata = { title: "WeaveLink | Contact" };
 
 export const dynamic="force-dynamic";
 export default async function Contact(){

@@ -381,3 +381,11 @@ main { width: 100%; }
 
 @media(max-width:700px){.store-header{grid-template-columns:minmax(0,1fr) max-content}.store-header .store-brand,.store-header .store-account-menu,.store-header .store-nav{min-width:0}.store-header .store-account-menu{justify-self:end;gap:.25rem}.store-header .store-account-menu a{white-space:nowrap;padding:.25rem .35rem;font-size:.68rem}.store-header .store-nav{grid-template-columns:repeat(4,minmax(0,1fr));min-width:0}.store-header .store-nav a{font-size:clamp(.61rem,2.8vw,.72rem);letter-spacing:-.02em}}
 @keyframes storefront-route-in{from{opacity:.75}to{opacity:1}}main{animation:storefront-route-in 180ms ease-out both}@media(prefers-reduced-motion:reduce){main{animation:none}}
+
+/* Tester 1 UI: SKU/material rows on catalog cards and 24px touch targets on catalog and product pages. */
+.product-sku { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .72rem; letter-spacing: .04em; color: #5d6c82; }
+.product-card .product-meta { display: flex; justify-content: space-between; gap: .5rem; }
+.catalog-breadcrumb a, .filter-heading a, .detail-back, .detail-service-link, .pagination a { display: inline-flex; align-items: center; min-height: 1.5rem; }
+.home-page h3 a, .contact-item a { display: inline-block; min-height: 1.5rem; line-height: 1.5rem; }
+/* Tester 1 BUG-11 (CSS only): footer links reach the 24px minimum target height. */
+.store-footer nav a, .store-footer > div > a { display: inline-flex; align-items: center; min-height: 1.5rem; }

@@ -28,6 +28,19 @@ test("FR-013/014: featured cap four, results cap ten; no-match never substitutes
  const all=await readCatalog(new URLSearchParams("q=polo"));assert.equal(all.total,15);assert.equal(all.suggestions.length,10);
  const empty=await readCatalog(new URLSearchParams("q=unrelated"));assert.equal(empty.total,0);assert.deepEqual(empty.suggestions,[]);
 });
+test("FR-001/002: every Published product is listed and paged; choices and keywords follow real products",async t=>{
+ database(t,Array.from({length:25},(_,i)=>product(i,{sku:`NEW-SKU-${i}`})));
+ const page=await readCatalog(new URLSearchParams("page=3&page_size=10"));
+ assert.equal(page.total,25);assert.equal(page.products.length,5);
+ assert.deepEqual(page.categories,["Polo"]);assert.deepEqual(page.popular_keywords,["polo"]);
+});
+test("S14: names come from the database, facet counts are exposed and the studio image stays",async t=>{
+ database(t,[product(1),product(2,{category:"Thun",sizes:["M","L"],colors:["White"]})]);
+ const result=await readCatalog(new URLSearchParams("sort=name"));
+ assert.equal(result.products.find(p=>p.product_id==="1").name,"Áo polo");
+ assert.match(result.products.find(p=>p.product_id==="1").catalog_image_url,/^\/images\/catalog\//);
+ assert.deepEqual(result.facets.categories,{Polo:1,Thun:1});assert.equal(result.facets.sizes.M,2);assert.equal(result.facets.colors.White,1);
+});
 test("FR-001/016: invalid constraints cause no database query, including unavailable configured options",async t=>{
  const calls=database(t);
  await assert.rejects(readCatalog(new URLSearchParams("category=unknown")),{status:422});

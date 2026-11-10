@@ -19,7 +19,7 @@ export function productInput(value: unknown, allowed: {categories:string[];sizes
   const b=value as Record<string,unknown>;
   const keys=["name","sku","category","branch","sub_type","description","keywords","base_unit_price_vnd","min_order_quantity","max_units_per_order","sizes","colors","materials","tiers","options","areas","image_asset_ids","template_ids"];
   for(const key of Object.keys(b))if(!keys.includes(key))bad(key,"Unsupported field.");
-  const text=(key:string,max:number,required=false)=>{const v=b[key];if(typeof v!=="string"||v.includes("\0")||Array.from(v.trim()).length>max||(required&&!v.trim()))bad(key);return (v as string).trim();};
+  const text=(key:string,max:number,required=false)=>{const v=b[key];if(typeof v!=="string"||v.includes("\0")||Array.from(v.trim()).length>max||(required&&!v.trim()))bad(key,required?`Enter 1 to ${max} characters.`:`Use at most ${max} characters.`);return (v as string).trim();};
   const money=(v:unknown,field:string)=>{if(typeof v!=="number"||!Number.isSafeInteger(v)||v<0)bad(field,"Use a nonnegative integer.");return v as number;};
   const list=(key:string,max=100)=>{const v=b[key];if(!Array.isArray(v)||v.length>max)bad(key);return v as unknown[];};
   const labels=(key:string,choices:string[])=>{const v=list(key);if(v.some(x=>typeof x!=="string"||!choices.includes(x))||new Set(v).size!==v.length)bad(key,"Choose configured values without duplicates.");return v as string[];};
@@ -64,5 +64,5 @@ export function productInput(value: unknown, allowed: {categories:string[];sizes
   const images=list("image_asset_ids",5);if(images.some(x=>typeof x!=="string"||!uuid.test(x))||new Set(images).size!==images.length)bad("image_asset_ids");
   if(new Set(options.map(o=>`${o.option_type}:${o.option_value}`)).size!==options.length)bad("options","Duplicate option.");
   if(new Set(areas.map(a=>`${a.size_label}:${a.side}`)).size!==areas.length)bad("areas","Duplicate size/side print area.");
-  return {name:text("name",120),sku:text("sku",120,true),category,branch,sub_type:text("sub_type",120),description:text("description",10000),keywords:text("keywords",2000),base_unit_price_vnd:money(b.base_unit_price_vnd,"base_unit_price_vnd"),min_order_quantity:moq,max_units_per_order:capacity,sizes,colors,materials,tiers,options,areas,image_asset_ids:images as string[],template_ids:templateIds as string[]};
+  return {name:text("name",120,true),sku:text("sku",120,true),category,branch,sub_type:text("sub_type",120),description:text("description",10000),keywords:text("keywords",2000),base_unit_price_vnd:money(b.base_unit_price_vnd,"base_unit_price_vnd"),min_order_quantity:moq,max_units_per_order:capacity,sizes,colors,materials,tiers,options,areas,image_asset_ids:images as string[],template_ids:templateIds as string[]};
 }

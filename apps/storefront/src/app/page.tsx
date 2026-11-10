@@ -17,7 +17,7 @@ function JourneyIcon({index}:{index:number}){
 export const dynamic="force-dynamic";
 export default async function Home(){
   let catalog:Awaited<ReturnType<typeof readCatalog>>|undefined;
-  try{catalog=await readCatalog(new URLSearchParams("page_size=20"));}catch{}
+  try{catalog=await readCatalog(new URLSearchParams("page_size=100"));}catch{}
   const categoryProducts=catalog?categories.map(category=>({category,product:catalog.products.find(product=>product.category===category.value)})).filter(item=>item.product):[];
   return <main className="store-page home-page">
     <section className="home-hero"><div className="home-hero-copy"><p className="eyebrow">UNIFORM MANUFACTURING · HO CHI MINH CITY</p><h1>Made to order.<br/>Made with care.</h1><p className="home-hero-tagline">Custom uniforms for your team, from design to delivery.</p><p>Dony is a garment manufacturer in Bình Chánh, Ho Chi Minh City. We help businesses and organizations create custom uniforms with a focus on quality and reliable production.</p><a className="home-hero-action" href="/catalog">Browse catalog <span aria-hidden="true">→</span></a></div><img src="/images/dony-workshop-hero.png" alt="Garment makers sewing and inspecting workwear in a bright workshop"/></section>
