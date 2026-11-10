@@ -323,7 +323,7 @@ DEV2 continuation (10 November, 21:45 +07): order and journey conversion now run
 
 DEV2 continuation (10 November, 23:20 +07): design-service journey template built locally from existing request/approval/quote/order evidence. Needs approval to apply migration `20261110145616_mfg11_service_journeys.sql` (read-only Sales Admin function) on the shared dev DB before live checks. See latest build-log entry.
 
-DEV2 continuation (11 November, 02:45 +07): journey retention function and maintenance call prepared per MFG-11 §5.7; migration `20261111020000_mfg11_journey_retention.sql` awaits approval (nothing is eligible today). See latest build-log entry.
+DEV2 continuation (11 November, 02:45 +07): journey retention function and maintenance call prepared per MFG-11 §5.7; migration `20261110154549_mfg11_journey_retention` applied 11 November; rollback-only test and one maintenance pass passed (nothing is eligible today). See latest build-log entry.
 
 ### Tài khoản demo cho kiểm thử giao diện
 
