@@ -21,7 +21,7 @@ function targetId(route:unknown,portal:Portal,actor:Actor){
   if(typeof route!=="string"||route.length>200)return null;
   if(portal==="Staff"&&(actor.capability==="Sales"||actor.capability==="SalesAdmin")){const m=route.match(/^\/consultant\/pipeline\?lead=([a-f0-9-]{36})$/i);if(m)return ["pipeline",m[1]];}
   if(portal==="Customer"&&actor.capability==="Customer"){const m=route.match(/^\/(design-requests|orders)\/([a-f0-9-]{36})$/i);return m?[m[1],m[2]]:null;}
-  if(portal==="Staff"&&actor.capability==="SalesAdmin"){const m=route.match(/^\/admin\/(design-requests\?request_id=|orders\/)([a-f0-9-]{36})$/i);return m?[m[1],m[2]]:null;}
+  if(portal==="Staff"&&actor.capability==="SalesAdmin"){const m=route.match(/^\/admin\/(design-requests\?request_id=|orders\/|production-planning\?order=)([a-f0-9-]{36})$/i);return m?[m[1],m[2]]:null;}
   return null;
 }
 export async function notificationList(request:Request,portal:Portal){
@@ -34,7 +34,7 @@ export async function notificationList(request:Request,portal:Portal){
       order by created_at desc,notification_id desc limit 20 offset $3`,[actor.user_id,unread==="1",(page-1)*20])).rows;
     const targets=rows.map(n=>targetId(n.target_route,portal,actor)).filter((target):target is [string,string]=>!!target&&uuid.test(target[1]));
     const requestIds=targets.filter(([kind])=>kind==="design-requests"||kind.startsWith("design-requests?")).map(([,id])=>id);
-    const orderIds=targets.filter(([kind])=>kind==="orders"||kind==="orders/").map(([,id])=>id);
+    const orderIds=targets.filter(([kind])=>kind==="orders"||kind==="orders/"||kind==="production-planning?order=").map(([,id])=>id);
     const allowed=new Set<string>();
     const leadIds=targets.filter(([kind])=>kind==="pipeline").map(([,id])=>id);
     if(leadIds.length)(await client.query("select consultation_id as id from app_private.sales_consultations where consultation_id=any($1::uuid[])",[leadIds])).rows.forEach(r=>allowed.add(r.id));

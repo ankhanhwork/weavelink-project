@@ -49,9 +49,13 @@ export async function planningBoard(request:Request){try{return await orderAutho
  // BR-009: programme net counts only runs and individual plans that actually reached production.
  const started=[...all.filter(b=>["InProduction","Completed"].includes(b.status)).map(b=>{const m=b.members.filter((x:any)=>x.started_at);return {kind:b.kind,members:Math.max(m.length,b.kind==="NewSewingGroup"?2:1),incentives:m.map((x:any)=>Number(x.merge_discount_vnd))};}),
   ...orders.filter(o=>o.plan_status==="Started").map(o=>({kind:"Individual" as const,members:1,incentives:[Number(o.merge_discount_vnd)]}))];
- return Response.json({today,orders:orders.map(o=>({order_id:o.order_id,order_number:o.order_number,version:o.version,status:o.status,flexible:o.merge_opt_in,incentive_vnd:Number(o.merge_discount_vnd),quantity:qty(o.size_quantities),
+ // BR-010: the latest saved warning lead drives the advance-warning date; notices are audit rows sent by the scheduler.
+ const setting=(await client.query("select setting_version,warning_lead_workdays,saved_at from app_private.production_notice_settings order by setting_version desc limit 1")).rows[0]??null;
+ const notices=(await client.query("select order_id,notice_kind,created_at from app_private.production_wait_notices order by created_at")).rows;
+ const warnings=setting?Object.fromEntries((await client.query("select order_id,app_private.warning_date(last_waiting_date,$1)::text d from app_private.production_readiness",[setting.warning_lead_workdays])).rows.map(r=>[r.order_id,r.d])):{};
+ return Response.json({today,notice_setting:setting&&{version:setting.setting_version,warning_lead_workdays:setting.warning_lead_workdays,saved_at:setting.saved_at},orders:orders.map(o=>({order_id:o.order_id,order_number:o.order_number,version:o.version,status:o.status,flexible:o.merge_opt_in,incentive_vnd:Number(o.merge_discount_vnd),quantity:qty(o.size_quantities),
    product:o.product_name_snapshot,buyer:o.buyer_legal_name,production_type_key:o.production_type_key,material:o.material,daily_output_capacity:o.daily_output_capacity===null?null:Number(o.daily_output_capacity),
-   due_date:o.deposit_at||o.flexible_due?dueOf(o):null,readiness_day_1:o.readiness_day_1,last_waiting_date:o.last_waiting_date,wait_end_exclusive_at:o.wait_end_exclusive_at,active_batch:o.active_batch,individual_plan_id:o.individual_plan_id,plan_status:o.plan_status})),
+   due_date:o.deposit_at||o.flexible_due?dueOf(o):null,readiness_day_1:o.readiness_day_1,last_waiting_date:o.last_waiting_date,wait_end_exclusive_at:o.wait_end_exclusive_at,active_batch:o.active_batch,individual_plan_id:o.individual_plan_id,plan_status:o.plan_status,warning_date:warnings[o.order_id]??null,notices:notices.filter(n=>n.order_id===o.order_id).map(n=>({kind:n.notice_kind,sent_at:n.created_at}))})),
   runs:all.map(b=>({batch_id:b.batch_id,kind:b.kind,status:b.status,version:b.version,start:b.start,planned_completion:localDate(b.planned_completion_at),total_quantity:Number(b.total_quantity),required_workdays:b.required_workdays,daily_capacity:b.daily_capacity_snapshot,
    production_type_key:b.production_type_key,material:b.material,locked_at:b.locked_at,started_at:b.started_at,members:b.members.map((m:any)=>({order_id:m.order_id,order_number:m.order_number,active:m.active,quantity:m.quantity,flexible:m.merge_opt_in,incentive_vnd:Number(m.merge_discount_vnd),due_date:m.due_date,assigned_at:m.assigned_at,released_at:m.released_at,started_at:m.started_at})),
    economics:runEconomics({kind:b.kind,members:Math.max(b.members.filter((m:any)=>m.active).length,b.kind==="NewSewingGroup"?2:1),incentives:b.members.filter((m:any)=>m.active).map((m:any)=>Number(m.merge_discount_vnd))})})),
@@ -161,6 +165,16 @@ export async function planningAction(request:Request){try{
    await client.query("update app_private.orders set status='InProduction',production_started_at=now(),version=version+1,updated_at=now() where order_id=$1",[o.order_id]);
    await recordOrderEvent(client,actor,o.order_id,"ProductionStarted",{status:"InProduction",individual_plan_id:plan.individual_plan_id});
    result={individual_plan_id:plan.individual_plan_id,status:"Started",order_id:o.order_id};
+  }
+  else if(b.action==="save_warning_lead"){
+   const lead=b.warning_lead_workdays;
+   if(!Number.isSafeInteger(lead)||(lead as number)<1||(lead as number)>6)throw new ProductError(422,"INVALID_INPUT","Warning lead must be a whole number of working days from 1 to 6.");
+   if(!Number.isSafeInteger(b.expected_version))throw new ProductError(422,"INVALID_INPUT","Supply the current setting version (0 if none).");
+   const current=Number((await client.query("select coalesce(max(setting_version),0) v from app_private.production_notice_settings")).rows[0].v);
+   if(current!==b.expected_version)throw conflict("The warning setting changed. Refresh before saving.");
+   // A concurrent save hits the primary key and rolls back, so versions stay gap-free and auditable.
+   await client.query("insert into app_private.production_notice_settings(setting_version,warning_lead_workdays,saved_by_user_id) values($1,$2,$3)",[current+1,lead,actor]).catch(e=>{if(e.code==="23505")throw conflict("The warning setting changed. Refresh before saving.");throw e;});
+   result={version:current+1,warning_lead_workdays:lead};
   }
   else throw new ProductError(422,"INVALID_ACTION","Choose a supported planning action.");
   await remember(client,actor,key,payload,result);return Response.json(result,{headers});

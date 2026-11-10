@@ -355,7 +355,8 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
 .staff-planning-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.5rem}
 .staff-planning-primary{min-height:2.8rem;border:0;border-radius:.5rem;background:#f4b400;color:#10234a;font-weight:800}
 .staff-planning-secondary{min-height:2.6rem;border:1px solid #cdd6e3;border-radius:.5rem;background:#fff;color:#10234a;font-weight:700}.staff-planning-secondary:disabled{color:#8592a6;background:#eef1f5}
-.staff-planning-link{min-height:2.2rem;padding:.35rem .7rem;border:1px solid #cdd6e3;border-radius:.4rem;background:#fff;color:#153b73;font-weight:700;font-size:.8rem}
+.staff-planning-link{white-space:nowrap;min-height:2.2rem;padding:.35rem .7rem;border:1px solid #cdd6e3;border-radius:.4rem;background:#fff;color:#153b73;font-weight:700;font-size:.8rem}
+.staff-planning-waiting td{white-space:nowrap}.staff-planning-lead{display:flex;gap:.6rem;align-items:end;flex-wrap:wrap}.staff-planning-lead label{display:grid;gap:.3rem;font-size:.8rem;font-weight:700;color:#10234a}.staff-planning-lead input{width:7rem;min-height:2.6rem;padding:0 .6rem;border:1px solid #cdd6e3;border-radius:.5rem}.staff-planning-lead button{padding:0 1rem}
 .staff-planning-note{margin:0;padding:.7rem .9rem;border-radius:.55rem;background:#e8f1fd;color:#1d4f91;font-size:.82rem}
 @media(max-width:1023px){.staff-planning-layout{grid-template-columns:1fr}}
 .staff-planning-table table{min-width:46rem}.staff-planning-table th{white-space:nowrap}
