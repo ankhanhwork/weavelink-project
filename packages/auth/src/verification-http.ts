@@ -1,56 +1,99 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { withAuthConnection } from "./database.ts";
-import { clientIp, failure, headers, originFor, readBody } from "./http.ts";
-import { hashPassword, sameOrigin, tokenHash } from "./security.ts";
-import { validateRegistration, verificationToken } from "./verification.ts";
+import { clientIp, ensureMinimumResponseTime, failure, headers, originFor, readBody } from "./http.ts";
+import { tokenHash, sameOrigin } from "./security.ts";
+import { createSupabaseUser, deleteSupabaseUser, getSupabaseUser, resendSupabaseSignup, signInSupabase, signOutSupabase, signUpSupabase, SupabaseAuthError, SupabaseRateLimitError } from "./supabase-auth.ts";
+import { validateRegistration } from "./verification.ts";
 
 const accepted = () => Response.json({ message: "If eligible, a verification email will be sent." }, { status: 202, headers });
 const invalid = () => failure(422, "INVALID_INPUT", "Check the submitted details.");
 const unavailable = () => failure(503, "AUTH_UNAVAILABLE", "This service is temporarily unavailable. Please try again.");
 const denied = () => failure(403, "ORIGIN_DENIED", "This request is not allowed.");
 const malformed = () => failure(400, "MALFORMED_REQUEST", "Check the submitted request.");
+const validEmail = (email: unknown): email is string => typeof email === "string" && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+const callbackUrl = () => new URL("/auth/callback", originFor("Customer")).toString();
 
 export async function register(request: Request): Promise<Response> {
+  const startedAt = Date.now();
   try {
     if (!sameOrigin(request.headers.get("origin"), originFor("Customer"))) return denied();
     let body: Record<string, unknown>;
     try { body = await readBody(request); } catch { return malformed(); }
     let input: ReturnType<typeof validateRegistration>;
     try { input = validateRegistration(body); } catch { return invalid(); }
-    // Derivation key must be configured before creating any pending identity.
-    const tokenId = randomUUID();
-    const hash = tokenHash(verificationToken(tokenId));
-    return await withAuthConnection(async client => {
-      // shortcut: hashed rate buckets await cleanup with the scheduled worker.
-      const limit = await client.query("select app_private.reserve_registration_request($1) as allowed", [tokenHash(clientIp(request))]);
-      if (!limit.rows[0].allowed) return failure(429,"RATE_LIMITED","Too many requests. Try again later.");
-      const passwordHash = await hashPassword(input.password);
-      await client.query("select app_private.register_customer($1,$2,$3,$4,$5)", [input.email, input.full_name, passwordHash, tokenId, hash]);
-      return accepted();
+    const ipHash = tokenHash(clientIp(request));
+    const [rateLimit, existing] = await withAuthConnection(async client => {
+      const limit = await client.query("select app_private.reserve_registration_request($1) as allowed", [ipHash]);
+      const user = await client.query(
+        "select auth_user_id, active, customer_capability, verified_at, closed_at, anonymized_at from app_private.users where email=$1",
+        [input.email],
+      );
+      return [Boolean(limit.rows[0].allowed), user.rows[0] ?? null] as const;
     });
-  } catch { return unavailable(); }
+    if (!rateLimit) return failure(429, "RATE_LIMITED", "Too many requests. Try again later.");
+    const pendingUnlinked = existing && existing.active && existing.customer_capability && !existing.verified_at
+      && !existing.closed_at && !existing.anonymized_at && !existing.auth_user_id;
+    if (existing && !pendingUnlinked) { await ensureMinimumResponseTime(startedAt); return accepted(); }
+
+    const auth = await signUpSupabase(input.email, input.password, input.full_name, callbackUrl());
+    if (!auth) return invalid();
+    if (!auth.created && auth.user.email_confirmed_at) {
+      const proof = await signInSupabase(input.email, input.password);
+      if (!proof) { await ensureMinimumResponseTime(startedAt); return accepted(); }
+      await signOutSupabase(proof.accessToken);
+    }
+    await withAuthConnection(async client => {
+      await client.query("select app_private.register_customer_auth($1,$2,$3)", [input.email, input.full_name, auth.user.id]);
+      if (auth.user.email_confirmed_at) await client.query(
+        "update app_private.users set verified_at=coalesce(verified_at,clock_timestamp()), updated_at=clock_timestamp(), version=version+1 where auth_user_id=$1 and customer_capability and active and closed_at is null",
+        [auth.user.id],
+      );
+    });
+    await ensureMinimumResponseTime(startedAt);
+    return accepted();
+  } catch (error) {
+    if (error instanceof SupabaseRateLimitError) return failure(429, "RATE_LIMITED", "Too many requests. Try again later.");
+    return unavailable();
+  }
 }
 
 export async function resendVerification(request: Request): Promise<Response> {
+  const startedAt = Date.now();
   try {
     if (!sameOrigin(request.headers.get("origin"), originFor("Customer"))) return denied();
     let body: Record<string, unknown>;
     try { body = await readBody(request); } catch { return malformed(); }
-    if (typeof body.email !== "string") return invalid();
+    if (!validEmail(body.email)) return invalid();
     const email = body.email.trim().toLowerCase();
-    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return invalid();
-    const tokenId = randomUUID();
-    const hash = tokenHash(verificationToken(tokenId));
-    return await withAuthConnection(async client => {
-      // shortcut: hashed rate buckets await cleanup with the scheduled worker.
+    const result = await withAuthConnection(async client => {
       const limit = await client.query("select app_private.reserve_verification_request($1,$2) as allowed", [tokenHash(email), tokenHash(clientIp(request))]);
-      if (!limit.rows[0].allowed) return failure(429, "RATE_LIMITED", "Too many requests. Try again later.");
-      const user = await client.query("select user_id from app_private.users where email=$1", [email]);
-      if (user.rows[0]) await client.query("select app_private.queue_email_verification($1,$2,$3)", [user.rows[0].user_id, tokenId, hash]);
-      return accepted();
+      if (!limit.rows[0].allowed) return { allowed: false, user: null };
+      const result = await client.query("select user_id, auth_user_id, full_name from app_private.users where email=$1 and active and closed_at is null and customer_capability and verified_at is null", [email]);
+      return { allowed: true, user: result.rows[0] ?? null };
     });
-  } catch { return unavailable(); }
+    if (!result.allowed) return failure(429, "RATE_LIMITED", "Too many requests. Try again later.");
+    if (result.user) {
+      if (!result.user.auth_user_id) {
+        const created = await createSupabaseUser(email, randomBytes(32).toString("base64url"), result.user.full_name, false);
+        if (created) {
+          try {
+            await withAuthConnection(client => client.query(
+              "update app_private.users set auth_user_id=$1, updated_at=clock_timestamp() where user_id=$2 and auth_user_id is null",
+              [created.id, result.user!.user_id],
+            ));
+          } catch (error) { await deleteSupabaseUser(created.id).catch(() => {}); throw error; }
+        }
+      }
+      await resendSupabaseSignup(email, callbackUrl());
+    }
+    await ensureMinimumResponseTime(startedAt);
+    return accepted();
+  } catch (error) {
+    if (error instanceof SupabaseAuthError && error.status === 422) return invalid();
+    if (error instanceof SupabaseRateLimitError) return failure(429, "RATE_LIMITED", "Too many requests. Try again later.");
+    return unavailable();
+  }
 }
 
 export async function verifyEmail(request: Request): Promise<Response> {
@@ -58,10 +101,16 @@ export async function verifyEmail(request: Request): Promise<Response> {
     if (!sameOrigin(request.headers.get("origin"), originFor("Customer"))) return denied();
     let body: Record<string, unknown>;
     try { body = await readBody(request); } catch { return malformed(); }
-    if (typeof body.token !== "string" || !/^[a-f0-9]{64}$/.test(body.token)) return invalid();
-    const result = await withAuthConnection(client => client.query("select app_private.confirm_email_verification($1) as verified", [tokenHash(body.token as string)]));
-    return result.rows[0].verified
+    if (typeof body.access_token !== "string" || body.access_token.length > 8192) return invalid();
+    const auth = await getSupabaseUser(body.access_token);
+    if (!auth || !auth.email_confirmed_at) return failure(409, "INVALID_TOKEN", "This link is invalid or expired. Request another email.");
+    const result = await withAuthConnection(client => client.query(
+      `update app_private.users set auth_user_id=$1, verified_at=coalesce(verified_at,clock_timestamp()), updated_at=clock_timestamp(), version=version+1
+       where email=$2 and customer_capability and active and closed_at is null and (auth_user_id is null or auth_user_id=$1)
+       returning user_id`, [auth.id, auth.email],
+    ));
+    return result.rowCount
       ? Response.json({ message: "Email verified. You can sign in." }, { headers })
-      : failure(409, "INVALID_TOKEN", "This link is invalid or expired. Request a new verification email.");
+      : failure(409, "INVALID_TOKEN", "This link is invalid or expired. Request another email.");
   } catch { return unavailable(); }
 }
