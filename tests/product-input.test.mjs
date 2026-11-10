@@ -18,3 +18,19 @@ test("Rules reject unsupported size/geometry and permit bounded 2D rules",()=>{
   assert.throws(()=>productInput({...draft(),template_ids:["configured-front"],sizes:["S"],areas:[{...area,origin_x_mm:1}]},config));
   assert.throws(()=>productInput({...draft(),sizes:["S"],areas:[area]},config),{status:422});
 });
+test("MFG-10 S19: flexible production needs a type key, a threshold within MOQ..capacity and daily capacity for every material",()=>{
+  const withMaterial={...config,materials:["cotton"]};
+  const base={...draft(),materials:[{material_profile_id:"cotton",option_surcharge_vnd:0}]};
+  assert.equal(productInput(base,withMaterial).merge_enabled,false);
+  const ok=productInput({...base,merge_enabled:true,production_type_key:"polo",small_order_max_quantity:50,capacities:[{material_profile_id:"cotton",daily_output_capacity:45,version:null}]},withMaterial);
+  assert.equal(ok.production_type_key,"POLO");assert.equal(ok.small_order_max_quantity,50);
+  for(const patch of [
+    {merge_enabled:true,small_order_max_quantity:50,capacities:[{material_profile_id:"cotton",daily_output_capacity:45,version:null}]},
+    {merge_enabled:true,production_type_key:"POLO",capacities:[{material_profile_id:"cotton",daily_output_capacity:45,version:null}]},
+    {merge_enabled:true,production_type_key:"POLO",small_order_max_quantity:50},
+    {merge_enabled:true,production_type_key:"POLO",small_order_max_quantity:50,capacities:[{material_profile_id:"cotton",daily_output_capacity:0,version:null}]},
+    {small_order_max_quantity:9},{small_order_max_quantity:101},
+    {capacities:[{material_profile_id:"wool",daily_output_capacity:10,version:null}]},
+    {merge_enabled:"yes"},{production_type_key:"bad key!"}
+  ])assert.throws(()=>productInput({...base,...patch},withMaterial),{status:422},JSON.stringify(patch));
+});
