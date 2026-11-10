@@ -20,5 +20,5 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     query.set("asset_id",p.asset_id);
   }
   if(!readSessionToken((await cookies()).toString(),"Customer"))redirect(`/login?return_to=${encodeURIComponent(`/designs/new?${query}`)}`);
-  return <DesignWorkspace productId={p.product_id} designId={typeof p.design_id==="string"?p.design_id:undefined} back={back} initialMode={p.mode==="mockups"||p.mode==="try-on"?p.mode:"design"} linkedArtwork={typeof p.asset_id==="string"?p.asset_id:undefined}/>;
+  return <DesignWorkspace trackingEnabled={process.env.ANALYTICS_JOURNEY_TRACKING_ENABLED==='true'} productId={p.product_id} designId={typeof p.design_id==="string"?p.design_id:undefined} back={back} initialMode={p.mode==="mockups"||p.mode==="try-on"?p.mode:"design"} linkedArtwork={typeof p.asset_id==="string"?p.asset_id:undefined}/>;
 }

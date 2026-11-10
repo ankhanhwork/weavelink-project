@@ -23,3 +23,9 @@ Request v1: `{contract_version:1,mode:"compare"|"advisory",question:string,produ
 Configure backend `SUPABASE_STORAGE_URL` to the confirmed development project origin and `SUPABASE_STORAGE_SECRET` to its server-only Storage credential. Never expose this credential to browsers. Private bucket: `product-images`, allowed PNG/JPEG/WebP, max 10 MiB. Only Sales Admin APIs accept uploads. The public delivery route checks current Published associations on every request.
 
 Images are fully decoded and checked for actual PNG/JPEG/WebP format, corruption, animation, pixel bounds and size before becoming available in the catalogue. No supplied filename becomes a Storage key. Actual Storage upload/publication/delivery verification remains required.
+
+## MFG-11 Analytics Explainer
+
+Workflow `0WgO2tEmzW6Iy6CI` (`WeaveLink · MFG-11 Analytics Explainer`), created and published on 10 November 2026 in project `group-b-1`. Webhook `POST /webhook/weavelink-mfg11-analytics-v1`, Header Auth `X-WeaveLink-Secret` using the existing `WeaveLink backend header` credential; model `gpt-5.4-mini` on Gateway credits; execution data is not saved (success, error, manual, progress) and timeout is 25 s.
+
+`weavelink-mfg11-analytics-explainer.json` is the portable inactive backup without credential bindings; `weavelink-mfg11-analytics-explainer.sdk.ts` is the validated SDK source. Backend variables: `MFG11_AI_URL` (production webhook) and `MFG11_AI_SECRET` (same value as the Header Auth credential). The Staff app sends only aggregate facts of one saved result with opaque `fN` ids; the model may cite numbers only as `{{fN}}` placeholders and the app drops any finding with free digits or unknown citations. On account migration, reattach the header credential and a model credential, then update both variables.

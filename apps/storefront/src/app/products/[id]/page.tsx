@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { readProduct } from "../../../lib/catalog-query";
 import {Copilot} from "../../catalog/copilot";
+import {ProductEntry} from './entry';
+import {DesignEntryLink} from './design-link';
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +16,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const price = (amount: number) => `${new Intl.NumberFormat("vi-VN").format(amount)} ₫`;
 
   return <main className="catalog-page detail-page">
+    {process.env.ANALYTICS_ENTRY_TRACKING_ENABLED==='true'&&<ProductEntry productId={product.product_id}/>}
     <nav className="catalog-breadcrumb detail-breadcrumb" aria-label="Breadcrumb">
       <a href="/">Home</a><span aria-hidden="true">/</span><a href={catalogHref}>Catalog</a><span aria-hidden="true">/</span><span aria-current="page">{product.name}</span>
     </nav>
@@ -35,7 +38,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <div><dt>Maximum per order</dt><dd>{product.max_units_per_order} garments</dd></div>
         </dl>
         <p className="detail-notice"><strong>Made to order</strong><br />This is a configurable garment base. Pricing can vary by quantity and options.</p>
-        <a className="design-link-button" href={`/designs/new?${new URLSearchParams({product_id:product.product_id,return_to:`/products/${product.product_id}${back.size?`?${back}`:""}`})}`}>Customize this product</a>
+        <DesignEntryLink productId={product.product_id} trackingEnabled={process.env.ANALYTICS_JOURNEY_TRACKING_ENABLED==='true'} href={`/designs/new?${new URLSearchParams({product_id:product.product_id,return_to:`/products/${product.product_id}${back.size?`?${back}`:""}`})}`}/>
         <p><a href={`/design-requests/new?product_id=${product.product_id}`}>Request design service</a></p>
       </section>
     </div>

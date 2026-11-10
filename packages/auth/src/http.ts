@@ -26,7 +26,7 @@ export function clientIp(request: Request): string {
   return isIP(ip) ? ip : "unknown";
 }
 
-export async function readBody(request: Request, maxBytes=4096): Promise<Record<string, unknown>> {
+export async function readBody(request: Request | Response, maxBytes=4096): Promise<Record<string, unknown>> {
   if (!request.headers.get("content-type")?.startsWith("application/json")) throw new Error("Invalid JSON request");
   if (!request.body) throw new Error("Missing body");
   const reader = request.body.getReader();

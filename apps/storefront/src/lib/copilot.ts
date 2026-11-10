@@ -68,8 +68,7 @@ export async function copilot(request:Request) {
       try{
         const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","X-WeaveLink-Secret":secret},body:JSON.stringify({contract_version:1,mode:b.mode,question,products,history,candidate_limit:limit}),signal:AbortSignal.timeout(15000),redirect:"error",cache:"no-store"});
         if(!response.ok)throw new Error("Workflow unavailable");
-        const raw=await response.text();if(raw.length>65536)throw new Error("Oversized workflow response");
-        result=validateAnswer(JSON.parse(raw),products,limit);
+        result=validateAnswer(await readBody(response,65536),products,limit);
       }finally{await releaseAiCall(reservation);}
     }
     const current=await copilotFacts(products.map(p=>p.product_id));

@@ -1,0 +1,18 @@
+'use client';
+import {useEffect,useState} from 'react';
+import styles from '../overview.module.css';
+export type WaitingSummary={unit:string;observed_until:string;total:number;groups:{status:string;count:number;terminal:boolean;timed_count:number;unknown_wait_count:number;median_seconds:number|null;min_seconds:number|null;max_seconds:number|null}[]};
+type Row={order_id:string;status:string;entered_at:string|null;open_wait_seconds:number|null;coverage:string};
+const hours=(value:number|null)=>value===null?'N/A':`${(value/3600).toFixed(2)} h`;
+export function WaitingInventory({resultId,summary}:{resultId:string;summary:WaitingSummary}){
+ const [state,setState]=useState(''),[page,setPage]=useState(1),[data,setData]=useState<{rows:Row[];total:number}|null>(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+ useEffect(()=>{const abort=new AbortController();setData(null);setError('');
+  void fetch(`/api/admin/analytics/waiting?${new URLSearchParams({result_id:resultId,page:String(page),...(state?{state}:{})})}`,{cache:'no-store',signal:abort.signal}).then(async response=>{const body=await response.json();if(!response.ok)throw Error(body.error?.message??'Unable to load waiting records.');if(!abort.signal.aborted)setData(body);}).catch(e=>{if(!abort.signal.aborted)setError(e.message);});return()=>abort.abort();
+ },[resultId,state,page,retry]);
+ return <section className={styles.panel}><h2>Current order inventory</h2><p>{summary.total} orders from the full observed entry cohort, including orders immature for conversion. State and open age are frozen at {new Date(summary.observed_until).toLocaleString('en-GB',{timeZone:'Asia/Ho_Chi_Minh'})}. This is not the unconverted remainder.</p>
+  <div className={styles.table} tabIndex={0} role="region" aria-label="Current state summary"><table><thead><tr>{['State','Orders','Timed orders','Unknown timing','Median open age','Range'].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>{summary.groups.map(group=><tr key={group.status}><th scope="row"><button type="button" onClick={()=>{setState(group.status);setPage(1);}}>{group.status}</button></th><td>{group.count}</td><td>{group.terminal?'Terminal':group.timed_count}</td><td>{group.terminal?'N/A':group.unknown_wait_count}</td><td>{hours(group.median_seconds)}</td><td>{hours(group.min_seconds)} – {hours(group.max_seconds)}</td></tr>)}</tbody></table></div>
+  <p>Open age is time since the evidenced entry into the current order state. Sample transit is not customer approval delay. Completed-transition durations appear separately above.</p>
+  <label>Supporting order state <select value={state} onChange={e=>{setState(e.target.value);setPage(1);}}><option value="">All states</option>{summary.groups.map(g=><option key={g.status}>{g.status}</option>)}</select></label>
+  {error?<><p role="alert">{error}</p><button type="button" onClick={()=>setRetry(n=>n+1)}>Retry saved orders</button></>:!data?<p role="status">Loading saved orders…</p>:<><div className={styles.table} tabIndex={0} role="region" aria-label="Current state orders"><table><caption>{data.total} orders · page {page}</caption><thead><tr><th scope="col">Order</th><th scope="col">State</th><th scope="col">Open age</th><th scope="col">Evidence</th></tr></thead><tbody>{data.rows.map(row=><tr key={row.order_id}><td><a href={`/admin/orders/${row.order_id}`}>{row.order_id.slice(0,8)}</a></td><td>{row.status}</td><td>{hours(row.open_wait_seconds)}</td><td>{row.coverage}</td></tr>)}</tbody></table></div>{!data.total&&<p>No matching orders.</p>}<button disabled={page===1} onClick={()=>setPage(p=>p-1)}>Previous</button>{' '}<button disabled={page*25>=data.total} onClick={()=>setPage(p=>p+1)}>Next</button></>}
+ </section>;
+}

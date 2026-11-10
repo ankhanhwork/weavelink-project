@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {orderWaiting} from '../packages/domain/analytics/waiting.ts';
+const time=day=>`2026-11-${String(day).padStart(2,'0')}T00:00:00Z`;
+const base={order_id:'one',created_at:time(1),status:'AwaitingDigitalApproval',design_version_id:'v2',current_sample_cycle:1,events:[{event_type:'OrderCreated',created_at:time(1)}]};
+test('inventory includes immature orders and labels unsupported/terminal timing separately',()=>{
+ const report=orderWaiting([base,{...base,order_id:'two',created_at:time(9),status:'Completed'},{...base,order_id:'three',status:'Overdue'}],time(10));
+ assert.equal(report.summary.total,3);assert.equal(report.rows[0].open_wait_seconds,9*86400);
+ assert.equal(report.rows[1].open_wait_seconds,null);assert.equal(report.rows[2].coverage,'Timing unavailable for this state');
+ assert.equal(report.summary.groups.find(g=>g.status==='Completed').unknown_wait_count,0);
+ const paid=orderWaiting([{...base,status:'Confirmed',events:[...base.events,{event_type:'DemoPaymentSucceeded',created_at:time(4)}]}],time(10));
+ assert.equal(paid.rows[0].open_wait_seconds,6*86400);
+});
+test('rework resets open age and cannot borrow a prior version or sample cycle',()=>{
+ const revised={...base,current_sample_cycle:2,events:[...base.events,{event_type:'SampleRevisionRequested',cycle:1,created_at:time(8)}]};
+ assert.equal(orderWaiting([revised],time(10)).rows[0].open_wait_seconds,2*86400);
+ assert.equal(orderWaiting([{...revised,status:'DigitalDesignApproved',events:[...revised.events,{event_type:'DigitalDesignApproved',design_version_id:'v1',created_at:time(9)}]}],time(10)).rows[0].open_wait_seconds,null);
+ assert.equal(orderWaiting([{...revised,status:'SampleShipped',events:[...revised.events,{event_type:'SampleDispatched',created_at:time(5)}]}],time(10)).rows[0].open_wait_seconds,null);
+});
+test('future evidence and missing reset do not create a wait age; duplicate orders fail',()=>{
+ assert.equal(orderWaiting([{...base,current_sample_cycle:2}],time(10)).rows[0].open_wait_seconds,null);
+ assert.equal(orderWaiting([{...base,status:'SampleShipped',events:[{event_type:'SampleDispatched',created_at:time(11)}]}],time(10)).rows[0].open_wait_seconds,null);
+ assert.throws(()=>orderWaiting([base,base],time(10)),/INVALID_WAIT_ORDER/);
+});

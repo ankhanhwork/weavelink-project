@@ -1,0 +1,9 @@
+'use client';
+import {useEffect,useState} from 'react';
+import styles from './overview.module.css';
+type Row={order_id:string;created_at:string;status:string;product_name:string;quantity:number;total:number};
+export function SupportingOrders({resultId}:{resultId:string}){
+ const [page,setPage]=useState(1),[data,setData]=useState<{rows:Row[];total:number;date_basis:string}|null>(null),[error,setError]=useState('');
+ useEffect(()=>{const abort=new AbortController();setData(null);setError('');void fetch(`/api/admin/analytics/records?result_id=${resultId}&page=${page}`,{signal:abort.signal,cache:'no-store'}).then(async r=>{const body=await r.json();if(!r.ok)throw Error(body.error?.message??'Unable to load records.');if(!abort.signal.aborted)setData(body);}).catch(e=>{if(!abort.signal.aborted)setError(e.message);});return()=>abort.abort();},[resultId,page]);
+ return <section className={styles.panel}><h2>Orders behind this report</h2>{error?<p role="alert">{error}</p>:!data?<p role="status">Loading saved records…</p>:<><p>{data.date_basis}</p><div className={styles.table} tabIndex={0} role="region" aria-label="Saved order records"><table><caption>{data.total} orders · page {page}</caption><thead><tr><th scope="col">Order</th><th scope="col">Created</th><th scope="col">Product</th><th scope="col">Status</th><th scope="col">Quantity</th><th scope="col">Total (VND)</th></tr></thead><tbody>{data.rows.map(r=><tr key={r.order_id}><td><a href={`/admin/orders/${r.order_id}`}>{r.order_id.slice(0,8)}</a></td><td>{new Date(r.created_at).toLocaleDateString('en-GB',{timeZone:'Asia/Ho_Chi_Minh'})}</td><td>{r.product_name}</td><td>{r.status}</td><td>{r.quantity}</td><td>{r.total.toLocaleString()}</td></tr>)}</tbody></table></div>{!data.total&&<p>No matching orders.</p>}<button disabled={page===1} onClick={()=>setPage(p=>p-1)}>Previous</button>{' '}<button disabled={page*25>=data.total} onClick={()=>setPage(p=>p+1)}>Next</button></>}</section>;
+}
