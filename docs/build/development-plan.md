@@ -350,6 +350,8 @@ DEV2 continuation (11 November, 02:45 +07): journey retention function and maint
 
 DEV2 continuation (11 November, 03:40 +07): Catalog AI golden evaluation (16 SC-007 cases) passed after fixing advisory ranking (garment type no longer drowned by generic words; one slot per named type) and Copilot prompt (product names, colour price rule). Open: Tester 1 review. See latest build-log entry.
 
+DEV2 continuation (11 November, 04:45 +07): latest `dev` (R6-1, R7) merged into the DEV2 branch; journey→order attribution follows R7 replacement quotes (policy migration `20261110162019_mfg11_flexible_quote_attribution` applied, standard and flexible links verified). See latest build-log entries.
+
 ### Tài khoản demo cho kiểm thử giao diện
 
 DEV2 update — 2026-11-10 20:20 +07: owner-approved checkout migration `20261110130841_mfg11_checkout_attribution.sql` is applied and rollback-only permissions passed. Local full entry → intent → design → checkout → quote → order integration and immutable replay passed. `/admin/analytics/intents` now supports captured product-entry/self-design/existing-design-checkout cohorts through committed order creation, saved replay and aggregate exports with explicit incomplete-collection labels. Full regression reached 251/251 before the final continuation guard; targeted lifecycle checks passed afterward. Production activation, retention, complete visual acceptance and linked-order downstream details remain open. The previous statement that checkout attribution and entry/journey reports are wholly unbuilt is superseded by this partial implemented scope. No AI calls or deployment. See latest build-log entry for exact service usage and file inventory.
