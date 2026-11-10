@@ -83,3 +83,63 @@ test("MFG-10 BR-001/MFG-06 BR-012: the flexible discount applies once to merchan
   assert.deepEqual(quoteTotals({ merchandise_subtotal_vnd: 9_000_000, shipping_vnd: 30_000, tax_vnd: 0, design_fee_vnd: 500_000, merge_opt_in: true }),
     { merge_discount_vnd: 250_000, total_vnd: 9_280_000 });
 });
+
+test("MFG-10 §5.3: a run is allocated against residual daily capacity left by approved runs on the same profile", async () => {
+  const { allocateRun } = await import("../packages/domain/production/planning.ts");
+  // 350 garments at 50/day on an empty ledger: Mon 2026-09-28 … Tue 2026-10-06 (7 working days).
+  assert.deepEqual(allocateRun(50, [], "2026-09-28", 350), { first_date: "2026-09-28", finish_date: "2026-10-06", workday_span: 7 });
+  // Another approved run of 300 from the same start uses 6 full days, so the new run starts on day 7 and spans 13 working days.
+  assert.deepEqual(allocateRun(50, [{ start: "2026-09-28", quantity: 300 }], "2026-09-28", 350), { first_date: "2026-10-06", finish_date: "2026-10-14", workday_span: 13 });
+  // Partial residual is reused, never double-booked: 30 used on day 1 leaves 20.
+  assert.deepEqual(allocateRun(50, [{ start: "2026-09-28", quantity: 30 }], "2026-09-28", 70), { first_date: "2026-09-28", finish_date: "2026-09-29", workday_span: 2 });
+  // Weekend start rolls forward.
+  assert.equal(allocateRun(50, [], "2026-10-03", 50).first_date, "2026-10-05");
+  assert.throws(() => allocateRun(0, [], "2026-09-28", 10), RangeError);
+});
+
+test("MFG-10 §5.4/S46 economics: a flexible pair at the cap is −200,000 VND", async () => {
+  const { runEconomics } = await import("../packages/domain/production/planning.ts");
+  assert.equal(runEconomics({ kind: "NewSewingGroup", members: 2, incentives: [250_000, 250_000] }).net_vnd, -200_000);
+});
+
+test("Owner decision: a standard order's production commitment is 7 calendar days after the verified deposit (local date)", async () => {
+  const { standardDueDate } = await import("../packages/domain/production/planning.ts");
+  assert.equal(standardDueDate("2026-11-10T14:02:01Z"), "2026-11-17");
+  assert.equal(standardDueDate("2026-11-10T18:00:00Z"), "2026-11-18"); // already 11 Nov in Asia/Ho_Chi_Minh
+});
+
+test("MFG-10 FR-004: existing open runs come first, then flexible groups of at least two, then expiry approvals; nothing is reserved", async () => {
+  const { recommend } = await import("../packages/domain/production/planning.ts");
+  const order = (id, o = {}) => ({ order_id: id, quantity: 100, flexible: true, incentive_vnd: 250_000, profile_id: "P", capacity: 50, due_date: "2026-12-08", wait_end_exclusive_at: "2026-11-18T17:00:00.000Z", ...o });
+  const run = { batch_id: "B", profile_id: "P", status: "ScheduledOpen", start: "2026-11-11", quantity: 100, members: [{ order_id: "M", due_date: "2026-11-20", flexible: false, incentive_vnd: 0 }] };
+  const r = recommend({ today: "2026-11-11", now: "2026-11-11T03:00:00Z", candidates: [order("A", { flexible: false, incentive_vnd: 0, due_date: "2026-11-18" }), order("F1"), order("F2"), order("X", { profile_id: null, capacity: null })], runs: [run] });
+  assert.deepEqual(r.additions.map(a => [a.batch_id, a.order_id]), [["B", "A"], ["B", "F1"], ["B", "F2"]]);
+  assert.ok(r.additions.every(a => a.finish_date <= "2026-11-18"));
+  assert.deepEqual(r.excluded.map(e => [e.order_id, e.reason]), [["X", "No shared capacity profile for this garment type and material."]]);
+  // Without an open run the two flexible orders form one group; the standard order stays on its own committed schedule.
+  const g = recommend({ today: "2026-11-11", now: "2026-11-11T03:00:00Z", candidates: [order("A", { flexible: false, incentive_vnd: 0 }), order("F1"), order("F2")], runs: [] });
+  assert.equal(g.groups.length, 1);
+  assert.deepEqual(g.groups[0].order_ids, ["F1", "F2"]);
+  assert.equal(g.groups[0].economics.net_vnd, -200_000);
+  assert.equal(g.groups[0].estimated_production_workdays, 8);
+  assert.deepEqual(g.standard_individual, ["A"]);
+  // A single flexible order cannot form a group; after its waiting window it needs Admin approval of an individual plan.
+  const e = recommend({ today: "2026-11-19", now: "2026-11-19T03:00:00Z", candidates: [order("F1")], runs: [] });
+  assert.equal(e.groups.length, 0);
+  assert.deepEqual(e.approval_required, ["F1"]);
+  // Capacity used by an approved run on the profile is subtracted, so an over-full group is infeasible and excluded.
+  const full = recommend({ today: "2026-11-11", now: "2026-11-11T03:00:00Z", candidates: [order("F1", { quantity: 400 }), order("F2", { quantity: 400 })], runs: [{ ...run, status: "Locked", quantity: 500, members: [] }] });
+  assert.equal(full.groups.length, 0);
+});
+
+test("MFG-10 BR-004/US-1.2: a quote fits an open run only if the amended run still meets every existing member's date", async () => {
+  const { fitsOpenRun } = await import("../packages/domain/production/planning.ts");
+  const open = { batch_id: "B", status: "ScheduledOpen", start: "2026-11-11", quantity: 100, min_due: "2026-11-18" };
+  assert.equal(fitsOpenRun(50, [open], 100), true);   // 200 garments finish 2026-11-16
+  assert.equal(fitsOpenRun(50, [open], 300), false);  // 400 garments finish 2026-11-20, after 2026-11-18
+  assert.equal(fitsOpenRun(50, [{ ...open, status: "Locked" }], 10), false); // locked runs take no additions
+  // Another approved run on the profile is allocated first, so its slots are not reused.
+  assert.equal(fitsOpenRun(50, [open, { batch_id: "C", status: "InProduction", start: "2026-11-11", quantity: 250, min_due: "2026-12-31" }], 100), false);
+  assert.equal(fitsOpenRun(50, [], 100), false);
+  assert.equal(fitsOpenRun(50, [{ ...open, quantity: 0, min_due: null }], 10), false); // emptied by cancellations
+});

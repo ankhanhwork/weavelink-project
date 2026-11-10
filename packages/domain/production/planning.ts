@@ -77,3 +77,68 @@ export function quoteTotals(q: { merchandise_subtotal_vnd: number; shipping_vnd:
   const discount = q.merge_opt_in ? flexibleIncentiveVnd(q.merchandise_subtotal_vnd) : 0;
   return { merge_discount_vnd: discount, total_vnd: q.merchandise_subtotal_vnd - discount + q.shipping_vnd + q.tax_vnd + q.design_fee_vnd };
 }
+
+/** §5.3 ledger: allocate Q from `start` against the residual daily capacity left by already-approved runs on the same profile.
+ *  Other runs are allocated first, in the order given (approval order), so a recommendation never re-books their slots. */
+export function allocateRun(dailyOutputCapacity: number, others: { start: string; quantity: number }[], start: string, quantity: number) {
+  if (!Number.isSafeInteger(dailyOutputCapacity) || dailyOutputCapacity < 1 || !Number.isSafeInteger(quantity) || quantity < 1) throw new RangeError("Capacity and quantity must be positive integers.");
+  const used = new Map<string, number>();
+  const take = (from: string, q: number) => {
+    let date = workingDate(from, 1), remaining = q, first: string | null = null, last = date;
+    for (let guard = 0; remaining > 0; guard++) {
+      if (guard > 2000) throw new RangeError("Allocation does not converge.");
+      const free = dailyOutputCapacity - (used.get(date) ?? 0);
+      if (free > 0) { const n = Math.min(free, remaining); used.set(date, (used.get(date) ?? 0) + n); remaining -= n; first ??= date; last = date; }
+      date = workingDate(plusDays(date, 1), 1);
+    }
+    return { first: first!, last };
+  };
+  for (const o of others) take(o.start, o.quantity);
+  const run = take(start, quantity), from = workingDate(start, 1);
+  let span = 1; for (let d = from; d !== run.last; d = workingDate(plusDays(d, 1), 1)) span++;
+  return { first_date: run.first, finish_date: run.last, workday_span: span };
+}
+
+/** Owner decision 2026-11-10 (MFG-06 BR-011 MVP): standard production is committed 7 calendar days after the verified deposit. */
+export const standardDueDate = (depositSettledAt: string | Date) => plusDays(localDate(depositSettledAt), 7);
+
+type Candidate = { order_id: string; quantity: number; flexible: boolean; incentive_vnd: number; profile_id: string | null; capacity: number | null; due_date: string; wait_end_exclusive_at: string | null };
+type RunInput = { batch_id: string; profile_id: string; kind?: "BaseRun" | "NewSewingGroup"; status: string; start: string; quantity: number; members: { order_id: string; due_date: string; flexible: boolean; incentive_vnd: number }[] };
+/** FR-004 / BR-004…006: nonbinding recommendations. Existing ScheduledOpen runs first; then new flexible groups (≥2);
+ *  standard orders without a fitting run keep their own committed schedule; flexible orders past the wait need Admin approval. */
+export function recommend(input: { today: string; now: string; candidates: Candidate[]; runs: RunInput[] }) {
+  const active = input.runs.filter(r => r.status !== "Completed");
+  const excluded = input.candidates.filter(c => !c.profile_id || !c.capacity).map(c => ({ order_id: c.order_id, reason: "No shared capacity profile for this garment type and material." }));
+  const ready = input.candidates.filter(c => c.profile_id && c.capacity);
+  const additions = ready.flatMap(c => active.filter(r => r.status === "ScheduledOpen" && r.profile_id === c.profile_id).flatMap(r => {
+    const a = allocateRun(c.capacity!, active.filter(o => o.profile_id === r.profile_id && o.batch_id !== r.batch_id).map(o => ({ start: o.start, quantity: o.quantity })), r.start, r.quantity + c.quantity);
+    if ([...r.members.map(m => m.due_date), c.due_date].some(d => a.finish_date > d)) return [];
+    return [{ batch_id: r.batch_id, order_id: c.order_id, finish_date: a.finish_date, workday_span: a.workday_span,
+      economics: runEconomics({ kind: r.kind ?? "BaseRun", members: r.members.length + 1, incentives: [...r.members.map(m => m.incentive_vnd), c.incentive_vnd] }) }];
+  }));
+  const placed = new Set(additions.map(a => a.order_id)), start = workingDate(input.today, 1);
+  const groups = [...new Set(ready.map(c => c.profile_id!))].flatMap(profile => {
+    const pool = ready.filter(c => c.flexible && c.profile_id === profile && !placed.has(c.order_id)).sort((a, b) => a.due_date.localeCompare(b.due_date));
+    const others = active.filter(r => r.profile_id === profile).map(r => ({ start: r.start, quantity: r.quantity }));
+    const members: Candidate[] = []; let best: ReturnType<typeof allocateRun> | null = null;
+    for (const c of pool) {
+      const trial = [...members, c], a = allocateRun(c.capacity!, others, start, trial.reduce((n, m) => n + m.quantity, 0));
+      if (Math.max(8, a.workday_span) <= 14 && trial.every(m => a.finish_date <= m.due_date)) { members.push(c); best = a; }
+    }
+    if (members.length < 2 || !best) return [];
+    const q = members.reduce((n, m) => n + m.quantity, 0);
+    return [{ profile_id: profile, order_ids: members.map(m => m.order_id), start, quantity: q, first_date: best.first_date, finish_date: best.finish_date, workday_span: best.workday_span,
+      required_workdays: Math.ceil(q / members[0].capacity!), estimated_production_workdays: Math.max(8, best.workday_span),
+      economics: runEconomics({ kind: "NewSewingGroup", members: members.length, incentives: members.map(m => m.incentive_vnd) }) }];
+  });
+  return { additions, groups, excluded,
+    standard_individual: ready.filter(c => !c.flexible && !placed.has(c.order_id)).map(c => c.order_id),
+    approval_required: ready.filter(c => c.flexible && c.wait_end_exclusive_at && input.now >= c.wait_end_exclusive_at).map(c => c.order_id) };
+}
+
+/** BR-004: true when the quoted quantity could join a ScheduledOpen run on this profile without missing any existing member's date. */
+export function fitsOpenRun(dailyOutputCapacity: number, runs: { batch_id: string; status: string; start: string; quantity: number; min_due: string | null }[], quantity: number) {
+  // A run emptied by cancellations is no committed schedule, so it never suppresses flexible terms.
+  return runs.some(r => r.status === "ScheduledOpen" && r.quantity > 0 && (!r.min_due ||
+    allocateRun(dailyOutputCapacity, runs.filter(o => o.batch_id !== r.batch_id && o.quantity > 0).map(o => ({ start: o.start, quantity: o.quantity })), r.start, r.quantity + quantity).finish_date <= r.min_due));
+}

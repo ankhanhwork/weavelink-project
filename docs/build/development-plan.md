@@ -313,8 +313,8 @@ Nguồn: MFG-10 v4.2 (US-1…US-3, BR-001…BR-010, §5.3–§5.4); MFG-07 BR-00
 | Lát cắt | Phạm vi | Trạng thái |
 |---|---|---|
 | R7-1 Thiết lập + lịch | S19: bật ghép đơn, ngưỡng đơn nhỏ, loại may, công suất/ngày dùng chung theo loại may + chất liệu; hàm thuần lịch làm việc, công suất, chiết khấu, kinh tế mô hình theo ví dụ spec. | Built + tested; migration `20261110132735` đã áp dụng |
-| R7-2 Khách chọn linh hoạt | S31/S32, báo giá thay thế có chiết khấu, snapshot chính sách/điều khoản trên đơn và hợp đồng, readiness khi cọc được xác nhận. Kiểm tra "đợt mở phù hợp" tạm coi là không có cho tới R7-3. | Built + local-tested; migration `20261110135703` đã áp dụng |
-| R7-3 S46 lập kế hoạch | Đợt có sẵn trước, nhóm linh hoạt, sổ công suất, duyệt/thêm/khóa/bắt đầu, sản xuất riêng, hủy đơn giải phóng membership, S37 nhất quán. | Chưa làm |
+| R7-2 Khách chọn linh hoạt | S31/S32, báo giá thay thế có chiết khấu, snapshot chính sách/điều khoản trên đơn và hợp đồng, readiness khi cọc được xác nhận. Kiểm tra "đợt mở phù hợp" đã nối với sổ đợt thật ở R7-3. | Built + local-tested; migration `20261110135703` đã áp dụng |
+| R7-3 S46 lập kế hoạch | Đợt có sẵn trước, nhóm linh hoạt, sổ công suất, duyệt/thêm/khóa/bắt đầu, sản xuất riêng, hủy đơn giải phóng membership, S37 nhất quán. Kế hoạch riêng chưa chiếm sổ công suất. Báo giá linh hoạt bị ẩn khi đơn vừa một đợt ScheduledOpen còn đủ công suất và hạn. | Built + local-tested; migrations `20261110145411`, `20261110150919` đã áp dụng |
 | R7-4 Nhắc hạn | warning_lead_workdays, nhắc trước hạn chờ và khi hết hạn chờ (dùng chung cơ chế hẹn giờ với R6-2). | Chưa làm |
 
 ### Tài khoản demo cho kiểm thử giao diện

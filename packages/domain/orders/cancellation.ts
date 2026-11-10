@@ -33,8 +33,10 @@ export async function requestRefunds(client:PoolClient,actor:string,orderId:stri
 export async function cancelOrder(client:PoolClient,actor:string,order:{order_id:string;status:OrderState;version:number},reason:string){
  if(!canCancelOrder(order.status))throw new DesignError(409,"CANCEL_NOT_ALLOWED","This order can no longer be cancelled because production has started or the order is closed.");
  await client.query("update app_private.orders set status='Cancelled',cancelled_at=now(),cancelled_by_user_id=$2,cancellation_reason=$3,cancelled_from_status=status,version=version+1,updated_at=now() where order_id=$1",[order.order_id,actor,reason]);
+ // MFG-10 BR-007: release an unstarted run membership and invalidate the run's lock for Admin revalidation.
+ const released=(await client.query("select app_private.release_production_assignment($1) as batch_id",[order.order_id])).rows[0]?.batch_id??null;
  const voided=(await client.query("update app_private.order_contracts set status='Voided',voided_at=now() where order_id=$1 and status in ('Ready','Signed') returning contract_id",[order.order_id])).rows.map(r=>r.contract_id);
- await recordOrderEvent(client,actor,order.order_id,"OrderCancelled",{reason,prior_status:order.status,voided_contract_ids:voided});
+ await recordOrderEvent(client,actor,order.order_id,"OrderCancelled",{reason,prior_status:order.status,voided_contract_ids:voided,...(released?{released_batch_id:released}:{})});
  const refunds=await requestRefunds(client,actor,order.order_id);
  return {order_id:order.order_id,status:"Cancelled",version:Number(order.version)+1,refund_requests:refunds.length};
 }
