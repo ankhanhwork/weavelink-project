@@ -11,7 +11,7 @@ const request=(path="/api/admin/orders",body)=>new Request(process.env.STAFF_ORI
 
 function mockDb(t,role="Sales"){
  const calls=[];let connection=0;
- t.mock.method(Pool.prototype,"connect",async()=>{const client=connection++;return{async query(sql,args){calls.push({connection:client,sql,args});if(sql.includes("resolve_session"))return{rows:[{user_id:actor,capability:role}]};if(sql.startsWith("select o.order_id,o.order_number"))return{rows:[{order_id:orderId,order_number:"SO-2026-0001",product_name_snapshot:"Demo polo",status:"Completed",total_vnd:1780000,version:8,delivery_evidence:"DEMO-POD-2026-0001"}]};return{rows:[]};},release(){}};});return calls;
+ t.mock.method(Pool.prototype,"connect",async()=>{const client=connection++;return{async query(sql,args){calls.push({connection:client,sql,args});if(sql.includes("resolve_session"))return{rows:[{user_id:actor,capability:role}]};if(sql.startsWith("select count(*)"))return{rows:[{n:1}]};if(sql.startsWith("select o.order_id,o.order_number"))return{rows:[{order_id:orderId,order_number:"SO-2026-0001",product_name_snapshot:"Demo polo",status:"Completed",total_vnd:1780000,version:8,delivery_evidence:"DEMO-POD-2026-0001"}]};return{rows:[]};},release(){}};});return calls;
 }
 
 test("assigned Sales list runs under Sales RLS scope and exposes no operational controls",async t=>{
