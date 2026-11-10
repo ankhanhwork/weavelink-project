@@ -33,8 +33,9 @@ export function AnalyticsOverview(){
     const clear=()=>{controller.current?.abort();setResult(null);};
     const check=()=>{if(document.visibilityState==='hidden')clear();else void load(savedQuery.current||applied.current);};
     const focus=()=>{void load(savedQuery.current||applied.current);};
-    window.addEventListener('blur',clear);window.addEventListener('focus',focus);document.addEventListener('visibilitychange',check);
-    return()=>{controller.current?.abort();window.removeEventListener('blur',clear);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',check);};
+    // Blur alone keeps the figures (e.g. switching to a spreadsheet); hidden tabs clear and every return revalidates.
+    window.addEventListener('focus',focus);document.addEventListener('visibilitychange',check);
+    return()=>{controller.current?.abort();window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',check);};
   },[load]);
   useEffect(()=>{
     if(!result)return;
@@ -46,9 +47,9 @@ export function AnalyticsOverview(){
   const dirty=!!result&&(start!==result.window.start_date||end!==shift(result.window.end_date,-1)||buyer!==(result.filters.buyer_type??'')||product!==(result.filters.product_id??'')||organization!==(result.filters.organization_id??''));
   const max=Math.max(1,...(result?.series.map(d=>d.orders)??[]));
   return <main className={styles.page}>
-    <nav aria-label="Analytics reports"><a href="/admin/analytics" aria-current="page">Overview</a> · <a href="/admin/analytics/journey">Journey &amp; conversion</a></nav>
+    <nav aria-label="Analytics reports"><a href="/admin/analytics" aria-current="page">Overview</a> · <a href="/admin/analytics/journey">Order conversion</a> · <a href="/admin/analytics/intents">Entry &amp; intent conversion</a></nav>
     <p className={styles.eyebrow}>Commercial / Analytics</p><h1>Business overview</h1>
-    <p>Development preview · Order history is available. Financial reporting is being verified.</p>
+    <p>Development preview · Synthetic classroom data; payments and refunds are simulated.</p>
     <form className={styles.filters} onSubmit={e=>{e.preventDefault();if(start&&end)void load(`?${new URLSearchParams({start_date:start,end_date:shift(end,1),...(buyer?{buyer_type:buyer}:{}),...(product?{product_id:product}:{}),...(organization?{organization_id:organization}:{})})}`);}}>
       <label>From<input type="date" required value={start} min={result?.window.available_start} max={result?shift(result.window.available_end_exclusive,-1):undefined} onChange={e=>setStart(e.target.value)}/></label>
       <label>Through (inclusive)<input type="date" required value={end} min={start||result?.window.available_start} max={result?shift(result.window.available_end_exclusive,-1):undefined} onChange={e=>setEnd(e.target.value)}/></label>
@@ -66,7 +67,6 @@ export function AnalyticsOverview(){
       <p>Applied product: {result.products?.find(p=>p.product_id===result.filters.product_id)?.name??(result.filters.product_id?'Historical product':'All historical products')} · Organization: {result.organizations?.find(o=>o.organization_id===result.filters.organization_id)?.name??(result.filters.organization_id?'Historical organization':'All organizations')}. Organizations are matched by the tax ID recorded when ordering.</p>
       <p>Observed through {new Date(result.as_of).toLocaleString('en-GB',{timeZone:'Asia/Ho_Chi_Minh'})}. Today is partial.</p>
       <p>{result.replayed?'Saved snapshot replay':'New saved snapshot'} · Expires {new Date(result.expires_at).toLocaleString('en-GB',{timeZone:'Asia/Ho_Chi_Minh'})}. Refresh creates a new result; this page’s link reopens the saved values.</p>
-      <ExplainPanel resultId={result.result_id}/>
       <ExportPanel key={result.result_id} resultId={result.result_id} datasets={(result as Result&{supported_datasets?:string[]}).supported_datasets??[]}/>
 
       <section className={styles.cards} aria-label="Key metrics">
@@ -76,8 +76,9 @@ export function AnalyticsOverview(){
         {!result.series.length?<p>No matching orders in the available history.</p>:<><div className={styles.chart} aria-hidden="true">{result.series.map(d=><div key={d.date} className={styles.barRow}><span>{d.date}</span><div className={styles.bar} style={{width:`${d.orders/max*100}%`}}/><strong>{d.orders}</strong></div>)}</div>
         <div className={styles.table}><table><caption>Daily orders, first-time ordering customers and money (VND)</caption><thead><tr><th scope="col">Local date</th><th scope="col">Orders</th><th scope="col">New customers</th><th scope="col">Revenue</th><th scope="col">Net cash</th><th scope="col">Design fees</th></tr></thead><tbody>{result.series.map(d=><tr key={d.date}><th scope="row">{d.date}</th><td>{d.orders}</td><td>{d.new_customers}</td><td>{vnd(d.revenue_vnd)}</td><td>{vnd(d.cash_vnd)}</td><td>{vnd(d.design_fee_revenue_vnd)}</td></tr>)}</tbody></table></div></>}
       </section>
+      <ExplainPanel resultId={result.result_id}/>
       <SupportingOrders key={result.result_id} resultId={result.result_id}/>
-      <aside className={styles.panel}><h2>Coverage and definitions</h2><p>Cancellations refer to orders created in the selected period, using their state at the observed cutoff. Customer counts use all available order history to find each customer’s first order.</p><ul>{result.limitations.map(l=><li key={l}>{l}</li>)}</ul><p>Journey tracking is not yet available. Guest behavior is not collected.</p></aside>
+      <aside className={styles.panel}><h2>Coverage and definitions</h2><p>Cancellations refer to orders created in the selected period, using their state at the observed cutoff. Customer counts use all available order history to find each customer’s first order.</p><ul>{result.limitations.map(l=><li key={l}>{l}</li>)}</ul><p>Journey reports are under Order conversion and Entry &amp; intent conversion. Guest behavior is not collected.</p></aside>
     </>}
   </main>;
 }

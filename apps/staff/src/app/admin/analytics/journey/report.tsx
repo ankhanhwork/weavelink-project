@@ -33,8 +33,9 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
   const clear=()=>{controller.current?.abort();setResult(null);};
   const focus=()=>{void load(saved.current||applied.current);};
   const visibility=()=>{if(document.visibilityState==='hidden')clear();else focus();};
-  window.addEventListener('blur',clear);window.addEventListener('focus',focus);document.addEventListener('visibilitychange',visibility);
-  return()=>{controller.current?.abort();window.removeEventListener('blur',clear);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',visibility);};
+  // Blur alone keeps the figures (e.g. switching to a spreadsheet); hidden tabs clear and every return revalidates.
+    window.addEventListener('focus',focus);document.addEventListener('visibilitychange',visibility);
+  return()=>{controller.current?.abort();window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',visibility);};
  },[load]);
  useEffect(()=>{if(!result)return;const timer=setTimeout(()=>{setResult(null);setError('Result expired. Refresh to create a new report.');},Math.max(0,Date.parse(result.expires_at)-Date.now()));return()=>clearTimeout(timer);},[result]);
  const context=result as (Result&{unit?:string;template?:string;linked_intents?:number;linked_orders?:number;collection_coverage?:string;first_recorded_entry?:string|null;first_recorded_intent?:string|null;service_detail?:Record<"requests"|"simple"|"complex"|"unassessed"|"fee_accepted"|"assigned"|"rejected"|"cancelled"|"repeat_orders",number>})|null;

@@ -3451,3 +3451,9 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - The DEV2 member approved the migration. Applied to `teuzimpjbapkmovepmlc` as remote version `20261110162019_mfg11_flexible_quote_attribution`; local file renamed to match.
 - `tools/check_journey_live.mjs --checkout --flexible` PASS: order `aae46e5a…` (flexible, discount 87,500 VND) is now linked to its journey through the attributed original quote while the order was submitted from the recorded replacement quote. Standard `--checkout` rerun PASS and order `8b52b03d…` remains linked.
 - Persistent synthetic data added: two more designs/journeys/orders for the demo Customer. No AI/n8n call.
+
+### 2026-11-11 05:10 +07:00 — DEV2 — dev-dev2-analytics-snapshot — Rendered Analytics review (partial)
+
+- Member signed in to demo Staff in the app browser pane; desktop 1440 px review of Overview and Order conversion.
+- Fixed: AI panel moved below the charts, English copy matching the Staff portal, full-width question box and primary button; stale texts ("Financial reporting is being verified", "AI analysis is not available yet", "Journey tracking is not yet available"); consistent analytics navigation (Overview · Order conversion · Entry & intent conversion); supporting-order totals formatted vi-VN like the other money values; reports no longer clear on mere window blur (hidden tabs still clear; every return revalidates and 401/403/410 clear).
+- Checks: Staff typecheck/build passed; `npm test` passed; local Staff restarted. Not yet re-viewed after the fix; mobile, journey stage table, design-service report and Storefront S21 dialog remain to review (usage limit reached).
