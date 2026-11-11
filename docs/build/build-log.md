@@ -3506,3 +3506,9 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Menu links now follow the screen-list actors: Sales Admin — Sales pipeline (S27), Design requests, Orders (S36), Production planning (S46), Products (S16), **Analytics (S47, new)**; Sales — My sales pipeline (S28), Design workspace (S29), Orders (assigned, S36); System Admin — no commercial links (S48 is not built). The role comes from the existing `/api/auth/session`; nothing shows until it resolves. Hiding links is presentation only — every page and API still authorizes on the server. Sub-pages highlight their parent (e.g. Analytics reports).
 - List moved to `apps/staff/src/lib/staff-menu.ts` with `tests/staff-menu.test.mjs`.
 - Checks: full tests, typecheck and both builds passed. Viewed as demo Sales Admin: six links including Analytics. Sales and System Admin views not opened in the browser (no authorized passwords); covered by the unit test.
+
+### 2026-11-11 — DEV2 (Thanh) — dev-dev2-analytics-snapshot — demo role accounts and local try-on
+
+- At the member's request, provisioned the seed SystemAdmin identity `demo.user03@example.invalid` (seed IDs, name and role unchanged; runtime scrypt hash) and reset the password of Sales `demo.user02@example.invalid` in the development database. New passwords are only in ignored local `.env` as `DEMO_SYSTEM_ADMIN_PASSWORD` and `DEMO_SALES_PASSWORD`; any earlier copy of the Sales password no longer works. No `data/` files changed.
+- Real local HTTP login → session → logout returned capability `Sales` and `SystemAdmin` respectively.
+- Enabled S23 personal try-on locally only (`MFG05_TRYON_ENABLED=true`, global 20 / per-customer 5); the n8n workflow is active. No provider call was made. Vercel/Production remain off pending owner env configuration and the recorded S23 decision.
