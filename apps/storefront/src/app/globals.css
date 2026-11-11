@@ -419,6 +419,7 @@ details.order-panel>summary{cursor:pointer;list-style:none}details.order-panel>s
 .order-money .is-total{margin:.3rem -1.25rem -1.1rem;padding:.9rem 1.25rem;border-radius:0 0 .8rem .8rem;background:#fff6dc;font-size:1rem}.order-money .is-total dt,.order-money .is-total dd{color:#10234a;font-weight:800}
 .order-muted{max-width:none;margin:0 0 .8rem;color:#637089;font-size:.85rem}
 .order-sign{display:grid;gap:.7rem;margin-top:1rem;padding-top:1rem;border-top:1px solid #edf0f5}
+.order-sign-error{margin:0;padding:.6rem .8rem;border-radius:.45rem;background:#fde8e8;color:#9b1c1c;font-size:.88rem}.order-sign small{color:#6a7890;font-weight:400}.order-sign-ready{margin:0;padding:.6rem .8rem;border-radius:.45rem;background:#e3f4ea;color:#17663a;font-size:.88rem}.order-link{justify-self:start;border:0;background:none;color:#125ac1;font-weight:600;text-decoration:underline;padding:0}
 .order-ledger{display:grid;gap:.55rem;margin:0 0 .8rem;padding:0;list-style:none}.order-ledger li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.6rem;align-items:center;font-size:.85rem}
 .order-ledger small{display:block;color:#9b1c1c;font-size:.75rem}.order-ledger b{text-align:right}
 .order-activity{display:grid;gap:.55rem;margin:0;padding:0;list-style:none}.order-activity li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem 1rem;padding-left:1rem;border-left:3px solid #10234a;font-size:.85rem}
