@@ -389,3 +389,10 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
 .staff-accounts-dialog { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 1rem; background: rgba(16, 35, 74, .45); }
 .staff-accounts-dialog .staff-accounts-card { width: min(32rem, 100%); max-height: calc(100vh - 2rem); overflow: auto; }
 .field-error { display: block; color: #b3261e; font-size: .8rem; }
+/* S49/S50 read-only facts */
+.system-facts { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr; gap: .4rem 1rem; margin: 0; }
+.system-facts > div { display: contents; }
+.system-facts dt { color: #52627a; font-size: .85rem; }
+.system-facts dd { margin: 0; overflow-wrap: anywhere; }
+.staff-accounts-card label small { color: #52627a; }
+@media (max-width: 560px) { .system-facts { grid-template-columns: 1fr; } }
