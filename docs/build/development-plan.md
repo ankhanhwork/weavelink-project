@@ -301,7 +301,7 @@ Nguồn: MFG-06 US-3/US-4/US-5, BR-006/007/008/013/014; MFG-07 US-2/US-3, FR-003
 | Lát cắt | Phạm vi | Trạng thái |
 |---|---|---|
 | R6-1 Hủy và hoàn tiền | Hủy từ `AwaitingDigitalApproval` đến `Confirmed` (Customer hoặc Sales Admin, lý do 1–500 ký tự, expected version, idempotency); 409 từ `InProduction`; hoàn 100% khoản đã thu (mô phỏng), lỗi hiển thị và thử lại được; đặt cọc thành công muộn trên đơn đã hủy tự tạo hoàn tiền, không mở lại đơn; hợp đồng Ready/Signed chuyển `Voided`; trả lại phân bổ phí thiết kế khi tiền đã hoàn xong. Chưa có MFG-10 nên chưa có lịch/đợt cần giải phóng. | Built + automated/local-tested; migration `20261108155554` đã áp dụng; chờ Tester 3 kiểm tra độc lập (xem build log 2026-11-08 16:02 UTC) |
-| R6-2 Hẹn giờ | Tự xác nhận nhận hàng sau 3 ngày từ bằng chứng giao hàng; `Overdue` khi quá `balance_due_at`, báo Customer và Sales Admin, không phạt/hủy. | Chưa làm |
+| R6-2 Hẹn giờ | Tự xác nhận nhận hàng sau 3 ngày từ bằng chứng giao hàng; `Overdue` khi quá `balance_due_at`, báo Customer và Sales Admin, không phạt/hủy. pg_cron 5 phút (`run_order_timers`); Overdue là trạng thái phụ suy ra từ `balance_due_at`, mỗi đơn một thông báo; sự kiện hệ thống không có người thực hiện. Giữ nút Sales Admin xác nhận thay khách (MVP BR-019). | Built + local-tested trên nhánh `dev-qa-r6-timers`; migration `20261111152730` đã áp dụng |
 | R6-3 Mẫu hợp đồng | S43–S45 tạo/sửa/phát hành/lưu trữ mẫu có phiên bản; chọn mẫu ở S39; tạo lại hợp đồng chưa ký (Superseded). | Chưa làm |
 | R6-4 Ký có xác thực | Nhập lại mật khẩu (≤5 phút) và challenge một lần, hết hạn 10 phút, gắn với contract ID/version/hash. | Chưa làm |
 | R6-5 Giao dịch | S41/S42 danh sách/chi tiết giao dịch và hoàn tiền, đối soát thủ công. | Chưa làm |

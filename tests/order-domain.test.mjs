@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { balanceDueVnd, canAdvanceOrder, canCancelOrder, depositDueVnd, orderDesignSnapshotMatches, refundsDue } from "../packages/domain/orders/model.ts";
+import { autoConfirmAt, balanceDueVnd, balanceOverdue, canAdvanceOrder, canCancelOrder, depositDueVnd, orderDesignSnapshotMatches, refundsDue } from "../packages/domain/orders/model.ts";
 
 test("MFG-06/07 gates prevent skipped payment, receipt and completion transitions", () => {
   assert.equal(canAdvanceOrder("SampleShipped", "PendingContract"), false);
@@ -45,4 +45,14 @@ test("R4 rejects approval when the order design or published product snapshot is
   assert.equal(orderDesignSnapshotMatches(order, { designVersionId: "design-v1", productVersionId: "product-v1", productStatus: "Published", productVersion: 1, currentProductVersion: 2 }), false);
   assert.equal(orderDesignSnapshotMatches(order, { designVersionId: "design-v1", productVersionId: "product-v1", productStatus: "Hidden", productVersion: 2, currentProductVersion: 2 }), false);
   assert.equal(orderDesignSnapshotMatches(order, null), false);
+});
+
+test("MFG-06 BR-007/BR-014 receipt auto-confirmation and Overdue substate", () => {
+  assert.equal(autoConfirmAt("2026-11-10T17:00:00.000Z"), "2026-11-13T17:00:00.000Z");
+  const due = { status: "DeliveredAwaitingBalance", balance_due_vnd: 1415000, balance_due_at: "2026-11-18T08:00:00.000Z" };
+  assert.equal(balanceOverdue(due, new Date("2026-11-18T07:59:59.999Z")), false);
+  assert.equal(balanceOverdue(due, new Date("2026-11-18T08:00:00.000Z")), true);
+  assert.equal(balanceOverdue({ ...due, balance_due_vnd: 0 }, new Date("2026-12-01T00:00:00Z")), false);
+  assert.equal(balanceOverdue({ ...due, status: "Completed" }, new Date("2026-12-01T00:00:00Z")), false);
+  assert.equal(balanceOverdue({ ...due, balance_due_at: null }, new Date("2026-12-01T00:00:00Z")), false);
 });

@@ -299,7 +299,7 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
 .staff-order-pill::before{content:"";width:.4rem;height:.4rem;border-radius:50%;background:currentColor}
 .staff-order-pill.is-inproduction,.staff-order-pill.is-pending,.staff-order-pill.is-due{background:#fff3cf;color:#8a5a00}
 .staff-order-pill.is-succeeded,.staff-order-pill.is-signed,.staff-order-pill.is-completed,.staff-order-pill.is-settled{background:#e2f4e9;color:#17603a}
-.staff-order-pill.is-cancelled,.staff-order-pill.is-failed,.staff-order-pill.is-voided{background:#fde8e8;color:#9b1c1c}.staff-order-pill.is-next{background:#0c2854;color:#fff}
+.staff-order-pill.is-overdue,.staff-order-pill.is-cancelled,.staff-order-pill.is-failed,.staff-order-pill.is-voided{background:#fde8e8;color:#9b1c1c}.staff-order-pill.is-next{background:#0c2854;color:#fff}
 .staff-order-outline,.staff-order-danger{display:inline-flex;justify-content:center;align-items:center;min-height:2.6rem;padding:.55rem 1rem;border:1px solid #cdd6e3;border-radius:.5rem;background:#fff;color:#10234a;font-weight:650;text-decoration:none}
 .staff-order-outline:disabled{color:#8592a6;cursor:not-allowed}.staff-order-danger{border-color:#c53030;color:#9b1c1c}
 .staff-order-alert,.staff-order-banner{margin:0 0 1rem;padding:.8rem 1rem;border:1px solid #f0b4b4;border-radius:.6rem;background:#fff6f6;color:#9b1c1c;font-size:.88rem}
