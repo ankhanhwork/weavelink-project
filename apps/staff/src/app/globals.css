@@ -360,3 +360,5 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
 .staff-planning-note{margin:0;padding:.7rem .9rem;border-radius:.55rem;background:#e8f1fd;color:#1d4f91;font-size:.82rem}
 @media(max-width:1023px){.staff-planning-layout{grid-template-columns:1fr}}
 .staff-planning-table table{min-width:46rem}.staff-planning-table th{white-space:nowrap}
+
+.staff-order-filters{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}.staff-order-filters label{display:grid;gap:4px}.staff-order-filters input,.staff-order-filters select{min-height:36px}.staff-order-pager{display:flex;align-items:center;gap:12px;margin-top:12px}
