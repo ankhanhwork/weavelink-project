@@ -58,15 +58,25 @@ export function canAdvanceOrder(from: OrderState, to: OrderState, evidence: {
   return true;
 }
 
-export function canCancelMvpOrder(state: OrderState, depositCaptured: boolean) {
-  return !depositCaptured && [
+// MFG-07 US-2: cancellable until a human starts production; captured funds are refunded under MFG-06 BR-013.
+export function canCancelOrder(state: OrderState) {
+  return [
     "AwaitingDigitalApproval",
     "DigitalDesignApproved",
     "SampleInPreparation",
     "SampleShipped",
     "PendingContract",
     "AwaitingDeposit",
+    "Confirmed",
   ].includes(state);
+}
+
+type Payment = {payment_attempt_id: string; status: string; amount_vnd: number | string};
+type Refund = {payment_attempt_id: string; status: string};
+// Each captured payment is refunded in full once; only a failed refund may be retried.
+export function refundsDue(payments: Payment[], refunds: Refund[]) {
+  return payments.filter(p => p.status === "Succeeded" && !refunds.some(r => r.payment_attempt_id === p.payment_attempt_id && r.status !== "Failed"))
+    .map(p => ({payment_attempt_id: p.payment_attempt_id, amount_vnd: Number(p.amount_vnd)}));
 }
 
 export function depositDueVnd(totalVnd: number, percent: number) {

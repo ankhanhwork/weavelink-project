@@ -23,7 +23,25 @@ async function choices(client:PoolClient) {
     materials:(await client.query("select material_profile_id as id,material_label as label from app_private.material_profiles order by material_label")).rows as {id:string;label:string}[],
     methods:(await client.query("select print_method_id as id,name as label from app_private.print_methods order by name")).rows as {id:string;label:string}[],
     images:(await client.query("select asset_id as id,case when storage_key like 'demo-assets/%' then 'Demo illustration' else 'Validated product image' end || ' · ' || mime_type as label from app_private.assets order by created_at desc limit 100")).rows as {id:string;label:string}[],
+    profiles:(await client.query("select production_type_key,material_profile_id,daily_output_capacity,version from app_private.production_capacity_profiles where active order by production_type_key")).rows.map(r=>({production_type_key:r.production_type_key as string,material_profile_id:r.material_profile_id as string,daily_output_capacity:Number(r.daily_output_capacity),version:Number(r.version)})),
     templates:(await client.query(`select t.mockup_template_id as id,v.name||' · '||t.view_id||' · '||(t.surface_grid_json->>'width_mm')||'×'||(t.surface_grid_json->>'height_mm')||' mm' as label,t.view_id as side,t.base_asset_id as asset_id,(t.surface_grid_json->>'width_mm')::float8 as width,(t.surface_grid_json->>'height_mm')::float8 as height from app_private.product_mockup_templates t join app_private.product_versions v using(product_version_id) join app_private.assets a on a.asset_id=t.base_asset_id order by v.name,t.view_id,t.mockup_template_id limit 100`)).rows as {id:string;label:string;side:string;asset_id:string;width:number;height:number}[]};
+}
+// MFG-10 BR-005: daily output is one shared profile per garment type/material, not a per-product copy.
+async function shared(client:PoolClient,typeKey:string|null,materials:string[]) {
+  const rows=typeKey?(await client.query("select material_profile_id,daily_output_capacity,version from app_private.production_capacity_profiles where active and production_type_key=$1 and material_profile_id=any($2::uuid[])",[typeKey,materials])).rows:[];
+  return materials.map(id=>{const r=rows.find(x=>x.material_profile_id===id);return {material_profile_id:id,daily_output_capacity:r?Number(r.daily_output_capacity):null,version:r?Number(r.version):null};});
+}
+async function saveCapacities(client:PoolClient,actor:string,p:ProductInput) {
+  if(!p.production_type_key)return;
+  const staff=(await client.query("select staff_account_id from app_private.staff_accounts where user_id=$1 and role='SalesAdmin' and status='Active'",[actor])).rows[0]?.staff_account_id;
+  if(!staff)throw new ProductError(403,"FORBIDDEN","Sales Admin access is required.");
+  for(const c of p.capacities??[]){
+    if(c.daily_output_capacity===null)continue;
+    const current=(await client.query("select capacity_profile_id,daily_output_capacity,version from app_private.production_capacity_profiles where active and production_type_key=$1 and material_profile_id=$2 for update",[p.production_type_key,c.material_profile_id])).rows[0];
+    if(current?Number(current.version)!==c.version:c.version!==null)throw new ProductError(409,"CAPACITY_CHANGED","A shared capacity profile changed. Reload the rules before saving.",{capacities:"Reload to see the current shared daily capacity."});
+    if(!current)await client.query("insert into app_private.production_capacity_profiles(production_type_key,material_profile_id,daily_output_capacity,updated_by_staff_id) values($1,$2,$3,$4)",[p.production_type_key,c.material_profile_id,c.daily_output_capacity,staff]);
+    else if(Number(current.daily_output_capacity)!==c.daily_output_capacity)await client.query("update app_private.production_capacity_profiles set daily_output_capacity=$2,version=version+1,updated_by_staff_id=$3,updated_at=now() where capacity_profile_id=$1",[current.capacity_profile_id,c.daily_output_capacity,staff]);
+  }
 }
 async function model(client:PoolClient,id:string) {
   const {rows}=await client.query(`select p.*,v.* from app_private.products p join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version where p.product_id=$1`,[id]);
@@ -43,7 +61,9 @@ async function model(client:PoolClient,id:string) {
     options:options.map(o=>({...o,option_surcharge_vnd:money(o.option_surcharge_vnd)})),
     areas:(await children("print_areas","size_label,side,width_mm,height_mm,origin_x_mm,origin_y_mm")).map(a=>({...a,width_mm:Number(a.width_mm),height_mm:Number(a.height_mm),origin_x_mm:Number(a.origin_x_mm),origin_y_mm:Number(a.origin_y_mm)})),
     image_asset_ids:(await children("product_images","asset_id,display_order")).sort((a,b)=>a.display_order-b.display_order).map(r=>r.asset_id),
-    template_ids:(await client.query("select t.mockup_template_id from app_private.product_mockup_templates t join app_private.assets a on a.asset_id=t.base_asset_id where t.product_version_id=$1 order by t.view_id",[row.product_version_id])).rows.map(r=>r.mockup_template_id)
+    template_ids:(await client.query("select t.mockup_template_id from app_private.product_mockup_templates t join app_private.assets a on a.asset_id=t.base_asset_id where t.product_version_id=$1 order by t.view_id",[row.product_version_id])).rows.map(r=>r.mockup_template_id),
+    merge_enabled:row.merge_enabled===true,small_order_max_quantity:row.small_order_max_quantity??null,production_type_key:row.production_type_key??"",
+    capacities:await shared(client,row.production_type_key,materials.map(m=>m.material_profile_id))
   } as ProductInput};
 }
 export async function productModel(request:Request,id?:string) {
@@ -61,8 +81,8 @@ export function errorResponse(error:unknown) {
   return failure(503,"CATALOG_UNAVAILABLE","Products are temporarily unavailable.");
 }
 async function insertVersion(client:PoolClient,id:string,version:number,p:ProductInput) {
-  const {rows}=await client.query(`insert into app_private.product_versions(product_id,version,name,description,category,branch,base_unit_price_vnd,min_order_quantity,max_units_per_order,keywords,sub_type)
-    values($1,$2,nullif($3,''),$4,nullif($5,''),nullif($6,''),$7,$8,$9,$10,$11) returning product_version_id`,[id,version,p.name,p.description,p.category,p.branch,p.base_unit_price_vnd,p.min_order_quantity,p.max_units_per_order,p.keywords,p.sub_type]);
+  const {rows}=await client.query(`insert into app_private.product_versions(product_id,version,name,description,category,branch,base_unit_price_vnd,min_order_quantity,max_units_per_order,keywords,sub_type,merge_enabled,small_order_max_quantity,production_type_key)
+    values($1,$2,nullif($3,''),$4,nullif($5,''),nullif($6,''),$7,$8,$9,$10,$11,$12,$13,nullif($14,'')) returning product_version_id`,[id,version,p.name,p.description,p.category,p.branch,p.base_unit_price_vnd,p.min_order_quantity,p.max_units_per_order,p.keywords,p.sub_type,p.merge_enabled??false,p.small_order_max_quantity??null,p.production_type_key??""]);
   const vid=rows[0].product_version_id;
   const insert=async(table:string,cols:string[],values:unknown[])=>client.query(`insert into app_private.${table}(product_version_id,${cols.join(",")}) values($1,${values.map((_,i)=>`$${i+2}`).join(",")})`,[vid,...values]);
   for(const [i,label] of p.sizes.entries())await insert("product_sizes",["size_label","display_order"],[label,i]);
@@ -110,7 +130,7 @@ export async function mutateProduct(request:Request,id?:string) {
         if(next==="Published"&&(!p.name||!p.category||!p.branch||!p.sizes.length||!p.colors.length||!p.materials.length||!p.tiers.length||!p.image_asset_ids.length))throw new ProductError(422,"PUBLICATION_INCOMPLETE","Add name, category, branch, sizes, colours, materials, tiers and a safe image.");
         const productId=id??crypto.randomUUID();let version=(current?.version??0)+1;
         if(!id)await client.query("insert into app_private.products(product_id,sku,status,current_version) values($1,$2,'Draft',1)",[productId,p.sku]);
-        await insertVersion(client,productId,version,p);
+        await insertVersion(client,productId,version,p);await saveCapacities(client,actor,p);
         if(id)await client.query("update app_private.products set sku=$2,status=$3,current_version=$4 where product_id=$1",[productId,p.sku,next,version]);
         else if(next==="Published"){
           // Publication is a second version so every lifecycle change retains its prior snapshot.

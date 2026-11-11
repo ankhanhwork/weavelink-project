@@ -8,3 +8,8 @@ test("MFG-09 fixed contract PDF embeds readable Vietnamese and authoritative dem
  assert.equal(bytes.subarray(0,5).toString(),"%PDF-");const pdf=await PDFDocument.load(bytes);assert.equal(pdf.getPageCount(),1);assert.ok(bytes.length>5000);
  await assert.rejects(renderContractPdf({orderNumber:"",buyerName:"x",buyerType:"BusinessBuyer",taxId:"",billingAddress:"",recipient:"x",phone:"",deliveryAddress:"",product:"",sku:"",designVersion:"",sampleCycle:1,quantities:{},merchandiseVnd:10,designFeeVnd:0,shippingVnd:0,discountVnd:0,taxVnd:0,totalVnd:11,depositPercent:50,generatedAt:"now"}),RangeError);
 });
+test("MFG-09 renders a flexible-terms contract whose total subtracts the snapshotted incentive",async()=>{
+ const bytes=await renderContractPdf({orderNumber:"SO-2026-0099",buyerName:"Buyer",buyerType:"BusinessBuyer",taxId:"T",billingAddress:"A",recipient:"R",phone:"0900000000",deliveryAddress:"D",product:"Polo",sku:"P-1",designVersion:"v1",sampleCycle:1,quantities:{S:100},merchandiseVnd:2800000,designFeeVnd:0,shippingVnd:30000,discountVnd:140000,taxVnd:0,totalVnd:2690000,depositPercent:50,productionTerms:{kind:"Flexible",policyVersion:"MFG10-v4-demo"},generatedAt:"2026-11-10 10:00"});
+ assert.ok(bytes.length>1000);
+ await assert.rejects(renderContractPdf({orderNumber:"SO-2026-0099",buyerName:"Buyer",buyerType:"BusinessBuyer",taxId:"T",billingAddress:"A",recipient:"R",phone:"0",deliveryAddress:"D",product:"Polo",sku:"P-1",designVersion:"v1",sampleCycle:1,quantities:{S:100},merchandiseVnd:2800000,designFeeVnd:0,shippingVnd:30000,discountVnd:140000,taxVnd:0,totalVnd:2830000,depositPercent:50,generatedAt:"now"}),RangeError);
+});
