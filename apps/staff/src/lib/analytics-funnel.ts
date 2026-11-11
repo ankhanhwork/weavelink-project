@@ -56,5 +56,5 @@ export async function analyticsFunnel(request:Request){
    const saved=(await client.query('insert into app_private.analytics_results(payload,source_projection) values ($1::jsonb,$2::jsonb) returning result_id,generated_at,expires_at',[JSON.stringify(payload),JSON.stringify({funnel:approvalExportRows(payload).map(row=>({...row,product_label:products.find(p=>p.product_id===productId)?.name??'All historical products'})),waiting:waiting.rows})])).rows[0];
    return Response.json({...payload,...saved,replayed:false},{headers});
   });
- }catch(error){return error instanceof ExportRequestError?failure(error.status,error.message,'Sales Admin access is required.'):failure(503,'FUNNEL_UNAVAILABLE','Order conversion is temporarily unavailable.');}
+ }catch(error){return error instanceof ExportRequestError?failure(error.status,error.message,error.status===401?'Your session has ended. Please sign in again.':'Sales Admin access is required.'):failure(503,'FUNNEL_UNAVAILABLE','Order conversion is temporarily unavailable.');}
 }

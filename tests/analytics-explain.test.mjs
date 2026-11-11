@@ -89,3 +89,8 @@ test('US-4.2: another or relative period is answered without the model; findings
  const response=await explainAnalytics(req({result_id:rid,question:'Doanh thu của tháng trước là bao nhiêu?'})),body=await response.json();
  assert.equal(response.status,200);assert.equal(body.answer_status,'unsupported');assert.match(body.caveats[0],/2026-10-11/);assert.equal(fetchMock.mock.callCount(),0);
 });
+test('displayed sources omit the model-only period suffix',()=>{
+ const e=explanationEvidence(overview),rev=e.facts.find(f=>f.label.startsWith('Recognized revenue'));
+ const out=renderExplanation({contract_version:1,answer_status:'answered',findings:[{kind:'fact',text:`Doanh thu {{${rev.id}}}.`,evidence:[rev.id]}],caveats:[]},e);
+ assert.equal(out.findings[0].evidence[0].label,'Recognized revenue');
+});

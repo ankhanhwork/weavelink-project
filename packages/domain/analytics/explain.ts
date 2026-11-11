@@ -85,7 +85,7 @@ export function renderExplanation(raw:any,evidence:Evidence){
     const body=f.text.replace(labelled,'');
     const kind:'fact'|'hypothesis'=f.kind==='hypothesis'||labelled.test(f.text)||hedge.test(body)?'hypothesis':'fact';
     const text=body.replace(placeholder,(_:string,id:string)=>format(byId.get(id)!));
-    return [{kind,text:(kind==='hypothesis'?`Giả thuyết: ${text}`:text).slice(0,620),evidence:ids.map(id=>({label:byId.get(id)!.label,value:format(byId.get(id)!)}))}];
+    return [{kind,text:(kind==='hypothesis'?`Giả thuyết: ${text}`:text).slice(0,620),evidence:ids.map(id=>({label:byId.get(id)!.label.replace(/ \(kỳ báo cáo [^)]*\)$/,''),value:format(byId.get(id)!)}))}];
   });
   const clean=(t:unknown)=>typeof t==='string'&&t.trim()&&!/\d/.test(t)?t.slice(0,400):null;
   const caveats=raw.caveats.map(clean).filter(Boolean) as string[];

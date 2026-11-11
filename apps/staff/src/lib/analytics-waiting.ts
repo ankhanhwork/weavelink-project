@@ -21,7 +21,7 @@ export async function analyticsWaiting(request:Request){
    return Response.json({result_id:id,as_of:row.as_of,total:row.total,rows:row.rows,page:Number(page),page_size:25,state},{headers});
   });
  }catch(error){
-  if(error instanceof ExportRequestError)return failure(error.status,error.message,'Sales Admin access is required.');
+  if(error instanceof ExportRequestError)return failure(error.status,error.message,error.status===401?'Your session has ended. Please sign in again.':'Sales Admin access is required.');
   const response=failure(503,'WAITING_UNAVAILABLE','Saved waiting records are temporarily unavailable.');
   const diagnostic=await response.clone().json();
   const code=error&&typeof error==='object'&&'code' in error?error.code:null;

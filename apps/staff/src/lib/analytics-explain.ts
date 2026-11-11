@@ -40,6 +40,6 @@ export async function explainAnalytics(request:Request){
       return Response.json({...answer,source,hypotheses_labeled:true},{headers});
     }finally{running--;}
   }catch(error){
-    return error instanceof ExportRequestError?failure(error.status,error.message,'Sales Admin access is required.'):failure(503,'AI_UNAVAILABLE','AI explanation is temporarily unavailable. The report and exports remain available.');
+    return error instanceof ExportRequestError?failure(error.status,error.message,error.status===401?'Your session has ended. Please sign in again.':'Sales Admin access is required.'):failure(503,'AI_UNAVAILABLE','AI explanation is temporarily unavailable. The report and exports remain available.');
   }
 }

@@ -54,3 +54,7 @@ test('product selection scopes the source cohort and pins chart/export context',
  const write=calls.find(c=>c.sql.startsWith('insert'));assert.equal(JSON.parse(write.args[0]).filters.product_id,id);
  assert.ok(JSON.parse(write.args[1]).funnel.every(r=>r.product_label==='Archived synthetic shirt'));
 });
+test('an ended session asks to sign in again; a non-Sales-Admin is told the role is required',async t=>{
+ const signedOut=await analyticsFunnel(request('',false));assert.equal(signedOut.status,401);assert.match((await signedOut.json()).error.message,/sign in again/);
+ db(t,'Sales');const forbidden=await analyticsFunnel(request());assert.equal(forbidden.status,403);assert.match((await forbidden.json()).error.message,/Sales Admin/);
+});

@@ -19,5 +19,5 @@ export async function analyticsRecords(request:Request){
    if(row.total===null)return failure(422,'UNSUPPORTED_RESULT','Refresh the report to create supporting records.');
    return Response.json({...row,result_id:id,page:Number(page),page_size:25,date_basis:'Orders created in the applied period; values frozen at the saved cutoff.'},{headers});
   });
- }catch(error){return error instanceof ExportRequestError?failure(error.status,error.message,'Sales Admin access is required.'):failure(503,'RECORDS_UNAVAILABLE','Supporting records are temporarily unavailable.');}
+ }catch(error){return error instanceof ExportRequestError?failure(error.status,error.message,error.status===401?'Your session has ended. Please sign in again.':'Sales Admin access is required.'):failure(503,'RECORDS_UNAVAILABLE','Supporting records are temporarily unavailable.');}
 }

@@ -11,10 +11,11 @@ export async function analyticsOverview(request:Request) {
   try {
     const token=readSessionToken(request.headers.get('cookie'),'Staff');
     if(!token) throw new ProductError(401,'AUTHENTICATION_REQUIRED','Please sign in.');
-    return await withAuthConnection(async auth=>{
-      const identity=(await auth.query("select user_id,capability from app_private.resolve_session($1,'Staff')",[tokenHash(token)])).rows[0];
-      if(!identity) throw new ProductError(401,'AUTHENTICATION_REQUIRED','Please sign in.');
-      if(identity.capability!=='SalesAdmin') throw new ProductError(403,'FORBIDDEN','Sales Admin access is required.');
+    // Release the auth connection before taking the orders one: nesting them exhausts the small pool under concurrent page loads.
+    const identity=await withAuthConnection(async auth=>(await auth.query("select user_id,capability from app_private.resolve_session($1,'Staff')",[tokenHash(token)])).rows[0]);
+    if(!identity) throw new ProductError(401,'AUTHENTICATION_REQUIRED','Your session has ended. Please sign in again.');
+    if(identity.capability!=='SalesAdmin') throw new ProductError(403,'FORBIDDEN','Sales Admin access is required.');
+    return await (async()=>{
       const query=new URL(request.url).searchParams;
       if(query.has('result_id')) {
         const id=query.get('result_id')!;
@@ -114,7 +115,7 @@ export async function analyticsOverview(request:Request) {
         const saved=(await client.query('insert into app_private.analytics_results(payload,source_projection) values ($1::jsonb,$2::jsonb) returning result_id,generated_at,expires_at',[JSON.stringify(payload),JSON.stringify(projection)])).rows[0];
         return Response.json({...payload,...saved,replayed:false},{headers});
       });
-    });
+    })();
   } catch(error) {return error instanceof ProductError?errorResponse(error):failure(503,'ANALYTICS_UNAVAILABLE','Analytics is temporarily unavailable. Please retry.');}
 }
 

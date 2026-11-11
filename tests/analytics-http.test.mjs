@@ -105,3 +105,12 @@ test('BR-001: late and duplicate receipts and their refunds never reach cash; re
  const gap=financials(window,day(9),[order('seed',{status:'Completed'})],[],[]);assert.match(gap.coverage,/^Incomplete: 1/);assert.equal(gap.totals.revenue_vnd,0);
  const after=financials(window,day(9),orders,payments,[{id:'r3',payment_id:'b1',amount_vnd:1000,settled_at:day(7)}]);assert.equal(after.available,false);assert.equal(after.totals,null);
 });
+test('overview never holds the auth and orders connections at the same time',async t=>{
+ let open=0,peak=0;
+ t.mock.method(Pool.prototype,'connect',async()=>{open++;peak=Math.max(peak,open);return {release(){open--;},async query(sql){
+  if(sql.includes('resolve_session'))return {rows:[{user_id:'synthetic-admin',capability:'SalesAdmin'}]};
+  if(sql.includes('with first_orders'))return {rows:[{orders:0,cancellations:0,new_customers:0,series:[],order_projection:[],customer_projection:[],fin_orders:[],fin_payments:[],fin_refunds:[],as_of:new Date().toISOString()}]};
+  if(sql.includes('insert into app_private.analytics_results'))return {rows:[{result_id:'00000000-0000-4000-8000-000000000001',generated_at:'2026-11-09T00:00:00Z',expires_at:'2026-11-16T00:00:00Z'}]};
+  return {rows:[]};}};});
+ assert.equal((await analyticsOverview(request())).status,200);assert.equal(peak,1);assert.equal(open,0);
+});
