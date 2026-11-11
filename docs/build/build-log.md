@@ -3466,3 +3466,11 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Observed with real Tester data: design-service funnel 6 requests → 4 approved → 4 delivered → 4 checkout → 4 orders → 3 digital → 3 sample → 0 contract. Read-only SQL confirms the existing `order_contracts_design_fee_vnd_check` (`design_fee_vnd = 0`) still blocks contracts for fee-bearing orders (one 300,000 VND order stuck in PendingContract). This is the defect DEV1 already handed to Tester 3 (R4/R5 order/contract owner); not changed by DEV2.
 - Checks: `npm test` 301/301; typecheck and both builds passed; `git diff --check` clean. No horizontal overflow at 375 px on the three Analytics pages. One n8n execution (UI AI question). No migration.
 - Remaining: Storefront S21 dialog review (needs demo Customer sign-in); Tester 3 fix for the contract design-fee constraint.
+
+### 2026-11-11 10:30 +07:00 — DEV2 — dev-dev2-analytics-snapshot — Rendered S21 review (Storefront)
+
+- Member signed in to demo Customer in the app browser pane. Opened the saved synthetic design `94316347…` on "Áo polo doanh nghiệp · Demo 2": the segmented logo renders on the garment without a white box.
+- S21 dialog at 1440 px: method selector (Subject segmentation (AI) default, Solid background), provider disclosure, original/result panels on a checkerboard. One real AI run from the UI (~25 s, last unit of the local allowance of 3): letter counters and background transparent, colours unchanged, Apply enabled only after success. Apply closed the dialog, marked the draft "Unsaved changes · revision 1" and offered "Restore original"; the design was not saved.
+- 375 px: dialog fits the width (no horizontal overflow), panels stack and the dialog scrolls vertically to the actions; Escape closes without changes.
+- No code change needed for S21. Service usage: one n8n segmentation execution; local segmentation allowance now 3/3 used.
+- Remaining after this review: Tester reviews; Tester 3 fix for the contract design-fee constraint; S23 owner decision.
