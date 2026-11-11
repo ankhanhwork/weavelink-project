@@ -3474,3 +3474,11 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - 375 px: dialog fits the width (no horizontal overflow), panels stack and the dialog scrolls vertically to the actions; Escape closes without changes.
 - No code change needed for S21. Service usage: one n8n segmentation execution; local segmentation allowance now 3/3 used.
 - Remaining after this review: Tester reviews; Tester 3 fix for the contract design-fee constraint; S23 owner decision.
+
+### 2026-11-11 10:50 +07:00 — DEV2 (at member request) — dev-dev2-analytics-snapshot — Contract design-fee constraint fix
+
+- Context: the defect DEV1 recorded on 8 November and handed to Tester 3 (R4/R5 order/contract owner). The DEV2 member asked DEV2 to finish it; Tester 3 should be informed and should re-run their contract cases.
+- Source: MFG-06 BR-008/BR-012 and MFG-09 — an accepted Complex design fee is a separate, non-discountable line inside `contract_total_vnd`. The R4 MVP migration had `order_contracts.design_fee_vnd = 0`, so every fee-bearing order failed at contract generation (one Tester order of 300,000 VND fee stuck in PendingContract).
+- Application code already handled the fee (contract total = order total including the fee; snapshot/PDF have a separate fee line; PDF validates the sum). Only the database check was wrong.
+- Migration `20261111030251_mfg09_contract_design_fee` applied to `teuzimpjbapkmovepmlc`: check is now `design_fee_vnd between 0 and 9999999999 and design_fee_vnd <= contract_total_vnd`. Rollback-only test (`supabase/tests/contract_design_fee.sql`) on the stuck order passed: fee 300,000 / total 2,080,000 accepted; fee above total rejected. No real data changed — the Tester order is still PendingContract and can now generate its contract from S37.
+- Tests: new PDF case with a 300,000 VND design fee (correct total renders, wrong total rejected).

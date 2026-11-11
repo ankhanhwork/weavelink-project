@@ -13,3 +13,8 @@ test("MFG-09 renders a flexible-terms contract whose total subtracts the snapsho
  assert.ok(bytes.length>1000);
  await assert.rejects(renderContractPdf({orderNumber:"SO-2026-0099",buyerName:"Buyer",buyerType:"BusinessBuyer",taxId:"T",billingAddress:"A",recipient:"R",phone:"0",deliveryAddress:"D",product:"Polo",sku:"P-1",designVersion:"v1",sampleCycle:1,quantities:{S:100},merchandiseVnd:2800000,designFeeVnd:0,shippingVnd:30000,discountVnd:140000,taxVnd:0,totalVnd:2830000,depositPercent:50,generatedAt:"now"}),RangeError);
 });
+test("MFG-06 BR-008 renders a design-service contract with its fee inside the total",async()=>{
+ const base={orderNumber:"SO-2026-0100",buyerName:"Buyer",buyerType:"BusinessBuyer",taxId:"T",billingAddress:"A",recipient:"R",phone:"0900000000",deliveryAddress:"D",product:"Polo",sku:"P-1",designVersion:"v1",sampleCycle:1,quantities:{S:10},merchandiseVnd:1750000,designFeeVnd:300000,shippingVnd:30000,discountVnd:0,taxVnd:0,depositPercent:50,generatedAt:"2026-11-11 10:00"};
+ assert.ok((await renderContractPdf({...base,totalVnd:2080000})).length>1000);
+ await assert.rejects(renderContractPdf({...base,totalVnd:1780000}),RangeError);
+});
