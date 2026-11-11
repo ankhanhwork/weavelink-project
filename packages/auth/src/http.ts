@@ -71,7 +71,7 @@ export async function login(request: Request, portal: Portal): Promise<Response>
       const token = randomBytes(32).toString("hex");
       await client.query("select app_private.issue_session($1,$2,$3)", [user.user_id, tokenHash(token), portal]);
       await client.query("select app_private.release_login_attempt($1,$2)", [accountKey, ipKey]);
-      const returnTo = portal === "Staff" && staff?.rows[0]?.role === "SystemAdmin" ? `${originFor("Customer")}/` : safeReturnTo(body.return_to, portal);
+      const returnTo = portal === "Staff" && staff?.rows[0]?.role === "SystemAdmin" ? "/system/staff" : safeReturnTo(body.return_to, portal);
       return Response.json({ return_to: returnTo }, { headers: { ...headers, "Set-Cookie": sessionCookie(portal, token) } });
     });
   } catch { return failure(503, "AUTH_UNAVAILABLE", "Sign-in is temporarily unavailable. Please try again later."); }

@@ -100,7 +100,7 @@ test("US-2: rate-limit denial creates no session; Staff requires an active staff
   state.role = "SystemAdmin";
   const response = await login(request("login", "Staff", { email: "synthetic@example.invalid", password }), "Staff");
   assert.equal(response.status, 200);
-  assert.equal((await response.json()).return_to, `${process.env.STOREFRONT_ORIGIN}/`);
+  assert.equal((await response.json()).return_to, "/system/staff");
 });
 
 test("A failed database commit path cannot issue a cookie or leak the underlying error", async t => {

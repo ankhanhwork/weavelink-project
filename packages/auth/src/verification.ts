@@ -8,6 +8,13 @@ export function verificationToken(tokenId: string): string {
   return createHmac("sha256", Buffer.from(key,"hex")).update(`EmailVerification:Customer:${tokenId}`).digest("hex");
 }
 
+// MFG-03 BR-003: the invitation token is derived the same way, so a resend or retry never stores the raw token.
+export function invitationToken(invitationId: string): string {
+  const key = process.env.AUTH_TOKEN_DERIVATION_KEY;
+  if (!key || !/^[a-f0-9]{64}$/.test(key)) throw new Error("Token delivery key is not configured");
+  return createHmac("sha256", Buffer.from(key,"hex")).update(`StaffInvitation:Staff:${invitationId}`).digest("hex");
+}
+
 export function validateRegistration(input: Record<string,unknown>): { full_name: string; email: string; password: string } {
   if (typeof input.full_name!=="string" || typeof input.email!=="string" || typeof input.password!=="string"
     || typeof input.confirmation!=="string") throw new Error("Missing registration fields");
