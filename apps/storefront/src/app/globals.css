@@ -443,3 +443,7 @@ details.order-panel>summary{cursor:pointer;list-style:none}details.order-panel>s
 @media(max-width:900px){.order-choice-options{grid-template-columns:1fr}}
 .order-money dd{white-space:nowrap}.order-money dd small{white-space:normal}
 .design-tryon-photo{display:flex;align-items:center;gap:12px;margin:12px 0}.design-tryon-photo img{border-radius:8px;object-fit:cover;max-height:128px}.design-tryon-consent{display:flex;gap:10px;align-items:flex-start;margin:12px 0;line-height:1.5}.design-tryon-consent input{margin-top:4px;min-width:18px;min-height:18px}.design-tryon-result{margin:16px 0}.design-tryon-result img{width:100%;max-width:420px;height:auto;border-radius:12px;display:block}.design-tryon-result figcaption{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+
+.field-error{display:block;margin-top:4px;color:#b00020;font-size:.85rem}
+
+.store-footer a{display:inline-block;min-height:24px;line-height:24px}

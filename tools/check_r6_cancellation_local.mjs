@@ -38,8 +38,8 @@ async function orderAt(target) {
   ok(await staffAct(id, "begin-sample"), "begin sample");
   ok(await staffAct(id, "dispatch-sample", { carrier: "Synthetic Carrier", tracking_number: `R6-${id.slice(0, 8)}` }), "dispatch sample");
   ok(await act(id, { action: "confirm-sample" }), "approve sample");
-  ok(await staffAct(id, "generate-contract"), "generate contract");
-  ok(await act(id, { action: "sign-contract", consent: true, typed_full_name: signer }), "sign");
+  const contract = ok(await staffAct(id, "generate-contract"), "generate contract");
+  ok(await act(id, { action: "sign-contract", consent: true, typed_full_name: signer, contract_id: contract.contract_id, content_sha256: contract.content_sha256 }), "sign");
   const attempt = ok(await act(id, { action: "pay", purpose: "DEPOSIT" }), "start deposit");
   if (target === "Confirmed") ok(await act(id, { action: "simulate-payment", payment_attempt_id: attempt.payment_attempt_id, outcome: "Succeeded" }), "deposit");
   return { id, attempt: attempt.payment_attempt_id };
