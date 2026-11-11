@@ -3152,3 +3152,35 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Synthetic data: `SO-2026-0044` and `SO-2026-0034` were signed (AwaitingDeposit; 0034 was signed with a valid code during the run). New `SO-2026-0055` is PendingContract with contract v2 Ready. The regression script added its usual synthetic orders.
 - Browser (localhost, demo Customer signed in by the owner) on `SO-2026-0055`: step 1 shows consent, full name (with the "not your email" hint), current password and Confirm identity. A deliberately wrong password returned REAUTH_FAILED and cleared the password field. Fixed during the check: signing errors appeared only at the page top, far from the form, so they now show inside the form; the consent, name and password inputs had no accessible names. Step 2 (code valid until … → Sign contract) was not driven in the browser because that needs the real demo password; it is covered by the API run. Customer session signed out.
 - Changed files: `packages/domain/orders/signing.ts` (new), `tests/contract-signing.test.mjs` (new), `apps/storefront/src/lib/orders.ts`, `apps/storefront/src/app/api/orders/[id]/signing-challenge/route.ts` (new), `apps/storefront/src/app/orders/[id]/detail.tsx`, `apps/storefront/src/app/globals.css`, `tools/check_r6_cancellation_local.mjs`, `supabase/migrations/20261111161454_mfg09_r6_signing_challenges.sql` (new), `supabase/tests/contract_signing_challenges.sql` (new), `docs/build/development-plan.md`, this log.
+
+### 2026-11-11 16:40 UTC — Dev 1 (anhquoc1330-stack) — dev-qa-r6-timers — R6-5 payment transactions and manual reconciliation (S41/S42)
+
+- Sources: MFG-06 US-5, FR-005 (manual reconciliation Should, refund Could), BR-006 (late success on a Cancelled order is recorded and refunded without restoring it); S41, S42 and their mockups.
+- Interpretation: payments are internally simulated, so "manual reconciliation" means Sales Admin records the verified (simulated) provider result of a Pending attempt with a required note. No provider is contacted.
+- Built:
+  - Shared settlement `packages/domain/orders/payments.ts`:
+    - `settlePaymentAttempt` was moved unchanged out of the storefront `simulate-payment` action and is now used by both apps. It covers payment gates, deposit → Confirmed with the flexible readiness calendar, balance → Completed, events, and a late deposit on a Cancelled order → LateDepositReceived plus refund request.
+    - Also `reconciliationSummary` (received / refunded / outstanding refund) and `maskedReference`.
+  - **S41** `/admin/payments` (new nav item): filters for purpose, status, refund status, local date range and order/transaction search; sort by newest, amount or status; 20/50 per page. Filters are kept in the URL; invalid filters → 422 with field errors. Rows show the order link, purpose badge, amount, status (+ reconciled), refund status, paid-at (only for Succeeded) and a masked reference.
+  - **S42** `/admin/payments/{id}`:
+    - Amount card ("pending attempts are not revenue" while Pending), facts, and a timeline of this attempt's events plus cancellation/refund events.
+    - Manual reconciliation (Pending only: result + 1–500 character note, confirmation, idempotent).
+    - Refund panel: full amount only. It shows the last failure, and Request/Retry full refund and refund outcome reuse the existing S37 order actions.
+    - Reconciliation panel (received / refunded / outstanding refund), and a note that cancellation cannot be reversed by a later payment.
+- Database: migration `20261111162935_mfg06_r6_manual_reconciliation` applied after a rollback-only run.
+  - `payment_attempts` gains `reconciled_by_user_id/reconciled_at/reconciliation_note`, with checks that all are set together and only on a settled attempt.
+  - New Sales-Admin policy: reconcile only Pending rows and record yourself as the reconciler. The Customer settle policy now also requires `reconciled_by_user_id is null`.
+  - New test `supabase/tests/payment_reconciliation.sql` passed.
+- Checks: `npm test` 170/170 (new reconciliation tests); typecheck and both builds passed; `git diff --check` passed; R6 regression script PASS A/B/C (Customer checkout through the shared settlement). Localhost via API (demo Sales Admin/Customer):
+  - S41 list: 37 transactions, 20 per page, masked references. Filters returned 1 Pending deposit and 6 refund-Pending rows; the invalid purpose and the reversed date range → 422.
+  - Late deposit: reconciling the Pending deposit of Cancelled `SO-2026-0010` (blank note → 422) as Succeeded kept the order Cancelled and recorded LateDepositReceived, a Pending refund and outstanding 890,000. The same key replayed the result; a second reconcile → 409 PAYMENT_ALREADY_SETTLED.
+  - Normal deposit: `SO-2026-0044` started a deposit as the Customer, Sales Admin reconciled it and the Customer saw the order Confirmed.
+  - Access: Customer → 401; unknown ID → 404.
+  - Fixed during the check: a second reconcile returned 503 because RLS hides settled rows from FOR UPDATE; it now returns 409.
+- Synthetic data: `SO-2026-0010` deposit reconciled as a late payment (refund Pending); `SO-2026-0044` deposit reconciled → Confirmed; the regression script added its usual orders.
+- Browser (localhost, demo Sales Admin signed in by the owner):
+  - S41 listed transactions with purpose badges, status pills, the "reconciled" mark and masked references. Filtering BALANCE + Failed kept the filters in the URL and returned only `SO-2026-0053`.
+  - S42 for the `SO-2026-0010` late deposit showed the amount card, "manually reconciled by …" with the note, a timeline (Order Cancelled → Demo Payment Succeeded → Late Deposit Received → Refund Requested), the Pending refund with both outcome buttons, and outstanding refund 890,000.
+  - Recording the refund succeeded from S42 changed the refund to Succeeded, outstanding to 0 and the order stayed Cancelled.
+  - Session signed out.
+- Changed files: `packages/domain/orders/payments.ts` (new), `tests/payment-reconciliation.test.mjs` (new), `apps/storefront/src/lib/orders.ts` (uses shared settlement), `apps/staff/src/lib/payments.ts` (new), `apps/staff/src/app/api/admin/payments/**` (new), `apps/staff/src/app/admin/payments/**` (new), `apps/staff/src/app/staff-shell.tsx`, `apps/staff/src/app/globals.css`, `supabase/migrations/20261111162935_mfg06_r6_manual_reconciliation.sql` (new), `supabase/tests/payment_reconciliation.sql` (new), `docs/build/development-plan.md`, this log.
