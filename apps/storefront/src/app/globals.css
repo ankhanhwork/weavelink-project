@@ -389,3 +389,8 @@ main { width: 100%; }
 .home-page h3 a, .contact-item a { display: inline-block; min-height: 1.5rem; line-height: 1.5rem; }
 /* Tester 1 BUG-11 (CSS only): footer links reach the 24px minimum target height. */
 .store-footer nav a, .store-footer > div > a { display: inline-flex; align-items: center; min-height: 1.5rem; }
+/* About business-area illustrations: wide, self-coloured SVGs; no arrow because the cards are not links. */
+.about-area .about-garment-icon { width:100%; height:9.5rem; }
+.about-garment-icon svg.area-art { width:100%; height:100%; fill:none; }
+/* Database demo images are flat garment drawings: show the whole garment instead of cropping the sleeves. */
+.product-image img[src^="/api/catalog/images/"], .detail-image[src^="/api/catalog/images/"], .contact-product-image img[src^="/api/catalog/images/"], .category-image img[src^="/api/catalog/images/"] { object-fit: contain; background: #f4f7fb; }

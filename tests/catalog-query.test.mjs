@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {test} from "node:test";
 import {readCatalog,readProduct} from "../apps/storefront/src/lib/catalog-query.ts";
+import {catalogImageSrc} from "../apps/storefront/src/lib/catalog-presentation.ts";
 const require=createRequire(new URL("../packages/auth/package.json",import.meta.url)),{Pool}=require("pg");
 process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
 const product=(i,extra={})=>({product_id:String(i),sku:"DEMO-MFG04-POLO-01",name:"Áo polo",image_id:"00000000-0000-4000-8000-000000000099",category:"Polo",keywords:"đồng phục",base_unit_price_vnd:"100000",sizes:["M"],colors:["Black"],materials:["100% cotton"],created_at:"2026-01-01",...extra});
@@ -53,4 +54,9 @@ test("FR-002: malformed/nonpublic detail cannot leak, integer options and safe i
  database(t,[{base_unit_price_vnd:"100000",sizes:["M"],colors:["Black"],materials:[{label:"Cotton",surcharge_vnd:"20000"}],options:[{type:"PrintSide",value:"Front",surcharge_vnd:"5000"}],tiers:[{from:1,to:49,unit_price_vnd:"90000"}],safe_image_ids:[]}]);
  const detail=await readProduct("00000000-0000-4000-8000-000000000001");
  assert.equal(detail.materials[0].surcharge_vnd,20000);assert.equal(detail.tiers[0].unit_price_vnd,90000);
+});
+test("S01/S14: every product gets an image, studio first and database image otherwise",()=>{
+ assert.equal(catalogImageSrc({catalog_image_url:"/images/catalog/x.webp",image_id:"a"}),"/images/catalog/x.webp");
+ assert.equal(catalogImageSrc({image_id:"a"}),"/api/catalog/images/a");
+ assert.equal(catalogImageSrc({image_id:null}),undefined);
 });

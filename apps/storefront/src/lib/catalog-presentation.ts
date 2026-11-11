@@ -26,3 +26,8 @@ export function presentCatalogProduct<T extends { sku: string }>(product: T) {
   const image = presentation[product.sku as keyof typeof presentation];
   return image ? { ...product, catalog_image_url: image } : product;
 }
+
+// Studio image when one exists, otherwise the validated product image stored in the database.
+export function catalogImageSrc(product: { catalog_image_url?: string; image_id?: string | null }) {
+  return product.catalog_image_url ?? (product.image_id ? `/api/catalog/images/${product.image_id}` : undefined);
+}
