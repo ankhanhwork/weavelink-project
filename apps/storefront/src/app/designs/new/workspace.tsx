@@ -8,6 +8,7 @@ import {calibratedRules,previewSupport} from "../../../../../../packages/domain/
 import {loadTemplates,editorBackground} from "../../../lib/design-preview/render.js";
 import {PhotoPreview} from "./photo-preview";
 import {BackgroundDialog} from "./background-dialog";
+import {DesignJourney,currentDesignJourney} from './journey';
 
 type Artwork={id:string;url:string;file?:Blob;mime:string;name:string;original?:{url:string;file?:Blob;mime:string;uploaded?:string;ticket?:string};uploaded?:string;ticket?:string};
 type Saved={design_id:string;design_version_id:string;version:number;product_version_id:string};
@@ -18,7 +19,7 @@ async function api(url:string,init?:RequestInit){
   if(!response.ok)throw new Error(`${body.error?.code??response.status}: ${body.error?.message??"Request failed"}${body.error?.field_errors?Object.entries(body.error.field_errors).map(([k,v])=>` · ${k}: ${v}`).join(""):""}${body.error?.request_id?` · ${body.error.request_id}`:""}`);
   return body;
 }
-export function DesignWorkspace({productId,designId,back,initialMode="design",linkedArtwork}:{productId:string;designId?:string;back:string;initialMode?:"design"|"mockups"|"try-on";linkedArtwork?:string}){
+export function DesignWorkspace({productId,designId,back,initialMode="design",linkedArtwork,trackingEnabled=false,tryOnEnabled=false}:{productId:string;designId?:string;back:string;initialMode?:"design"|"mockups"|"try-on";linkedArtwork?:string;trackingEnabled?:boolean;tryOnEnabled?:boolean}){
   const [rules,setRules]=useState<Rules|null>(null),[draft,setDraft]=useState<Configuration>({color:"",material:"",print_method:"",placements:[]});
   const [artworks,setArtworks]=useState<Artwork[]>([]),[selected,setSelected]=useState<string|null>(null),[side,setSide]=useState<Side>("Front");
   const [zoom,setZoom]=useState(100),[dirty,setDirty]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
@@ -44,7 +45,7 @@ export function DesignWorkspace({productId,designId,back,initialMode="design",li
   function switchMode(mode:"design"|"mockups"|"try-on"){
     setView(mode);const url=new URL(window.location.href);
     if(mode==="design")url.searchParams.delete("mode");else url.searchParams.set("mode",mode);
-    window.history.replaceState(null,"",url);
+    window.history.replaceState(window.history.state,"",url);
   }
   function closeRemoval(){
     setRemoving(false);
@@ -52,7 +53,7 @@ export function DesignWorkspace({productId,designId,back,initialMode="design",li
     if(!url.searchParams.has("dialog"))return;
     url.searchParams.delete("dialog");
     url.searchParams.delete("asset_id");
-    window.history.replaceState(null,"",url);
+    window.history.replaceState(window.history.state,"",url);
   }
   useEffect(()=>{
     if(view==="design"||!rules||needsReview)return;
@@ -129,7 +130,7 @@ export function DesignWorkspace({productId,designId,back,initialMode="design",li
     const p=d.resize?{...d.p,width_mm:Math.max(.1,Math.min(area.width_mm-d.p.x_mm,d.p.width_mm+dx)),height_mm:Math.max(.1,Math.min(area.height_mm-d.p.y_mm,d.p.height_mm+dy))}:{...d.p,x_mm:Math.max(0,Math.min(area.width_mm-d.p.width_mm,d.p.x_mm+dx)),y_mm:Math.max(0,Math.min(area.height_mm-d.p.height_mm,d.p.y_mm+dy))};
     replace(p);
   }
-  async function save(){
+  async function save(continueOrder=false){
     if(!rules||busy||invalid||needsReview)return;setBusy(true);setError("");
     try{
       let stagedArtworks=artworks;
@@ -162,10 +163,11 @@ export function DesignWorkspace({productId,designId,back,initialMode="design",li
       const body={product_id:productId,product_version_id:rules.product_version_id,...(saved?{design_id:saved.design_id}:{}),expected_version:saved?.version??0,configuration:config,upload_tickets:stagedArtworks.flatMap(a=>[a.ticket,a.original?.ticket].filter((t):t is string=>!!t))};
       const payload=JSON.stringify(body);
       if(!key.current||key.current.payload!==payload)key.current={payload,key:crypto.randomUUID()};
-      const result=await api("/api/designs",{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":key.current.key},body:payload});
+      const journey=trackingEnabled?currentDesignJourney(productId):null;
+      const result=await api("/api/designs",{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":key.current.key,...(journey?{'X-WeaveLink-Journey':journey}:{})},body:payload});
       setSaved(result);markDirty(false);setMessage(`Saved immutable version ${result.version}.`);
       // A full navigation disposes session-only review buffers after a successful save.
-      window.location.assign("/designs?tab=saved");
+      window.location.assign(continueOrder?`/orders/new?design_id=${result.design_id}${journey?`&journey_id=${encodeURIComponent(journey)}`:""}`:"/designs?tab=saved");
     }catch(e){
       const message=e instanceof Error?e.message:"Unable to save. Your draft is retained.";setError(message);
       if(message.startsWith("STALE_PRODUCT:"))setNeedsReview(true);
@@ -176,6 +178,7 @@ export function DesignWorkspace({productId,designId,back,initialMode="design",li
   }
   async function reloadRules(){setBusy(true);try{const data=await api(`/api/designs/workspace?product_id=${productId}`);setRules(data.rules);setNeedsReview(false);markDirty(true);setMessage("Rules reloaded. Review options and placement before saving.");key.current=null;}catch(e){setError(e instanceof Error?e.message:"Rules unavailable.");}finally{setBusy(false);}}
   return <main className="design-page">
+    {trackingEnabled&&rules&&!busy&&!error&&!needsReview&&<DesignJourney productId={productId} designId={designId}/>}
     <nav className="catalog-breadcrumb" aria-label="Breadcrumb"><a href={back}>Back to product / results</a><span>/</span><a href="/designs">My designs</a><span>/ Design tool</span></nav>
     <div className="design-heading"><div><p className="detail-kicker">YOUR GARMENT · YOUR ARTWORK</p><h1>Product Design Tool</h1><p>{rules?.name??"Loading product rules…"}</p></div><p aria-live="polite">{dirty?`● Unsaved changes · revision ${revision}`:saved?`Saved · version ${saved.version}`:"New draft"}</p></div>
     {error&&<div role="alert" className="design-alert"><p>{error}</p>{!rules&&<button onClick={()=>void load()} disabled={busy}>Retry workspace</button>}<a href={`/login?return_to=${encodeURIComponent(`/designs/new?product_id=${productId}${designId?`&design_id=${designId}`:""}`)}`}>Sign in again</a></div>}
@@ -184,7 +187,7 @@ export function DesignWorkspace({productId,designId,back,initialMode="design",li
     {rules&&<>
       <nav className="design-modes" aria-label="Design modes">{([["design","1. Design"],["mockups","2. Mockups"],["try-on","3. Try on you"]] as const).map(([mode,label])=><button key={mode} aria-pressed={view===mode} onClick={()=>switchMode(mode)}>{label}</button>)}</nav>
       {needsReview&&<div className="design-alert">This version uses older product rules. Your saved content is intact. <button disabled={busy} onClick={()=>void reloadRules()}>Reload current rules for review</button></div>}
-      {view!=="design"?<>{previewReason||invalid?<section className="design-panel"><h2>Preview unavailable</h2><p role="status">{previewReason||invalid}</p><p>The draft is retained. Return to design to review its options.</p></section>:previewError?<section className="design-panel" role="alert"><p>{previewError}</p><button onClick={()=>setPreviewAttempt(n=>n+1)}>Retry preview validation</button></section>:preview?.key===previewKey?<PhotoPreview configuration={draft} artworks={artworks} colour={support.colour!} person={view==="try-on"} revision={revision} previewId={preview.id} validating={preview.mode!==view}/>:<p role="status">Checking current Published product rules…</p>}<button onClick={()=>switchMode("design")}>Back to design</button></>:
+      {view!=="design"?<>{previewReason||invalid?<section className="design-panel"><h2>Preview unavailable</h2><p role="status">{previewReason||invalid}</p><p>The draft is retained. Return to design to review its options.</p></section>:previewError?<section className="design-panel" role="alert"><p>{previewError}</p><button onClick={()=>setPreviewAttempt(n=>n+1)}>Retry preview validation</button></section>:preview?.key===previewKey?<PhotoPreview configuration={draft} artworks={artworks} colour={support.colour!} person={view==="try-on"} tryOnEnabled={tryOnEnabled} revision={revision} previewId={preview.id} validating={preview.mode!==view}/>:<p role="status">Checking current Published product rules…</p>}<button onClick={()=>switchMode("design")}>Back to design</button></>:
       <div className="design-columns">
         <section className="design-panel"><h2>Product options</h2><fieldset disabled={busy}>
           {([['color','Colour',rules.colors],['material','Fabric / material',rules.materials],['print_method','Print method',rules.methods.map(m=>m.id)]] as const).map(([field,label,options])=><label key={field}>{label}<select value={draft[field]} onChange={e=>change({...draft,[field]:e.target.value})}><option value="">Choose {label.toLowerCase()}</option>{options.map(o=><option key={o} value={o}>{field==='print_method'?rules.methods.find(m=>m.id===o)?.name:o}</option>)}</select></label>)}
@@ -218,12 +221,12 @@ export function DesignWorkspace({productId,designId,back,initialMode="design",li
         </fieldset></section>
       </div>}
       {invalid&&<p role="alert" className="design-alert">{invalid}</p>}
-      <div className="design-actions"><a href={back}>Back</a><a href="/designs">My designs</a><button disabled={busy||!!invalid||needsReview} onClick={()=>void save()}>Save immutable version</button><p>Checkout is awaiting MFG-06; no order is created here.</p></div>
-      {removing&&artwork&&placement&&<BackgroundDialog url={artwork.original?.url??artwork.url} onClose={closeRemoval} onApply={blob=>{
+      <div className="design-actions"><a href={back}>Back</a><a href="/designs">My designs</a><button disabled={busy||!!invalid||needsReview} onClick={()=>void save()}>Save immutable version</button><button disabled={busy||!!invalid||needsReview} onClick={()=>void save(true)}>Save and continue to order</button><p>Review quantities and a server-priced quote before submitting an order.</p></div>
+      {removing&&artwork&&placement&&<BackgroundDialog url={artwork.original?.url??artwork.url} onClose={closeRemoval} onApply={(blob,method)=>{
         const url=remember(blob);
         if(artwork.original)release(artwork.url);
         setArtworks(artworks.map(a=>a.id===artwork.id?{...a,original:a.original??{url:a.url,file:a.file,mime:a.mime,uploaded:a.uploaded,ticket:a.ticket},file:blob,mime:"image/png",url,uploaded:undefined,ticket:undefined}:a));
-        replace({...placement,processing_method:"SolidBackgroundRemoval"});
+        replace({...placement,processing_method:method});
         closeRemoval();
       }}/>}
     </>}

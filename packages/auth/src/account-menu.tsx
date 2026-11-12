@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { NotificationPanel } from "./notification-panel.tsx";
+import {notifySessionChange} from './session-change.ts';
 
 export function AccountMenu({ portal }: { portal: "Customer" | "Staff" }) {
   const [signedIn, setSignedIn] = useState(false);
@@ -26,7 +27,7 @@ export function AccountMenu({ portal }: { portal: "Customer" | "Staff" }) {
     try {
       const response = await fetch("/api/auth/logout", { method: "POST" });
       const result = await response.json();
-      if (response.ok) window.location.assign(result.return_to);
+      if (response.ok) {notifySessionChange();window.location.assign(result.return_to);}
       else setMessage("Sign-out did not complete. Please try again.");
     } catch { setMessage("Sign-out did not complete. Please try again."); }
     finally { setPending(false); }

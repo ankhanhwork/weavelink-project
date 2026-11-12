@@ -15,7 +15,8 @@ export async function triageRequests(request:Request){
       const requests=(await client.query(`select design_request_id as request_id,product_id,requirements,requested_deadline::text,state,version,created_at,
         (select count(*)::integer from app_private.notifications n where n.recipient_user_id=$1 and n.target_route='/admin/design-requests?request_id='||r.design_request_id::text) as committed_notices
         from app_private.design_requests r where ($2::uuid is null or design_request_id=$2) order by created_at desc,design_request_id limit 12 offset $3`,[actor,id,(page-1)*12])).rows;
-      return Response.json({requests,total,page,page_size:12},{headers});
+      const suggested=(await client.query("select app_private.suggested_design_fee() fee")).rows[0]?.fee;
+      return Response.json({requests,total,page,page_size:12,suggested_fee_vnd:suggested==null?null:Number(suggested)},{headers});
     });
   }catch(error){return errorResponse(error);}
 }

@@ -2,12 +2,12 @@
 import {surfacePoint} from '../../../../../packages/domain/design/geometry.js';
 import {rasterPrint,inkLight} from '../../../../../packages/domain/design/print-surface.js';
 export const views = [
-  {name:'Trước · Flat lay', side:'front', tile:0, origin:[.255,.235], u:[.49,0], v:[0,.65]},
-  {name:'Trước · Dáng áo', side:'front', tile:1, origin:[.29,.23], u:[.42,0], v:[0,.67]},
-  {name:'Nghiêng trái', side:'front', tile:2, quad:[[.25,.245],[.57,.29],[.69,.91],[.31,.88]]},
-  {name:'Nghiêng phải', side:'front', tile:3, quad:[[.405,.285],[.735,.245],[.685,.88],[.30,.91]]},
-  {name:'Sau · Flat lay', side:'back', tile:4, origin:[.29,.28], u:[.42,0], v:[0,.56]},
-  {name:'Sau · Dáng áo', side:'back', tile:5, origin:[.30,.28], u:[.40,0], v:[0,.56]},
+  {name:'Front · Flat lay', side:'front', tile:0, origin:[.255,.235], u:[.49,0], v:[0,.65]},
+  {name:'Front · Shaped', side:'front', tile:1, origin:[.29,.23], u:[.42,0], v:[0,.67]},
+  {name:'Left angle', side:'front', tile:2, quad:[[.25,.245],[.57,.29],[.69,.91],[.31,.88]]},
+  {name:'Right angle', side:'front', tile:3, quad:[[.405,.285],[.735,.245],[.685,.88],[.30,.91]]},
+  {name:'Back · Flat lay', side:'back', tile:4, origin:[.29,.28], u:[.42,0], v:[0,.56]},
+  {name:'Back · Shaped', side:'back', tile:5, origin:[.30,.28], u:[.40,0], v:[0,.56]},
 ];
 // Rows span the chest to hem; the centre column follows the button placket.
 views[2].surface=[
@@ -27,9 +27,9 @@ views[3].surface=[
 views[2].occlusion=[[.395,.21],[.422,.21],[.42,.348],[.387,.348]];
 views[3].occlusion=[[.547,.225],[.578,.22],[.60,.325],[.56,.329]];
 export const people = [
-  {name:'Nam', area:{origin:[.26,.43],u:[.48,0],v:[0,.31]}, mask:[[.37,.24],[.63,.24],[.73,.27],[.88,.32],[.95,.48],[.79,.50],[.82,.77],[.20,.77],[.22,.50],[.05,.49],[.12,.34],[.28,.28]]},
-  {name:'Nữ', area:{origin:[.28,.43],u:[.43,0],v:[0,.29]}, mask:[[.39,.25],[.59,.25],[.74,.29],[.83,.34],[.91,.45],[.77,.49],[.78,.74],[.24,.74],[.24,.48],[.10,.46],[.18,.33],[.29,.29]]},
-  {name:'Trẻ em', area:{origin:[.335,.525],u:[.33,0],v:[0,.22]}, mask:[[.39,.37],[.64,.37],[.78,.41],[.89,.45],[.94,.54],[.82,.56],[.81,.77],[.25,.77],[.27,.55],[.12,.54],[.21,.43],[.30,.40]]},
+  {name:'Man', area:{origin:[.26,.43],u:[.48,0],v:[0,.31]}, mask:[[.37,.24],[.63,.24],[.73,.27],[.88,.32],[.95,.48],[.79,.50],[.82,.77],[.20,.77],[.22,.50],[.05,.49],[.12,.34],[.28,.28]]},
+  {name:'Woman', area:{origin:[.28,.43],u:[.43,0],v:[0,.29]}, mask:[[.39,.25],[.59,.25],[.74,.29],[.83,.34],[.91,.45],[.77,.49],[.78,.74],[.24,.74],[.24,.48],[.10,.46],[.18,.33],[.29,.29]]},
+  {name:'Child', area:{origin:[.335,.525],u:[.33,0],v:[0,.22]}, mask:[[.39,.37],[.64,.37],[.78,.41],[.89,.45],[.94,.54],[.82,.56],[.81,.77],[.25,.77],[.27,.55],[.12,.54],[.21,.43],[.30,.40]]},
 ];
 let poloSheet, peopleSheet;
 const baseCache = new Map();

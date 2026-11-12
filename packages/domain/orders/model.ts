@@ -58,15 +58,25 @@ export function canAdvanceOrder(from: OrderState, to: OrderState, evidence: {
   return true;
 }
 
-export function canCancelMvpOrder(state: OrderState, depositCaptured: boolean) {
-  return !depositCaptured && [
+// MFG-07 US-2: cancellable until a human starts production; captured funds are refunded under MFG-06 BR-013.
+export function canCancelOrder(state: OrderState) {
+  return [
     "AwaitingDigitalApproval",
     "DigitalDesignApproved",
     "SampleInPreparation",
     "SampleShipped",
     "PendingContract",
     "AwaitingDeposit",
+    "Confirmed",
   ].includes(state);
+}
+
+type Payment = {payment_attempt_id: string; status: string; amount_vnd: number | string};
+type Refund = {payment_attempt_id: string; status: string};
+// Each captured payment is refunded in full once; only a failed refund may be retried.
+export function refundsDue(payments: Payment[], refunds: Refund[]) {
+  return payments.filter(p => p.status === "Succeeded" && !refunds.some(r => r.payment_attempt_id === p.payment_attempt_id && r.status !== "Failed"))
+    .map(p => ({payment_attempt_id: p.payment_attempt_id, amount_vnd: Number(p.amount_vnd)}));
 }
 
 export function depositDueVnd(totalVnd: number, percent: number) {
@@ -90,4 +100,13 @@ export function orderDesignSnapshotMatches(order: { designVersionId: string; pro
 } | null) {
   return !!current && current.designVersionId === order.designVersionId && current.productVersionId === order.productVersionId &&
     current.productStatus === "Published" && current.productVersion === current.currentProductVersion;
+}
+
+// MFG-06 BR-007/BR-014: calendar-day timers measured from the stored timestamps (the scheduler uses the same intervals).
+const DAY_MS = 86400000;
+export const RECEIPT_AUTO_CONFIRM_DAYS = 3, BALANCE_DUE_DAYS = 7;
+export const autoConfirmAt = (deliveryVerifiedAt: string | Date) => new Date(new Date(deliveryVerifiedAt).getTime() + RECEIPT_AUTO_CONFIRM_DAYS * DAY_MS).toISOString();
+/** Overdue is a payment substate of DeliveredAwaitingBalance only; it never cancels or completes the order. */
+export function balanceOverdue(o: { status?: unknown; balance_due_vnd?: unknown; balance_due_at?: unknown }, now: Date = new Date()) {
+  return o.status === "DeliveredAwaitingBalance" && Number(o.balance_due_vnd ?? 0) > 0 && !!o.balance_due_at && now.getTime() >= new Date(String(o.balance_due_at)).getTime();
 }

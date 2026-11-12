@@ -2,10 +2,15 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {productInput} from "../apps/staff/src/lib/product-input.ts";
 const config={categories:["Thun"],sizes:["S"],colors:["White"],materials:[],methods:[],templates:[{id:"configured-front",side:"Front",width:300,height:400}]};
-const draft=()=>({name:"",sku:"NEW",category:"",branch:"",sub_type:"",description:"",keywords:"",base_unit_price_vnd:0,min_order_quantity:10,max_units_per_order:100,sizes:[],colors:[],materials:[],tiers:[],options:[],areas:[],image_asset_ids:[],template_ids:[]});
+const draft=()=>({name:"Draft product",sku:"NEW",category:"",branch:"",sub_type:"",description:"",keywords:"",base_unit_price_vnd:0,min_order_quantity:10,max_units_per_order:100,sizes:[],colors:[],materials:[],tiers:[],options:[],areas:[],image_asset_ids:[],template_ids:[]});
 test("Draft input permits incomplete publication content and rejects untrusted fields",()=>{
   assert.equal(productInput(draft(),config).sku,"NEW");
   for(const patch of [{role:"SalesAdmin"},{category:"unknown"},{base_unit_price_vnd:1.5},{min_order_quantity:9},{max_units_per_order:10001},{colors:["Red"]},{image_asset_ids:["unsafe"]}])assert.throws(()=>productInput({...draft(),...patch},config),{status:422});
+});
+test("S17: name is required, trimmed and at most 120 characters even for a Draft",()=>{
+  assert.equal(productInput({...draft(),name:"  Polo  "},config).name,"Polo");
+  assert.equal(productInput({...draft(),name:"a".repeat(120)},config).name.length,120);
+  for(const name of ["","   ","a".repeat(121),undefined])assert.throws(()=>productInput({...draft(),name},config),{status:422,fields:{name:"Enter 1 to 120 characters."}});
 });
 test("Tiers reject overlaps, open intervals before later tiers and non-integer prices",()=>{
   const tier=(from,to,price=100)=>({quantity_from:from,quantity_to:to,unit_price_vnd:price});
@@ -17,4 +22,20 @@ test("Rules reject unsupported size/geometry and permit bounded 2D rules",()=>{
   assert.equal(productInput({...draft(),template_ids:["configured-front"],sizes:["S"],areas:[area]},config).areas.length,1);
   assert.throws(()=>productInput({...draft(),template_ids:["configured-front"],sizes:["S"],areas:[{...area,origin_x_mm:1}]},config));
   assert.throws(()=>productInput({...draft(),sizes:["S"],areas:[area]},config),{status:422});
+});
+test("MFG-10 S19: flexible production needs a type key, a threshold within MOQ..capacity and daily capacity for every material",()=>{
+  const withMaterial={...config,materials:["cotton"]};
+  const base={...draft(),materials:[{material_profile_id:"cotton",option_surcharge_vnd:0}]};
+  assert.equal(productInput(base,withMaterial).merge_enabled,false);
+  const ok=productInput({...base,merge_enabled:true,production_type_key:"polo",small_order_max_quantity:50,capacities:[{material_profile_id:"cotton",daily_output_capacity:45,version:null}]},withMaterial);
+  assert.equal(ok.production_type_key,"POLO");assert.equal(ok.small_order_max_quantity,50);
+  for(const patch of [
+    {merge_enabled:true,small_order_max_quantity:50,capacities:[{material_profile_id:"cotton",daily_output_capacity:45,version:null}]},
+    {merge_enabled:true,production_type_key:"POLO",capacities:[{material_profile_id:"cotton",daily_output_capacity:45,version:null}]},
+    {merge_enabled:true,production_type_key:"POLO",small_order_max_quantity:50},
+    {merge_enabled:true,production_type_key:"POLO",small_order_max_quantity:50,capacities:[{material_profile_id:"cotton",daily_output_capacity:0,version:null}]},
+    {small_order_max_quantity:9},{small_order_max_quantity:101},
+    {capacities:[{material_profile_id:"wool",daily_output_capacity:10,version:null}]},
+    {merge_enabled:"yes"},{production_type_key:"bad key!"}
+  ])assert.throws(()=>productInput({...base,...patch},withMaterial),{status:422},JSON.stringify(patch));
 });
