@@ -46,7 +46,7 @@ npm run build
 npm test
 ```
 
-Tests cover the shared security helpers, HTTP contracts with mocked DB transport, and both production servers. Production HTTP checks verify portal isolation, CSRF, unauthenticated sessions, safe dependency failures, logout cookie clearing and unreleased-route 404s. They explicitly clear DATABASE_URL so CI never connects to a developer database. Build first: production HTTP checks use build output. GitHub Actions runs the same checks on pull requests and pushes to main. The mocked HTTP tests are not proof of a successful real Supabase login.
+Tests cover the shared security helpers, HTTP contracts with mocked DB transport, and both production servers. Production HTTP checks verify portal isolation, CSRF, unauthenticated sessions, safe dependency failures, logout cookie clearing and unreleased-route 404s. They explicitly clear DATABASE_URL so CI never connects to a developer database. Run `npm run build` before `npm test`: the production HTTP checks start the built servers, and without a build two scaffold tests fail with `ECONNRESET`. GitHub Actions runs the same checks on pull requests and pushes to main. The mocked HTTP tests are not proof of a successful real Supabase login.
 
 To run a production build manually:
 

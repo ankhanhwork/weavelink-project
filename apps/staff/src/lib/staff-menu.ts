@@ -8,6 +8,8 @@ export const staffLinks: MenuLink[] = [
   { href: "/admin/design-requests", label: "Design requests", icon: "◇", roles: ["SalesAdmin"] },
   { href: "/consultant/design-workspace", label: "Design workspace", icon: "◇", roles: ["Sales"] },
   { href: "/admin/orders", label: "Orders", icon: "▤", roles: ["SalesAdmin", "Sales"] },
+  { href: "/admin/contracts", label: "Contracts", icon: "▧", roles: ["SalesAdmin"] },
+  { href: "/admin/payments", label: "Payments", icon: "▭", roles: ["SalesAdmin"] },
   { href: "/admin/production-planning", label: "Production planning", icon: "↳", roles: ["SalesAdmin"] },
   { href: "/admin/products", label: "Products", icon: "◈", roles: ["SalesAdmin"] },
   { href: "/admin/analytics", label: "Analytics", icon: "▦", roles: ["SalesAdmin"] },
