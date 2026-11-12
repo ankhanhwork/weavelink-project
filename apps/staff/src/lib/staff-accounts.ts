@@ -16,20 +16,21 @@ const messages:Record<string,string>={
   INVALID_TRANSITION:"That status change is not allowed for this account.",LAST_ADMIN:"The last active System Admin cannot be demoted, suspended or deleted.",
   OPEN_WORK:"Reassign or resolve this employee's open work first.",DUPLICATE_STAFF:"This email already has a staff account or pending invitation.",
   DUPLICATE_EMAIL:"Another account already uses this email.",IDEMPOTENCY_KEY_REUSED:"This request key was used for different details. Reload and try again.",
+  AUTHENTICATION_FAILED:"Your current password is incorrect.",
   CONFIRMATION_MISMATCH:"Type the employee's work email exactly to confirm.",INVALID_INPUT:"Check the staff details.",INVALID_TOKEN:"This invitation is invalid, used or expired. Ask your System Admin to resend it.",
 };
-const fail=(status:number,code:string,fields:Record<string,string>={})=>new ProductError(status,code,messages[code]??"Check the request.",fields);
+export const fail=(status:number,code:string,fields:Record<string,string>={})=>new ProductError(status,code,messages[code]??"Check the request.",fields);
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers});
 
 export function staffError(error:unknown){
   const e=error as {code?:string;message?:string};
   const known=error instanceof ProductError?error:typeof e.code==="string"&&/^WL\d{3}$/.test(e.code)?fail(Number(e.code.slice(2)),e.message??""):null;
   if(known)return json({error:{code:known.code,message:known.message,field_errors:known.fields,request_id:randomUUID()}},known.status);
-  return json({error:{code:"STAFF_UNAVAILABLE",message:"Staff accounts are temporarily unavailable.",field_errors:{},request_id:randomUUID()}},503);
+  return json({error:{code:"STAFF_UNAVAILABLE",message:"This System Admin service is temporarily unavailable. Try again.",field_errors:{},request_id:randomUUID()}},503);
 }
 
 // One auth connection: resolve the Staff session, require System Admin, run the command.
-async function asSystemAdmin<T>(request:Request,operation:(client:PoolClient,actor:string)=>Promise<T>){
+export async function asSystemAdmin<T>(request:Request,operation:(client:PoolClient,actor:string)=>Promise<T>){
   const token=readSessionToken(request.headers.get("cookie"),"Staff");if(!token)throw new ProductError(401,"AUTHENTICATION_REQUIRED","Please sign in.");
   return withAuthConnection(async client=>{
     const identity=(await client.query("select user_id,capability from app_private.resolve_session($1,'Staff')",[tokenHash(token)])).rows[0];
