@@ -12,6 +12,8 @@ function database(t, capability) {
   t.mock.method(Pool.prototype,"connect",async()=>({async query(sql,values=[]){
     calls.push({sql,values});
     if(sql.includes("resolve_session")) return {rows:capability?[{user_id:"synthetic",capability}]:[]};
+    if(sql.includes("group by p.status")) return {rows:[{status:"Draft",total:"1"},{status:"Published",total:"4"}]};
+    if(sql.includes("select distinct v.category")) return {rows:[{category:"Polo"}]};
     if(sql.includes("count(*)")) return {rows:[{total:"1"}]};
     if(sql.includes("select p.product_id")) return {rows:[{product_id:"synthetic",sku:"SKU",name:"Draft",status:"Draft",base_unit_price_vnd:"150000",updated_at:new Date("2026-01-01T00:00:00Z"),current_version:1}]};
     return {rows:[]};
@@ -27,16 +29,19 @@ test("S16: anonymous and non-SalesAdmin users cannot access product data",async 
 });
 test("S16: SalesAdmin can read filtered current products with parameterized input",async t=>{
   const calls=database(t,"SalesAdmin");
-  const response=await staffCatalog(request("?status=Draft&q=shirt&page=2&page_size=10"));
+  const response=await staffCatalog(request("?status=Draft&q=shirt&category=Polo&page=2&page_size=10"));
   assert.equal(response.status,200);
   const data=await response.json(); assert.equal(data.products[0].base_unit_price_vnd,150000);
   const page=calls.find(call=>call.sql.includes("select p.product_id"));
-  assert.deepEqual(page.values,["Draft","shirt",10,10]);
+  assert.deepEqual(page.values,["Draft","shirt","Polo",10,10]);
+  assert.deepEqual(data.status_counts,{Draft:1,Published:4}); assert.deepEqual(data.categories,["Polo"]);
+  assert.doesNotMatch(page.sql,/product_images/);
   assert.ok(calls.findIndex(call=>call.sql.includes("resolve_session")) < calls.findIndex(call=>call.sql.includes("weavelink_catalog_admin")));
 });
 test("S16: invalid filters and backend errors do not expose data",async t=>{
   database(t,"SalesAdmin");
   assert.equal((await staffCatalog(request("?status=Secret"))).status,422);
+  assert.equal((await staffCatalog(request("?category="+"a".repeat(121)))).status,422);
   assert.equal((await staffCatalog(request("?page=0"))).status,400);
   assert.equal((await staffCatalog(request("?role=SalesAdmin"))).status,400);
   assert.equal((await staffCatalog(request("?sort=unknown"))).status,400);

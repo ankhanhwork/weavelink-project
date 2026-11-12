@@ -140,8 +140,9 @@ body:has(.info-page){background:#fff;color:#10234a;}.info-page h1,.info-page h2,
 .design-photo{display:block;width:100%;height:auto;background:#fff}
 .design-photo-main .design-photo{max-height:65vh;object-fit:contain}
 .design-photo-choices{display:flex;gap:.6rem;overflow-x:auto;padding:.8rem 0}
-.design-photo-choices button{flex:0 0 140px;white-space:normal;border:2px solid transparent;border-radius:8px;padding:.35rem;color:var(--navy,#19334f);background:#f5f6f8}
-.design-photo-choices button[aria-pressed=true]{border-color:#19334f;background:#fff5d8}
+.design-page .design-photo-choices button{flex:0 0 140px;white-space:normal;border:2px solid #d5dbe5;border-radius:8px;padding:.35rem;color:#19334f;background:#f5f6f8}
+.design-page .design-photo-choices button:hover{background:#e9edf3}
+.design-page .design-photo-choices button[aria-pressed=true]{border-color:#19334f;background:#fff5d8}
 .design-photo-choices button:focus-visible{outline:3px solid #a77822;outline-offset:2px}
 
 @media(min-width:720px){.design-photo-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:1rem;align-items:start}.design-photo-main{grid-column:2;grid-row:1;width:100%}.design-photo-choices{grid-column:1;grid-row:1;display:grid;grid-template-columns:1fr 1fr;overflow:visible;padding:0}.design-photo-choices button{min-width:0}.design-photo-choices .design-photo{max-height:160px;object-fit:contain}}
@@ -447,3 +448,15 @@ details.order-panel>summary{cursor:pointer;list-style:none}details.order-panel>s
 .field-error{display:block;margin-top:4px;color:#b00020;font-size:.85rem}
 
 .store-footer a{display:inline-block;min-height:24px;line-height:24px}
+/* Tester 1 UI: SKU/material rows on catalog cards and 24px touch targets on catalog and product pages. */
+.product-sku { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .72rem; letter-spacing: .04em; color: #5d6c82; }
+.product-card .product-meta { display: flex; justify-content: space-between; gap: .5rem; }
+.catalog-breadcrumb a, .filter-heading a, .detail-back, .detail-service-link, .pagination a { display: inline-flex; align-items: center; min-height: 1.5rem; }
+.home-page h3 a, .contact-item a { display: inline-block; min-height: 1.5rem; line-height: 1.5rem; }
+/* Tester 1 BUG-11 (CSS only): footer links reach the 24px minimum target height. */
+.store-footer nav a, .store-footer > div > a { display: inline-flex; align-items: center; min-height: 1.5rem; }
+/* About business-area illustrations: wide, self-coloured SVGs; no arrow because the cards are not links. */
+.about-area .about-garment-icon { width:100%; height:9.5rem; }
+.about-garment-icon svg.area-art { width:100%; height:100%; fill:none; }
+/* Database demo images are flat garment drawings: show the whole garment instead of cropping the sleeves. */
+.product-image img[src^="/api/catalog/images/"], .detail-image[src^="/api/catalog/images/"], .contact-product-image img[src^="/api/catalog/images/"], .category-image img[src^="/api/catalog/images/"] { object-fit: contain; background: #f4f7fb; }
