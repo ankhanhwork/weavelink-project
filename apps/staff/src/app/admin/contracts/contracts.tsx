@@ -1,0 +1,43 @@
+"use client";
+import {useEffect,useState} from "react";
+
+// S43: versioned templates and generated contracts in one routed screen (?tab=templates|contracts).
+type Template={template_id:string;name:string;status:string;latest_version:number;active_version:number|null;version:number;updated_at:string;published_at:string|null;archived_at:string|null;used_by:number};
+type Contract={contract_id:string;version:number;status:string;generated_at:string;template_name:string|null;template_version:number|null;order_id:string;order_number:string;buyer_legal_name:string};
+type Board={templates:Template[];contracts:Contract[];counts:{templates:number;contracts:number};page:number};
+const day=(t:string|null)=>t?new Date(t).toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
+const pill=(s:string)=><span className={`staff-order-pill is-${s.toLowerCase()}`}>{s}</span>;
+
+export function ContractsBoard({initialTab}:{initialTab:"templates"|"contracts"}){
+ const[tab,setTab]=useState(initialTab),[status,setStatus]=useState(""),[q,setQ]=useState(""),[page,setPage]=useState(1),[data,setData]=useState<Board|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0);
+ useEffect(()=>{const c=new AbortController(),p=new URLSearchParams({page:String(page),...(status?{status}:{}),...(q.trim()?{q:q.trim()}:{})});setError("");
+  fetch(`/api/admin/contracts?${p}`,{cache:"no-store",signal:c.signal}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(`${b.error.code}: ${b.error.message} · ${b.error.request_id}`);setData(b);}).catch(e=>{if(!c.signal.aborted)setError(e.message);});return()=>c.abort();},[status,q,page,refresh]);
+ function switchTab(next:"templates"|"contracts"){setTab(next);setStatus("");setPage(1);history.replaceState(null,"",`/admin/contracts?tab=${next}`);}
+ async function act(action:"publish"|"archive",t:Template){
+  if(action==="archive"&&!window.confirm(`Archive "${t.name}"? It can no longer be used for new contracts; existing contracts keep their version.`))return;
+  setBusy(true);setError("");try{const r=await fetch("/api/admin/contracts/templates",{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({action,template_id:t.template_id,expected_version:t.version})}),b=await r.json();if(!r.ok)throw Error(`${b.error.code}: ${b.error.message}`);setRefresh(x=>x+1);}
+  catch(e){setError(e instanceof Error?e.message:"Template action failed.");setRefresh(x=>x+1);}finally{setBusy(false);}}
+ const statuses=tab==="templates"?["Draft","Active","Archived"]:["Ready","Signed","Superseded","Voided"];
+ return <>
+  <div className="staff-order-head"><div><h1>Contracts</h1><p>Manage contract templates and generated contracts. Published template versions and signed contracts cannot be edited.</p></div><a className="staff-planning-primary staff-contract-create" href="/admin/contracts/templates/new">+ Create template</a></div>
+  <div className="staff-contract-tabs" role="tablist">{(["templates","contracts"] as const).map(t=><button key={t} role="tab" aria-selected={tab===t} onClick={()=>switchTab(t)}>{t==="templates"?"Templates":"Contracts"} <span>{data?.counts[t]??"…"}</span></button>)}</div>
+  <div className="staff-contract-filters"><label>Search<input type="search" placeholder={tab==="templates"?"Search template name":"Search order number or contract ID"} value={q} onChange={e=>{setQ(e.target.value);setPage(1);}}/></label>
+   <label>Status<select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="">All</option>{statuses.map(s=><option key={s}>{s}</option>)}</select></label></div>
+  {error&&<p role="alert" className="staff-order-alert">{error}</p>}
+  {!data?<p role="status">Loading contracts…</p>:tab==="templates"?<div className="staff-contract-cards">
+   {data.templates.map(t=><article key={t.template_id} className="staff-order-card staff-contract-card">
+    <div className="staff-contract-thumb" aria-hidden="true"><b>{t.name}</b><i/><i/><i/>{pill(t.status)}</div>
+    <h2>{t.name}</h2><p className="staff-order-muted">{t.used_by?`Used by ${t.used_by} contract${t.used_by>1?"s":""}`:"Not used yet"}<br/>{t.status==="Archived"?`Archived ${day(t.archived_at)}`:t.published_at?`Published ${day(t.published_at)}`:`Updated ${day(t.updated_at)}`}</p>
+    <div className="staff-contract-card-actions"><span>v{t.latest_version}{t.active_version&&t.active_version!==t.latest_version?` · active v${t.active_version}`:""}</span>
+     {t.status!=="Archived"&&t.active_version!==t.latest_version&&<button className="staff-planning-primary" disabled={busy} onClick={()=>act("publish",t)}>Publish</button>}
+     <a className="staff-order-outline" href={`/admin/contracts/templates/${t.template_id}/edit`}>{t.status==="Archived"?"View":"Edit"}</a>
+     {t.status!=="Archived"&&<button className="staff-order-outline" disabled={busy} onClick={()=>act("archive",t)}>Archive</button>}</div>
+   </article>)}
+   {!data.templates.length&&<section className="staff-order-card"><p role="status">No contract templates match. <a href="/admin/contracts/templates/new">Create a template</a>.</p></section>}
+  </div>:<section className="staff-order-card"><div className="staff-contract-head"><h2>Contracts</h2><small>Ready → Signed · replacing an unsigned version supersedes it</small></div>
+   <div className="staff-planning-table"><table><thead><tr>{["Contract","Order","Customer","Version","Template","Status",""].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>
+    {data.contracts.map(c=><tr key={c.contract_id}><td>{c.contract_id.slice(0,8)}</td><td><a href={`/admin/orders/${c.order_id}`}>{c.order_number}</a></td><td>{c.buyer_legal_name}</td><td>v{c.version}</td><td>{c.template_name?`${c.template_name} · v${c.template_version}`:"Fixed demo template"}</td><td>{pill(c.status)}</td><td><a href={`/admin/contracts/${c.contract_id}`}>Open</a></td></tr>)}
+    {!data.contracts.length&&<tr><td colSpan={7}>No contracts match.</td></tr>}</tbody></table></div>
+   <div className="staff-contract-pager"><button className="staff-order-outline" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page}</span><button className="staff-order-outline" disabled={data.contracts.length<20} onClick={()=>setPage(p=>p+1)}>Next</button></div></section>}
+ </>;
+}

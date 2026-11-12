@@ -13,3 +13,11 @@ test("MFG-09 renders a flexible-terms contract whose total subtracts the snapsho
  assert.ok(bytes.length>1000);
  await assert.rejects(renderContractPdf({orderNumber:"SO-2026-0099",buyerName:"Buyer",buyerType:"BusinessBuyer",taxId:"T",billingAddress:"A",recipient:"R",phone:"0",deliveryAddress:"D",product:"Polo",sku:"P-1",designVersion:"v1",sampleCycle:1,quantities:{S:100},merchandiseVnd:2800000,designFeeVnd:0,shippingVnd:30000,discountVnd:140000,taxVnd:0,totalVnd:2830000,depositPercent:50,generatedAt:"now"}),RangeError);
 });
+
+test("MFG-09 FR-006 renders template clauses, wrapping long text onto a new page when needed",async()=>{
+ const base={orderNumber:"SO-2026-0100",buyerName:"Buyer",buyerType:"BusinessBuyer",taxId:"T",billingAddress:"A",recipient:"R",phone:"0900000000",deliveryAddress:"D",product:"Polo",sku:"P-1",designVersion:"v1",sampleCycle:1,quantities:{S:10},merchandiseVnd:1000000,designFeeVnd:0,shippingVnd:30000,discountVnd:0,taxVnd:0,totalVnd:1030000,depositPercent:50,generatedAt:"2026-11-11 10:00"};
+ const short=await renderContractPdf({...base,templateTerms:{name:"Mẫu chuẩn",version:2,text:"Điều 1. Đơn SO-2026-0100.\n\nĐiều 2. Tạm ứng 515.000 VND."}});
+ const shortPages=(await PDFDocument.load(short)).getPageCount();assert.ok(shortPages>=1&&shortPages<=2);
+ const long=await renderContractPdf({...base,templateTerms:{name:"Mẫu dài",version:1,text:Array.from({length:40},(_,i)=>`Điều ${i+1}. ${"Nội dung điều khoản rất dài cần xuống dòng tự động. ".repeat(3)}`).join("\n")}});
+ assert.ok((await PDFDocument.load(long)).getPageCount()>shortPages);
+});

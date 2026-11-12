@@ -101,3 +101,12 @@ export function orderDesignSnapshotMatches(order: { designVersionId: string; pro
   return !!current && current.designVersionId === order.designVersionId && current.productVersionId === order.productVersionId &&
     current.productStatus === "Published" && current.productVersion === current.currentProductVersion;
 }
+
+// MFG-06 BR-007/BR-014: calendar-day timers measured from the stored timestamps (the scheduler uses the same intervals).
+const DAY_MS = 86400000;
+export const RECEIPT_AUTO_CONFIRM_DAYS = 3, BALANCE_DUE_DAYS = 7;
+export const autoConfirmAt = (deliveryVerifiedAt: string | Date) => new Date(new Date(deliveryVerifiedAt).getTime() + RECEIPT_AUTO_CONFIRM_DAYS * DAY_MS).toISOString();
+/** Overdue is a payment substate of DeliveredAwaitingBalance only; it never cancels or completes the order. */
+export function balanceOverdue(o: { status?: unknown; balance_due_vnd?: unknown; balance_due_at?: unknown }, now: Date = new Date()) {
+  return o.status === "DeliveredAwaitingBalance" && Number(o.balance_due_vnd ?? 0) > 0 && !!o.balance_due_at && now.getTime() >= new Date(String(o.balance_due_at)).getTime();
+}

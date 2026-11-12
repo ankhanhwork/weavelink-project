@@ -3086,6 +3086,104 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Changed files: `apps/storefront/src/lib/orders.ts` (field_errors, fee-pending guard, contract binding), `apps/storefront/src/lib/order-format.ts` (new labels), `apps/storefront/src/app/orders/{new/form.tsx,orders.tsx,summary/summary.tsx,[id]/detail.tsx}` and `apps/storefront/src/app/globals.css` (field errors, empty filter, labels, signing payload + 409 reload, footer link size), `apps/staff/src/lib/order-operations.ts` (Superseded, duplicate proof, order errors, S36 filters/paging), `apps/staff/src/lib/contract-pdf.ts` (Vietnam time), `apps/staff/src/app/admin/orders/{orders.tsx,[id]/detail.tsx}` and `apps/staff/src/app/globals.css` (filters/paging, replace-contract button), `supabase/migrations/20261110170000_order_contract_design_fee.sql` (not applied), `tests/order-format.test.mjs` (new), `tests/staff-order-scope.test.mjs` (count query in the mock), `tools/check_r6_cancellation_local.mjs` (sign with the generated contract id/hash).
 - Remaining: owner applies the T3-12 migration, then re-test fee contract/deposit/balance (FEE-05/06/10); merge via PR after one reviewer. Nothing committed or pushed yet.
 
+### 2026-11-11 15:35 UTC — Dev 1 (anhquoc1330-stack) — dev-qa-r6-timers — R6-2 receipt auto-confirmation and Overdue
+
+- Sources: MFG-06 BR-007, BR-014, transition table (Shipped → DeliveredAwaitingBalance by scheduled event), BR-019 (MVP rule kept as an extra path); MFG-07 US-3.3, FR-006; S35 field 7 and §56, S37 field 12/12a.
+- Built: shared `autoConfirmAt` (verified delivery + 3 calendar days) and `balanceOverdue` (DeliveredAwaitingBalance, positive balance, now ≥ balance_due_at). A `pg_cron` job every 5 minutes runs `run_order_timers`: a Shipped order with verified delivery evidence and no receipt after 3 days gets `received_at` = expiry time and `balance_due_at` 7 days later and becomes DeliveredAwaitingBalance, or Completed through the zero-balance path. Once `balance_due_at` passes with a positive balance it sends one BalanceOverdue notice to the Customer and every active Sales Admin. The order stays payable; no late fee, cancellation or completion. Events: `ReceiptAutoConfirmed`, `ZeroBalanceCompleted` (scheduler) and `BalanceOverdue`, each with outbox (`receipt_auto_confirmed`, `zero_balance_completed`, `balance_overdue`) and notifications. S35 shows when receipt will be auto-confirmed and the Overdue state ("no late fee, you can still pay"). S37 shows the auto-confirm time, a red Overdue pill and the overdue note. Customer and Sales Admin confirm-receipt actions are unchanged.
+- Database: migration `20261111152730_mfg06_r6_order_timers` applied after a rollback-only run. `order_events.actor_user_id` may now be empty only for the three scheduler event types (check constraint); the app role still cannot insert them (insert policy requires its own actor), and only one BalanceOverdue per order (unique index). New rollback test `supabase/tests/order_timers.sql` passed: nothing before expiry; zero balance completes with two system events; Completed is never Overdue; no Overdue before the due time; exactly one Overdue that keeps the status and reaches Customer and Sales Admin; a human event without an actor is rejected; the app role cannot write system events or run the scheduler. Security Advisor: no finding from this slice (new INFO items are another member's system-ops tables).
+- Checks: `npm test` 162/162 (new timer test); typecheck and both builds passed; `git diff --check` passed. Cron ran by itself at 15:30 UTC (succeeded). Localhost via API (demo Customer/Sales Admin): `SO-2026-0047` (delivery verified 10/11 16:54 UTC) stays Shipped until 13/11. For `SO-2026-0050` the synthetic delivery-verified time was moved back 11 days to exercise the timers: one run auto-confirmed receipt (received 03/11, due 10/11) and sent Overdue, and a second run sent nothing. Both apps return DeliveredAwaitingBalance and the Customer has both notices (6 notifications = 2 events × Customer + 2 Sales Admins).
+- Synthetic data: `SO-2026-0050` delivery-verified time backdated to 31/10 15:29 UTC; it is now DeliveredAwaitingBalance with Overdue. `SO-2026-0047` will be auto-confirmed by cron on 13/11.
+- Browser (localhost, demo Customer and Sales Admin signed in by the owner):
+  - S35 `SO-2026-0050`: overdue panel ("due by 22:29:52 10/11/2026 and is now overdue. No late fee applies and you can still pay"), the Pay balance action, Received 3/11, activity Receipt Auto Confirmed / Balance Overdue and payment schedule "Overdue since 10/11/2026 · no late fee".
+  - S35 `SO-2026-0047`: "receipt is confirmed automatically on 23:54:38 13/11/2026" plus an Auto-confirms receipt row.
+  - S37: a red Overdue pill and the overdue note on 0050, and the Auto-confirms receipt row on 0047.
+  - Both sessions signed out.
+- Spec gap kept as is: the Customer still needs recorded delivery evidence before confirming receipt (existing behaviour).
+- Changed files: `packages/domain/orders/model.ts`, `tests/order-domain.test.mjs`, `supabase/migrations/20261111152730_mfg06_r6_order_timers.sql` (new), `supabase/tests/order_timers.sql` (new), `apps/storefront/src/app/orders/[id]/detail.tsx`, `apps/staff/src/app/admin/orders/[id]/detail.tsx`, `apps/staff/src/app/globals.css`, `docs/build/development-plan.md`, this log.
+
+### 2026-11-11 16:10 UTC — Dev 1 (anhquoc1330-stack) — dev-qa-r6-timers — R6-3 contract templates (S43–S45, S39)
+
+- Sources: MFG-09 US-1/US-3, FR-001/002/006/007, BR-001/002/003, §5 contract amount rules; S39, S43, S44, S45 and their mockups.
+- Built:
+  - Shared rules `packages/domain/orders/contract-template.ts`: 19 allowlisted placeholders. Validation rejects HTML/scripts, unknown placeholders and unclosed braces, and enforces name 1–120 and body 1–8000 characters. `renderTemplate` fills only allowlisted values; a missing value renders as "—".
+  - **S43** `/admin/contracts?tab=templates|contracts` (new nav item): template cards with status, usage count, version and Publish/Edit/Archive actions, plus a contracts table (order, customer, version, template, status, Open → S39). Search, status filter and paging.
+  - **S44** `/admin/contracts/templates/new` and **S45** `/admin/contracts/templates/{id}/edit` share one editor: name counter, Edit/Preview tabs, placeholder chips, live checks and a server preview from a chosen order snapshot (saves nothing), plus a version list. Save draft or save and publish; edit saves a new version, then Publish makes it active. Archived templates are read-only.
+  - **S39** `/admin/contracts/{contract_id}`: approved sample, commercial details and deposit/balance from the snapshot, version history, status, SHA-256, Download PDF, and Replace unsigned contract with a template picker (only for the current Ready contract of a PendingContract order).
+  - S37 generation now asks for an Active template. The API requires `template_id` + `template_version`: missing → 422 TEMPLATE_REQUIRED, not active → 422 TEMPLATE_NOT_ACTIVE, version changed → 409 TEMPLATE_CHANGED. The contract stores the template id/version, and the snapshot and PDF include a "Điều khoản theo mẫu · name · version" section with wrapped clauses.
+  - Regeneration keeps the existing rule: the new PDF is stored first, then the prior Ready version becomes Superseded.
+- Database:
+  - Migration `20261111155919_mfg09_r6_contract_templates`: `contract_templates` (Draft/Active/Archived, latest/active version, unique name ignoring case and spaces) and insert-only `contract_template_versions`. Sales-Admin-only RLS; the version author must be the actor; no deletes.
+  - `order_contracts.template_id/template_version` (FK to the exact version; legacy rows stay null). The old fixed template is seeded as Active "Hợp đồng đặt may tiêu chuẩn" v1.
+  - Migration `20261111160017_mfg09_r6_contract_source_request`: Sales-Admin-only `order_source_design_request()` for `{{order.source_design_request_id}}`.
+  - Both applied after rollback-only runs. New test `supabase/tests/contract_templates.sql` passed. Security Advisor: no finding from this slice.
+- Checks: `npm test` 166/166 (new template-rule tests and a PDF template-clause test that also checks long text wraps onto more pages); typecheck and both builds passed; `git diff --check` passed. Localhost via API (demo Sales Admin):
+  - Templates: HTML body → 422; unknown placeholder → field error; preview rendered SO-2026-0054 values. Draft created; the same key replayed, while a changed payload with that key → 409. Duplicate name → 409. Publish v1, save v2 (active stayed v1), stale version → 409, publish v2.
+  - Generation on `SO-2026-0044`: S37 offered both active templates; no template → TEMPLATE_REQUIRED; old version → TEMPLATE_CHANGED. Generated contract v3 from template v2: S39 showed Ready, template v2 and history v3/v2/v1, and the PDF downloaded (38 KB).
+  - Archive: the archived template was no longer offered, and generating with it → TEMPLATE_NOT_ACTIVE. Replacing with the standard template made v4, v3 became Superseded and still records its template.
+  - A Customer session cannot use the staff API.
+- Synthetic data: an archived test template "R6-3 Mẫu thử 51598" (v1, v2); `SO-2026-0044` now has Ready contract v4 (standard template) and Superseded v1–v3.
+- Browser (localhost, demo Sales Admin signed in by the owner):
+  - S43 showed both template cards (the archived test template with View; the active standard one with Edit/Archive) and the Contracts tab with order links, versions, templates and statuses.
+  - S45 loaded the standard template v1 (19 placeholder chips, a preview filled from SO-2026-0054, and Save/Publish disabled with no changes).
+  - S44 with `{{order.secret}}` showed "Unknown placeholders" and disabled saving; nothing was saved.
+  - S39 for SO-2026-0044 v4 showed the approved sample, commercial details, 4 versions, the Replace action with a template picker, Download PDF and the hash. An unknown contract ID returned NOT_FOUND.
+  - The v3 PDF, rendered with macOS Quick Look, shows readable Vietnamese and the wrapped section "ĐIỀU KHOẢN THEO MẪU · R6-3 MẪU THỬ 51598 · PHIÊN BẢN 2".
+  - Fixed during the check: the global button style hid the tab/pager/outline button text (white on white); contract table cells broke mid order number; the name label asterisk wrapped; and the name input had no accessible name.
+  - The session was signed out.
+- Note: notifications for a regenerated contract reuse the existing ContractGenerated event.
+- Changed files: `packages/domain/orders/contract-template.ts` (new), `tests/contract-template.test.mjs` (new), `tests/contract-pdf.test.mjs`, `apps/staff/src/lib/contract-terms.ts` (new), `apps/staff/src/lib/contract-templates.ts` (new), `apps/staff/src/lib/contract-pdf.ts`, `apps/staff/src/lib/order-operations.ts`, `apps/staff/src/lib/production-planning.ts` (export idempotency helpers), `apps/staff/src/app/api/admin/contracts/**` (new), `apps/staff/src/app/admin/contracts/**` (new), `apps/staff/src/app/admin/orders/[id]/detail.tsx`, `apps/staff/src/app/staff-shell.tsx`, `apps/staff/src/app/globals.css`, `supabase/migrations/20261111155919_mfg09_r6_contract_templates.sql` (new), `supabase/migrations/20261111160017_mfg09_r6_contract_source_request.sql` (new), `supabase/tests/contract_templates.sql` (new), `docs/build/development-plan.md`, this log.
+
+### 2026-11-11 16:25 UTC — Dev 1 (anhquoc1330-stack) — dev-qa-r6-timers — R6-4 password-confirmed signing challenge
+
+- Sources: MFG-09 US-2, FR-008 full system (reauthentication ≤ 5 minutes, one-time challenge bound to contract id/version/hash, 10-minute expiry, single use); S38 #8/#9/#11/#12/#13; MFG-01 BR-003 (passwords stored only as hashes).
+- Decision applied: per AGENTS.md the full-system flow is built. Signing now always needs the challenge, replacing the MVP rule (session + consent + name only) in S38/BR-019.
+- Built:
+  - Shared rules `packages/domain/orders/signing.ts`: `signerNameMatches` (trim + Vietnamese case folding, 1–100 characters) and `challengeProblem` (invalid, used, expired, version/hash mismatch).
+  - New `POST /api/orders/{id}/signing-challenge`. It requires consent, the typed name and the current password, which is checked with the sign-in limiter (`reserve_login_attempt`, keyed on reauth + user and IP); failures still count. It then issues a random 32-byte code for the current Ready contract of an owned PendingContract order. Only its SHA-256 is stored, and the code is returned once. The password is never stored, logged or echoed, and never enters idempotency rows.
+  - `sign-contract` now requires `signing_challenge`: missing → 422 CHALLENGE_REQUIRED; unknown/used/expired/other version → 409. It consumes the code and adds method, challenge_id, reauthenticated_at and expiry to the evidence.
+  - Name and hash errors are now separate: 422 NAME_MISMATCH ("not your email") vs 409 SIGNATURE_MISMATCH (stored file hash). This also addresses the earlier customer confusion.
+  - S35 contract panel is now two steps: consent + full name + current password → "Confirm identity"; then "✓ Identity confirmed, code valid until …" → "Sign contract" (or "Start again"). The code is held only in page memory.
+  - `tools/check_r6_cancellation_local.mjs` updated for R6-3 template selection and the R6-4 challenge.
+- Database: migration `20261111161454_mfg09_r6_signing_challenges` applied after a rollback-only run. `contract_signing_challenges` has checks (reauthentication at most 5 minutes before issue, lifetime exactly 10 minutes, use before expiry), a unique code hash, owner-only RLS with the owning-contract check, insert plus `used_at`-only update, and no deletes. New test `supabase/tests/contract_signing_challenges.sql` passed. Security Advisor: no finding from this slice.
+- Checks: `npm test` 168/168 (new signing-rule tests); typecheck and both builds passed; `git diff --check` passed; R6 regression script PASS A/B/C through the new flow. Localhost via API (demo Customer):
+  - Request rejections: signing with no code → CHALLENGE_REQUIRED; wrong password → 403 REAUTH_FAILED with a password field error; email typed as the name → NAME_MISMATCH; no consent → REAUTH_REQUIRED.
+  - Sign with a valid code: email as the name → NAME_MISMATCH and the code stays unused; bogus code → CHALLENGE_INVALID; correct name → `SO-2026-0044` AwaitingDeposit.
+  - Expiry and versions on new order `SO-2026-0055`: a code backdated 11 minutes → CHALLENGE_EXPIRED; after Sales Admin replaced the contract, the old code on the new version → CHALLENGE_MISMATCH and a new code for the replaced version → CONTRACT_CHANGED.
+- Synthetic data: `SO-2026-0044` and `SO-2026-0034` were signed (AwaitingDeposit; 0034 was signed with a valid code during the run). New `SO-2026-0055` is PendingContract with contract v2 Ready. The regression script added its usual synthetic orders.
+- Browser (localhost, demo Customer signed in by the owner) on `SO-2026-0055`: step 1 shows consent, full name (with the "not your email" hint), current password and Confirm identity. A deliberately wrong password returned REAUTH_FAILED and cleared the password field. Fixed during the check: signing errors appeared only at the page top, far from the form, so they now show inside the form; the consent, name and password inputs had no accessible names. Step 2 (code valid until … → Sign contract) was not driven in the browser because that needs the real demo password; it is covered by the API run. Customer session signed out.
+- Changed files: `packages/domain/orders/signing.ts` (new), `tests/contract-signing.test.mjs` (new), `apps/storefront/src/lib/orders.ts`, `apps/storefront/src/app/api/orders/[id]/signing-challenge/route.ts` (new), `apps/storefront/src/app/orders/[id]/detail.tsx`, `apps/storefront/src/app/globals.css`, `tools/check_r6_cancellation_local.mjs`, `supabase/migrations/20261111161454_mfg09_r6_signing_challenges.sql` (new), `supabase/tests/contract_signing_challenges.sql` (new), `docs/build/development-plan.md`, this log.
+
+### 2026-11-11 16:40 UTC — Dev 1 (anhquoc1330-stack) — dev-qa-r6-timers — R6-5 payment transactions and manual reconciliation (S41/S42)
+
+- Sources: MFG-06 US-5, FR-005 (manual reconciliation Should, refund Could), BR-006 (late success on a Cancelled order is recorded and refunded without restoring it); S41, S42 and their mockups.
+- Interpretation: payments are internally simulated, so "manual reconciliation" means Sales Admin records the verified (simulated) provider result of a Pending attempt with a required note. No provider is contacted.
+- Built:
+  - Shared settlement `packages/domain/orders/payments.ts`:
+    - `settlePaymentAttempt` was moved unchanged out of the storefront `simulate-payment` action and is now used by both apps. It covers payment gates, deposit → Confirmed with the flexible readiness calendar, balance → Completed, events, and a late deposit on a Cancelled order → LateDepositReceived plus refund request.
+    - Also `reconciliationSummary` (received / refunded / outstanding refund) and `maskedReference`.
+  - **S41** `/admin/payments` (new nav item): filters for purpose, status, refund status, local date range and order/transaction search; sort by newest, amount or status; 20/50 per page. Filters are kept in the URL; invalid filters → 422 with field errors. Rows show the order link, purpose badge, amount, status (+ reconciled), refund status, paid-at (only for Succeeded) and a masked reference.
+  - **S42** `/admin/payments/{id}`:
+    - Amount card ("pending attempts are not revenue" while Pending), facts, and a timeline of this attempt's events plus cancellation/refund events.
+    - Manual reconciliation (Pending only: result + 1–500 character note, confirmation, idempotent).
+    - Refund panel: full amount only. It shows the last failure, and Request/Retry full refund and refund outcome reuse the existing S37 order actions.
+    - Reconciliation panel (received / refunded / outstanding refund), and a note that cancellation cannot be reversed by a later payment.
+- Database: migration `20261111162935_mfg06_r6_manual_reconciliation` applied after a rollback-only run.
+  - `payment_attempts` gains `reconciled_by_user_id/reconciled_at/reconciliation_note`, with checks that all are set together and only on a settled attempt.
+  - New Sales-Admin policy: reconcile only Pending rows and record yourself as the reconciler. The Customer settle policy now also requires `reconciled_by_user_id is null`.
+  - New test `supabase/tests/payment_reconciliation.sql` passed.
+- Checks: `npm test` 170/170 (new reconciliation tests); typecheck and both builds passed; `git diff --check` passed; R6 regression script PASS A/B/C (Customer checkout through the shared settlement). Localhost via API (demo Sales Admin/Customer):
+  - S41 list: 37 transactions, 20 per page, masked references. Filters returned 1 Pending deposit and 6 refund-Pending rows; the invalid purpose and the reversed date range → 422.
+  - Late deposit: reconciling the Pending deposit of Cancelled `SO-2026-0010` (blank note → 422) as Succeeded kept the order Cancelled and recorded LateDepositReceived, a Pending refund and outstanding 890,000. The same key replayed the result; a second reconcile → 409 PAYMENT_ALREADY_SETTLED.
+  - Normal deposit: `SO-2026-0044` started a deposit as the Customer, Sales Admin reconciled it and the Customer saw the order Confirmed.
+  - Access: Customer → 401; unknown ID → 404.
+  - Fixed during the check: a second reconcile returned 503 because RLS hides settled rows from FOR UPDATE; it now returns 409.
+- Synthetic data: `SO-2026-0010` deposit reconciled as a late payment (refund Pending); `SO-2026-0044` deposit reconciled → Confirmed; the regression script added its usual orders.
+- Browser (localhost, demo Sales Admin signed in by the owner):
+  - S41 listed transactions with purpose badges, status pills, the "reconciled" mark and masked references. Filtering BALANCE + Failed kept the filters in the URL and returned only `SO-2026-0053`.
+  - S42 for the `SO-2026-0010` late deposit showed the amount card, "manually reconciled by …" with the note, a timeline (Order Cancelled → Demo Payment Succeeded → Late Deposit Received → Refund Requested), the Pending refund with both outcome buttons, and outstanding refund 890,000.
+  - Recording the refund succeeded from S42 changed the refund to Succeeded, outstanding to 0 and the order stayed Cancelled.
+  - Session signed out.
+- Changed files: `packages/domain/orders/payments.ts` (new), `tests/payment-reconciliation.test.mjs` (new), `apps/storefront/src/lib/orders.ts` (uses shared settlement), `apps/staff/src/lib/payments.ts` (new), `apps/staff/src/app/api/admin/payments/**` (new), `apps/staff/src/app/admin/payments/**` (new), `apps/staff/src/app/staff-shell.tsx`, `apps/staff/src/app/globals.css`, `supabase/migrations/20261111162935_mfg06_r6_manual_reconciliation.sql` (new), `supabase/tests/payment_reconciliation.sql` (new), `docs/build/development-plan.md`, this log.
 ### 2026-11-11 20:30 +07:00 — DEV2 (Thanh, at member request) — dev-dev2-s22-review — S22 rendered mockup review
 
 - Scope: S22 template-by-template visual acceptance on localhost as the demo customer, with a synthetic asymmetric test artwork ("TEST" with a yellow corner) uploaded through the page's own upload field.
@@ -3166,3 +3264,9 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Catalog on localhost showed 20 of 50 products and category filters; signed in with the authorized synthetic Staff demo account and opened the existing polo design-rules page. The UAT layout and R7 controls appeared together, including POLO, threshold 200 and shared capacity 45. Signed out; no product was saved.
 - The Staff product configuration endpoint returned 200 for the demo account. No Supabase or n8n MCP operation, workflow execution or production action was performed.
 - Changed file: this log (record localhost verification). Remaining: independent acceptance and any provider/service checks noted above.
+
+### 2026-11-12 20:25 ICT — Codex — dev-qa-r6-timers — Integrate current dev
+
+- Preserved both Staff CSS additions and both build-log histories when incorporating PR #32.
+- Checks: typecheck and both builds passed; npm test 174/174; git diff --check passed. No service operations. Original R6 localhost evidence and remaining independent acceptance are recorded in the entries above.
+- Changed files: apps/staff/src/app/globals.css and this log (conflict resolution and evidence).
