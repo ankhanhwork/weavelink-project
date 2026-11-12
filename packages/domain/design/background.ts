@@ -14,3 +14,19 @@ export function removeSolidBackground(rgba:Uint8ClampedArray,width:number,height
   while(head<tail){const index=queue[head++],x=index%width;if(x>0)add(index-1);if(x<width-1)add(index+1);if(index>=width)add(index-width);if(index<(height-1)*width)add(index+width);}
   return output;
 }
+
+// S21 subject mode: the provider sees a padded copy at a supported size; only its alpha is reused.
+export type SegmentationLayout={size:"1024x1024"|"1536x1024"|"1024x1536";width:number;height:number;left:number;top:number;innerWidth:number;innerHeight:number};
+export function segmentationLayout(width:number,height:number):SegmentationLayout {
+  if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width*height>16000000)throw new Error("Invalid image");
+  const ratio=width/height,[w,h]=ratio>1.25?[1536,1024]:ratio<0.8?[1024,1536]:[1024,1024];
+  const scale=Math.min(w/width,h/height),innerWidth=Math.max(1,Math.round(width*scale)),innerHeight=Math.max(1,Math.round(height*scale));
+  return {size:`${w}x${h}` as SegmentationLayout["size"],width:w,height:h,left:Math.floor((w-innerWidth)/2),top:Math.floor((h-innerHeight)/2),innerWidth,innerHeight};
+}
+/** Keeps every original colour; alpha becomes the lower of the original and the provider mask (already-transparent stays transparent). */
+export function applySubjectMask(original:Uint8ClampedArray,mask:Uint8ClampedArray) {
+  if(original.length!==mask.length||original.length%4)throw new Error("Mask size mismatch");
+  const output=new Uint8ClampedArray(original);
+  for(let p=3;p<output.length;p+=4)output[p]=Math.min(original[p],mask[p]);
+  return output;
+}

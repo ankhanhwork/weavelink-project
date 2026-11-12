@@ -2,6 +2,7 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import type {Configuration} from "../../../../../../packages/domain/design/model";
 import {decodeArtwork,loadTemplates,renderPolo,renderPerson,views,people} from "../../../lib/design-preview/render.js";
+import {PersonalTryOn} from "./personal-tryon";
 
 type ImageSource={id:string;url:string};
 type RenderDraft={colour:string;assets:{image:ImageBitmap;x:number;y:number;w:number;h:number;side:string}[]};
@@ -15,7 +16,12 @@ function Photo({draft,index,person=false,small=false}:{draft:RenderDraft;index:n
   },[draft,index,person]);
   return error?<p role="alert">{error}</p>:<canvas ref={canvas} width={small?128:512} height={person?(small?256:1024):(small?128:512)} className="design-photo" role="img" aria-label={`${person?people[index].name:views[index].name} · current design · deterministic synthetic mockup`}/>;
 }
-export function PhotoPreview({configuration,artworks,colour,person=false,revision,compact=false,previewId,validating=false}:{configuration:Configuration;artworks:ImageSource[];colour:string;person?:boolean;revision:number;compact?:boolean;previewId?:string;validating?:boolean}){
+function frontGarment(draft:RenderDraft,configuration:Configuration){
+  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
+  renderPolo(canvas,draft,configuration.placements.some(p=>p.side==="Front")||!configuration.placements.length?0:4);
+  return new Promise<Blob>((ok,fail)=>canvas.toBlob(b=>b?ok(b):fail(new Error("Garment rendering failed.")),"image/png"));
+}
+export function PhotoPreview({configuration,artworks,colour,person=false,tryOnEnabled=false,revision,compact=false,previewId,validating=false}:{configuration:Configuration;artworks:ImageSource[];colour:string;person?:boolean;tryOnEnabled?:boolean;revision:number;compact?:boolean;previewId?:string;validating?:boolean}){
   const [images,setImages]=useState<{key:string;values:Map<string,ImageBitmap>}|null>(null),[error,setError]=useState(""),[attempt,setAttempt]=useState(0),[angle,setAngle]=useState(0),[preset,setPreset]=useState(0);
   const [templateMode,setTemplateMode]=useState<boolean|null>(null);
   const sources=JSON.stringify(artworks.map(a=>({id:a.id,url:a.url})));
@@ -52,6 +58,6 @@ export function PhotoPreview({configuration,artworks,colour,person=false,revisio
     <div className="design-photo-layout"><div className="design-photo-main"><Photo draft={draft} index={person?preset:angle} person={person}/></div>
     <div className="design-photo-choices" aria-label={person?"Synthetic person presets":"Garment angles"}>{person?people.map((p,i)=><button key={p.name} aria-pressed={preset===i} onClick={()=>setPreset(i)}><Photo draft={draft} index={i} person small/>{p.name} · synthetic</button>):views.map((v,i)=><button key={v.name} aria-pressed={angle===i} onClick={()=>setAngle(i)}><Photo draft={draft} index={i} small/>{v.name}</button>)}</div></div>
     <p className="design-note">Deterministic 2D synthetic mockup. Appearance only; not colour, size, fit or manufacturing proof. No AI request.</p>
-    {person&&<p role="status">Personal photo editing is unavailable while provider retention, authenticated quotas and the AI connection are being verified. No personal image is collected or transmitted.</p>}
+    {person&&(tryOnEnabled?<PersonalTryOn revision={revision} garment={()=>frontGarment(draft,configuration)}/>:<p role="status">Personal photo try-on is turned off. Synthetic presets above need no photo and send nothing to an AI provider.</p>)}
   </section>;
 }
