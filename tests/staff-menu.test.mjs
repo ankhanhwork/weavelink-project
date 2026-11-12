@@ -8,4 +8,3 @@ test('staff menu shows each role only its screens (server still authorizes)',()=
  assert.deepEqual(hrefs('SystemAdmin'),[]);
  assert.deepEqual(hrefs(null),[]);
 });
-
