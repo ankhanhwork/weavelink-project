@@ -19,9 +19,8 @@ export function StaffShell({ children, consultant = false }: { children: ReactNo
     <aside className="staff-sidebar">
     <Link className="staff-sidebar-brand" href="/">DONY <small>STAFF PORTAL</small></Link>
       <p className="staff-sidebar-label">WORKSPACE</p>
-      <nav aria-label="Staff navigation" aria-busy={!checked}>{links.map(({ href, label, icon }) => <Link key={href} href={href} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}><span aria-hidden="true">{icon}</span>{label}</Link>)}
-        {checked && role === "SystemAdmin" && <p className="staff-sidebar-label">No commercial workspace for System Admin.</p>}</nav>
+      <nav aria-label="Staff navigation" aria-busy={!checked}>{links.map(({ href, label, icon }) => <Link key={href} href={href} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}><span aria-hidden="true">{icon}</span>{label}</Link>)}</nav>
     </aside>
-    <div className="staff-main-column"><header className="staff-toolbar"><span>{consultant || role === "Sales" ? "Sales workspace" : "Dony operations"}</span><AccountMenu portal="Staff" /></header>{children}</div>
+    <div className="staff-main-column"><header className="staff-toolbar"><span>{consultant || role === "Sales" ? "Sales workspace" : role === "SystemAdmin" ? "System administration" : "Dony operations"}</span><AccountMenu portal="Staff" /></header>{children}</div>
   </div>;
 }

@@ -1,6 +1,6 @@
 export type StaffRole = "Sales" | "SalesAdmin" | "SystemAdmin";
 type MenuLink = { href: string; label: string; icon: string; roles: StaffRole[] };
-// Screen list actors: S27/S16/S36/S46/S47 Sales Admin; S28/S29 Sales (S29 also Sales Admin); S36 also assigned Sales.
+// Screen list actors: S27/S16/S36/S46/S47 Sales Admin; S28/S29 Sales (S29 also Sales Admin); S36 also assigned Sales; S48 System Admin.
 // The menu only hides links; every page and API still authorizes on the server.
 export const staffLinks: MenuLink[] = [
   { href: "/admin/pipeline", label: "Sales pipeline", icon: "↗", roles: ["SalesAdmin"] },
@@ -13,5 +13,6 @@ export const staffLinks: MenuLink[] = [
   { href: "/admin/production-planning", label: "Production planning", icon: "↳", roles: ["SalesAdmin"] },
   { href: "/admin/products", label: "Products", icon: "◈", roles: ["SalesAdmin"] },
   { href: "/admin/analytics", label: "Analytics", icon: "▦", roles: ["SalesAdmin"] },
+  { href: "/system/staff", label: "Staff accounts", icon: "◉", roles: ["SystemAdmin"] },
 ];
 export const linksFor = (role: StaffRole | null) => role ? staffLinks.filter(l => l.roles.includes(role)) : [];
