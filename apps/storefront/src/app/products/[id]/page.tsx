@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { readProduct } from "../../../lib/catalog-query";
 import {Copilot} from "../../catalog/copilot";
+export const metadata = { title: "WeaveLink | Product" };
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         </dl>
         <p className="detail-notice"><strong>Made to order</strong><br />This is a configurable garment base. Pricing can vary by quantity and options.</p>
         <a className="design-link-button" href={`/designs/new?${new URLSearchParams({product_id:product.product_id,return_to:`/products/${product.product_id}${back.size?`?${back}`:""}`})}`}>Customize this product</a>
-        <p><a href={`/design-requests/new?product_id=${product.product_id}`}>Request design service</a></p>
+        <p><a className="detail-service-link" href={`/design-requests/new?product_id=${product.product_id}`}>Request design service</a></p>
       </section>
     </div>
     <Copilot products={[{product_id:product.product_id,name:product.name,branch:product.branch}]} anchor={{product_id:product.product_id,name:product.name,branch:product.branch}}/>

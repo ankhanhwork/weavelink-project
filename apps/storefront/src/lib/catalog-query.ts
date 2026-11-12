@@ -4,7 +4,7 @@ import { catalogInput } from "./catalog-input.ts";
 import {searchProducts} from "./product-search.ts";
 import type {SearchProduct} from "./product-search.ts";
 import {catalogChoices,synonymSetVersion,popularityVersion,popularKeywords} from "./search-config.ts";
-import {hasCatalogPresentation,presentCatalogProduct} from "./catalog-presentation.ts";
+import {presentCatalogProduct} from "./catalog-presentation.ts";
 
 function vnd(value: unknown): number {
   if (typeof value !== "string" || !/^\d+$/.test(value)) throw new Error("Invalid catalog price");
@@ -26,11 +26,15 @@ export async function readCatalog(params: URLSearchParams) {
       from app_private.products p join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version where p.status='Published'`);
     const all=rows.rows.map(row=>presentCatalogProduct({...row,base_unit_price_vnd:vnd(row.base_unit_price_vnd)})) as (SearchProduct & {base_unit_price_vnd:number;sizes:string[];created_at:string;image_id:string|null;image_is_demo:boolean;catalog_image_url?:string;min_order_quantity:number;max_units_per_order:number;branch:string;current_version:number;product_version_id:string})[];
     const {matches,corrections}=searchProducts(all,input.q??"");
-    const eligible=matches.filter(({product:p})=>hasCatalogPresentation(p.sku)&&Boolean(p.image_id)&&(!input.category||p.category===input.category)&&(!input.size||p.sizes.includes(input.size))&&(!input.color||p.colors.includes(input.color))&&(!input.material||p.materials.includes(input.material))&&(input.minPrice===null||p.base_unit_price_vnd>=input.minPrice)&&(input.maxPrice===null||p.base_unit_price_vnd<=input.maxPrice));
+    const eligible=matches.filter(({product:p})=>(!input.category||p.category===input.category)&&(!input.size||p.sizes.includes(input.size))&&(!input.color||p.colors.includes(input.color))&&(!input.material||p.materials.includes(input.material))&&(input.minPrice===null||p.base_unit_price_vnd>=input.minPrice)&&(input.maxPrice===null||p.base_unit_price_vnd<=input.maxPrice));
     const suggestions=eligible.slice(0,input.q?10:4).map(m=>({...m.product,match_reasons:m.match_reasons}));
     if(input.sort!=="relevance")eligible.sort((a,b)=>input.sort==="unit_price_vnd"?a.product.base_unit_price_vnd-b.product.base_unit_price_vnd||a.product.product_id.localeCompare(b.product.product_id):input.sort==="created_at"?String(a.product.created_at).localeCompare(String(b.product.created_at))||a.product.product_id.localeCompare(b.product.product_id):a.product.name.localeCompare(b.product.name,"vi")||a.product.product_id.localeCompare(b.product.product_id));
-    const visible=eligible.slice(0,20);
-    return {products:visible.slice((input.page-1)*input.pageSize,input.page*input.pageSize).map(m=>({...m.product,match_reasons:m.match_reasons})),total:visible.length,page:input.page,pageSize:input.pageSize,...catalogChoices,suggestions,corrections:visible.length?[]:corrections,synonym_set_version:synonymSetVersion,popularity_version:popularityVersion,popular_keywords:popularKeywords};
+    // Offer only categories and keywords that currently reach at least one Published product.
+    const categories=catalogChoices.categories.filter(c=>all.some(p=>p.category===c));
+    const keywords=popularKeywords.filter(k=>searchProducts(all,k).matches.length>0);
+    const tally=(pick:(p:(typeof all)[number])=>string[])=>{const n:Record<string,number>={};for(const p of all)for(const v of new Set(pick(p)))n[v]=(n[v]??0)+1;return n;};
+    const facets={categories:tally(p=>[p.category]),sizes:tally(p=>p.sizes),colors:tally(p=>p.colors),materials:tally(p=>p.materials)};
+    return {products:eligible.slice((input.page-1)*input.pageSize,input.page*input.pageSize).map(m=>({...m.product,match_reasons:m.match_reasons})),total:eligible.length,page:input.page,pageSize:input.pageSize,...catalogChoices,categories,facets,suggestions,corrections:eligible.length?[]:corrections,synonym_set_version:synonymSetVersion,popularity_version:popularityVersion,popular_keywords:keywords};
   });
 }
 
