@@ -12,7 +12,7 @@ export async function staffCatalog(request: Request): Promise<Response> {
       if (!identity.rows[0]) return failure(401, "AUTHENTICATION_REQUIRED", "Please sign in.");
       if (identity.rows[0].capability !== "SalesAdmin") return failure(403, "FORBIDDEN", "You cannot access products.");
       const params = new URL(request.url).searchParams;
-      for (const key of params.keys()) if (!["q", "status", "page", "page_size", "sort"].includes(key) || params.getAll(key).length !== 1) return failure(400, "INVALID_REQUEST", "Check the filters.");
+      for (const key of params.keys()) if (!["q", "status", "category", "page", "page_size", "sort"].includes(key) || params.getAll(key).length !== 1) return failure(400, "INVALID_REQUEST", "Check the filters.");
       const sort=params.get("sort");
       const orders:Record<string,string>={name:"v.name asc nulls last",unit_price_vnd:"v.base_unit_price_vnd asc nulls last",created_at:"p.created_at desc"};
       if(sort!==null&&!Object.hasOwn(orders,sort))return failure(400,"INVALID_SORT","Choose a supported sort.");
@@ -24,22 +24,26 @@ export async function staffCatalog(request: Request): Promise<Response> {
       const pageSize = parsePage("page_size",20,100);
       const page = parsePage("page",1,Math.floor(Number.MAX_SAFE_INTEGER/(pageSize ?? 1)));
       if (page === null || pageSize === null) return failure(400, "INVALID_REQUEST", "Check the pagination.");
-      const status = params.get("status"), q = params.get("q")?.trim() || null;
-      if ((status !== null && !["Draft","Published","Hidden","Archived"].includes(status)) || (q && (Array.from(q).length>100 || q.includes("\0")))) return failure(422,"INVALID_FILTER","Check the filters.");
+      const status = params.get("status"), q = params.get("q")?.trim() || null, category = params.get("category")?.trim() || null;
+      if ((status !== null && !["Draft","Published","Hidden","Archived"].includes(status)) || (q && (Array.from(q).length>100 || q.includes("\0"))) || (category && (Array.from(category).length>120 || category.includes("\0")))) return failure(422,"INVALID_FILTER","Check the filters.");
       // The role is read-only and is entered only after the active Staff session is verified.
       await client.query("reset role");
       await client.query("set local role weavelink_catalog_admin");
       const source = `from app_private.products p join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version
-        where ($1::text is null or p.status=$1) and ($2::text is null or position(lower($2) in lower(coalesce(v.name,'')))>0 or position(lower($2) in lower(p.sku))>0)`;
-      const count=await client.query<{total:string}>(`select count(*)::text as total ${source}`,[status,q]);
-      const rows=await client.query(`select p.product_id,p.sku,p.status,p.updated_at,p.current_version,v.name,v.category,v.base_unit_price_vnd,v.min_order_quantity,v.max_units_per_order ${source} order by ${sort?orders[sort]:"p.updated_at desc"},p.product_id limit $3 offset $4`,[status,q,pageSize,(page-1)*pageSize]);
+        where ($1::text is null or p.status=$1) and ($2::text is null or position(lower($2) in lower(coalesce(v.name,'')))>0 or position(lower($2) in lower(p.sku))>0) and ($3::text is null or v.category=$3)`;
+      const count=await client.query<{total:string}>(`select count(*)::text as total ${source}`,[status,q,category]);
+      // Tab counts follow the search and category but ignore the selected status.
+      const tabs=await client.query<{status:string;total:string}>(`select p.status, count(*)::text as total ${source} group by p.status`,[null,q,category]);
+      const statusCounts=Object.fromEntries(tabs.rows.filter(r=>r.status).map(r=>[r.status,Number(r.total)]));
+      const categories=(await client.query<{category:string}>(`select distinct v.category from app_private.product_versions v join app_private.products p on p.product_id=v.product_id and v.version=p.current_version where v.category is not null order by v.category`)).rows.map(r=>r.category);
+      const rows=await client.query(`select p.product_id,p.sku,p.status,p.updated_at,p.current_version,v.name,v.category,v.base_unit_price_vnd,v.min_order_quantity,v.max_units_per_order ${source} order by ${sort?orders[sort]:"p.updated_at desc"},p.product_id limit $4 offset $5`,[status,q,category,pageSize,(page-1)*pageSize]);
       const products=rows.rows.map(row => {
         if (row.base_unit_price_vnd === null) return row;
         const value=Number(row.base_unit_price_vnd);
         if (!Number.isSafeInteger(value) || value<0) throw new Error("Invalid price");
         return {...row,base_unit_price_vnd:value};
       });
-      return Response.json({products,total:Number(count.rows[0].total),page,pageSize},{headers});
+      return Response.json({products,total:Number(count.rows[0].total),page,pageSize,status_counts:statusCounts,categories},{headers});
     });
   } catch { return failure(503,"CATALOG_UNAVAILABLE","Products are temporarily unavailable."); }
 }

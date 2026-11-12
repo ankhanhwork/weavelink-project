@@ -6,7 +6,7 @@ Storefront và Staff CRM là hai website có domain, application root và Vercel
 
 ## 1. Mục tiêu và căn cứ
 
-Phát triển toàn bộ hành vi đã định nghĩa của MFG-01 đến MFG-11, qua hai giao diện Storefront và Staff CRM. Must/Should/Could/Won't tiếp tục là nhãn ưu tiên của bài nộp MVP. **MFG-12 (System Operations, S49/S50) nằm ngoài phạm vi triển khai theo quyết định của chủ dự án ngày 2026-11-05** (xem §50); spec MFG-12 vẫn giữ nguyên làm tài liệu tham chiếu.
+Phát triển toàn bộ hành vi đã định nghĩa của MFG-01 đến MFG-11, qua hai giao diện Storefront và Staff CRM. Must/Should/Could/Won't tiếp tục là nhãn ưu tiên của bài nộp MVP. **MFG-12 S49/S50 được mở lại một phần** theo yêu cầu merge PR #29 ngày 2026-11-12; xem trạng thái và các phần chưa xây dựng ở bảng S49/S50 bên dưới. Quyết định trước đó ở §50 được giữ làm lịch sử; spec MFG-12 không đổi.
 
 Căn cứ đã rà soát: AGENTS.md; quy tắc workspace; constitution; PRD; chỉ mục chức năng/màn hình; phạm vi và bảng yêu cầu các MFG; cấu trúc 50 screen specs; kiến trúc; README/review/edge cases/traceability của data; plan cũ; helper Spec Kit và cấu hình repo. Chưa thực hiện kiểm chứng từng trường dữ liệu hoặc xem toàn bộ ảnh mockup. Việc đó thuộc bước chuẩn bị từng lát cắt, trước khi viết code.
 
@@ -181,7 +181,7 @@ Mỗi màn hình hoặc chức năng chỉ được đánh dấu **hoàn thành*
 | R6 — Hoàn thiện thương mại | MFG-06/07/09 phần đầy đủ: refund, late settlement, timers, Overdue, template admin và signing challenge | Hủy/hoàn tiền trước sản xuất; retry có kiểm soát; timer không chạy hai lần; hợp đồng cũ không đổi theo template/config mới |
 | R7 — Sản xuất và ghép đơn | MFG-10, S31/S32/S46; tích hợp S19 và quote/contract | Chạy existing-run, flexible group và individual fallback; test lịch làm việc/capacity/discount; scheduler không tự approve/start |
 | R8 — AI, preview nâng cao và analytics | Catalog AI; S21–S23; MFG-11 toàn bộ | Mockups đủ góc theo spec; provider thật qua ca đánh giá; charts/export/AI cùng metric snapshot; không rò dữ liệu ảnh hay prompt |
-| R9 — Operations đầy đủ | **Không thực hiện** (MFG-12 S49/S50 bị loại khỏi phạm vi, xem §50) | Không áp dụng; R10 không yêu cầu bằng chứng MFG-12 |
+| R9 — Operations | S49/S50 được đưa vào một phần qua PR #29; các phần chưa xây dựng được ghi ở bảng S49/S50 bên dưới | Chưa nghiệm thu toàn bộ MFG-12; không coi chức năng backup/restore là đã hoàn tất |
 | R10 — Bản tích hợp để bàn giao | Chạy lại coverage, regression, deployment/runbooks | Tất cả yêu cầu trong phạm vi có test/evidence; không có mục blocked bị gắn Done; staging cố định để 6 người UAT |
 
 Thứ tự là khung phụ thuộc; mỗi mốc chia thành nhiều user stories nhỏ. Trong R4 xây một đường xuyên suốt trước, rồi bổ sung nhánh lỗi/revision. Không viết toàn frontend trước rồi mới nối backend.
@@ -251,7 +251,7 @@ Thiết lập local development + staging ngay R1: mỗi môi trường có hai 
 - Khi release: CI -> migration review/backup -> migration tương thích -> deploy từng app -> smoke test hai portal/provider -> ghi commit/version của cả hai. Hai deployments không atomic: schema/contracts phải tương thích với phiên bản đang chạy của app còn lại; migration chạy một lần qua luồng riêng, không từ build của từng app. Rollback ứng dụng không mặc nhiên rollback DB; chuẩn bị cách phục hồi migration trước khi chạy.
 - Không có secret trong repo hay tin nhắn: local .env, env của hosting và credential store n8n. .env.example chỉ ghi tên và giá trị giả.
 
-### Điều kiện MFG-12 (không còn áp dụng — MFG-12 đã bị loại khỏi phạm vi, xem §50; nội dung dưới đây giữ làm lý do)
+### Điều kiện MFG-12 (lý do và điều kiện lịch sử; S49/S50 đã được mở lại một phần, xem trạng thái hiện hành)
 
 Supabase database backups không chứa các object Storage, nên phải có phương án bảo vệ assets riêng. PITR và các gói dịch vụ cần kiểm tra thực tế trước khi cam kết ngân sách: https://supabase.com/docs/guides/platform/backups.
 
@@ -264,7 +264,7 @@ R0/R1 phải thử khả năng phục hồi tới watermark, kiểm tra thiếu/
 | Người | QA chính | Điểm giao với module khác |
 |---|---|---|
 | 1 — chủ dự án/integration owner | MFG-01, MFG-02 | Hai portal, recovery/session, quyền toàn hệ thống |
-| 2 | MFG-03 (MFG-12 đã loại, xem §50) | Staff lifecycle, thu hồi quyền với người 1 |
+| 2 | MFG-03 | Staff lifecycle, thu hồi quyền với người 1 |
 | 3 | MFG-04, MFG-11 | Catalog/pricing rules, analytics evidence và đối chiếu số liệu |
 | 4 | MFG-05 | Canvas, assets, design service, version/feedback, UI trên hai portal |
 | 5 | MFG-06, MFG-09 | Quote/contract/deposit/balance/refund và concurrent callback |
@@ -292,7 +292,7 @@ Trạng thái bàn giao hiện hành (tổng hợp checkpoint §57 và §61–63
 | R5 | CRM/S26/S29 collaboration and fee allocation are implemented. Rollback-only live e2e covers import, source confirmation, technical adjustment, share, S26 revision/approval and fee-to-order; automated suite is 143/143 and both app builds/typechecks pass. Authenticated Preview UAT passed the S29 → S26 revision/reply/next-adjustment flow and customer approval of V3. Fixed the Customer RLS scope for safe Dony artwork attached to shared versions; after migration and reload, S26 V3 image loads and reads `Approved`. A local visual slice reviewed all 64 images in `docs/spec/screens/img`, refreshed Storefront to the navy/gold mockup palette, and updated the Staff shell, S27/S28 Board/List and S29 summary/version layout. Local UI was reviewed on Storefront desktop (1440px) and mobile (390px), and authenticated Staff desktop (Board/List and S29). This does not close the separate authenticated Preview visual acceptance gate; the S29 summary omits lead/owner identity because the current authorized read APIs do not return display names. One synthetic lead and design remain in Preview. See latest build-log entry. |
 | R6–R8 | Continue by dependency: full-system order rules, production/capacity, AI/analytics. |
 | Email | Vẫn owner-deferred; không tự đưa email/recovery trở lại phạm vi đang triển khai. |
-| MFG-12 | Loại khỏi triển khai theo quyết định 2026-11-05; spec giữ nguyên. Xem mục lịch sử “50. Quyết định phạm vi” trong chỉ mục bên dưới. |
+| MFG-12 | S49/S50 một phần được yêu cầu merge ngày 2026-11-12; backup/restore và các phần còn thiếu chưa hoàn tất. Xem bảng S49/S50 bên dưới. |
 
 ### R6 — Dev 1, nhánh `dev-qa-r6-commerce` (2026-11-08)
 
@@ -301,10 +301,10 @@ Nguồn: MFG-06 US-3/US-4/US-5, BR-006/007/008/013/014; MFG-07 US-2/US-3, FR-003
 | Lát cắt | Phạm vi | Trạng thái |
 |---|---|---|
 | R6-1 Hủy và hoàn tiền | Hủy từ `AwaitingDigitalApproval` đến `Confirmed` (Customer hoặc Sales Admin, lý do 1–500 ký tự, expected version, idempotency); 409 từ `InProduction`; hoàn 100% khoản đã thu (mô phỏng), lỗi hiển thị và thử lại được; đặt cọc thành công muộn trên đơn đã hủy tự tạo hoàn tiền, không mở lại đơn; hợp đồng Ready/Signed chuyển `Voided`; trả lại phân bổ phí thiết kế khi tiền đã hoàn xong. Chưa có MFG-10 nên chưa có lịch/đợt cần giải phóng. | Built + automated/local-tested; migration `20261108155554` đã áp dụng; chờ Tester 3 kiểm tra độc lập (xem build log 2026-11-08 16:02 UTC) |
-| R6-2 Hẹn giờ | Tự xác nhận nhận hàng sau 3 ngày từ bằng chứng giao hàng; `Overdue` khi quá `balance_due_at`, báo Customer và Sales Admin, không phạt/hủy. | Chưa làm |
-| R6-3 Mẫu hợp đồng | S43–S45 tạo/sửa/phát hành/lưu trữ mẫu có phiên bản; chọn mẫu ở S39; tạo lại hợp đồng chưa ký (Superseded). | Chưa làm |
-| R6-4 Ký có xác thực | Nhập lại mật khẩu (≤5 phút) và challenge một lần, hết hạn 10 phút, gắn với contract ID/version/hash. | Chưa làm |
-| R6-5 Giao dịch | S41/S42 danh sách/chi tiết giao dịch và hoàn tiền, đối soát thủ công. | Chưa làm |
+| R6-2 Hẹn giờ | Tự xác nhận nhận hàng sau 3 ngày từ bằng chứng giao hàng; `Overdue` khi quá `balance_due_at`, báo Customer và Sales Admin, không phạt/hủy. pg_cron 5 phút (`run_order_timers`); Overdue là trạng thái phụ suy ra từ `balance_due_at`, mỗi đơn một thông báo; sự kiện hệ thống không có người thực hiện. Giữ nút Sales Admin xác nhận thay khách (MVP BR-019). | Built + local-tested trên nhánh `dev-qa-r6-timers`; migration `20261111152730` đã áp dụng |
+| R6-3 Mẫu hợp đồng | S43–S45 tạo/sửa/phát hành/lưu trữ mẫu có phiên bản; chọn mẫu ở S39; tạo lại hợp đồng chưa ký (Superseded). Mỗi lần lưu là một phiên bản bất biến; mẫu cố định cũ thành mẫu Active đầu tiên; chọn mẫu cả ở S37 và S39; PDF có thêm mục "Điều khoản theo mẫu". | Built + local-tested trên nhánh `dev-qa-r6-timers`; migrations `20261111155919`, `20261111160017` đã áp dụng |
+| R6-4 Ký có xác thực | Nhập lại mật khẩu (≤5 phút) và challenge một lần, hết hạn 10 phút, gắn với contract ID/version/hash. Bản đầy đủ thay cách ký MVP: ký luôn cần mã; chỉ lưu SHA-256 của mã; kiểm tra mật khẩu dùng chung giới hạn số lần đăng nhập; lỗi sai tên tách khỏi lỗi sai mã băm. | Built + local-tested trên nhánh `dev-qa-r6-timers`; migration `20261111161454` đã áp dụng |
+| R6-5 Giao dịch | S41/S42 danh sách/chi tiết giao dịch và hoàn tiền, đối soát thủ công. Đối soát = Sales Admin ghi kết quả đã xác minh (mô phỏng) cho giao dịch Pending qua cùng hàm chốt thanh toán với checkout (dùng chung `packages/domain/orders/payments.ts`); hoàn tiền dùng lại hành động của S37. | Built + local-tested trên nhánh `dev-qa-r6-timers`; migration `20261111162935` đã áp dụng |
 
 ### R7 — Dev 1, nhánh `dev-qa-r7-production` (tách từ `dev-qa-r6-commerce`, 2026-11-10)
 
@@ -336,7 +336,7 @@ Local checks: 17 Analytics tests and full regression 160/160 passed; workspace t
 | S21 segmentation | Built 11 November: subject segmentation through n8n workflow `OCsKOng8vQghS28J` (GPT image edit, Gateway credits); the app uses only the provider alpha over original pixels; durable call allowance; synthetic evaluation passed on two artworks. Migration `20261110153142_mfg05_subject_segmentation` applied 11 November. Save/reopen through the S20 API passed 11 November (synthetic design `94316347…`). Open: rendered check, Tester 2 review, ring-centre interpretation. |
 | S22 mockups | Existing renderer already implements the six calibrated views with no AI angle call. Preserve it; template-by-template independent visual acceptance remains required. Owner later re-enabled/requested UI checks, superseding the earlier deferral; the latest browser tool still reports local use disabled. Rendered acceptance remains open. |
 | S23 personal try-on | Built 11 November (route B, n8n `wWupE7V8iqW08NRY`): consent per photo, metadata stripped in the browser, session-only, per-customer limits; off unless `MFG05_TRYON_ENABLED=true`. **Decision (DEV2 recommendation at the member's request, 11 November): keep personal try-on OFF for real customers.** Enable only for demos with synthetic images or team members photographing themselves with written consent. Real-customer use needs, first: a cross-border transfer impact dossier and processing impact assessment under Law 91/2025/QH15 and Decree 356/2025/ND-CP (in force 1 January 2026, replacing Decree 13/2023), processor terms with the provider path (route A, own OpenAI account, is preferred over the n8n Gateway), and owner/legal sign-off. Synthetic presets remain available to everyone. |
-| S48 staff accounts (MFG-03) | Built 11 November on branch `dev-dev2-staff-accounts` at the member's request: `/system/staff` for System Admin (list/filter, invite with 48-hour single-use hashed invitation, edit, suspend/reactivate, confirmed soft delete), last-admin and open-work guards, Staff-session revocation, redacted `audit_events`, invitation acceptance at `/staff/invitation`. Migration `20261111100100_mfg03_staff_accounts` applied. System Admin now lands on S48 instead of S01 (S08 MVP rule assumed S48 was not built). **Open decision:** invitation email needs a verified Resend sender; until then delivery shows Failed. S49/S50 stay out of scope (owner decision §50). |
+| S48 staff accounts (MFG-03) | Built 11 November on branch `dev-dev2-staff-accounts` at the member's request: `/system/staff` for System Admin (list/filter, invite with 48-hour single-use hashed invitation, edit, suspend/reactivate, confirmed soft delete), last-admin and open-work guards, Staff-session revocation, redacted `audit_events`, invitation acceptance at `/staff/invitation`. Migration `20261111100100_mfg03_staff_accounts` applied. System Admin now lands on S48 instead of S01 (S08 MVP rule assumed S48 was not built). **Open decision:** invitation email needs a verified Resend sender; until then delivery shows Failed. S49/S50 are addressed separately in the partial MFG-12 entry below. |
 | S49/S50 system operations (MFG-12, partial) | **Reopened 11 November:** the member stated the owner agreed to reopen MFG-12 (supersedes §50 for these parts). Built on branch `dev-dev2-system-ops` (stacked on S48): S50 `/system/logs` (365-day redacted audit search, filters, details, open target); S49 `/system/configuration` with versioned settings that are actually used (suggested Complex design fee → Sales Admin prompt; public phone/address → Storefront contact page and footer), current-password reauthentication, audit and in-app notices to System/Sales Admins; fixed MFG-10 policies, shipping (fixed by MFG-06 DB checks), provider status and backup shown read-only. Migration `20261111103440_mfg12_configuration_and_logs` applied. **Not built:** backup/restore and backup schedule/retention (FR-003–005, BR-002–004: no PITR on the current Supabase plan; no placeholder controls), editable shipping (needs MFG-06 order change by DEV1), production notification email (no consumer yet), secret references (secrets stay in env). |
 | Review and integration | Tester 1/2/3 independent checks, reviewed merge through dev and later requested deployment remain open. No commit/push/deploy performed. |
 
