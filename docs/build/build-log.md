@@ -3160,3 +3160,9 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Checks: npm ci, npm run typecheck, npm run build and npm test (165/165) passed; git diff --check passed. The first test run before the production builds completed failed two scaffold checks with ECONNRESET; both passed after building.
 - Remaining: independent reviewer and localhost visual inspection of the merged product editor and catalog; verify shared database/provider state separately. No service operations.
 - Changed files: PR #27 catalog, product editor, tests and UAT documents; this log records conflict resolution and checks.
+
+### 2026-11-12 20:15 ICT — Codex — dev-na-tester1-uat-resolved — PR #32 localhost verification
+
+- Catalog on localhost showed 20 of 50 products and category filters; signed in with the authorized synthetic Staff demo account and opened the existing polo design-rules page. The UAT layout and R7 controls appeared together, including POLO, threshold 200 and shared capacity 45. Signed out; no product was saved.
+- The Staff product configuration endpoint returned 200 for the demo account. No Supabase or n8n MCP operation, workflow execution or production action was performed.
+- Changed file: this log (record localhost verification). Remaining: independent acceptance and any provider/service checks noted above.
