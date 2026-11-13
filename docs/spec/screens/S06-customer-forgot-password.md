@@ -34,7 +34,7 @@ The mockup illustrates the defined workflow. Fictional sample values do not repl
 | 4 | Link request | Field / control | max 3 per account/IP/hour | As specified | Link request: max 3 per account/IP/hour; resend invalidates prior link. |
 | 5 | Response | Field / control | same neutral confirmation for existing and absent accounts. | As specified | Response: same neutral confirmation for existing and absent accounts. |
 | 6 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 422 invalid fields; 409 stale/duplicate; 429 rate limit; 503 dependency failure |
-| 7 | Request reset | Action | Apply generic response and queue email only if eligible; invalidate prior link. | Available when authorized | Destination: S05 |
+| 7 | Request reset | Action | Apply generic response and queue email (link and 6-digit code) only if eligible; invalidate prior link. | Available when authorized | Destination: S05 |
 | 8 | Resend | Action | Enforce request limit and queue latest link for the same portal. | Available when authorized | Destination: S06 |
 
 ## 4. States

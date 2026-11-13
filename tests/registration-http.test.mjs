@@ -35,10 +35,16 @@ function mockAuth(t,{confirmed=false,created=true}={}) {
   const calls=[];
   t.mock.method(globalThis,"fetch",async(url,init)=>{
     calls.push({url:String(url),method:init.method,body:init.body});
-    if(String(url).includes("/signup?"))return Response.json({user:{id:"00000000-0000-4000-8000-000000000009",email:"demo@example.invalid",email_confirmed_at:confirmed?"2026-11-09T00:00:00Z":null,identities:created?[{identity_id:"synthetic"}]:[]}});
+    if(String(url).includes("/signup?")){
+      const user={id:"00000000-0000-4000-8000-000000000009",email:"demo@example.invalid",email_confirmed_at:confirmed?"2026-11-09T00:00:00Z":null,identities:created?[{identity_id:"synthetic"}]:[]};
+      // Real Supabase: confirmation pending returns the bare user; an auto-confirmed signup wraps it in a session.
+      return Response.json(confirmed?{access_token:"synthetic-access-token",user}:user);
+    }
     if(String(url).includes("/token?grant_type=password"))return Response.json({access_token:"synthetic-access-token",user:{id:"00000000-0000-4000-8000-000000000009",email:"demo@example.invalid"}});
     if(String(url).includes("/logout?scope=local"))return new Response(null,{status:204});
     if(String(url).includes("/resend?type=signup"))return new Response(null,{status:200});
+    if(String(url).endsWith("/verify"))return JSON.parse(init.body).token==="123456"&&JSON.parse(init.body).type==="email"
+      ?Response.json({access_token:"synthetic-code-access-token",user:{id:"00000000-0000-4000-8000-000000000009",email:"demo@example.invalid"}}):new Response("{}",{status:403});
     if(String(url).endsWith("/user"))return Response.json({id:"00000000-0000-4000-8000-000000000009",email:"demo@example.invalid",email_confirmed_at:"2026-11-09T00:00:00Z"});
     if(String(url).includes("/logout?scope=global"))return new Response(null,{status:204});
     if(String(url).includes("/admin/users/"))return new Response(null,{status:204});
@@ -114,6 +120,9 @@ test("US-1: resend is generic and account/IP limited; verification validates Sup
   assert.equal((await resendVerification(request({email:body.email}))).status,202);
   assert.equal((await verifyEmail(request({access_token:"synthetic-access-token"}))).status,200);
   assert.ok(auth.some(call=>call.url.endsWith("/user")&&call.method==="GET"));
+  assert.equal((await verifyEmail(request({email:"demo@example.invalid",code:"000000"}))).status,409);
+  assert.equal((await verifyEmail(request({email:"demo@example.invalid",code:"123456"}))).status,200,"the emailed 6-digit code is equivalent to the link");
+  assert.equal((await verifyEmail(request({email:"demo@example.invalid",code:"12ab"}))).status,422);
   const calls=database(t,{allowed:false});
   const deniedAuth=mockAuth(t);
   assert.equal((await resendVerification(request({email:body.email}))).status,429);

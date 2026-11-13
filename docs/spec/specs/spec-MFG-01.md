@@ -40,7 +40,7 @@ This module provides Customer registration, verification, email/password authent
 1. **Given** a new normalized email and valid fields, **when** submitted, **then** one pending Customer and verification event are created atomically.
 2. **Given** a duplicate email, **when** registration is retried, **then** return the same generic 202 acknowledgement as a new address; do not reveal whether the address is registered and do not create another account.
 3. **Given** a rate-limited resend verification request for a known or unknown email, **when** accepted, **then** return the same generic acknowledgement and queue mail only for an eligible pending account.
-4. **Given** a valid unconsumed verification link, **when** opened within 24 hours, **then** activate exactly once.
+4. **Given** a valid unconsumed verification link or its 6-digit email code, **when** used within 24 hours, **then** activate exactly once.
 
 ### US-2 (Must): Log in
 
@@ -53,7 +53,7 @@ This module provides Customer registration, verification, email/password authent
 ### US-3 (Must): Forgot password
 
 1. **Given** any valid email syntax, **when** recovery is requested, **then** return the same acknowledgement.
-2. **Given** an eligible account, **when** accepted, **then** queue a single-use 30-minute reset link.
+2. **Given** an eligible account, **when** accepted, **then** queue a single-use 30-minute reset email containing a link and an equivalent 6-digit code.
 
 ### US-4 (Must): Reset password
 
@@ -187,7 +187,7 @@ sequenceDiagram
 | --- | --- | --- | --- | --- | --- | --- |
 | FR-001 | route/session context | Session context | Yes | registration form | View model | Name, email, password, confirmation |
 | FR-002 | full_name, email, password, confirmation | Strings | Yes | generic registration acknowledgement | Object | New normalized address: create pending Customer and queue verification. Existing address: no change. Both return same generic 202 response/body; no duplicate 409 or account-existence disclosure. |
-| FR-003 | server user; resend email | UUID / email | Yes | token and email event | Object | Hashed, single-use, 24 hours, rate-limited |
+| FR-003 | server user; resend email | UUID / email | Yes | token and email event | Object | Hashed, single-use, 24 hours, rate-limited; the email shows the token as a link and as an equivalent 6-digit code |
 | FR-004 | route/session context | Session context | Yes | login model | View model | Includes recovery link |
 | FR-005 | email, password, redirect | Strings / URL | Yes | session and capabilities | Object | Generic 401; later limited attempts 429; redirect allowlisted |
 | FR-006 | secure-cookie session | Session | Yes | session_invalidated | Boolean | Clear cookie; repeated call succeeds |
@@ -207,9 +207,9 @@ sequenceDiagram
 | BR-002 | Client-supplied role, user ID or buyer-organization identifier is never authority; internal Dony roles come only from an active StaffAccount created through MFG-03. | Prevent privilege escalation. |
 | BR-003 | Password is 12-128 characters, spaces allowed, stored only as a hash. | Protect credentials. |
 | BR-004 | Sessions use Secure, HttpOnly, SameSite=Lax cookies, CSRF protection, 30-minute idle and 24-hour absolute expiry. | Bound session exposure. |
-| BR-005 | Tokens are random, hashed, purpose-bound, single-use and replaced on resend. | Prevent token replay/leakage. |
+| BR-005 | Tokens are random, hashed, purpose-bound, single-use and replaced on resend. A verification, reset or invitation email presents one token both as a link and as an equivalent 6-digit code; using either form consumes it. | Prevent token replay/leakage. |
 | BR-006 | UUIDs, UTC timestamps, version checks and idempotency apply. | Make retries and concurrency deterministic. |
-| BR-007 | Customer and employee recovery routes use generic responses and hashed single-use 30-minute tokens; each token is bound to the portal that issued it and returns there after reset. | Prevent enumeration and portal confusion. |
+| BR-007 | Customer and employee recovery routes use generic responses and hashed single-use 30-minute tokens (link or 6-digit code); each token is bound to the portal that issued it and returns there after reset. | Prevent enumeration and portal confusion. |
 | BR-008 | Authentication is first-party email/password only. Google, Facebook and other social/third-party sign-in flows are unsupported. | Match the registration, invitation and recovery model. |
 
 ## 6. Key entities (mandatory)

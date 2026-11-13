@@ -31,13 +31,14 @@ function database(t,{user=appUser,allowed=true}={}) {
   return calls;
 }
 
-function mockAuth(t) {
+function mockAuth(t,{sentAt=new Date().toISOString()}={}) {
   const calls=[];
   t.mock.method(globalThis,"fetch",async(url,init)=>{
     calls.push({url:String(url),method:init.method,body:init.body});
-    if(String(url).includes("/admin/users")&&init.method==="POST")return Response.json({id:authId,email:"demo@example.invalid",email_confirmed_at:"2026-11-09T00:00:00Z"},{status:201});
+    if(String(url).endsWith("/verify"))return JSON.parse(init.body).token==="123456"&&JSON.parse(init.body).type==="recovery"
+      ?Response.json({access_token:"synthetic-code-access-token",user:{id:authId,email:"demo@example.invalid"}}):new Response("{}",{status:403});
     if(String(url).includes("/recover?redirect_to="))return new Response(null,{status:200});
-    if(String(url).endsWith("/user")&&init.method==="GET")return Response.json({id:authId,email:"demo@example.invalid",email_confirmed_at:"2026-11-09T00:00:00Z"});
+    if(String(url).endsWith("/user")&&init.method==="GET")return Response.json({id:authId,email:"demo@example.invalid",email_confirmed_at:"2026-11-09T00:00:00Z",recovery_sent_at:sentAt});
     if(String(url).endsWith("/user")&&init.method==="PUT")return Response.json({id:authId,email:"demo@example.invalid"});
     if(String(url).includes("/logout?scope=global"))return new Response(null,{status:204});
     throw new Error(`Unexpected Auth request: ${url}`);
@@ -62,14 +63,9 @@ test("Recovery is generic for unknown identities and sends only to an eligible l
   assert.match(decodeURIComponent(recover.url),/redirect_to=https:\/\/storefront\.example\.invalid\/reset-password/);
 });
 
-test("Legacy recovery provisions a provider identity, then reset changes password and revokes app sessions",async t=>{
-  const calls=database(t,{user:{...appUser,auth_user_id:null}});
+test("Reset by link or by 6-digit code changes the Supabase password and revokes app sessions",async t=>{
+  const calls=database(t);
   const auth=mockAuth(t);
-  const recovery=await requestPasswordReset(request("recover","Staff",{email:"demo@example.invalid"}),"Staff");
-  assert.equal(recovery.status,202);
-  assert.ok(auth.some(call=>call.url.endsWith("/admin/users")&&call.method==="POST"));
-  assert.ok(auth.some(call=>call.url.includes("/recover?redirect_to=")));
-
   const response=await resetPassword(request("reset-password","Staff",{
     access_token:"synthetic-recovery-access-token",password:"a new synthetic password",confirmation:"a new synthetic password",
   }),"Staff");
@@ -79,6 +75,20 @@ test("Legacy recovery provisions a provider identity, then reset changes passwor
   assert.ok(calls.some(call=>call.sql.includes("update app_private.sessions")));
   assert.ok(auth.some(call=>call.url.endsWith("/user")&&call.method==="PUT"));
   assert.ok(auth.some(call=>call.url.includes("/logout?scope=global")));
+
+  const wrong=await resetPassword(request("reset-password","Customer",{email:"demo@example.invalid",code:"000000",password:"a new synthetic password",confirmation:"a new synthetic password"}),"Customer");
+  assert.equal(wrong.status,409);
+  const byCode=await resetPassword(request("reset-password","Customer",{email:"demo@example.invalid",code:"123456",password:"a new synthetic password",confirmation:"a new synthetic password"}),"Customer");
+  assert.equal(byCode.status,200);
+});
+
+test("A reset token older than 30 minutes is rejected even though Supabase still accepts it",async t=>{
+  const calls=database(t);
+  const auth=mockAuth(t,{sentAt:new Date(Date.now()-31*60*1000).toISOString()});
+  const response=await resetPassword(request("reset-password","Customer",{access_token:"old",password:"a new synthetic password",confirmation:"a new synthetic password"}),"Customer");
+  assert.equal(response.status,409);
+  assert.ok(!auth.some(call=>call.method==="PUT"));
+  assert.ok(!calls.some(call=>call.sql.includes("update app_private.sessions")));
 });
 
 test("Recovery rejects CSRF, invalid input and rate-limited reset requests",async t=>{

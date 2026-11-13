@@ -2,8 +2,8 @@ import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 import { withAuthConnection } from "./database.ts";
-import { readSessionToken, safeReturnTo, sameOrigin, sessionCookie, tokenHash, verifyPassword } from "./security.ts";
-import { createSupabaseUser, setSupabasePassword, signInSupabase, signOutSupabase, type SupabaseLogin } from "./supabase-auth.ts";
+import { readSessionToken, safeReturnTo, sameOrigin, sessionCookie, tokenHash } from "./security.ts";
+import { signInSupabase, signOutSupabase, type SupabaseLogin } from "./supabase-auth.ts";
 import type { Portal } from "./security.ts";
 
 export const headers = { "Cache-Control": "no-store", Vary: "Cookie" };
@@ -70,49 +70,17 @@ export async function login(request: Request, portal: Portal): Promise<Response>
     });
     if (!reservation) return failure(429, "RATE_LIMITED", "Too many sign-in attempts. Try again later.");
 
-    const result = await withAuthConnection(async client => {
-      const found = await client.query("select user_id, auth_user_id, email, full_name, password_hash, active, closed_at, verified_at, customer_capability from app_private.users where email=$1", [email]);
-      const user = found.rows[0];
-      const staff = user && portal === "Staff" ? await client.query("select role from app_private.staff_accounts where user_id=$1 and status='Active'", [user.user_id]) : null;
-      const eligible = user?.active && !user.closed_at && (portal === "Customer" ? user.customer_capability && user.verified_at : staff?.rows[0]);
-      return { user, staff: staff?.rows[0], eligible: Boolean(eligible) };
-    });
-    if (!result.user || !result.eligible) {
-      await verifyPassword(password, result.user?.password_hash ?? null);
-      return failure(401, "AUTHENTICATION_FAILED", "Sign-in failed. Check your details and try again.");
-    }
-
+    // Supabase Auth owns the password; WeaveLink only maps the confirmed identity to a portal capability.
     auth = await signInSupabase(email, password);
-    let legacyVerified = false;
-    if (result.user.auth_user_id) {
-      if (!auth && result.user.password_hash) {
-        legacyVerified = await verifyPassword(password, result.user.password_hash);
-        if (legacyVerified) {
-          await setSupabasePassword(result.user.auth_user_id, password);
-          auth = await signInSupabase(email, password);
-        }
-      }
-      if (!auth || auth.user.id !== result.user.auth_user_id) return await rejectedLogin(auth);
-    } else {
-      legacyVerified = await verifyPassword(password, result.user.password_hash ?? null);
-      if (!legacyVerified) return await rejectedLogin(auth);
-      if (!auth) {
-        await createSupabaseUser(email, password, result.user.full_name, portal === "Staff" || Boolean(result.user.verified_at));
-        auth = await signInSupabase(email, password);
-      }
-      if (!auth) return await rejectedLogin(auth);
-    }
-
+    if (!auth) return await rejectedLogin(null);
+    const identity = auth.user;
     const linked = await withAuthConnection(async client => {
-      const locked = await client.query("select user_id, auth_user_id, password_hash, active, closed_at, verified_at, customer_capability from app_private.users where user_id=$1 for update", [result.user.user_id]);
-      const current = locked.rows[0];
-      if (!current || !current.active || current.closed_at || (portal === "Customer" && (!current.customer_capability || !current.verified_at))) return null;
-      if (current.auth_user_id && current.auth_user_id !== auth!.user.id) return null;
-      if (!current.auth_user_id) {
-        if (!legacyVerified || current.password_hash !== result.user.password_hash) return null;
-        await client.query("update app_private.users set auth_user_id=$1, password_hash=null, updated_at=clock_timestamp() where user_id=$2 and auth_user_id is null", [auth!.user.id, current.user_id]);
-      } else if (current.password_hash !== null) {
-        await client.query("update app_private.users set password_hash=null, updated_at=clock_timestamp() where user_id=$1", [current.user_id]);
+      const current = (await client.query("select user_id, active, closed_at, verified_at, customer_capability from app_private.users where auth_user_id=$1 and email=$2 for update", [identity.id, email])).rows[0];
+      if (!current || !current.active || current.closed_at) return null;
+      if (portal === "Customer") {
+        if (!current.customer_capability || (!current.verified_at && !identity.email_confirmed_at)) return null;
+        // A code or link confirmed in Supabase activates the pending Customer even if the callback page was skipped.
+        if (!current.verified_at) await client.query("update app_private.users set verified_at=clock_timestamp(), updated_at=clock_timestamp(), version=version+1 where user_id=$1", [current.user_id]);
       }
       const staff = portal === "Staff" ? await client.query("select role from app_private.staff_accounts where user_id=$1 and status='Active'", [current.user_id]) : null;
       if (portal === "Staff" && !staff?.rows[0]) return null;

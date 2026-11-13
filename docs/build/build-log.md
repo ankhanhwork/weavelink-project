@@ -3874,3 +3874,38 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Preserved Staff CSS and build-log histories and combined configurable contacts with the UAT catalog image fallback and page metadata. Per the user's request to merge all listed PRs, record S49/S50 as partially reopened in the development plan; this does not complete backup/restore or the other gaps listed there.
 - Checks: typecheck and both builds passed; npm test 330/330; git diff --check passed. No service operation was performed; original system-operations localhost evidence remains above.
 - Changed files: apps/staff/src/app/globals.css, apps/storefront/src/app/contact/page.tsx, docs/build/development-plan.md and this log (integration, scope and evidence).
+
+### 2026-11-12 22:30 ICT — ak (Claude Code) — dev-ak-supabase-auth — Merge dev and complete Supabase Auth switch
+
+- Merged latest `dev` (46 commits: R6–R8, S48, S49/S50) into the branch (commit `c50a2be1`); resolved conflicts in `http.ts`, `auth-http.test.mjs`, plan and this log (System Admin lands on `/system/staff`).
+- Owner decisions (chat, 2026-11-12): A2 link + 6-digit code in every auth email; Supabase holds passwords/emails/invitations while WeaveLink keeps sessions and roles; staff invitations 24 hours; dedicated project Gmail as SMTP. Owner explicitly requested the matching spec edits.
+- Built: Supabase-only sign-in (legacy scrypt path removed; Customer confirmed in Supabase is activated at sign-in); verify-email and reset accept `{email, code}` as well as the link token; reset rejected after 30 minutes from `recovery_sent_at`; re-authentication helper `confirmSupabasePassword` used by R6-4 signing, S49 save and S48; S48 invitation delivered by Supabase `invite` (existing identity → `otp`), app token in `?token=`, acceptance by link session or code, password set in Supabase; code-entry UI on `/verify-email`, sign-up success, reset pages and `/staff/invitation`; S49 provider row now reports Supabase Auth SMTP.
+- Removed: `hashPassword`/`verifyPassword`, `verificationToken`, Resend verification worker and `/api/internal/verification-mail`, Resend/outbox env entries.
+- Migration prepared, **not applied**: `20261112150000_supabase_auth_staff_invitations.sql` (24h invitation, identity-based lookup, `staff_accept_invitation(text, uuid)`, clear hashes of linked accounts).
+- Read-only DB check (weavelink_auth, rolled back): active users = 9 legacy scrypt-only (4 Customer incl. 2 pending real-email, 5 staff rows incl. deleted-status), 3 linked. Linking script for the 7 eligible synthetic accounts dry-ran successfully; the live run was blocked pending explicit owner approval. Supabase MCP in this session exposes notebooks only (no SQL/config tools).
+- Checks: `npm run typecheck`, `npm run build` (both apps), `npm test` 337/337, `git diff --check` passed. A stale ignored `apps/staff/.next/dev` cache referencing the removed route was cleared. No email sent, no Supabase/n8n setting changed, no deployment.
+- Changed files: packages/auth (supabase-auth, http, verification-http, recovery-http, verification-worker, verification, security, auth-callback, recovery-forms, package.json); apps/staff (staff-accounts, system-ops, invitation/accept, removed internal verification-mail route); apps/storefront (orders, sign-up form, verify-email, reset page); tests (auth-http, auth-recovery-http, registration-http, staff-accounts, system-ops, auth, verification; removed verification-worker test); new migration; specs listed above; README; .env.example; plan; this log.
+- Remaining: owner approval for account linking + migration; owner SMTP/template/URL configuration; localhost UAT with an outside mailbox; commit/PR.
+
+### 2026-11-13 09:35 ICT — ak (Claude Code) — dev-ak-supabase-auth — Link legacy accounts; migration staged
+
+- With the owner's explicit approval ("Cho phép"), linked the 7 eligible active synthetic legacy accounts to new confirmed Supabase Auth identities (admin API, `email_confirm`, no email sent) and cleared their scrypt hashes. `demo.user07`/`demo.user01` keep their `.env` passwords; the other five synthetic accounts use local `.env` `SUPABASE_MIGRATED_SYNTHETIC_PASSWORD`. Two pending real-email Customers were intentionally left unlinked (they re-link on sign-up). Recount: every active non-pending account is linked; no linked account keeps a hash.
+- Localhost API check (both dev servers): Customer demo, Staff demo, migrated Staff `demo.user02` and migrated Customer signed in (200, session cookie); wrong password 401 without cookie.
+- Migration `20261112150000_supabase_auth_staff_invitations` was saved as Supabase notebook `5482a4ca-4bca-42ee-89f6-d00117c16aae` (apply cell + read-only verify cell, also records the migration version). The connected tool cannot run write cells without a confirmation form, so it is **not applied yet**; owner runs it from the Dashboard.
+- Remaining: apply migration, owner SMTP/template/URL configuration, outside-mailbox UAT (signup, reset, staff invitation by link and code), commit/PR.
+
+### 2026-11-13 09:50 ICT — ak (Claude Code) — dev-ak-supabase-auth — Migration applied and verified
+
+- Owner ran the "Apply migration" cell of Supabase notebook `5482a4ca-4bca-42ee-89f6-d00117c16aae`. Read-only verify cell: `staff_accept_invitation(p_token_hash text, p_auth_user uuid)`, 24-hour invitation queue, 0 linked accounts with a legacy hash, migration version `20261112150000` recorded.
+- Remaining: owner SMTP/template/OTP-expiry/redirect configuration, outside-mailbox UAT (signup, reset, staff invitation by link and code), commit/PR.
+
+### 2026-11-13 12:10 ICT — ak (Claude Code) — dev-ak-supabase-auth — Custom SMTP inbox UAT and signup fix
+
+- Owner configured Supabase custom SMTP (project Gmail), English link + 6-digit-code templates, OTP expiry/length, Site URL, invitation redirect URL and rate limits (Auth log shows the config reload).
+- Signup fix: with email confirmation on, Supabase `/signup` returns the bare user object, not `{user}`; the app threw and answered 503 although Supabase had sent the email (same symptom as 2026-11-09). `signUpSupabase` now accepts both shapes; the registration test mock matches Supabase (4 tests fail without the fix).
+- Localhost UAT through the app APIs with owner-chosen mailboxes; the owner read the inboxes and supplied codes:
+  - `tmtraining0909+dony1@gmail.com`: confirmation email delivered (landed in Spam); owner then stopped using this address. Pending UAT Customer remains unconfirmed.
+  - `k62.2312560017@ftu.edu.vn`: signup 202 → owner clicked the email link → account verified and Customer sign-in 200. Reset by emailed code 200; old password 401, new password 200; reused code 409. System Admin (`demo.user03`) invited the address as Sales → 201 `Delivered` (existing identity → sign-in-code email); lookup 200 (`has_password: true`), acceptance by code 200, reused code 409, Staff sign-in with the existing password 200.
+- Not covered: invitation of a brand-new identity (Invite user template, password creation), browser rendering of the code forms, deliverability (Gmail placed one message in Spam).
+- UAT data left: FTU address is now an active Customer + Sales staff (its password is local `.env` `SUPABASE_SMTP_UAT_PASSWORD` + `x`); the `+dony1` pending Customer. Read-only Supabase notebooks `6481fc0d…`, `6f6d0803…` (auth logs) were created for log checks.
+- Checks: typecheck passed; `npm test` 337/337. The Gmail connector in this session belongs to a different account and was not used to read mail. No deployment.

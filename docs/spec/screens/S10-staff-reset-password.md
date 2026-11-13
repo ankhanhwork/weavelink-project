@@ -28,7 +28,7 @@
 |---|---|---|---|---|---|
 | 1 | New password | Secret field | Password | Yes | 12–128 characters. |
 | 2 | Confirm password | Secret field | Matching password | Yes | Must match new password. |
-| 3 | Reset password | Action | Consume token, replace hash, revoke sessions atomically | Yes | Staff-bound valid token, single use, 30 minutes. |
+| 3 | Reset password | Action | Consume token, replace hash, revoke sessions atomically | Yes | Staff-bound valid token (link or 6-digit code), single use, 30 minutes. |
 | 4 | Request a new link | Link | Employee recovery | If expired/used | Destination: S09. |
 | 5 | Staff identity | Shell | Dony CRM staff portal branding | Yes | No store or customer navigation. |
 

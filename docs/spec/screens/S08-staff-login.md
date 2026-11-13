@@ -33,7 +33,7 @@ MVP supports staff sign-in only for pre-provisioned identities; invitation accep
 | 3 | Password | Secret field | Password | Yes | Verify stored hash; never echo or log. |
 | 4 | Sign in | Action | Authenticate active StaffAccount and create secure session | Yes | Route is fixed to staff portal; allowlisted internal redirect only. |
 | 5 | Forgot password | Link | Staff recovery route | Yes | Destination: S09. |
-| 6 | Invitation acceptance | Post-MVP token-bound state | Staff invitation token | No (MVP) | Later MFG-03 capability: single use, 48-hour expiry; existing identity authenticates before acceptance. |
+| 6 | Invitation acceptance | Post-MVP token-bound state | Staff invitation token | No (MVP) | Later MFG-03 capability: single use, 24-hour expiry, delivered as a link and an equivalent 6-digit code; existing identity authenticates before acceptance. |
 | 7 | Failed attempts | System state | Account/IP rate-limit counter | Yes | Five attempts per 15 minutes, then 429. |
 
 ## 4. States

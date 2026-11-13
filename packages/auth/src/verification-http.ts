@@ -1,9 +1,8 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
 import { withAuthConnection } from "./database.ts";
 import { clientIp, ensureMinimumResponseTime, failure, headers, originFor, readBody } from "./http.ts";
 import { tokenHash, sameOrigin } from "./security.ts";
-import { createSupabaseUser, deleteSupabaseUser, getSupabaseUser, resendSupabaseSignup, signInSupabase, signOutSupabase, signUpSupabase, SupabaseAuthError, SupabaseRateLimitError } from "./supabase-auth.ts";
+import { getSupabaseUser, resendSupabaseSignup, signInSupabase, signOutSupabase, signUpSupabase, SupabaseAuthError, SupabaseRateLimitError, verifySupabaseOtp } from "./supabase-auth.ts";
 import { validateRegistration } from "./verification.ts";
 
 const accepted = () => Response.json({ message: "If eligible, a verification email will be sent." }, { status: 202, headers });
@@ -69,24 +68,11 @@ export async function resendVerification(request: Request): Promise<Response> {
     const result = await withAuthConnection(async client => {
       const limit = await client.query("select app_private.reserve_verification_request($1,$2) as allowed", [tokenHash(email), tokenHash(clientIp(request))]);
       if (!limit.rows[0].allowed) return { allowed: false, user: null };
-      const result = await client.query("select user_id, auth_user_id, full_name from app_private.users where email=$1 and active and closed_at is null and customer_capability and verified_at is null", [email]);
+      const result = await client.query("select user_id from app_private.users where email=$1 and active and closed_at is null and customer_capability and verified_at is null and auth_user_id is not null", [email]);
       return { allowed: true, user: result.rows[0] ?? null };
     });
     if (!result.allowed) return failure(429, "RATE_LIMITED", "Too many requests. Try again later.");
-    if (result.user) {
-      if (!result.user.auth_user_id) {
-        const created = await createSupabaseUser(email, randomBytes(32).toString("base64url"), result.user.full_name, false);
-        if (created) {
-          try {
-            await withAuthConnection(client => client.query(
-              "update app_private.users set auth_user_id=$1, updated_at=clock_timestamp() where user_id=$2 and auth_user_id is null",
-              [created.id, result.user!.user_id],
-            ));
-          } catch (error) { await deleteSupabaseUser(created.id).catch(() => {}); throw error; }
-        }
-      }
-      await resendSupabaseSignup(email, callbackUrl());
-    }
+    if (result.user) await resendSupabaseSignup(email, callbackUrl());
     await ensureMinimumResponseTime(startedAt);
     return accepted();
   } catch (error) {
@@ -101,8 +87,15 @@ export async function verifyEmail(request: Request): Promise<Response> {
     if (!sameOrigin(request.headers.get("origin"), originFor("Customer"))) return denied();
     let body: Record<string, unknown>;
     try { body = await readBody(request); } catch { return malformed(); }
-    if (typeof body.access_token !== "string" || body.access_token.length > 8192) return invalid();
-    const auth = await getSupabaseUser(body.access_token);
+    // A2: the emailed link supplies a session token; the same email's 6-digit code is exchanged for one here.
+    let accessToken = typeof body.access_token === "string" && body.access_token.length <= 8192 ? body.access_token : null;
+    if (!accessToken) {
+      if (!validEmail(body.email) || typeof body.code !== "string" || !/^\d{6}$/.test(body.code)) return invalid();
+      accessToken = (await verifySupabaseOtp(body.email.trim().toLowerCase(), body.code, "email"))?.accessToken ?? null;
+      if (!accessToken) return failure(409, "INVALID_TOKEN", "This code is invalid or expired. Request another email.");
+    }
+    const auth = await getSupabaseUser(accessToken);
+    await signOutSupabase(accessToken).catch(() => {});
     if (!auth || !auth.email_confirmed_at) return failure(409, "INVALID_TOKEN", "This link is invalid or expired. Request another email.");
     const result = await withAuthConnection(client => client.query(
       `update app_private.users set auth_user_id=$1, verified_at=coalesce(verified_at,clock_timestamp()), updated_at=clock_timestamp(), version=version+1
@@ -112,5 +105,8 @@ export async function verifyEmail(request: Request): Promise<Response> {
     return result.rowCount
       ? Response.json({ message: "Email verified. You can sign in." }, { headers })
       : failure(409, "INVALID_TOKEN", "This link is invalid or expired. Request another email.");
-  } catch { return unavailable(); }
+  } catch (error) {
+    if (error instanceof SupabaseRateLimitError) return failure(429, "RATE_LIMITED", "Too many requests. Try again later.");
+    return unavailable();
+  }
 }

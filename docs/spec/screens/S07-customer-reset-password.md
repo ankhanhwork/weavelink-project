@@ -34,7 +34,7 @@ The mockup illustrates the defined workflow. Fictional sample values do not repl
 |---|---|---|---|---|---|
 | 1 | Screen heading | Heading | Reset Password | Yes | Static route title. |
 | 2 | Route | Navigation target | Customer or staff reset-password route with token | Yes | Token purpose must match portal. |
-| 3 | token | Field / control | required query secret | As specified | token: required query secret; single-use hashed token; 30m expiry. |
+| 3 | token | Field / control | link token or email + 6-digit code | As specified | token: delivered as a link or as an equivalent 6-digit code entered with the email; single-use hashed token; 30m expiry. |
 | 4 | new_password | Field / control | required, 12..128 characters, spaces allowed. | As specified | new_password: required, 12..128 characters, spaces allowed. |
 | 5 | confirm_password | Field / control | required | As specified | confirm_password: required; exact match with new_password. |
 | 6 | reset_effect | Field / control | server rule | As specified | A successful reset consumes the token and revokes every existing session for that user. |
@@ -58,7 +58,7 @@ The mockup illustrates the defined workflow. Fictional sample values do not repl
 | 1 | Reset password | Activate | Validate single-use token/password match, update hash, revoke all sessions. | S05 |
 | 2 | Request new link | Activate | Discard token route and open recovery. | S06 |
 
-Portal: Guest with single-use token. Route: /reset-password?token={token}. Back preserves the originating route and filters. 
+Portal: Guest with single-use token. Route: /reset-password (opened from the reset link, or entered with the emailed 6-digit code). Back preserves the originating route and filters.
 
 ## 6. Screen-level rules
 

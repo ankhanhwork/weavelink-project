@@ -1,6 +1,6 @@
 import "server-only";
 
-type AuthUser = { id: string; email: string; email_confirmed_at: string | null };
+type AuthUser = { id: string; email: string; email_confirmed_at: string | null; recovery_sent_at: string | null };
 export type SupabaseLogin = { user: AuthUser; accessToken: string };
 export class SupabaseRateLimitError extends Error {}
 export class SupabaseAuthError extends Error {
@@ -45,7 +45,8 @@ function authUser(value: unknown, expectedEmail?: string): AuthUser {
   if (typeof user.id !== "string" || !/^[a-f0-9-]{36}$/i.test(user.id) || !email || (expectedEmail && email !== expectedEmail)) {
     throw new Error("Supabase Auth identity did not match the request");
   }
-  return { id: user.id, email, email_confirmed_at: typeof user.email_confirmed_at === "string" ? user.email_confirmed_at : null };
+  const text = (key: string) => typeof user[key] === "string" ? user[key] as string : null;
+  return { id: user.id, email, email_confirmed_at: text("email_confirmed_at"), recovery_sent_at: text("recovery_sent_at") };
 }
 
 function redirectParam(url: string, separator = "?") { return `${separator}redirect_to=${encodeURIComponent(url)}`; }
@@ -68,8 +69,10 @@ export async function signUpSupabase(email: string, password: string, fullName: 
     throw new Error("Supabase Auth sign-up unavailable");
   }
   const result = await response.json() as Record<string, unknown>;
-  const user = authUser(result.user, email);
-  const identities = Array.isArray((result.user as Record<string, unknown>)?.identities) ? (result.user as Record<string, unknown>).identities as unknown[] : [];
+  // With email confirmation on, Supabase returns the user object itself (no session wrapper).
+  const raw = (result.user ?? result) as Record<string, unknown>;
+  const user = authUser(raw, email);
+  const identities = Array.isArray(raw.identities) ? raw.identities as unknown[] : [];
   return { user, created: identities.length > 0 };
 }
 
@@ -100,26 +103,34 @@ export async function updateSupabasePassword(accessToken: string, password: stri
   if (!response.ok) throw new SupabaseAuthError(response.status);
 }
 
-export async function createSupabaseUser(email: string, password: string, fullName: string, emailConfirmed: boolean): Promise<AuthUser | null> {
-  const secretKey = config(true).secretKey!;
-  const response = await call("admin/users", secretKey, {
-    email, password, email_confirm: emailConfirmed, user_metadata: { full_name: fullName },
-  });
-  if (response.ok) return authUser(await response.json(), email);
-  if ([409, 422].includes(response.status)) return null;
-  throw new Error("Supabase Auth account migration unavailable");
+/** Exchanges an emailed 6-digit code for a short-lived Supabase session (A2: code is equivalent to the link). */
+export async function verifySupabaseOtp(email: string, token: string, type: "email" | "recovery" | "invite"): Promise<SupabaseLogin | null> {
+  const { publishableKey } = config();
+  const response = await call("verify", publishableKey, { type, email, token });
+  if ([400, 401, 403, 404, 422].includes(response.status)) return null;
+  if (!response.ok) throw new Error("Supabase Auth code verification unavailable");
+  const result = await response.json() as Record<string, unknown>;
+  if (typeof result.access_token !== "string") throw new Error("Invalid Supabase Auth session response");
+  return { user: authUser(result.user, email), accessToken: result.access_token };
 }
 
-export async function setSupabasePassword(userId: string, password: string): Promise<void> {
-  const secretKey = config(true).secretKey!;
-  const response = await call(`admin/users/${encodeURIComponent(userId)}`, secretKey, { password }, undefined, "PUT");
-  if (!response.ok) throw new Error("Supabase Auth password migration unavailable");
+/** Re-authentication for sensitive actions: the password must belong to the linked Supabase identity. */
+export async function confirmSupabasePassword(authUserId: string | null, email: string, password: string): Promise<boolean> {
+  if (!authUserId || !password) return false;
+  const auth = await signInSupabase(email, password);
+  if (!auth) return false;
+  await signOutSupabase(auth.accessToken).catch(() => {});
+  return auth.user.id === authUserId;
 }
 
-export async function deleteSupabaseUser(userId: string): Promise<void> {
-  const secretKey = config(true).secretKey!;
-  const response = await call(`admin/users/${encodeURIComponent(userId)}`, secretKey, undefined, undefined, "DELETE");
-  if (!response.ok && response.status !== 404) throw new Error("Supabase Auth cleanup unavailable");
+/** Sends the staff invitation email through Supabase SMTP; an existing identity gets a sign-in code email instead. */
+export async function sendSupabaseInvitation(email: string, redirectTo: string): Promise<void> {
+  const { publishableKey, secretKey } = config(true);
+  const invited = await call(`invite${redirectParam(redirectTo)}`, secretKey!, { email });
+  if (invited.ok) return;
+  if (![409, 422].includes(invited.status)) throw new Error("Supabase Auth invitation unavailable");
+  const otp = await call(`otp${redirectParam(redirectTo)}`, publishableKey, { email, create_user: false });
+  if (!otp.ok) throw new Error("Supabase Auth invitation unavailable");
 }
 
 export async function signOutSupabase(accessToken: string, scope: "local" | "global" = "local"): Promise<void> {

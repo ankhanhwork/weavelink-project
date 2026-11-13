@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
 export function AuthCallback() {
   const [message, setMessage] = useState("Checking your verification link…");
@@ -12,7 +13,7 @@ export function AuthCallback() {
     const type = params.get("type");
     window.history.replaceState(null, "", window.location.pathname);
     if (!accessToken || type !== "signup") {
-      setMessage("This verification link is invalid or expired. Request another email.");
+      setMessage("This verification link is invalid or expired. Enter the 6-digit code from the email or request another email.");
       return;
     }
     void fetch("/api/auth/verify-email", {
@@ -25,6 +26,27 @@ export function AuthCallback() {
   }, []);
 
   return <main><p className="eyebrow">WEAVELINK · STOREFRONT</p><h1>Verify your email</h1>
-    <p aria-live="polite">{message}</p>{verified && <p><a href="/login">Continue to sign in</a></p>}
+    <p aria-live="polite">{message}</p>{verified ? <p><a href="/login">Continue to sign in</a></p> : <p><a href="/verify-email">Enter a 6-digit code instead</a></p>}
   </main>;
+}
+
+/** A2: the verification email also carries a 6-digit code equivalent to its link. */
+export function VerifyCodeForm({ initialEmail = "" }: { initialEmail?: string }) {
+  const [email, setEmail] = useState(initialEmail), [pending, setPending] = useState(false), [message, setMessage] = useState(""), [verified, setVerified] = useState(false);
+  useEffect(() => setEmail(initialEmail), [initialEmail]);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setPending(true); setMessage("");
+    const form = event.currentTarget, code = String(new FormData(form).get("code") ?? "").trim();
+    try {
+      const response = await fetch("/api/auth/verify-email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, code }) });
+      const body = await response.json(); setMessage(response.ok ? body.message : body.error?.message ?? "Unable to verify this code."); setVerified(response.ok);
+    } catch { setMessage("Email verification is temporarily unavailable. Try again later."); }
+    finally { const input = form.elements.namedItem("code"); if (input instanceof HTMLInputElement) input.value = ""; setPending(false); }
+  }
+  return <form className="auth-form" onSubmit={submit}><fieldset disabled={pending || verified}>
+    <label htmlFor="verify-email">Email</label><input id="verify-email" type="email" autoComplete="email" maxLength={254} value={email} onChange={event => setEmail(event.target.value)} required />
+    <label htmlFor="verify-code">6-digit code</label><input id="verify-code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required />
+    <button>{pending ? "Verifying…" : "Verify email"}</button></fieldset><p aria-live="polite">{message}</p>
+    {verified && <p><a href="/login">Continue to sign in</a></p>}
+  </form>;
 }
