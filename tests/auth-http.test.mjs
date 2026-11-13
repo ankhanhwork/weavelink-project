@@ -2,13 +2,16 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import { login, session, logout } from "../packages/auth/src/http.ts";
-import { hashPassword, tokenHash } from "../packages/auth/src/security.ts";
+import { tokenHash } from "../packages/auth/src/security.ts";
 
 const require = createRequire(new URL("../packages/auth/package.json", import.meta.url));
 const { Pool } = require("pg");
 process.env.DATABASE_URL = "postgresql://weavelink_web:synthetic-only@db.example.invalid/postgres";
 process.env.STOREFRONT_ORIGIN = "https://storefront.example.invalid";
 process.env.STAFF_ORIGIN = "https://staff.example.invalid";
+process.env.SUPABASE_URL = "https://auth-test.supabase.co";
+process.env.SUPABASE_PUBLISHABLE_KEY = "sb_publishable_synthetic";
+process.env.SUPABASE_AUTH_SECRET_KEY = "sb_secret_synthetic";
 
 const request = (path, portal = "Customer", body, cookie) => new Request(
   `${portal === "Customer" ? process.env.STOREFRONT_ORIGIN : process.env.STAFF_ORIGIN}/api/auth/${path}`,
@@ -25,6 +28,7 @@ function database(t, state) {
       if (sql.includes("reserve_login_attempt")) return { rows: [{ allowed: state.allowed !== false }] };
       if (sql.includes("from app_private.users")) return { rows: state.user ? [state.user] : [] };
       if (sql.includes("from app_private.staff_accounts")) return { rows: state.role ? [{ role: state.role }] : [] };
+      if (sql.includes("update app_private.users set verified_at")) state.user.verified_at = new Date();
       if (sql.includes("issue_session")) {
         if (state.failIssue) throw new Error("synthetic private database error");
         state.hash = values[1];
@@ -43,13 +47,29 @@ function database(t, state) {
   return calls;
 }
 
+const authId = "00000000-0000-4000-8000-000000000009";
+function mockAuth(t, { rejectAll = false, confirmed = null } = {}) {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    calls.push({ url: String(url), method: init.method });
+    if (String(url).includes("/token?grant_type=password")) {
+      if (rejectAll || JSON.parse(init.body).password !== password) return new Response("{}", { status: 400 });
+      return Response.json({ access_token: "synthetic-access-token", user: { id: authId, email: "synthetic@example.invalid", email_confirmed_at: confirmed } });
+    }
+    if (String(url).includes("/logout?scope=local")) return new Response(null, { status: 204 });
+    throw new Error(`Unexpected Supabase Auth request: ${url}`);
+  });
+  return calls;
+}
+
 const password = "synthetic password";
-const user = async () => ({ user_id: "00000000-0000-4000-8000-000000000001", password_hash: await hashPassword(password),
-  active: true, closed_at: null, verified_at: new Date(), customer_capability: true });
+const user = async () => ({ user_id: "00000000-0000-4000-8000-000000000001", auth_user_id: authId,
+  email: "synthetic@example.invalid", full_name: "Synthetic User", active: true, closed_at: null, verified_at: new Date(), customer_capability: true });
 
 test("US-2/US-5: HTTP sign-in, session and idempotent logout contract (mocked DB transport)", async t => {
   const state = { user: await user() };
   const calls = database(t, state);
+  const authCalls = mockAuth(t);
   const response = await login(request("login", "Customer", {
     email: "  SYNTHETIC@example.invalid  ", password, role: "SystemAdmin", return_to: "https://evil.invalid",
   }), "Customer");
@@ -60,9 +80,10 @@ test("US-2/US-5: HTTP sign-in, session and idempotent logout contract (mocked DB
   assert.match(raw, /^[a-f0-9]{64}$/);
   assert.equal(state.hash, tokenHash(raw));
   assert.notEqual(state.hash, raw);
-  assert.equal(calls.find(call => call.sql.includes("from app_private.users")).values[0], "synthetic@example.invalid");
+  assert.deepEqual(calls.find(call => call.sql.includes("from app_private.users")).values, [authId, "synthetic@example.invalid"]);
   assert.equal(calls.find(call => call.sql.includes("issue_session")).values[2], "Customer");
   assert.ok(calls.some(call => call.sql === "commit"));
+  assert.deepEqual(authCalls.map(call => call.url.split("/auth/v1/")[1]), ["token?grant_type=password", "logout?scope=local"]);
   const identity = await session(request("session", "Customer", undefined, cookie), "Customer");
   assert.deepEqual(await identity.json(), { user_id: state.user.user_id, capability: "Customer" });
   assert.equal((await session(request("session", "Staff", undefined, cookie), "Staff")).status, 401);
@@ -70,9 +91,28 @@ test("US-2/US-5: HTTP sign-in, session and idempotent logout contract (mocked DB
   assert.equal((await session(request("session", "Customer", undefined, cookie), "Customer")).status, 401);
 });
 
+test("A Customer confirmed in Supabase by code is activated at sign-in; unconfirmed stays blocked", async t => {
+  const state = { user: { ...(await user()), verified_at: null } };
+  database(t, state);
+  const authCalls = mockAuth(t, { confirmed: new Date().toISOString() });
+  assert.equal((await login(request("login", "Customer", { email: state.user.email, password }), "Customer")).status, 200);
+  assert.ok(state.user.verified_at);
+  assert.equal(authCalls.filter(call => call.url.includes("/logout?scope=local")).length, 1);
+});
+
+test("An account without a linked Supabase identity cannot sign in", async t => {
+  const state = { user: null };
+  const calls = database(t, state);
+  const authCalls = mockAuth(t);
+  assert.equal((await login(request("login", "Customer", { email: "synthetic@example.invalid", password }), "Customer")).status, 401);
+  assert.equal(calls.filter(call => call.sql.includes("issue_session")).length, 0);
+  assert.ok(authCalls.some(call => call.url.includes("/logout?scope=local")), "the unused Supabase session is closed");
+});
+
 test("US-2: unknown, wrong-password and unverified accounts share the same generic failure", async t => {
   const state = { user: await user() };
   const calls = database(t, state);
+  mockAuth(t);
   const messages = [];
   for (const mode of ["unknown", "wrong-password", "unverified"]) {
     const original = state.user;
@@ -93,6 +133,7 @@ test("US-2: unknown, wrong-password and unverified accounts share the same gener
 test("US-2: rate-limit denial creates no session; Staff requires an active staff record", async t => {
   const state = { user: await user(), allowed: false };
   const calls = database(t, state);
+  const authCalls = mockAuth(t);
   assert.equal((await login(request("login", "Customer", { email: "synthetic@example.invalid", password }), "Customer")).status, 429);
   state.allowed = true;
   assert.equal((await login(request("login", "Staff", { email: "synthetic@example.invalid", password }), "Staff")).status, 401);
@@ -100,12 +141,14 @@ test("US-2: rate-limit denial creates no session; Staff requires an active staff
   state.role = "SystemAdmin";
   const response = await login(request("login", "Staff", { email: "synthetic@example.invalid", password }), "Staff");
   assert.equal(response.status, 200);
-  assert.equal((await response.json()).return_to, `${process.env.STOREFRONT_ORIGIN}/`);
+  assert.equal((await response.json()).return_to, "/system/staff");
+  assert.equal(authCalls.filter(call => call.url.includes("/token?")).length, 2);
 });
 
 test("A failed database commit path cannot issue a cookie or leak the underlying error", async t => {
   const state = { user: await user(), failIssue: true };
   const calls = database(t, state);
+  mockAuth(t);
   const response = await login(request("login", "Customer", { email: "synthetic@example.invalid", password }), "Customer");
   assert.equal(response.status, 503);
   assert.equal(response.headers.get("set-cookie"), null);

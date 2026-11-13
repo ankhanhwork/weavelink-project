@@ -20,3 +20,24 @@ test("Reasons come only from stored attributes; exact full SKU precedes other re
   assert.ok(r.match_reasons.some(x=>x.type==="colour"&&x.label==="Black"));
   assert.equal(searchProducts(products,"DEMO-4").matches[0].product.product_id,"4");
 });
+test("FR-021 advisory intent: the named garment type outranks generic shared words",async()=>{
+ const {rankByIntent}=await import("../apps/storefront/src/lib/product-search.ts");
+ const p=(id,name,category,keywords)=>({product_id:id,sku:`SKU-${id}`,name,category,keywords,colors:["White"],materials:["100% cotton"]});
+ const shirts=Array.from({length:6},(_,i)=>p(`s${i}`,`Áo sơ mi đồng phục công ty ${i}`,"Sơ mi","đồng phục, công ty, công sở"));
+ const catalog=[...shirts,p("polo","Áo polo đồng phục","Polo","đồng phục"),p("tee","Áo thun cổ tròn","Áo thun","đồng phục"),p("pants","Quần bảo hộ","Quần","bảo hộ")];
+ const top=rankByIntent(catalog,"Cần áo polo và áo thun đồng phục cho công ty",4).map(x=>x.product_id);
+ assert.deepEqual(top.slice(0,2).sort(),["polo","tee"]);
+ assert.ok(!top.includes("pants"));
+ assert.equal(rankByIntent(catalog,"Áo polo",8)[0].product_id,"polo");
+ assert.equal(rankByIntent(catalog,"xyz qwv",4).length,0);
+});
+test("FR-021 advisory reserves a slot for every distinctive garment type the customer names",async()=>{
+ const {rankByIntent}=await import("../apps/storefront/src/lib/product-search.ts");
+ const p=(id,name,category,keywords)=>({product_id:id,sku:`SKU-${id}`,name,category,keywords,colors:["White"],materials:["100% cotton"]});
+ const catalog=[...Array.from({length:9},(_,i)=>p(`polo${i}`,`Áo polo doanh nghiệp ${i}`,"Polo","đồng phục, công ty")),
+  ...Array.from({length:3},(_,i)=>p(`tee${i}`,`Áo thun cổ tròn ${i}`,"Áo thun","đồng phục")),
+  ...Array.from({length:30},(_,i)=>p(`x${i}`,`Quần bảo hộ ${i}`,"Quần","bảo hộ"))];
+ for(const limit of [2,4,8]){const ids=rankByIntent(catalog,"Cần áo polo và áo thun đồng phục cho công ty",limit).map(x=>x.product_id);
+  assert.ok(ids.length<=limit);assert.ok(ids.some(id=>id.startsWith("tee")),`limit ${limit}`);assert.ok(ids.some(id=>id.startsWith("polo")),`limit ${limit}`);}
+ assert.ok(rankByIntent(catalog,"Áo polo",4).every(x=>x.product_id.startsWith("polo")));
+});

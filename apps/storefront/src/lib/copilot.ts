@@ -4,7 +4,7 @@ import {readSessionToken,tokenHash,sameOrigin} from "@weavelink/auth/security";
 import {failure,headers,originFor,readBody} from "@weavelink/auth/server";
 import {compareSelection,validateAnswer,technicalAnswer} from "./copilot-contract.ts";
 import type {FactProduct} from "./copilot-contract.ts";
-import {searchProducts,normalize} from "./product-search.ts";
+import {rankByIntent} from "./product-search.ts";
 import type {SearchProduct} from "./product-search.ts";
 import {reserveAiCall,releaseAiCall} from "./copilot-budget.ts";
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -53,9 +53,7 @@ export async function copilot(request:Request) {
       const catalog=await copilotFacts();
       const searchable=catalog.map(p=>({...p,sku:String(p.facts.sku),name:String(p.facts.name),category:String(p.facts.category),keywords:String(p.facts.keywords??""),colors:p.facts.colors as string[],materials:(p.facts.materials as {label:string}[]).map(m=>m.label)})) as (FactProduct&SearchProduct)[];
       // Advisory extracts catalogue-recognised intent tokens; Finder itself keeps strict all-token AND.
-      const scores=new Map<string,number>();
-      for(const term of new Set(normalize(question).split(" ").filter(t=>t.length>=2))){for(const m of searchProducts(searchable,term).matches)scores.set(m.product.product_id,(scores.get(m.product.product_id)??0)+m.score);}
-      products=searchable.filter(p=>scores.has(p.product_id)).sort((a,b)=>(scores.get(b.product_id)??0)-(scores.get(a.product_id)??0)||a.product_id.localeCompare(b.product_id)).slice(0,limit).map(p=>({product_id:p.product_id,product_version:p.product_version,branch:p.branch,facts:p.facts}));
+      products=rankByIntent(searchable,question,limit).map(p=>({product_id:p.product_id,product_version:p.product_version,branch:p.branch,facts:p.facts}));
     }
     const history=user&&JSON.stringify(user.selection)===JSON.stringify(selection)?user.exchanges.slice(-5):[];
     let result=question&&b.mode==="compare"?technicalAnswer(question,products):null;
@@ -68,8 +66,7 @@ export async function copilot(request:Request) {
       try{
         const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","X-WeaveLink-Secret":secret},body:JSON.stringify({contract_version:1,mode:b.mode,question,products,history,candidate_limit:limit}),signal:AbortSignal.timeout(15000),redirect:"error",cache:"no-store"});
         if(!response.ok)throw new Error("Workflow unavailable");
-        const raw=await response.text();if(raw.length>65536)throw new Error("Oversized workflow response");
-        result=validateAnswer(JSON.parse(raw),products,limit);
+        result=validateAnswer(await readBody(response,65536),products,limit);
       }finally{await releaseAiCall(reservation);}
     }
     const current=await copilotFacts(products.map(p=>p.product_id));

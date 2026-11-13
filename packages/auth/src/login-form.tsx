@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { ResendForm } from "./resend-form.tsx";
+import {notifySessionChange} from './session-change.ts';
 
 export function LoginForm({ returnTo, allowRegistration=false }: { returnTo?: string; allowRegistration?: boolean }) {
   const [pending, setPending] = useState(false);
@@ -22,7 +23,7 @@ export function LoginForm({ returnTo, allowRegistration=false }: { returnTo?: st
       });
       const result = await response.json();
       if (!response.ok) { setMessage(result.error?.message ?? "Sign-in failed. Please try again."); setFailedEmail(String(data.get("email")??"")); return; }
-      window.location.assign(result.return_to);
+      notifySessionChange();window.location.assign(result.return_to);
     } catch { setMessage("Sign-in is temporarily unavailable. Please try again."); }
     finally {
       const password = form.elements.namedItem("password");

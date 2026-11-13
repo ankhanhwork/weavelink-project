@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { ResendForm } from "@weavelink/auth/resend-form";
+import { VerifyCodeForm } from "@weavelink/auth/auth-callback";
 
 export function SignupForm() {
   const [pending,setPending]=useState(false),[message,setMessage]=useState(""),[accepted,setAccepted]=useState(false),[email,setEmail]=useState("");
@@ -24,5 +25,5 @@ export function SignupForm() {
     <label htmlFor="signup-password">Password</label><input id="signup-password" name="password" type="password" autoComplete="new-password" minLength={12} maxLength={256} required />
     <label htmlFor="signup-confirmation">Confirm password</label><input id="signup-confirmation" name="confirmation" type="password" autoComplete="new-password" minLength={12} maxLength={256} required />
     <button>{pending?"Creating account…":"Create account"}</button></fieldset><p aria-live="polite">{message}</p></form>
-    {accepted&&<ResendForm initialEmail={email} />}</>;
+    {accepted&&<><p>Open the link in the email, or enter its 6-digit code here.</p><VerifyCodeForm initialEmail={email} /><ResendForm initialEmail={email} /></>}</>;
 }

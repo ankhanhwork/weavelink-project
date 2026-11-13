@@ -1,11 +1,11 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 
-export function verificationToken(tokenId: string): string {
+// MFG-03 BR-003: a random UUID + secret PRF lets a resend or retry rebuild the token without storing it.
+export function invitationToken(invitationId: string): string {
   const key = process.env.AUTH_TOKEN_DERIVATION_KEY;
   if (!key || !/^[a-f0-9]{64}$/.test(key)) throw new Error("Token delivery key is not configured");
-  // Random UUID + secret PRF lets mail retries reconstruct a token without persisting it.
-  return createHmac("sha256", Buffer.from(key,"hex")).update(`EmailVerification:Customer:${tokenId}`).digest("hex");
+  return createHmac("sha256", Buffer.from(key,"hex")).update(`StaffInvitation:Staff:${invitationId}`).digest("hex");
 }
 
 export function validateRegistration(input: Record<string,unknown>): { full_name: string; email: string; password: string } {

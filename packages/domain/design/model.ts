@@ -1,7 +1,7 @@
 // MFG-05 physical coordinates are relative to the printable area's top-left.
 export const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 export type Side = "Front" | "Back";
-export type Placement = {asset_id:string;original_asset_id?:string;side:Side;x_mm:number;y_mm:number;width_mm:number;height_mm:number;processing_method:"Original"|"SolidBackgroundRemoval"};
+export type Placement = {asset_id:string;original_asset_id?:string;side:Side;x_mm:number;y_mm:number;width_mm:number;height_mm:number;processing_method:"Original"|"SolidBackgroundRemoval"|"SubjectSegmentation"};
 export type Area = {size:string;side:Side;width_mm:number;height_mm:number;origin_x_mm:number;origin_y_mm:number};
 export type Template = {id:string;side:Side;asset_id:string;surface:{width_mm:number;height_mm:number}};
 export type Method = {id:string;name:string;compatible_materials:string[]|null;incompatible_materials:string[]|null;sides:Side[]};
@@ -20,7 +20,7 @@ export function configuration(value:unknown):Configuration {
   if([c.color,c.material,c.print_method].some(v=>typeof v!=="string"||!v.length||v.length>200)||!Array.isArray(c.placements)||c.placements.length>5)throw new DesignError(422,"INVALID_CONFIGURATION","Choose supported options and at most five artworks.");
   const placements=c.placements.map(value=>{
     const p=object(value,["asset_id","original_asset_id","side","x_mm","y_mm","width_mm","height_mm","processing_method"]);
-    if(typeof p.asset_id!=="string"||!uuid.test(p.asset_id)||!["Front","Back"].includes(String(p.side))||!["Original","SolidBackgroundRemoval"].includes(String(p.processing_method))||
+    if(typeof p.asset_id!=="string"||!uuid.test(p.asset_id)||!["Front","Back"].includes(String(p.side))||!["Original","SolidBackgroundRemoval","SubjectSegmentation"].includes(String(p.processing_method))||
       [p.x_mm,p.y_mm,p.width_mm,p.height_mm].some(v=>typeof v!=="number"||!Number.isFinite(v))||Number(p.x_mm)<0||Number(p.y_mm)<0||Number(p.width_mm)<=0||Number(p.height_mm)<=0)throw new DesignError(422,"INVALID_PLACEMENT","Use nonnegative X/Y and positive dimensions in millimetres.");
     if(p.processing_method==="Original"?p.original_asset_id!==undefined:typeof p.original_asset_id!=="string"||!uuid.test(p.original_asset_id)||p.original_asset_id===p.asset_id)throw new DesignError(422,"INVALID_ORIGINAL","Processed artwork must retain a distinct owned original asset.");
     return p as Placement;

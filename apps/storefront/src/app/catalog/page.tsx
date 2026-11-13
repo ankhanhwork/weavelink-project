@@ -1,4 +1,5 @@
 import { CatalogGrid } from "./catalog-grid";
+export const metadata = { title: "WeaveLink | Catalog" };
 
 export default function CatalogPage() {
   return <main className="catalog-page">

@@ -48,3 +48,23 @@ export function searchProducts<T extends SearchProduct>(products:T[],query:strin
   const corrections=tokens.filter(t=>t.length>=4&&!known.has(t)).flatMap(t=>[...known].filter(w=>oneEdit(t,w))).slice(0,5);
   return {matches:scored,corrections:[...new Set(corrections)]};
 }
+
+/** MFG-04 FR-021 advisory intent: rank by catalogue-recognised tokens, weighting each token by how rare it is
+ * so generic words ("áo", "đồng phục", "công ty") cannot outweigh the garment type the customer named.
+ * Each distinctive term (matching at most a quarter of the catalogue) first reserves its best product, so a
+ * request naming several garment types ("polo và thun") is not filled by one type alone. */
+export function rankByIntent<T extends SearchProduct&{product_id:string}>(products:T[],question:string,limit:number){
+  const scores=new Map<string,number>(),total=products.length,distinctive:{weight:number;best:string[]}[]=[];
+  for(const term of new Set(normalize(question).split(" ").filter(t=>t.length>=2))){
+    const matches=searchProducts(products,term).matches;
+    if(!matches.length)continue;
+    const weight=Math.log((total+1)/matches.length);
+    for(const m of matches)scores.set(m.product.product_id,(scores.get(m.product.product_id)??0)+m.score*weight);
+    if(matches.length*4<=total)distinctive.push({weight,best:[...matches].sort((a,b)=>b.score-a.score||a.product.product_id.localeCompare(b.product.product_id)).map(m=>m.product.product_id)});
+  }
+  const ranked=products.filter(p=>(scores.get(p.product_id)??0)>0).sort((a,b)=>(scores.get(b.product_id)??0)-(scores.get(a.product_id)??0)||a.product_id.localeCompare(b.product_id));
+  const picked=new Set<string>();
+  for(const term of distinctive.sort((a,b)=>b.weight-a.weight)){if(picked.size>=limit)break;const id=term.best.find(x=>!picked.has(x));if(id)picked.add(id);}
+  for(const p of ranked){if(picked.size>=limit)break;picked.add(p.product_id);}
+  return ranked.filter(p=>picked.has(p.product_id));
+}

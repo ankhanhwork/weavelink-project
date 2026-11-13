@@ -1,31 +1,7 @@
 import "server-only";
-import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 
 export type Portal = "Customer" | "Staff";
-const prefix = "scrypt$32768$8$3$";
-const options = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
-
-function derive(password: string, salt: Buffer): Promise<Buffer> {
-  return new Promise((resolve, reject) => scrypt(password, salt, 64, options,
-    (error, key) => error ? reject(error) : resolve(key)));
-}
-
-export async function hashPassword(password: string): Promise<string> {
-  if ([...password].length < 12 || [...password].length > 128) throw new Error("Password length must be 12–128 characters");
-  const salt = randomBytes(16);
-  const key = await derive(password, salt);
-  return `${prefix}${salt.toString("hex")}$${key.toString("hex")}`;
-}
-
-export async function verifyPassword(password: string, stored: string | null): Promise<boolean> {
-  const match = stored?.match(/^scrypt\$32768\$8\$3\$([a-f0-9]{32})\$([a-f0-9]{128})$/);
-  // Unknown and legacy synthetic hashes still perform the same expensive KDF.
-  const salt = match ? Buffer.from(match[1], "hex") : Buffer.alloc(16);
-  const expected = match ? Buffer.from(match[2], "hex") : Buffer.alloc(64);
-  const actual = await derive(password, salt);
-  return timingSafeEqual(expected, actual) && !!match;
-}
-
 export function tokenHash(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
@@ -49,7 +25,7 @@ export function safeReturnTo(value: unknown, portal: Portal): string {
     const url=new URL(value,"https://return.example.invalid"),back=url.searchParams.get("return_to");
     if(url.pathname==="/notifications"&&!url.hash&&[...url.searchParams.keys()].length===1&&back&&!back.startsWith("/notifications")&&(back==="/"||safeReturnTo(back,portal)===back))return url.pathname+url.search;
   }
-  const paths = portal === "Customer" ? ["/", "/catalog", "/orders", "/designs"] : ["/admin/orders", "/admin/products", "/admin/pipeline", "/consultant/pipeline", "/system/configuration"];
+  const paths = portal === "Customer" ? ["/", "/catalog", "/orders", "/designs"] : ["/admin/orders", "/admin/products", "/admin/pipeline", "/consultant/pipeline", "/system/configuration", "/system/staff"];
   if(portal==="Staff"&&typeof value==="string"&&value.length<=2000&&!/[\\\r\n]/.test(value)&&value.startsWith("/admin/design-requests")&&!value.startsWith("//")){
     const url=new URL(value,"https://return.example.invalid");
     if(url.origin==="https://return.example.invalid"&&url.pathname==="/admin/design-requests"&&!url.hash&&[...url.searchParams.keys()].every(k=>["request_id","page"].includes(k)&&url.searchParams.getAll(k).length===1)&&

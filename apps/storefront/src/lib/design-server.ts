@@ -8,6 +8,7 @@ import {readStorageImage} from "@weavelink/auth/storage";
 import {configuration,DesignError,object,uuid,validateConfiguration} from "../../../../packages/domain/design/model.ts";
 import type {Rules} from "../../../../packages/domain/design/model.ts";
 import {registerUploads} from "./design-upload.ts";
+import {attributeFirstDesign} from './analytics-attribution.ts';
 
 export function designFailure(error:unknown):Response {
   if(error instanceof DesignError)return Response.json({error:{code:error.code,message:error.message,field_errors:error.fields,request_id:randomUUID()}},{status:error.status,headers});
@@ -85,6 +86,7 @@ export async function saveDesign(request:Request) {
         values($1,$2,$3,$4,'CustomerUploaded','Approved',$5,'Website',$6)`,[versionId,designId,version,body.product_version_id,actor,JSON.stringify(options)]);
       for(const p of placements)await client.query(`insert into app_private.design_placements(design_version_id,asset_id,original_asset_id,side,x_mm,y_mm,width_mm,height_mm,processing_method) values($1,$2,$3,$4,$5,$6,$7,$8,$9)`,[versionId,p.asset_id,p.original_asset_id??null,p.side,p.x_mm,p.y_mm,p.width_mm,p.height_mm,p.processing_method]);
       const result={design_id:designId,design_version_id:versionId,version,product_version_id:rules.product_version_id,status:"Saved",source_design_request_id:null};
+      if(version===1)await attributeFirstDesign(client,actor,request.headers.get('x-weavelink-journey'),designId,versionId);
       await client.query("insert into app_private.design_mutations(actor_id,key,payload,result) values($1,$2,$3,$4)",[actor,key,JSON.stringify(body),JSON.stringify(result)]);
       return Response.json(result,{headers});
     });
