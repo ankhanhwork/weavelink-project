@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { verificationToken, validateRegistration } from "../packages/auth/src/verification.ts";
+import { invitationToken, validateRegistration } from "../packages/auth/src/verification.ts";
 
 test("BR-003: registration validates confirmation, names and Unicode password length", () => {
   const input = { full_name: "  Synthetic Customer  ", email: " DEMO@example.invalid ", password: " twelve spaces ", confirmation: " twelve spaces ", role: "SystemAdmin" };
@@ -12,15 +12,15 @@ test("BR-003: registration validates confirmation, names and Unicode password le
   assert.equal([...validateRegistration({ ...input, password: "😀".repeat(128), confirmation: "😀".repeat(128) }).password].length,128);
 });
 
-test("BR-005: delivery regenerates the same opaque verification token without storing it", () => {
+test("MFG-03 BR-003: delivery regenerates the same opaque invitation token without storing it", () => {
   process.env.AUTH_TOKEN_DERIVATION_KEY = "a".repeat(64);
   const id = "00000000-0000-4000-8000-000000000001";
-  const token = verificationToken(id);
+  const token = invitationToken(id);
   assert.match(token,/^[a-f0-9]{64}$/);
-  assert.equal(verificationToken(id),token);
-  assert.notEqual(verificationToken(id.replace(/1$/, "2")),token);
+  assert.equal(invitationToken(id),token);
+  assert.notEqual(invitationToken(id.replace(/1$/, "2")),token);
   process.env.AUTH_TOKEN_DERIVATION_KEY = "b".repeat(64);
-  assert.notEqual(verificationToken(id),token);
+  assert.notEqual(invitationToken(id),token);
   delete process.env.AUTH_TOKEN_DERIVATION_KEY;
-  assert.throws(() => verificationToken(id));
+  assert.throws(() => invitationToken(id));
 });

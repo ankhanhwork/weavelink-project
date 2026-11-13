@@ -2,10 +2,15 @@ import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 import { withAuthConnection } from "./database.ts";
-import { readSessionToken, safeReturnTo, sameOrigin, sessionCookie, tokenHash, verifyPassword } from "./security.ts";
+import { readSessionToken, safeReturnTo, sameOrigin, sessionCookie, tokenHash } from "./security.ts";
+import { signInSupabase, signOutSupabase, type SupabaseLogin } from "./supabase-auth.ts";
 import type { Portal } from "./security.ts";
 
 export const headers = { "Cache-Control": "no-store", Vary: "Cookie" };
+export async function ensureMinimumResponseTime(startedAt: number, minimumMs = 750): Promise<void> {
+  const remaining = minimumMs - (Date.now() - startedAt);
+  if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
+}
 export const failure = (status: number, code: string, message: string) => Response.json(
   { error: { code, message, field_errors: {}, request_id: randomUUID() } }, { status, headers });
 
@@ -47,6 +52,7 @@ export async function readBody(request: Request | Response, maxBytes=4096): Prom
 }
 
 export async function login(request: Request, portal: Portal): Promise<Response> {
+  let auth: SupabaseLogin | null = null;
   try {
     if (!sameOrigin(request.headers.get("origin"), originFor(portal))) return failure(403, "ORIGIN_DENIED", "This request is not allowed.");
     let body: Record<string, unknown>;
@@ -58,23 +64,48 @@ export async function login(request: Request, portal: Portal): Promise<Response>
     const password = body.password;
     const accountKey = tokenHash(email);
     const ipKey = tokenHash(clientIp(request));
-    return await withAuthConnection(async client => {
-      // shortcut: expired hashed limiter keys await cleanup with the scheduled worker.
+    const reservation = await withAuthConnection(async client => {
       const reservation = await client.query("select app_private.reserve_login_attempt($1,$2) as allowed", [accountKey, ipKey]);
-      if (!reservation.rows[0].allowed) return failure(429, "RATE_LIMITED", "Too many sign-in attempts. Try again later.");
-      const result = await client.query("select user_id, password_hash, active, closed_at, verified_at, customer_capability from app_private.users where email=$1 for update", [email]);
-      const user = result.rows[0];
-      const validPassword = await verifyPassword(password, user?.password_hash ?? null);
-      const staff = user && portal === "Staff" ? await client.query("select role from app_private.staff_accounts where user_id=$1 and status='Active'", [user.user_id]) : null;
-      const eligible = user?.active && !user.closed_at && (portal === "Customer" ? user.customer_capability && user.verified_at : staff?.rows[0]);
-      if (!validPassword || !eligible) return failure(401, "AUTHENTICATION_FAILED", "Sign-in failed. Check your details and try again.");
-      const token = randomBytes(32).toString("hex");
-      await client.query("select app_private.issue_session($1,$2,$3)", [user.user_id, tokenHash(token), portal]);
+      return Boolean(reservation.rows[0].allowed);
+    });
+    if (!reservation) return failure(429, "RATE_LIMITED", "Too many sign-in attempts. Try again later.");
+
+    // Supabase Auth owns the password; WeaveLink only maps the confirmed identity to a portal capability.
+    auth = await signInSupabase(email, password);
+    if (!auth) return await rejectedLogin(null);
+    const identity = auth.user;
+    const linked = await withAuthConnection(async client => {
+      const current = (await client.query("select user_id, active, closed_at, verified_at, customer_capability from app_private.users where auth_user_id=$1 and email=$2 for update", [identity.id, email])).rows[0];
+      if (!current || !current.active || current.closed_at) return null;
+      if (portal === "Customer") {
+        if (!current.customer_capability || (!current.verified_at && !identity.email_confirmed_at)) return null;
+        // A code or link confirmed in Supabase activates the pending Customer even if the callback page was skipped.
+        if (!current.verified_at) await client.query("update app_private.users set verified_at=clock_timestamp(), updated_at=clock_timestamp(), version=version+1 where user_id=$1", [current.user_id]);
+      }
+      const staff = portal === "Staff" ? await client.query("select role from app_private.staff_accounts where user_id=$1 and status='Active'", [current.user_id]) : null;
+      if (portal === "Staff" && !staff?.rows[0]) return null;
+      return { user_id: current.user_id, role: staff?.rows[0]?.role as string | undefined };
+    });
+    if (!linked) return await rejectedLogin(auth);
+    await signOutSupabase(auth.accessToken);
+    auth = null;
+
+    const token = randomBytes(32).toString("hex");
+    return await withAuthConnection(async client => {
+      await client.query("select app_private.issue_session($1,$2,$3)", [linked.user_id, tokenHash(token), portal]);
       await client.query("select app_private.release_login_attempt($1,$2)", [accountKey, ipKey]);
-      const returnTo = portal === "Staff" && staff?.rows[0]?.role === "SystemAdmin" ? "/system/staff" : safeReturnTo(body.return_to, portal);
+      const returnTo = portal === "Staff" && linked.role === "SystemAdmin" ? "/system/staff" : safeReturnTo(body.return_to, portal);
       return Response.json({ return_to: returnTo }, { headers: { ...headers, "Set-Cookie": sessionCookie(portal, token) } });
     });
-  } catch { return failure(503, "AUTH_UNAVAILABLE", "Sign-in is temporarily unavailable. Please try again later."); }
+  } catch {
+    if (auth) await signOutSupabase(auth.accessToken).catch(() => {});
+    return failure(503, "AUTH_UNAVAILABLE", "Sign-in is temporarily unavailable. Please try again later.");
+  }
+}
+
+async function rejectedLogin(auth: SupabaseLogin | null): Promise<Response> {
+  if (auth) await signOutSupabase(auth.accessToken).catch(() => {});
+  return failure(401, "AUTHENTICATION_FAILED", "Sign-in failed. Check your details and try again.");
 }
 
 export async function session(request: Request, portal: Portal): Promise<Response> {

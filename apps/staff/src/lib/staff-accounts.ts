@@ -3,7 +3,8 @@ import {createHash,randomUUID} from "node:crypto";
 import type {PoolClient} from "pg";
 import {headers,originFor,readBody} from "@weavelink/auth/server";
 import {withAuthConnection} from "@weavelink/auth/catalog-db";
-import {hashPassword,readSessionToken,sameOrigin,tokenHash,verifyPassword} from "@weavelink/auth/security";
+import {readSessionToken,sameOrigin,tokenHash} from "@weavelink/auth/security";
+import {getSupabaseUser,signOutSupabase,SupabaseAuthError,SupabaseRateLimitError,updateSupabasePassword,verifySupabaseOtp} from "@weavelink/auth/supabase-auth";
 import {invitationToken} from "../../../../packages/auth/src/verification.ts";
 import {deliverStaffInvitation} from "@weavelink/auth/verification-worker";
 import {ProductError,uuid} from "./product-input.ts";
@@ -17,7 +18,7 @@ const messages:Record<string,string>={
   OPEN_WORK:"Reassign or resolve this employee's open work first.",DUPLICATE_STAFF:"This email already has a staff account or pending invitation.",
   DUPLICATE_EMAIL:"Another account already uses this email.",IDEMPOTENCY_KEY_REUSED:"This request key was used for different details. Reload and try again.",
   AUTHENTICATION_FAILED:"Your current password is incorrect.",
-  CONFIRMATION_MISMATCH:"Type the employee's work email exactly to confirm.",INVALID_INPUT:"Check the staff details.",INVALID_TOKEN:"This invitation is invalid, used or expired. Ask your System Admin to resend it.",
+  CONFIRMATION_MISMATCH:"Type the employee's work email exactly to confirm.",INVALID_INPUT:"Check the staff details.",INVALID_TOKEN:"This invitation is invalid, used or expired. Ask your System Admin to resend it.",INVALID_CODE:"This code is invalid or expired. Check the latest invitation email.",RATE_LIMITED:"Too many attempts. Try again later.",
 };
 export const fail=(status:number,code:string,fields:Record<string,string>={})=>new ProductError(status,code,messages[code]??"Check the request.",fields);
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers});
@@ -99,26 +100,37 @@ export async function deleteStaff(request:Request,staffId:string){try{mutation(r
     [actor,staffId,expected,b.confirmation,k,digest({staffId,expected,confirmation:String(b.confirmation).trim().toLowerCase()}),requestId()])).rows[0].r));
 }catch(e){return staffError(e);}}
 
-/** S08 invitation acceptance: lookup shows the invited email/role; accept sets a password, or verifies an existing identity's password. */
+/** S08 invitation acceptance: the invitee proves the invited email with the emailed link or 6-digit code (Supabase Auth). */
 export async function invitation(request:Request){try{
   if(!sameOrigin(request.headers.get("origin"),originFor("Staff")))throw new ProductError(403,"ORIGIN_DENIED","This request is not allowed.");
   const b=await body(request);
   if(typeof b.token!=="string"||!/^[a-f0-9]{64}$/.test(b.token)||!["lookup","accept"].includes(String(b.action)))throw fail(409,"INVALID_TOKEN");
   const hash=tokenHash(b.token);
-  return await withAuthConnection(async client=>{
-    const inv=(await client.query("select email,full_name,role,has_password,user_id from app_private.staff_invitation_lookup($1)",[hash])).rows[0];
-    if(!inv)throw fail(409,"INVALID_TOKEN");
-    if(b.action==="lookup")return json({email:inv.email,full_name:inv.full_name,role:inv.role,has_password:inv.has_password});
-    const password=typeof b.password==="string"?b.password:"";
-    if(inv.has_password){
-      const stored=(await client.query("select password_hash from app_private.users where user_id=$1",[inv.user_id])).rows[0]?.password_hash??null;
-      if(!(await verifyPassword(password,stored)))throw new ProductError(401,"AUTHENTICATION_FAILED","The current password is incorrect.",{password:"Enter the password you already use with Dony."});
-      await client.query("select app_private.staff_accept_invitation($1,null)",[hash]);
-    }else{
-      if([...password].length<12||[...password].length>128)throw fail(422,"INVALID_INPUT",{password:"Use 12–128 characters."});
-      if(password!==b.confirmation)throw fail(422,"INVALID_INPUT",{confirmation:"Passwords do not match."});
-      await client.query("select app_private.staff_accept_invitation($1,$2)",[hash,await hashPassword(password)]);
-    }
-    return json({return_to:"/staff/login"});
-  });
-}catch(e){return staffError(e);}}
+  const inv=await withAuthConnection(async client=>(await client.query("select l.email,l.full_name,l.role,l.has_password,u.auth_user_id from app_private.staff_invitation_lookup($1) l join app_private.users u using(user_id)",[hash])).rows[0]);
+  if(!inv)throw fail(409,"INVALID_TOKEN");
+  if(b.action==="lookup")return json({email:inv.email,full_name:inv.full_name,role:inv.role,has_password:inv.has_password});
+  const password=typeof b.password==="string"?b.password:"";
+  // Validate before using the code: a verified code is consumed and cannot be retried.
+  if(!inv.has_password){
+    if([...password].length<12||[...password].length>128)throw fail(422,"INVALID_INPUT",{password:"Use 12–128 characters."});
+    if(password!==b.confirmation)throw fail(422,"INVALID_INPUT",{confirmation:"Passwords do not match."});
+  }
+  let access=typeof b.access_token==="string"&&b.access_token.length<=8192?b.access_token:null;
+  if(!access){
+    if(typeof b.code!=="string"||!/^\d{6}$/.test(b.code))throw fail(422,"INVALID_INPUT",{code:"Enter the 6-digit code from your invitation email."});
+    // New identities receive an invite code; existing ones (or a re-sent invite to a known email) receive a sign-in code.
+    access=((await verifySupabaseOtp(inv.email,b.code,"invite"))??(await verifySupabaseOtp(inv.email,b.code,"email")))?.accessToken??null;
+    if(!access)throw fail(409,"INVALID_CODE",{code:"Enter the latest 6-digit code."});
+  }
+  try{
+    const user=await getSupabaseUser(access);
+    if(!user||user.email!==inv.email||(inv.auth_user_id&&user.id!==inv.auth_user_id))throw fail(409,"INVALID_TOKEN");
+    if(!inv.has_password)await updateSupabasePassword(access,password);
+    await withAuthConnection(client=>client.query("select app_private.staff_accept_invitation($1,$2)",[hash,user.id]));
+  }finally{await signOutSupabase(access).catch(()=>{});}
+  return json({return_to:"/staff/login"});
+}catch(e){
+  if(e instanceof SupabaseRateLimitError)return staffError(fail(429,"RATE_LIMITED"));
+  if(e instanceof SupabaseAuthError&&e.status===422)return staffError(fail(422,"INVALID_INPUT",{password:"Choose a stronger password."}));
+  return staffError(e);
+}}

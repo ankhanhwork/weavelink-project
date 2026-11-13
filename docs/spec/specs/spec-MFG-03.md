@@ -35,7 +35,7 @@ Dony is one made-to-order garment factory. A company buying uniforms and a Resel
 
 ### US-1 (Could): Add a Dony staff account
 
-1. Given a unique employee email and an allowed role, when a System Admin confirms creation, then the system atomically creates one inactive staff account, one hashed 48-hour invitation and one outbox event.
+1. Given a unique employee email and an allowed role, when a System Admin confirms creation, then the system atomically creates one inactive staff account, one hashed 24-hour invitation and one outbox event.
 2. The employee becomes Active only after establishing or authenticating the matching identity and consuming the invitation once.
 3. A Customer account cannot acquire an internal role through public registration; internal access requires a System Admin-issued invitation.
 4. The same idempotency key and payload return the original result; a changed payload with that key returns 409.
@@ -110,7 +110,7 @@ sequenceDiagram
 | --- | --- | --- | --- | --- |
 | FR-001 | F-ACC-001 | List Dony staff accounts with pagination and allowlisted role, status and text filters. | System Admin | Could |
 | FR-002 | F-ACC-002 | Render the Dony employee creation form with identity and allowed internal-role fields. | System Admin | Could |
-| FR-003 | F-ACC-003 | Generate and deliver a hashed, single-use 48-hour employee invitation without exposing its raw token. | System | Could |
+| FR-003 | F-ACC-003 | Generate and deliver a hashed, single-use 24-hour employee invitation (link and 6-digit code) without exposing its raw token. | System | Could |
 | FR-004 | F-ACC-004 | Atomically create one inactive Dony staff account, invitation and outbox event with idempotency. | System Admin / System | Could |
 | FR-005 | F-ACC-005 | Return authorized staff detail with role, status and open-work counts. | System Admin | Could |
 | FR-006 | F-ACC-006 | Update allowlisted staff fields, role or status with expected-version checks, last-admin protection and audit. | System Admin | Could |
@@ -123,7 +123,7 @@ sequenceDiagram
 | --- | --- | --- | --- | --- | --- | --- |
 | FR-001 | `page`, `page_size`, `role`, `status`, `query` | Integer / Integer / Enum / Enum / String | No | `staff_accounts`, `total` | Array<StaffSummary> / Integer | System Admin only; bounded paging; role is Sales, Sales Admin or System Admin. |
 | FR-002 | authenticated System Admin session | Session | Yes | `staff_creation_form` | ViewModel | Full name, work email and allowed role; no company/tax/address fields. |
-| FR-003 | `staff_account_id`, `email`, `role` | UUID / Email / Enum | Yes | `invitation_id`, `expires_at`, `delivery_status` | UUID / DateTime / Enum | Token hashed, single-use and valid for 48 hours. |
+| FR-003 | `staff_account_id`, `email`, `role` | UUID / Email / Enum | Yes | `invitation_id`, `expires_at`, `delivery_status` | UUID / DateTime / Enum | Token hashed, single-use and valid for 24 hours; delivered as a link and an equivalent 6-digit code. |
 | FR-004 | `full_name`, `work_email`, `role`, `idempotency_key` | String / Email / Enum / UUID | Yes | `staff_account_id`, `invitation_id`, `status` | UUID / UUID / Enum | Creates an inactive employee, not a company or tenant. |
 | FR-005 | `staff_account_id` | UUID | Yes | `staff_account`, `open_work_counts` | StaffAccount / Object | Omit secrets and raw tokens; inaccessible record returns 404. |
 | FR-006 | `staff_account_id`, `expected_version`, allowlisted changes | UUID / Integer / Object | Yes | `updated_staff_account`, `version` | Object / Integer | Stale version 409; protect last active System Admin; revoke obsolete sessions after role/status change. |
@@ -136,7 +136,7 @@ sequenceDiagram
 | --- | --- | --- |
 | BR-001 | Staff roles are `Sales`, `Sales Admin` and `System Admin`; all are internal Dony roles. | Prevent customer organizations from being treated as system tenants. |
 | BR-002 | Staff lifecycle is Invited → Active ↔ Suspended → Deleted; Deleted is terminal. | Make employee access transitions deterministic. |
-| BR-003 | An invitation is hashed, single-use and valid for 48 hours; resend invalidates the earlier token. | Prevent invitation replay. |
+| BR-003 | An invitation is hashed, single-use and valid for 24 hours, delivered as a link and an equivalent 6-digit code; resend invalidates the earlier token. | Prevent invitation replay. |
 | BR-004 | Public registration creates only a Customer identity; an internal role requires a System Admin invitation. | Prevent privilege self-enrolment. |
 | BR-005 | The last active System Admin is protected and operational work must be reassigned before staff removal. | Preserve continuity and accountability. |
 | BR-006 | Deletion is soft; sessions are revoked and historical assignments, actions and business records remain. | Preserve audit and transaction history. |

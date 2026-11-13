@@ -37,9 +37,9 @@ The mockup uses synthetic employee identities and the single-Dony System Console
 | 7 | open_work_counts | Read-only summary | assigned customers, requests, orders, payment and production exceptions | When relevant | Unresolved work must be reassigned or resolved before removal. |
 | 8 | role/status/query filters | Search and filters | allowlisted enums and bounded text | No | Filters Dony employees only. |
 | 9 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 403 prohibited; 404 inaccessible staff; 409 duplicate/stale/last-admin/open-work; 422 invalid fields. |
-| 10 | Add employee | Action | Create one inactive Dony employee and 48-hour single-use invitation with idempotency. | Available when authorized | Destination: S48 |
+| 10 | Add employee | Action | Create one inactive Dony employee and 24-hour single-use invitation (link and 6-digit code) with idempotency. | Available when authorized | Destination: S48 |
 | 11 | Update employee | Action | Update allowlisted identity, role or status fields; audit and revoke obsolete sessions. | Available when authorized | Destination: S48 |
-| 12 | Resend invitation | Action | Invalidate the old invitation and issue a new 48-hour token. | Invited status only | Destination: S48 |
+| 12 | Resend invitation | Action | Invalidate the old invitation and issue a new 24-hour token. | Invited status only | Destination: S48 |
 | 13 | Suspend/reactivate | Action | Change employee access after last-admin and open-work checks. | Available when authorized | Destination: S48 |
 | 14 | Soft delete | Action | Confirm employee identity and consequences; retain history and revoke sessions. | Eligible staff only | Destination: S48 |
 
@@ -75,7 +75,7 @@ Portal: System Admin. Route: /system/staff. Back preserves the originating route
 
 ### Acceptance scenarios
 
-1. Adding an employee creates no company or tenant; the 48-hour invitation accepts only Sales, Sales Admin or System Admin.
+1. Adding an employee creates no company or tenant; the 24-hour invitation accepts only Sales, Sales Admin or System Admin.
 2. Public Customer registration cannot grant an internal Dony role.
 3. Deleting, suspending or demoting the last active System Admin is rejected; blocking work must be reassigned and soft deletion retains business history.
 
@@ -85,7 +85,7 @@ Portal: System Admin. Route: /system/staff. Back preserves the originating route
 |---|---|
 | MFG-03/F-ACC-001 | **Add Staff Account** — List Dony staff with pagination and role, status and text filters. |
 | MFG-03/F-ACC-002 | **Add Staff Account** — Render the employee creation form for an authorized System Admin. |
-| MFG-03/F-ACC-003 | **Add Staff Account** — Generate and deliver a hashed, single-use 48-hour Dony employee invitation. |
+| MFG-03/F-ACC-003 | **Add Staff Account** — Generate and deliver a hashed, single-use 24-hour Dony employee invitation. |
 | MFG-03/F-ACC-004 | **Add Staff Account** — Atomically create one inactive Dony staff account, invitation and outbox event. |
 | MFG-03/F-ACC-005 | **Update Staff Account** — Return an authorized Dony employee detail with role, status and open-work counts. |
 | MFG-03/F-ACC-006 | **Update Staff Account** — Update allowlisted employee fields, role or status with expected-version checks, last-admin protection and audit. |

@@ -1,8 +1,8 @@
 # WeaveLink — Kế hoạch phát triển toàn hệ thống
 
-Cập nhật: 2026-11-08. Trạng thái: stack, hai deployment và roadmap đã được chủ dự án duyệt; scaffold được cho phép. Các mốc tích hợp vẫn cần bằng chứng thực tế.
+Cập nhật: 2026-11-09. Trạng thái: stack, hai deployment và roadmap đã được chủ dự án duyệt; scaffold được cho phép. Supabase Auth cho đăng nhập, đăng ký/xác minh và khôi phục mật khẩu đã được chủ dự án chọn. Chủ dự án cho phép dùng project Production-marked hiện tại làm môi trường test của bài môn học; không coi đây là phê duyệt phát hành cho người dùng thật.
 
-Storefront và Staff CRM là hai website có domain, application root và Vercel project riêng trong cùng repository. Chốt Next.js, React, TypeScript, HTML/CSS, npm workspaces, Supabase, n8n và Vercel. Supabase Auth còn cần chứng minh tương thích với spec.
+Storefront và Staff CRM là hai website có domain, application root và Vercel project riêng trong cùng repository. Chốt Next.js, React, TypeScript, HTML/CSS, npm workspaces, Supabase, n8n và Vercel. Supabase Auth được chọn cho mật khẩu/email token theo quyết định 2026-11-09; kiểm chứng tích hợp trên development vẫn còn mở.
 
 ## 1. Mục tiêu và căn cứ
 
@@ -26,7 +26,7 @@ Khi docs và data mâu thuẫn: ghi rõ hai vị trí, nêu tác động, đề 
 | Vấn đề đã có bằng chứng | Hướng đề xuất | Điều kiện hoàn tất |
 |---|---|---|
 | PRD và MFG-06 BR-019 có ngoại lệ MVP về hủy/hoàn tiền/timer/Overdue | Bản đầy đủ dùng quy tắc đầy đủ, các đơn/quote/contract cũ giữ snapshot; bài MVP được chứng minh bằng mốc phát hành và checklist riêng | Có ma trận chỉ rõ quy tắc nào áp dụng cho release nào; không tạo hai bộ codebase |
-| Spec identity quy định cookie HttpOnly, idle 30 phút, absolute 24 giờ, token một lần và thu hồi session | Làm thử nghiệm auth trước; không coi mặc định Supabase Auth là tương đương | Test chứng minh MFG-01/02/03; ghi ánh xạ User/Session/OneTimeToken/StaffInvitation |
+| Spec identity quy định cookie HttpOnly, idle 30 phút, absolute 24 giờ, token một lần và thu hồi session; ngày 2026-11-09 chủ dự án chọn Supabase Auth quản lý email/token xác minh và khôi phục | Supabase Auth xác minh mật khẩu và quản lý token/email; WeaveLink giữ role, quyền, session cookie HttpOnly và kiểm soát session ứng dụng | Cloud UAT trên Supabase development phải chứng minh đăng nhập, đăng ký, callback, khôi phục, role gates và thu hồi session; mốc token/email chuyển sang Supabase Auth theo quyết định chủ dự án |
 | MFG-12 yêu cầu continuous log archive, backup assets và payment journal ngoài snapshot | Khảo sát năng lực dịch vụ và diễn tập phục hồi sớm | Chọn giải pháp hỗ trợ đúng yêu cầu cùng chi phí; nếu không đáp ứng phải xin đổi yêu cầu trước, không đánh dấu hoàn thành |
 | Provider/model AI và giới hạn runtime chưa được chọn | Chọn riêng cho catalog, image processing/try-on và analytical explanation | Có ngân sách, timeout, concurrency, giới hạn kết quả, chính sách dữ liệu và bộ ca đánh giá từ spec |
 
@@ -50,7 +50,7 @@ Hai project kết nối cùng Git repository; mỗi project có env, preview, do
 | Runtime/package manager | Node.js 24.x, npm 11.12.1, npm workspaces | `package.json`, `package-lock.json` |
 | Web/backend | Next.js App Router 16.4.3, React/React DOM 19.3.1, TypeScript 5.9.3, HTML/CSS | Root và app `package.json`; hai ứng dụng Storefront/Staff |
 | Database/assets | Supabase PostgreSQL và Storage; migrations/roles/RLS được kiểm chứng theo lát cắt | `supabase/migrations/`, `supabase/tests/`, checkpoint trong build log |
-| Identity/session | Shared server-only auth theo spec; không mặc định dùng Supabase Auth thay thế contract hiện có | `packages/auth/` và bằng chứng auth trong build log |
+| Identity/session | Supabase Auth quản lý mật khẩu và email/token xác minh/khôi phục; WeaveLink giữ ánh xạ identity, role/capability và app session | `packages/auth/`, `supabase/migrations/` và bằng chứng auth trong build log |
 | Automation | n8n Cloud qua MCP; workflow online và portable JSON/SDK local | `integrations/n8n/`; ngân sách và migration ở §8 |
 | Hosting | Hai Vercel projects, root riêng cho mỗi app, Preview trên `dev`, Production trên `main` | Cấu hình deployment và checkpoint đã ghi trong build log |
 | Kiểm thử | Node.js test runner, TypeScript typecheck, build hai app và kiểm chứng DB/provider/UI theo phạm vi | Scripts trong `package.json`, `tests/`, `supabase/tests/` |
@@ -87,7 +87,7 @@ VNPay IPN -> verified server handler -> durable payment journal
 - Backend kiểm tra Customer ownership, Sales assignment, Sales Admin operations và System Admin operations. System Admin không mặc nhiên có quyền tài chính hoặc sửa đơn.
 - Quy tắc trạng thái/giá/duyệt nằm một nơi trong module nghiệp vụ. Giao diện chỉ yêu cầu hành động và hiển thị kết quả.
 - Các giao dịch nhiều bảng phải atomic trong Postgres, gồm version checks, idempotency và outbox. Không ghép nhiều lệnh REST độc lập rồi coi là một transaction.
-- Supabase Auth là ứng viên cần chứng minh, không phải lựa chọn mặc định đã duyệt. Nếu dùng, server quản lý session phù hợp spec và ánh xạ identity rõ ràng; không lưu thêm bản sao password hash. Không tự sửa baseline data để hợp thức hóa SDK.
+- Quyết định chủ dự án 2026-11-09: dùng Supabase Auth cho đăng nhập, đăng ký, xác minh email và khôi phục mật khẩu; Supabase quản lý email/token. WeaveLink vẫn sở hữu role/capability, kiểm tra eligibility và session cookie HttpOnly của ứng dụng; chuyển password cũ sang Auth khi đăng nhập lần đầu, sau đó xóa password hash cũ. Mốc thời hạn/one-time token theo MFG-01 được thay bằng token của Supabase Auth theo quyết định này; spec không bị sửa. Dùng REST Auth API server-side, không đưa secret key lên client.
 - Chốt đường truy cập dữ liệu và quyền DB trước implementation. Bật RLS cho bảng được expose; test truy cập trực tiếp để tránh vượt backend. Với kết nối backend có quyền vượt RLS, phải kiểm tra quyền ngay tại thao tác nghiệp vụ và giới hạn credential. Không dùng service-role key trong browser.
 
 ## 4. Cấu trúc repo đích
@@ -290,8 +290,9 @@ Trạng thái bàn giao hiện hành (tổng hợp checkpoint §57 và §61–63
 | Payment | Mô phỏng nội bộ theo quyết định chủ dự án (§59); không gọi ngân hàng/VNPay. Tích hợp thanh toán thật không thuộc phần đã kiểm chứng. |
 | R3 / MFG-05 | Chưa đóng: S21 segmentation cần provider thay thế; S23 ảnh cá nhân cần consent/quota/concurrency/retention; Storage lifecycle và MFG-08 collaboration còn gate (§57). Giữ Try-on inactive cho đến khi có phạm vi thực thi phù hợp. |
 | R5 | CRM/S26/S29 collaboration and fee allocation are implemented. Rollback-only live e2e covers import, source confirmation, technical adjustment, share, S26 revision/approval and fee-to-order; automated suite is 143/143 and both app builds/typechecks pass. Authenticated Preview UAT passed the S29 → S26 revision/reply/next-adjustment flow and customer approval of V3. Fixed the Customer RLS scope for safe Dony artwork attached to shared versions; after migration and reload, S26 V3 image loads and reads `Approved`. A local visual slice reviewed all 64 images in `docs/spec/screens/img`, refreshed Storefront to the navy/gold mockup palette, and updated the Staff shell, S27/S28 Board/List and S29 summary/version layout. Local UI was reviewed on Storefront desktop (1440px) and mobile (390px), and authenticated Staff desktop (Board/List and S29). This does not close the separate authenticated Preview visual acceptance gate; the S29 summary omits lead/owner identity because the current authorized read APIs do not return display names. One synthetic lead and design remain in Preview. See latest build-log entry. |
+| Supabase Auth implementation/UAT | Owner decisions 2026-11-12: Supabase Auth owns passwords, verification, recovery, staff invitations and re-authentication; WeaveLink keeps its portal session cookie and roles (`staff_accounts`). Every auth email carries a link and an equivalent 6-digit code (A2); staff invitations last 24 hours; specs S04/S06–S10/S48, MFG-01, MFG-03 and the function list were updated at the owner's request. Branch `dev-ak-supabase-auth` (merged with latest `dev`) removes the legacy scrypt sign-in/migration path, legacy Resend verification worker and its route; R6-4 signing, S49 save and S48 acceptance re-authenticate through Supabase. Reset tokens are still limited to 30 minutes in the app via `recovery_sent_at`. Local checks: typecheck, both builds, 337/337 tests. Done 2026-11-13: 7 legacy synthetic accounts linked (unknown synthetic passwords → local `.env` `SUPABASE_MIGRATED_SYNTHETIC_PASSWORD`; two pending real-email Customers re-link on sign-up); migration `20261112150000_supabase_auth_staff_invitations` applied by the owner and verified; localhost sign-in passes. **Open:** owner configures project Gmail SMTP, templates, 24h OTP expiry and the invitation redirect URL; localhost UAT with a non-member mailbox; commit/PR. |
 | R6–R8 | Continue by dependency: full-system order rules, production/capacity, AI/analytics. |
-| Email | Vẫn owner-deferred; không tự đưa email/recovery trở lại phạm vi đang triển khai. |
+| Auth email | Supabase Auth custom SMTP through a dedicated project Gmail (App Password; no sender DNS needed; ~500 emails/day Gmail limit; Supabase default 30 emails/hour after custom SMTP). Templates must show `{{ .ConfirmationURL }}` and `{{ .Token }}`. Supabase has one OTP expiry for all emails: set 86400 s (24h); the app enforces 30 minutes for resets. Resend is no longer used by the app. Not yet configured/verified. |
 | MFG-12 | S49/S50 một phần được yêu cầu merge ngày 2026-11-12; backup/restore và các phần còn thiếu chưa hoàn tất. Xem bảng S49/S50 bên dưới. |
 
 ### R6 — Dev 1, nhánh `dev-qa-r6-commerce` (2026-11-08)

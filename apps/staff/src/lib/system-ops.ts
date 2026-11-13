@@ -1,7 +1,8 @@
 import "server-only";
 import {randomUUID} from "node:crypto";
 import {headers,originFor,readBody} from "@weavelink/auth/server";
-import {sameOrigin,verifyPassword} from "@weavelink/auth/security";
+import {sameOrigin} from "@weavelink/auth/security";
+import {confirmSupabasePassword} from "@weavelink/auth/supabase-auth";
 import {ProductError,uuid} from "./product-input.ts";
 import {asSystemAdmin,fail,staffError} from "./staff-accounts.ts";
 import {POLICY_VERSION} from "../../../../packages/domain/production/planning.ts";
@@ -10,7 +11,7 @@ import {POLICY_VERSION} from "../../../../packages/domain/production/planning.ts
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers});
 // Secrets stay in environment variables; S49 shows only whether each provider is configured.
 const providers=()=>[
-  {key:"email",label:"Email (Resend)",status:process.env.RESEND_API_KEY&&process.env.RESEND_FROM?"Configured":"Not configured"},
+  {key:"email",label:"Email (Supabase Auth SMTP)",status:process.env.SUPABASE_AUTH_SECRET_KEY?"Configured":"Not configured"},
   {key:"payment",label:"Payment (VNPay)",status:"Not configured (payments are simulated in this project)"},
 ];
 // MFG-10 BR-006 fixed policy, shown read-only. Shipping is fixed by the MFG-06 order rules (database check shipping_vnd = 30000).
@@ -44,8 +45,8 @@ export async function saveConfiguration(request:Request){try{
   const values=configValues(b.values as Record<string,unknown>),password=typeof b.current_password==="string"?b.current_password:"";
   return await asSystemAdmin(request,async(client,actor)=>{
     // FR-007 recent reauthentication: the current password is re-checked on every save.
-    const stored=(await client.query("select password_hash from app_private.users where user_id=$1",[actor])).rows[0]?.password_hash??null;
-    if(!(await verifyPassword(password,stored)))throw fail(401,"AUTHENTICATION_FAILED",{current_password:"Enter your current password to confirm."});
+    const me=(await client.query("select email,auth_user_id from app_private.users where user_id=$1",[actor])).rows[0];
+    if(!me||!(await confirmSupabasePassword(me.auth_user_id,me.email,password)))throw fail(401,"AUTHENTICATION_FAILED",{current_password:"Enter your current password to confirm."});
     return json((await client.query("select app_private.system_config_save($1,$2,$3,$4) r",[actor,b.expected_version,values,randomUUID()])).rows[0].r);
   });
 }catch(e){return staffError(e);}}

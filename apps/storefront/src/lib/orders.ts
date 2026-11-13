@@ -5,7 +5,8 @@ import type {PoolClient} from "pg";
 import {headers,readBody,failure,originFor,clientIp} from "@weavelink/auth/server";
 import {withAuthConnection} from "@weavelink/auth/catalog-db";
 import {withOrdersConnection} from "@weavelink/auth/orders-db";
-import {readSessionToken,sameOrigin,tokenHash,verifyPassword} from "@weavelink/auth/security";
+import {readSessionToken,sameOrigin,tokenHash} from "@weavelink/auth/security";
+import {confirmSupabasePassword} from "@weavelink/auth/supabase-auth";
 import {DesignError,fits,uuid} from "../../../../packages/domain/design/model.ts";
 import {orderDesignSnapshotMatches} from "../../../../packages/domain/orders/model.ts";
 import {cancelOrder,cancellationReason} from "../../../../packages/domain/orders/cancellation.ts";
@@ -95,7 +96,7 @@ export async function requestSigningChallenge(request:Request,id:string){try{ori
  // Failures return instead of throwing so the attempt counter commits; the password is never stored, logged or echoed.
  const auth=await withAuthConnection(async client=>{const u=(await client.query("select user_id,capability from app_private.resolve_session($1,'Customer')",[tokenHash(token)])).rows[0];if(!u||u.capability!=="Customer")return {status:401};
   const keys=[tokenHash(`reauth:${u.user_id}`),tokenHash(clientIp(request))];if(!(await client.query("select app_private.reserve_login_attempt($1,$2) as allowed",keys)).rows[0].allowed)return {status:429};
-  const row=(await client.query("select password_hash from app_private.users where user_id=$1",[u.user_id])).rows[0];if(!await verifyPassword(b.password as string,row?.password_hash??null))return {status:403};
+  const row=(await client.query("select email,auth_user_id from app_private.users where user_id=$1",[u.user_id])).rows[0];if(!row||!await confirmSupabasePassword(row.auth_user_id,row.email,b.password as string))return {status:403};
   await client.query("select app_private.release_login_attempt($1,$2)",keys);return {status:200,at:(await client.query("select now() at")).rows[0].at as Date};});
  if(auth.status===401)throw new DesignError(401,"AUTHENTICATION_REQUIRED","Your session has ended. Sign in again.");
  if(auth.status===429)throw new DesignError(429,"RATE_LIMITED","Too many password attempts. Try again later.");

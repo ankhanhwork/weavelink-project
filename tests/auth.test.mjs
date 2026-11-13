@@ -1,17 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hashPassword, verifyPassword, tokenHash, sessionCookie, readSessionToken, safeReturnTo, sameOrigin } from "../packages/auth/src/security.ts";
-
-test("MFG-01 BR-003: salted password hashes preserve spaces and reject noncompliant input", async () => {
-  const password = "  synthetic password  ";
-  const first = await hashPassword(password);
-  assert.notEqual(first, await hashPassword(password));
-  assert.ok(await verifyPassword(password, first));
-  assert.equal(await verifyPassword(password.trim(), first), false);
-  assert.equal(await verifyPassword(password, "synthetic-hash"), false);
-  await assert.rejects(hashPassword("short"));
-  await assert.rejects(hashPassword("a".repeat(129)));
-});
+import { tokenHash, sessionCookie, readSessionToken, safeReturnTo, sameOrigin } from "../packages/auth/src/security.ts";
 
 test("BR-004/005: opaque token hashing and host-only secure cookies", () => {
   const token = "a".repeat(64);

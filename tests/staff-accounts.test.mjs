@@ -2,7 +2,8 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {inviteStaff,listStaff,updateStaff,deleteStaff,invitation,staffFields} from "../apps/staff/src/lib/staff-accounts.ts";
-import {hashPassword,tokenHash} from "../packages/auth/src/security.ts";
+import {tokenHash} from "../packages/auth/src/security.ts";
+import {deliverStaffInvitation} from "../packages/auth/src/verification-worker.ts";
 import {invitationToken} from "../packages/auth/src/verification.ts";
 
 const require=createRequire(new URL("../packages/auth/package.json",import.meta.url)),{Pool}=require("pg");
@@ -10,7 +11,7 @@ const actor="f2a48478-cf95-5a4c-8914-242e2187b4d7",staffId="373cff83-d172-576c-b
 process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
 process.env.STAFF_ORIGIN="https://staff.example.invalid";
 process.env.AUTH_TOKEN_DERIVATION_KEY="a".repeat(64);
-delete process.env.RESEND_API_KEY;
+process.env.SUPABASE_URL="https://auth-test.supabase.co";process.env.SUPABASE_PUBLISHABLE_KEY="sb_publishable_synthetic";process.env.SUPABASE_AUTH_SECRET_KEY="sb_secret_synthetic";
 const request=(path,{method="GET",body,origin=process.env.STAFF_ORIGIN,key}={})=>new Request(process.env.STAFF_ORIGIN+path,{method,
  headers:{Cookie:`__Host-weavelink_staff=${"b".repeat(64)}`,Origin:origin,"Content-Type":"application/json",...(key?{"Idempotency-Key":key}:{})},...(body?{body:JSON.stringify(body)}:{})});
 
@@ -22,7 +23,7 @@ function mockDb(t,{role="SystemAdmin",fail,lookup}={}){
   if(sql.includes("staff_admin_invite"))return{rows:[{r:{staff_account_id:staffId,invitation_id:args[6],status:"Invited"}}]};
   if(sql.includes("staff_admin_"))return{rows:[{r:{staff_accounts:[],total:0}}]};
   if(sql.includes("staff_invitation_lookup"))return{rows:lookup?[lookup]:[]};
-  if(sql.includes("password_hash from app_private.users"))return{rows:[{password_hash:lookup?.stored}]};
+  if(sql.includes("claim_staff_invitation_mail"))return{rows:lookup?.mail?[lookup.mail]:[]};
   return{rows:[]};},release(){}}));
  return calls;
 }
@@ -68,16 +69,47 @@ test("update rejects disallowed fields and Deleted status; delete needs a key an
  assert.throws(()=>staffFields({full_name:"",work_email:"x",role:"Owner"},true),e=>e.status===422&&Object.keys(e.fields).length===3);
 });
 
-test("invitation acceptance: new identity sets a 12+ character password; existing identity must prove its password",async t=>{
+const authId="00000000-0000-4000-8000-000000000009";
+function mockAuth(t,{email}){
+ const calls=[];
+ t.mock.method(globalThis,"fetch",async(url,init)=>{const path=String(url).split("/auth/v1/")[1],body=init.body?JSON.parse(init.body):{};calls.push({path,method:init.method,body});
+  if(path==="verify")return body.token==="123456"&&body.type==="invite"?Response.json({access_token:"session",user:{id:authId,email}}):new Response("{}",{status:403});
+  if(path==="user")return init.method==="PUT"?Response.json({id:authId,email}):Response.json({id:authId,email});
+  if(path.startsWith("logout"))return new Response(null,{status:204});
+  if(path.startsWith("invite"))return email==="buyer@example.invalid"?new Response("{}",{status:422}):Response.json({id:authId,email});
+  if(path.startsWith("otp"))return Response.json({});
+  throw new Error("Unexpected Supabase Auth request: "+path);});
+ return calls;
+}
+
+test("invitation acceptance: the emailed code or link proves the email; new identities set their Supabase password",async t=>{
  const token="c".repeat(64);
- let calls=mockDb(t,{lookup:{email:"new@example.invalid",full_name:"New",role:"Sales",has_password:false,user_id:actor}});
- const short=await invitation(request("/api/staff/invitation",{method:"POST",body:{token,action:"accept",password:"short",confirmation:"short"}}));
+ let calls=mockDb(t,{lookup:{email:"new@example.invalid",full_name:"New",role:"Sales",has_password:false,auth_user_id:null}});
+ let auth=mockAuth(t,{email:"new@example.invalid"});
+ const short=await invitation(request("/api/staff/invitation",{method:"POST",body:{token,action:"accept",code:"123456",password:"short",confirmation:"short"}}));
  assert.equal(short.status,422);assert.ok((await short.json()).error.field_errors.password);
- const ok=await invitation(request("/api/staff/invitation",{method:"POST",body:{token,action:"accept",password:"long enough secret",confirmation:"long enough secret"}}));
- assert.equal(ok.status,200);assert.match(calls.find(c=>c.sql.includes("staff_accept_invitation")).args[1],/^scrypt\$/);
+ assert.ok(!auth.some(c=>c.path==="verify"),"a code is not consumed while the password is invalid");
+ assert.equal((await invitation(request("/api/staff/invitation",{method:"POST",body:{token,action:"accept",code:"000000",password:"long enough secret",confirmation:"long enough secret"}}))).status,409);
+ const ok=await invitation(request("/api/staff/invitation",{method:"POST",body:{token,action:"accept",code:"123456",password:"long enough secret",confirmation:"long enough secret"}}));
+ assert.equal(ok.status,200);
+ assert.equal(calls.find(c=>c.sql.includes("staff_accept_invitation")).args[1],authId);
+ assert.deepEqual(auth.find(c=>c.path==="user"&&c.method==="PUT").body,{password:"long enough secret"});
  t.mock.restoreAll();
- calls=mockDb(t,{lookup:{email:"buyer@example.invalid",full_name:"Buyer",role:"Sales",has_password:true,user_id:actor,stored:await hashPassword("existing password")}});
- assert.equal((await invitation(request("/api/staff/invitation",{method:"POST",body:{token,action:"accept",password:"wrong password!"}}))).status,401);
- assert.equal((await invitation(request("/api/staff/invitation",{method:"POST",body:{token,action:"accept",password:"existing password"}}))).status,200);
- assert.equal(calls.filter(c=>c.sql.includes("staff_accept_invitation")).at(-1).args[1],undefined);
+ calls=mockDb(t,{lookup:{email:"buyer@example.invalid",full_name:"Buyer",role:"Sales",has_password:true,auth_user_id:"00000000-0000-4000-8000-000000000001"}});
+ auth=mockAuth(t,{email:"buyer@example.invalid"});
+ assert.equal((await invitation(request("/api/staff/invitation",{method:"POST",body:{token,action:"accept",access_token:"session"}}))).status,409,"a different Supabase identity cannot accept");
+ assert.ok(!calls.some(c=>c.sql.includes("staff_accept_invitation")));
+ assert.ok(!auth.some(c=>c.method==="PUT"),"an existing identity keeps its password");
+});
+
+test("invitation delivery goes through Supabase Auth; an existing identity receives a sign-in code instead",async t=>{
+ const id="00000000-0000-4000-8000-0000000000aa";
+ for(const email of ["new@example.invalid","buyer@example.invalid"]){
+  const calls=mockDb(t,{lookup:{mail:{outbox_event_id:id,lease_id:id,invitation_id:id,token_hash:tokenHash(invitationToken(id)),recipient:email,role:"Sales"}}}),auth=mockAuth(t,{email});
+  assert.equal(await deliverStaffInvitation(id),"Delivered");
+  assert.equal(calls.find(c=>c.sql.includes("finish_staff_invitation_mail")).args[2],true);
+  assert.ok(auth[0].path.startsWith("invite?redirect_to="+encodeURIComponent(`${process.env.STAFF_ORIGIN}/staff/invitation?token=${invitationToken(id)}`)));
+  assert.equal(auth.some(c=>c.path.startsWith("otp")),email==="buyer@example.invalid");
+  t.mock.restoreAll();
+ }
 });

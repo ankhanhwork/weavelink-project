@@ -28,7 +28,7 @@
 |---|---|---|---|---|---|
 | 1 | Staff heading | Heading | Reset your staff password | Yes | Internal CRM brand. |
 | 2 | Work email | Field | Email address | Yes | Normalize; do not reveal account existence. |
-| 3 | Send reset link | Action | Queue eligible employee-bound reset email | Yes | Max 3 requests per account/IP/hour. |
+| 3 | Send reset link | Action | Queue eligible employee-bound reset email (link and 6-digit code) | Yes | Max 3 requests per account/IP/hour. |
 | 4 | Acknowledgement | Status | Neutral message for known and unknown emails | After submit | Same content and response behavior. |
 | 5 | Back to staff sign-in | Link | Internal CRM login | Yes | Destination: S08. |
 
