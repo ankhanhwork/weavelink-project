@@ -4,9 +4,9 @@ import { catalogInput } from "../apps/storefront/src/lib/catalog-input.ts";
 
 const categories=["Áo thun", "Sơ mi"];
 test("FR-001: catalog pagination has a default page size and allowlisted sort",()=>{
-  assert.deepEqual(catalogInput(new URLSearchParams(),categories),{page:1,pageSize:20,sort:"name",category:null,q:null,size:null,color:null,material:null,minPrice:null,maxPrice:null});
+  assert.deepEqual(catalogInput(new URLSearchParams(),categories),{page:1,pageSize:20,sort:"name",category:null,q:null,size:null,color:null,material:null,minPrice:null,maxPrice:null,styles:false});
   assert.deepEqual(catalogInput(new URLSearchParams("page=2&page_size=100&sort=unit_price_vnd&category=S%C6%A1+mi"),categories),
-    {page:2,pageSize:100,sort:"unit_price_vnd",category:"Sơ mi",q:null,size:null,color:null,material:null,minPrice:null,maxPrice:null});
+    {page:2,pageSize:100,sort:"unit_price_vnd",category:"Sơ mi",q:null,size:null,color:null,material:null,minPrice:null,maxPrice:null,styles:false});
 });
 test("FR-001: invalid paging, unsupported sort and unknown filters never broaden a query",()=>{
   for (const query of ["page=0","page=-1","page=1.5","page=999999999999999999999", "page_size=101", "page_size=0", "sort=unknown", "page=1&page=2", "hidden=true"]) {
