@@ -461,3 +461,7 @@ details.order-panel>summary{cursor:pointer;list-style:none}details.order-panel>s
 .about-garment-icon svg.area-art { width:100%; height:100%; fill:none; }
 /* Database demo images are flat garment drawings: show the whole garment instead of cropping the sleeves. */
 .product-image img[src^="/api/catalog/images/"], .detail-image[src^="/api/catalog/images/"], .contact-product-image img[src^="/api/catalog/images/"], .category-image img[src^="/api/catalog/images/"] { object-fit: contain; background: #f4f7fb; }
+
+/* Catalog cards: every illustration uses the same square frame and background, whatever the source image size. */
+.catalog-layout .product-image { aspect-ratio: 1; background: #f3f5f8; overflow: hidden; }
+.catalog-layout .product-card .product-image img, .catalog-layout .product-card .image-placeholder { width: 100%; height: 100%; aspect-ratio: 1; object-fit: contain; background: #f3f5f8; }

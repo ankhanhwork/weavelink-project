@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { readProduct } from "../../../lib/catalog-query";
+import { readProduct, readStyleMaterials } from "../../../lib/catalog-query";
+import { displayName } from "../../../lib/catalog-styles";
 import {Copilot} from "../../catalog/copilot";
 import {ProductEntry} from './entry';
 import {DesignEntryLink} from './design-link';
@@ -10,6 +11,8 @@ export const dynamic = "force-dynamic";
 export default async function ProductPage({ params, searchParams }: { params: Promise<{id:string}>; searchParams: Promise<Record<string,string|string[]|undefined>> }) {
   const product = await readProduct((await params).id);
   if (!product) notFound();
+  const shownName = displayName(product.name);
+  const styleMaterials = await readStyleMaterials(product.product_id);
   const search = await searchParams;
   const back = new URLSearchParams();
   for (const key of ["category", "scope", "sort", "page", "page_size", "q", "size", "color", "material", "min_price", "max_price"]) if (typeof search[key] === "string") back.set(key, search[key]);
@@ -19,7 +22,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   return <main className="catalog-page detail-page">
     {process.env.ANALYTICS_ENTRY_TRACKING_ENABLED==='true'&&<ProductEntry productId={product.product_id}/>}
     <nav className="catalog-breadcrumb detail-breadcrumb" aria-label="Breadcrumb">
-      <a href="/">Home</a><span aria-hidden="true">/</span><a href={catalogHref}>Catalog</a><span aria-hidden="true">/</span><span aria-current="page">{product.name}</span>
+      <a href="/">Home</a><span aria-hidden="true">/</span><a href={catalogHref}>Catalog</a><span aria-hidden="true">/</span><span aria-current="page">{shownName}</span>
     </nav>
     <a className="detail-back" href={catalogHref}>← Back to results</a>
     <div className="product-detail">
@@ -29,7 +32,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       </div>
       <section className="detail-summary" aria-labelledby="product-name">
         <p className="detail-meta">{product.category}</p>
-        <h1 id="product-name">{product.name}</h1>
+        <h1 id="product-name">{shownName}</h1>
         <p className="detail-price"><span>Base price</span> {price(product.base_unit_price_vnd)} <small>per garment</small></p>
         {product.description && <p className="detail-description">{product.description}</p>}
         <dl className="detail-facts">
@@ -46,7 +49,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     <Copilot products={[{product_id:product.product_id,name:product.name,branch:product.branch}]} anchor={{product_id:product.product_id,name:product.name,branch:product.branch}}/>
     <div className="detail-panels">
       <section className="detail-panel" aria-labelledby="materials-title"><p className="detail-kicker">PRODUCT OPTIONS</p><h2 id="materials-title">Materials</h2>
-        {product.materials.length ? <ul className="detail-list">{product.materials.map((item:{label:string;surcharge_vnd:number}) => <li key={item.label}><span>{item.label}</span><strong>{item.surcharge_vnd ? `+${price(item.surcharge_vnd)} / garment` : "No surcharge"}</strong></li>)}</ul> : <p className="detail-empty">No materials specified.</p>}
+        {styleMaterials.length ? <ul className="detail-list">{styleMaterials.map(item => <li key={item.material}><span>{item.material}</span><strong>{price(item.base_unit_price_vnd)}</strong></li>)}</ul> : product.materials.length ? <ul className="detail-list">{product.materials.map((item:{label:string;surcharge_vnd:number}) => <li key={item.label}><span>{item.label}</span><strong>{item.surcharge_vnd ? `+${price(item.surcharge_vnd)} / garment` : "No surcharge"}</strong></li>)}</ul> : <p className="detail-empty">No materials specified.</p>}
+        {styleMaterials.length > 0 && <p className="detail-hint">Base price per garment for each material of this style. Choose the material in Customize.</p>}
         <h2>Customization options</h2>
         {product.options.length ? <ul className="detail-list">{product.options.map((item:{type:string;value:string;surcharge_vnd:number}) => <li key={`${item.type}:${item.value}`}><span>{item.value}</span><strong>{item.surcharge_vnd ? `+${price(item.surcharge_vnd)} / garment` : "No surcharge"}</strong></li>)}</ul> : <p className="detail-empty">No customization options specified.</p>}
       </section>
