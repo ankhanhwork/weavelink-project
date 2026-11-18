@@ -551,3 +551,20 @@ main.store-auth-page { display: grid; justify-items: center; align-content: star
 .catalog-filters .filters-toggle { width: auto; min-height: 2.25rem; padding: 0 .8rem; border: 1px solid var(--border-strong); background: #fff; color: var(--navy); font-size: .8rem; font-weight: 700; }
 .catalog-filters .filters-toggle:hover { border-color: var(--navy); background: var(--surface); }
 @media (min-width: 701px) { .catalog-filters .filters-toggle { display: none; } }
+
+/* S20 on phones: canvas first, actions pinned to the bottom, focus visible on the canvas. */
+.design-canvas-scroll:focus-visible { outline: 3px solid var(--navy-700); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .design-columns > .design-canvas-panel { order: -1; }
+  .design-page { padding-bottom: 9rem; }
+  .design-page .design-actions { position: fixed; inset: auto 0 0 0; z-index: 15; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: 0; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--border); border-radius: 0; background: #fff; box-shadow: 0 -8px 24px #10234a14; }
+  .design-page .design-actions > a, .design-page .design-actions > p { display: none; }
+  .design-page .design-actions button { width: 100%; margin: 0; padding: .5rem; font-size: .8rem; line-height: 1.2; }
+  .design-page .design-actions button:last-of-type { background: var(--gold); border-color: var(--gold); color: var(--navy); font-weight: 800; }
+}
+@media (max-width: 600px) {
+  .design-page .design-actions button { min-height: 3rem; }
+  .design-page .design-heading { gap: .25rem; margin: 1rem 0 1.25rem; }
+  .design-page .design-modes { flex-wrap: nowrap; gap: .4rem; }
+  .design-page .design-modes button { flex: 1 1 0; min-width: 0; padding: .5rem .25rem; font-size: .75rem; line-height: 1.2; }
+}
