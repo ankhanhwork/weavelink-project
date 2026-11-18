@@ -18,7 +18,7 @@ export function CatalogGrid() {
   const [search,setSearch]=useState("");
   const [size,setSize]=useState("");
   const [color,setColor]=useState("");
-  const [filtersOpen,setFiltersOpen]=useState(false);
+  const [filtersOpen,setFiltersOpen]=useState(false),[filtersHidden,setFiltersHidden]=useState(false);
   const [material,setMaterial]=useState(""),[minPrice,setMinPrice]=useState(""),[maxPrice,setMaxPrice]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
@@ -39,12 +39,15 @@ export function CatalogGrid() {
   }
   const chipLabels:Record<string,string>={category:"Category",q:"Search",size:"Size",color:"Colour",material:"Material",min_price:"From",max_price:"To"};
   const active=[...new URLSearchParams(query).entries()].filter(([k,v])=>chipLabels[k]&&v);
+  function withCategory(value:string){const p=new URLSearchParams(query);p.delete("page");p.delete("scope");if(value)p.set("category",value);else p.delete("category");return `/catalog${p.size?`?${p}`:""}`;}
   function without(key:string){const p=new URLSearchParams(query);p.delete(key);p.delete("page");return `/catalog${p.size?`?${p}`:""}`;}
   function apply(event:FormEvent<HTMLFormElement>) { event.preventDefault(); go(); }
   function pageHref(page:number) { const params=new URLSearchParams(query); params.set("page",String(page)); return `/catalog?${params}${window.location.hash}`; }
-  return <section className="catalog-layout" aria-label="Product catalog">
+  return <section className={`catalog-layout${filtersHidden?" is-filters-hidden":""}`} aria-label="Product catalog">
+    <div className="catalog-toolbar"><p className="catalog-toolbar-title">{category||"Uniforms"}{data&&<span> ({data.total})</span>}</p><button type="button" className="catalog-hide-filters" aria-pressed={filtersHidden} onClick={()=>setFiltersHidden(v=>!v)}>{filtersHidden?"Show filters":"Hide filters"}</button></div>
     <form className={`catalog-filters${filtersOpen?" is-open":""}`} onSubmit={apply}>
       <div className="filter-heading"><strong>Filters{active.length>0&&<span className="filter-count">{active.length}</span>}</strong><button type="button" className="filters-toggle" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?"Hide":"Show"}</button><a href="/catalog">Clear all</a></div>
+      <nav className="catalog-cats" aria-label="Product categories"><p>Uniforms</p><a href={withCategory("")} aria-current={!category?"page":undefined}>All uniforms</a>{data?.categories.map(value=><a key={value} href={withCategory(value)} aria-current={category===value?"page":undefined}>{value}</a>)}</nav>
       <ProductFinder value={search} onChange={value=>{setSearch(value);if(!sortChosen)setSort(value.trim()?"relevance":"name");}} filters={new URLSearchParams(Object.fromEntries(Object.entries({category}).filter(([,v])=>v))).toString()}/>
       <label>Category<select value={category} onChange={event=>{setCategory(event.target.value);}}>
         <option value="">All categories</option>{!data && category && <option value={category}>{category}</option>}{data?.categories.map(value=><option key={value} value={value}>{value} ({data.facets.categories[value]??0})</option>)}
