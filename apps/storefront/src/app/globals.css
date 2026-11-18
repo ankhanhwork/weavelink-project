@@ -646,28 +646,6 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
   .filter-chips { margin: 0 0 .5rem; }
   .compare-toolbar { margin: 0 0 1rem; }
   .compare-toolbar button { border-radius: 999px; }
-  .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem .9rem; }
-  .is-filters-hidden .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .product-card { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; transform: none !important; }
-  .product-card:hover { box-shadow: none !important; }
-  .product-card .product-image { overflow: hidden; border-radius: .25rem; background: #f5f5f5; }
-  .product-card img, .product-card .image-placeholder { aspect-ratio: 1; object-fit: contain; background: #f5f5f5 !important; transition: transform 300ms ease; }
-  .product-card:hover img { transform: scale(1.03); }
-  .product-content { padding: .9rem 0 0; }
-  .product-meta { order: 2; color: var(--muted); font-size: .85rem; font-weight: 500; text-transform: none; letter-spacing: 0; }
-  .product-meta .product-sku { display: none; }
-  .product-content { display: flex; flex-direction: column; }
-  .product-content h2 { order: 1; margin: 0 0 .15rem; font-size: 1rem; font-weight: 700; }
-  .product-facts { order: 3; margin: .35rem 0 0; border: 0; }
-  .product-facts div { display: block; padding: 0; border: 0; color: var(--muted); font-size: .85rem; }
-  .product-facts div dt { display: none; }
-  .product-facts div dd { display: inline; font-weight: 500; text-align: left; }
-  .product-facts div:nth-child(2) { display: none; }
-  .product-facts div:nth-child(3) { order: 9; margin-top: .45rem; }
-  .product-facts div:nth-child(3) dd { color: var(--navy); font-size: 1rem; font-weight: 800; }
-  .product-facts { display: flex; flex-direction: column; }
-  .product-facts div:nth-child(4) dd::before { content: "MOQ "; }
-  .product-action { display: none !important; }
   .pagination { justify-content: center; margin-top: 3rem; }
 
   /* Product detail: big gallery left, sticky buying column right. */
@@ -699,3 +677,75 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
   .catalog-filters .finder { padding-top: 1rem; border-top: 1px solid var(--border); }
   .catalog-page > .catalog-breadcrumb { padding-bottom: 0; }
 }
+
+/* Catalog: long search bar pinned under the header; size/colour chips and a price range. */
+.catalog-search { grid-column: 1 / -1; display: flex; gap: .6rem; align-items: center; }
+.catalog-search > :first-child { flex: 1; min-width: 0; }
+.catalog-search .finder { padding: 0 !important; border: 0 !important; }
+.catalog-search label { display: block; margin: 0; font-size: 0; }
+.catalog-search .finder > label > div, .catalog-search .finder > div { display: flex; gap: .4rem; }
+.catalog-search input { width: 100%; min-height: 3rem; margin: 0; padding: 0 1rem 0 2.75rem; border: 1px solid var(--border-strong); border-radius: 999px; background: #f5f6f8 url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2218%22 height=%2218%22 fill=%22none%22 stroke=%22%2352627a%22 stroke-width=%222%22 viewBox=%220 0 24 24%22%3E%3Ccircle cx=%2211%22 cy=%2211%22 r=%227%22/%3E%3Cpath d=%22m20 20-3.5-3.5%22/%3E%3C/svg%3E") no-repeat 1rem center; font-size: .95rem; text-transform: none; }
+.catalog-search input:focus { background-color: #fff; border-color: var(--navy-700); outline: none; box-shadow: 0 0 0 3px #15345f1f; }
+.catalog-search > button[type=submit] { min-height: 3rem; padding: 0 1.5rem; border: 0; border-radius: 999px; background: var(--navy); color: #fff; font-weight: 800; }
+.filter-group { display: grid; gap: .55rem; margin: 0; padding: 1rem 0 0; border: 0; border-top: 1px solid var(--border); }
+.filter-group legend { float: left; width: 100%; margin-bottom: .55rem; color: var(--navy); font-size: .8rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.filter-chipset { display: flex; flex-wrap: wrap; gap: .4rem; }
+.catalog-filters .filter-chipset button { width: auto; min-height: 2.25rem; min-width: 2.75rem; padding: 0 .7rem; border: 1px solid var(--border-strong); border-radius: .5rem; background: #fff; color: var(--navy); font-size: .82rem; font-weight: 700; }
+.catalog-filters .filter-chipset button[aria-pressed=true] { border-color: var(--navy); background: var(--navy); color: #fff; }
+.filter-price { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .4rem; }
+.filter-price input { min-width: 0; margin: 0; }
+@media (min-width: 701px) {
+  .catalog-search { position: sticky; top: 4.25rem; z-index: 6; padding: .9rem 0; background: #fff; }
+  .catalog-toolbar { top: 8.75rem; padding-top: .4rem; }
+  .catalog-filters { top: 12.5rem; max-height: calc(100vh - 13.5rem); }
+}
+
+/* Dony AI Copilot drawer (S14-03 / S14-04 mockups) */
+.copilot-dialog { inset: 0 0 0 auto !important; width: min(36rem, 100%) !important; height: 100% !important; max-height: 100% !important; margin: 0 0 0 auto; padding: 0 !important; border: 0 !important; border-radius: 0 !important; flex-direction: column; background: #f7f8fb; box-shadow: -18px 0 50px #0c1b3a40 !important; }
+.copilot-dialog[open] { display: flex; }
+.copilot-dialog::backdrop { background: #10234a66; }
+.copilot-dialog .copilot-head { display: flex; align-items: center; gap: .85rem; padding: 1.1rem 1.25rem; border: 0; background: var(--navy); color: #fff; }
+.copilot-dialog .copilot-head h2 { margin: 0; color: #fff; font-size: 1.15rem; letter-spacing: -.01em; }
+.copilot-dialog .copilot-head p { margin: .1rem 0 0; color: #c6d0e2; font-size: .82rem; letter-spacing: 0; }
+.copilot-spark { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #ffffff1a; color: var(--gold); font-size: 1.1rem; }
+.copilot-dialog .copilot-close { margin-left: auto; width: 2.4rem; min-height: 2.4rem; padding: 0; border: 0; border-radius: .5rem; background: #ffffff1a; color: #fff; font-size: 1.3rem; }
+.copilot-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: .9rem; padding: 1.25rem; }
+.copilot-scope { margin: 0; color: var(--muted); font-size: .82rem; }
+.copilot-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.copilot-chips li { padding: .45rem .8rem; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: var(--navy); font-size: .85rem; font-weight: 700; }
+.copilot-bubble { max-width: 88%; padding: .85rem 1rem; border-radius: .9rem; font-size: .92rem; line-height: 1.55; }
+.copilot-bubble.is-ai { align-self: flex-start; border: 1px solid var(--border); background: #fff; color: var(--text); }
+.copilot-bubble.is-user { align-self: flex-end; background: var(--navy); color: #fff; }
+.copilot-typing { margin: 0; color: var(--muted); font-size: .85rem; }
+.copilot-dialog .copilot-primary, .copilot-dialog .copilot-input button { border: 0; background: var(--gold); color: var(--navy); font-weight: 800; }
+.copilot-dialog .copilot-primary { align-self: flex-start; min-height: 2.75rem; padding: 0 1.25rem; border-radius: .5rem; }
+.copilot-dialog .copilot-table { margin: 0; border: 1px solid var(--border); border-radius: .7rem; background: #fff; }
+.copilot-dialog .copilot-table table { min-width: 0; font-size: .82rem; }
+.copilot-dialog .copilot-table th, .copilot-dialog .copilot-table td { border: 0; border-bottom: 1px solid #eef1f6; padding: .6rem .75rem; }
+.copilot-dialog .copilot-table thead th { background: #f8fafc; color: var(--navy); font-size: .82rem; text-transform: none; letter-spacing: 0; }
+.copilot-dialog .copilot-table thead th small { display: block; color: var(--muted); font-weight: 500; }
+.copilot-dialog .copilot-table tbody th[scope=row] { width: 9rem; background: transparent; color: var(--muted); font-size: .82rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.copilot-dialog .copilot-table .copilot-group th { background: #f8fafc; color: var(--muted); font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.copilot-dialog .copilot-table td p { margin: 0 0 .2rem; }
+.copilot-verdict { padding: 1rem 1.1rem; border: 1px solid #f1d98a; border-radius: .8rem; background: #fffbea; }
+.copilot-verdict-title { margin: 0 0 .4rem; color: var(--gold-ink); font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.copilot-dialog .copilot-answer { margin: 0; padding: 0; border: 0; background: transparent; white-space: pre-wrap; }
+.copilot-candidates { display: grid; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.copilot-candidates a { display: flex; align-items: center; min-height: 2.75rem; padding: 0 .9rem; border: 1px solid var(--border); border-radius: .6rem; background: #fff; color: var(--navy); font-weight: 700; text-decoration: none; }
+.copilot-candidates a::after { content: "→"; margin-left: auto; color: var(--muted); }
+.copilot-grounding { margin: .75rem 0 0; color: var(--muted); font-size: .75rem; }
+.copilot-foot { padding: .9rem 1.25rem 1rem; border-top: 1px solid var(--border); background: #fff; }
+.copilot-foot form { display: grid; gap: .5rem; }
+.copilot-foot > form > p { margin: 0; color: var(--muted); font-size: .75rem; text-align: center; }
+.copilot-input { display: flex; gap: .5rem; }
+.copilot-dialog .copilot-input input { flex: 1; width: auto; min-width: 0; min-height: 3rem; margin: 0; border-radius: .6rem; }
+.copilot-dialog .copilot-input button { width: 3rem; min-height: 3rem; padding: 0; border-radius: .6rem; font-size: 1.1rem; }
+.copilot-dialog .copilot-input button:disabled { opacity: .45; }
+.copilot-dialog .copilot-limit { flex-direction: row; align-items: center; justify-content: space-between; gap: .75rem; margin: 0; color: var(--muted); font-size: .8rem; font-weight: 600; }
+.copilot-dialog .copilot-limit select { width: auto; min-height: 2.25rem; }
+.copilot-guest { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .85rem 1rem; border: 1px dashed var(--border-strong); border-radius: .7rem; }
+.copilot-guest p { margin: 0; color: var(--text); font-size: .85rem; }
+.copilot-guest a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1rem; border-radius: .5rem; background: var(--gold); color: var(--navy); font-weight: 800; text-decoration: none; }
+@media (min-width: 701px) { .catalog-filters > .catalog-cats + label { display: none; } }
+.catalog-search .finder button:not([type=submit]) { width: 2.5rem; min-height: 2.5rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 1rem; }
+.catalog-search .finder button:not([type=submit]):hover { background: var(--surface); color: var(--navy); }

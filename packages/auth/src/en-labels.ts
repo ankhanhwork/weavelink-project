@@ -13,7 +13,7 @@ export const enLabels: Record<string, string> = {
   "Áo thun cổ tròn dáng suông": "Relaxed-fit crew-neck T-shirt", "Áo thun cổ tròn tay dài": "Long-sleeve crew-neck T-shirt",
   "Áo thun form rộng tay lỡ": "Oversized half-sleeve T-shirt", "Áo thun tay Raglan": "Raglan-sleeve T-shirt",
   "Áo bảo hộ lao động": "Workwear shirt", "Quần bảo hộ lao động": "Workwear trousers", "Áo khoác đồng phục": "Uniform jacket",
-  "Bảo hộ": "Workwear", "Khoác": "Jackets", "Sơ mi": "Shirts", "Thun": "T-shirts", "Polo": "Polo",
+  "Đồng phục": "Uniforms", "Bảo hộ": "Workwear", "Khoác": "Jackets", "Sơ mi": "Shirts", "Thun": "T-shirts", "Polo": "Polo",
   "Vải kaki bảo hộ": "Workwear khaki", "Vải phản quang": "Reflective fabric", "Polyester chống nhăn": "Wrinkle-resistant polyester",
   "Đồ bảo hộ lao động": "Workwear",
   ASSIGNED: "Assigned", CONTACTED: "Contacted", QUALIFIED: "Qualified", DEPOSIT: "Deposit", BALANCE: "Balance",

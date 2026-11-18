@@ -44,18 +44,23 @@ export function CatalogGrid() {
   function apply(event:FormEvent<HTMLFormElement>) { event.preventDefault(); go(); }
   function pageHref(page:number) { const params=new URLSearchParams(query); params.set("page",String(page)); return `/catalog?${params}${window.location.hash}`; }
   return <section className={`catalog-layout${filtersHidden?" is-filters-hidden":""}`} aria-label="Product catalog">
+    <form className="catalog-search" role="search" onSubmit={apply}><ProductFinder value={search} onChange={value=>{setSearch(value);if(!sortChosen)setSort(value.trim()?"relevance":"name");}} filters={new URLSearchParams(Object.fromEntries(Object.entries({category}).filter(([,v])=>v))).toString()}/><button type="submit">Search</button></form>
     <div className="catalog-toolbar"><p className="catalog-toolbar-title">{category||"Uniforms"}{data&&<span> ({data.total})</span>}</p><button type="button" className="catalog-hide-filters" aria-pressed={filtersHidden} onClick={()=>setFiltersHidden(v=>!v)}>{filtersHidden?"Show filters":"Hide filters"}</button></div>
     <form className={`catalog-filters${filtersOpen?" is-open":""}`} onSubmit={apply}>
       <div className="filter-heading"><strong>Filters{active.length>0&&<span className="filter-count">{active.length}</span>}</strong><button type="button" className="filters-toggle" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?"Hide":"Show"}</button><a href="/catalog">Clear all</a></div>
       <nav className="catalog-cats" aria-label="Product categories"><p>Uniforms</p><a href={withCategory("")} aria-current={!category?"page":undefined}>All uniforms</a>{data?.categories.map(value=><a key={value} href={withCategory(value)} aria-current={category===value?"page":undefined}>{value}</a>)}</nav>
-      <ProductFinder value={search} onChange={value=>{setSearch(value);if(!sortChosen)setSort(value.trim()?"relevance":"name");}} filters={new URLSearchParams(Object.fromEntries(Object.entries({category}).filter(([,v])=>v))).toString()}/>
+
       <label>Category<select value={category} onChange={event=>{setCategory(event.target.value);}}>
         <option value="">All categories</option>{!data && category && <option value={category}>{category}</option>}{data?.categories.map(value=><option key={value} value={value}>{value} ({data.facets.categories[value]??0})</option>)}
       </select></label>
       <label>Sort by<select value={sort} onChange={event=>{setSort(event.target.value);setSortChosen(true);}}>
         <option value="relevance">Relevance</option>
         <option value="name">Name</option><option value="unit_price_vnd">Price</option><option value="created_at">Date added</option>
-      </select></label><button type="submit">Apply filters</button>
+      </select></label>{data&&data.sizes.length>0&&<fieldset className="filter-group"><legend>Size</legend><div className="filter-chipset">{data.sizes.map(v=><button type="button" key={v} aria-pressed={size===v} onClick={()=>setSize(size===v?"":v)}>{v}</button>)}</div></fieldset>}
+      {data&&data.colors.length>0&&<fieldset className="filter-group"><legend>Colour</legend><div className="filter-chipset">{data.colors.map(v=><button type="button" key={v} aria-pressed={color===v} onClick={()=>setColor(color===v?"":v)}>{v}</button>)}</div></fieldset>}
+      {data&&data.materials.length>0&&<label>Material<select value={material} onChange={e=>setMaterial(e.target.value)}><option value="">All materials</option>{data.materials.map(v=><option key={v} value={v}>{v}</option>)}</select></label>}
+      <fieldset className="filter-group"><legend>Price per garment (₫)</legend><div className="filter-price"><input type="number" min="0" step="1000" inputMode="numeric" aria-label="Minimum price" placeholder="Min" value={minPrice} onChange={e=>setMinPrice(e.target.value)}/><span aria-hidden="true">–</span><input type="number" min="0" step="1000" inputMode="numeric" aria-label="Maximum price" placeholder="Max" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)}/></div></fieldset>
+      <button type="submit">Apply filters</button>
     </form>
     <div className="catalog-results">
       {message?<p className="catalog-message" role="alert">{message} <a href="/catalog">Clear filters and retry</a></p>:null}
