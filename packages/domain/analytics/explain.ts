@@ -64,7 +64,7 @@ const otherPeriod=/(?<![\p{L}\p{N}])(tháng trước|tháng này|tháng sau|tu�
 export const asksOtherPeriod=(question:string)=>otherPeriod.test(question);
 export function otherPeriodAnswer(evidence:Evidence){
   return {answer_status:'unsupported' as const,findings:[],clarification:null,
-    caveats:[`Báo cáo này chỉ bao gồm kỳ ${evidence.context.period_start??'?'} đến trước ${evidence.context.period_end_exclusive??'?'}. Để hỏi về kỳ khác, hãy đổi khoảng thời gian trong bộ lọc, làm mới báo cáo rồi hỏi lại.`]};
+    caveats:[`Trợ lý chỉ trả lời về số liệu của báo cáo đang xem (kỳ ${evidence.context.period_start??'?'} đến trước ${evidence.context.period_end_exclusive??'?'}). Nếu bạn cần số liệu của kỳ khác, hãy đổi khoảng thời gian trong bộ lọc, làm mới báo cáo rồi hỏi lại.`]};
 }
 const statuses=['answered','insufficient_data','unsupported','clarification'] as const;
 const placeholder=/\{\{(f\d{1,3})\}\}/g;

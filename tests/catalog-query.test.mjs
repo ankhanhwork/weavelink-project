@@ -60,3 +60,25 @@ test("S01/S14: every product gets an image, studio first and database image othe
  assert.equal(catalogImageSrc({image_id:"a"}),"/api/catalog/images/a");
  assert.equal(catalogImageSrc({image_id:null}),undefined);
 });
+test("Catalog style view: one card per garment style of the demo lines, representative is the base SKU, other callers keep the product list",async t=>{
+ const rows=[product(1,{name:"Áo polo",category:"Polo",base_unit_price_vnd:"175000",materials:["100% cotton","65/35 cotton-polyester"]}),product(2,{name:"Áo polo · Demo 1",category:"Polo",base_unit_price_vnd:"170000",materials:["100% cotton"]}),product(3,{name:"Áo polo · Demo 2",category:"Polo",base_unit_price_vnd:"180000",materials:["Polyester chống nhăn"]}),product(4,{name:"Áo khoác · Demo 1",category:"Khoác"}),product(5,{name:"Áo polo cổ bẻ",category:"Polo",base_unit_price_vnd:"190000"})];
+ database(t,rows);
+ const styled=await readCatalog(new URLSearchParams("view=styles"));
+ assert.equal(styled.total,2);
+ const card=styled.products.find(p=>p.style_name==="Áo polo");
+ assert.equal(card.product_id,"1");assert.equal(card.variant_count,3);assert.equal(card.price_from,170000);
+ assert.deepEqual(card.style_materials,["100% cotton","65/35 cotton-polyester","Polyester chống nhăn"]);
+ assert.deepEqual(styled.categories,["Polo"]);
+ database(t,rows);
+ assert.equal((await readCatalog(new URLSearchParams())).total,5);
+});
+test("Catalog style view: canonical Polo and Shirt styles use their display names and absorb same-named products",async t=>{
+ database(t,[product(1,{name:"Áo polo doanh nghiệp",base_unit_price_vnd:"175000"}),product(2,{name:"Áo polo doanh nghiệp · Demo 1",base_unit_price_vnd:"175000"}),product(3,{name:"Áo polo cổ bẻ",base_unit_price_vnd:"180000"}),product(4,{name:"Sơ mi công sở",category:"Sơ mi",base_unit_price_vnd:"200000"})]);
+ const styled=await readCatalog(new URLSearchParams("view=styles"));
+ assert.deepEqual(styled.products.map(p=>[p.style_name,p.product_id,p.variant_count]).sort(),[["Áo polo cổ bẻ","1",3],["Áo sơ mi tay dài","4",1]]);
+});
+test("Catalog style view: the canonical T-shirt style is shown as short sleeve and absorbs the straight-fit duplicate",async t=>{
+ database(t,[product(1,{name:"Áo thun cổ tròn",category:"Thun",base_unit_price_vnd:"150000"}),product(2,{name:"Áo thun cổ tròn · Demo 1",category:"Thun",base_unit_price_vnd:"150000"}),product(3,{name:"Áo thun cổ tròn dáng suông",category:"Thun",base_unit_price_vnd:"155000"}),product(4,{name:"Áo thun cổ tròn tay dài",category:"Thun",base_unit_price_vnd:"175000"})]);
+ const styled=await readCatalog(new URLSearchParams("view=styles"));
+ assert.deepEqual(styled.products.map(p=>[p.style_name,p.product_id,p.variant_count]).sort(),[["Áo thun cổ tròn tay dài","4",1],["Áo thun cổ tròn tay ngắn","1",3]]);
+});

@@ -15,10 +15,19 @@ const presentation = {
   "DEMO-MFG04-JACKET-06": "/images/catalog/jacket-06.webp",
   "DEMO-MFG04-JACKET-07": "/images/catalog/jacket-07.webp",
   "DEMO-MFG04-JACKET-08": "/images/catalog/jacket-08.webp",
-  "DEMO-POLO-002": "/images/catalog/polo-01.webp",
+  "DEMO-POLO-002": "/images/catalog/polo-collar.webp",
   "DEMO-MFG04-POLO-01": "/images/catalog/polo-02.webp",
   "DEMO-MFG04-POLO-02": "/images/catalog/polo-03.webp",
   "DEMO-MFG04-POLO-03": "/images/catalog/polo-04.webp",
+  "DEMO-STYLE-TEE-VNECK": "/images/catalog/tee-vneck.webp",
+  "DEMO-STYLE-TEE-OVERSIZE": "/images/catalog/tee-oversize.webp",
+  "DEMO-STYLE-TEE-RAGLAN": "/images/catalog/tee-raglan.webp",
+  "DEMO-STYLE-TEE-LONG": "/images/catalog/tee-long.webp",
+  "DEMO-STYLE-POLO-LONG": "/images/catalog/polo-long.webp",
+  "DEMO-STYLE-POLO-BAND": "/images/catalog/polo-band.webp",
+  "DEMO-STYLE-SHIRT-SHORT": "/images/catalog/shirt-short.webp",
+  "DEMO-STYLE-SHIRT-MANDARIN": "/images/catalog/shirt-mandarin.webp",
+  "DEMO-STYLE-SHIRT-TECH": "/images/catalog/shirt-tech.webp",
 } satisfies Record<string, string>;
 
 // Names always come from the database so Catalog, detail, design and Staff agree; only the studio image is overridden.

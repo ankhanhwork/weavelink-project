@@ -3,6 +3,7 @@ import {redirect,notFound} from "next/navigation";
 import {readSessionToken,safeReturnTo} from "@weavelink/auth/security";
 import {uuid} from "../../../../../../packages/domain/design/model";
 import {DesignWorkspace} from "./workspace";
+import {readStyleMaterials} from "../../../lib/catalog-query";
 export const dynamic="force-dynamic";
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
   const p=await searchParams;
@@ -20,5 +21,6 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     query.set("asset_id",p.asset_id);
   }
   if(!readSessionToken((await cookies()).toString(),"Customer"))redirect(`/login?return_to=${encodeURIComponent(`/designs/new?${query}`)}`);
-  return <DesignWorkspace tryOnEnabled={process.env.MFG05_TRYON_ENABLED==='true'} trackingEnabled={process.env.ANALYTICS_JOURNEY_TRACKING_ENABLED==='true'} productId={p.product_id} designId={typeof p.design_id==="string"?p.design_id:undefined} back={back} initialMode={p.mode==="mockups"||p.mode==="try-on"?p.mode:"design"} linkedArtwork={typeof p.asset_id==="string"?p.asset_id:undefined}/>;
+  const materialVariants=p.design_id===undefined?await readStyleMaterials(p.product_id):[];
+  return <DesignWorkspace materialVariants={materialVariants} tryOnEnabled={process.env.MFG05_TRYON_ENABLED==='true'} trackingEnabled={process.env.ANALYTICS_JOURNEY_TRACKING_ENABLED==='true'} productId={p.product_id} designId={typeof p.design_id==="string"?p.design_id:undefined} back={back} initialMode={p.mode==="mockups"||p.mode==="try-on"?p.mode:"design"} linkedArtwork={typeof p.asset_id==="string"?p.asset_id:undefined}/>;
 }

@@ -1,16 +1,35 @@
 'use client';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useRef,useState,type CSSProperties} from 'react';
 import styles from './overview.module.css';
-import {ExportPanel} from './export-panel';
-import {ExplainPanel} from './explain-panel';
+import {AnalyticsFrame} from './frame';
 import {SupportingOrders} from './records';
-type Result={result_id:string;generated_at:string;expires_at:string;replayed:boolean;window:{start_date:string;end_date:string;available_start:string;available_end_exclusive:string};filters:{buyer_type:string|null;product_id?:string|null;organization_id?:string|null};products?:{product_id:string;name:string}[];organizations?:{organization_id:string;name:string}[];as_of:string;dataset:string;metrics:{orders:number;cancellations:number;new_customers:number;revenue_vnd?:number|null;cash_vnd?:number|null;design_fee_revenue_vnd?:number|null};series:{date:string;orders:number;new_customers:number;revenue_vnd?:number;cash_vnd?:number;design_fee_revenue_vnd?:number}[];limitations:string[]};
+import {BarChart,Donut,LineChart} from './charts';
+import {Icon} from './icons';
+type Day={date:string;orders:number;new_customers:number;revenue_vnd?:number;cash_vnd?:number;design_fee_revenue_vnd?:number};
+type Result={result_id:string;generated_at:string;expires_at:string;replayed:boolean;window:{start_date:string;end_date:string;available_start:string;available_end_exclusive:string};filters:{buyer_type:string|null;product_id?:string|null;organization_id?:string|null};products?:{product_id:string;name:string}[];organizations?:{organization_id:string;name:string}[];as_of:string;dataset:string;metrics:{orders:number;cancellations:number;new_customers:number;revenue_vnd?:number|null;cash_vnd?:number|null;design_fee_revenue_vnd?:number|null};series:Day[];limitations:string[];supported_datasets?:string[]};
 // Older saved results have no money fields: show Unavailable rather than zero.
-const vnd=(v:number|null|undefined)=>typeof v==='number'?`${v.toLocaleString('vi-VN')} ₫`:'Unavailable';
+const vnd=(v:number|null|undefined)=>typeof v==='number'?`${v<0?'-':''}₫${Math.abs(v).toLocaleString('en-US')}`:'Unavailable';
 const shift=(date:string,days:number)=>new Date(Date.parse(`${date}T00:00:00Z`)+days*86400000).toISOString().slice(0,10);
+const day=(date:string,opts:Intl.DateTimeFormatOptions={day:'numeric',month:'short'})=>new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB',{...opts,timeZone:'UTC'});
+const stamp=(v:string)=>new Date(v).toLocaleString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const buyerLabel=(b:string|null)=>b==='BusinessBuyer'?'Business buyers':b==='ResellerShop'?'Reseller shops':'All segments';
+// Every local day of the window (missing days count zero), grouped into 1- or 7-day buckets from the window start.
+function buckets(r:Result,size:number){
+ const byDate=new Map(r.series.map(d=>[d.date,d])),out:{label:string;orders:number;new_customers:number;revenue:number;fee:number;cash:number}[]=[];
+ for(let d=r.window.start_date,i=0;d<r.window.end_date&&i<400;d=shift(d,1),i++){
+  const s=byDate.get(d),b=Math.floor(i/size);
+  if(!out[b])out[b]={label:size===1?day(d):`${day(d,{day:'2-digit'})} – ${day([shift(d,size-1),shift(r.window.end_date,-1)].sort()[0])}`,orders:0,new_customers:0,revenue:0,fee:0,cash:0};
+  out[b].orders+=s?.orders??0;out[b].new_customers+=s?.new_customers??0;out[b].revenue+=s?.revenue_vnd??0;out[b].fee+=s?.design_fee_revenue_vnd??0;out[b].cash+=s?.cash_vnd??0;
+ }
+ return out;
+}
+const sizes={Daily:1,Weekly:7} as const;
+const D:Intl.DateTimeFormatOptions={day:'2-digit',month:'short',year:'numeric'};
+const dot=(color:string)=>({'--c':color}) as CSSProperties;
 export function AnalyticsOverview(){
   const [result,setResult]=useState<Result|null>(null),[start,setStart]=useState(''),[end,setEnd]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const [buyer,setBuyer]=useState(''),[product,setProduct]=useState(''),[organization,setOrganization]=useState('');
+  const [revenueBy,setRevenueBy]=useState<keyof typeof sizes>('Daily'),[cashBy,setCashBy]=useState<keyof typeof sizes>('Daily'),[ordersBy,setOrdersBy]=useState<keyof typeof sizes>('Weekly');
   const controller=useRef<AbortController|null>(null),applied=useRef(''),savedQuery=useRef('');
   const load=useCallback(async(query:string,updateInputs=false)=>{
     controller.current?.abort();const pending=new AbortController();controller.current=pending;
@@ -45,40 +64,87 @@ export function AnalyticsOverview(){
     return()=>clearTimeout(timer);
   },[result]);
   const dirty=!!result&&(start!==result.window.start_date||end!==shift(result.window.end_date,-1)||buyer!==(result.filters.buyer_type??'')||product!==(result.filters.product_id??'')||organization!==(result.filters.organization_id??''));
-  const max=Math.max(1,...(result?.series.map(d=>d.orders)??[]));
-  return <main className={styles.page}>
-    <nav aria-label="Analytics reports"><a href="/admin/analytics" aria-current="page">Overview</a> · <a href="/admin/analytics/journey">Order conversion</a> · <a href="/admin/analytics/intents">Entry &amp; intent conversion</a></nav>
-    <p className={styles.eyebrow}>Commercial / Analytics</p><h1>Business overview</h1>
-    <p>Development preview · Synthetic classroom data; payments and refunds are simulated.</p>
-    <form className={styles.filters} onSubmit={e=>{e.preventDefault();if(start&&end)void load(`?${new URLSearchParams({start_date:start,end_date:shift(end,1),...(buyer?{buyer_type:buyer}:{}),...(product?{product_id:product}:{}),...(organization?{organization_id:organization}:{})})}`);}}>
-      <label>From<input type="date" required value={start} min={result?.window.available_start} max={result?shift(result.window.available_end_exclusive,-1):undefined} onChange={e=>setStart(e.target.value)}/></label>
-      <label>Through (inclusive)<input type="date" required value={end} min={start||result?.window.available_start} max={result?shift(result.window.available_end_exclusive,-1):undefined} onChange={e=>setEnd(e.target.value)}/></label>
-      <label>Product<select value={product} onChange={e=>setProduct(e.target.value)}><option value="">All historical products</option>{result?.products?.map(p=><option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></label>
-      <label>Organization<select value={organization} onChange={e=>setOrganization(e.target.value)}><option value="">All organizations</option>{result?.organizations?.map(o=><option key={o.organization_id} value={o.organization_id}>{o.name} · {o.organization_id.slice(0,8)}</option>)}</select></label>
-      <label>Buyer group<select value={buyer} onChange={e=>setBuyer(e.target.value)}><option value="">All buyer groups</option><option value="BusinessBuyer">Business buyers</option><option value="ResellerShop">Reseller shops</option></select></label>
-      <button disabled={busy}>Apply</button><button type="button" disabled={busy} onClick={()=>void load(applied.current,!start)}>Refresh applied result</button>
+  const m=result?.metrics,money=typeof m?.revenue_vnd==='number';
+  const revenue=m?.revenue_vnd??0,fee=m?.design_fee_revenue_vnd??0,productRevenue=revenue-fee;
+  // MFG-11/S47: no share or donut when revenue is nonpositive or the components cannot form a valid share.
+  const share=money&&revenue>0&&fee>=0&&fee<=revenue;
+  const productName=result?.products?.find(p=>p.product_id===result.filters.product_id)?.name??(result?.filters.product_id?'Historical product':'All products');
+  const period=result?`${day(result.window.start_date,{day:'2-digit',month:'short',year:'numeric'})} – ${day(shift(result.window.end_date,-1),{day:'2-digit',month:'short',year:'numeric'})}`:'';
+  const select=(value:keyof typeof sizes,set:(v:keyof typeof sizes)=>void,label:string)=><select aria-label={label} value={value} onChange={e=>set(e.target.value as keyof typeof sizes)}>{Object.keys(sizes).map(s=><option key={s}>{s}</option>)}</select>;
+  return <AnalyticsFrame tab="overview" resultId={result?.result_id??null} datasets={result?.supported_datasets??[]} chips={result?['Overview',period,productName,buyerLabel(result.filters.buyer_type)]:[]} suggestions={['Why is cash collected different from revenue?','How much of revenue is design fees?','Which week had the most new customers?']}>
+    <form className={styles.stack} onSubmit={e=>{e.preventDefault();if(start&&end)void load(`?${new URLSearchParams({start_date:start,end_date:shift(end,1),...(buyer?{buyer_type:buyer}:{}),...(product?{product_id:product}:{}),...(organization?{organization_id:organization}:{})})}`);}}>
+     <div className={styles.filters}>
+      <div className={styles.field}><span id="overview-range">Date range</span>
+       <details className={styles.rangePick}><summary className={styles.control} aria-describedby="overview-range"><Icon name="calendar"/><span>{start&&end?`${day(start,D)} – ${day(end,D)}`:'Choose dates'}</span><span className={styles.caret}><Icon name="chevron"/></span></summary>
+        <div className={styles.menuBody}><label>From<input type="date" required value={start} min={result?.window.available_start} max={result?shift(result.window.available_end_exclusive,-1):undefined} onChange={e=>setStart(e.target.value)}/></label><label>Through (inclusive)<input type="date" required value={end} min={start||result?.window.available_start} max={result?shift(result.window.available_end_exclusive,-1):undefined} onChange={e=>setEnd(e.target.value)}/></label></div>
+       </details></div>
+      <label>Product<span className={styles.control}><Icon name="box"/><select className={`${styles.product} ${styles.ovProduct}`} value={product} onChange={e=>setProduct(e.target.value)}><option value="">All products</option>{result?.products?.map(p=><option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></span></label>
+      <label>Buyer segment<span className={styles.control}><Icon name="users"/><select className={styles.segment} value={buyer} onChange={e=>setBuyer(e.target.value)}><option value="">All segments</option><option value="BusinessBuyer">Business buyers</option><option value="ResellerShop">Reseller shops</option></select></span></label>
+      <label className={styles.grow}>Organization<span className={styles.control}><Icon name="building"/><select className={styles.fill} value={organization} onChange={e=>setOrganization(e.target.value)}><option value="">All organizations</option>{result?.organizations?.map(o=><option key={o.organization_id} value={o.organization_id}>{o.name} · {o.organization_id.slice(0,8)}</option>)}</select></span></label>
+      <button className={styles.apply}>Apply</button>
+      <button className={styles.ghost} type="button" onClick={()=>void load('',true)}>Refresh</button>
+     </div>
+     {result&&<dl className={styles.infoStrip}>
+      <div><dt><Icon name="calendar"/>Period</dt><dd><strong>{period}</strong></dd><dd>Asia/Ho_Chi_Minh · today is partial</dd></div>
+      <div><dt><Icon name="clock"/>Updated</dt><dd><strong>{stamp(result.as_of)}</strong></dd><dd>{result.replayed?'Saved snapshot replay':'New saved snapshot'}</dd></div>
+      <div><dt><Icon name="database"/>Data</dt><dd><strong>{result.dataset}</strong></dd><dd>Payments and refunds are simulated</dd></div>
+      <div><dt><Icon name="info"/>History</dt><dd><strong>Last 12 months</strong></dd><dd>Result expires {stamp(result.expires_at)}</dd></div>
+     </dl>}
     </form>
-    {dirty&&<p role="status">Filters changed — select Apply to update the report.</p>}
-    {busy&&<p role="status">Loading authorized order history…</p>}
+    {dirty&&<p role="status" className={styles.notice}>Not applied — select Apply to update the report. Charts, AI and export still use the previous result.</p>}
+    {busy&&<p role="status" className={styles.muted}>Loading authorized order history…</p>}
     {error&&<p role="alert" className={styles.error}>{error} {result?'The previous result remains below; it has not been refreshed.':''}</p>}
-    {result&&<>
-      <p>{result.dataset} · {result.window.start_date} – {shift(result.window.end_date,-1)} · Asia/Ho_Chi_Minh</p>
-      <p>Applied buyer group: {result.filters.buyer_type==='BusinessBuyer'?'Business buyers':result.filters.buyer_type==='ResellerShop'?'Reseller shops':'All buyer groups'}. New customers are filtered using their first order’s buyer group.</p>
-      <p>Applied product: {result.products?.find(p=>p.product_id===result.filters.product_id)?.name??(result.filters.product_id?'Historical product':'All historical products')} · Organization: {result.organizations?.find(o=>o.organization_id===result.filters.organization_id)?.name??(result.filters.organization_id?'Historical organization':'All organizations')}. Organizations are matched by the tax ID recorded when ordering.</p>
-      <p>Observed through {new Date(result.as_of).toLocaleString('en-GB',{timeZone:'Asia/Ho_Chi_Minh'})}. Today is partial.</p>
-      <p>{result.replayed?'Saved snapshot replay':'New saved snapshot'} · Expires {new Date(result.expires_at).toLocaleString('en-GB',{timeZone:'Asia/Ho_Chi_Minh'})}. Refresh creates a new result; this page’s link reopens the saved values.</p>
-      <ExportPanel key={result.result_id} resultId={result.result_id} datasets={(result as Result&{supported_datasets?:string[]}).supported_datasets??[]}/>
-
+    {result&&m&&<>
       <section className={styles.cards} aria-label="Key metrics">
-        {[['Orders created',result.metrics.orders],['Cancelled from these orders',result.metrics.cancellations],['New ordering customers',result.metrics.new_customers],['Recognized revenue',vnd(result.metrics.revenue_vnd)],['Net cash collected',vnd(result.metrics.cash_vnd)],['Included design fees',vnd(result.metrics.design_fee_revenue_vnd)]].map(([label,value])=><article key={label}><h2>{label}</h2><strong>{typeof value==='number'?value.toLocaleString():value}</strong></article>)}
+        {([['Recognized order revenue',vnd(m.revenue_vnd),'▮','#fff4d6','#e0a100'],['Cash collected',vnd(m.cash_vnd),'▣','#e6f0ff','#2f80ed'],['Created orders',m.orders.toLocaleString(),'✓','#e3f7ea','#1f9d55'],['New customers',m.new_customers.toLocaleString(),'👥','#eeeafd','#6a5acd']] as const).map(([label,value,icon,bg,fg])=><article key={label}><div><h2>{label}</h2><strong>{value}</strong></div><span className={styles.icon} style={{background:bg,color:fg}} aria-hidden="true">{icon}</span></article>)}
       </section>
-      <section className={styles.panel}><h2>Orders created by day</h2><p>Counted by creation date. Days without entries contribute zero within the available database history.</p>
-        {!result.series.length?<p>No matching orders in the available history.</p>:<><div className={styles.chart} aria-hidden="true">{result.series.map(d=><div key={d.date} className={styles.barRow}><span>{d.date}</span><div className={styles.bar} style={{width:`${d.orders/max*100}%`}}/><strong>{d.orders}</strong></div>)}</div>
-        <div className={styles.table}><table><caption>Daily orders, first-time ordering customers and money (VND)</caption><thead><tr><th scope="col">Local date</th><th scope="col">Orders</th><th scope="col">New customers</th><th scope="col">Revenue</th><th scope="col">Net cash</th><th scope="col">Design fees</th></tr></thead><tbody>{result.series.map(d=><tr key={d.date}><th scope="row">{d.date}</th><td>{d.orders}</td><td>{d.new_customers}</td><td>{vnd(d.revenue_vnd)}</td><td>{vnd(d.cash_vnd)}</td><td>{vnd(d.design_fee_revenue_vnd)}</td></tr>)}</tbody></table></div></>}
-      </section>
-      <ExplainPanel resultId={result.result_id}/>
-      <SupportingOrders key={result.result_id} resultId={result.result_id}/>
-      <aside className={styles.panel}><h2>Coverage and definitions</h2><p>Cancellations refer to orders created in the selected period, using their state at the observed cutoff. Customer counts use all available order history to find each customer’s first order.</p><ul>{result.limitations.map(l=><li key={l}>{l}</li>)}</ul><p>Journey reports are under Order conversion and Entry &amp; intent conversion. Guest behavior is not collected.</p></aside>
+      <div className={styles.grid2}>
+        <section className={styles.panel}><div className={styles.panelHead}><h2>Order revenue</h2>{select(revenueBy,setRevenueBy,'Order revenue interval')}</div><strong className={styles.big}>{vnd(m.revenue_vnd)}</strong>
+          {money?<><BarChart label="Recognized order revenue by period" colors={['#14336b','#f4b400']} points={buckets(result,sizes[revenueBy]).map(b=>{const f=Math.min(Math.max(b.fee,0),Math.max(b.revenue,0));return {label:b.label,parts:b.revenue>=0?[b.revenue-f,f]:[0,0],neg:Math.min(0,b.revenue)};})}/>
+          <ul className={styles.legend}><li style={dot('#14336b')}>Product revenue (excl. design fee)</li><li style={dot('#f4b400')}>Design fee (included)</li><li style={dot('#ef8a93')}>Net negative (refunds exceed revenue)</li></ul></>:<p className={styles.muted}>Unavailable in this older saved result. Refresh to create a new result.</p>}
+        </section>
+        <section className={styles.panel}><div className={styles.panelHead}><h2>Cash collected</h2>{select(cashBy,setCashBy,'Cash collected interval')}</div><strong className={styles.big}>{vnd(m.cash_vnd)}</strong>
+          {money?<><BarChart label="Net cash collected by period" colors={['#2f80ed']} points={buckets(result,sizes[cashBy]).map(b=>({label:b.label,parts:[Math.max(0,b.cash)],neg:Math.min(0,b.cash)}))}/>
+          <ul className={styles.legend}><li style={dot('#2f80ed')}>Accepted payments less refunds</li><li style={dot('#ef8a93')}>Net negative (refunds exceed payments)</li></ul></>:<p className={styles.muted}>Unavailable in this older saved result.</p>}
+        </section>
+      </div>
+      <div className={styles.grid2}>
+        <section className={`${styles.panel} ${styles.composition}`}><h2>Revenue composition (completed orders)</h2>
+          <div className={styles.donutRow}>
+            {share&&<Donut parts={[{value:productRevenue,color:'#14336b'},{value:fee,color:'#f4b400'}]} center={vnd(revenue)} sub="Total order revenue"/>}
+            <table><tbody>
+              <tr><td><span className={styles.dot} style={{background:'#14336b'}}/>Product revenue (excl. design fee)</td><td>{money?vnd(productRevenue):'Unavailable'}</td><td>{share?`${(productRevenue/revenue*100).toFixed(1)}%`:''}</td></tr>
+              <tr><td><span className={styles.dot} style={{background:'#f4b400'}}/>Design fee (included)</td><td>{vnd(m.design_fee_revenue_vnd)}</td><td>{share?`${(fee/revenue*100).toFixed(1)}%`:''}</td></tr>
+            </tbody></table>
+          </div>
+          {money&&!share&&<p className={styles.muted}>Shares are not shown because revenue is zero or negative, or its components do not form a valid share.</p>}
+        </section>
+        <div style={{display:'grid',gap:14}}>
+          <aside className={styles.about}><h2>ⓘ About net revenue</h2><p>Net revenue can be negative when refunds exceed revenue (e.g. cancelled orders or post-completion refunds). This is expected and reflected in the charts and reports.</p></aside>
+          <div className={styles.notes}>
+            <section className={styles.panel}><h2 style={{fontSize:'.9rem'}}>Notes on calculations</h2><ul>
+              <li>Recognized revenue = completed-order amounts less recognized refunds.</li>
+              <li>Cash collected = accepted payments less refunds.</li>
+              <li>Design fee is included in revenue, never added twice.</li>
+              <li>Cancelled orders = orders created in this period and cancelled by the cutoff.</li>
+            </ul></section>
+            <div className={styles.stat}><span className={styles.icon} style={{background:'#fdecee',color:'#c0392b'}} aria-hidden="true">✕</span><div><span>Cancelled orders</span><strong>{m.cancellations.toLocaleString()}</strong></div></div>
+          </div>
+        </div>
+      </div>
+      <div className={styles.grid2}>
+        <section className={styles.panel}><div className={styles.panelHead}><h2>Created orders and new customers</h2>{select(ordersBy,setOrdersBy,'Orders and customers interval')}</div>
+          <LineChart label="Created orders and new customers by period" names={['Orders','Customers']} points={buckets(result,sizes[ordersBy]).map(b=>({label:b.label,a:b.orders,b:b.new_customers}))}/>
+          <ul className={styles.legend}><li style={dot('#14336b')}>Created orders (left axis)</li><li style={dot('#f4b400')}>New customers (right axis)</li></ul>
+        </section>
+        <SupportingOrders key={result.result_id} resultId={result.result_id}/>
+      </div>
+      <details className={`${styles.panel} ${styles.details}`}><summary>Daily data table and coverage</summary>
+        <p className={styles.muted}>{result.dataset} · {period} · Asia/Ho_Chi_Minh · Observed through {stamp(result.as_of)}; today is partial. Buyer segment: {buyerLabel(result.filters.buyer_type)} (new customers use their first order’s segment). Product: {productName} · Organization: {result.organizations?.find(o=>o.organization_id===result.filters.organization_id)?.name??(result.filters.organization_id?'Historical organization':'All organizations')} (matched by tax ID recorded when ordering).</p>
+        <div className={styles.table}><table><caption>Daily orders, first-time ordering customers and money (VND)</caption><thead><tr><th scope="col">Local date</th><th scope="col">Orders</th><th scope="col">New customers</th><th scope="col">Revenue</th><th scope="col">Net cash</th><th scope="col">Design fees</th></tr></thead><tbody>{result.series.map(d=><tr key={d.date}><th scope="row">{d.date}</th><td>{d.orders}</td><td>{d.new_customers}</td><td>{vnd(d.revenue_vnd)}</td><td>{vnd(d.cash_vnd)}</td><td>{vnd(d.design_fee_revenue_vnd)}</td></tr>)}</tbody></table></div>
+        <ul>{result.limitations.map(l=><li key={l}>{l}</li>)}</ul>
+        <p className={styles.muted}>Customer counts use all available order history to find each customer’s first order. Guest behavior is not collected.</p>
+      </details>
     </>}
-  </main>;
+  </AnalyticsFrame>;
 }
