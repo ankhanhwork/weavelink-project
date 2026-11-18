@@ -1,4 +1,5 @@
 "use client";
+import { RowMenu, TableFooter } from "../../table-kit";
 import {useEffect,useState} from "react";
 
 // S41: DEPOSIT/BALANCE transactions with allowlisted filters kept in the URL so refresh/back preserves them.
@@ -23,19 +24,16 @@ export function PaymentsList({initial}:{initial:Filters}){
    <label>Refund<select value={form.refund_status??""} onChange={set("refund_status")}><option value="">Any refund</option><option>None</option><option>Pending</option><option>Succeeded</option><option>Failed</option></select></label>
    <label>From<input type="date" value={form.date_from??""} onChange={set("date_from")}/></label><label>To<input type="date" value={form.date_to??""} onChange={set("date_to")}/></label>
    <label>Order or transaction<input type="search" value={form.q??""} placeholder="SO-2026-…" onChange={set("q")} onKeyDown={e=>{if(e.key==="Enter")search();}}/></label>
-   <div className="staff-payments-buttons"><button className="staff-order-outline" onClick={()=>{setForm({});setApplied({});}}>Reset filters</button><button className="staff-planning-primary" onClick={search}>Search</button></div>
+   <label>Sort<select value={applied.sort??"created_at"} onChange={e=>setApplied(f=>({...f,sort:e.target.value,page:"1"}))}><option value="created_at">Newest</option><option value="amount_vnd">Amount</option><option value="status">Status</option></select></label><div className="staff-payments-buttons"><button className="staff-order-outline filter-clear" onClick={()=>{setForm({});setApplied({});}}>Clear filters</button><button className="staff-planning-primary" onClick={search}>Search</button></div>
    {Object.values(fields).length>0&&<p className="staff-template-error" role="alert">{Object.values(fields).join(" ")}</p>}
   </section>
   {error&&<p role="alert" className="staff-order-alert">{error}</p>}
   {!data?<p role="status">Loading transactions…</p>:<section className="staff-order-card">
-   <div className="staff-planning-table"><table data-cards><thead><tr>{["Transaction","Order","Purpose","Amount (VND)","Status","Refund","Paid at","Provider reference"].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>
+   <div className="staff-planning-table"><table data-cards><thead><tr>{["Transaction","Order","Purpose","Amount (VND)","Status","Refund","Paid at","Provider reference"].map(h=><th key={h} scope="col">{h}</th>)}<th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
     {data.payments.map(p=><tr key={p.payment_attempt_id}><td><a href={`/admin/payments/${p.payment_attempt_id}`}>{p.payment_attempt_id.slice(0,8)}</a></td><td><a href={`/admin/orders/${p.order_id}`}>{p.order_number}</a></td><td><span className={`staff-payments-purpose is-${p.purpose.toLowerCase()}`}>{p.purpose}</span></td>
-     <td className="is-number">{p.amount_vnd.toLocaleString("vi-VN")}</td><td>{pill(p.status)}{p.reconciled_at&&<small> · reconciled</small>}</td><td>{p.refund_status==="None"?"—":pill(p.refund_status)}</td><td>{p.status==="Succeeded"?when(p.settled_at):"—"}</td><td>{p.provider_reference}</td></tr>)}
+     <td className="is-number">{p.amount_vnd.toLocaleString("vi-VN")}</td><td>{pill(p.status)}{p.reconciled_at&&<small> · reconciled</small>}</td><td>{p.refund_status==="None"?"—":pill(p.refund_status)}</td><td>{p.status==="Succeeded"?when(p.settled_at):"—"}</td><td>{p.provider_reference}</td><td className="data-table-menu"><RowMenu><a href={`/admin/payments/${p.payment_attempt_id}`}>Open transaction</a><a href={`/admin/orders/${p.order_id}`}>Open order</a></RowMenu></td></tr>)}
     {!data.payments.length&&<tr><td colSpan={8} role="status">No transactions for these filters.</td></tr>}</tbody></table></div>
-   <div className="staff-contract-pager"><span>Showing {data.total?`${(page-1)*size+1}–${(page-1)*size+data.payments.length}`:"0"} of {data.total}</span>
-    <label>Per page<select value={String(size)} onChange={e=>setApplied(f=>({...f,page_size:e.target.value,page:"1"}))}><option>20</option><option>50</option></select></label>
-    <label>Sort<select value={applied.sort??"created_at"} onChange={e=>setApplied(f=>({...f,sort:e.target.value,page:"1"}))}><option value="created_at">Newest</option><option value="amount_vnd">Amount</option><option value="status">Status</option></select></label>
-    <button className="staff-order-outline" disabled={page<=1} onClick={()=>setApplied(f=>({...f,page:String(page-1)}))}>Previous</button><button className="staff-order-outline" disabled={page*size>=data.total} onClick={()=>setApplied(f=>({...f,page:String(page+1)}))}>Next</button></div>
+   <TableFooter page={page} pageSize={size} total={data.total} sizes={[20,50]} onSize={n=>setApplied(f=>({...f,page_size:String(n),page:"1"}))} onPage={p=>setApplied(f=>({...f,page:String(p)}))}/>
   </section>}
   <p className="staff-order-muted">Amounts and settlement are verified on the server. Pending attempts are not revenue. Open a transaction to reconcile it or follow its refund.</p>
  </>;

@@ -1,4 +1,5 @@
 "use client";
+import { TableFooter } from "../../table-kit";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -50,7 +51,7 @@ export function ProductList() {
       <label className="pl-search"><span>Search</span><input type="search" value={query} maxLength={100} onChange={event=>setQuery(event.target.value)} placeholder="Search by name or SKU" /></label>
       <label className="pl-select"><span>Category</span><select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All</option>{category&&!data?.categories.includes(category)&&<option value={category}>{category}</option>}{data?.categories.map(c=><option key={c}>{c}</option>)}</select></label>
       <label className="pl-select"><span>Sort</span><select value={sort} onChange={e=>setSort(e.target.value)}><option value="">Last updated</option><option value="name">Name</option><option value="unit_price_vnd">Base price</option><option value="created_at">Date added</option></select></label>
-      <button type="submit">Search</button><a href="/admin/products">Clear filters</a>
+      <button type="submit">Search</button><a className="filter-clear" href="/admin/products">Clear filters</a>
     </form>
     {error?<p className="admin-message" role="alert">{error}</p>:null}{!data&&!error?<p className="admin-message" role="status">Loading products…</p>:null}
     {data&&<><div className="admin-results-heading"><p className="admin-count" aria-live="polite">{data.total} {data.total===1?"product":"products"}</p><span>{status || "All statuses"}</span></div>
@@ -65,9 +66,7 @@ export function ProductList() {
         {product.status!=="Draft"&&<><hr/><button type="button" className="pl-delete" disabled aria-describedby={`delete-note-${product.product_id}`}>Delete</button><small id={`delete-note-${product.product_id}`}>Only unused, never published draft products can be permanently deleted.</small></>}
       </div></details></td></tr>;})}
     </tbody></table></div>{data.products.length===0&&<p className="admin-message admin-empty">No products match the filters. <a href="/admin/products">Clear filters</a><a className="admin-primary-link" href={createHref}>Create product</a></p>}
-    <div className="pl-footer"><p>{data.total?`Showing ${(data.page-1)*data.pageSize+1}–${Math.min(data.total,data.page*data.pageSize)} of ${data.total}`:"Showing 0 of 0"}</p>
-      <label className="pl-select"><span>Rows</span><select value={String(data.pageSize)} onChange={e=>window.location.assign(link({page_size:e.target.value}))}>{[10,20,50,100].map(n=><option key={n} value={n}>{n}/page</option>)}</select></label>
-      <nav className="admin-pagination" aria-label="Product pages">{data.page>1?<a href={pageHref(data.page-1)} aria-label="Previous page">‹</a>:<span aria-hidden="true">‹</span>}<span className="pl-page" aria-current="page">{data.page}<small> of {pages}</small></span>{data.page*data.pageSize<data.total?<a href={pageHref(data.page+1)} aria-label="Next page">›</a>:<span aria-hidden="true">›</span>}</nav></div>
+    <TableFooter page={data.page} pageSize={data.pageSize} total={data.total} sizes={[10,20,50,100]} onSize={n=>window.location.assign(link({page_size:String(n)}))} onPage={p=>window.location.assign(pageHref(p))}/>
     <p className="pl-note">Archiving a product preserves its history. Hard delete is only available for draft products that have never been published and are not used in any orders.</p></>}
   </section>;
 }
