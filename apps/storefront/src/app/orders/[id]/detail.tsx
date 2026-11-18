@@ -26,7 +26,7 @@ export function OrderDetail({id}:{id:string}){
   setBusy(true);setSignError("");try{const r=await fetch(`/api/orders/${id}/actions`,{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({action:"sign-contract",consent,typed_full_name:name,contract_id:c.contract_id,content_sha256:c.content_sha256,signing_challenge:signing.signing_challenge})}),b=await r.json();
    if(!r.ok){if(String(b.error.code).startsWith("CHALLENGE")||r.status===409)setSigning(null);if(r.status===409)setAttempt(x=>x+1);throw Error(`${b.error.code}: ${b.error.message}`);}setSigning(null);location.assign(`/orders/${id}/payment?purpose=DEPOSIT`);}
   catch(e){setSignError(e instanceof Error?e.message:"Signing failed.");}finally{setBusy(false);}}
- if(!data)return <main className="order-create"><p role={error?"alert":"status"}>{error||"Loading order…"}</p></main>;
+ if(!data)return <main className="order-create"><h1 className="visually-hidden">Order detail</h1><p role={error?"alert":"status"}>{error||"Loading order…"}</p></main>;
  const o=data.order,c=data.contract,pending=data.payments.find(p=>p.status==="Pending"),captured=data.payments.filter(p=>p.status==="Succeeded").reduce((n,p)=>n+Number(p.amount_vnd),0);
  const total=Number(o.contract_total_vnd??o.total_vnd),percent=Number(o.deposit_percent??50),deposit=Math.floor(total*percent/100),balance=o.balance_due_vnd===null?total-deposit:Number(o.balance_due_vnd);
  const current=steps.findIndex(([s])=>s===(o.status==="Cancelled"?o.cancelled_from_status:o.status)),qty=Object.values(o.size_quantities as Record<string,number>).reduce((n,q)=>n+Number(q),0);

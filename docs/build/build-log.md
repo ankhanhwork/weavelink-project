@@ -4025,3 +4025,12 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Global CSS review: the `header` → `body > header` scoping change was checked against every `<header>` in the code (analytics, order card, copilot dialog, notification panel all carry their own styles).
 - Correction: an earlier commit (`bda63cd`) had accidentally added `docs/build/demo-presentation.md` and `demo-script.md` through a broad `git add -A docs/build`; `7ceda53` stops tracking them (files kept in the working tree), so the net diff against `dev` no longer contains them.
 - Typecheck and `npm test` (340/340) pass; `npm run build` was not rerun after this CSS-only/dictionary change.
+
+## 2026-11-18 — Nguyễn Hải Minh — `dev-nhm-ui-foundation` — Second verification pass (Vietnamese layout, accessibility, contrast)
+
+- Vietnamese layout sweep (Vietnamese text is longer): 15 storefront pages at 375px and 1366px and 14 staff pages at both sizes: no horizontal overflow, no clipped text, no button text spilling (the only reports were visually-hidden labels).
+- Accessibility sweep (buttons/links/fields without a name, images without alt, duplicate ids, h1 count, html lang) on 13 storefront and 14 staff pages: no unnamed controls (earlier "unnamed buttons" were buttons inside closed `<details>`/menus whose `innerText` is empty; re-checked with `textContent`). One real gap: the loading/error states of order summary, payment and order detail had no `<h1>`; a visually hidden heading was added.
+- Contrast: computed the brand pairs (navy on white 15.4:1, muted on white 6.2:1, navy on gold 8.4:1, white on navy-700 12.4:1, status chips 5.3–10.6:1) — all pass WCAG AA. 25 text colours that were mid-greys (2.9–4.5:1) on light backgrounds were replaced with `--muted` (6.2:1) and the 4.4:1 gold kicker colour with `--gold-ink` (5.9:1); disabled controls are exempt and were left alone.
+- Vietnamese coverage: a looser extraction (all-caps labels, accents, `&amp;`) found ~40 strings still missing (home hero, About/Contact kickers, contract checklist, log levels…); added, plus a rule that translates ALL-CAPS labels by looking up the sentence-case wording and upper-casing the result ("ORDER" → "ĐƠN HÀNG"). Verified on the home page and the orders table.
+- Typecheck, `npm test` (340/340) and `npm run build` pass from the repo root.
+- Still not covered: Sales (read-only) role comparison, touch drag, quote submit/sign/pay actions, real AI answers, native-speaker review of the Vietnamese.

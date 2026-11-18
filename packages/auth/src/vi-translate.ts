@@ -71,7 +71,15 @@ const dateLike = /^[\d:,–\-. ]*\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|
 
 function resolve(text: string): string | undefined {
   if (vietnamese && text.length < 40 && /\d/.test(text) && dateLike.test(text)) return text.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, m => MONTHS[m]);
-  return lookup(text) ?? parts(text, " · ", " · ") ?? parts(text, " | ", " | ") ?? parts(text, " / ", " / ") ?? parts(text, /(?<=[.!?])\s+/, " ");
+  const hit = lookup(text) ?? parts(text, " · ", " · ") ?? parts(text, " | ", " | ") ?? parts(text, " / ", " / ") ?? parts(text, /(?<=[.!?])\s+/, " ");
+  if (hit !== undefined || !vietnamese) return hit;
+  // ALL-CAPS labels ("ORDER", "STATUS"): look up the sentence-case wording and upper-case the result.
+  if (text.length > 2 && text === text.toUpperCase() && /[A-Z]{2}/.test(text)) {
+    const lower = text.charAt(0) + text.slice(1).toLowerCase();
+    const sentence = lookup(lower) ?? lookup(text.toLowerCase());
+    if (sentence !== undefined) return sentence.toLocaleUpperCase("vi");
+  }
+  return undefined;
 }
 
 export function translate(raw: string, lang: Lang = "vi"): string {
