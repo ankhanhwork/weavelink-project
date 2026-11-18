@@ -180,6 +180,7 @@
     }
   },
   "settings": {
+    "executionOrder": "v1",
     "executionTimeout": 15,
     "saveDataSuccessExecution": "none",
     "saveDataErrorExecution": "none",
