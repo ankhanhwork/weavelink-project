@@ -2,17 +2,35 @@
 
 Codex execution runbook: [Move to another n8n account](account-migration.vi.md). Read after the owner connects the destination MCP; discover current state, resume safely, migrate credentials/configuration, verify within the authorized budget and synchronize portable local JSON. Historical test evidence lives in development-plan section 47 and build-log entries 44–45.
 
+## Current account — 18 November 2026
+
+`group-b-1` has expired. The current MCP connection was verified as `group-b-2`. Before any execution, verify the connected account and trial allowance again. If the account expired or MCP points elsewhere, reconnect and verify the replacement first.
+
+| Workflow | Restored on `group-b-2` | App configuration |
+|---|---|---|
+| Catalogue Copilot | [Published](https://group-b-2.app.n8n.cloud/workflow/1rmdi4b80ZKwC8dO) | Storefront `MFG04_AI_URL` / `MFG04_AI_SECRET` |
+| Subject segmentation | [Published](https://group-b-2.app.n8n.cloud/workflow/gDrn117hkxW4Qtix) | Storefront `MFG05_SEGMENT_URL` / `MFG05_SEGMENT_SECRET` |
+| Personal-photo try-on | [Published](https://group-b-2.app.n8n.cloud/workflow/wyYPRDf4FMuGE1jq) | Storefront `MFG05_TRYON_URL` / `MFG05_TRYON_SECRET` |
+| Synthetic try-on | [Draft](https://group-b-2.app.n8n.cloud/workflow/S5GG6zxL3YPFbVkq) | No app webhook |
+| Analytics Explainer | [Published](https://group-b-2.app.n8n.cloud/workflow/w3ofFrAty4IjosXh) | Staff `MFG11_AI_URL` / `MFG11_AI_SECRET` |
+
+The four published webhooks have the new Header Auth credential attached and the matching local URL/secret pairs are configured. The synthetic workflow remains inactive. Vercel Storefront's existing Copilot URL/secret pair was migrated in Preview and Production; both redeploys are Ready. The other pairs are needed only where those features are configured to run. No valid AI request was sent during the cutover.
+
+Subsequent localhost API acceptance passed with synthetic inputs: Copilot comparison and advisory, segmentation, consent-gated try-on, and Analytics revenue with cited saved-report evidence. See the 18 November localhost acceptance entry in the [build log](../../docs/build/build-log.md).
+
+## Catalogue contract and previous-account evidence
+
 Vietnamese step-by-step setup: [MFG-04 development services](../mfg04-setup.vi.md). On 29 October 2026 the configured authenticated production webhook passed real application comparison/advisory checks and a browser comparison. Three application provider requests were used in addition to the earlier three direct MCP manual requests (67–69). Run 69 passed after tightening exact evidence keys, finite tier bounds and factual-only conclusions. Workflow payload retention remains disabled. See development-plan section 31 and build-log entry 27 for scoped evidence and remaining gates.
 
-Workflow: https://group-b-1.app.n8n.cloud/workflow/H87g3ZAgJleI7mCd
+Previous workflow on the expired account: https://group-b-1.app.n8n.cloud/workflow/H87g3ZAgJleI7mCd
 
-Migration on 3 November 2026, handover checked on 5 November: restored and validated the six-node repository backup on `n8n-group-b`; Gateway credits were assigned to the model. The owner configured Header Auth, and the new workflow is **published**. Local ignored `.env` and Vercel Storefront Preview/Production variables now target `https://group-b-1.app.n8n.cloud/webhook/weavelink-mfg04-copilot-v1` with a fresh shared secret. Two authorized Preview application calls passed: comparison (two products, 16 evidence references) and Member advisory (four candidates, 16 evidence references); Guest advisory returned 401 and the synthetic Member logged out. Missing/wrong webhook secrets each returned 403. No automatic retries or Try-on execution occurred.
+Migration on 3 November 2026, handover checked on 5 November: the six-node backup was restored and published on `group-b-1` with Gateway credits and Header Auth. Local `.env` and Vercel Storefront Preview/Production were pointed at its webhook at the time. Two authorized Preview application calls passed: comparison (two products, 16 evidence references) and Member advisory (four candidates, 16 evidence references); Guest advisory returned 401 and the synthetic Member logged out. Missing/wrong webhook secrets each returned 403. No automatic retries or Try-on execution occurred.
 
 The migration temporarily capped the backend at two attempts, then restored the previous operating limit of five; two attempts were consumed by this migration, leaving three at handover unless later traffic consumes them. This is the application's allowance, not the n8n credit balance. Final Preview redeploy `dpl_EGDabz6qjGz3AcGd85vxTJ2VQDPn` is Ready on unchanged commit `fae4a851c046cedd810adbd770791ab4ead27063`. Production variables were updated, but no Production deployment was released: the inspected Production deployment was already in Error on older scaffold code. The 29 October evidence above belongs to the former account.
 
 `weavelink-mfg04-copilot.json` is the portable import backup. Credential IDs are omitted. `weavelink-mfg04-copilot.sdk.ts` is the validated SDK source. Import into another n8n account before the trial expires, reconnect the model credential and configure webhook Header Auth with header name `X-WeaveLink-Secret`. Put the matching secret only in backend `MFG04_AI_SECRET`; set `MFG04_AI_URL` to the HTTPS production webhook. Gateway credits were automatically attached to the model on the current account; availability on another account is not guaranteed.
 
-The new workflow is published with Header Auth. The portable backup remains inactive and omits credential IDs; reconnect credentials before publishing an imported copy. Live testing is owner-authorized; keep attempts bounded and do not automatically retry. No executions were used during migration creation/validation; only the two later application calls above invoked the model. Workflow settings disable success/error/manual payload retention and execution-progress saving, and enforce 15 seconds; the model has 14 seconds and zero retries. No database credentials, user IDs, email addresses or auth tokens are passed to the workflow.
+The portable backup remains inactive and omits credential IDs; reconnect credentials before publishing an imported copy. Workflow settings disable success/error/manual payload retention and execution-progress saving, and enforce 15 seconds; the model has 14 seconds and zero retries. No database credentials, user IDs, email addresses or auth tokens are passed to the workflow.
 
 `MFG04_AI_REQUEST_BUDGET` defaults to 0 (disabled). Allocate only the account's remaining trial allowance to this module, maximum 1000. The backend persists an operational attempted-call counter per endpoint and allows at most two concurrent provider requests with expiring leases. Failed attempts consume allowance because n8n may already have started. It does not reset the counter automatically. This cap covers MFG-04 only; other workflows share the account's separate total. No prompts, product IDs or guest identifiers are recorded in the quota tables. Restart local apps after changing ignored `.env` values.
 

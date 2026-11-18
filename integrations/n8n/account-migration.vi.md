@@ -1,6 +1,8 @@
 # Codex runbook: chuyển tài khoản n8n cho WeaveLink
 
-Đối tượng đọc: **Codex/AI agent trong một phiên mới**, sau khi chủ dự án kết nối MCP tới tài khoản n8n đích và yêu cầu chuyển cấu hình. Cập nhật tài liệu: 05/11/2026. Đây là quy trình thực thi; việc đọc file hoặc có kết nối MCP không tự cấp quyền publish, sửa hosting hay gọi AI. Áp dụng phạm vi người dùng đã cho phép trong phiên hiện tại; không hỏi lại những bước đã được duyệt.
+Đối tượng đọc: **Codex/AI agent trong một phiên mới**, sau khi chủ dự án kết nối MCP tới tài khoản n8n đích và yêu cầu chuyển cấu hình. Cập nhật tài liệu: 18/11/2026. Đây là quy trình thực thi; việc đọc file hoặc có kết nối MCP không tự cấp quyền publish, sửa hosting hay gọi AI. Áp dụng phạm vi người dùng đã cho phép trong phiên hiện tại; không hỏi lại những bước đã được duyệt.
+
+Chủ dự án xác nhận `group-b-1` đã hết hạn. MCP của phiên chuyển đổi đã xác minh `group-b-2` và khôi phục năm workflow theo [trạng thái hiện hành](README.md). Trước khi chạy workflow trong bất kỳ phiên nào, đọc lại metadata qua MCP để xác nhận đúng tài khoản và kiểm tra trial/credits. Nếu tài khoản đã hết hạn hoặc kết nối nhầm đích, phải đổi kết nối và xác minh lại trước khi chạy.
 
 ## 1. Bắt đầu và tiếp tục một phiên dở dang
 
@@ -65,7 +67,7 @@ ID workflow và credential trên tài khoản cũ không dùng lại trên tài 
 
 ## 5. Chuyển endpoint local và hosting
 
-1. Sau khi credential sẵn sàng, publish **riêng Copilot** trong phạm vi được duyệt; đọc lại active version và webhook đích. Kiểm tra request thiếu/sai secret bị từ chối trước khi gọi AI.
+1. Sau khi credential sẵn sàng, publish các webhook trước đây nối ứng dụng và nằm trong phạm vi được duyệt. Đọc lại active version và webhook đích. Kiểm tra request thiếu/sai secret bị từ chối trước khi gọi AI. Giữ Try-on synthetic ở trạng thái inactive.
 2. Với mỗi môi trường, đồng bộ **cùng một cặp URL/secret** và budget phù hợp:
 
    ```dotenv
@@ -76,7 +78,7 @@ ID workflow và credential trên tài khoản cũ không dùng lại trên tài 
 
    Đây là placeholder, không ghi nguyên mẫu vào cấu hình. Không dùng `/webhook-test/` hoặc `NEXT_PUBLIC_`.
 3. Local: sửa đúng ba biến trong `.env` gốc, giữ mọi biến khác; kiểm tra không trùng key và file vẫn git-ignored. Restart server Storefront đang chạy khi cần để nạp biến mới. Không tự khởi động thêm server trùng port.
-4. Vercel: discover team/project/scope/branch hiện tại. Tham chiếu cũ: team `ankhanh2305-2316s-projects`, project `weavelink-storefront`. Dùng plugin để cập nhật biến, giữ secret là Secret. Không decrypt toàn bộ env.
+4. Vercel: xác minh team, project, environment và branch scope hiện tại. Storefront dùng các cặp URL/secret theo từng tính năng `MFG04_AI`, `MFG05_SEGMENT`, `MFG05_TRYON`; Staff dùng `MFG11_AI`. Chuyển cặp đã cấu hình khi webhook đích sẵn sàng. Chỉ thêm cặp mới cho môi trường được duyệt chạy tính năng đó. Giữ biến secret ở loại Secret. Không decrypt toàn bộ env.
 5. Chú ý một variable có thể gắn cả Preview và Production. Giữ cấu hình scope hiện có trừ khi phạm vi chuyển đổi cần thay; không làm mất cấu hình môi trường khác. Kiểm tra target/commit trước redeploy, dùng đúng source đã được duyệt, chờ Ready.
 6. Nghiệm thu Preview trước khi triển khai Production nếu đó là trình tự được duyệt. Không promote `dev` thành Production chỉ để sửa việc tài khoản n8n đổi. Nếu Production đã hỏng từ trước, báo riêng và ghi rõ chỉ biến đã được chuyển/chưa có deployment dùng được.
 7. Giữ `STOREFRONT_ORIGIN` và alias đã xác minh; không đổi origin thành URL deployment ngẫu nhiên. Không đụng Staff, Supabase, Storage, database hoặc Resend nếu không có caller n8n liên quan.
