@@ -185,7 +185,8 @@
     "saveManualExecutions": false,
     "saveDataErrorExecution": "none",
     "saveDataSuccessExecution": "none",
-    "executionTimeout": 25
+    "executionTimeout": 25,
+    "binaryMode": "separate"
   },
   "active": false
 }

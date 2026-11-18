@@ -39,7 +39,7 @@ try{
  console.log("PASS actual Staff Draft → Published → Hidden with matching Storefront image bytes and immediate 404 after hiding.");
  if(process.env.MFG04_RUN_AI==="1"){
   stage="one authenticated n8n application request";
-  assert.equal(new URL(process.env.MFG04_AI_URL).origin,"https://group-b-1.app.n8n.cloud");assert.ok(Number(process.env.MFG04_AI_REQUEST_BUDGET)>0);
+  assert.equal(new URL(process.env.MFG04_AI_URL).origin,"https://group-b-2.app.n8n.cloud");assert.ok(Number(process.env.MFG04_AI_REQUEST_BUDGET)>0);
   evidence.ai_requested=true;
   const response=await fetch(`${store}/api/catalog/copilot`,{method:"POST",headers:{Origin:store,"Content-Type":"application/json"},body:JSON.stringify({mode:"compare",product_ids:["5c164018-f3c8-5a17-a8ac-71770c0d0e75","35f37346-e794-57d5-b077-84d35fa8d11f"],question:""}),signal:AbortSignal.timeout(45000)});
   const answer=await read(response);assert.equal(answer.contract_version,1);assert.equal(answer.products.length,2);assert.ok(answer.answer.trim());assert.ok(answer.evidence.length);evidence.ai=true;
