@@ -772,3 +772,57 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
 .pipeline-row-action button { min-height: 2.25rem !important; padding: 0 .9rem !important; border: 1px solid #d5dce8 !important; border-radius: .55rem !important; background: #fff !important; color: var(--navy) !important; font-weight: 700; }
 .pipeline-row-detail td { padding: 0 1rem 1rem; background: #f3f7fd !important; }
 .pipeline-row-detail article { padding: 1rem; border: 1px solid #e3e8f0; border-radius: .7rem; background: #fff; }
+
+/* ============ Staff: one table style, one filter bar style, list/grid switch ============ */
+.view-switch { display: inline-flex; flex: none; margin-left: auto; align-self: end; border: 1px solid #c9d2df; border-radius: 999px; overflow: hidden; background: #fff; }
+.view-switch button { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; width: auto; min-width: 3.25rem; min-height: 2.6rem !important; padding: 0 .9rem !important; border: 0 !important; border-radius: 0 !important; background: #fff !important; color: var(--navy) !important; }
+.view-switch button + button { border-left: 1px solid #c9d2df !important; }
+.view-switch button[aria-pressed=true] { background: #dce9fb !important; }
+.view-switch svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.data-toolbar { display: flex; align-items: center; gap: 1rem; margin: 0 0 1rem; }
+.data-count { color: var(--muted); font-size: .88rem; font-weight: 600; }
+.data-toolbar .view-switch { align-self: center; }
+/* Tables: same look as the sales pipeline table */
+.data-table-wrap, .admin-table-wrap, .staff-order-card:has(> table[data-cards]), .staff-order-card:has(> div > table[data-cards]) { overflow-x: auto; border: 1px solid #e6eaf1 !important; border-radius: .85rem !important; background: #fff; box-shadow: 0 1px 2px #10234a0a !important; }
+.data-table, .admin-table, table[data-cards] { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.data-table thead th, .admin-table thead th, table[data-cards] thead th { padding: .75rem 1rem !important; background: #f8fafc !important; border: 0 !important; border-bottom: 1px solid #e6eaf1 !important; color: var(--muted) !important; font-size: .72rem !important; font-weight: 800 !important; letter-spacing: .05em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.data-table td, .admin-table td, table[data-cards] td { padding: .9rem 1rem !important; border: 0 !important; border-bottom: 1px solid #eef1f6 !important; vertical-align: middle; }
+.data-table tbody tr:hover td, .admin-table tbody tr:hover td, table[data-cards] tbody tr:hover td { background: #f8fafc; }
+.data-table tbody tr:last-child td { border-bottom: 0 !important; }
+.data-table .num, .data-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.data-table-key { color: var(--navy); font-weight: 800; text-decoration: none; }
+.data-table-key:hover { text-decoration: underline; }
+.data-table-text { max-width: 26rem; color: var(--text); line-height: 1.45; }
+.data-pill { display: inline-flex; padding: .25rem .6rem; border: 1px solid #c9d6ea; border-radius: .45rem; background: #eef4fd; color: var(--navy-700); font-size: .72rem; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
+.data-table-actions { text-align: right; white-space: nowrap; }
+.data-table-actions > * { margin-left: .4rem; }
+.data-table-actions button, .data-table-actions a { display: inline-flex; align-items: center; min-height: 2.25rem !important; padding: 0 .85rem !important; border: 1px solid #d5dce8 !important; border-radius: .55rem !important; background: #fff !important; color: var(--navy) !important; font-size: .82rem; font-weight: 700; text-decoration: none; }
+.data-table-actions .staff-planning-primary { border-color: var(--navy) !important; background: var(--navy) !important; color: #fff !important; }
+.data-table tr.is-open td { background: #f3f7fd; }
+.data-table-detail td { padding: 0 1rem 1rem !important; background: #f3f7fd !important; }
+.data-table-detail .staff-order-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; padding: 1rem; border: 1px solid #e3e8f0; border-radius: .7rem; background: #fff; }
+/* Filter bars (payments style everywhere) */
+.staff-order-filters, .pl-filters, .staff-contract-filters, .staff-payments-filters, .sales-pipeline-content > form:first-of-type, .staff-log-filters, .staff-accounts-filters { display: flex !important; flex-wrap: wrap; align-items: end; gap: .9rem 1rem !important; margin: 0 0 1rem !important; padding: 1rem 1.25rem !important; border: 1px solid #e6eaf1 !important; border-radius: .85rem !important; background: #fff !important; box-shadow: 0 1px 2px #10234a0a !important; }
+.staff-order-filters label, .pl-filters label, .staff-contract-filters label, .staff-payments-filters label, .sales-pipeline-content > form:first-of-type label { display: grid !important; gap: .4rem; min-width: 9rem; margin: 0; color: var(--muted); font-size: .82rem !important; font-weight: 700 !important; letter-spacing: 0 !important; text-transform: none !important; }
+.staff-order-filters input, .staff-order-filters select, .pl-filters input, .pl-filters select, .staff-contract-filters input, .staff-contract-filters select, .staff-payments-filters input, .staff-payments-filters select, .sales-pipeline-content > form:first-of-type input, .sales-pipeline-content > form:first-of-type select { height: 2.85rem !important; min-height: 2.85rem !important; margin: 0 !important; padding: 0 .85rem !important; border: 1px solid #c9d2df !important; border-radius: .55rem !important; background: #fff !important; color: var(--navy) !important; font-size: .9rem; font-weight: 600; }
+.pl-filters .pl-search { flex: 1 1 18rem; }
+.staff-order-filters > label:first-child, .staff-contract-filters > label:first-child { flex: 1 1 16rem; }
+.staff-order-filters button:not(.view-switch button), .pl-filters > button, .sales-pipeline-content > form:first-of-type > button, .staff-payments-buttons button { height: 2.85rem; min-height: 2.85rem !important; padding: 0 1.2rem !important; border-radius: .55rem !important; font-weight: 800; }
+.pl-filters > button[type=submit], .sales-pipeline-content > form:first-of-type > button:not([type=button]), .staff-payments-buttons .staff-planning-primary { margin-left: auto; border: 0 !important; background: var(--gold) !important; color: var(--navy) !important; }
+.sales-pipeline-content > form:first-of-type > button[type=button], .staff-payments-buttons .staff-order-outline { border: 1px solid #c9d2df !important; background: #fff !important; color: var(--navy) !important; }
+.staff-payments-buttons { margin-left: auto; display: flex; gap: .6rem; align-self: end; }
+.pl-filters > a { align-self: center; }
+.data-table-text { min-width: 20rem; }
+.data-table-actions { width: 1%; }
+.data-table td { white-space: normal; }
+.data-table td:nth-child(n+3):not(.data-table-text) { white-space: nowrap; }
+.staff-payments-filters label { width: auto !important; flex: 0 1 11rem; }
+.staff-payments-filters label:has(input[type=search]), .staff-payments-filters label:last-of-type { flex: 1 1 14rem; }
+.staff-payments-filters { grid-template-columns: none !important; }
+.pl-filters .pl-select, .pl-filters .pl-search { padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.pl-filters .pl-select > span, .pl-filters .pl-search > span { position: static !important; width: auto !important; height: auto !important; clip-path: none !important; color: var(--muted); font-size: .82rem; font-weight: 700; }
+.pl-filters .pl-select select { width: 100%; }
+.pipeline-view-switch { border-color: #c9d2df; border-radius: 999px; padding: 0; overflow: hidden; }
+.pipeline-view-switch button { border-radius: 0 !important; min-height: 2.6rem !important; }
+.pipeline-view-switch button + button { border-left: 1px solid #c9d2df !important; }
+.pipeline-view-switch button[aria-pressed=true] { background: #dce9fb !important; }
