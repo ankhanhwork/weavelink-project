@@ -568,3 +568,29 @@ main.store-auth-page { display: grid; justify-items: center; align-content: star
   .design-page .design-modes { flex-wrap: nowrap; gap: .4rem; }
   .design-page .design-modes button { flex: 1 1 0; min-width: 0; padding: .5rem .25rem; font-size: .75rem; line-height: 1.2; }
 }
+
+/* S30/S33/S40: order form, quote and payment readability. */
+.order-pieces { margin: .8rem 0 0; padding: .6rem .8rem; border-radius: .5rem; background: var(--surface); color: var(--muted); font-size: .85rem; }
+.order-pieces strong { color: var(--navy); font-size: 1rem; }
+.order-pieces.is-off { background: var(--danger-bg); color: var(--danger); }
+.order-pieces.is-off strong { color: var(--danger); }
+.quote-facts { margin-bottom: 1rem; }
+.quote-facts div { display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; padding: .55rem 0; border-top: 1px solid var(--border); font-size: .88rem; }
+.quote-facts div:first-child { border-top: 0; }
+.quote-facts dt { color: var(--muted); } .quote-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.order-next-steps { display: grid; gap: .4rem; margin: 1.25rem 0; padding: 0; counter-reset: step; list-style: none; font-size: .85rem; color: var(--muted); }
+.order-next-steps li { display: flex; gap: .6rem; align-items: center; counter-increment: step; }
+.order-next-steps li::before { content: counter(step); display: grid; place-items: center; flex: none; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--navy); color: #fff; font-size: .72rem; font-weight: 800; }
+.pay-due { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 0 0 1rem; padding: 1rem 1.1rem; border-radius: .6rem; background: #fff6d8; border: 1px solid #f1d98a; }
+.pay-due span { color: var(--gold-ink); font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.pay-due strong { color: var(--navy); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.quote-summary .order-money { margin-bottom: 1rem; }
+.quote-summary .order-money .is-total, .order-money .is-total { font-weight: 800; }
+@media (max-width: 700px) {
+  .order-create { padding-bottom: 6.5rem; }
+  .order-quote .order-primary { position: fixed; inset: auto 1rem calc(1rem + env(safe-area-inset-bottom)) 1rem; z-index: 15; width: auto; min-height: 3rem; box-shadow: 0 8px 24px #10234a33; }
+}
+/* Consent checkboxes are small controls beside their text, not full-width inputs. */
+input[type=checkbox], input[type=radio] { width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--navy-700); }
+.order-sign .demo-consent, .demo-consent { display: flex; align-items: flex-start; gap: .65rem; font-weight: 500; font-size: .9rem; line-height: 1.5; }
+.order-sign .demo-consent input, .demo-consent input { flex: none; margin-top: .15rem; }

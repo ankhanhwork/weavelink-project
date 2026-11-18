@@ -3989,3 +3989,12 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - `apps/storefront/src/app/globals.css` (phones ≤600px): the canvas panel comes first, options and artwork controls below; the two save actions are pinned to the bottom (the "Save and continue to order" button is gold) with equal heights; mode tabs fit one row; tighter heading spacing; focus ring on the canvas.
 - Checks on localhost at 375px: no horizontal overflow; with a generated test image loaded through the file input, 40 Shift+Right presses stopped at x=230 (300 mm area − 70 mm artwork), 50 Shift+Down at y=330, and Up/Left returned to 0,0 with no alert. Desktop three-column layout unchanged. Typecheck, build and `npm test` (340/340) pass from the repo root.
 - Not done: drag/resize by touch was not exercised (no touch input in the test browser); the hint is English only until added to the Vietnamese dictionary; Mockups/Try-on tabs were not restyled.
+
+## 2026-11-18 — Nguyễn Hải Minh — `dev-nhm-ui-foundation` — D5 order, quote and payment screens (S30, S33, S40)
+
+- S30 (`orders/new/form.tsx`): the size grid shows a live piece count against the minimum order and capacity (turns red when outside the range); the server still validates and prices, no price is computed in the browser. On phones the "Request quote" button is a fixed bottom button.
+- S33 (`orders/summary/summary.tsx`): buyer/delivery facts, the shared `MoneySummary` table (merchandise, discount, shipping, tax, design fee, total) and a three-step "what happens next" list before the submit button. Fixed a pre-existing display bug: a discount of `"0"` rendered as "− 0 VND".
+- S40 (`orders/[id]/payment/payment.tsx`): the amount due is the first thing on the screen, followed by the shared `MoneySummary`.
+- Checkbox/radio controls are small inline controls (the contract-consent checkbox was a full-width 42px box).
+- Checks on localhost (demo customer): S30, S33 (one real quote created with synthetic data, `UI Check Co (synthetic)`, which expires unused and creates no order or payment), S40 and the contract block of a PendingContract order, at 1366px and 375px: no horizontal overflow. Typecheck, build and `npm test` (340/340) pass from the repo root.
+- Not done: submitting the quote, signing and the simulated payment were not exercised (they change data); the staff-side contract and payment screens (S39, S41, S42) were not restyled in this step; new strings are in the Vietnamese dictionary but unreviewed.

@@ -31,6 +31,8 @@ const patterns: [RegExp, (...m: string[]) => string][] = [
   [/^(\d+) designs?$/, n => `${n} thiết kế`],
   [/^(\d+) notifications?$/, n => `${n} thông báo`],
   [/^(\d+(?:\.\d+)?) days?$/, n => `${n} ngày`],
+  [/^Quote expires (.+)$/, d => `Báo giá hết hạn lúc ${d}`],
+  [/^(d+) pcs · Minimum order: (d+) pieces · Capacity: (d+)$/, (n, m, c) => `${n} sản phẩm · Tối thiểu: ${m} sản phẩm · Tối đa mỗi đơn: ${c}`],
   [/^Signed (.+)$/, d => `Đã ký lúc ${d}`],
   [/^Used by (\d+) contracts?$/, n => `Dùng trong ${n} hợp đồng`],
   [/^Archived (.+)$/, d => `Lưu trữ lúc ${d}`],
