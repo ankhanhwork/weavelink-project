@@ -40,7 +40,7 @@ export function SystemLogs() {
       <button>Search logs</button>
     </form>
     {error ? <p className="staff-accounts-error" role="alert">{error}</p> : !data ? <p role="status">Loading logs…</p> : data.events.length === 0 ? <p className="admin-empty">No audit events match these filters.</p> :
-      <div className="admin-table-wrap" role="region" aria-label="Audit events table" tabIndex={0}><table className="admin-table">
+      <div className="admin-table-wrap" role="region" aria-label="Audit events table" tabIndex={0}><table className="admin-table" data-cards>
         <thead><tr><th scope="col">Time</th><th scope="col">Level</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Outcome</th><th scope="col">Details</th></tr></thead>
         <tbody>{data.events.map(e => <Fragment key={e.audit_event_id}><tr>
           <td>{when(e.occurred_at)}</td><td><span className={`staff-accounts-status is-${e.severity === "INFO" ? "active" : e.severity === "WARN" ? "invited" : "suspended"}`}>{e.severity}</span></td>

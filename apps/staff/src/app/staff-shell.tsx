@@ -26,6 +26,29 @@ export function StaffShell({ children, consultant = false, lang = "en" }: { chil
     return () => { active = false; };
   }, []);
   useEffect(() => { setOpen(false); }, [pathname]);
+  // Phone card layout: copy each column header onto its cells so the CSS can print "Label  value" rows.
+  useEffect(() => {
+    let timer = 0;
+    const label = () => document.querySelectorAll<HTMLTableElement>("table[data-cards]").forEach(t => {
+      const heads = [...t.querySelectorAll("thead th")].map(h => (h.textContent ?? "").trim());
+      t.querySelectorAll("tbody tr").forEach(r => [...r.children].forEach((c, i) => { const v = heads[i]; if (v && (c as HTMLElement).dataset.label !== v) (c as HTMLElement).dataset.label = v; }));
+    });
+    const observer = new MutationObserver(() => { window.clearTimeout(timer); timer = window.setTimeout(label, 60); });
+    label();
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+    return () => { observer.disconnect(); window.clearTimeout(timer); };
+  }, []);
+  // "/" jumps to the page's search box (Gmail/GitHub convention) unless the user is already typing.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return;
+      const box = document.querySelector<HTMLInputElement>("main input[type=search], main .pl-search input, main input[name=q]");
+      if (box) { e.preventDefault(); box.focus(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };

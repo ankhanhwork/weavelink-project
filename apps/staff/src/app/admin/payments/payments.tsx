@@ -28,7 +28,7 @@ export function PaymentsList({initial}:{initial:Filters}){
   </section>
   {error&&<p role="alert" className="staff-order-alert">{error}</p>}
   {!data?<p role="status">Loading transactions…</p>:<section className="staff-order-card">
-   <div className="staff-planning-table"><table><thead><tr>{["Transaction","Order","Purpose","Amount (VND)","Status","Refund","Paid at","Provider reference"].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>
+   <div className="staff-planning-table"><table data-cards><thead><tr>{["Transaction","Order","Purpose","Amount (VND)","Status","Refund","Paid at","Provider reference"].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>
     {data.payments.map(p=><tr key={p.payment_attempt_id}><td><a href={`/admin/payments/${p.payment_attempt_id}`}>{p.payment_attempt_id.slice(0,8)}</a></td><td><a href={`/admin/orders/${p.order_id}`}>{p.order_number}</a></td><td><span className={`staff-payments-purpose is-${p.purpose.toLowerCase()}`}>{p.purpose}</span></td>
      <td className="is-number">{p.amount_vnd.toLocaleString("vi-VN")}</td><td>{pill(p.status)}{p.reconciled_at&&<small> · reconciled</small>}</td><td>{p.refund_status==="None"?"—":pill(p.refund_status)}</td><td>{p.status==="Succeeded"?when(p.settled_at):"—"}</td><td>{p.provider_reference}</td></tr>)}
     {!data.payments.length&&<tr><td colSpan={8} role="status">No transactions for these filters.</td></tr>}</tbody></table></div>

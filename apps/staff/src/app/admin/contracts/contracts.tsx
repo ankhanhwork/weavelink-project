@@ -35,7 +35,7 @@ export function ContractsBoard({initialTab}:{initialTab:"templates"|"contracts"}
    </article>)}
    {!data.templates.length&&<section className="staff-order-card"><p role="status">No contract templates match. <a href="/admin/contracts/templates/new">Create a template</a>.</p></section>}
   </div>:<section className="staff-order-card"><div className="staff-contract-head"><h2>Contracts</h2><small>Ready → Signed · replacing an unsigned version supersedes it</small></div>
-   <div className="staff-planning-table"><table><thead><tr>{["Contract","Order","Customer","Version","Template","Status",""].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>
+   <div className="staff-planning-table"><table data-cards><thead><tr>{["Contract","Order","Customer","Version","Template","Status",""].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>
     {data.contracts.map(c=><tr key={c.contract_id}><td>{c.contract_id.slice(0,8)}</td><td><a href={`/admin/orders/${c.order_id}`}>{c.order_number}</a></td><td>{c.buyer_legal_name}</td><td>v{c.version}</td><td>{c.template_name?`${c.template_name} · v${c.template_version}`:"Fixed demo template"}</td><td>{pill(c.status)}</td><td><a href={`/admin/contracts/${c.contract_id}`}>Open</a></td></tr>)}
     {!data.contracts.length&&<tr><td colSpan={7}>No contracts match.</td></tr>}</tbody></table></div>
    <div className="staff-contract-pager"><button className="staff-order-outline" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page}</span><button className="staff-order-outline" disabled={data.contracts.length<20} onClick={()=>setPage(p=>p+1)}>Next</button></div></section>}

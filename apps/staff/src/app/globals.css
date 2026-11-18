@@ -651,3 +651,22 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
 }
 @media (max-width: 760px) { .staff-sidebar nav a { display: flex; justify-content: flex-start; align-items: center; gap: .65rem; text-align: left; } }
 .staff-order-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .4rem 0 0; color: var(--muted); }
+
+/* D6: lists read as one family - row hover everywhere, card rows on phones. */
+.admin-table tbody tr:hover td, table[data-cards] tbody tr:hover td { background: var(--surface); }
+@media (max-width: 700px) {
+  .admin-table-wrap { overflow: visible; border: 0; background: transparent; box-shadow: none; min-height: 0; }
+  table[data-cards] { display: block; min-width: 0 !important; width: 100%; border: 0; }
+  table[data-cards] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table[data-cards] tbody, table[data-cards] tr, table[data-cards] td { display: block; }
+  table[data-cards] tr { margin: 0 0 .75rem; padding: .4rem .9rem; border: 1px solid var(--border); border-radius: .6rem; background: #fff; box-shadow: 0 4px 14px #10234a0a; }
+  table[data-cards] td { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-width: 0; padding: .45rem 0 !important; border: 0 !important; border-bottom: 1px solid var(--border) !important; background: transparent !important; text-align: right; overflow-wrap: anywhere; }
+  table[data-cards] td:last-child { border-bottom: 0 !important; }
+  table[data-cards] td, table[data-cards] td * { white-space: normal; }
+  table[data-cards] td::before { content: attr(data-label); flex: none; max-width: 45%; color: var(--muted); font-size: .75rem; font-weight: 700; letter-spacing: .03em; text-align: left; text-transform: uppercase; }
+  table[data-cards] td:empty { display: none; }
+}
+@media (max-width: 700px) {
+  table[data-cards] td.pl-actions, table[data-cards] td[data-label="Actions"] { justify-content: flex-end; }
+  table[data-cards] td.pl-actions::before, table[data-cards] td[data-label="Actions"]::before, table[data-cards] td[data-label=""]::before { display: none; }
+}

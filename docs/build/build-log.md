@@ -3998,3 +3998,11 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Checkbox/radio controls are small inline controls (the contract-consent checkbox was a full-width 42px box).
 - Checks on localhost (demo customer): S30, S33 (one real quote created with synthetic data, `UI Check Co (synthetic)`, which expires unused and creates no order or payment), S40 and the contract block of a PendingContract order, at 1366px and 375px: no horizontal overflow. Typecheck, build and `npm test` (340/340) pass from the repo root.
 - Not done: submitting the quote, signing and the simulated payment were not exercised (they change data); the staff-side contract and payment screens (S39, S41, S42) were not restyled in this step; new strings are in the Vietnamese dictionary but unreviewed.
+
+## 2026-11-18 — Nguyễn Hải Minh — `dev-nhm-ui-foundation` — D6 Staff CRM lists
+
+- Five list tables are opted into a phone card layout with `data-cards`: contracts (`admin/contracts/contracts.tsx`), payments, products, system logs and staff accounts. `staff-shell.tsx` copies each column header onto its cells (`data-label`, kept in sync by a debounced MutationObserver so translated headers and late-loaded rows stay correct) and `globals.css` (≤700px) prints each row as a card of "LABEL value" lines; the Actions column drops its label. Analytics and Production planning tables were left as scrollable tables on purpose (wide, numeric, with their own styles).
+- Keyboard: `/` focuses the page's search box unless the user is already typing in a field (staff shell, all staff pages).
+- Row hover shade on `.admin-table` and card tables.
+- Checks on localhost (Sales Admin demo account): contracts, payments and products at 375px show card rows with no horizontal overflow; payments at 1366px has no overflow; `/` moved focus from the page body to the order search input. Typecheck, build and `npm test` (340/340) pass from the repo root.
+- Not done: the Sales (read-only) role was not signed in to compare (only the Sales Admin demo credentials were available in this session); sticky table headers (the scroll wrappers would break `position: sticky`); S39/S41/S42 detail screens not restyled beyond the earlier QA pass; the "/" shortcut is not announced in the UI.

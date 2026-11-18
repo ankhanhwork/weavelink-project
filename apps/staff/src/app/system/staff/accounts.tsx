@@ -101,7 +101,7 @@ export function StaffAccounts() {
       <button>Apply</button>
     </form>
     {rows === null ? <p role="status">Loading staff accounts…</p> : loadError ? <p role="alert">{loadError} <button type="button" onClick={() => void load()}>Retry</button></p> : rows.length === 0 ? <p className="admin-empty">No staff accounts match these filters.</p> :
-      <div className="admin-table-wrap" role="region" aria-label="Staff accounts table" tabIndex={0}><table className="admin-table">
+      <div className="admin-table-wrap" role="region" aria-label="Staff accounts table" tabIndex={0}><table className="admin-table" data-cards>
         <thead><tr><th scope="col">Employee</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Open work</th><th scope="col">Actions</th></tr></thead>
         <tbody>{rows.map(s => { const work = total(s.open_work_counts), locked = s.status === "Deleted"; return <tr key={s.staff_account_id}>
           <td><strong>{s.full_name}</strong><br /><small>{s.work_email}</small></td>
