@@ -4016,3 +4016,12 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Analytics at 375px: no page-level horizontal overflow; the wide evidence tables scroll inside their own frame.
 - Typecheck, build and `npm test` (340/340) pass from the repo root.
 - Not done: real AI responses and the try-on upload were not exercised (cost and consent flow); Compare-selection table layout on phones was not inspected; Pipeline and Production planning were covered by the earlier staff QA pass only; Vietnamese wording unreviewed.
+
+## 2026-11-18 — Nguyễn Hải Minh — `dev-nhm-ui-foundation` — Extra verification before push
+
+- Layout sweep (iframe script: horizontal overflow, controls under 28–32px, clipped text, broken images): 17 storefront pages and 17 staff pages at 1366px and 375px. Real finding: the staff contract-template editor (`/admin/contracts/templates/new`) overflowed 13px on phones because a native select kept its intrinsic width; fixed with a ≤700px `min-width:0; max-width:100%` rule on staff form controls (verified 375=375). Other reports were false positives (visually-hidden labels, iframe scrollbar width).
+- Vietnamese scan of 17 storefront pages: remaining English was data (names, addresses, SKU/hash) and the order form headings "Garment & design", "Sizes & quantities", "Order type & business information", Ward, Province, "Delivery to" (missed because the source writes `&amp;`); added to the dictionary and verified on `/orders/new`.
+- Console/network: no hydration warnings from the translator; the APIs return 200. The 404 entries come from `/profile`, which has no page yet (S11 is outside this branch).
+- Global CSS review: the `header` → `body > header` scoping change was checked against every `<header>` in the code (analytics, order card, copilot dialog, notification panel all carry their own styles).
+- Correction: an earlier commit (`bda63cd`) had accidentally added `docs/build/demo-presentation.md` and `demo-script.md` through a broad `git add -A docs/build`; `7ceda53` stops tracking them (files kept in the working tree), so the net diff against `dev` no longer contains them.
+- Typecheck and `npm test` (340/340) pass; `npm run build` was not rerun after this CSS-only/dictionary change.

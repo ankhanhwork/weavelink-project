@@ -670,3 +670,5 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
   table[data-cards] td.pl-actions, table[data-cards] td[data-label="Actions"] { justify-content: flex-end; }
   table[data-cards] td.pl-actions::before, table[data-cards] td[data-label="Actions"]::before, table[data-cards] td[data-label=""]::before { display: none; }
 }
+/* Native selects keep their intrinsic width inside grid/flex labels and push the page wider on phones. */
+@media (max-width: 700px) { .staff-main-column label, .staff-main-column select, .staff-main-column input { min-width: 0; max-width: 100%; } }
