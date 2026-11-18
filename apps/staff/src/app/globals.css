@@ -650,3 +650,4 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
   .staff-order-filters label, .staff-order-filters input, .staff-order-filters select { width: 100%; min-width: 0; }
 }
 @media (max-width: 760px) { .staff-sidebar nav a { display: flex; justify-content: flex-start; align-items: center; gap: .65rem; text-align: left; } }
+.staff-order-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .4rem 0 0; color: var(--muted); }

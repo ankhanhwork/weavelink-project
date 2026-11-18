@@ -1,3 +1,5 @@
+import { enLabels } from "./en-labels";
+import type { Lang } from "./language";
 import { viMessages } from "./vi-dictionary";
 
 const collapse = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -39,9 +41,12 @@ const patterns: [RegExp, (...m: string[]) => string][] = [
 ];
 
 const cache = new Map<string, string>();
+let dict: Record<string, string> = viMessages;
+let vietnamese = true;
 
 function lookup(text: string): string | undefined {
-  const exact = viMessages[text] ?? (text.endsWith(".") ? viMessages[text.slice(0, -1)] : undefined) ?? viMessages[`${text}.`];
+  const exact = dict[text] ?? (text.endsWith(".") ? dict[text.slice(0, -1)] : undefined) ?? dict[`${text}.`];
+  if (!vietnamese) return exact;
   if (exact !== undefined) return exact;
   for (const [re, fn] of patterns) {
     const m = re.exec(text);
@@ -63,11 +68,12 @@ const MONTHS: Record<string, string> = { Jan: "thg 1", Feb: "thg 2", Mar: "thg 3
 const dateLike = /^[\d:,–\-. ]*\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b[\d:,–\-. ]*(\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b[\d:,–\-. ]*)?$/;
 
 function resolve(text: string): string | undefined {
-  if (text.length < 40 && /\d/.test(text) && dateLike.test(text)) return text.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, m => MONTHS[m]);
+  if (vietnamese && text.length < 40 && /\d/.test(text) && dateLike.test(text)) return text.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, m => MONTHS[m]);
   return lookup(text) ?? parts(text, " · ", " · ") ?? parts(text, " | ", " | ") ?? parts(text, " / ", " / ") ?? parts(text, /(?<=[.!?])\s+/, " ");
 }
 
-export function translate(raw: string): string {
+export function translate(raw: string, lang: Lang = "vi"): string {
+  if ((lang === "vi") !== vietnamese) { vietnamese = lang === "vi"; dict = vietnamese ? viMessages : enLabels; cache.clear(); }
   const text = collapse(raw);
   if (!text || !/[A-Za-z]/.test(text)) return raw;
   let out = cache.get(text);

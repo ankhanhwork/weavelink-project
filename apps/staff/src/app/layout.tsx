@@ -8,6 +8,7 @@ import { LANG_COOKIE, toLang } from "@weavelink/auth/language";
 import { AutoTranslate } from "@weavelink/auth/auto-translate";
 import "./globals.css";
 import "../../../../packages/auth/src/notification-panel.css";
+import "../../../../packages/auth/src/status-badge.css";
 
 const font = Plus_Jakarta_Sans({ subsets: ["latin", "vietnamese"], weight: ["400", "500", "600", "700", "800"], variable: "--font-sans-brand", display: "swap" });
 

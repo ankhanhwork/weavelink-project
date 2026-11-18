@@ -1,4 +1,5 @@
 "use client";
+import { StatusBadge } from "@weavelink/auth/status-badge";
 import {useEffect,useState,type ReactNode} from "react";
 import {autoConfirmAt,balanceOverdue} from "../../../../../../../packages/domain/orders/model";
 
@@ -39,7 +40,7 @@ export function StaffOrderDetail({id}:{id:string}){
   default:return null;}})();
 
  return <>
-  <div className="staff-order-head"><div><h1>Order #{o.order_number} <span className={`staff-order-pill is-${String(o.status).toLowerCase()}`}>{o.status}</span></h1><p>{o.buyer_legal_name} · created {when(o.created_at)} · version {o.version}</p></div>
+  <div className="staff-order-head"><div><h1>Order #{o.order_number} <StatusBadge status={String(o.status)}/></h1><p>{o.buyer_legal_name} · created {when(o.created_at)} · version {o.version}</p></div>
    {data.can_operate&&o.status!=="Cancelled"&&(cancellable.includes(o.status)?<button className="staff-order-outline" aria-expanded={cancelOpen} onClick={()=>setCancelOpen(x=>!x)}>Cancel order</button>:<button className="staff-order-outline" disabled>Cancel order · not available</button>)}</div>
   {error&&<p role="alert" className="staff-order-alert">{error}</p>}
   {cancelOpen&&cancellable.includes(o.status)&&<section className="staff-order-card staff-order-cancel" aria-label="Cancel order"><h2>Cancel this order?</h2><p className="staff-order-muted">{data.payments.some(p=>p.status==="Succeeded")?"Captured payments will be refunded in full (simulated) without a cancellation fee.":"No payment has been captured; no refund is needed."}</p>{field("Cancellation reason","reason",true)}<div className="staff-order-buttons"><button className="staff-order-danger" disabled={busy||!form.reason?.trim()} onClick={()=>act("cancel-order",{},"/admin/orders")}>Confirm cancellation</button><button className="staff-order-outline" onClick={()=>setCancelOpen(false)}>Keep order</button></div></section>}
