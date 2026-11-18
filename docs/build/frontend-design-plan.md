@@ -218,7 +218,7 @@ Xây theo thứ tự ưu tiên. Mỗi component có đủ các trạng thái: de
 | Giai đoạn | Nội dung | Kết quả kiểm chứng |
 |---|---|---|
 | **D1. Nền tảng** | Tạo token, font Be Vietnam Pro, reset CSS; thay toàn bộ màu cũ (`#153b32`, nền kem) ở cả hai app; tách CSS dài một dòng thành file theo khu vực | Mọi trang hiện có dùng navy/vàng; typecheck và build pass; ảnh chụp trước/sau |
-| **D2. Component lõi** | Button, StatusBadge, MoneySummary, Alert, Skeleton, Dialog, AppShell | Áp dụng vào S34/S35/S37 trước vì đây là luồng demo chính |
+| **D2. Component lõi** | StatusBadge, OrderStepper, MoneySummary, NextActionCard (xong, `packages/auth/src`); Button, Alert, Skeleton, Dialog chưa làm | Áp dụng cho trang danh sách và chi tiết đơn của cả hai app |
 | **D3. Hành trình mua** | S01, S14, S15 (accordion, bảng bậc giá, sticky CTA mobile) | Kiểm tra trên localhost ở 3 kích thước màn hình |
 | **D4. Design tool** | S20 responsive mobile, kiểm tra phím, tooltip nút khóa, chặn rời trang | Luồng thiết kế → lưu → đặt hàng chạy được trên mobile |
 | **D5. Đặt hàng và theo dõi** | S30 lưới size, S33, OrderStepper và NextActionCard cho mọi trạng thái, S38, S40 | Chạy trọn luồng Must trong PRD §6 và chụp từng bước |
