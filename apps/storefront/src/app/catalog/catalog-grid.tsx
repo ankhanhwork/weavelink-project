@@ -18,6 +18,7 @@ export function CatalogGrid() {
   const [search,setSearch]=useState("");
   const [size,setSize]=useState("");
   const [color,setColor]=useState("");
+  const [filtersOpen,setFiltersOpen]=useState(false);
   const [material,setMaterial]=useState(""),[minPrice,setMinPrice]=useState(""),[maxPrice,setMaxPrice]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
@@ -36,11 +37,14 @@ export function CatalogGrid() {
     const params=new URLSearchParams(); for(const [key,value] of Object.entries(values)) if(value)params.set(key,value);
     window.location.assign(`/catalog${params.size?`?${params}`:""}${window.location.hash}`);
   }
+  const chipLabels:Record<string,string>={category:"Category",q:"Search",size:"Size",color:"Colour",material:"Material",min_price:"From",max_price:"To"};
+  const active=[...new URLSearchParams(query).entries()].filter(([k,v])=>chipLabels[k]&&v);
+  function without(key:string){const p=new URLSearchParams(query);p.delete(key);p.delete("page");return `/catalog${p.size?`?${p}`:""}`;}
   function apply(event:FormEvent<HTMLFormElement>) { event.preventDefault(); go(); }
   function pageHref(page:number) { const params=new URLSearchParams(query); params.set("page",String(page)); return `/catalog?${params}${window.location.hash}`; }
   return <section className="catalog-layout" aria-label="Product catalog">
-    <form className="catalog-filters" onSubmit={apply}>
-      <div className="filter-heading"><strong>Filters</strong><a href="/catalog">Clear all</a></div>
+    <form className={`catalog-filters${filtersOpen?" is-open":""}`} onSubmit={apply}>
+      <div className="filter-heading"><strong>Filters{active.length>0&&<span className="filter-count">{active.length}</span>}</strong><button type="button" className="filters-toggle" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?"Hide":"Show"}</button><a href="/catalog">Clear all</a></div>
       <ProductFinder value={search} onChange={value=>{setSearch(value);if(!sortChosen)setSort(value.trim()?"relevance":"name");}} filters={new URLSearchParams(Object.fromEntries(Object.entries({category}).filter(([,v])=>v))).toString()}/>
       <label>Category<select value={category} onChange={event=>{setCategory(event.target.value);}}>
         <option value="">All categories</option>{!data && category && <option value={category}>{category}</option>}{data?.categories.map(value=><option key={value} value={value}>{value} ({data.facets.categories[value]??0})</option>)}
@@ -53,7 +57,7 @@ export function CatalogGrid() {
     <div className="catalog-results">
       {message?<p className="catalog-message" role="alert">{message} <a href="/catalog">Clear filters and retry</a></p>:null}
       {!data&&!message?<p className="catalog-message" role="status">Loading products…</p>:null}
-      {data&&<><p className="results-count" aria-live="polite">Showing <strong>{data.products.length}</strong> of <strong>{data.total}</strong> garment styles</p>
+      {data&&<>{active.length>0&&<ul className="filter-chips" aria-label="Active filters">{active.map(([k,v])=><li key={k}><a href={without(k)} aria-label={`Remove ${chipLabels[k]} filter ${v}`}>{chipLabels[k]}: {v} <span aria-hidden="true">×</span></a></li>)}</ul>}<p className="results-count" aria-live="polite">Showing <strong>{data.products.length}</strong> of <strong>{data.total}</strong> garment styles</p>
         <Copilot products={data.products}>{({selecting,selected,toggle,disabled})=>data.products.length===0?<p className="catalog-message">No matching products. <a href="/catalog">Clear filters</a></p>:<div className="product-grid">{data.products.map(product=><article className="product-card" key={product.product_id}>
             {selecting&&<label className="compare-check"><input type="checkbox" checked={selected.includes(product.product_id)} disabled={disabled(product)} onChange={()=>toggle(product)}/>Compare {product.name}</label>}
             <a className="product-image" href={`/products/${product.product_id}${query?`?${query}`:""}`}>
