@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AccountMenu } from "@weavelink/auth/account-menu";
+import { LANG_COOKIE, toLang } from "@weavelink/auth/language";
+import { LanguageToggle } from "@weavelink/auth/language-toggle";
+import { AutoTranslate } from "@weavelink/auth/auto-translate";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { StoreNavigation } from "./store-navigation";
 import { companyContacts, displayPhone } from "../lib/company-contacts";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import "../../../../packages/auth/src/notification-panel.css";
+
+const font = Plus_Jakarta_Sans({ subsets: ["latin", "vietnamese"], weight: ["400", "500", "600", "700", "800"], variable: "--font-sans-brand", display: "swap" });
 
 export const metadata: Metadata = {
   title: "WeaveLink | Storefront",
@@ -13,10 +20,16 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+const footerText = {
+  en: { about: "About Dony", catalog: "Product catalog", contactUs: "Contact us", contact: "Contact", made: "Made in Ho Chi Minh City, Vietnam" },
+  vi: { about: "Về Dony", catalog: "Danh mục sản phẩm", contactUs: "Liên hệ với chúng tôi", contact: "Liên hệ", made: "Sản xuất tại TP. Hồ Chí Minh, Việt Nam" },
+};
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const lang = toLang((await cookies()).get(LANG_COOKIE)?.value), t = footerText[lang];
   return (
-    <html lang="en">
-      <body><header className="store-header"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><span className="brand-mark">D</span><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><StoreNavigation /><AccountMenu portal="Customer" /></header>{children}<footer className="store-footer"><div className="footer-company"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><span className="brand-mark">D</span><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><FooterContacts /></div><nav aria-label="Company information"><strong>About Dony</strong><Link href="/about">About Dony</Link><Link href="/catalog">Product catalog</Link><Link href="/contact">Contact us</Link></nav><nav aria-label="Contact"><strong>Contact</strong><FooterPhone /></nav><small className="footer-copyright">© 2026 DONY Garment Manufacturing Co., Ltd.<span>Made in Ho Chi Minh City, Vietnam</span></small></footer></body>
+    <html lang={lang} className={font.variable}>
+      <body><AutoTranslate lang={lang} /><header className="store-header"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><span className="brand-mark">D</span><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><StoreNavigation lang={lang} /><LanguageToggle lang={lang} /><AccountMenu portal="Customer" /></header>{children}<footer className="store-footer"><div className="footer-company"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><span className="brand-mark">D</span><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><FooterContacts /></div><nav aria-label="Company information"><strong>{t.about}</strong><Link href="/about">{t.about}</Link><Link href="/catalog">{t.catalog}</Link><Link href="/contact">{t.contactUs}</Link></nav><nav aria-label="Contact"><strong>{t.contact}</strong><FooterPhone /></nav><small className="footer-copyright">© 2026 DONY Garment Manufacturing Co., Ltd.<span>{t.made}</span></small></footer></body>
     </html>
   );
 }

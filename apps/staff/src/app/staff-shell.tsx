@@ -3,24 +3,43 @@ import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { AccountMenu } from "@weavelink/auth/account-menu";
+import type { Lang } from "@weavelink/auth/language";
+import { LanguageToggle } from "@weavelink/auth/language-toggle";
 
 import { linksFor, type StaffRole } from "../lib/staff-menu";
 
-export function StaffShell({ children, consultant = false }: { children: ReactNode; consultant?: boolean }) {
+const vi: Record<string, string> = {
+  "Sales pipeline": "Quy trình bán hàng", "My sales pipeline": "Khách hàng của tôi", "Design requests": "Yêu cầu thiết kế",
+  "Design workspace": "Không gian thiết kế", Orders: "Đơn hàng", Contracts: "Hợp đồng", Payments: "Thanh toán",
+  "Production planning": "Kế hoạch sản xuất", Products: "Sản phẩm", Analytics: "Phân tích", "Staff accounts": "Tài khoản nhân viên",
+  Configuration: "Cấu hình", "System logs": "Nhật ký hệ thống", WORKSPACE: "KHÔNG GIAN LÀM VIỆC", "Sales workspace": "Không gian Sales",
+  "System administration": "Quản trị hệ thống", "Dony operations": "Vận hành Dony", Menu: "Menu", "Close menu": "Đóng menu",
+};
+
+export function StaffShell({ children, consultant = false, lang = "en" }: { children: ReactNode; consultant?: boolean; lang?: Lang }) {
   const pathname = usePathname();
-  const [role, setRole] = useState<StaffRole | null>(null), [checked, setChecked] = useState(false);
+  const t = (text: string) => (lang === "vi" ? vi[text] ?? text : text);
+  const [role, setRole] = useState<StaffRole | null>(null), [checked, setChecked] = useState(false), [open, setOpen] = useState(false);
   useEffect(() => {
     let active = true;
     fetch("/api/auth/session", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(s => { if (active) { setRole(["Sales", "SalesAdmin", "SystemAdmin"].includes(s?.capability) ? s.capability : null); setChecked(true); } }).catch(() => { if (active) setChecked(true); });
     return () => { active = false; };
   }, []);
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   const links = linksFor(role);
-  return <div className="staff-app-shell">
-    <aside className="staff-sidebar">
+  return <div className={`staff-app-shell${open ? " is-menu-open" : ""}`}>
+    <aside className="staff-sidebar" id="staff-sidebar">
     <Link className="staff-sidebar-brand" href="/">DONY <small>STAFF PORTAL</small></Link>
-      <p className="staff-sidebar-label">WORKSPACE</p>
-      <nav aria-label="Staff navigation" aria-busy={!checked}>{links.map(({ href, label, icon }) => <Link key={href} href={href} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}><span aria-hidden="true">{icon}</span>{label}</Link>)}</nav>
+      <p className="staff-sidebar-label">{t("WORKSPACE")}</p>
+      <nav aria-label="Staff navigation" aria-busy={!checked}>{links.map(({ href, label, icon }) => <Link key={href} href={href} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}><span aria-hidden="true">{icon}</span>{t(label)}</Link>)}</nav>
     </aside>
-    <div className="staff-main-column"><header className="staff-toolbar"><span>{consultant || role === "Sales" ? "Sales workspace" : role === "SystemAdmin" ? "System administration" : "Dony operations"}</span><AccountMenu portal="Staff" /></header>{children}</div>
+    {open && <button type="button" className="staff-menu-backdrop" aria-label={t("Close menu")} onClick={() => setOpen(false)} />}
+    <div className="staff-main-column"><header className="staff-toolbar"><button type="button" className="staff-menu-toggle" aria-controls="staff-sidebar" aria-expanded={open} onClick={() => setOpen(v => !v)}><span aria-hidden="true">☰</span><span className="visually-hidden">{t("Menu")}</span></button><span>{t(consultant || role === "Sales" ? "Sales workspace" : role === "SystemAdmin" ? "System administration" : "Dony operations")}</span><LanguageToggle lang={lang} /><AccountMenu portal="Staff" /></header>{children}</div>
   </div>;
 }
