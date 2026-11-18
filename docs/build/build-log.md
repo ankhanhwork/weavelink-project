@@ -4006,3 +4006,13 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Row hover shade on `.admin-table` and card tables.
 - Checks on localhost (Sales Admin demo account): contracts, payments and products at 375px show card rows with no horizontal overflow; payments at 1366px has no overflow; `/` moved focus from the page body to the order search input. Typecheck, build and `npm test` (340/340) pass from the repo root.
 - Not done: the Sales (read-only) role was not signed in to compare (only the Sales Admin demo credentials were available in this session); sticky table headers (the scroll wrappers would break `position: sticky`); S39/S41/S42 detail screens not restyled beyond the earlier QA pass; the "/" shortcut is not announced in the UI.
+
+## 2026-11-18 — Nguyễn Hải Minh — `dev-nhm-ui-foundation` — D7 Should/Could screens
+
+- Reviewed on localhost: AI Copilot (advisory) dialog, design-tool Mockups and Try-on tabs, staff Analytics at 375px, Pipeline (earlier QA pass).
+- AI advisory/compare dialog (`apps/storefront/src/app/globals.css`): rounded drawer with shadow, outline Close button, gold Send button (enabled state confirmed), clearer labels, gold answer rule, uppercase table headers.
+- Analytics funnel stage buttons were 18px tall; now ≥32px (`overview.module.css`), appearance of the rows unchanged.
+- Mockups/Try-on: for the demo polo both tabs show "Preview unavailable" because that fabric has no verified photographic template (data, not a layout fault); the panels, actions and messages render correctly. The personal-photo try-on flow and the AI answers were not run (they call external AI services and use the n8n budget).
+- Analytics at 375px: no page-level horizontal overflow; the wide evidence tables scroll inside their own frame.
+- Typecheck, build and `npm test` (340/340) pass from the repo root.
+- Not done: real AI responses and the try-on upload were not exercised (cost and consent flow); Compare-selection table layout on phones was not inspected; Pipeline and Production planning were covered by the earlier staff QA pass only; Vietnamese wording unreviewed.

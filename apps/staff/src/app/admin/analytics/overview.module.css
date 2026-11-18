@@ -212,3 +212,5 @@
  .pushed .page{margin-right:calc(min(420px,100vw) - clamp(1rem,3vw,2.5rem) + 16px)}
 }
 @media(prefers-reduced-motion:reduce){.page{transition:none}}
+/* Funnel stage buttons were 18px tall; keep a comfortable target without changing the row look. */
+.funnel button{display:inline-block;min-height:2rem;line-height:2rem}
