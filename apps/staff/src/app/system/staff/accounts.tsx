@@ -77,7 +77,9 @@ export function StaffAccounts() {
     void run(async () => { const r = await call(`/api/system/staff/${removing.staff_account_id}/delete`, "POST", { expected_version: removing.version, confirmation }, key);
       const name = removing.full_name; setRemoving(null); setConfirmation(""); return `${name} was removed (soft delete). ${r.revoked_session_count} Staff session(s) were signed out; their history is kept.`; });
   }
-  function filter(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void load(1, filters); }
+  const firstFilter = useRef(true);
+  useEffect(() => { if (firstFilter.current) { firstFilter.current = false; return; } const t = setTimeout(() => void load(1, filters), 400); return () => clearTimeout(t); }, [filters]);
+  function filter(event: FormEvent<HTMLFormElement>) { event.preventDefault(); }
 
   const fieldError = (name: string) => error?.field_errors?.[name] ? <small className="field-error" id={`err-${name}`}>{error.field_errors[name]}</small> : null;
   const pages = Math.max(1, Math.ceil(count / 20));
@@ -98,7 +100,8 @@ export function StaffAccounts() {
       <label>Search<input value={filters.q} maxLength={100} onChange={e => setFilters({ ...filters, q: e.target.value })} placeholder="Name or email" /></label>
       <label>Role<select value={filters.role} onChange={e => setFilters({ ...filters, role: e.target.value })}><option value="">All roles</option>{Object.entries(roleLabel).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
       <label>Status<select value={filters.status} onChange={e => setFilters({ ...filters, status: e.target.value })}><option value="">All statuses</option>{["Invited", "Active", "Suspended", "Deleted"].map(v => <option key={v}>{v}</option>)}</select></label>
-      <button>Apply</button>
+      <button type="button" className="filter-clear" disabled={!filters.q && !filters.role && !filters.status} onClick={() => setFilters({ role: "", status: "", q: "" })}>Clear filters</button>
+      
     </form>
     {rows === null ? <p role="status">Loading staff accounts…</p> : loadError ? <p role="alert">{loadError} <button type="button" onClick={() => void load()}>Retry</button></p> : rows.length === 0 ? <p className="admin-empty">No staff accounts match these filters.</p> :
       <div className="admin-table-wrap" role="region" aria-label="Staff accounts table" tabIndex={0}><table className="admin-table" data-cards>

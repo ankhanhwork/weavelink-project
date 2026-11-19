@@ -14,6 +14,8 @@ export function PaymentsList({initial}:{initial:Filters}){
  const[applied,setApplied]=useState<Filters>(initial),[form,setForm]=useState<Filters>(initial),[data,setData]=useState<List|null>(null),[error,setError]=useState(""),[fields,setFields]=useState<Record<string,string>>({});
  useEffect(()=>{const c=new AbortController(),p=new URLSearchParams(Object.entries(applied).filter(([,v])=>v) as [string,string][]);history.replaceState(null,"",`/admin/payments${p.size?`?${p}`:""}`);setError("");setFields({});
   fetch(`/api/admin/payments?${p}`,{cache:"no-store",signal:c.signal}).then(async r=>{const b=await r.json();if(!r.ok){setFields(b.error.field_errors??{});throw Error(`${b.error.code}: ${b.error.message} · ${b.error.request_id}`);}setData(b);}).catch(e=>{if(!c.signal.aborted)setError(e.message);});return()=>c.abort();},[applied]);
+ // Filters apply after typing pauses or a select changes; paging and sort keep their own state.
+ useEffect(()=>{const t=setTimeout(()=>setApplied(a=>(["purpose","status","refund_status","date_from","date_to","q"] as const).every(k=>(form[k]??"")===(a[k]??""))?a:{...a,...form,sort:a.sort,page_size:a.page_size,page:"1"}),400);return()=>clearTimeout(t);},[form]);
  const set=(k:keyof Filters)=>(e:{target:{value:string}})=>setForm(f=>({...f,[k]:e.target.value}));
  const search=()=>setApplied({...form,page:"1"}),page=Number(applied.page??1),size=Number(applied.page_size??20);
  return <>
@@ -24,7 +26,7 @@ export function PaymentsList({initial}:{initial:Filters}){
    <label>Refund<select value={form.refund_status??""} onChange={set("refund_status")}><option value="">Any refund</option><option>None</option><option>Pending</option><option>Succeeded</option><option>Failed</option></select></label>
    <label>From<input type="date" value={form.date_from??""} onChange={set("date_from")}/></label><label>To<input type="date" value={form.date_to??""} onChange={set("date_to")}/></label>
    <label>Order or transaction<input type="search" value={form.q??""} placeholder="SO-2026-…" onChange={set("q")} onKeyDown={e=>{if(e.key==="Enter")search();}}/></label>
-   <label>Sort<select value={applied.sort??"created_at"} onChange={e=>setApplied(f=>({...f,sort:e.target.value,page:"1"}))}><option value="created_at">Newest</option><option value="amount_vnd">Amount</option><option value="status">Status</option></select></label><div className="staff-payments-buttons"><button className="staff-order-outline filter-clear" onClick={()=>{setForm({});setApplied({});}}>Clear filters</button><button className="staff-planning-primary" onClick={search}>Search</button></div>
+   <label>Sort<select value={applied.sort??"created_at"} onChange={e=>setApplied(f=>({...f,sort:e.target.value,page:"1"}))}><option value="created_at">Newest</option><option value="amount_vnd">Amount</option><option value="status">Status</option></select></label><div className="staff-payments-buttons"><button className="staff-order-outline filter-clear" onClick={()=>{setForm({});setApplied({});}}>Clear filters</button></div>
    {Object.values(fields).length>0&&<p className="staff-template-error" role="alert">{Object.values(fields).join(" ")}</p>}
   </section>
   {error&&<p role="alert" className="staff-order-alert">{error}</p>}

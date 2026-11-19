@@ -14,16 +14,25 @@ export function ProductList() {
   const [data,setData]=useState<Result|null>(null), [error,setError]=useState(""), [query,setQuery]=useState(""), [status,setStatus]=useState(""), [category,setCategory]=useState("");
   const [busy,setBusy]=useState(false),[origin,setOrigin]=useState("/admin/products"),attempts=useRef<Record<string,string>>({});
   const [sort,setSort]=useState(""),[pageSize,setPageSize]=useState(""),[thumbs,setThumbs]=useState<Record<string,string|null>>({});
+  const [search,setSearch]=useState<string|null>(null);
   useEffect(()=>{
-    const controller=new AbortController(), params=new URLSearchParams(window.location.search);
+    const params=new URLSearchParams(window.location.search);
     setOrigin(`/admin/products${window.location.search}`);
     setSort(params.get("sort")??"");
-    setQuery(params.get("q")??""); setStatus(params.get("status")??""); setCategory(params.get("category")??""); setPageSize(params.get("page_size")??"");
+    setQuery(params.get("q")??""); setStatus(params.get("status")??""); setCategory(params.get("category")??""); setPageSize(params.get("page_size")??"");setSearch(window.location.search);
+  },[]);
+  useEffect(()=>{
+    if(search===null)return;
+    const controller=new AbortController(), params=new URLSearchParams(search);setOrigin(`/admin/products${search}`);
     fetch(`/api/admin/products${params.size?`?${params}`:""}`,{signal:controller.signal,cache:"no-store"}).then(async response=>{
       const body=await response.json(); if(!response.ok)throw new Error(body.error?.message??"Products unavailable."); setData(body);
     }).catch(error=>{if(error.name!=="AbortError")setError(error.message);});
     return ()=>controller.abort();
-  },[]);
+  },[search]);
+  // Filters apply as the user types or picks (debounced); the URL stays shareable.
+  useEffect(()=>{
+    if(search===null)return;const t=setTimeout(()=>{const next=new URL(link(),window.location.origin).search;if(next!==search){history.replaceState(null,"",`/admin/products${next}`);setSearch(next);}},400);return()=>clearTimeout(t);
+  },[query,category,sort]);
   // shortcut: the read-only list role cannot read product_images, so cover images load per row from the detail API (3 at a time); grant it read access and return the cover id in the list when the owner approves a migration.
   useEffect(()=>{
     if(!data)return;const c=new AbortController(),queue=data.products.map(p=>p.product_id);
@@ -33,7 +42,7 @@ export function ProductList() {
   // Close an open row menu when the user clicks elsewhere.
   useEffect(()=>{const close=(e:PointerEvent)=>{document.querySelectorAll<HTMLDetailsElement>("details.pl-menu[open]").forEach(d=>{if(!d.contains(e.target as Node))d.open=false;});};document.addEventListener("pointerdown",close);return()=>document.removeEventListener("pointerdown",close);},[]);
   function link(over:Record<string,string>={}){const values:Record<string,string>={q:query.trim(),status,category,sort,page_size:pageSize,...over};const params=new URLSearchParams();for(const [k,v] of Object.entries(values))if(v)params.set(k,v);return `/admin/products${params.size?`?${params}`:""}`;}
-  function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();window.location.assign(link());}
+  function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();}
   function pageHref(page:number){const params=new URLSearchParams(window.location.search);params.set("page",String(page));return `/admin/products?${params}`;}
   const statusHref=(next:string)=>link({status:next});
   async function action(product:Product,action:string){
@@ -51,7 +60,7 @@ export function ProductList() {
       <label className="pl-search"><span>Search</span><input type="search" value={query} maxLength={100} onChange={event=>setQuery(event.target.value)} placeholder="Search by name or SKU" /></label>
       <label className="pl-select"><span>Category</span><select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All</option>{category&&!data?.categories.includes(category)&&<option value={category}>{category}</option>}{data?.categories.map(c=><option key={c}>{c}</option>)}</select></label>
       <label className="pl-select"><span>Sort</span><select value={sort} onChange={e=>setSort(e.target.value)}><option value="">Last updated</option><option value="name">Name</option><option value="unit_price_vnd">Base price</option><option value="created_at">Date added</option></select></label>
-      <button type="submit">Search</button><a className="filter-clear" href="/admin/products">Clear filters</a>
+      <a className="filter-clear" href="/admin/products">Clear filters</a>
     </form>
     {error?<p className="admin-message" role="alert">{error}</p>:null}{!data&&!error?<p className="admin-message" role="status">Loading products…</p>:null}
     {data&&<><div className="admin-results-heading"><p className="admin-count" aria-live="polite">{data.total} {data.total===1?"product":"products"}</p><span>{status || "All statuses"}</span></div>
