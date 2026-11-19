@@ -48,7 +48,7 @@ export function OrderDetail({id}:{id:string}){
 
  return <main className="order-detail">
   <nav className="catalog-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/orders">My orders</a><span>/ Order #{o.order_number}</span></nav>
-  <div className="order-detail-head"><span/><h1>Order #{o.order_number} <em className={`order-pill${o.status==="Cancelled"?" is-cancelled":""}`}>{o.status}</em></h1><p>Placed on {day(o.created_at)} <i>|</i> {o.sku_snapshot} {o.product_name_snapshot} <i>|</i> {qty} pcs</p></div>
+  <div className="order-detail-head"><span/><h1>Order #{o.order_number} <em className={`order-pill${o.status==="Cancelled"?" is-cancelled":""}`}>{String(o.status).replace(/([a-z])([A-Z])/g,"$1 $2")}</em></h1><p>Placed on {day(o.created_at)} <i>|</i> {o.sku_snapshot} {o.product_name_snapshot} <i>|</i> {qty} pcs</p></div>
   <ol className="order-stepper" aria-label="Order progress">{steps.map(([s,text],i)=><li key={s} className={i<current?"is-done":i===current?(o.status==="Cancelled"?"is-stopped":"is-current"):""} aria-current={i===current?"step":undefined}><b>{i<current?"✓":i+1}</b><span>{text}</span></li>)}</ol>
   {error&&<p role="alert" className="order-alert">{error}</p>}
   <div className="order-detail-layout">

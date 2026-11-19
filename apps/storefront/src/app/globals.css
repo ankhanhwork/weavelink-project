@@ -1,3 +1,5 @@
+/* Legacy screen styles sit in a lower cascade layer so the shared UI rules at the end win regardless of selector specificity. */
+@layer legacy {
 :root {
   color-scheme: light;
   font-family: Arial, Helvetica, sans-serif;
@@ -18,7 +20,8 @@ p { max-width: 38rem; line-height: 1.7; }
 .eyebrow { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.14em; }
 .status { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid #b3c1b7; }
 
-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.25rem 1.5rem; border-bottom: 1px solid currentColor; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+body > header { padding: 1.25rem 1.5rem; border-bottom: 1px solid currentColor; }
 a { color: inherit; }
 .auth-form { max-width: 28rem; }
 fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
@@ -465,3 +468,118 @@ details.order-panel>summary{cursor:pointer;list-style:none}details.order-panel>s
 /* Catalog cards: every illustration uses the same square frame and background, whatever the source image size. */
 .catalog-layout .product-image { aspect-ratio: 1; background: #f3f5f8; overflow: hidden; }
 .catalog-layout .product-card .product-image img, .catalog-layout .product-card .image-placeholder { width: 100%; height: 100%; aspect-ratio: 1; object-fit: contain; background: #f3f5f8; }
+
+} /* end @layer legacy */
+
+/* Shared UI baseline: one type scale, one control height and consistent spacing on every screen. */
+:root { font-family: var(--font-sans), "Segoe UI", system-ui, -apple-system, sans-serif; }
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3, h4 { font-weight: 700; line-height: 1.2; letter-spacing: -.015em; text-wrap: balance; }
+h1 { letter-spacing: -.025em; }
+label { font-weight: 500; }
+th { font-weight: 600; letter-spacing: .04em; }
+
+button { font-family: inherit; letter-spacing: 0; cursor: pointer; }
+button:not([aria-label], [role="tab"], .account-avatar, :has(img, picture, canvas)) {
+  min-height: 2.5rem; padding: .5rem 1rem; border-radius: .5rem;
+  font-size: .875rem; font-weight: 600; line-height: 1.25; text-align: center; vertical-align: middle;
+}
+button:disabled, button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; transform: none; }
+input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="hidden"]), select {
+  min-height: 2.5rem; padding: .5rem .75rem; border-radius: .5rem;
+  font-family: inherit; font-size: .9375rem; font-weight: 400; line-height: 1.25; letter-spacing: 0; vertical-align: middle;
+}
+textarea { padding: .625rem .75rem; border-radius: .5rem; font-family: inherit; font-size: .9375rem; font-weight: 400; line-height: 1.5; }
+option { font-weight: 400; }
+label > :is(input, select, textarea) { margin-bottom: 0; }
+label:has(> :is(input:not([type="checkbox"], [type="radio"]), select, textarea)) { font-size: .8125rem; font-weight: 500; }
+
+/* Rows made only of actions: even gaps, aligned centres, wrap on narrow screens. Segmented toggles and tab lists keep their own spacing. */
+:is(div, p, nav, footer, li, form):not([hidden]):has(> button):has(> * + *):not(:has(> :not(button, a, input[type="hidden"]))):not(:has(> [aria-pressed], > [role="tab"])) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+}
+td > :is(button, a) + :is(button, a) { margin-inline-start: .5rem; }
+
+/* Screen fixes on top of the baseline. */
+.finder-actions { position: sticky; bottom: 0; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid #e3e8f0; background: inherit; justify-content: flex-end; }
+.finder-actions .finder-close { border: 1px solid #cfd8e5; background: #fff; color: #10234a; }
+.finder-keywords button { min-height: 1.75rem; padding: .25rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 500; }
+.store-header .store-account-menu .store-account-dropdown button { justify-content: flex-start; text-align: left; }
+:is(.product-action, .design-link-button, .contact-call-button) { min-height: 2.5rem; border-radius: .5rem; font-size: .875rem; font-weight: 600; letter-spacing: 0; }
+
+/* Catalog search: icon and clear control live inside one field. */
+.finder > label { display: block; margin-bottom: .4rem; }
+.finder-input { position: relative; display: block; }
+.finder-input input { width: 100%; margin: 0; padding-left: 2.4rem; padding-right: 2.5rem; border: 1px solid #cdd6e3; border-radius: .6rem; background: #fff; color: #10234a; text-overflow: ellipsis; transition: border-color 140ms ease, box-shadow 140ms ease; }
+.finder-input input::placeholder { color: #8592a6; }
+.finder-input input:focus { border-color: #2f6db5; outline: none; box-shadow: 0 0 0 3px #2f6db526; }
+.finder-icon { position: absolute; top: 0; bottom: 0; left: .8rem; margin: auto 0; color: #687b99; pointer-events: none; }
+.finder-input .finder-clear { position: absolute; top: 0; bottom: 0; right: .45rem; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; min-height: 0; margin: auto 0; padding: 0; border: 0; border-radius: 50%; background: #eef2f8; color: #52627a; font-size: 1rem; line-height: 1; }
+.finder-input .finder-clear:hover { background: #dfe6f0; color: #10234a; }
+.finder-input .finder-clear:active { transform: none; }
+.finder-panel { width: min(36rem, calc(100vw - 2rem)); margin-top: .4rem; padding: 1rem; border-color: #d5deea; border-radius: .75rem; }
+#finder-status { color: #52627a; font-size: .8125rem; font-weight: 600; }
+.finder-keywords button { border: 1px solid #d5deea; background: #f5f8fc; color: #15345f; }
+.finder-keywords button:hover { border-color: #2f6db5; background: #fff; }
+.finder-reasons span { border-radius: .35rem; color: #33435c; }
+.order-status { justify-self: start; padding: .25rem .6rem; border-radius: 999px; background: #e9f0fb; color: #1d4f91; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.order-status.status-Cancelled { background: #fde8e6; color: #a3261d; }
+.order-status.status-Completed { background: #e3f5ec; color: #17744a; }
+.notification-page .notification-panel { max-width: 48rem; margin: 1rem auto 3rem; border-radius: .75rem; }
+
+/* Product detail: notice and the two actions as one even row. */
+.detail-summary .detail-notice { margin: 1.25rem 0 1.5rem; }
+.detail-summary .design-link-button, .detail-summary .detail-service-link { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1.4rem; border-radius: .5rem; font-size: .9rem; font-weight: 600; text-decoration: none; vertical-align: middle; }
+.detail-summary .design-link-button + p { display: inline-flex; margin: 0 0 0 .75rem; vertical-align: middle; }
+.detail-summary .detail-service-link { border: 1px solid #c9d4e3; background: #fff; color: #15345f; }
+.detail-summary .detail-service-link:hover { border-color: #15345f; background: #f5f8fc; }
+@media (max-width: 520px) { .detail-summary .design-link-button, .detail-summary .design-link-button + p, .detail-summary .detail-service-link { display: flex; width: 100%; margin: .6rem 0 0; } }
+
+/* Request a design: align with the site grid and give every numbered step the same heading style. */
+.design-page:has(.design-request-layout) { max-width: 80rem; margin-inline: auto; padding: 2rem 1.5rem 4rem; }
+.design-page:has(.design-request-layout) > h1 { margin: .4rem 0 .5rem; }
+.design-page:has(.design-request-layout) > p:not(.detail-kicker) { margin: 0 0 1.75rem; color: #52627a; }
+.design-page .catalog-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: 1.5rem; color: #687b99; font-size: .85rem; }
+.design-page .catalog-breadcrumb a { min-height: 0; color: #31537f; }
+.design-request-layout { align-items: start; gap: 1.5rem; }
+.design-request-form { display: grid; gap: 0; padding: 1.5rem; }
+.design-request-form > h2, .design-request-form > label { display: grid; gap: .55rem; margin: 1.5rem 0 0; color: #10234a; font-size: .95rem; font-weight: 650; }
+.design-request-form > h2:first-child { margin-top: 0; }
+.design-request-form > h2 + p { margin: .4rem 0 0; padding: .7rem .9rem; border-radius: .5rem; background: #f3f6fa; color: #10234a; font-weight: 500; }
+.design-request-form > label > :is(input, textarea) { width: 100%; font-weight: 400; }
+.design-request-form input[type="file"] { padding: .6rem; border: 1px dashed #b9c6d8; border-radius: .5rem; background: #fafbfd; font-size: .85rem; }
+.design-request-form > small, .design-request-form .design-note { margin: .45rem 0 0; color: #687b99; font-size: .78rem; line-height: 1.5; }
+.design-request-form > ul:empty { display: none; }
+.design-request-form .design-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.75rem; padding: 1.25rem 0 0; border: 0; border-top: 1px solid #e3e8f0; border-radius: 0; background: none; }
+.design-request-form .design-actions a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1.1rem; border: 1px solid #c9d4e3; border-radius: .5rem; color: #15345f; font-size: .875rem; font-weight: 600; text-decoration: none; }
+.design-request-layout > aside { padding: 1.5rem; }
+.design-request-layout > aside h2 { margin-top: 0; font-size: 1.05rem; }
+.design-request-layout > aside :is(ol, p) { font-size: .875rem; line-height: 1.6; }
+
+/* Home "How it works": one number per step on a timeline, cards with topic tag, actor and highlighted keywords. */
+.home-process ol.journey { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; counter-reset: none; }
+.home-process ol.journey::before { content: ""; position: absolute; top: 1.05rem; z-index: 0; left: calc(100% / 12); right: calc(100% / 12); height: 2px; background: linear-gradient(90deg, #f4b400, #15345f); }
+.home-process li.journey-step { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 0; border: 0; background: none; counter-increment: none; }
+.home-process li.journey-step::before { content: none; }
+.journey-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; margin-bottom: 1rem; border: 3px solid #f5f7fa; border-radius: 50%; background: #15345f; color: #fff; font-size: .85rem; font-weight: 700; box-shadow: 0 0 0 1px #15345f; }
+.journey-step:first-child .journey-dot { background: #f4b400; color: #10234a; box-shadow: 0 0 0 1px #f4b400; }
+.journey-card { display: flex; flex: 1; flex-direction: column; width: 100%; padding: 1.1rem; border: 1px solid #e2e7ee; border-radius: .75rem; background: #fff; box-shadow: 0 6px 20px #10234a08; transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
+.journey-card:hover { border-color: #c7d5ea; box-shadow: 0 12px 28px #10234a14; transform: translateY(-2px); }
+.journey-card-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .9rem; }
+.journey-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: .6rem; background: #eef3fb; }
+.home-process .journey-icon svg { width: 1.45rem; height: 1.45rem; margin: 0; fill: none; stroke: #15345f; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.journey-actor { padding: .2rem .55rem; border-radius: 999px; background: #fff4d1; color: #8a5a00; font-size: .68rem; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
+.journey-actor.is-dony { background: #e7eefa; color: #1d4f91; }
+.journey-actor.is-shared { background: #e8f5ee; color: #17744a; }
+.journey-tag { margin: 0 0 .3rem; color: #a66d00; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.home-process .journey-card h3 { min-height: 2.5em; margin: 0 0 .5rem; color: #10234a; font-size: .95rem; font-weight: 700; line-height: 1.3; }
+.home-process .journey-card .journey-body { margin: 0; color: #5b6b82; font-size: .82rem; line-height: 1.55; }
+.journey-body b { color: #10234a; font-weight: 650; }
+@media (max-width: 1100px) { .home-process ol.journey { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 1.5rem; } .home-process ol.journey::before { display: none; } }
+@media (max-width: 640px) {
+  .home-process ol.journey { grid-template-columns: 1fr; gap: 0; }
+  .home-process li.journey-step { flex-direction: row; align-items: stretch; gap: .9rem; padding-bottom: 1rem; }
+  .home-process li.journey-step:not(:last-child)::after { content: ""; position: absolute; top: 2.3rem; bottom: 0; left: 1.05rem; width: 2px; background: #d6deea; }
+  .journey-dot { flex: 0 0 auto; margin: 0; }
+  .home-process .journey-card h3 { min-height: 0; }
+}
