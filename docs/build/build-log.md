@@ -4070,3 +4070,8 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Filters apply automatically (text debounced 400 ms, selects immediately); only "Clear filters" remains. Products now re-fetches in place via `history.replaceState` instead of reloading the page (same URL parameters, focus kept; verified `?q=polo` → 13 of 67). Payments, Sales pipeline, System logs and Staff accounts drop their Search/Filter/Apply buttons and call the same load functions; Logs and Staff accounts gained Clear filters. Orders, Contracts and Design requests already applied on change. Analytics keeps its Apply button on purpose: applying creates a saved report snapshot (result_id) that AI explanations and exports reference, so applying on every keystroke would create snapshots continuously.
 - Collapsible sidebar (desktop): toolbar toggle, 76 px icon rail with tooltips when collapsed, choice remembered in localStorage. Verified the collapsed width and restored the expanded state.
 - Typecheck, `npm test` 340/340, `npm run build` pass.
+
+### 2026-11-19 — Nguyễn Hải Minh — dev-nhm-ui-foundation — Analytics filters auto-apply
+- Changed: `apps/staff/src/app/admin/analytics/overview.tsx`, `apps/staff/src/app/admin/analytics/journey/report.tsx` — Apply button removed; changed filters submit after 700 ms when valid (one saved snapshot per settled change); Refresh renamed "Clear filters" (same reset behaviour).
+- Checks: typecheck pass; npm test 340/340; localhost: Overview buyer segment change and Journey observation change each produced one new `result_id` with only "Clear filters" shown.
+- Remaining: push/PR on request; mobile re-audit.
