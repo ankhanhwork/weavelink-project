@@ -166,7 +166,7 @@
 .infoStrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border:1px solid #e3e8f0;border-radius:10px;background:#fff}
 .infoStrip>div{display:grid;gap:3px;align-content:start;padding:12px 16px;border-left:1px solid #edf0f5}
 .infoStrip>div:first-child{border-left:0}
-.infoStrip dt{display:flex;align-items:center;gap:6px;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6a7a92}
+.infoStrip dt{display:flex;align-items:center;gap:6px;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .infoStrip dt svg{width:15px;height:15px}
 .infoStrip dd{margin:0;font-size:.8rem;color:#52627a}
 .infoStrip dd strong{display:flex;align-items:center;gap:6px;font-size:.9rem;color:#10234a}
@@ -212,3 +212,5 @@
  .pushed .page{margin-right:calc(min(420px,100vw) - clamp(1rem,3vw,2.5rem) + 16px)}
 }
 @media(prefers-reduced-motion:reduce){.page{transition:none}}
+/* Funnel stage buttons were 18px tall; keep a comfortable target without changing the row look. */
+.funnel button{display:inline-block;min-height:2rem;line-height:2rem}
