@@ -1,6 +1,6 @@
 "use client";
 import { StatusBadge } from "@weavelink/auth/status-badge";
-import { MoneySummary, OrderStepper } from "@weavelink/auth/order-parts";
+import { MoneySummary } from "@weavelink/auth/order-parts";
 import {useEffect,useState,type ReactNode} from "react";
 import {autoConfirmAt,balanceOverdue} from "../../../../../../../packages/domain/orders/model";
 
@@ -16,6 +16,21 @@ const range=(from:unknown,to:unknown)=>`${day(from)} – ${day(to??from)}`;
 const label=(type:string)=>type.replace(/([a-z])([A-Z])/g,"$1 $2");
 // Activity shows the business-relevant evidence of each event instead of its raw JSON.
 const detail=(d:Record<string,unknown>)=>["reason","carrier","tracking_number","evidence","failure_reason","purpose","amount_vnd","version"].filter(k=>d[k]!==undefined&&d[k]!==null&&d[k]!=="").map(k=>k==="amount_vnd"?vnd(d[k]):k==="version"?`v${d[k]}`:String(d[k])).join(" · ");
+
+// Presentation-only grouping of the S37 steps into phases; the lifecycle itself is unchanged. Each label is its own text node so the VI dictionary can translate it.
+const phases:[string,number[]][]=[["Design",[0,1]],["Sample",[2,3,4]],["Contract",[5,6]],["Production",[7,8]],["Closing",[9,10]]];
+const phaseState={done:"Done",current:"In progress",stopped:"Stopped",todo:"Upcoming"} as const;
+function OrderProgress({current,stopped,completed}:{current:number;stopped:boolean;completed:boolean}){
+ const done=completed?steps.length:Math.max(current,0);
+ const stepState=(i:number)=>i<done?"done":i===current?(stopped?"stopped":"current"):"todo";
+ return <section className="order-progress" aria-label="Order progress">
+  <header className="order-progress-head"><div><span className="order-progress-kicker">{completed?"Order progress":stopped?"Stopped at":"Current step"}</span><strong>{completed?"All steps completed":steps[current]?.[1]??"—"}</strong></div>
+   <div className="order-progress-meter" role="progressbar" aria-label="Order progress" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done}><span style={{width:`${done/steps.length*100}%`}}/></div><span className="order-progress-count"><b>{done}/{steps.length}</b> <span>steps done</span></span></header>
+  <ol className="order-phases">{phases.map(([name,idx],p)=>{const states=idx.map(stepState),state=states.includes("stopped")?"stopped":states.includes("current")?"current":states.every(x=>x==="done")?"done":"todo";
+   return <li key={name} className={`order-phase is-${state}`}><div className="order-phase-head"><span className="order-phase-index">{state==="done"?"✓":p+1}</span><span className="order-phase-name">{name}</span><span className="order-phase-state">{phaseState[state]}</span></div>
+    <ol className="order-phase-steps">{idx.map((i,k)=><li key={steps[i][0]} className={`is-${states[k]}`} aria-current={i===current?"step":undefined}><span className="order-step-dot" aria-hidden="true">{states[k]==="done"?"✓":states[k]==="stopped"?"×":""}</span><span>{steps[i][1]}</span></li>)}</ol></li>;})}</ol>
+ </section>;
+}
 
 export function StaffOrderDetail({id}:{id:string}){
  const [data,setData]=useState<Data|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0),[form,setForm]=useState<Record<string,string>>({}),[cancelOpen,setCancelOpen]=useState(false);
@@ -46,7 +61,7 @@ export function StaffOrderDetail({id}:{id:string}){
   {error&&<p role="alert" className="staff-order-alert">{error}</p>}
   {cancelOpen&&cancellable.includes(o.status)&&<section className="staff-order-card staff-order-cancel" aria-label="Cancel order"><h2>Cancel this order?</h2><p className="staff-order-muted">{data.payments.some(p=>p.status==="Succeeded")?"Captured payments will be refunded in full (simulated) without a cancellation fee.":"No payment has been captured; no refund is needed."}</p>{field("Cancellation reason","reason",true)}<div className="staff-order-buttons"><button className="staff-order-danger" disabled={busy||!form.reason?.trim()} onClick={()=>act("cancel-order",{},"/admin/orders")}>Confirm cancellation</button><button className="staff-order-outline" onClick={()=>setCancelOpen(false)}>Keep order</button></div></section>}
   {o.status==="Cancelled"&&<p className="staff-order-banner" role="status">Cancelled {when(o.cancelled_at)} from {o.cancelled_from_status??"—"} · Reason: {o.cancellation_reason??"Not recorded"}</p>}
-  <OrderStepper className="staff-order-stepper" steps={steps} current={current} cancelled={o.status==="Cancelled"}/>
+  <OrderProgress current={current} stopped={o.status==="Cancelled"} completed={o.status==="Completed"}/>
   <div className="staff-order-layout">
    <div className="staff-order-column">
     <section className="staff-order-card"><h2>Items</h2><p className="staff-order-muted">Price, design and address are snapshots and can’t be edited.</p>

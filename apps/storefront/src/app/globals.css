@@ -795,3 +795,57 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
 .compare-tray .compare-tray-go { min-height: 2.6rem; padding: 0 1.1rem; border: 0; border-radius: .55rem; background: var(--gold); color: var(--navy); font-weight: 800; }
 .compare-tray .compare-tray-go:disabled { opacity: .5; }
 @media (max-width: 700px) { .compare-tray { left: .75rem; right: .75rem; bottom: .75rem; transform: none; flex-wrap: wrap; justify-content: space-between; } .compare-tray-slots { display: none; } }
+
+/* Catalog search: the clear button sits inside the field and only appears when there is text to clear. */
+.catalog-search .finder-input { position: relative; }
+.catalog-search .finder-input input { padding-right: 3rem; }
+.catalog-search .finder .finder-clear { position: absolute; top: 0; bottom: 0; right: .45rem; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; min-height: 0; margin: auto 0; background: #e9edf3; color: var(--navy); font-size: 1.05rem; line-height: 1; }
+.catalog-search .finder .finder-clear:hover { background: #dbe2ec; }
+
+/* Home "How it works": one number per step on a timeline; cards carry a topic tag and who acts. */
+.home-process ol.journey { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; counter-reset: none; }
+.home-process ol.journey::before { content: ""; position: absolute; z-index: 0; top: 1.05rem; left: calc(100% / 12); right: calc(100% / 12); height: 2px; background: linear-gradient(90deg, #f4b400, #15345f); }
+.home-process li.journey-step { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 0; border: 0; background: none; counter-increment: none; }
+.home-process li.journey-step::before { content: none; display: none; }
+.journey-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; margin-bottom: 1rem; border: 3px solid #f5f7fa; border-radius: 50%; background: #15345f; color: #fff; font-size: .85rem; font-weight: 700; box-shadow: 0 0 0 1px #15345f; }
+.journey-step:first-child .journey-dot { background: #f4b400; color: #10234a; box-shadow: 0 0 0 1px #f4b400; }
+.journey-card { display: flex; flex: 1; flex-direction: column; width: 100%; padding: 1.1rem; border: 1px solid #e2e7ee; border-radius: .9rem; background: #fff; box-shadow: 0 6px 20px #10234a08; transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
+.journey-card:hover { border-color: #c7d5ea; box-shadow: 0 12px 28px #10234a14; transform: translateY(-2px); }
+.journey-card-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .9rem; }
+.journey-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: .7rem; background: #eef3fb; }
+.home-process .journey-icon svg { width: 1.45rem; height: 1.45rem; margin: 0; fill: none; stroke: #15345f; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.journey-actor { padding: .2rem .55rem; border-radius: 999px; background: #fff4d1; color: #8a5a00; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+.journey-actor.is-dony { background: #e7eefa; color: #1d4f91; }
+.journey-actor.is-shared { background: #e8f5ee; color: #17744a; }
+.home-process .journey-tag { margin: 0 0 .3rem; color: #a66d00; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.home-process .journey-card h3 { min-height: 2.6em; margin: 0 0 .5rem; color: #10234a; font-size: .98rem; font-weight: 700; line-height: 1.3; }
+.home-process .journey-card .journey-body { margin: 0; color: #5b6b82; font-size: .82rem; line-height: 1.55; }
+@media (max-width: 1100px) { .home-process ol.journey { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 1.5rem; } .home-process ol.journey::before { display: none; } }
+@media (max-width: 640px) {
+  .home-process ol.journey { grid-template-columns: 1fr; gap: 0; }
+  .home-process li.journey-step { flex-direction: row; align-items: stretch; gap: .9rem; padding-bottom: 1rem; }
+  .home-process li.journey-step:not(:last-child)::after { content: ""; position: absolute; top: 2.3rem; bottom: 0; left: 1.05rem; width: 2px; background: #d6deea; }
+  .journey-dot { flex: 0 0 auto; margin: 0; }
+  .home-process .journey-card h3 { min-height: 0; }
+}
+
+/* Request a design: align with the site grid and give every numbered step the same heading style. */
+.design-page:has(.design-request-layout) { max-width: 80rem; margin-inline: auto; padding: 2rem 1.5rem 4rem; }
+.design-page:has(.design-request-layout) > h1 { margin: .4rem 0 .5rem; }
+.design-page:has(.design-request-layout) > p:not(.detail-kicker) { margin: 0 0 1.75rem; color: #52627a; }
+.design-page:has(.design-request-layout) .catalog-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: 1.5rem; color: #687b99; font-size: .85rem; line-height: 1.4; }
+.design-page:has(.design-request-layout) .catalog-breadcrumb a { min-height: 0; color: #31537f; }
+.design-request-layout { align-items: start; gap: 1.5rem; }
+.design-request-form { display: grid; gap: 0; padding: 1.5rem; }
+.design-request-form > h2, .design-request-form > label { display: grid; gap: .55rem; margin: 1.5rem 0 0; color: #10234a; font-size: .95rem; font-weight: 700; }
+.design-request-form > h2:first-child { margin-top: 0; }
+.design-request-form > h2 + p { margin: .4rem 0 0; padding: .7rem .9rem; border-radius: .5rem; background: #f3f6fa; color: #10234a; font-weight: 600; }
+.design-request-form > label > :is(input, textarea) { width: 100%; font-weight: 400; }
+.design-request-form input[type="file"] { padding: .6rem; border: 1px dashed #b9c6d8; border-radius: .5rem; background: #fafbfd; font-size: .85rem; }
+.design-request-form > small, .design-request-form .design-note { margin: .45rem 0 0; color: #687b99; font-size: .78rem; line-height: 1.5; }
+.design-request-form > ul:empty { display: none; }
+.design-request-form .design-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.75rem; padding: 1.25rem 0 0; border: 0; border-top: 1px solid #e3e8f0; border-radius: 0; background: none; box-shadow: none; }
+.design-request-form .design-actions a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1.1rem; border: 1px solid #c9d4e3; border-radius: 999px; color: #15345f; font-size: .875rem; font-weight: 600; text-decoration: none; }
+.design-request-form .design-actions button { width: auto; margin: 0; }
+.design-request-layout > aside { padding: 1.5rem; }
+.design-request-layout > aside h2 { margin-top: 0; font-size: 1.05rem; }

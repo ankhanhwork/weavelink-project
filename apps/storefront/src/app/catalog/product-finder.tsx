@@ -24,7 +24,7 @@ export function ProductFinder({value,onChange,filters}:{value:string;onChange:(v
     if(e.key==="Escape"){e.preventDefault();setOpen(false);}
     if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();setOpen(true);const count=data?.suggestions.length??0;if(count)setActive(i=>(i+(e.key==="ArrowDown"?1:-1)+count)%count);}
     if(e.key==="Enter"){remember();if(active>=0&&data?.suggestions[active]){e.preventDefault();window.location.assign(href(data.suggestions[active].product_id));}}
-  }} placeholder="Try somi trang or polo den"/><button type="button" aria-label="Clear search" onClick={()=>{onChange("");setOpen(true);setActive(-1);document.getElementById("catalog-search")?.focus();}}>×</button></div>
+  }} placeholder="Try somi trang or polo den"/>{value&&<button type="button" className="finder-clear" aria-label="Clear search" title="Clear search" onClick={()=>{onChange("");setOpen(true);setActive(-1);document.getElementById("catalog-search")?.focus();}}>×</button>}</div>
   {open&&<div className="finder-panel"><div id="finder-status" role="status" aria-live="polite">{loading?"Finding products…":error||`${data?.total??0} ${value.trim()?`matches for “${value}”`:'Published products · Featured'}`}</div>
     {!value.trim()&&<div className="finder-keywords">{[...(data?.popular_keywords??[]),...recent].map((q,i)=><button type="button" key={`${q}-${i}`} onClick={()=>onChange(q)}>{q}</button>)}</div>}
     {!!data?.suggestions.length&&<><div className="finder-reasons">{[...new Set(data.suggestions.flatMap(p=>p.match_reasons.map(r=>`${r.type}: ${r.label}`)))].map(r=><span key={r}>{r}</span>)}</div><p className="finder-hint">{value.trim()?"Scroll for more matches; use ↑ ↓ and Enter.":"Featured products for your filters"}</p></>}
