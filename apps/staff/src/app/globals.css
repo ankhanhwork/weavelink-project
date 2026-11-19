@@ -218,7 +218,7 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
 .staff-sidebar-label { margin: 1.8rem .75rem .65rem; color: #aebed5; font-size: .65rem; font-weight: 800; letter-spacing: .14em; }
 .staff-sidebar nav { display: grid; gap: .3rem; }
 .staff-sidebar nav a { display: flex; gap: .8rem; align-items: center; min-height: 2.8rem; padding: .65rem .8rem; border-left: 3px solid transparent; border-radius: .35rem; color: #e1e9f5; font-size: .88rem; font-weight: 650; text-decoration: none; }
-.staff-sidebar nav a span { width: 1.2rem; color: #b8c9df; text-align: center; }
+.staff-sidebar nav a span[aria-hidden] { width: 1.2rem; color: #b8c9df; text-align: center; }
 .staff-sidebar nav a:hover, .staff-sidebar nav a[aria-current="page"] { border-left-color: var(--gold); background: #ffffff16; color: #fff; }
 .staff-sidebar nav a[aria-current="page"] span { color: #ffd15a; }
 .staff-main-column { min-height: 100vh; margin-left: 15rem; }
@@ -1005,3 +1005,5 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
 .plan-orders .plan-row-action { margin-left: auto; }
 
 .plan-stats small b { color: inherit; font-weight: 700; }
+/* Sidebar labels take the remaining width so translated (longer) labels stay on one or two lines. */
+.staff-sidebar nav a .staff-nav-label { flex: 1 1 auto; min-width: 0; line-height: 1.3; text-align: left; }

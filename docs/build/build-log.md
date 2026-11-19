@@ -4130,3 +4130,9 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Translation: the auto-translator matches exact text nodes, so new labels are separate nodes. Inline bold is no longer split inside sentences, quantities render as "N pcs" for the existing pattern, and about 40 Vietnamese entries were added to `packages/auth/src/vi-dictionary.ts`.
 - Changed files: `apps/storefront/src/app/{page.tsx,catalog/product-finder.tsx,globals.css}`, `apps/staff/src/app/{admin/orders/[id]/detail.tsx,admin/production-planning/planning.tsx,globals.css}`, `packages/auth/src/vi-dictionary.ts` and this log.
 - Verified on localhost at 1366px and 375px in EN and VN with no horizontal overflow: home, catalog search (empty, typed and cleared), Request a design, product detail, Staff order detail (in progress and cancelled) and Production planning (including recommendation selection). Typecheck passed, `npm test` passed 341/341 and `git diff --check` passed. No planning, order or request actions were submitted.
+
+### 2026-11-20 ICT — Claude Code (for long) — `dev-long-ui-polish` — Staff sidebar labels squeezed
+
+- Problem: Staff sidebar labels wrapped one word per line, which was worst in Vietnamese ("Quy / trình / bán / hàng"). The rule `.staff-sidebar nav a span { width: 1.2rem }`, meant for the icon, also matched the `.staff-nav-label` span and capped every label at about 19px.
+- Fix (`apps/staff/src/app/globals.css`): the width rule now targets only the icon (`span[aria-hidden]`). The label takes the remaining width, so it uses its own `flex` and `min-width`.
+- Verified on localhost in VN and EN at 1366px, with the sidebar expanded and collapsed, and at 375px. `npm test` passed 341/341 and `git diff --check` passed.
