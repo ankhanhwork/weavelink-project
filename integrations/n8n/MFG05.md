@@ -1,6 +1,12 @@
 # MFG-05 online image-edit draft
 
-Connected workflow: https://group-b-1.app.n8n.cloud/workflow/fDPZ0Vw7dzRLqciy
+Current inactive draft: https://group-b-2.app.n8n.cloud/workflow/S5GG6zxL3YPFbVkq
+
+The 18 November 2026 restore used the repository backups. It has no app webhook and was never executed on the new account. The backup preserves `binaryMode: separate`, which the MCP settings operation did not persist explicitly on the restored draft.
+
+## Previous account evidence
+
+Expired instance: https://group-b-1.app.n8n.cloud/workflow/fDPZ0Vw7dzRLqciy
 
 Migrated on 3 November 2026 from the validated repository SDK backup. All four node configurations and the complete SDK passed validation on `n8n-group-b`. Gateway credits were assigned automatically; retention/progress saving remain disabled, timeout 120 seconds and caller policy `none`. The new copy remains inactive and was not executed. No application URL needs changing for this draft.
 

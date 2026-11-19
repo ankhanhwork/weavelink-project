@@ -5,6 +5,7 @@ import { LANG_COOKIE, toLang } from "@weavelink/auth/language";
 import { LanguageToggle } from "@weavelink/auth/language-toggle";
 import { AutoTranslate } from "@weavelink/auth/auto-translate";
 import { cookies } from "next/headers";
+import { StorefrontAnalytics } from "./storefront-analytics";
 import Link from "next/link";
 import { StoreNavigation } from "./store-navigation";
 import { companyContacts, displayPhone } from "../lib/company-contacts";
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
   title: "WeaveLink | Storefront",
   description: "Made-to-order garment manufacturing by Dony.",
   robots: { index: false, follow: false },
+  referrer: "strict-origin",
 };
 
 const footerText = {
@@ -30,11 +32,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const lang = toLang((await cookies()).get(LANG_COOKIE)?.value), t = footerText[lang];
   return (
     <html lang={lang} className={font.variable}>
-      <body><AutoTranslate lang={lang} /><header className="store-header"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><span className="brand-mark">D</span><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><StoreNavigation lang={lang} /><LanguageToggle lang={lang} /><AccountMenu portal="Customer" /></header>{children}<footer className="store-footer"><div className="footer-company"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><span className="brand-mark">D</span><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><FooterContacts /></div><nav aria-label="Company information"><strong>{t.about}</strong><Link href="/about">{t.about}</Link><Link href="/catalog">{t.catalog}</Link><Link href="/contact">{t.contactUs}</Link></nav><nav aria-label="Contact"><strong>{t.contact}</strong><FooterPhone /></nav><small className="footer-copyright">© 2026 DONY Garment Manufacturing Co., Ltd.<span>{t.made}</span></small></footer></body>
-    </html>
+      <body><AutoTranslate lang={lang} /><header className="store-header"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><span className="brand-mark">D</span><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><StoreNavigation lang={lang} /><LanguageToggle lang={lang} /><AccountMenu portal="Customer" /></header>{children}<footer className="store-footer"><div className="footer-company"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><span className="brand-mark">D</span><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><FooterContacts /></div><nav aria-label="Company information"><strong>{t.about}</strong><Link href="/about">{t.about}</Link><Link href="/catalog">{t.catalog}</Link><Link href="/contact">{t.contactUs}</Link></nav><nav aria-label="Contact"><strong>{t.contact}</strong><FooterPhone /></nav><small className="footer-copyright">© 2026 DONY Garment Manufacturing Co., Ltd.<span>{t.made}</span></small></footer><StorefrontAnalytics /></body>
+    </html>   
   );
 }
 
+       
+      
 async function FooterContacts() {
   const { phone, address } = await companyContacts();
   return <><p>DONY Garment Manufacturing Co., Ltd.{address && <><br/>{address}</>}</p>{phone && <a href={`tel:${phone}`}>{displayPhone(phone)}</a>}</>;
