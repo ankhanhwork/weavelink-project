@@ -1,5 +1,5 @@
 "use client";
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 type AuditEvent = { audit_event_id: string; occurred_at: string; severity: string; action: string; outcome: string; target_type: string; target_id: string; request_id: string;
@@ -26,7 +26,9 @@ export function SystemLogs() {
     catch (e) { setError(e instanceof Error ? e.message : "Logs are unavailable."); }
   }, [filters]);
   useEffect(() => { void load(1); }, []); // first load only; later loads come from Search and paging
-  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void load(1, filters); }
+  const first = useRef(true);
+  useEffect(() => { if (first.current) { first.current = false; return; } const t = setTimeout(() => void load(1, filters), 400); return () => clearTimeout(t); }, [filters]);
+  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); }
   const set = (k: keyof typeof filters) => (e: { target: { value: string } }) => setFilters({ ...filters, [k]: e.target.value });
   const pages = data ? Math.max(1, Math.ceil(data.total / pageSize)) : 1;
   return <section aria-label="System logs" className="staff-accounts">
@@ -37,10 +39,11 @@ export function SystemLogs() {
       <label>Outcome<select value={filters.outcome} onChange={set("outcome")}><option value="">All outcomes</option><option>Succeeded</option><option>Rejected</option><option>Failed</option></select></label>
       <label>From<input type="date" value={filters.from} onChange={set("from")} /></label>
       <label>To<input type="date" value={filters.to} onChange={set("to")} /></label>
-      <button>Search logs</button>
+      <button type="button" className="filter-clear" onClick={() => setFilters({ q: "", severity: "", action: "", outcome: "", from: day(new Date(Date.now() - 30 * 86400000)), to: day(new Date()) })}>Clear filters</button>
+      
     </form>
     {error ? <p className="staff-accounts-error" role="alert">{error}</p> : !data ? <p role="status">Loading logs…</p> : data.events.length === 0 ? <p className="admin-empty">No audit events match these filters.</p> :
-      <div className="admin-table-wrap" role="region" aria-label="Audit events table" tabIndex={0}><table className="admin-table">
+      <div className="admin-table-wrap" role="region" aria-label="Audit events table" tabIndex={0}><table className="admin-table" data-cards>
         <thead><tr><th scope="col">Time</th><th scope="col">Level</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Outcome</th><th scope="col">Details</th></tr></thead>
         <tbody>{data.events.map(e => <Fragment key={e.audit_event_id}><tr>
           <td>{when(e.occurred_at)}</td><td><span className={`staff-accounts-status is-${e.severity === "INFO" ? "active" : e.severity === "WARN" ? "invited" : "suspended"}`}>{e.severity}</span></td>

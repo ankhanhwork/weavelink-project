@@ -1,4 +1,5 @@
 "use client";
+import { TableFooter } from "../../table-kit";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -13,16 +14,25 @@ export function ProductList() {
   const [data,setData]=useState<Result|null>(null), [error,setError]=useState(""), [query,setQuery]=useState(""), [status,setStatus]=useState(""), [category,setCategory]=useState("");
   const [busy,setBusy]=useState(false),[origin,setOrigin]=useState("/admin/products"),attempts=useRef<Record<string,string>>({});
   const [sort,setSort]=useState(""),[pageSize,setPageSize]=useState(""),[thumbs,setThumbs]=useState<Record<string,string|null>>({});
+  const [search,setSearch]=useState<string|null>(null);
   useEffect(()=>{
-    const controller=new AbortController(), params=new URLSearchParams(window.location.search);
+    const params=new URLSearchParams(window.location.search);
     setOrigin(`/admin/products${window.location.search}`);
     setSort(params.get("sort")??"");
-    setQuery(params.get("q")??""); setStatus(params.get("status")??""); setCategory(params.get("category")??""); setPageSize(params.get("page_size")??"");
+    setQuery(params.get("q")??""); setStatus(params.get("status")??""); setCategory(params.get("category")??""); setPageSize(params.get("page_size")??"");setSearch(window.location.search);
+  },[]);
+  useEffect(()=>{
+    if(search===null)return;
+    const controller=new AbortController(), params=new URLSearchParams(search);setOrigin(`/admin/products${search}`);
     fetch(`/api/admin/products${params.size?`?${params}`:""}`,{signal:controller.signal,cache:"no-store"}).then(async response=>{
       const body=await response.json(); if(!response.ok)throw new Error(body.error?.message??"Products unavailable."); setData(body);
     }).catch(error=>{if(error.name!=="AbortError")setError(error.message);});
     return ()=>controller.abort();
-  },[]);
+  },[search]);
+  // Filters apply as the user types or picks (debounced); the URL stays shareable.
+  useEffect(()=>{
+    if(search===null)return;const t=setTimeout(()=>{const next=new URL(link(),window.location.origin).search;if(next!==search){history.replaceState(null,"",`/admin/products${next}`);setSearch(next);}},400);return()=>clearTimeout(t);
+  },[query,category,sort]);
   // shortcut: the read-only list role cannot read product_images, so cover images load per row from the detail API (3 at a time); grant it read access and return the cover id in the list when the owner approves a migration.
   useEffect(()=>{
     if(!data)return;const c=new AbortController(),queue=data.products.map(p=>p.product_id);
@@ -32,7 +42,7 @@ export function ProductList() {
   // Close an open row menu when the user clicks elsewhere.
   useEffect(()=>{const close=(e:PointerEvent)=>{document.querySelectorAll<HTMLDetailsElement>("details.pl-menu[open]").forEach(d=>{if(!d.contains(e.target as Node))d.open=false;});};document.addEventListener("pointerdown",close);return()=>document.removeEventListener("pointerdown",close);},[]);
   function link(over:Record<string,string>={}){const values:Record<string,string>={q:query.trim(),status,category,sort,page_size:pageSize,...over};const params=new URLSearchParams();for(const [k,v] of Object.entries(values))if(v)params.set(k,v);return `/admin/products${params.size?`?${params}`:""}`;}
-  function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();window.location.assign(link());}
+  function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();}
   function pageHref(page:number){const params=new URLSearchParams(window.location.search);params.set("page",String(page));return `/admin/products?${params}`;}
   const statusHref=(next:string)=>link({status:next});
   async function action(product:Product,action:string){
@@ -50,11 +60,11 @@ export function ProductList() {
       <label className="pl-search"><span>Search</span><input type="search" value={query} maxLength={100} onChange={event=>setQuery(event.target.value)} placeholder="Search by name or SKU" /></label>
       <label className="pl-select"><span>Category</span><select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All</option>{category&&!data?.categories.includes(category)&&<option value={category}>{category}</option>}{data?.categories.map(c=><option key={c}>{c}</option>)}</select></label>
       <label className="pl-select"><span>Sort</span><select value={sort} onChange={e=>setSort(e.target.value)}><option value="">Last updated</option><option value="name">Name</option><option value="unit_price_vnd">Base price</option><option value="created_at">Date added</option></select></label>
-      <button type="submit">Search</button><a href="/admin/products">Clear filters</a>
+      <a className="filter-clear" href="/admin/products">Clear filters</a>
     </form>
     {error?<p className="admin-message" role="alert">{error}</p>:null}{!data&&!error?<p className="admin-message" role="status">Loading products…</p>:null}
     {data&&<><div className="admin-results-heading"><p className="admin-count" aria-live="polite">{data.total} {data.total===1?"product":"products"}</p><span>{status || "All statuses"}</span></div>
-    <div className="admin-table-wrap" role="region" aria-label="Products table" tabIndex={0}><table className="admin-table"><thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col" className="num">Unit price (VND)</th><th scope="col" className="num">Per order capacity</th><th scope="col" className="num">MOQ</th><th scope="col">Status</th><th scope="col" className="num">Version</th><th scope="col">Last updated</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
+    <div className="admin-table-wrap" role="region" aria-label="Products table" tabIndex={0}><table className="admin-table" data-cards><thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col" className="num">Unit price (VND)</th><th scope="col" className="num">Per order capacity</th><th scope="col" className="num">MOQ</th><th scope="col">Status</th><th scope="col" className="num">Version</th><th scope="col">Last updated</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
     {data.products.map(product=>{const label=product.name??product.sku;const items=product.status==="Published"?["hide","archive"]:product.status==="Hidden"?["publish","archive"]:product.status==="Draft"?["publish","delete"]:[];
       return <tr key={product.product_id}><td><div className="admin-product">{thumbs[product.product_id]?<img className="admin-product-thumb" src={`/api/admin/products/images/${thumbs[product.product_id]}`} alt="" loading="lazy"/>:<span className="admin-product-icon" aria-hidden="true">◇</span>}<span><strong>{product.name??"Unnamed draft"}</strong><small>{product.sku}</small></span></div></td>
       <td>{product.category??"—"}</td><td className="num">{product.base_unit_price_vnd===null?"—":number.format(product.base_unit_price_vnd)}</td><td className="num">{product.max_units_per_order===null?"—":number.format(product.max_units_per_order)}</td><td className="num">{product.min_order_quantity??"—"}</td>
@@ -65,9 +75,7 @@ export function ProductList() {
         {product.status!=="Draft"&&<><hr/><button type="button" className="pl-delete" disabled aria-describedby={`delete-note-${product.product_id}`}>Delete</button><small id={`delete-note-${product.product_id}`}>Only unused, never published draft products can be permanently deleted.</small></>}
       </div></details></td></tr>;})}
     </tbody></table></div>{data.products.length===0&&<p className="admin-message admin-empty">No products match the filters. <a href="/admin/products">Clear filters</a><a className="admin-primary-link" href={createHref}>Create product</a></p>}
-    <div className="pl-footer"><p>{data.total?`Showing ${(data.page-1)*data.pageSize+1}–${Math.min(data.total,data.page*data.pageSize)} of ${data.total}`:"Showing 0 of 0"}</p>
-      <label className="pl-select"><span>Rows</span><select value={String(data.pageSize)} onChange={e=>window.location.assign(link({page_size:e.target.value}))}>{[10,20,50,100].map(n=><option key={n} value={n}>{n}/page</option>)}</select></label>
-      <nav className="admin-pagination" aria-label="Product pages">{data.page>1?<a href={pageHref(data.page-1)} aria-label="Previous page">‹</a>:<span aria-hidden="true">‹</span>}<span className="pl-page" aria-current="page">{data.page}<small> of {pages}</small></span>{data.page*data.pageSize<data.total?<a href={pageHref(data.page+1)} aria-label="Next page">›</a>:<span aria-hidden="true">›</span>}</nav></div>
+    <TableFooter page={data.page} pageSize={data.pageSize} total={data.total} sizes={[10,20,50,100]} onSize={n=>window.location.assign(link({page_size:String(n)}))} onPage={p=>window.location.assign(pageHref(p))}/>
     <p className="pl-note">Archiving a product preserves its history. Hard delete is only available for draft products that have never been published and are not used in any orders.</p></>}
   </section>;
 }

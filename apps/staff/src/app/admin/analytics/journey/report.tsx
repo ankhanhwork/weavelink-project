@@ -22,7 +22,7 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
  const [start,setStart]=useState(''),[end,setEnd]=useState(''),[mode,setMode]=useState('as_of'),[days,setDays]=useState('7');
  const [product,setProduct]=useState(''),[selected,setSelected]=useState<number|null>(null);
  const [unit,setUnit]=useState(intents?'journey':'order'),[template,setTemplate]=useState('self_design');
- const controller=useRef<AbortController|null>(null),saved=useRef(''),applied=useRef('');
+ const controller=useRef<AbortController|null>(null),saved=useRef(''),applied=useRef(''),form=useRef<HTMLFormElement>(null);
  const load=useCallback(async(path:string,inputs=false)=>{
   controller.current?.abort();const abort=new AbortController();controller.current=abort;setBusy(true);setError('');
   try{
@@ -48,6 +48,7 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
  useEffect(()=>{if(!result)return;const timer=setTimeout(()=>{setResult(null);setError('Result expired. Refresh to create a new report.');},Math.max(0,Date.parse(result.expires_at)-Date.now()));return()=>clearTimeout(timer);},[result]);
  const isIntent=unit!=='order';
  const dirty=result&&(product!==(result.filters?.product_id??'')||start!==result.window.start_date||end!==shift(result.window.end_date,-1)||mode!==result.observation.mode||(mode==='fixed_follow_up'&&Number(days)!==result.observation.follow_up_days)||unit!==result.unit||(isIntent&&template!==result.template));
+ useEffect(()=>{if(!dirty||busy)return;const t=setTimeout(()=>{if(form.current?.checkValidity())form.current.requestSubmit();},700);return()=>clearTimeout(t);},[dirty,busy,start,end,mode,days,product,unit,template]);
  const stages=result?.stages??[];
  // Default detail: the transition with the lowest observed step conversion.
  const lowest=stages.reduce<number|null>((best,s,i)=>s.step_conversion!==null&&(best===null||s.step_conversion<stages[best].step_conversion!)?i:best,null);
@@ -56,7 +57,7 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
  const open=result?.waiting?.groups.filter(g=>!g.terminal).sort((a,b)=>b.count-a.count)[0];
  const productName=result?.filters?.product_id?(result.products?.find(p=>p.product_id===result.filters?.product_id)?.name??'Historical product'):'All products';
  return <AnalyticsFrame tab="journey" resultId={result?.result_id??null} datasets={result?.supported_datasets??[]} chips={result?['Journey & conversion',`${day(result.window.start_date)} – ${day(shift(result.window.end_date,-1))}`,productName,unitLabel[result.unit]??result.unit]:[]} suggestions={['Which stage has the lowest observed conversion?','Where are orders currently waiting?']}>
-  <form className={styles.stack} onSubmit={e=>{e.preventDefault();const ep=endpoint(unit);void load(`${ep}?${new URLSearchParams({start_date:start,end_date:shift(end,1),observation_mode:mode,...(product?{product_id:product}:{}),...(ep==='intents'?{unit,template}:{}),...(mode==='fixed_follow_up'?{follow_up_days:days}:{})})}`);}}>
+  <form ref={form} className={styles.stack} onSubmit={e=>{e.preventDefault();const ep=endpoint(unit);void load(`${ep}?${new URLSearchParams({start_date:start,end_date:shift(end,1),observation_mode:mode,...(product?{product_id:product}:{}),...(ep==='intents'?{unit,template}:{}),...(mode==='fixed_follow_up'?{follow_up_days:days}:{})})}`);}}>
    <div className={styles.filters}>
     <div className={styles.field}><span id="journey-range">Date range</span>
      <details className={styles.rangePick}><summary className={styles.control} aria-describedby="journey-range"><Icon name="calendar"/><span>{start&&end?`${day(start)} – ${day(end)}`:'Choose dates'}</span><span className={styles.caret}><Icon name="chevron"/></span></summary>
@@ -67,9 +68,8 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
     {isIntent&&<label>Template<span className={styles.control}><Icon name="file"/><select value={template} onChange={e=>setTemplate(e.target.value)}><option value="self_design">Self-design</option><option value="existing_design_checkout" disabled={unit==='product_entry'}>Existing-design checkout</option><option value="design_service" disabled={unit==='product_entry'}>Design service</option></select></span></label>}
     <label>Observation<span className={styles.control}><Icon name="calendar"/><select value={mode} onChange={e=>setMode(e.target.value)}><option value="as_of">As of</option><option value="fixed_follow_up">Fixed follow-up</option></select></span></label>
     {mode==='fixed_follow_up'&&<label>Follow-up days<input type="number" required min="1" max="366" value={days} onChange={e=>setDays(e.target.value)}/></label>}
-    <button className={`${styles.apply} ${styles.applyBlue}`}>Apply</button>
     {/* Refresh clears product/date/observation back to the report defaults; unit and template stay. */}
-    <button className={styles.ghost} type="button" onClick={()=>void load(isIntent?`intents?${new URLSearchParams({unit,template})}`:'funnel',true)}>Refresh</button>
+    <button className={styles.ghost} type="button" onClick={()=>void load(isIntent?`intents?${new URLSearchParams({unit,template})}`:'funnel',true)}>Clear filters</button>
    </div>
    {result&&<dl className={styles.infoStrip}>
     <div><dt><Icon name="users"/>Scope</dt><dd><strong>Authenticated customers only</strong></dd><dd>Guest browsing is not tracked</dd></div>

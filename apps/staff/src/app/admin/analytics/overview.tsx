@@ -30,7 +30,7 @@ export function AnalyticsOverview(){
   const [result,setResult]=useState<Result|null>(null),[start,setStart]=useState(''),[end,setEnd]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const [buyer,setBuyer]=useState(''),[product,setProduct]=useState(''),[organization,setOrganization]=useState('');
   const [revenueBy,setRevenueBy]=useState<keyof typeof sizes>('Daily'),[cashBy,setCashBy]=useState<keyof typeof sizes>('Daily'),[ordersBy,setOrdersBy]=useState<keyof typeof sizes>('Weekly');
-  const controller=useRef<AbortController|null>(null),applied=useRef(''),savedQuery=useRef('');
+  const controller=useRef<AbortController|null>(null),applied=useRef(''),savedQuery=useRef(''),form=useRef<HTMLFormElement>(null);
   const load=useCallback(async(query:string,updateInputs=false)=>{
     controller.current?.abort();const pending=new AbortController();controller.current=pending;
     setBusy(true);setError('');
@@ -64,6 +64,8 @@ export function AnalyticsOverview(){
     return()=>clearTimeout(timer);
   },[result]);
   const dirty=!!result&&(start!==result.window.start_date||end!==shift(result.window.end_date,-1)||buyer!==(result.filters.buyer_type??'')||product!==(result.filters.product_id??'')||organization!==(result.filters.organization_id??''));
+  // Filters apply on their own once a change settles; each apply saves one report snapshot.
+  useEffect(()=>{if(!dirty||busy)return;const t=setTimeout(()=>{if(form.current?.checkValidity())form.current.requestSubmit();},700);return()=>clearTimeout(t);},[dirty,busy,start,end,buyer,product,organization]);
   const m=result?.metrics,money=typeof m?.revenue_vnd==='number';
   const revenue=m?.revenue_vnd??0,fee=m?.design_fee_revenue_vnd??0,productRevenue=revenue-fee;
   // MFG-11/S47: no share or donut when revenue is nonpositive or the components cannot form a valid share.
@@ -72,7 +74,7 @@ export function AnalyticsOverview(){
   const period=result?`${day(result.window.start_date,{day:'2-digit',month:'short',year:'numeric'})} – ${day(shift(result.window.end_date,-1),{day:'2-digit',month:'short',year:'numeric'})}`:'';
   const select=(value:keyof typeof sizes,set:(v:keyof typeof sizes)=>void,label:string)=><select aria-label={label} value={value} onChange={e=>set(e.target.value as keyof typeof sizes)}>{Object.keys(sizes).map(s=><option key={s}>{s}</option>)}</select>;
   return <AnalyticsFrame tab="overview" resultId={result?.result_id??null} datasets={result?.supported_datasets??[]} chips={result?['Overview',period,productName,buyerLabel(result.filters.buyer_type)]:[]} suggestions={['Why is cash collected different from revenue?','How much of revenue is design fees?','Which week had the most new customers?']}>
-    <form className={styles.stack} onSubmit={e=>{e.preventDefault();if(start&&end)void load(`?${new URLSearchParams({start_date:start,end_date:shift(end,1),...(buyer?{buyer_type:buyer}:{}),...(product?{product_id:product}:{}),...(organization?{organization_id:organization}:{})})}`);}}>
+    <form ref={form} className={styles.stack} onSubmit={e=>{e.preventDefault();if(start&&end)void load(`?${new URLSearchParams({start_date:start,end_date:shift(end,1),...(buyer?{buyer_type:buyer}:{}),...(product?{product_id:product}:{}),...(organization?{organization_id:organization}:{})})}`);}}>
      <div className={styles.filters}>
       <div className={styles.field}><span id="overview-range">Date range</span>
        <details className={styles.rangePick}><summary className={styles.control} aria-describedby="overview-range"><Icon name="calendar"/><span>{start&&end?`${day(start,D)} – ${day(end,D)}`:'Choose dates'}</span><span className={styles.caret}><Icon name="chevron"/></span></summary>
@@ -81,8 +83,7 @@ export function AnalyticsOverview(){
       <label>Product<span className={styles.control}><Icon name="box"/><select className={`${styles.product} ${styles.ovProduct}`} value={product} onChange={e=>setProduct(e.target.value)}><option value="">All products</option>{result?.products?.map(p=><option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></span></label>
       <label>Buyer segment<span className={styles.control}><Icon name="users"/><select className={styles.segment} value={buyer} onChange={e=>setBuyer(e.target.value)}><option value="">All segments</option><option value="BusinessBuyer">Business buyers</option><option value="ResellerShop">Reseller shops</option></select></span></label>
       <label className={styles.grow}>Organization<span className={styles.control}><Icon name="building"/><select className={styles.fill} value={organization} onChange={e=>setOrganization(e.target.value)}><option value="">All organizations</option>{result?.organizations?.map(o=><option key={o.organization_id} value={o.organization_id}>{o.name} · {o.organization_id.slice(0,8)}</option>)}</select></span></label>
-      <button className={styles.apply}>Apply</button>
-      <button className={styles.ghost} type="button" onClick={()=>void load('',true)}>Refresh</button>
+      <button className={styles.ghost} type="button" onClick={()=>void load('',true)}>Clear filters</button>
      </div>
      {result&&<dl className={styles.infoStrip}>
       <div><dt><Icon name="calendar"/>Period</dt><dd><strong>{period}</strong></dd><dd>Asia/Ho_Chi_Minh · today is partial</dd></div>
