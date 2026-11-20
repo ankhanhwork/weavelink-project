@@ -1042,3 +1042,16 @@ select::-ms-expand { display: none; }
 :root body .language-toggle > button { display: inline-flex !important; align-items: center; justify-content: center; min-width: 2.6rem !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 .75rem !important; border: 0 !important; border-radius: 999px !important; background: transparent !important; color: #687b99 !important; font-size: .78rem !important; font-weight: 700 !important; letter-spacing: .04em; line-height: 1; box-shadow: none !important; }
 :root body .language-toggle > button:hover { color: var(--navy, #10234a) !important; background: #f1f4f9 !important; }
 :root body .language-toggle > button[aria-pressed="true"] { background: var(--navy, #10234a) !important; color: #fff !important; box-shadow: 0 1px 3px #10234a33 !important; }
+
+/* Catalog toolbar: the Hide/Show filters control sits above the filter column on the left; the title and count
+   sit above the product grid. With filters hidden, the control stays on the left next to the title. */
+@media (min-width: 701px) {
+  .catalog-layout > .catalog-toolbar { display: grid !important; grid-template-columns: 15rem minmax(0, 1fr); column-gap: 2.5rem; align-items: center; justify-content: stretch; }
+  .catalog-layout > .catalog-toolbar .catalog-hide-filters { order: -1; justify-self: start; }
+  .catalog-layout > .catalog-toolbar .catalog-toolbar-title { min-width: 0; }
+  .catalog-layout.is-filters-hidden > .catalog-toolbar { display: flex !important; justify-content: flex-start; gap: 1.25rem; }
+  .catalog-hide-filters { display: inline-flex !important; align-items: center; gap: .5rem; min-height: 2.5rem; padding: 0 1rem 0 .85rem !important; border: 1px solid #d5deea !important; border-radius: 999px !important; background: #fff !important; color: var(--navy) !important; font-size: .875rem; font-weight: 700; white-space: nowrap; }
+  .catalog-hide-filters::before { content: ""; width: 1rem; height: 1rem; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6h16M7 12h10M10 18h4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6h16M7 12h10M10 18h4'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .catalog-hide-filters:hover { border-color: var(--navy) !important; background: #f5f8fc !important; }
+  .catalog-hide-filters[aria-pressed="true"] { border-color: var(--navy) !important; background: var(--navy) !important; color: #fff !important; }
+}

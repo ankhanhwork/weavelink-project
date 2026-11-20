@@ -4251,3 +4251,13 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Problem: in Staff the EN/VN switch was a pill frame, but the active option was a rounded rectangle (8.8px radius), so it looked misplaced inside the frame. Storefront used a slightly different variant.
 - Fix (both apps' `globals.css`): one pill segmented control with a 2.4rem height, 3px inset and pill-shaped options of equal width. The active option is a navy pill and hover gets a soft tint.
 - Verified on localhost at 1366px and 375px in both apps: the active pill sits 4px from every edge of the frame. `npm test` passed 341/341 and `git diff --check` passed.
+
+### 2026-11-20 ICT — Claude Code (for long) — `dev-long-ui-polish` — Catalog filter toggle placement
+
+- Problem: the "Hide filters / Show filters" control sat at the far right of the catalog toolbar while the filter column is on the left.
+- Fix (`apps/storefront/src/app/globals.css`, 701px and wider):
+  - With filters shown, the toolbar uses the same two columns as the catalog layout. The control sits above the filter column and the title and count sit above the product grid.
+  - With filters hidden, the control stays on the left next to the title.
+  - The control is an outlined pill with a filter icon and turns navy while filters are hidden.
+  - Phones keep the existing collapsible filter panel.
+- Verified on localhost with filters both shown and hidden: at 1366px the control and filter column start at 68px and the title and grid at 348px; at 768px they start at 24px and 304px. A first attempt at a narrower tablet column was removed because the layout keeps 15rem. `npm test` passed 341/341 and `git diff --check` passed.
