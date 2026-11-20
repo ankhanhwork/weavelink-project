@@ -1021,17 +1021,18 @@ body > header.store-header .store-account-menu { grid-column: 4; grid-row: 1; ju
 @media (max-width: 700px) { .catalog-search { position: relative; } }
 
 /* Select fields: one custom chevron everywhere, larger and inset from the edge, instead of the small native arrow. */
-select:not([multiple]):not([size]) {
+:root body select:not([multiple]):not([size]) {
   -webkit-appearance: none !important; appearance: none !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2352627a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E") !important;
   background-repeat: no-repeat !important; background-position: right .85rem center !important; background-size: 1rem 1rem !important;
   padding-right: 2.6rem !important; text-overflow: ellipsis; cursor: pointer;
 }
-select:not([multiple]):not([size]):is(:focus, :hover) {
+:root body select:not([multiple]):not([size]):is(:focus, :hover) {
+  background-repeat: no-repeat !important; background-position: right .85rem center !important; background-size: 1rem 1rem !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2310234a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E") !important;
 }
 select:not([multiple]):not([size]):disabled { cursor: not-allowed; opacity: .6; }
 select::-ms-expand { display: none; }
-@media (max-width: 640px) { select:not([multiple]):not([size]) { padding-left: .55rem !important; padding-right: 1.9rem !important; background-position: right .55rem center !important; background-size: .85rem .85rem !important; font-size: .85rem !important; } }
+@media (max-width: 640px) { :root body select:not([multiple]):not([size]), :root body select:not([multiple]):not([size]):is(:focus, :hover) { padding-left: .55rem !important; padding-right: 1.9rem !important; background-position: right .55rem center !important; background-size: .85rem .85rem !important; font-size: .85rem !important; } }
 /* Short value selects (zoom) keep room for the value and the chevron. */
 .design-page label > select { min-width: 6.5rem; }

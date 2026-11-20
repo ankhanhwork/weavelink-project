@@ -4224,3 +4224,9 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - Products filter selects span full width on phones; the rule needed extra specificity to beat the paired-filter rule.
   - The customizer zoom select has a minimum width.
 - Verified with an automated scan that compares each select's text plus padding with its width: Staff 11 pages at 1366px and 9 at 375px, and Storefront 4 select pages at 1366px and 375px, all clean. Two hits were inside the closed Analytics Export menu and are not visible. `npm test` passed 341/341 and `git diff --check` passed.
+
+### 2026-11-20 ICT — Claude Code (for long) — `dev-long-ui-polish` — Select chevron repeating on hover
+
+- Problem: filter rules such as `.staff-order-filters select, .pl-filters select, …` set the `background` shorthand with `!important` and won on specificity. They wiped the chevron's image, repeat, position and size, so those selects showed no arrow. On hover only `background-image` was set again, so the chevron tiled across the whole field.
+- Fix (both apps' `globals.css`): the chevron rules are prefixed with `:root body` to outrank the filter rules. The hover/focus state now sets repeat, position and size together with the image, and the phone variant covers both states.
+- Verified on localhost: the Pipeline Stage select shows one chevron at rest and one darker chevron under a real mouse hover. An automated check of 32 Staff selects on 11 pages and 10 Storefront selects on 5 pages found every one with a non-repeating 16px chevron. `npm test` passed 341/341 and `git diff --check` passed.
