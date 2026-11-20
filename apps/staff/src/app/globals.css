@@ -1098,3 +1098,24 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
 :is(input:not([type=checkbox], [type=radio], [type=range]), select, textarea):focus { outline: none !important; border-color: #2f6db5 !important; box-shadow: 0 0 0 3px #2f6db526 !important; }
 select { font-size: max(.875rem, 1em); }
 select option { font-size: .9rem; }
+
+/* Phones: compact filter panels. Short selects pair up, text search spans the row, "Clear filters" is a small text action. */
+@media (max-width: 640px) {
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters), .sales-pipeline-content > form:first-of-type { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .6rem !important; padding: .85rem !important; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters, .sales-pipeline-content > form:first-of-type) > :is(label, div):has(input:not([type=date], [type=checkbox], [type=radio])) { grid-column: 1 / -1; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters, .sales-pipeline-content > form:first-of-type) > :is(.filter-clear, button[type=reset], a.filter-clear) { grid-column: 1 / -1; justify-self: end; width: auto !important; min-height: 2rem !important; padding: 0 .25rem !important; border: 0 !important; background: none !important; color: #2f6db5 !important; font-size: .82rem; font-weight: 700; box-shadow: none !important; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters, .sales-pipeline-content > form:first-of-type) > :is(.filter-clear, button[type=reset]):disabled { color: #9aa7b8 !important; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters, .sales-pipeline-content > form:first-of-type) label { font-size: .75rem; }
+  .staff-app-shell main > h1, .staff-app-shell main h1:first-of-type { font-size: 1.6rem !important; }
+}
+@media (max-width: 1023px) {
+  .staff-app-shell .staff-payments-filters { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-items: end; gap: .75rem !important; }
+  .staff-app-shell .staff-payments-filters > * { min-width: 0 !important; width: 100% !important; margin: 0 !important; }
+  .staff-app-shell .staff-payments-filters :is(input, select) { width: 100% !important; min-width: 0 !important; }
+  .staff-app-shell .staff-payments-filters > .staff-payments-buttons { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+}
+@media (max-width: 640px) {
+  .staff-app-shell .staff-payments-filters { gap: .6rem !important; padding: .85rem !important; }
+  .staff-app-shell .staff-payments-filters > label:has(input[type=search], input:not([type])) { grid-column: 1 / -1; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters, .staff-payments-filters, .sales-pipeline-content > form:first-of-type) > label:has(> select) { grid-column: auto !important; }
+}

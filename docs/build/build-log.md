@@ -4165,3 +4165,14 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - Catalog: "Compare with AI" wrapped while "Ask AI Copilot" did not. They are now two equal buttons on one row on phones.
 - Checked on phone and tablet, with no overflow: Staff row menu, notifications panel, navigation drawer and Storefront account menu.
 - Changed files: both apps' `globals.css`, `apps/staff/src/app/admin/analytics/overview.module.css` and this log. `npm test` passed 341/341 and `git diff --check` passed. The open native select list is drawn by the browser and OS, so it is not fully styleable.
+
+### 2026-11-20 ICT — Claude Code (for long) — `dev-long-ui-polish` — Mobile-first pass
+
+- Storefront:
+  - Phone catalog: was one full-screen card per product, each with four spec rows. It is now a 2-up shopping grid (square image, category, two-line name, "Base price from" in bold, pill button); full specs stay on the product page.
+  - Pages with a fixed bottom action bar (product CTA, customizer, order quote) now reserve footer space so the bar never covers content.
+- Staff:
+  - Phone filter panels: short selects pair up in two columns, text search spans the row, and "Clear filters" is a small right-aligned text action.
+  - Payments filters: the panel had its own flex layout and was not covered by the earlier grid rules. It now uses the same 2-column grid on tablet and phone, going from 7 rows to 4.
+  - Page titles are slightly smaller on phones.
+- Verified with the automated scan (overflow, off-screen elements, squeezed text, ignoring closed menus): 11–12 Staff pages and 9 Storefront pages, each at 375px and 768px, all clean. Phone screens for home, catalog, product, customizer, Pipeline, Payments, Products and Analytics journey were also checked visually. Desktop is unchanged. `npm test` passed 341/341 and `git diff --check` passed.
