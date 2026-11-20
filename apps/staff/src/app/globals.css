@@ -1140,3 +1140,18 @@ select:not([multiple]):not([size]):disabled { cursor: not-allowed; opacity: .6; 
 select::-ms-expand { display: none; }
 @media (max-width: 640px) { :root body select:not([multiple]):not([size]), :root body select:not([multiple]):not([size]):is(:focus, :hover) { padding-left: .55rem !important; padding-right: 1.9rem !important; background-position: right .55rem center !important; background-size: .85rem .85rem !important; font-size: .85rem !important; } }
 @media (max-width: 640px) { .staff-app-shell .products-v2 .pl-filters > label.pl-select:has(> select) { grid-column: 1 / -1 !important; } }
+
+/* Sidebar brand: gold "D" mark beside DONY / STAFF PORTAL; only the mark, centred, when the rail is collapsed. */
+.staff-sidebar .staff-sidebar-brand { display: grid !important; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: .7rem; row-gap: .15rem; padding: .25rem .6rem 1.25rem !important; font-size: 1.1rem !important; line-height: 1.1; letter-spacing: .14em; }
+.staff-sidebar .staff-sidebar-brand::before { content: "D"; grid-column: 1; grid-row: 1 / span 2; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 2px solid var(--gold, #f4b400); border-radius: 50%; color: #fff; font-size: 1rem; font-weight: 900; letter-spacing: 0; }
+.staff-sidebar .staff-sidebar-brand small { grid-column: 2; margin: 0 !important; color: #b9c9df; font-size: .58rem !important; font-weight: 700; letter-spacing: .14em; line-height: 1.3; white-space: nowrap; }
+@media (min-width: 761px) {
+  .is-collapsed .staff-sidebar .staff-sidebar-brand { display: flex !important; justify-content: center; padding: .25rem 0 1.25rem !important; font-size: 0 !important; }
+  .is-collapsed .staff-sidebar .staff-sidebar-brand small { display: none !important; }
+}
+
+/* Sidebar icons: one stroke set on soft rounded tiles; the active page gets a gold tile. */
+.staff-sidebar nav a .staff-nav-icon { display: inline-grid !important; place-items: center; flex: none; width: 2rem !important; height: 2rem !important; margin: 0 !important; border-radius: .55rem !important; background: #ffffff12 !important; color: #b9c9df !important; font-size: 0; transition: background-color 160ms ease, color 160ms ease; }
+.staff-sidebar nav a .staff-nav-icon svg { display: block; width: 1.1rem; height: 1.1rem; }
+.staff-sidebar nav a:hover .staff-nav-icon { background: #ffffff1f !important; color: #fff !important; }
+.staff-sidebar nav a[aria-current="page"] .staff-nav-icon { background: #f4b40026 !important; color: #ffd15a !important; }
