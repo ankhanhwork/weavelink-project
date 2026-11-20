@@ -4202,3 +4202,13 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - All crumbs share one centred line box with even gaps; the current page is shown in bold navy.
   - Plain Vietnamese keys were added for "Review", "Request detail", "Design tool" and "Review quote" so the split crumbs stay translated.
 - Verified with an automated alignment scan: it flags adjacent same-size text items on one line whose vertical centres differ by more than 3px, and it caught a planted 6px offset in a self-test. Coverage was 11 Storefront and 12 Staff pages at 1366px and 375px. The only remaining hit is the intentional order-phase index circle, which is centred across a two-line name/state block. Typecheck passed, `npm test` passed 341/341 and `git diff --check` passed.
+
+### 2026-11-20 ICT — Claude Code (for long) — `dev-long-ui-polish` — Catalog search suggestions and AI buttons
+
+- Search suggestions:
+  - Problem: the search bar's round icon-button rule (`.catalog-search .finder button:not([type=submit])`) turned the keyword chips and "Close suggestions" into 40px transparent circles, so words wrapped and had no outline. On phones the panel was only as wide as the input.
+  - Fix: the two actions are wrapped in `.finder-actions` (`product-finder.tsx`). Keyword chips are bordered pills, match reasons are soft pills, and the action bar is a sticky footer with an outline "Close suggestions" and a primary "View all results". The panel spans the whole search bar.
+  - Phones: product rows show image, a two-line name and price, and the two actions split the footer evenly.
+  - A first attempt set `position: relative` on the search bar, which overrode its sticky position and pushed it 68px down over the page title. The rule is now limited to below 701px, where the bar is not sticky.
+- "Compare with AI" was a flex button without `justify-content`, so its icon and label drifted to one side. AI buttons now centre their content; measured padding is equal on both sides (24px/24px).
+- Verified on localhost at 1366px, 768px and 375px: the panel sits directly under the search bar, chips are 32px pills and actions are 40px pills on one line. Typecheck passed, `npm test` passed 341/341 and `git diff --check` passed.

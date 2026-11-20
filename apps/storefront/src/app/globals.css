@@ -988,3 +988,34 @@ body > header.store-header .store-account-menu { grid-column: 4; grid-row: 1; ju
 .catalog-breadcrumb > a:hover { color: var(--navy); text-decoration: underline; text-underline-offset: .2em; }
 .catalog-breadcrumb > span[aria-hidden="true"] { color: #b3bfcd; }
 .catalog-breadcrumb > span:last-child:not([aria-hidden]) { color: var(--navy); font-weight: 600; }
+
+/* Catalog search suggestions: clear sections, real keyword chips, tidy product rows and a separate action bar.
+   The search bar's round icon-button rule must not reach chips or text buttons inside the panel. */
+.catalog-search .finder { position: static !important; }
+.catalog-search .finder-panel { left: 0 !important; right: 0 !important; width: auto !important; max-width: none !important; padding: 1rem 1.1rem 0 !important; border-radius: 1rem !important; }
+.catalog-search .finder-panel #finder-status { margin: 0 0 .65rem !important; color: var(--navy); font-size: .95rem; font-weight: 700; }
+.catalog-search .finder-panel .finder-keywords, .catalog-search .finder-panel .finder-reasons { display: flex !important; flex-wrap: wrap; gap: .45rem !important; margin: 0 0 .75rem !important; }
+.catalog-search .finder .finder-keywords button { display: inline-flex !important; align-items: center; justify-content: center; width: auto !important; min-width: 0 !important; height: auto !important; min-height: 2rem !important; padding: 0 .9rem !important; border: 1px solid #d5deea !important; border-radius: 999px !important; background: #f5f8fc !important; color: var(--navy) !important; font-size: .82rem !important; font-weight: 600 !important; line-height: 1.2; white-space: nowrap; }
+.catalog-search .finder .finder-keywords button:hover { border-color: var(--navy) !important; background: #fff !important; }
+.catalog-search .finder-panel .finder-reasons span { padding: .2rem .6rem !important; border: 0 !important; border-radius: 999px !important; background: #eef2f8 !important; color: #52627a !important; font-size: .72rem !important; font-weight: 600; }
+.catalog-search .finder-panel .finder-hint { margin: 0 0 .4rem !important; color: #8592a6; font-size: .75rem; }
+.catalog-search .finder-panel .finder-list > a { border-radius: .7rem; }
+.catalog-search .finder-panel .finder-actions { position: sticky; bottom: 0; display: flex !important; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .6rem !important; margin: .5rem -1.1rem 0 !important; padding: .85rem 1.1rem !important; border-top: 1px solid #eef1f6; border-radius: 0 0 1rem 1rem; background: #fff; }
+.catalog-search .finder .finder-actions button { display: inline-flex !important; align-items: center; justify-content: center; width: auto !important; min-width: 0 !important; height: auto !important; min-height: 2.5rem !important; padding: 0 1.2rem !important; border-radius: 999px !important; font-size: .875rem !important; font-weight: 700 !important; line-height: 1.2; white-space: nowrap; }
+.catalog-search .finder .finder-actions .finder-close { border: 1px solid #cfd8e5 !important; background: #fff !important; color: var(--navy) !important; }
+.catalog-search .finder .finder-actions .finder-all { border: 1px solid var(--navy) !important; background: var(--navy) !important; color: #fff !important; }
+@media (max-width: 640px) {
+  .catalog-search .finder-panel { padding: .85rem .85rem 0 !important; }
+  .catalog-search .finder-panel .finder-list > a { grid-template-columns: 3.25rem minmax(0, 1fr) !important; grid-template-rows: auto auto; column-gap: .7rem !important; }
+  .catalog-search .finder-panel .finder-list img, .catalog-search .finder-panel .finder-image-empty { grid-row: 1 / span 2; width: 3.25rem !important; height: 3.25rem !important; }
+  .catalog-search .finder-panel .finder-list > a > span strong { white-space: normal !important; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .catalog-search .finder-panel .finder-list > a > strong { grid-column: 2; justify-self: start; }
+  .catalog-search .finder-panel .finder-actions { margin: .5rem -.85rem 0 !important; padding: .75rem .85rem !important; display: grid !important; grid-template-columns: 1fr 1fr; }
+  .catalog-search .finder .finder-actions button { width: 100% !important; padding: 0 .6rem !important; }
+}
+
+/* AI action buttons: icon and label centred together on every width. */
+.compare-toolbar > button { display: inline-flex !important; align-items: center; justify-content: center !important; gap: .45rem; text-align: center; }
+.compare-toolbar > button > [aria-hidden] { flex: none; margin: 0 !important; line-height: 1; }
+/* Below 701px the search bar is not sticky, so it needs its own positioning context for the suggestion panel. */
+@media (max-width: 700px) { .catalog-search { position: relative; } }
