@@ -4245,3 +4245,9 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Problem: in the collapsed rail the brand's `column-gap` (.7rem) still applied between the "D" mark and the zero-size "DONY" text, so the mark sat about 5px off centre.
 - Fix (`apps/staff/src/app/globals.css`): the collapsed brand uses `gap: 0` and zero letter-spacing.
 - Verified on localhost at 1366px: the rail centre, the "D" mark centre and the nav icon centre all measure 38px. `npm test` passed 341/341 and `git diff --check` passed.
+
+### 2026-11-20 ICT — Claude Code (for long) — `dev-long-ui-polish` — Language switch
+
+- Problem: in Staff the EN/VN switch was a pill frame, but the active option was a rounded rectangle (8.8px radius), so it looked misplaced inside the frame. Storefront used a slightly different variant.
+- Fix (both apps' `globals.css`): one pill segmented control with a 2.4rem height, 3px inset and pill-shaped options of equal width. The active option is a navy pill and hover gets a soft tint.
+- Verified on localhost at 1366px and 375px in both apps: the active pill sits 4px from every edge of the frame. `npm test` passed 341/341 and `git diff --check` passed.
