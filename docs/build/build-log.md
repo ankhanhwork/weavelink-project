@@ -4182,3 +4182,14 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Problem: the Staff notifications page rendered outside the workspace shell (old header, no sidebar), and its panel kept the popover alignment, sitting at the far right of a wide empty page. The Storefront notifications page had the same right-aligned panel.
 - Fix: `apps/staff/src/app/notifications/layout.tsx` wraps the page in `StaffShell`, like the admin layout. Both apps' `globals.css` now centre the panel in a 52rem reading column with phone padding.
 - Verified on localhost at 1366px and 1920px (notifications, orders, production planning, products, Customer orders) with no misalignment. Typecheck passed, `npm test` passed 341/341 and `git diff --check` passed.
+
+### 2026-11-20 ICT — Claude Code (for long) — `dev-long-ui-polish` — Storefront header, product cards and notifications
+
+- Notifications: the popover sits inside the header account menu, so the round icon-button rule (`.store-header .store-account-menu button`) squeezed Close, All/Unread, Mark read and Previous/Next into circles. Buttons inside `.notification-panel` are now text pills, and the header and pager rows are laid out cleanly on every width.
+- Header (all widths): a frosted sticky bar with the brand on the left, segmented pill navigation in the middle (the active page sits on a white pill instead of the yellow underline), and language and account on the right. Tablets drop the brand subtitle. Phones show the brand row plus a full-width four-segment navigation row.
+- Product cards (home and catalog):
+  - Layout: equal-height cards on a soft image stage with hover lift, a category label, a two-line name and detail chips (sizes, minimum order). The bold price line and a full-width pill action sit at the bottom.
+  - Phones: a 2-up grid showing category, name, price and a one-line action.
+  - This replaces the earlier phone-only catalog rules.
+- Customer order money summary: labels no longer shrink beside long due-date notes (the VN "Số dư còn lại" was squeezed to 39px).
+- Verified on localhost at 1366px, 768px and 375px in VN: catalog and home cards share equal heights per row, the notification popover and pager are checked, and the automated scan on 9 Storefront pages at 375px and 768px is clean. `npm test` passed 341/341 and `git diff --check` passed.
