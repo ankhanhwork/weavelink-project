@@ -218,3 +218,4 @@
 @media(max-width:600px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cards article{position:relative;display:block;padding:14px 14px 12px}.cards article>:last-child:not(:first-child){position:absolute;top:10px;right:10px;transform:scale(.8);transform-origin:top right}.cards h2{padding-right:36px;font-size:.78rem;line-height:1.3}.cards strong{font-size:clamp(.98rem,4.4vw,1.2rem);letter-spacing:-.02em;white-space:nowrap}}
 /* Phones: menus open as a bottom sheet so they never leave the screen. */
 @media(max-width:600px){.menu[open]>summary::before{content:"";position:fixed;inset:0;z-index:59;background:#10234a40}.menuBody{position:fixed;left:12px;right:12px;bottom:12px;top:auto;z-index:60;width:auto;max-height:80vh;overflow:auto;padding:18px;border-radius:16px;box-shadow:0 -8px 40px #10234a33}}
+@media(min-width:601px){.filters .control select.segment{width:auto!important;min-width:200px}}

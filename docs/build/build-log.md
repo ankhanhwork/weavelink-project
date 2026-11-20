@@ -4212,3 +4212,15 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - A first attempt set `position: relative` on the search bar, which overrode its sticky position and pushed it 68px down over the page title. The rule is now limited to below 701px, where the bar is not sticky.
 - "Compare with AI" was a flex button without `justify-content`, so its icon and label drifted to one side. AI buttons now centre their content; measured padding is equal on both sides (24px/24px).
 - Verified on localhost at 1366px, 768px and 375px: the panel sits directly under the search bar, chips are 32px pills and actions are 40px pills on one line. Typecheck passed, `npm test` passed 341/341 and `git diff --check` passed.
+
+### 2026-11-20 ICT — Claude Code (for long) — `dev-long-ui-polish` — Custom select chevron
+
+- Problem: select fields used the small native arrow pressed against the right edge.
+- Fix (both apps' `globals.css`):
+  - Every single-value select now uses `appearance: none` with one custom SVG chevron: 16px, 2px stroke, inset .85rem from the right edge, and darker on hover and focus. Disabled selects are dimmed.
+  - Phones use a tighter inset and font (.85rem) so paired filter selects keep their full Vietnamese labels.
+- Follow-up fixes so no label is cut:
+  - Analytics "Buyer segment" select is wider on larger screens (`overview.module.css`).
+  - Products filter selects span full width on phones; the rule needed extra specificity to beat the paired-filter rule.
+  - The customizer zoom select has a minimum width.
+- Verified with an automated scan that compares each select's text plus padding with its width: Staff 11 pages at 1366px and 9 at 375px, and Storefront 4 select pages at 1366px and 375px, all clean. Two hits were inside the closed Analytics Export menu and are not visible. `npm test` passed 341/341 and `git diff --check` passed.
