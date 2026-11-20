@@ -4282,3 +4282,22 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - `products/[id]/page.tsx`: the `Copilot` block moved into the summary column as `.detail-ai`, below the main CTAs; its props are unchanged.
   - `globals.css`: a divider above, and two equal outlined pill buttons on one row. The active compare button turns navy, and the compare notice and options open inside the column.
 - Verified on localhost at 1366px (including opening compare mode, with no overflow) and at 375px, where the buttons are 167×44 on one row and the main CTAs stay in the fixed bottom bar. Typecheck passed, `npm test` passed 341/341 and `git diff --check` passed.
+
+### 2026-11-20 ICT — Claude Code (for long) — `dev-long-orders-s36` → `dev-long-ui-polish` — Task 2.1: S36 receipt confirmation in the order list
+
+- Source: team plan "Kế hoạch hoàn thiện web Staff", task 2.1 (Long). The branch was created from the latest `dev` (`cb0f4cd`) after `git pull --ff-only`.
+- Problem: the S36 list showed "Confirm receipt for customer" next to "Record evidence" while a `Shipped` order had no delivery proof. Once proof was recorded, the list hid "Manage fulfilment" (`!o.delivery_evidence`), so the confirmation disappeared. The server (`order-operations.ts`) and S37 already allow `record-delivery-evidence` only without proof and `confirm-receipt` only with proof.
+- Fix (`apps/staff/src/app/admin/orders/orders.tsx`):
+  - A `Shipped` order without proof offers only the evidence field and "Record evidence", which stays disabled until text is entered.
+  - With proof, the list shows the verified evidence and "Confirm receipt on Customer’s behalf", matching S37.
+  - "Manage fulfilment" is available for every `Shipped` order.
+  - Role gating is unchanged: controls render only when `can_operate` (Sales Admin), and the action API keeps returning 403 for assigned Sales (covered by `tests/staff-order-scope.test.mjs`).
+- Checks: typecheck passed and `npm test` passed 341/341.
+- Localhost acceptance as Sales Admin, with user approval, on synthetic order SO-2026-0009 (`Shipped`, version 10):
+  - Before proof, the list offered only the evidence field and "Record evidence". A direct `confirm-receipt` call returned 409 `ORDER_ACTION_NOT_ALLOWED`, and the order stayed `Shipped`, version 10.
+  - Proof `SYN-POD-SO-2026-0009` was recorded, moving the order to version 11.
+  - After reloading, the list showed the proof and "Confirm receipt on Customer’s behalf".
+  - Confirming moved the order to `DeliveredAwaitingBalance`, version 12, with a balance of 890,000 VND.
+  - Read-only access for assigned Sales relies on the existing test; it was not re-run in the browser.
+- Moved onto `dev-long-ui-polish` (PR #45) at the user's request. Conflict resolved by keeping `data-cards` on the table.
+- Open polish items: the "Verified delivery evidence:" label shares a text node with the value, so it stays in English in VN, and an empty detail row stays open after the order leaves an actionable status.
