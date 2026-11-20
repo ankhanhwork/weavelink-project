@@ -849,3 +849,33 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
 .design-request-form .design-actions button { width: auto; margin: 0; }
 .design-request-layout > aside { padding: 1.5rem; }
 .design-request-layout > aside h2 { margin-top: 0; font-size: 1.05rem; }
+
+/* Header account links never wrap on phones. */
+.store-sign-in, .store-sign-up { white-space: nowrap; }
+
+/* Customer orders on phones and tablets: one card per order (2 columns on tablets). */
+@media (max-width: 1023px) {
+  .orders-table { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; overflow: visible; border: 0; border-radius: 0; background: transparent; }
+  .orders-table-head { display: none !important; }
+  .orders-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "num status" "product product" "date total" "open open"; align-items: center; gap: .55rem .75rem; padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: .9rem; background: #fff; box-shadow: 0 4px 16px #10234a0a; font-size: .875rem; }
+  .orders-row > :nth-child(1) { grid-area: num; color: var(--navy); font-size: 1rem; }
+  .orders-row > :nth-child(2) { grid-area: product; padding: .6rem 0; border-top: 1px solid #eef1f6; border-bottom: 1px solid #eef1f6; }
+  .orders-row > :nth-child(2) b { display: block; color: var(--navy); }
+  .orders-row > :nth-child(3) { grid-area: date; color: var(--muted); font-size: .8rem; }
+  .orders-row > :nth-child(4) { grid-area: status; justify-self: end; white-space: nowrap; }
+  .orders-row > :nth-child(5) { grid-area: total; justify-self: end; color: var(--navy); font-size: 1rem; white-space: nowrap; }
+  .orders-row > :nth-child(6) { grid-area: open; display: flex; justify-content: center; align-items: center; min-height: 2.5rem; border-radius: 999px; }
+}
+@media (max-width: 640px) { .orders-table { grid-template-columns: minmax(0, 1fr); } }
+
+/* Order progress on phones: all 11 dots fit on one line; only the current step's name is shown, centred below. */
+@media (max-width: 640px) {
+  .order-stepper { position: relative; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 0; overflow: visible; padding: 0 0 2.4rem; }
+  .order-stepper::before { content: ""; position: absolute; top: .74rem; left: 4.5%; right: 4.5%; height: 2px; background: #d8dfe9; }
+  .order-stepper li { position: static; flex: none; min-width: 0; }
+  .order-stepper li::before { display: none; }
+  .order-stepper b { width: 1.5rem; height: 1.5rem; border-width: 2px; font-size: .62rem; }
+  .order-stepper li > span { display: none; }
+  .order-stepper li[aria-current] > span { position: absolute; left: 0; right: 0; bottom: 0; display: block; color: var(--navy); font-size: .9rem; font-weight: 800; text-align: center; }
+  .order-stepper li.is-stopped[aria-current] > span { color: var(--danger); }
+}

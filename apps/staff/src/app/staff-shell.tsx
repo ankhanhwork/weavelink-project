@@ -20,7 +20,8 @@ export function StaffShell({ children, consultant = false, lang = "en" }: { chil
   const pathname = usePathname();
   const t = (text: string) => (lang === "vi" ? vi[text] ?? text : text);
   const [role, setRole] = useState<StaffRole | null>(null), [checked, setChecked] = useState(false), [open, setOpen] = useState(false), [collapsed, setCollapsed] = useState(false);
-  useEffect(() => { try { setCollapsed(window.localStorage.getItem("staff-sidebar") === "collapsed"); } catch { /* storage blocked */ } }, []);
+  // Without a saved choice, tablets start with the icon rail so lists keep enough width.
+  useEffect(() => { try { const saved = window.localStorage.getItem("staff-sidebar"); setCollapsed(saved ? saved === "collapsed" : window.innerWidth < 1200); } catch { /* storage blocked */ } }, []);
   const toggleCollapsed = () => setCollapsed(v => { try { window.localStorage.setItem("staff-sidebar", v ? "open" : "collapsed"); } catch { /* storage blocked */ } return !v; });
   useEffect(() => {
     let active = true;

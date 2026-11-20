@@ -1007,3 +1007,81 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
 .plan-stats small b { color: inherit; font-weight: 700; }
 /* Sidebar labels take the remaining width so translated (longer) labels stay on one or two lines. */
 .staff-sidebar nav a .staff-nav-label { flex: 1 1 auto; min-width: 0; line-height: 1.3; text-align: left; }
+
+/* ============ Phone and tablet redesign ============
+   Lists become cards: 2 columns on tablets, 1 on phones. The first column is the card title, the row menu
+   sits in the top-right corner, other columns read as aligned "label · value" rows (labels come from the
+   column headers via staff-shell). Filters, pagination and tabs re-flow to the available width. */
+@media (max-width: 1023px) {
+  .staff-app-shell :is(.data-table-wrap, .admin-table-wrap, .pipeline-table-wrap, .staff-planning-table, [role=region]:has(> table[data-cards])) { overflow: visible !important; max-height: none !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+  .staff-app-shell .staff-order-card:has(table[data-cards]) { padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  .staff-app-shell table[data-cards] { display: block; width: 100%; min-width: 0 !important; border: 0; }
+  .staff-app-shell table[data-cards] caption { display: block; margin: 0 0 .6rem; text-align: left; }
+  .staff-app-shell table[data-cards] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .staff-app-shell table[data-cards] tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; align-items: start; }
+  .staff-app-shell table[data-cards] tr { position: relative; display: grid; gap: 0; margin: 0; padding: .9rem 1rem .6rem; border: 1px solid #e3e8f0; border-radius: .9rem; background: #fff; box-shadow: 0 4px 16px #10234a0a; }
+  .staff-app-shell table[data-cards] tr:hover td { background: transparent !important; }
+  .staff-app-shell table[data-cards] tr.is-open { border-color: #b9cdea; box-shadow: 0 0 0 3px #2f6db51a; }
+  .staff-app-shell table[data-cards] td { display: grid !important; grid-template-columns: minmax(6.5rem, 38%) minmax(0, 1fr); align-items: baseline; gap: .75rem; min-width: 0 !important; max-width: none !important; padding: .5rem 0 !important; border: 0 !important; border-top: 1px solid #f0f3f7 !important; background: transparent !important; color: var(--text, #33435c); font-size: .875rem; line-height: 1.45; text-align: left !important; white-space: normal !important; overflow-wrap: anywhere; }
+  .staff-app-shell table[data-cards] td * { white-space: normal !important; }
+  .staff-app-shell table[data-cards] td::before { content: attr(data-label); display: block; max-width: none; color: #687b99; font-size: .75rem; font-weight: 600; letter-spacing: 0; line-height: 1.4; text-align: left; text-transform: none; }
+  .staff-app-shell table[data-cards] td:empty, .staff-app-shell table[data-cards] td.pipeline-idx { display: none !important; }
+  /* Card title: the first visible column. */
+  .staff-app-shell table[data-cards] td:first-child, .staff-app-shell table[data-cards] td.pipeline-idx + td { grid-template-columns: minmax(0, 1fr); padding: 0 2.75rem .7rem 0 !important; border-top: 0 !important; color: var(--navy, #10234a); font-size: 1rem; font-weight: 700; }
+  .staff-app-shell table[data-cards] td:first-child::before, .staff-app-shell table[data-cards] td.pipeline-idx + td::before { display: none; }
+  .staff-app-shell table[data-cards] td:first-child a, .staff-app-shell table[data-cards] .data-table-key { font-size: 1rem; }
+  /* Long text reads under its label. */
+  .staff-app-shell table[data-cards] td.data-table-text { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+  /* Row menu and action cells sit in the top-right corner. */
+  .staff-app-shell table[data-cards] td:is(.data-table-menu, .pl-actions, [data-label="Actions"], [data-label=""]) { position: absolute; top: .55rem; right: .55rem; display: block !important; width: auto; padding: 0 !important; border: 0 !important; }
+  .staff-app-shell table[data-cards] td:is(.data-table-menu, .pl-actions, [data-label="Actions"], [data-label=""])::before { display: none; }
+  /* Expanded detail rows span the whole grid. */
+  .staff-app-shell table[data-cards] tr:is(.data-table-detail, .pipeline-row-detail) { grid-column: 1 / -1; padding: 0; border: 0; background: transparent; box-shadow: none; }
+  .staff-app-shell table[data-cards] tr:is(.data-table-detail, .pipeline-row-detail) > td { display: block !important; padding: 0 !important; border: 0 !important; }
+  .staff-app-shell table[data-cards] tr:is(.data-table-detail, .pipeline-row-detail) > td::before { display: none; }
+  .staff-app-shell table[data-cards] td > :is(span, b, em, a)[class]:not(.visually-hidden) { justify-self: start; width: auto; white-space: nowrap !important; }
+  /* Filters: a tidy grid instead of a squeezed row. */
+  .sales-pipeline-content > form:first-of-type { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: .75rem !important; }
+  .sales-pipeline-content > form:first-of-type > * { min-width: 0 !important; width: 100% !important; margin: 0 !important; }
+  .sales-pipeline-content > form:first-of-type :is(input, select) { width: 100% !important; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: .75rem !important; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters) > * { min-width: 0 !important; width: 100% !important; max-width: none !important; margin: 0 !important; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters) :is(input, select) { width: 100% !important; min-width: 0 !important; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters) > :is(button, .filter-clear, a) { justify-self: stretch; }
+  /* Pagination: info on one line, pager below, both full width. */
+  .staff-app-shell .table-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .85rem; padding: .85rem 1rem; border: 1px solid #e3e8f0; border-radius: .9rem; background: #fff; }
+  .staff-app-shell .table-footer-info { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; white-space: nowrap; }
+  .staff-app-shell .table-footer-info label { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; }
+  .staff-app-shell .table-footer-info select { width: auto; min-width: 4.5rem; }
+  /* Tabs wrap instead of being cut off. */
+  .staff-app-shell :is(.admin-tabs, .staff-contract-tabs, .staff-template-tabs) { flex-wrap: wrap !important; overflow: visible !important; row-gap: .25rem; }
+  .staff-app-shell :is(.staff-order-head, .staff-contract-head, .sales-pipeline-header, .pl-heading) { flex-wrap: wrap; gap: .75rem; }
+}
+@media (max-width: 640px) {
+  .staff-app-shell table[data-cards] tbody { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters), .sales-pipeline-content > form:first-of-type { grid-template-columns: minmax(0, 1fr); }
+  .staff-app-shell .table-footer { justify-content: center; }
+  .staff-app-shell .table-footer-info { width: 100%; justify-content: space-between; }
+  .staff-app-shell :is(.staff-order-head, .staff-contract-head, .pl-heading) > :is(a, button) { width: 100%; justify-content: center; }
+  .plan-facts { gap: .3rem; }
+  .plan-facts > span { flex: 0 1 auto; }
+}
+@media (max-width: 1023px) {
+  /* Long analytics record lists keep their own scroll area instead of stretching the page. */
+  .staff-app-shell [role=region]:has(> table[data-cards]) { max-height: 40rem !important; overflow-y: auto !important; padding: .25rem .25rem .25rem 0 !important; }
+}
+/* Planning fact chips sit side by side and wrap, on every width. */
+.plan-option .plan-facts { display: flex !important; flex-flow: row wrap; gap: .35rem; }
+.plan-option .plan-facts > span { display: inline-flex; align-items: baseline; gap: .3rem; width: auto; }
+.plan-option .plan-facts > span > b { font-weight: 700; color: #10234a; }
+@media (max-width: 640px) {
+  .plan-option { padding: .9rem .9rem .9rem 2.6rem; }
+  .plan-option > input[type="radio"] { left: .85rem; top: 1rem; }
+  .plan-rules li { font-size: .78rem; }
+}
+/* Planning facts as a compact 3-up stat strip: small label above a bold value. */
+.plan-option .plan-facts { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.plan-option .plan-facts > span { display: grid; gap: .1rem; padding: .45rem .6rem; border-radius: .5rem; background: #f1f4f9; color: #687b99; font-size: .7rem; font-weight: 600; line-height: 1.3; }
+.plan-option .plan-facts > span > b { color: #10234a; font-size: .82rem; font-weight: 700; white-space: nowrap; }
+.plan-option .plan-facts > span:not(:has(b)) { grid-column: 1 / -1; align-content: center; background: #fff7e0; color: #8a5a00; }
+.plan-option .plan-facts > span { overflow-wrap: normal; word-break: normal; hyphens: none; }

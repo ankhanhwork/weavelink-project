@@ -4136,3 +4136,22 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Problem: Staff sidebar labels wrapped one word per line, which was worst in Vietnamese ("Quy / trình / bán / hàng"). The rule `.staff-sidebar nav a span { width: 1.2rem }`, meant for the icon, also matched the `.staff-nav-label` span and capped every label at about 19px.
 - Fix (`apps/staff/src/app/globals.css`): the width rule now targets only the icon (`span[aria-hidden]`). The label takes the remaining width, so it uses its own `flex` and `min-width`.
 - Verified on localhost in VN and EN at 1366px, with the sidebar expanded and collapsed, and at 375px. `npm test` passed 341/341 and `git diff --check` passed.
+
+### 2026-11-20 ICT — Claude Code (for long) — `dev-long-ui-polish` — Phone and tablet redesign
+
+- Problems found on phone and tablet:
+  - Staff lists kept their desktop columns, so they were cut off, needed sideways scrolling or squeezed text to one word per line (order numbers, amounts, "Succeede/d").
+  - Card mode existed only on some tables and had no title.
+  - Filters, pagination and tabs overflowed.
+  - Planning fact chips stacked one per line.
+  - Analytics KPI cards each took a full row.
+  - Customer "My orders" kept six columns because a later fixed-column rule overrode the responsive ones.
+  - The Customer order stepper scrolled sideways and clipped its labels.
+- Staff (`globals.css` plus `data-cards` on the Pipeline, Orders, Design requests, contract template and Analytics record tables):
+  - Below 1024px every list becomes cards: 2 columns on tablets, 1 on phones (640px and below). The first column is the card title, the row menu sits in the corner, other columns are aligned label/value rows, long text sits under its label and status pills stay compact.
+  - Expanded detail rows span the grid. Analytics record lists keep their own scroll area.
+  - Filters use a 2-column grid (1 column on phones), pagination is a single footer, and tabs wrap.
+  - Without a saved choice, the sidebar starts as an icon rail below 1200px (`staff-shell.tsx`).
+  - Planning facts are a 3-up stat strip, and the analytics KPIs a 2×2 grid on phones (`overview.module.css`).
+- Storefront (`globals.css`): "My orders" rows are cards below 1024px. The order stepper shows all 11 dots on one line on phones, with only the current step named. Header account links no longer wrap.
+- Verified on localhost with an automated scan: no page overflow, no off-screen elements and no squeezed text. It covered 12 Staff pages (lists, order detail, planning, products, product editor, analytics overview and journey, notifications) at 375px and 768px, and 10 Storefront pages (home, catalog, product, contact, orders, two order details, Request a design, customizer, notifications) at 375px and 768px. Key screens were also checked visually. Desktop (1366px) keeps the table layouts. Typecheck passed, `npm test` passed 341/341 and `git diff --check` passed. No business actions were submitted.
