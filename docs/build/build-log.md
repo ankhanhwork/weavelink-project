@@ -4176,3 +4176,9 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - Payments filters: the panel had its own flex layout and was not covered by the earlier grid rules. It now uses the same 2-column grid on tablet and phone, going from 7 rows to 4.
   - Page titles are slightly smaller on phones.
 - Verified with the automated scan (overflow, off-screen elements, squeezed text, ignoring closed menus): 11–12 Staff pages and 9 Storefront pages, each at 375px and 768px, all clean. Phone screens for home, catalog, product, customizer, Pipeline, Payments, Products and Analytics journey were also checked visually. Desktop is unchanged. `npm test` passed 341/341 and `git diff --check` passed.
+
+### 2026-11-20 ICT — Claude Code (for long) — `dev-long-ui-polish` — Notifications page on desktop
+
+- Problem: the Staff notifications page rendered outside the workspace shell (old header, no sidebar), and its panel kept the popover alignment, sitting at the far right of a wide empty page. The Storefront notifications page had the same right-aligned panel.
+- Fix: `apps/staff/src/app/notifications/layout.tsx` wraps the page in `StaffShell`, like the admin layout. Both apps' `globals.css` now centre the panel in a 52rem reading column with phone padding.
+- Verified on localhost at 1366px and 1920px (notifications, orders, production planning, products, Customer orders) with no misalignment. Typecheck passed, `npm test` passed 341/341 and `git diff --check` passed.

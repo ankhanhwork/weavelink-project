@@ -1119,3 +1119,8 @@ select option { font-size: .9rem; }
   .staff-app-shell .staff-payments-filters > label:has(input[type=search], input:not([type])) { grid-column: 1 / -1; }
   .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters, .staff-payments-filters, .sales-pipeline-content > form:first-of-type) > label:has(> select) { grid-column: auto !important; }
 }
+
+/* Notifications page: a centred reading column inside the workspace shell. */
+.staff-app-shell .notification-page { min-height: 0; padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 3rem; background: transparent; }
+.staff-app-shell .notification-page .notification-panel { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1.75rem; border: 1px solid #e3e8f0; border-radius: .9rem; box-shadow: 0 8px 28px #10234a0b; }
+@media (max-width: 640px) { .staff-app-shell .notification-page { padding: 1rem .75rem 2rem; } .staff-app-shell .notification-page .notification-panel { padding: 1.1rem; } }
