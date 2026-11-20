@@ -1069,3 +1069,12 @@ select::-ms-expand { display: none; }
 .product-grid .product-card { position: relative; }
 .product-card:has(.compare-check input:disabled:not(:checked)) .compare-check::after { content: none !important; }
 .product-card:has(.compare-check input:disabled:not(:checked)) .compare-check input { display: block !important; background-color: #eef1f6; cursor: not-allowed; }
+
+/* Product page AI tools: secondary actions under the main CTAs in the summary column. */
+.detail-summary .detail-ai { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid #e8edf3; }
+.detail-summary .detail-ai .compare-toolbar { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin: 0 !important; }
+.detail-summary .detail-ai .compare-toolbar > button { width: 100%; min-height: 2.75rem !important; padding: 0 .9rem !important; border: 1px solid #cfd8e5 !important; border-radius: 999px !important; background: #fff !important; color: var(--navy) !important; font-size: .875rem !important; font-weight: 700 !important; white-space: nowrap; }
+.detail-summary .detail-ai .compare-toolbar > button:hover { border-color: var(--navy) !important; background: #f5f8fc !important; }
+.detail-summary .detail-ai .compare-toolbar > button.is-active { border-color: var(--navy) !important; background: var(--navy) !important; color: #fff !important; }
+.detail-summary .detail-ai .compare-toolbar > button > [aria-hidden] { color: var(--gold, #f4b400); }
+.detail-summary .detail-ai :is(.compare-banner, .detail-compare-options) { margin-top: .85rem; }

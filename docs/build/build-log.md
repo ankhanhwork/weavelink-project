@@ -4274,3 +4274,11 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - The checkbox inset measures 12px/12px.
   - After leaving compare mode, a title click opens the product page.
 - Typecheck passed, `npm test` passed 341/341 and `git diff --check` passed.
+
+### 2026-11-20 ICT — Claude Code (for long) — `dev-long-ui-polish` — Product page AI tools placement
+
+- Problem: "Compare with AI" and "Ask AI Copilot" were rendered after the two-column product layout, so on desktop they sat flush under the product image, detached from the buying actions.
+- Fix:
+  - `products/[id]/page.tsx`: the `Copilot` block moved into the summary column as `.detail-ai`, below the main CTAs; its props are unchanged.
+  - `globals.css`: a divider above, and two equal outlined pill buttons on one row. The active compare button turns navy, and the compare notice and options open inside the column.
+- Verified on localhost at 1366px (including opening compare mode, with no overflow) and at 375px, where the buttons are 167×44 on one row and the main CTAs stay in the fixed bottom bar. Typecheck passed, `npm test` passed 341/341 and `git diff --check` passed.

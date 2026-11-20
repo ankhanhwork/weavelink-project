@@ -50,9 +50,10 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <DesignEntryLink productId={product.product_id} trackingEnabled={process.env.ANALYTICS_JOURNEY_TRACKING_ENABLED==='true'} href={`/designs/new?${new URLSearchParams({product_id:product.product_id,return_to:`/products/${product.product_id}${back.size?`?${back}`:""}`})}`}/>
         <p><a className="detail-service-link" href={`/design-requests/new?product_id=${product.product_id}`}>Request design service</a></p>
         </div>
+        {/* AI help sits with the buying actions, as secondary tools under the main CTAs. */}
+        <div className="detail-ai"><Copilot products={[{product_id:product.product_id,name:product.name,branch:product.branch}]} anchor={{product_id:product.product_id,name:product.name,branch:product.branch}}/></div>
       </section>
     </div>
-    <Copilot products={[{product_id:product.product_id,name:product.name,branch:product.branch}]} anchor={{product_id:product.product_id,name:product.name,branch:product.branch}}/>
     <div className="detail-panels">
       <details className="detail-panel detail-accordion" open><summary><span className="detail-kicker">PRODUCT OPTIONS</span><h2 id="materials-title">Materials and print options</h2></summary>
         <h3>Materials</h3>
