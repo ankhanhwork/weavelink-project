@@ -4239,3 +4239,9 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - Icons sit on soft rounded tiles; the active page gets a gold tile.
   - The brand is a gold "D" mark beside "DONY / STAFF PORTAL". The collapsed rail shows only the centred mark.
 - Verified on localhost: expanded and collapsed sidebar at 1366px, VN label ("CỔNG NHÂN VIÊN") on one line, and the phone drawer. The user's saved collapsed preference was restored after testing. Typecheck passed, `npm test` passed 341/341 (the menu role test is unchanged) and `git diff --check` passed.
+
+### 2026-11-20 ICT — Claude Code (for long) — `dev-long-ui-polish` — Collapsed sidebar logo centring
+
+- Problem: in the collapsed rail the brand's `column-gap` (.7rem) still applied between the "D" mark and the zero-size "DONY" text, so the mark sat about 5px off centre.
+- Fix (`apps/staff/src/app/globals.css`): the collapsed brand uses `gap: 0` and zero letter-spacing.
+- Verified on localhost at 1366px: the rail centre, the "D" mark centre and the nav icon centre all measure 38px. `npm test` passed 341/341 and `git diff --check` passed.
