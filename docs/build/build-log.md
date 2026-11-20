@@ -4193,3 +4193,12 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - This replaces the earlier phone-only catalog rules.
 - Customer order money summary: labels no longer shrink beside long due-date notes (the VN "Số dư còn lại" was squeezed to 39px).
 - Verified on localhost at 1366px, 768px and 375px in VN: catalog and home cards share equal heights per row, the notification popover and pager are checked, and the automated scan on 9 Storefront pages at 375px and 768px is clean. `npm test` passed 341/341 and `git diff --check` passed.
+
+### 2026-11-20 ICT — Claude Code (for long) — `dev-long-ui-polish` — Text alignment sweep
+
+- Breadcrumbs (11 Storefront screens): links were centred `inline-flex` boxes while plain crumbs and separators sat on the text baseline, so they rendered a few pixels apart. Several screens also glued the separator to the next crumb ("/ Order #…"), which made the spacing uneven.
+- Fixes:
+  - Every separator is now its own `aria-hidden` span. Three breadcrumbs that lacked `aria-label="Breadcrumb"` got it.
+  - All crumbs share one centred line box with even gaps; the current page is shown in bold navy.
+  - Plain Vietnamese keys were added for "Review", "Request detail", "Design tool" and "Review quote" so the split crumbs stay translated.
+- Verified with an automated alignment scan: it flags adjacent same-size text items on one line whose vertical centres differ by more than 3px, and it caught a planted 6px offset in a self-test. Coverage was 11 Storefront and 12 Staff pages at 1366px and 375px. The only remaining hit is the intentional order-phase index circle, which is centred across a two-line name/state block. Typecheck passed, `npm test` passed 341/341 and `git diff --check` passed.

@@ -23,7 +23,7 @@ export function RequestForm({productId}:{productId:string}){
       const b=await call("/api/design-requests",{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":mutation.current.key},body:payload});window.location.assign(b.target_route);
     }catch(e){const message=e instanceof Error?e.message:"Request could not be submitted.";setError(message);if(message.startsWith("INVALID_UPLOAD:")){staged.current=null;mutation.current=null;}}finally{setBusy(false);}
   }
-  return <main className="design-page"><nav className="catalog-breadcrumb" aria-label="Breadcrumb"><a href={`/products/${productId}`}>Back to product</a><span>/ Design service</span></nav><p className="detail-kicker">DESIGN SUPPORT</p><h1>Request a design</h1><p>Share requirements for a made-to-order Dony garment.</p>
+  return <main className="design-page"><nav className="catalog-breadcrumb" aria-label="Breadcrumb"><a href={`/products/${productId}`}>Back to product</a><span aria-hidden="true">/</span><span>Design service</span></nav><p className="detail-kicker">DESIGN SUPPORT</p><h1>Request a design</h1><p>Share requirements for a made-to-order Dony garment.</p>
     <div className="design-request-layout"><form className="design-panel design-request-form" onSubmit={submit}>
       <h2>1. Selected garment</h2><p aria-live="polite">{name||"Loading Published product…"}</p>
       <label>2. Requirements<textarea required maxLength={10000} rows={7} disabled={busy} value={requirements} onChange={e=>setRequirements(e.target.value)} aria-describedby="requirements-count"/></label><small id="requirements-count">{[...requirements.trim()].length} / 5000 · minimum 20 characters</small>

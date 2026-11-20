@@ -980,3 +980,11 @@ body > header.store-header .store-account-menu { grid-column: 4; grid-row: 1; ju
 /* Money rows: the label keeps its width; long due-date notes wrap under the amount instead of squeezing the label. */
 .order-money > div > dt { flex: none; margin-right: .75rem; white-space: nowrap; }
 .order-money > div > dd { min-width: 0; }
+
+/* Breadcrumbs: every crumb and separator shares one centred line box, with even spacing. */
+.catalog-breadcrumb { display: flex !important; flex-wrap: wrap; align-items: center !important; gap: .4rem !important; line-height: 1.4 !important; }
+.catalog-breadcrumb > * { display: inline-flex !important; align-items: center; min-height: 1.5rem !important; margin: 0 !important; padding: 0 !important; line-height: 1.4 !important; vertical-align: middle; }
+.catalog-breadcrumb > a { color: #52627a; text-decoration: none; }
+.catalog-breadcrumb > a:hover { color: var(--navy); text-decoration: underline; text-underline-offset: .2em; }
+.catalog-breadcrumb > span[aria-hidden="true"] { color: #b3bfcd; }
+.catalog-breadcrumb > span:last-child:not([aria-hidden]) { color: var(--navy); font-weight: 600; }

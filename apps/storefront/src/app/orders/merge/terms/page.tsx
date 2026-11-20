@@ -7,7 +7,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{quote_i
   ["Readiness requirement","Ready after current design and sample approval, a signed contract and a verified deposit. Readiness does not start production."],
   ["Admin approval & order handling","Dony admin approves plans, locks membership and explicitly starts production. At the end of the wait an admin reviews individual production, keeping your discount and original due date. No automatic start or guaranteed match. Only the same garment type and material share sewing; artwork and decoration stay separate."]];
  return <main className="order-detail order-choice">
-  <nav className="catalog-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href={back}>Choose production option</a><span>/ Production terms</span></nav>
+  <nav className="catalog-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href={back}>Choose production option</a><span aria-hidden="true">/</span><span>Production terms</span></nav>
   <div className="order-detail-head"><span/><h1>Production terms</h1><p>Read-only terms for flexible production demo policy {POLICY_VERSION}.</p></div>
   <div className="order-detail-layout">
    <div className="order-detail-main">{terms.map(([title,text])=><section key={title} className="order-card order-panel"><h2>{title}</h2><p className="order-muted">{text}</p></section>)}</div>

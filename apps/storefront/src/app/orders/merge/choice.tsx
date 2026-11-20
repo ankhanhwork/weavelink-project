@@ -14,7 +14,7 @@ export function ProductionChoice({quoteId}:{quoteId:string}){
  const rows=(flexible:boolean)=><dl className="order-money"><div><dt>Merchandise subtotal</dt><dd>{vnd(sub)}</dd></div>{flexible&&<div className="is-discount"><dt>Flexible discount (5%, max 250,000)</dt><dd>− {vnd(discount)}</dd></div>}<div><dt>Design fee</dt><dd>{vnd(q.design_fee_vnd)}</dd></div><div><dt>Shipping</dt><dd>{vnd(q.shipping_vnd)}</dd></div><div><dt>Tax (demo)</dt><dd>{vnd(q.tax_vnd)}</dd></div><div className="is-total"><dt>Total</dt><dd>{vnd(flexible?base-discount:base)}</dd></div></dl>;
  const terms=`/orders/merge/terms?quote_id=${quoteId}`;
  return <main className="order-detail order-choice">
-  <nav className="catalog-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href={`/orders/new?design_id=${q.request_json.design_id}`}>Create order</a><span>/ Choose production option</span></nav>
+  <nav className="catalog-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href={`/orders/new?design_id=${q.request_json.design_id}`}>Create order</a><span aria-hidden="true">/</span><span>Choose production option</span></nav>
   <div className="order-detail-head"><span/><h1>Choose production option</h1><p>Select how your order will be produced. All options require Dony admin approval before production starts.</p></div>
   {error&&<p role="alert" className="order-alert">{error}</p>}
   <div className="order-detail-layout">
