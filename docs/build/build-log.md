@@ -4155,3 +4155,13 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - Planning facts are a 3-up stat strip, and the analytics KPIs a 2×2 grid on phones (`overview.module.css`).
 - Storefront (`globals.css`): "My orders" rows are cards below 1024px. The order stepper shows all 11 dots on one line on phones, with only the current step named. Header account links no longer wrap.
 - Verified on localhost with an automated scan: no page overflow, no off-screen elements and no squeezed text. It covered 12 Staff pages (lists, order detail, planning, products, product editor, analytics overview and journey, notifications) at 375px and 768px, and 10 Storefront pages (home, catalog, product, contact, orders, two order details, Request a design, customizer, notifications) at 375px and 768px. Key screens were also checked visually. Desktop (1366px) keeps the table layouts. Typecheck passed, `npm test` passed 341/341 and `git diff --check` passed. No business actions were submitted.
+
+### 2026-11-20 ICT — Claude Code (for long) — `dev-long-ui-polish` — Popovers, unit fields and focus style
+
+- Fixes:
+  - Product editor unit fields: the input's default bottom margin made the "VND"/"units" box taller and detached. The input and unit now form one joined control of equal height.
+  - Analytics Export: the popover overflowed the left edge on phones. Analytics menus now open as a bottom sheet with a dimmed backdrop on phones.
+  - Analytics focus rings used brown (`#ad7814`), unlike the rest of the app. All form fields in both apps now share one focus style (blue border with a soft halo), and select text has a readable minimum size.
+  - Catalog: "Compare with AI" wrapped while "Ask AI Copilot" did not. They are now two equal buttons on one row on phones.
+- Checked on phone and tablet, with no overflow: Staff row menu, notifications panel, navigation drawer and Storefront account menu.
+- Changed files: both apps' `globals.css`, `apps/staff/src/app/admin/analytics/overview.module.css` and this log. `npm test` passed 341/341 and `git diff --check` passed. The open native select list is drawn by the browser and OS, so it is not fully styleable.
