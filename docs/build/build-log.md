@@ -4261,3 +4261,16 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - The control is an outlined pill with a filter icon and turns navy while filters are hidden.
   - Phones keep the existing collapsible filter panel.
 - Verified on localhost with filters both shown and hidden: at 1366px the control and filter column start at 68px and the title and grid at 348px; at 768px they start at 24px and 304px. A first attempt at a narrower tablet column was removed because the layout keeps 15rem. `npm test` passed 341/341 and `git diff --check` passed.
+
+### 2026-11-20 ICT — Claude Code (for long) — `dev-long-ui-polish` — Compare mode selection
+
+- Problem: in "Compare with AI" mode only the small corner checkbox ticked a product. Clicking the image, name or button still opened the product page, and the checkbox sat offset in a white box.
+- Fix:
+  - `catalog/catalog-grid.tsx`: in compare mode each card captures clicks. Clicking anywhere except the checkbox itself calls the existing `toggle` instead of navigating. Cards get `is-selected` and `is-locked` classes.
+  - Outside compare mode, cards behave exactly as before.
+  - `globals.css`: a custom 26px checkbox sits 12px from the top-right corner (navy with a white tick when checked). Selected cards get a navy border and halo, locked cards dim, and the native lock glyph is removed.
+- Verified on localhost at 1366px and 375px:
+  - Clicking the image, title or "View product" ticks and unticks without leaving /catalog, and the tray count updates.
+  - The checkbox inset measures 12px/12px.
+  - After leaving compare mode, a title click opens the product page.
+- Typecheck passed, `npm test` passed 341/341 and `git diff --check` passed.

@@ -1055,3 +1055,17 @@ select::-ms-expand { display: none; }
   .catalog-hide-filters:hover { border-color: var(--navy) !important; background: #f5f8fc !important; }
   .catalog-hide-filters[aria-pressed="true"] { border-color: var(--navy) !important; background: var(--navy) !important; color: #fff !important; }
 }
+
+/* Compare mode: the whole card is the selection target; a clean checkbox sits in the top-right corner. */
+.product-grid.is-selecting .product-card { cursor: pointer; user-select: none; }
+.product-grid.is-selecting .product-card:hover { transform: none; border-color: #9fb3d1 !important; }
+.product-grid.is-selecting .product-card.is-selected { border-color: var(--navy) !important; outline: 0 !important; box-shadow: 0 0 0 3px #15345f26, 0 10px 26px #10234a17 !important; }
+.product-grid.is-selecting .product-card.is-locked { cursor: not-allowed; opacity: .5; }
+.product-grid .compare-check { position: absolute; z-index: 3; top: .7rem; right: .7rem; display: grid !important; place-items: center; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; font-size: 0 !important; line-height: 0; }
+.product-grid .compare-check input { -webkit-appearance: none; appearance: none; display: block !important; width: 1.6rem !important; height: 1.6rem !important; margin: 0 !important; border: 2px solid #b9c6d8; border-radius: .45rem; background: #fff center / 1rem 1rem no-repeat; box-shadow: 0 2px 6px #10234a1f; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease; }
+.product-grid .product-card:hover .compare-check input:not(:disabled) { border-color: var(--navy); }
+.product-grid .compare-check input:checked { border-color: var(--navy); background-color: var(--navy); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E"); }
+.product-grid .compare-check input:focus-visible { outline: 3px solid #2f6db5; outline-offset: 2px; }
+.product-grid .product-card { position: relative; }
+.product-card:has(.compare-check input:disabled:not(:checked)) .compare-check::after { content: none !important; }
+.product-card:has(.compare-check input:disabled:not(:checked)) .compare-check input { display: block !important; background-color: #eef1f6; cursor: not-allowed; }

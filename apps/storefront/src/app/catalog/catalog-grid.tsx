@@ -66,7 +66,11 @@ export function CatalogGrid() {
       {message?<p className="catalog-message" role="alert">{message} <a href="/catalog">Clear filters and retry</a></p>:null}
       {!data&&!message?<p className="catalog-message" role="status">Loading products…</p>:null}
       {data&&<>{active.length>0&&<ul className="filter-chips" aria-label="Active filters">{active.map(([k,v])=><li key={k}><a href={without(k)} aria-label={`Remove ${chipLabels[k]} filter ${v}`}>{chipLabels[k]}: {v} <span aria-hidden="true">×</span></a></li>)}</ul>}<p className="results-count" aria-live="polite">Showing <strong>{data.products.length}</strong> of <strong>{data.total}</strong> garment styles</p>
-        <Copilot products={data.products}>{({selecting,selected,toggle,disabled})=>data.products.length===0?<p className="catalog-message">No matching products. <a href="/catalog">Clear filters</a></p>:<div className="product-grid">{data.products.map(product=><article className="product-card" key={product.product_id}>
+        <Copilot products={data.products}>{({selecting,selected,toggle,disabled})=>data.products.length===0?<p className="catalog-message">No matching products. <a href="/catalog">Clear filters</a></p>:<div className={`product-grid${selecting?" is-selecting":""}`}>{data.products.map(product=><article className={`product-card${selected.includes(product.product_id)?" is-selected":""}${disabled(product)&&!selected.includes(product.product_id)?" is-locked":""}`} key={product.product_id} onClickCapture={selecting?e=>{
+              // Compare mode: a click anywhere on the card ticks it instead of opening the product page.
+              if((e.target as HTMLElement).closest(".compare-check"))return;
+              e.preventDefault();e.stopPropagation();toggle(product);
+            }:undefined}>
             {selecting&&<label className="compare-check"><input type="checkbox" checked={selected.includes(product.product_id)} disabled={disabled(product)} onChange={()=>toggle(product)}/>Compare {product.name}</label>}
             <a className="product-image" href={`/products/${product.product_id}${query?`?${query}`:""}`}>
               {product.catalog_image_url?<img src={product.catalog_image_url} alt={product.name} />:product.image_id?<img src={`/api/catalog/images/${product.image_id}`} alt={`${product.image_is_demo?"Demo illustration of ":""}${product.name}`} />:<div className="image-placeholder">Image unavailable</div>}
