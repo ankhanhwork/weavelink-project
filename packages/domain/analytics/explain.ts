@@ -40,6 +40,28 @@ export function explanationEvidence(p:Payload):Evidence{
     add('Orders created',m.orders,'count');add('Cancelled from these orders',m.cancellations,'count');add('New ordering customers',m.new_customers,'count');
     add('Recognized revenue',m.revenue_vnd??null,'vnd');add('Net cash collected',m.cash_vnd??null,'vnd');add('Included design fees',m.design_fee_revenue_vnd??null,'vnd');
     add('Days with activity',Array.isArray(p.series)?p.series.length:null,'count');
+    // Rank the same local calendar days as the chart, including zero-activity days.
+    if(Number.isFinite(m.revenue_vnd)&&Array.isArray(p.series)&&period){
+      const daily=new Map<string,number>();
+      for(const row of p.series)daily.set(row.date,row.revenue_vnd);
+      const start=Date.parse(p.window.start_date),end=Date.parse(p.window.end_date);
+      const dayMs=86400000;
+      let peak=-Infinity,first='',ties=0,total=0;
+      if(end-start<=366*dayMs){
+        for(let time=start;time<end;time+=dayMs){
+          const date=new Date(time).toISOString().slice(0,10);
+          const value=daily.has(date)?daily.get(date)!:0;
+          total+=value;
+          if(value>peak){peak=value;first=date;ties=1;}
+          else if(value===peak)ties++;
+        }
+      }
+      if(first&&total===m.revenue_vnd){
+        add('Highest daily recognized order revenue',peak,'vnd');
+        add('First date with the highest daily recognized order revenue',first,'text');
+        add('Number of days at the highest daily recognized order revenue (one means a unique peak)',ties,'count');
+      }
+    }
   }else{
     add('Entries in cohort',p.entries,'count');add('Eligible entries',p.eligible,'count');add('Immature entries',p.immature??null,'count');add('Unknown coverage entries',p.unknown_coverage,'count');
     if(p.linked_intents!==undefined)add('Linked intents',p.linked_intents,'count');

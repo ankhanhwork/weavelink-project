@@ -15,6 +15,17 @@ test('questions are length-bounded and contact-like data is redacted before leav
  assert.equal(sanitizeQuestion('ab'),null);assert.equal(sanitizeQuestion('x'.repeat(501)),null);assert.equal(sanitizeQuestion(42),null);
  assert.equal(sanitizeQuestion('Gọi a@b.vn hoặc 0912 345 678 giúp'),'Gọi [redacted] hoặc [redacted] giúp');
 });
+test('Overview peak revenue uses the saved daily amounts, includes quiet days and identifies ties',()=>{
+ const peak=(values,total)=>{
+  const series=values.map(([date,revenue_vnd])=>({date,revenue_vnd}));
+  return explanationEvidence({...overview,window:{start_date:'2026-11-01',end_date:'2026-11-05'},series,metrics:{revenue_vnd:total}})
+   .facts.filter(f=>f.label.toLowerCase().includes('highest daily')).map(f=>f.value);
+ };
+ assert.deepEqual(peak([['2026-11-03',80],['2026-11-02',80],['2026-11-01',-10]],150),[80,'2026-11-02',2]);
+ assert.deepEqual(peak([['2026-11-01',-10]],-10),[0,'2026-11-02',3]);
+ assert.deepEqual(peak([['2026-11-01',undefined]],0),[]);
+ assert.deepEqual(peak([],null),[]);
+});
 test('evidence carries aggregates only: no organization name, customer or order identifiers',()=>{
  const e=explanationEvidence(overview),text=JSON.stringify(e);
  assert.ok(!text.includes('Synthetic Legal Name Co'));assert.ok(!/[0-9a-f]{8}-[0-9a-f]{4}-/.test(text));

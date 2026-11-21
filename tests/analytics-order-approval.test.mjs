@@ -29,6 +29,8 @@ const paid=(purpose,d)=>({...event('DemoPaymentSucceeded',d),purpose});
 test('lifecycle continues on the same order through contract, accepted deposit, production, receipt and completion',()=>{
  const done=orderApprovalFunnel([{...full([paid('DEPOSIT',5),event('ProductionStarted',6),event('CustomerReceiptConfirmed',7),paid('BALANCE',8)]),status:'Completed'}],asOf);
  assert.deepEqual(done.stages.map(s=>s.count),[1,1,1,1,1,1,1,1,1]);
+ const auto=orderApprovalFunnel([{...full([paid('DEPOSIT',5),event('ProductionStarted',6),event('ReceiptAutoConfirmed',7),event('ZeroBalanceCompleted',7)]),status:'Completed'}],asOf);
+ assert.equal(auto.stages[8].count,1);
  const zero=orderApprovalFunnel([full([paid('DEPOSIT',5),event('ProductionStarted',6),{...event('CustomerReceiptConfirmed',7),status:'Completed'}])],asOf);
  assert.equal(zero.stages[8].count,1);
 });

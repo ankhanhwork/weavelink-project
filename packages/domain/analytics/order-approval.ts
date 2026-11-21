@@ -22,7 +22,7 @@ export function orderApprovalUnits(orders:ApprovalOrder[],observedUntil:string){
    const sample=samples.filter(s=>sameVersion(d,s))[0]?.created_at??null;
    const ready=next(sample,e=>e.event_type==='ContractGenerated'),signed=next(ready,e=>e.event_type==='ContractSigned');
    const deposit=next(signed,e=>e.event_type==='DemoPaymentSucceeded'&&e.purpose==='DEPOSIT',cancelledAt?at(cancelledAt):Infinity);
-   const production=next(deposit,e=>e.event_type==='ProductionStarted'),receipt=next(production,e=>e.event_type==='CustomerReceiptConfirmed');
+   const production=next(deposit,e=>e.event_type==='ProductionStarted'),receipt=next(production,e=>e.event_type==='CustomerReceiptConfirmed'||e.event_type==='ReceiptAutoConfirmed');
    return {milestones:[d.created_at,sample,ready,signed,deposit,production,receipt,next(receipt,completion)]};
   });
   const reached=1+Math.max(0,...chains.map(c=>c.milestones.findIndex(m=>m===null)===-1?c.milestones.length:c.milestones.findIndex(m=>m===null)));

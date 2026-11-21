@@ -40,7 +40,7 @@ test("configuration reports secrets as status only and backup as unavailable",as
  const body=await (await readConfiguration(request("/api/system/configuration"))).json();
  assert.equal(body.backup.available,false);
  assert.deepEqual(body.providers.map(p=>p.status)[0],"Not configured");
- assert.equal(body.policies.shipping_vnd,30000);
+ assert.ok(!Object.hasOwn(body.policies,"shipping_vnd"));
  assert.ok(!JSON.stringify(body).includes("re_"),"no provider key material");
 });
 
@@ -48,7 +48,7 @@ test("save normalises values, requires the current password and rejects fixed or
  let calls=mockDb(t);
  assert.equal((await saveConfiguration(request("/api/system/configuration",{method:"PUT",body:{expected_version:1,values,current_password:"wrong password!"}}))).status,401);
  assert.ok(!calls.some(c=>c.sql.includes("system_config_save")));
- assert.equal((await saveConfiguration(request("/api/system/configuration",{method:"PUT",body:{expected_version:1,values:{...values,shipping_vnd:1},current_password:"current password"}}))).status,422);
+ assert.equal((await saveConfiguration(request("/api/system/configuration",{method:"PUT",body:{expected_version:1,values:{...values,shipping_vnd:-1},current_password:"current password"}}))).status,422);
  assert.equal((await saveConfiguration(request("/api/system/configuration",{method:"PUT",origin:"https://evil.invalid",body:{expected_version:1,values,current_password:"current password"}}))).status,403);
  const ok=await saveConfiguration(request("/api/system/configuration",{method:"PUT",body:{expected_version:1,values,current_password:"current password"}}));
  assert.equal(ok.status,200);
@@ -67,7 +67,19 @@ test("log search defaults to 30 days and rejects unsupported filters and ranges 
  const calls=mockDb(t);
  assert.equal((await searchLogs(request("/api/system/logs"))).status,200);
  const args=calls.find(c=>c.sql.includes("audit_search")).args;
- assert.ok(Math.abs(Date.now()-30*86400000-new Date(args[7]))<1000);assert.ok(new Date(args[8])>Date.now());assert.deepEqual(args.slice(9),[1,25]);
- for(const q of ["severity=DEBUG","from=2025-01-01T00:00:00Z&to=2026-06-01T00:00:00Z","page_size=101","target_id=abc","password=x","from=2026-02-01T00:00:00Z&to=2026-01-01T00:00:00Z"])
+ assert.ok(Math.abs(Date.now()-30*86400000-new Date(args[7]))<1000);assert.ok(new Date(args[8])>Date.now());assert.deepEqual(args.slice(9),[1,25,null]);
+ assert.equal((await searchLogs(request(`/api/system/logs?target_id=${actor}&buyer_organization_id=${actor}`))).status,200);
+ const filtered=calls.filter(c=>c.sql.includes("audit_search")).at(-1);assert.equal(filtered.args[5],actor);assert.equal(filtered.args[11],actor);
+ for(const q of ["buyer_organization_id=bad","severity=DEBUG","from=2025-01-01T00:00:00Z&to=2026-06-01T00:00:00Z","page_size=101","target_id=abc","password=x","from=2026-02-01T00:00:00Z&to=2026-01-01T00:00:00Z"])
   assert.equal((await searchLogs(request(`/api/system/logs?${q}`))).status,422,q);
+});
+
+test("S49 accepts zero shipping and only existing provider-specific reference names",()=>{
+ process.env.WEAVELINK_SMTP_REF_TEST="synthetic";
+ try {
+   assert.equal(configValues({...values,shipping_vnd:0}).shipping_vnd,0);
+   assert.equal(configValues({...values,smtp_secret_reference:"WEAVELINK_SMTP_REF_TEST"}).smtp_secret_reference,"WEAVELINK_SMTP_REF_TEST");
+   for(const name of ["synthetic","DATABASE_URL","WEAVELINK_SMTP_REF_MISSING"])assert.throws(()=>configValues({...values,smtp_secret_reference:name}));
+   assert.equal(configValues({...values,vnpay_secret_reference:null}).vnpay_secret_reference,null);
+ }finally{delete process.env.WEAVELINK_SMTP_REF_TEST}
 });

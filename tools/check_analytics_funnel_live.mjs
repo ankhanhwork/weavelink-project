@@ -36,7 +36,7 @@ try{
     await new Promise(resolve=>setTimeout(resolve,1000));
    }
    assert.equal(completed.state,'Succeeded',completed.error_code??'Export did not finish');assert.equal(completed.row_count,body.stages.length+body.waiting.groups.length);
-   const download=await fetch(completed.download_url,{signal:AbortSignal.timeout(30000)});assert.equal(download.status,200);const bytes=Buffer.from(await download.arrayBuffer());
+   const download=await fetch(completed.download_url,{headers:{Cookie:cookie},signal:AbortSignal.timeout(30000)});assert.equal(download.status,200);const bytes=Buffer.from(await download.arrayBuffer());
    if(format==='csv'){const csv=bytes.toString('utf8');assert.ok(csv.includes(body.result_id));assert.ok(csv.includes('overall_conversion'));assert.ok(!csv.includes('order_id'));}
    else{
     const book=new ExcelJS.Workbook();await book.xlsx.load(bytes);const sheet=book.getWorksheet('Report');

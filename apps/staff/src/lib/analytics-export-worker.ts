@@ -2,8 +2,8 @@ import 'server-only';
 import {randomUUID} from 'node:crypto';
 import ExcelJS from 'exceljs';
 import {withAuthConnection,withOrdersConnection} from '@weavelink/auth/orders-db';
-import {storageRequest,storageConfig} from '@weavelink/auth/storage';
-import {exportCsv,exportTable,exportDownloadLifetime} from '../../../../packages/domain/analytics/export.ts';
+import {storageRequest} from '@weavelink/auth/storage';
+import {exportCsv,exportTable} from '../../../../packages/domain/analytics/export.ts';
 import type {ExportContext,ExportDataset} from '../../../../packages/domain/analytics/export.ts';
 
 export async function exportFile(dataset:ExportDataset,format:'csv'|'xlsx',rows:Record<string,unknown>[],context:ExportContext){
@@ -48,13 +48,4 @@ export async function runAnalyticsExport(id:string){
    await client.query(`update app_private.analytics_export_requests set state='Failed',lease_id=null,lease_expires_at=null,finished_at=statement_timestamp(),safe_error_code=$3 where export_id=$1 and lease_id=$2 and state='Running'`,[id,lease,code]);
   });
  }
-}
-export async function exportDownloadUrl(key:string,expiry:string){
- if(!/^analytics-exports\/[a-f0-9-]{36}\.(csv|xlsx)$/.test(key))throw Error('INVALID_EXPORT_KEY');
- const expiresIn=exportDownloadLifetime(new Date(),new Date(expiry));
- const response=await storageRequest(`/object/sign/${key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expiresIn,download:`WeaveLink-report.${key.endsWith('.csv')?'csv':'xlsx'}`})});
- if(!response.ok)throw Error('DOWNLOAD_UNAVAILABLE');
- const body=await response.json(),{origin}=storageConfig();
- if(typeof body.signedURL!=='string'||!body.signedURL.startsWith(`/object/sign/${key}?`))throw Error('INVALID_DOWNLOAD_URL');
- return new URL(`/storage/v1${body.signedURL}`,origin).toString();
 }

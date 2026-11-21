@@ -21,7 +21,15 @@ test('supporting records reject invalid and duplicate paging parameters',async t
 test('supporting records use immutable paged allowlist with expiry and no cache',async t=>{
  const calls=database(t),response=await analyticsRecords(request(`result_id=${id}&page=2`)),body=await response.json();
  assert.equal(response.status,200);assert.equal(body.page,2);assert.equal(body.page_size,25);assert.equal(body.total,26);assert.match(response.headers.get('cache-control'),/no-store/);
- const read=calls.find(c=>c.sql.includes('jsonb_array_length'));assert.deepEqual(read.args,[id,25]);assert.match(read.sql,/expires_at>statement_timestamp\(\)/);assert.match(read.sql,/source_projection->'orders'/);assert.ok(!read.sql.includes('app_private.orders'));
+ const read=calls.find(c=>c.sql.includes('jsonb_array_length'));assert.deepEqual(read.args,[id,25,'orders']);assert.match(read.sql,/expires_at>statement_timestamp\(\)/);assert.match(read.sql,/source_projection->\$3::text/);assert.ok(!read.sql.includes('app_private.orders'));
+});
+test('completed records page only the saved completion projection',async t=>{
+ const calls=database(t);
+ assert.equal((await analyticsRecords(request(`result_id=${id}&basis=other`))).status,422);
+ const response=await analyticsRecords(request(`result_id=${id}&basis=completed`));
+ assert.equal(response.status,200);
+ assert.deepEqual(calls.find(c=>c.sql.includes('jsonb_array_length')).args,[id,0,'completed_orders']);
+ assert.match((await response.json()).date_basis,/Completed/);
 });
 test('unavailable and legacy results do not fall back to live orders',async t=>{
  for(const [row,status] of [[null,410],[{total:null,rows:[]},422]]){database(t,{row});assert.equal((await analyticsRecords(request())).status,status);t.mock.restoreAll();}

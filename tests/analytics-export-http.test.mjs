@@ -62,3 +62,22 @@ test('funnel exports pin only saved aggregates and refuse incompatible snapshots
  t.mock.restoreAll();db(t);
  assert.equal((await createAnalyticsExport(request({...body,dataset:'funnel'}))).status,422);
 });
+
+test('download rechecks session, role, signed expiry and file lifetime before delivering bytes',async t=>{
+ process.env.SUPABASE_STORAGE_URL='https://test.supabase.co';
+ process.env.SUPABASE_STORAGE_SECRET='synthetic-test-key';
+ const file={...job,state:'Succeeded',storage_key:`analytics-exports/${id}.csv`,file_expires_at:new Date(Date.now()+60000).toISOString()};
+ db(t,{existing:file});
+ const signed=(await (await analyticsExportStatus(request(),id)).json()).download_url;
+ const get=(url,cookie=request().headers.get('cookie'))=>analyticsExportStatus(new Request(url,{headers:{cookie}}),id);
+ assert.equal((await get(signed,'')).status,401);
+ assert.equal((await get(signed,`__Host-weavelink_staff=${'b'.repeat(64)}`)).status,410);
+ const changed=new URL(signed);changed.searchParams.set('download',String(Date.now()+1000));
+ assert.equal((await get(changed)).status,410);
+ let reads=0;t.mock.method(globalThis,'fetch',async()=>{reads++;return new Response('sample');});
+ assert.equal(await (await get(signed)).text(),'sample');assert.equal(reads,1);
+ file.file_expires_at=new Date(Date.now()-1).toISOString();
+ assert.equal((await get(signed)).status,410);assert.equal(reads,1);
+ t.mock.restoreAll();db(t,{role:'Sales',existing:file});
+ assert.equal((await get(signed)).status,403);
+});

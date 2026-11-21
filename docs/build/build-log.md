@@ -4117,3 +4117,149 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - `apps/storefront/package.json` pins `@vercel/analytics` to 2.0.1. `package-lock.json` matches `main` except for that dependency and its entry. `apps/storefront/src/app/layout.tsx` sets the referrer policy and mounts `storefront-analytics.tsx`, the client wrapper. `apps/storefront/src/lib/web-analytics.ts` filters events. `tests/storefront-web-analytics.test.mjs` covers allowed public pages, private routes, URL secrets and custom events. This log records the review and evidence.
 - Verified `npm ci`, workspace typecheck, both app builds and `npm test` 341/341. Standard build retried successfully after a security advisory for the existing Next.js 16.4.3 dependency interrupted the first run. Localhost returned 200 for Catalog, the auth callback, password reset and Staff login, with `strict-origin` metadata on the tested Storefront pages. Signed-out order detail still redirects to login. Verified the lockfile semantically against `main`.
 - No Analytics events, n8n executions or service configuration changes. Vercel Web Analytics must be enabled in the Storefront project before live collection. Data ingestion on Vercel was outside the localhost review.
+
+### 2026-11-21 14:05 ICT — Thành — dev-thanh-analytics-acceptance — S47 and operations acceptance
+
+- Started at origin/dev cb0f4cd. Localhost with the classroom Supabase project. Workspace typecheck, both production builds, 343/343 tests and git diff --check passed. Verified the completion SQL against a synthetic cross-month pair in PostgreSQL. Sales Admin browser at 1440/360 had no horizontal overflow on S47, retained selected stage and saved result across order navigation, and preserved dates and product between tabs.
+- Overview live check passed on the final Staff build, including authenticated download, guest denial, revoked-cookie denial, spreadsheet metadata, revenue/cash reconciliation and an out-of-period AI response bound to the original report. Funnel CSV/XLSX live check passed again on the final Staff build for as-of and fixed follow-up. Signed Storage URLs previously remained usable after sign-out. Staff now streams authorized bytes. Already issued Storage URLs can remain valid for their original lifetime.
+- Service usage: Supabase read-only MCP project discovery, synthetic cross-month SELECT and pg_cron inventory. Localhost created synthetic report results and export files; session logins and logouts used the existing demo account. Owner confirmed sufficient n8n capacity; exact remaining quota unknown. No n8n executions or provider calls. Direct MCP initialization on the matching host returned 401 without OAuth; no connected n8n tools were exposed. The deterministic AI check did not use the workflow.
+- System Admin live sign-in returned 422 with the missing local credential before any configuration mutation. Owner then excluded this role. No configuration save or restoration exercise. No Vercel request. Remaining deployment, operations and review gates are in [the acceptance matrix](thanh-acceptance.md).
+
+| Changed file | Reason |
+| --- | --- |
+| `apps/staff/src/app/admin/analytics/frame.tsx` | Carry the applied dates and product between tabs. |
+| `apps/staff/src/app/admin/analytics/journey/report.tsx` | Replay the saved report and selected stage from navigation history. |
+| `apps/staff/src/app/admin/analytics/journey/waiting.tsx` | Show responsibility, event source, sample cycle and missing evidence. |
+| `apps/staff/src/app/admin/analytics/overview.tsx` | Show both saved order tables and accept compatible Journey filters. |
+| `apps/staff/src/app/admin/analytics/records.tsx` | Label completion and creation dates and paginate each table independently. |
+| `apps/staff/src/lib/analytics.ts` | Freeze completed orders from the completion window in the original query. |
+| `apps/staff/src/lib/analytics-records.ts` | Page the authorized saved projection for the requested date basis. |
+| `apps/staff/src/lib/analytics-waiting.ts` | Return allowlisted revision and responsibility details from the snapshot. |
+| `packages/domain/analytics/waiting.ts` | Bind responsible party and revision evidence to observed order events. |
+| `apps/staff/src/lib/analytics-export.ts` | Issue bounded session-bound download links and authorize every file read. |
+| `apps/staff/src/lib/analytics-export-worker.ts` | Keep file generation in the worker and remove direct Storage link issuance. |
+| `tests/analytics-export-http.test.mjs` | Exercise identity, role, expiry and modified download links. |
+| `tests/analytics-records.test.mjs` | Check date-basis selection and frozen projection paging. |
+| `tests/analytics-waiting.test.mjs` | Check sample transit, preparation, signing and revision evidence. |
+| `tools/check_analytics_live.mjs` | Reconcile the saved report, completed rows, deterministic AI response and actual export files. |
+| `tools/check_analytics_funnel_live.mjs` | Download the saved funnel file with the authorized Staff session. |
+| `tools/check_intents_live.mjs` | Download the saved intent file with the authorized Staff session. |
+| `tools/check_system_ops_live.mjs` | Prepare consumer checks for all three settings and restore original values in finally. |
+| `docs/build/thanh-acceptance.md` | Record per-screen and scenario evidence, cross-check owners and operations decisions. |
+| `docs/build/development-plan.md` | Update the active handoff and open gates. |
+| `docs/build/build-log.md` | Record checks, service usage and changed files. |
+
+### 2026-11-21 14:10 ICT — Thành — dev-thanh-analytics-acceptance — S47 review corrections
+
+- Verified the automatic receipt event against the order timer producer. New order and intent snapshots count scheduler-confirmed receipts. Contract generation and replacement change the responsible party but do not reset the PendingContract state entry time. Missing entry evidence produces an unknown age.
+- Confirmed the November 19 auto-apply decision on dev differs from S47's explicit Apply specification. Preserved dev behavior pending product sign-off. A failed query now waits for a new draft or manual retry.
+- Checks passed: Staff production build including TypeScript, 344/344 repository tests, git diff --check. On localhost, Edge and a demo Sales Admin exercised one simulated HTTP 503 on each tab. After more than two debounce periods there was one request and the same snapshot ID. Manual retry succeeded once and produced a new result. Demo session signed out. Supabase project discovery and localhost report creation only. No n8n execution or deployment. System Admin remains excluded.
+
+| Changed file | Reason |
+| --- | --- |
+| `apps/staff/src/app/admin/analytics/overview.tsx` | Stop repeated automatic requests after failure and allow an explicit retry. |
+| `apps/staff/src/app/admin/analytics/journey/report.tsx` | Apply the same retry behavior to the Journey filter form. |
+| `apps/staff/src/app/admin/analytics/explain-panel.tsx` | Describe the active saved period without referring to a removed button. |
+| `apps/staff/src/lib/analytics-funnel.ts` | Include scheduler receipt events and version new order reports. |
+| `apps/staff/src/lib/analytics-intents.ts` | Include scheduler receipt events and version new linked-order reports. |
+| `packages/domain/analytics/order-approval.ts` | Count system-confirmed receipt in the common lifecycle prefix. |
+| `packages/domain/analytics/waiting.ts` | Separate state entry from responsibility changes and recognize automatic receipt. |
+| `tests/analytics-order-approval.test.mjs` | Cover automatic receipt followed by zero-balance completion. |
+| `tests/analytics-waiting.test.mjs` | Cover contract replacement, missing entry and balance wait after automatic receipt. |
+| `docs/build/thanh-acceptance.md` | Record the reviewed scenarios and filter decision. |
+| `docs/build/development-plan.md` | Track filter behavior as an open sign-off decision. |
+| `docs/build/build-log.md` | Record the corrections, checks and service usage. |
+
+### 2026-11-21 14:14 ICT — Thành — dev-thanh-analytics-acceptance — Explicit Apply on S47
+
+- The owner selected explicit Apply. Editing controls or clearing them updates the draft only. Default reset dates use the existing Vietnam reporting window. A successful Apply switches the saved context used by charts, AI and exports.
+- Staff production build passed including TypeScript. All 344 tests passed. Edge on localhost with the demo Sales Admin exercised Overview and Journey separately. After editing the product, the browser sent zero report queries and retained the result ID. One simulated 503 on Apply retained that ID. Manual Apply succeeded. Clear filters also made zero report queries until Apply. Signed out after the test. Supabase project discovery and synthetic reports only. No AI call or deployment.
+- Changed files
+  - `apps/staff/src/app/admin/analytics/overview.tsx` implements explicit submit and draft reset for Overview.
+  - `apps/staff/src/app/admin/analytics/journey/report.tsx` implements explicit submit and draft reset for Journey.
+  - `docs/build/development-plan.md` records the owner's decision.
+  - `docs/build/thanh-acceptance.md` records both browser acceptance scenarios.
+  - `docs/build/build-log.md` records files, checks and service usage.
+
+### 2026-11-21 14:19 ICT — Thành — dev-thanh-analytics-acceptance — Ownership and financial reporting review
+
+- Reproduced an out-of-period completed-order refund suppressing an otherwise valid financial report. The missing fee-component check now considers accepted settlements refunded inside the reporting window through its cutoff. The existing unavailable-data behavior remains for a qualifying refund with missing allocation. New Overview results use definition v5, saved results replay their original payload.
+- Staff production build and 344/344 tests passed. Localhost Sales Admin reconciled the report and CSV/XLSX exports (59 created, 30 cancelled, 1 new customer, recognized VND 8,170,000, net cash VND 47,030,000). Confirmed 50 screen links and the four named assignments. Supabase project discovery and normal synthetic localhost report/export traffic only. No AI or System Admin session.
+- Open findings and owners are in the acceptance matrix, including the S50 exact target/organization filters, editable shipping and secret references, deferred email, deployed worker/AI and isolated restore drill. Historical tester assignments remain historical.
+- Changed files
+  - `apps/staff/src/lib/analytics.ts` limits the refund coverage check to relevant facts and versions new reports.
+  - `tests/analytics-http.test.mjs` checks the exclusive end, report cutoff and rejected duplicate settlement refund.
+  - `docs/build/thanh-acceptance.md` maps screens to current owners and records operational gaps and handoffs.
+  - `docs/build/development-plan.md` updates the current handoff to the named team.
+  - `docs/build/build-log.md` records checks, changes and remaining work.
+
+### 2026-11-21 15:04 ICT — Thành — dev-thanh-analytics-acceptance — S49/S50 settings, shipping snapshot and S47 live AI
+
+- Verified the classroom Supabase project and existing constraints, rehearsed the migration in a rolled-back transaction and applied version 20261121080021. Rehearsal changed the active price to zero only within its transaction, checked prior order prices and masked reference status. After application the active price was 30,000 VND and zero old orders had a changed shipping price. Existing config versions and order values were preserved.
+- Both production builds passed; 345/345 tests passed. A first synthetic localhost checkout with an incomplete size map correctly returned 422. A second checkout with every size supplied created one quote and order with matching totals and 30,000 shipping. Customer session signed out. Long's independent old/new price comparison remains open.
+- The n8n connector is available again. Verified the published workflow webhook matched the local Staff endpoint. With the owner's confirmation of sufficient allowance, made one provider-backed request. Answer was answered and referenced the original report and recognized revenue 8,170,000 VND. One n8n workflow call, exact AI credit and remaining trial balance unknown. No workflow edit. Sales Admin signed out.
+- No live System Admin sign-in or interactive save. New rollback-only S49/S50 SQL fixture cases for a privileged actor are prepared but were not run. No Vercel deployment. Payment simulation, deferred email, hosted worker recovery and isolated restore drill remain as recorded in the acceptance matrix.
+- Changed files
+  - `supabase/migrations/20261121080021_mfg12_operations_filters_and_settings.sql` extends validated settings, redacts reference names, enables snapshot shipping, and filters audit records before pagination.
+  - `apps/staff/src/lib/system-ops.ts` validates nonnegative shipping, provider-specific reference bindings and exact UUID filters.
+  - `apps/staff/src/app/system/configuration/configuration.tsx` edits shipping and write-only bindings through the existing reauthenticated versioned save.
+  - `apps/staff/src/app/system/logs/logs.tsx` adds exact ID filters and suppresses superseded responses.
+  - `apps/storefront/src/lib/orders.ts` pins shipping at quote creation, reuses it on submission and preserves order shipping across sample revisions.
+  - `apps/storefront/src/app/orders/new/form.tsx` directs the customer to the quoted shipping amount.
+  - `tests/system-ops.test.mjs` covers reference validation, zero shipping and exact audit filtering.
+  - `supabase/tests/system_configuration.sql` extends rollback-only SQL acceptance for configuration, reference handling and exact organization/target filters.
+  - `docs/build/thanh-acceptance.md` records technical evidence and remaining independent acceptance.
+  - `docs/build/development-plan.md` updates the handoff and open gates.
+  - `docs/build/build-log.md` records the migration, checks and service usage.
+
+### 2026-11-21 15:22 ICT · Thành · dev-thanh-analytics-acceptance · S47/S49/S50 UX
+
+- `apps/staff/src/app/admin/analytics/frame.tsx` uses a native dialog for keyboard focus and Escape. `overview.module.css` sizes the drawer for desktop and mobile. `records.tsx` distinguishes the two order tables for assistive technology and provides a retry action.
+- `apps/staff/src/app/system/configuration/configuration.tsx` connects validation messages to their inputs and corrects loading text. `apps/staff/src/app/system/logs/logs.tsx` corrects status text and offers retry after a read error. `apps/staff/src/app/globals.css` aligns reference checkboxes and suppresses column labels on expanded mobile table cells.
+- `docs/build/thanh-acceptance.md` records role and viewport evidence. This log records checks and remaining scope.
+- Staff build passed. All 345 tests passed. Localhost Edge at 1440×900 and 360×900 verified page width, drawer modality, Escape and focus return on Overview and Journey with demo Sales Admin. Isolated S49/S50 components with synthetic responses passed checkbox, retry and event detail checks at both widths. No live System Admin session or configuration write. No n8n execution for this UX review.
+
+### 2026-11-21 16:34 ICT · Thành · dev-thanh-analytics-acceptance · S47 filter layout
+
+- `overview.tsx` and `journey/report.tsx` group Apply and Clear filters on each tab. `overview.module.css` keeps the buttons adjacent and lets wide Overview fields share the available space.
+- Edge on localhost confirmed matching button top coordinates at 1528px and 360px on both tabs. No external service calls were needed for this layout check.
+
+### 2026-11-21 16:37 ICT · Thành · dev-thanh-analytics-acceptance · S47 filter notice
+
+Removed the pending-filter notice and its display-only comparison from overview.tsx and journey/report.tsx. Staff typecheck passed. Changed a filter on both localhost tabs in Edge and confirmed the notice was absent. No external service work.
+
+### 2026-11-21 16:43 ICT · Thành · dev-thanh-analytics-acceptance · S47 tab filters
+
+- layout.tsx scopes in-memory selections to Analytics. tab-filters.ts defines shared and tab-specific state. frame.tsx moves between reports with the destination's applied options and the source's applied date/product.
+- overview.tsx restores draft dates, product, buyer and organization. journey/report.tsx restores draft dates, product and cohort controls independently of the fetched snapshot.
+- Staff typecheck passed. Edge localhost with synthetic API responses verified round trips with applied buyer, pending and applied product, and pending observation mode. No remote service operation.
+
+### 2026-11-21 16:48 ICT · Thành · dev-thanh-analytics-acceptance · Independent tab filters
+
+- tab-filters.ts keeps one draft per report tab. frame.tsx opens the destination with its own applied query and removes the obsolete compatibility notice. overview.tsx restores its own dates, product and buyer controls. journey/report.tsx restores its own dates, product and cohort controls.
+- development-plan.md records the clarified owner decision. thanh-acceptance.md records repeated round trips in Edge on localhost using synthetic reports. Applied dates and products differed between tabs, draft edits survived independently, and the notice was absent. Staff typecheck passed. No remote service operations.
+
+### 2026-11-21 16:51 ICT · Thành · dev-thanh-analytics-acceptance · Date range dismissal
+
+- frame.tsx closes the open S47 date picker on an outside pointer press on either report tab.
+- Localhost Edge passed with a mouse at 1440px and emulated touch at 360px. Editing inside kept the picker open, pressing outside closed it, and reopening retained the draft date. Staff typecheck passed.
+
+### 2026-11-21 16:53 ICT · Thành · dev-thanh-analytics-acceptance · Overview KPI icons
+
+- icons.tsx adds receipt, wallet, shopping bag and user-plus outlines. overview.tsx maps the four KPI cards to those icons at 24px.
+- Staff typecheck passed. Edge localhost with a synthetic report confirmed each card renders a decorative 24px icon at 1440px and 360px. No remote service operations.
+
+### 2026-11-21 16:55 ICT · Thành · dev-thanh-analytics-acceptance · Journey KPI icons
+
+- icons.tsx adds entry, eligibility, milestone and flag outlines. journey/report.tsx uses them on the four KPI cards and uses the existing info icon for unknown evidence.
+- Staff typecheck passed. Edge localhost with an empty synthetic funnel confirmed all four decorative 24px icons at 1440px and 360px.
+
+### 2026-11-21 16:58 ICT · Thành · dev-thanh-analytics-acceptance · Apply cleared filters immediately
+
+- overview.tsx loads the default reporting window on Clear filters. journey/report.tsx applies the cleared window, product and observation filters for the selected unit/template. Both disable Clear while loading.
+- development-plan.md records the owner decision. thanh-acceptance.md records verification. Staff typecheck passed. Edge localhost with synthetic reports verified Overview, order funnel and journey-intent modes, a retained result on 503 and a single request on retry.
+
+### 2026-11-21 17:04 ICT · Thành · dev-thanh-analytics-acceptance · Overview daily revenue peak
+
+- packages/domain/analytics/explain.ts derives the highest daily recognized revenue, its earliest local date and number of matching days from the saved chart series when it reconciles to the saved total. tests/analytics-explain.test.mjs covers ties, refunds, inactive days and unavailable data.
+- Nine explanation tests and Staff typecheck passed. One live localhost Sales Admin question through the active n8n explainer answered 3,560,000 VND on 2026-11-10, matching the same saved report. One workflow call; exact credit usage unknown.
