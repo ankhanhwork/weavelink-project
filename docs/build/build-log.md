@@ -4136,3 +4136,13 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Checks: `npm test` 346/346, typecheck pass.
 - Service usage: n8n Copilot executions 2 (1 compare, 1 advisory); AI credit used unknown. Supabase: 1 migration + read-only queries.
 - Remaining: the model still writes "· Demo n" in some answers despite the prompt; Dony confirmation of fabric data and print surcharges; size-chart admin UI.
+
+## 2026-11-23 (review 2) — Nguyễn Hải Minh — `dev-nhm-catalog-pricing-ai` — catalog UX, one language per page, Copilot flow, Coolmate-style product page
+- Catalog: searches as you type (no Search/Apply/View buttons), whole card opens the product, breadcrumb on one baseline, "All", Gender filter (All/Men/Women/Unisex), size/colour/print filters removed, no "Demo" names/labels/descriptions.
+- Language: EN names for all product names and categories; Copilot sends the page language and the n8n prompt answers only in it; Vietnamese pages skip the English rule-based answers.
+- Copilot: draggable floating launcher with hotline and Zalo on every page; product page pins its product as context; last 5 exchanges restored from the server (new GET /api/catalog/copilot); candidate selector removed (fixed 4); unified missing-data answer per language with hotline/Zalo. Product page "Compare with other products" opens /catalog#compare=<id>.
+- Product page: variant gallery (new table `product_variant_images`, migration `20261123150000` applied), sections Highlights / Style & features / Fabric & care / Printing & embroidery / Size guide, sticky summary bar under the header.
+- Data: 7 protective-trouser products Hidden through the Staff hide action (55 Published).
+- n8n `1rmdi4b80ZKwC8dO` republished (active `89963bd3…`): answer_language, context_product_id, history, new fallback; portable JSON/SDK synced.
+- Checks: typecheck pass, `npm test` 346/346; localhost product page sections, sticky bar and launcher verified.
+- Not done: spec text for these review-2 decisions (agent edit of docs/spec was blocked; needs explicit owner instruction); AI-generated images per material × colour and new products for empty categories (sportswear, headwear, apron) — scale/cost to confirm; sportswear/apron prices still undecided.
