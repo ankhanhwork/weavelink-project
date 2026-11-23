@@ -1,4 +1,5 @@
 import "server-only";
+import {cleanName} from "./catalog-presentation.ts";
 import {randomUUID} from "node:crypto";
 import type {PoolClient} from "pg";
 import {withAuthConnection} from "@weavelink/auth/catalog-db";
@@ -153,7 +154,7 @@ export async function gallery(request:Request) {
         join app_private.product_versions p on p.product_version_id=v.product_version_id
         where d.customer_id=$1 and d.source_design_request_id is null and d.status='Saved' and ${visible}
         order by d.product_id,d.updated_at desc`,[actor])).rows;
-      return Response.json({designs,total:count,page,page_size:12,products},{headers});
+      return Response.json({designs:designs.map((d:{name:string})=>({...d,name:cleanName(d.name)})),total:count,page,page_size:12,products:products.map((x:{name:string})=>({...x,name:cleanName(x.name)}))},{headers});
     });
   }catch(error){return designFailure(error);}
 }
