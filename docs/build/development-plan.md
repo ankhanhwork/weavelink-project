@@ -652,3 +652,5 @@ Các số §11–63 là số cũ, không phải thứ tự task mới. Hai mục
 <a id="63-assigned-sales-order-access--2026-11-07"></a>
 
 - [63. Assigned Sales order access — 2026-11-07](build-log.md#plan-history-103)
+
+**Tích hợp dev · 23/11/2026.** #46, #48 và #47 đã vào dev theo thứ tự. Lát cắt tiếp theo lấy các thay đổi Staff của #45 trong PR riêng, gồm S36/S37, S46, bảng responsive, thông báo, sidebar và phần hiển thị Analytics. Migration thông báo S46 mang mã riêng và chưa chạy trên cơ sở dữ liệu dùng chung. Các điểm chưa kiểm chứng được ghi trong build log.

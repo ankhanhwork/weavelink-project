@@ -56,10 +56,11 @@ export function AnalyticsOverview(){
   },[]);
   useEffect(()=>{
     const initial=new URLSearchParams(window.location.search).get('result_id');
-    void load(initial?`?result_id=${encodeURIComponent(initial)}`:window.location.search,true);
+    const initialQuery=initial?`?result_id=${encodeURIComponent(initial)}`:window.location.search;
+    void load(initialQuery,true);
     const clear=()=>{controller.current?.abort();setResult(null);};
-    const check=()=>{if(document.visibilityState==='hidden')clear();else void load(savedQuery.current||applied.current);};
-    const focus=()=>{void load(savedQuery.current||applied.current);};
+    const focus=()=>{if(savedQuery.current)void load(savedQuery.current);else void load(initialQuery,true);};
+    const check=()=>{if(document.visibilityState==='hidden')clear();else focus();};
     // Blur alone keeps the figures (e.g. switching to a spreadsheet); hidden tabs clear and every return revalidates.
     window.addEventListener('focus',focus);document.addEventListener('visibilitychange',check);
     return()=>{controller.current?.abort();window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',check);};

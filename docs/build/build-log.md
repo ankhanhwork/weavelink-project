@@ -4354,3 +4354,10 @@ Removed the pending-filter notice and its display-only comparison from overview.
 - Reconciled quote form and quote pricing so the recorded shipping fee, revision shipping snapshot and MFG-04 fabric/print validation all stay in effect. S50 keeps the #46 filters and uses the shared #47 table footer. Preserved the build histories.
 - Aligned the four Catalog migration filenames in this PR to the verified Supabase history: 20261123070424, 20261123085944, 20261123091207 and 20261123100126. The remote 20261123105804 core-styles colour migration is outside the four files in this PR and still needs repository reconciliation. No migration was run here.
 - Focused Catalog, designs, orders and operations checks passed 112/112, and diff validation passed. No workflow execution or manually initiated deployment.
+
+### 2026-11-23 ICT — Codex — dev-ak-staff-polish — Staff-only integration from PR #45
+
+- Imported the Staff shell and notifications, responsive tables, order filters/detail, production planning and the focused tests. Status colours and additional Vietnamese labels are Staff-only. Analytics retains PR #46 Apply and icons, PR #47 pagination, and PR #48 source selection; this slice adds mobile cards and restores initial range loading after focus changes.
+- Selected types and rules are used by Staff. The Storefront has no changed files compared with the merged Catalog base. No changes to its checkout or flexible-offer rules were taken from #45.
+- S46 late-risk SQL and its rollback-only check have a distinct migration version, 20261123150000. No shared database change or workflow execution was made here.
+- Production planning and Staff order scope passed 20/20. For the preceding integration, PR #48 passed 346/346 and authenticated localhost snapshot replay. PR #47 passed 351/351 and localhost Catalog, product detail and stale-design guard. The demo account had no orderable design for a new quote. Preview checks succeeded on the reconciled heads of #47 and #48.

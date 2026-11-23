@@ -6,42 +6,43 @@ import type { Lang } from "./language";
 import { translate } from "./vi-translate";
 
 const SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE", "PRE", "NOSCRIPT"]);
-let LANG: Lang = "vi";
+type Translator = (raw: string) => string;
 const ATTRS = ["placeholder", "aria-label", "title", "alt"];
 
 // shortcut: translates rendered text after hydration (a brief English flash is possible) and only exact dictionary
 // matches; move strings into per-component messages if the UI grows or the flash becomes a problem.
-function walk(root: Node) {
-  if (root.nodeType === Node.TEXT_NODE) return fixText(root as Text);
+function walk(root: Node, text: Translator) {
+  if (root.nodeType === Node.TEXT_NODE) return fixText(root as Text, text);
   if (root.nodeType !== Node.ELEMENT_NODE) return;
   const el = root as Element;
   if (SKIP.has(el.tagName) || el.closest("[data-no-translate]")) return;
-  fixAttrs(el);
-  el.childNodes.forEach(walk);
+  fixAttrs(el, text);
+  el.childNodes.forEach(node => walk(node, text));
 }
-function fixText(node: Text) {
+function fixText(node: Text, text: Translator) {
   const parent = node.parentElement;
   if (!parent || SKIP.has(parent.tagName) || parent.closest("[data-no-translate]")) return;
   const raw = node.nodeValue ?? "";
-  const out = translate(raw, LANG);
+  const out = text(raw);
   if (out !== raw) node.nodeValue = out;
 }
-function fixAttrs(el: Element) {
+function fixAttrs(el: Element, text: Translator) {
   for (const a of ATTRS) {
     const v = el.getAttribute(a);
-    if (v) { const out = translate(v, LANG); if (out !== v) el.setAttribute(a, out); }
+    if (v) { const out = text(v); if (out !== v) el.setAttribute(a, out); }
   }
 }
 
 // Interface wording only: data from the database (names, addresses, notes) is never touched.
-export function AutoTranslate({ lang }: { lang: Lang }) {
+export function AutoTranslate({ lang, messages }: { lang: Lang; messages?: Readonly<Record<string, string>> }) {
   useEffect(() => {
-    LANG = lang;
-    walk(document.body);
-    document.title = translate(document.title, LANG);
+    const text = (raw: string) => translate(raw, lang, messages);
+    const update = (node: Node) => walk(node, text);
+    update(document.body);
+    document.title = text(document.title);
     let queued = false;
     const pending = new Set<Node>();
-    const flush = () => { queued = false; pending.forEach(walk); pending.clear(); };
+    const flush = () => { queued = false; pending.forEach(update); pending.clear(); };
     const observer = new MutationObserver(records => {
       for (const r of records) {
         if (r.type === "attributes") pending.add(r.target);
@@ -52,6 +53,6 @@ export function AutoTranslate({ lang }: { lang: Lang }) {
     });
     observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     return () => observer.disconnect();
-  }, [lang]);
+  }, [lang, messages]);
   return null;
 }
