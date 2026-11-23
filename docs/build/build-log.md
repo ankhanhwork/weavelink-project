@@ -4412,3 +4412,9 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - Overview: Clear filters gave "Choose dates" with Period 25 Oct–23 Nov 2026. Then picking a product applied a new result while the dates stayed empty, and the request count stayed flat (no loop).
   - Journey: Clear filters gave "Choose dates".
   - Typecheck passed.
+
+### 2026-11-23 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — S46 cards toggle on second click
+
+- Request: clicking a selected S46 card again should deselect it.
+- Recommendation and production-run cards are radio inputs, which cannot be unticked natively. A click on the already-selected card now clears the selection, which also closes the estimate/actions panel (`production-planning/planning.tsx`).
+- Checked on localhost with real clicks on a run card body: select, deselect, select. Clicking the radio itself behaves the same. Typecheck passed.
