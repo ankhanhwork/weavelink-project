@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import { TableFooter } from "@weavelink/auth/table-footer";
 import styles from '../overview.module.css';
 export type WaitingSummary={unit:string;observed_until:string;total:number;groups:{status:string;count:number;terminal:boolean;timed_count:number;unknown_wait_count:number;median_seconds:number|null;min_seconds:number|null;max_seconds:number|null}[]};
 type Row={order_id:string;status:string;entered_at:string|null;open_wait_seconds:number|null;coverage:string};
@@ -24,7 +25,7 @@ export function WaitingInventory({resultId,summary}:{resultId:string;summary:Wai
    {error?<><p role="alert" className={styles.error}>{error}</p><button type="button" className={styles.ghost} onClick={()=>setRetry(n=>n+1)}>Retry saved orders</button></>:!data?<p role="status" className={styles.muted}>Loading saved orders…</p>:<>
     <div className={`${styles.table} ${styles.records}`} tabIndex={0} role="region" aria-label="Current state orders"><table><thead><tr><th scope="col">Order</th><th scope="col">Current state</th><th scope="col">Waiting age</th><th scope="col">Evidence</th><th scope="col">Action</th></tr></thead><tbody>{data.rows.map(row=><tr key={row.order_id}><td>#{row.order_id.slice(0,8)}</td><td>{words(row.status)}</td><td>{duration(row.open_wait_seconds)}</td><td>{row.coverage}</td><td><a href={`/admin/orders/${row.order_id}`}>View order</a></td></tr>)}</tbody></table></div>
     {!data.total&&<p className={styles.muted}>No matching orders.</p>}
-    <div className={styles.pager}><span>{data.total?`${(page-1)*25+1} – ${Math.min(page*25,data.total)} of ${data.total}`:'0 orders'}</span><span><button aria-label="Previous page" disabled={page===1} onClick={()=>setPage(p=>p-1)}>‹</button>{' '}<button aria-label="Next page" disabled={page*25>=data.total} onClick={()=>setPage(p=>p+1)}>›</button></span></div>
+    <TableFooter page={page} pageSize={25} total={data.total} onPage={setPage}/>
    </>}
   </section>
  </div>;

@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import { TableFooter } from "@weavelink/auth/table-footer";
 import styles from './overview.module.css';
 type Row={order_id:string;created_at:string;status:string;product_name:string;quantity:number;total:number};
 export function SupportingOrders({resultId}:{resultId:string}){
@@ -8,6 +9,6 @@ export function SupportingOrders({resultId}:{resultId:string}){
  return <section className={styles.panel}><h2>Orders in this report</h2>{error?<p role="alert" className={styles.error}>{error}</p>:!data?<p role="status" className={styles.muted}>Loading saved records…</p>:<>
   <div className={`${styles.table} ${styles.records}`} tabIndex={0} role="region" aria-label="Saved order records"><table><caption>{data.date_basis}</caption><thead><tr><th scope="col">Order</th><th scope="col">Created</th><th scope="col">Product</th><th scope="col">Order total (VND)</th><th scope="col">Status</th></tr></thead><tbody>{data.rows.map(r=><tr key={r.order_id}><td><a href={`/admin/orders/${r.order_id}`}>#{r.order_id.slice(0,8)}</a></td><td>{new Date(r.created_at).toLocaleDateString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'short',year:'numeric'})}</td><td>{r.product_name} × {r.quantity}</td><td>₫{r.total.toLocaleString('en-US')}</td><td><span className={styles.badge}>● {r.status}</span></td></tr>)}</tbody></table></div>
   {!data.total&&<p className={styles.muted}>No matching orders.</p>}
-  <div className={styles.pager}><span>{data.total?`${(page-1)*25+1} – ${Math.min(page*25,data.total)} of ${data.total}`:'0 orders'}</span><span><button aria-label="Previous page" disabled={page===1} onClick={()=>setPage(p=>p-1)}>‹</button>{' '}<button aria-label="Next page" disabled={page*25>=data.total} onClick={()=>setPage(p=>p+1)}>›</button></span></div>
+  <TableFooter page={page} pageSize={25} total={data.total} onPage={setPage}/>
  </>}</section>;
 }
