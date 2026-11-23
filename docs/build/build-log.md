@@ -4418,3 +4418,13 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Request: clicking a selected S46 card again should deselect it.
 - Recommendation and production-run cards are radio inputs, which cannot be unticked natively. A click on the already-selected card now clears the selection, which also closes the estimate/actions panel (`production-planning/planning.tsx`).
 - Checked on localhost with real clicks on a run card body: select, deselect, select. Clicking the radio itself behaves the same. Typecheck passed.
+
+### 2026-11-23 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Products list edge and thumbnails
+
+- Problem (reported by screenshot): on laptops the Products table ran past its card. The last column and row hover stuck out, leaving a grey strip, and rows without an image had a smaller placeholder, so names did not line up.
+- Cause: `.products-v2 .admin-table { min-width: 56rem }` (896px) inside an 872px card, or 708px with the sidebar expanded. The "◇" placeholder was 38px against 44px thumbnails.
+- Fix (`apps/staff/src/app/globals.css`):
+  - From 1024px the table has no fixed minimum, so columns share the card.
+  - Between 1024 and 1279px: the name block has no 208px minimum, cell padding and header letter-spacing are tighter, status labels are slightly smaller and the table text is .82rem.
+  - The placeholder is 44×44.
+- Checked on localhost at 1027px with the sidebar expanded (the tightest case): table 708px in a 708px card, no page overflow, every product name at the same x and every thumbnail or placeholder 44px.

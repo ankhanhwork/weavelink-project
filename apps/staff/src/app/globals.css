@@ -1223,3 +1223,16 @@ select::-ms-expand { display: none; }
   :root body select:not([multiple]):not([size]) option:disabled { color: #9aa6b8; cursor: not-allowed; }
   :root body select:not([multiple]):not([size]) optgroup { font-weight: 700; color: #687b99; }
 }
+
+/* Products list: the 56rem table minimum pushed the last column past the card edge on laptops; columns now share
+   the card width. Rows without an image keep a placeholder the same size as a thumbnail so names line up. */
+@media (min-width: 1024px) { .staff-app-shell .products-v2 .admin-table { min-width: 0 !important; } }
+.staff-app-shell .admin-product .admin-product-icon { flex: none; box-sizing: border-box; width: 44px !important; height: 44px !important; }
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .staff-app-shell .products-v2 .admin-product { min-width: 0 !important; gap: .55rem; }
+  .staff-app-shell .products-v2 .admin-table :is(th, td) { padding-left: .45rem !important; padding-right: .45rem !important; }
+  .staff-app-shell .products-v2 .admin-table .status-badge { white-space: normal; border-radius: .7rem; }
+  .staff-app-shell .products-v2 .admin-table { font-size: .82rem !important; }
+  .staff-app-shell .products-v2 .admin-table thead th { letter-spacing: .02em !important; }
+  .staff-app-shell .products-v2 .admin-table .admin-badge { padding-left: .5rem !important; padding-right: .5rem !important; font-size: .72rem !important; }
+}
