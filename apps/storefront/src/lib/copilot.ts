@@ -20,7 +20,7 @@ async function context(request:Request) {
 }
 export async function copilotFacts(ids?:string[]) {
   return withCatalogConnection(async client=>{
-    const result=await client.query(`select p.product_id,p.current_version as product_version,v.branch,
+    const result=await client.query(`select p.product_id,p.current_version as product_version,coalesce(g.name_vi,v.branch) as branch,coalesce(g.criteria,'{}') as criteria,
       jsonb_build_object('name',v.name,'sku',p.sku,'category',v.category,'keywords',v.keywords,'base_unit_price_vnd',v.base_unit_price_vnd,
         'min_order_quantity',v.min_order_quantity,'max_units_per_order',v.max_units_per_order,
         'colors',coalesce((select jsonb_agg(c.color_label) from app_private.product_colors c where c.product_version_id=v.product_version_id),'[]'),
@@ -28,6 +28,7 @@ export async function copilotFacts(ids?:string[]) {
         'materials',coalesce((select jsonb_agg(jsonb_build_object('label',m.material_label_snapshot,'surcharge_vnd',m.option_surcharge_vnd,'profile',to_jsonb(mp)-'material_profile_id')) from app_private.product_materials m left join app_private.material_profiles mp using(material_profile_id) where m.product_version_id=v.product_version_id),'[]'),
         'print_methods',coalesce((select jsonb_agg(jsonb_build_object('option',o.option_value,'surcharge_vnd',o.option_surcharge_vnd,'method',to_jsonb(pm)-'print_method_id')) from app_private.product_options o left join app_private.print_methods pm using(print_method_id) where o.product_version_id=v.product_version_id),'[]')) as facts
       from app_private.products p join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version
+      left join app_private.catalog_categories cc on cc.code=v.subcategory_code left join app_private.compare_groups g on g.code=cc.compare_group
       where p.status='Published' and ($1::uuid[] is null or p.product_id=any($1)) order by p.product_id`,[ids??null]);
     return result.rows as FactProduct[];
   });
@@ -47,7 +48,7 @@ export async function copilot(request:Request) {
       if(!Array.isArray(b.product_ids)||b.product_ids.length<2||b.product_ids.length>4||b.product_ids.some(x=>typeof x!=="string"||!uuid.test(x))||new Set(b.product_ids).size!==b.product_ids.length)return failure(422,"INVALID_SELECTION","Select 2–4 products in one branch.");
       selection=b.product_ids as string[];products=await copilotFacts(selection);
       if(products.length!==selection.length)return failure(404,"PRODUCT_NOT_FOUND","A selected product is no longer available.");
-      if(!compareSelection(products))return failure(422,"BRANCH_MISMATCH","Compare products in the same branch.");
+      if(!compareSelection(products))return failure(422,"BRANCH_MISMATCH","Compare products in the same compare group.");
     }else{
       if(b.product_ids!==undefined)return failure(422,"INVALID_SELECTION","Advisory does not require a selection.");
       const catalog=await copilotFacts();
@@ -64,7 +65,7 @@ export async function copilot(request:Request) {
       const reservation=await reserveAiCall(endpoint);
       if(!reservation)return failure(429,"AI_BUDGET_OR_CONCURRENCY_LIMIT","AI allowance is disabled/exhausted or two requests are already running. No automatic retry is made.");
       try{
-        const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","X-WeaveLink-Secret":secret},body:JSON.stringify({contract_version:1,mode:b.mode,question,products,history,candidate_limit:limit}),signal:AbortSignal.timeout(15000),redirect:"error",cache:"no-store"});
+        const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","X-WeaveLink-Secret":secret},body:JSON.stringify({contract_version:1,mode:b.mode,question,products:products.map(({criteria:_c,...p})=>p),history,candidate_limit:limit,compare_criteria:b.mode==="compare"?products[0]?.criteria??[]:[]}),signal:AbortSignal.timeout(15000),redirect:"error",cache:"no-store"});
         if(!response.ok)throw new Error("Workflow unavailable");
         result=validateAnswer(await readBody(response,65536),products,limit);
       }finally{await releaseAiCall(reservation);}

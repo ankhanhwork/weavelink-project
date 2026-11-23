@@ -8,8 +8,10 @@ test("SC-004 keyword suite uses diacritics, shortened/joined words, single edit,
   assert.equal(normalize("ĐỒ BẢO HỘ"),"do bao ho");
   assert.equal(searchProducts([item("real-shirt","Sơ mi công sở","Sơ mi",["White"])],"ao so mi").matches[0]?.product.product_id,"real-shirt");
 });
-test("AND never widens a failed token; known polo cannot typo-match poly; synonyms are one-level",()=>{
-  assert.deepEqual(searchProducts(products,"polo impossible").matches,[]);
+test("AND never widens a recognised token; unknown words are reported, not matched; known polo cannot typo-match poly; synonyms are one-level",()=>{
+  // MFG-04 5.3 rule 1 (2026-11-23): a word no product can match is ignored and returned, never used to widen.
+  const loose=searchProducts(products,"polo impossible");assert.deepEqual(loose.matches.map(m=>m.product.product_id),["3"]);assert.deepEqual(loose.ignored,["impossible"]);
+  assert.deepEqual(searchProducts(products,"polo kaki").matches,[]);
   assert.deepEqual(searchProducts(products,"polo").matches.map(m=>m.product.product_id),["3"]);
   assert.equal(searchProducts(products,"sm white").matches[0].product.product_id,"1");
   assert.deepEqual(searchProducts(products,"ppll").matches,[]);

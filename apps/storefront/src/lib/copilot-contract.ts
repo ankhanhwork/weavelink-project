@@ -1,6 +1,7 @@
 import {normalize} from "./product-search.ts";
+import {printMethodLabel,printProblem,type PrintRule} from "../../../../packages/domain/catalog/print-rules.ts";
 export const fallback="Chưa đủ dữ liệu, Dony sẽ liên hệ trực tiếp.";
-export type FactProduct={product_id:string;product_version:number;branch:string;facts:Record<string,unknown>};
+export type FactProduct={product_id:string;product_version:number;branch:string;criteria?:string[];facts:Record<string,unknown>};
 export type CopilotAnswer={contract_version:1;answer:string;candidate_product_ids:string[];evidence:{product_id:string;product_version:number;field:string}[]};
 export function compareSelection(products:FactProduct[]) {
   return products.length>=2&&products.length<=4&&new Set(products.map(p=>p.product_id)).size===products.length&&new Set(products.map(p=>p.branch)).size===1;
@@ -19,24 +20,23 @@ export function technicalAnswer(question:string,products:FactProduct[]):CopilotA
   const q=normalize(question);
   const rules:[RegExp,string][]=[[/breath|sweat|thoang|mo hoi/,"breathability"],[/wash|giat|ben mau/,"wash_durability"],[/wrinkle|nhan/,"wrinkle_resistance"],[/abrasion|mai mon/,"abrasion_resistance"]];
   const field=rules.find(([pattern])=>pattern.test(q))?.[1];
-  if(!field&&/\b(print|printing|embroidery|in|theu)\b/.test(q)&&!/\b\d+\s*(days|weeks|ngay|tuan)\b/.test(q)){
+  // "in" means print only in a Vietnamese question; the English preposition ("better in summer") is not a print question.
+  const vietnamese=/[^\x00-\x7F]/.test(question);
+  if(!field&&(/\b(print|printing|printed|embroider\w*|theu|dtg|decal|vinyl|sublimation|chuyen nhiet)\b|phuong phap in/.test(q)||(vietnamese&&/\bin\b/.test(q)))&&!/\b\d+\s*(days|weeks|ngay|tuan)\b/.test(q)){
     const lines:string[]=[],evidence:CopilotAnswer["evidence"]=[];
-    const requested=/embroidery|theu/.test(q)?"Embroidery":/direct print/.test(q)?"Direct print":null;
-    const multicolor=/multi.?colou?r|nhieu mau|da mau/.test(q),fine=/fine.?detail|chi tiet|net manh/.test(q);
+    const count=Number(q.match(/\b(\d{1,2})\s*(mau|colou?rs?)\b/)?.[1]),many=/multi.?colou?r|nhieu mau|da mau/.test(q);
+    const artwork={colors:Number.isFinite(count)?count:many?5:null,gradient:/gradient|chuyen mau/.test(q)||null};
     for(const p of products){
-      const materials=p.facts.materials as {label:string}[]|undefined;
+      const materials=p.facts.materials as {label:string;profile:Record<string,unknown>|null}[]|undefined;
       const options=p.facts.print_methods as {method:Record<string,unknown>|null}[]|undefined;
-      const methods=[...new Map((options??[]).filter(o=>o.method&&typeof o.method.name==="string").map(o=>[String(o.method!.name),o.method!])).values()];
+      const methods=[...new Map((options??[]).filter(o=>o.method&&typeof o.method.code==="string").map(o=>[String(o.method!.code),o.method!])).values()] as unknown as (PrintRule&{print_method_id:string})[];
       if(!materials?.length||!methods.length)return {contract_version:1,answer:fallback,candidate_product_ids:[],evidence:[]};
       for(const material of materials){
-        const fits=(m:Record<string,unknown>)=>Array.isArray(m.compatible_materials_json)&&m.compatible_materials_json.includes(material.label)&&(!multicolor||m.multicolor_support===true)&&(!fine||m.fine_detail_support===true);
-        const selected=requested?methods.find(m=>m.name===requested):methods[0];
-        const alternative=methods.find(fits);
-        if(selected&&fits(selected))lines.push(`${String(p.facts.name)} — ${material.label}: ${String(selected.name)} is supported${multicolor?" for multiple colours":""}${fine?" for fine detail":""}.`);
-        else if((!selected&&requested)||(selected&&(Array.isArray(selected.incompatible_materials_json)&&selected.incompatible_materials_json.includes(material.label)||(multicolor&&selected.multicolor_support===false)||(fine&&selected.fine_detail_support===false)))){
-          if(!alternative)return {contract_version:1,answer:fallback,candidate_product_ids:[],evidence:[]};
-          lines.push(`${String(p.facts.name)} — ${material.label}: ${requested??String(selected?.name)} is not suitable or not offered in the saved product rules. Supported replacement: ${String(alternative.name)}.`);
-        }else return {contract_version:1,answer:fallback,candidate_product_ids:[],evidence:[]};
+        const fabric={label:material.label,cotton_pct:(material.profile?.cotton_pct as number|null)??null,polyester_pct:(material.profile?.polyester_pct as number|null)??null};
+        const verdicts=methods.map(m=>({m,problem:printProblem({...m,id:m.print_method_id},fabric,true,[],artwork)}));
+        const ok=verdicts.filter(v=>!v.problem).map(v=>printMethodLabel(v.m)+(v.m.light_only?" (light colours only)":""));
+        const no=verdicts.flatMap(v=>v.problem?[v.problem]:[]);
+        lines.push(`${String(p.facts.name)} — ${material.label}: ${ok.length?`suitable: ${ok.join(", ")}`:"no offered method suits this request"}${no.length?`. Not suitable: ${no.join(" ")}`:""}`);
       }
       evidence.push({product_id:p.product_id,product_version:p.product_version,field:"materials"},{product_id:p.product_id,product_version:p.product_version,field:"print_methods"});
     }
@@ -58,8 +58,10 @@ export function technicalAnswer(question:string,products:FactProduct[]):CopilotA
   if(!field)return null;
   const lines:string[]=[],evidence:CopilotAnswer["evidence"]=[];
   for(const p of products){const materials=p.facts.materials as {label:string;profile:Record<string,unknown>|null}[]|undefined;
-    if(!materials?.length||materials.some(m=>!m.profile?.[field]))return {contract_version:1,answer:fallback,candidate_product_ids:[],evidence:[]};
-    for(const m of materials)lines.push(`${String(p.facts.name)} — ${m.label}: ${String(m.profile![field])}`);
+    // MFG-04 5.6.3: prefer the 1–5 score; older profiles only carry a Low/Medium/High label.
+    const value=(m:{profile:Record<string,unknown>|null})=>typeof m.profile?.[`score_${field}`]==="number"?`${m.profile[`score_${field}`]}/5`:m.profile?.[field];
+    if(!materials?.length||materials.some(m=>!value(m)))return {contract_version:1,answer:fallback,candidate_product_ids:[],evidence:[]};
+    for(const m of materials)lines.push(`${String(p.facts.name)} — ${m.label}: ${String(value(m))}`);
     evidence.push({product_id:p.product_id,product_version:p.product_version,field:"materials"});
   }
   return {contract_version:1,answer:lines.join("\n"),candidate_product_ids:[],evidence};

@@ -18,16 +18,27 @@ export async function readCatalog(params: URLSearchParams) {
   const input=catalogInput(params,catalogChoices.categories,catalogChoices);
   return withCatalogConnection(async client => {
     // shortcut: request-local index is sized for the specified 50-product classroom catalogue; profile before scaling.
-    const rows=await client.query(`select p.product_id,p.sku,p.current_version,v.product_version_id,v.name,v.category,v.branch,v.keywords,v.created_at,v.base_unit_price_vnd,v.min_order_quantity,v.max_units_per_order,
+    const rows=await client.query(`select p.product_id,p.sku,p.current_version,v.product_version_id,v.name,v.category,coalesce(g.name_vi,v.branch) as branch,cc.compare_group,v.keywords,v.created_at,v.base_unit_price_vnd,v.min_order_quantity,v.max_units_per_order,
+      v.subcategory_code,cc.name_vi as subcategory,cc.parent_code as category_code,v.audience,array_remove(array[v.collar_style,v.sleeve_style],null) as styles,
+      coalesce((select min(m.option_surcharge_vnd) from app_private.product_materials m where m.product_version_id=v.product_version_id),0)::text as min_surcharge_vnd,
+      coalesce((select jsonb_agg(i.name_vi order by i.sort_order) from app_private.product_industries pi join app_private.industries i on i.code=pi.industry_code where pi.product_id=p.product_id),'[]') as industries,
+      coalesce((select jsonb_agg(pi.industry_code) from app_private.product_industries pi where pi.product_id=p.product_id),'[]') as industry_codes,
+      coalesce((select jsonb_agg(distinct pm.code) from app_private.product_options o join app_private.print_methods pm on pm.print_method_id=o.print_method_id where o.product_version_id=v.product_version_id and pm.code is not null),'[]') as print_codes,
       coalesce((select jsonb_agg(s.size_label order by s.display_order) from app_private.product_sizes s where s.product_version_id=v.product_version_id),'[]') as sizes,
       coalesce((select jsonb_agg(c.color_label order by c.display_order) from app_private.product_colors c where c.product_version_id=v.product_version_id),'[]') as colors,
       coalesce((select jsonb_agg(m.material_label_snapshot) from app_private.product_materials m where m.product_version_id=v.product_version_id),'[]') as materials,
       (select i.asset_id from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id order by i.display_order limit 1) as image_id,
       (select a.storage_key like 'demo-assets/%' or p.sku like 'DEMO-MFG04-%' from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id order by i.display_order limit 1) as image_is_demo
-      from app_private.products p join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version where p.status='Published'`);
-    const all=rows.rows.map(row=>presentCatalogProduct({...row,base_unit_price_vnd:vnd(row.base_unit_price_vnd)})) as (SearchProduct & {base_unit_price_vnd:number;sizes:string[];created_at:string;image_id:string|null;image_is_demo:boolean;catalog_image_url?:string;min_order_quantity:number;max_units_per_order:number;branch:string;current_version:number;product_version_id:string})[];
-    const {matches,corrections}=searchProducts(all,input.q??"");
-    const eligible=matches.filter(({product:p})=>(!input.category||p.category===input.category)&&(!input.size||p.sizes.includes(input.size))&&(!input.color||p.colors.includes(input.color))&&(!input.material||p.materials.includes(input.material))&&(input.minPrice===null||p.base_unit_price_vnd>=input.minPrice)&&(input.maxPrice===null||p.base_unit_price_vnd<=input.maxPrice));
+      from app_private.products p join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version
+      left join app_private.catalog_categories cc on cc.code=v.subcategory_code left join app_private.compare_groups g on g.code=cc.compare_group
+      where p.status='Published'`);
+    const tree=(await client.query(`select c.code,c.parent_code,c.name_vi,c.name_en,c.sort_order from app_private.catalog_categories c order by c.parent_code nulls first,c.sort_order`)).rows as {code:string;parent_code:string|null;name_vi:string;name_en:string}[];
+    const industryList=(await client.query(`select code,name_vi,name_en from app_private.industries order by sort_order`)).rows as {code:string;name_vi:string;name_en:string}[];
+    const all=rows.rows.map(row=>presentCatalogProduct({...row,base_unit_price_vnd:vnd(row.base_unit_price_vnd),price_from:vnd(row.base_unit_price_vnd)+vnd(row.min_surcharge_vnd??"0")})) as (SearchProduct & {base_unit_price_vnd:number;price_from:number;sizes:string[];created_at:string;image_id:string|null;image_is_demo:boolean;catalog_image_url?:string;min_order_quantity:number;max_units_per_order:number;branch:string;compare_group:string|null;current_version:number;product_version_id:string;subcategory_code:string|null;category_code:string|null;industry_codes:string[];print_codes:string[]})[];
+    // Unknown taxonomy codes are rejected rather than broadening the query (MFG-04 BR-010).
+    if((input.cat&&!tree.some(c=>c.code===input.cat&&!c.parent_code))||(input.sub&&!tree.some(c=>c.code===input.sub&&c.parent_code))||(input.industry&&!industryList.some(i=>i.code===input.industry)))throw Object.assign(new Error("Invalid catalog category"),{status:422});
+    const {matches,corrections,ignored}=searchProducts(all,input.q??"");
+    const eligible=matches.filter(({product:p})=>(!input.category||p.category===input.category)&&(!input.cat||p.category_code===input.cat)&&(!input.sub||p.subcategory_code===input.sub)&&(!input.industry||p.industry_codes.includes(input.industry))&&(!input.audience||p.audience===input.audience||p.audience==="unisex")&&(!input.print||p.print_codes.includes(input.print))&&(!input.size||p.sizes.includes(input.size))&&(!input.color||p.colors.includes(input.color))&&(!input.material||p.materials.includes(input.material))&&(input.minPrice===null||p.base_unit_price_vnd>=input.minPrice)&&(input.maxPrice===null||p.base_unit_price_vnd<=input.maxPrice));
     const suggestions=eligible.slice(0,input.q?10:4).map(m=>({...m.product,match_reasons:m.match_reasons}));
     if(input.sort!=="relevance")eligible.sort((a,b)=>input.sort==="unit_price_vnd"?a.product.base_unit_price_vnd-b.product.base_unit_price_vnd||a.product.product_id.localeCompare(b.product.product_id):input.sort==="created_at"?String(a.product.created_at).localeCompare(String(b.product.created_at))||a.product.product_id.localeCompare(b.product.product_id):a.product.name.localeCompare(b.product.name,"vi")||a.product.product_id.localeCompare(b.product.product_id));
     // Catalog view (`view=styles`): one card per garment style of the three demo lines; other callers keep the full product list.
@@ -38,8 +49,12 @@ export async function readCatalog(params: URLSearchParams) {
     const keywords=popularKeywords.filter(k=>searchProducts(all,k).matches.length>0);
     const tally=(pick:(p:(typeof all)[number])=>string[])=>{const n:Record<string,number>={};for(const p of all)for(const v of new Set(pick(p)))n[v]=(n[v]??0)+1;return n;};
     const styleCount=(()=>{const n:Record<string,number>={};for(const s of groupStyles(all))n[s.category]=(n[s.category]??0)+1;return n;})();
-    const facets={categories:input.styles?styleCount:tally(p=>[p.category]),sizes:tally(p=>p.sizes),colors:tally(p=>p.colors),materials:tally(p=>p.materials)};
-    return {products:listed.slice((input.page-1)*input.pageSize,input.page*input.pageSize),total:listed.length,page:input.page,pageSize:input.pageSize,...catalogChoices,categories,facets,suggestions,corrections:listed.length?[]:corrections,synonym_set_version:synonymSetVersion,popularity_version:popularityVersion,popular_keywords:keywords};
+    const facets={categories:input.styles?styleCount:tally(p=>[p.category]),sizes:tally(p=>p.sizes),colors:tally(p=>p.colors),materials:tally(p=>p.materials),
+      taxonomy:tally(p=>[p.category_code??"",p.subcategory_code??""].filter(Boolean)),industries:tally(p=>p.industry_codes),prints:tally(p=>p.print_codes)};
+    // The tree lists only nodes that currently reach a Published product (MFG-04 5.6.1).
+    const tax=tree.filter(c=>facets.taxonomy[c.code]).map(c=>({...c,count:facets.taxonomy[c.code]}));
+    return {products:listed.slice((input.page-1)*input.pageSize,input.page*input.pageSize),total:listed.length,page:input.page,pageSize:input.pageSize,...catalogChoices,categories,facets,suggestions,corrections:listed.length?[]:corrections,ignored_terms:ignored,
+      tree:tax,industries:industryList.filter(i=>facets.industries[i.code]).map(i=>({...i,count:facets.industries[i.code]})),synonym_set_version:synonymSetVersion,popularity_version:popularityVersion,popular_keywords:keywords};
   });
 }
 
