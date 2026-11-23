@@ -7,6 +7,7 @@ import type {FactProduct} from "./copilot-contract.ts";
 import {extractIntent,rankByIntent} from "./product-search.ts";
 import type {SearchProduct} from "./product-search.ts";
 import {reserveAiCall,releaseAiCall} from "./copilot-budget.ts";
+import {cleanName} from "./catalog-presentation.ts";
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 type Exchange={question:string;answer:string};
 async function context(request:Request) {
@@ -31,7 +32,7 @@ export async function copilotFacts(ids?:string[]) {
       from app_private.products p join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version
       left join app_private.catalog_categories cc on cc.code=v.subcategory_code left join app_private.compare_groups g on g.code=cc.compare_group
       where p.status='Published' and ($1::uuid[] is null or p.product_id=any($1)) order by p.product_id`,[ids??null]);
-    return result.rows as FactProduct[];
+    return (result.rows as FactProduct[]).map(p=>({...p,facts:{...p.facts,name:cleanName(String(p.facts.name))} as Record<string,unknown>}));
   });
 }
 export async function copilot(request:Request) {

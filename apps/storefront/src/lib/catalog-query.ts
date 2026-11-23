@@ -4,7 +4,7 @@ import { catalogInput } from "./catalog-input.ts";
 import {searchProducts} from "./product-search.ts";
 import type {SearchProduct} from "./product-search.ts";
 import {catalogChoices,synonymSetVersion,popularityVersion,popularKeywords} from "./search-config.ts";
-import {presentCatalogProduct} from "./catalog-presentation.ts";
+import {cleanDescription,cleanName,presentCatalogProduct} from "./catalog-presentation.ts";
 import {CATALOG_LINES,displayName,groupStyles,materialVariants,styleName} from "./catalog-styles.ts";
 
 function vnd(value: unknown): number {
@@ -39,7 +39,7 @@ export async function readCatalog(params: URLSearchParams) {
     if((input.cat&&!tree.some(c=>c.code===input.cat&&!c.parent_code))||(input.sub&&!tree.some(c=>c.code===input.sub&&c.parent_code))||(input.industry&&!industryList.some(i=>i.code===input.industry)))throw Object.assign(new Error("Invalid catalog category"),{status:422});
     const {matches,corrections,ignored}=searchProducts(all,input.q??"");
     const eligible=matches.filter(({product:p})=>(!input.category||p.category===input.category)&&(!input.cat||p.category_code===input.cat)&&(!input.sub||p.subcategory_code===input.sub)&&(!input.industry||p.industry_codes.includes(input.industry))&&(!input.audience||p.audience===input.audience||p.audience==="unisex")&&(!input.print||p.print_codes.includes(input.print))&&(!input.size||p.sizes.includes(input.size))&&(!input.color||p.colors.includes(input.color))&&(!input.material||p.materials.includes(input.material))&&(input.minPrice===null||p.base_unit_price_vnd>=input.minPrice)&&(input.maxPrice===null||p.base_unit_price_vnd<=input.maxPrice));
-    const suggestions=eligible.slice(0,input.q?10:4).map(m=>({...m.product,match_reasons:m.match_reasons}));
+    const suggestions=eligible.slice(0,input.q?10:4).map(m=>({...m.product,name:cleanName(m.product.name),match_reasons:m.match_reasons}));
     if(input.sort!=="relevance")eligible.sort((a,b)=>input.sort==="unit_price_vnd"?a.product.base_unit_price_vnd-b.product.base_unit_price_vnd||a.product.product_id.localeCompare(b.product.product_id):input.sort==="created_at"?String(a.product.created_at).localeCompare(String(b.product.created_at))||a.product.product_id.localeCompare(b.product.product_id):a.product.name.localeCompare(b.product.name,"vi")||a.product.product_id.localeCompare(b.product.product_id));
     // Catalog view (`view=styles`): one card per garment style of the three demo lines; other callers keep the full product list.
     const cards=input.styles?groupStyles(eligible.filter(m=>(CATALOG_LINES as readonly string[]).includes(m.product.category)).map(m=>({...m.product,match_reasons:m.match_reasons}))):null;
@@ -53,7 +53,7 @@ export async function readCatalog(params: URLSearchParams) {
       taxonomy:tally(p=>[p.category_code??"",p.subcategory_code??""].filter(Boolean)),industries:tally(p=>p.industry_codes),prints:tally(p=>p.print_codes)};
     // The tree lists only nodes that currently reach a Published product (MFG-04 5.6.1).
     const tax=tree.filter(c=>facets.taxonomy[c.code]).map(c=>({...c,count:facets.taxonomy[c.code]}));
-    return {products:listed.slice((input.page-1)*input.pageSize,input.page*input.pageSize),total:listed.length,page:input.page,pageSize:input.pageSize,...catalogChoices,categories,facets,suggestions,corrections:listed.length?[]:corrections,ignored_terms:ignored,
+    return {products:listed.slice((input.page-1)*input.pageSize,input.page*input.pageSize).map(p=>({...p,name:cleanName(p.name)})),total:listed.length,page:input.page,pageSize:input.pageSize,...catalogChoices,categories,facets,suggestions,corrections:listed.length?[]:corrections,ignored_terms:ignored,
       tree:tax,industries:industryList.filter(i=>facets.industries[i.code]).map(i=>({...i,count:facets.industries[i.code]})),synonym_set_version:synonymSetVersion,popularity_version:popularityVersion,popular_keywords:keywords};
   });
 }
@@ -82,7 +82,7 @@ export async function readProduct(productId: string) {
       where p.status='Published' and p.product_id=$1`, [productId]);
     const row = result.rows[0];
     if (!row) return null;
-    return { ...presentCatalogProduct(row), branch: row.compare_group_name ?? row.branch, base_unit_price_vnd: vnd(row.base_unit_price_vnd),
+    return { ...presentCatalogProduct(row), name: cleanName(row.name), description: cleanDescription(row.description), branch: row.compare_group_name ?? row.branch, base_unit_price_vnd: vnd(row.base_unit_price_vnd),
       materials: row.materials.map((item: {surcharge_vnd: string}) => ({ ...item, surcharge_vnd: vnd(item.surcharge_vnd) })),
       options: row.options.map((item: {surcharge_vnd: string}) => ({ ...item, surcharge_vnd: vnd(item.surcharge_vnd) })),
       tiers: row.tiers.map((item: {unit_price_vnd: string}) => ({ ...item, unit_price_vnd: vnd(item.unit_price_vnd) })) };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {ProductFinder} from "./product-finder";
 import {Copilot} from "./copilot";
@@ -28,17 +28,27 @@ export function CatalogGrid() {
     const params=new URLSearchParams(window.location.search);
     setQuery(params.toString()); setCategory(params.get("category")??params.get("scope")??""); setSort(params.get("sort")??"name");setSortChosen(params.has("sort"));
     setSearch(params.get("q")??""); setSize(params.get("size")??""); setColor(params.get("color")??"");setMaterial(params.get("material")??"");setMinPrice(params.get("min_price")??"");setMaxPrice(params.get("max_price")??"");setCat(params.get("cat")??"");setSub(params.get("sub")??"");setIndustry(params.get("industry")??"");setAudience(params.get("audience")??"");setPrint(params.get("print")??"");setSort(params.get("sort")??(params.get("q")?"relevance":"name"));
-    const request=new URLSearchParams(params);request.set("view","styles");
-    fetch(`/api/catalog?${request}`,{signal:controller.signal})
-      .then(async response=>{ const result=await response.json(); if(!response.ok) {const e=result.error;throw new Error(e?`${e.code}: ${e.message} [${e.request_id}]`:"Catalog unavailable.");} setData(result); })
-      .catch(error=>{if(error.name!=="AbortError")setMessage(error.message);});
+    load(params);
     return ()=>controller.abort();
   },[]);
+  const pending=useRef<AbortController|null>(null);
+  // Results reload in place (no page navigation), so typing and filtering keep focus and scroll.
+  function load(params:URLSearchParams){
+    pending.current?.abort();const c=new AbortController();pending.current=c;setMessage("");
+    const request=new URLSearchParams(params);request.set("view","styles");
+    fetch(`/api/catalog?${request}`,{signal:c.signal})
+      .then(async response=>{ const result=await response.json(); if(!response.ok) throw new Error(result.error?.message??"Catalog unavailable."); setData(result); })
+      .catch(error=>{if(error.name!=="AbortError")setMessage(error.message);});
+  }
+  // Search runs as the shopper types (debounced); there is no Search button.
+  const first=useRef(true);
+  useEffect(()=>{if(first.current){first.current=false;return;}const t=setTimeout(()=>{if(search.trim()!==(new URLSearchParams(query).get("q")??""))go({q:search.trim(),sort:sortChosen?sort:search.trim()?"relevance":"name"});},450);return()=>clearTimeout(t);},[search]);
   // S14 (2026-11-23): every filter applies as soon as it changes; a price applies when the field is left or Enter is pressed.
   function go(over:Record<string,string>={}) {
     const values:Record<string,string>={category,cat,sub,industry,audience,print,sort,q:search.trim(),size,color,material,min_price:minPrice,max_price:maxPrice,...over};
     const params=new URLSearchParams(); for(const [key,value] of Object.entries(values)) if(value)params.set(key,value);
-    window.location.assign(`/catalog${params.size?`?${params}`:""}${window.location.hash}`);
+    window.history.replaceState(null,"",`/catalog${params.size?`?${params}`:""}${window.location.hash}`);
+    setQuery(params.toString());load(params);
   }
   const chipLabels:Record<string,string>={cat:"Category",sub:"Type",industry:"Industry",audience:"Audience",print:"Print",category:"Line",q:"Search",size:"Size",color:"Colour",material:"Material",min_price:"From",max_price:"To"};
   const active=[...new URLSearchParams(query).entries()].filter(([k,v])=>chipLabels[k]&&v);
@@ -52,7 +62,7 @@ export function CatalogGrid() {
   function apply(event:FormEvent<HTMLFormElement>) { event.preventDefault(); go(); }
   function pageHref(page:number) { const params=new URLSearchParams(query); params.set("page",String(page)); return `/catalog?${params}${window.location.hash}`; }
   return <section className={`catalog-layout${filtersHidden?" is-filters-hidden":""}`} aria-label="Product catalog">
-    <form className="catalog-search" role="search" onSubmit={apply}><ProductFinder value={search} onChange={value=>{setSearch(value);if(!sortChosen)setSort(value.trim()?"relevance":"name");}} filters={new URLSearchParams(Object.fromEntries(Object.entries({category}).filter(([,v])=>v))).toString()}/><button type="submit">Search</button></form>
+    <form className="catalog-search" role="search" onSubmit={apply}><ProductFinder value={search} onChange={value=>{setSearch(value);if(!sortChosen)setSort(value.trim()?"relevance":"name");}} filters={new URLSearchParams(Object.fromEntries(Object.entries({category}).filter(([,v])=>v))).toString()}/></form>
     <div className="catalog-toolbar"><p className="catalog-toolbar-title">{heading}{data&&<span> ({data.total})</span>}</p><button type="button" className="catalog-hide-filters" aria-pressed={filtersHidden} onClick={()=>setFiltersHidden(v=>!v)}>{filtersHidden?"Show filters":"Hide filters"}</button></div>
     <form className={`catalog-filters${filtersOpen?" is-open":""}`} onSubmit={apply}>
       <div className="filter-heading"><strong>Filters{active.length>0&&<span className="filter-count">{active.length}</span>}</strong><button type="button" className="filters-toggle" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?"Hide":"Show"}</button><a href="/catalog">Clear filters</a></div>
@@ -81,7 +91,6 @@ export function CatalogGrid() {
             <div className="product-content"><div className="product-meta"><span className="product-sku">{product.sku}</span><span>{product.subcategory??product.category}</span></div>
               <h2><a href={`/products/${product.product_id}${query?`?${query}`:""}`}>{product.style_name??product.name}</a></h2>
               <dl className="product-facts"><div><dt>Materials</dt><dd>{(product.style_materials??product.materials).join(" · ")||"—"}</dd></div><div><dt>Sizes</dt><dd>{product.sizes.join(" · ")||"—"}</dd></div><div><dt>From</dt><dd>{new Intl.NumberFormat("vi-VN").format(product.price_from??product.base_unit_price_vnd)} ₫</dd></div><div><dt>Minimum order</dt><dd>{product.min_order_quantity} garments</dd></div></dl>
-              <a className="product-action" href={`/products/${product.product_id}${query?`?${query}`:""}`}>View product <span aria-hidden="true">→</span></a>
             </div>
           </article>)}</div>}</Copilot>
         <nav className="pagination" aria-label="Catalog pages">
