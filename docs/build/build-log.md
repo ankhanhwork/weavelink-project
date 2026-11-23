@@ -4185,3 +4185,4 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Spec: review-2 sections added to `docs/spec/screens/S14-product-catalog.md`, `S15-product-detail.md` and `docs/spec/specs/spec-MFG-04.md` §5.6.7 at the owner's explicit request. The S20 and S25 changes (Versions tab, row click) were not added because they were not part of the request.
 - Checks: typecheck passed; `npm test` 346/346 passed; localhost check: Headwear & accessories shows 5 products with Free size and "From" prices.
 - Remaining: variant images; mockup calibration and print areas for the new products.
+- Follow-up (same day, owner approved): decision sections added to `docs/spec/screens/S20-design-tool.md` (editor layout, Versions tab, print-rule inputs, re-save for older product versions, mockup message) and `S25-design-gallery.md` (one record per design, shared card/table views, row click opens detail, Order only, shared pagination).
