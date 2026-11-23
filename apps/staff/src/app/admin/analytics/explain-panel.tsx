@@ -1,22 +1,29 @@
 'use client';
-import {useState} from 'react';
+import {useRef,useState} from 'react';
 import styles from './overview.module.css';
-type Answer={question:string;answer_status:string;findings:{kind?:string;text:string;evidence:{label:string;value:string}[]}[];caveats:string[];clarification:string|null;source:{result_id:string;observed_until:string|null}};
+type Answer={question:string;sourceHref:string;answer_status:string;findings:{kind?:string;text:string;evidence:{label:string;value:string}[]}[];caveats:string[];clarification:string|null;source:{result_id:string;observed_until:string|null;expires_at:string}};
 const statusText:Record<string,string>={insufficient_data:'This report does not contain enough data to answer.',unsupported:'This question is outside what this report can answer. The assistant only explains the figures in this report.',clarification:'Please clarify the question.'};
 const time=(v:string|null)=>v?new Date(v).toLocaleString('en-GB',{timeZone:'Asia/Ho_Chi_Minh'}):'—';
 
 // MFG-11 §5.7: conversation lives only in this page's memory; reload, navigation or logout clears it.
-export function ExplainPanel({resultId,chips,suggestions,onClose}:{resultId:string;chips:string[];suggestions:string[];onClose:()=>void}){
+export function ExplainPanel({resultId,stage,waitingState,chips,suggestions,onClose}:{stage?:string;waitingState?:string;resultId:string;chips:string[];suggestions:string[];onClose:()=>void}){
  const [question,setQuestion]=useState(''),[answers,setAnswers]=useState<Answer[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const submitting=useRef(false);
  async function ask(text:string){
+  if(submitting.current)return;
+  submitting.current=true;
+  const source=new URL(window.location.href);
+  source.searchParams.set('result_id',resultId);
+  if(stage)source.searchParams.set('stage',stage);
+  if(waitingState)source.searchParams.set('waiting',waitingState);
   setBusy(true);setError('');
   try{
-   const response=await fetch('/api/admin/analytics/explain',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({result_id:resultId,question:text})});
+   const response=await fetch('/api/admin/analytics/explain',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({result_id:resultId,question:text,stage,waiting_state:waitingState||undefined})});
    const body=await response.json();
    if(!response.ok){setError(body.error?.message??'AI explanation is unavailable. The report remains available.');if(response.status===401||response.status===403)setAnswers([]);return;}
-   setAnswers(a=>[...a,{...body,question:text}].slice(-5));setQuestion('');
+   setAnswers(a=>[...a,{...body,question:text,sourceHref:source.pathname+source.search}].slice(-5));setQuestion('');
   }catch{setError('AI explanation is unavailable. The report remains available.');}
-  finally{setBusy(false);}
+  finally{submitting.current=false;setBusy(false);}
  }
  return <>
   <div className={styles.aiHead}><h2>Analyze with AI</h2><button type="button" className={styles.close} aria-label="Close AI panel" onClick={onClose}>×</button></div>
@@ -33,7 +40,7 @@ export function ExplainPanel({resultId,chips,suggestions,onClose}:{resultId:stri
      {f.evidence.length>0&&<table className={styles.evidence}><tbody>{f.evidence.map(e=><tr key={e.label}><td>{e.label}</td><td>{e.value}</td></tr>)}</tbody></table>}
     </div>)}
     {a.caveats.length>0&&<details className={styles.details}><summary>Caveats</summary><ul>{a.caveats.map((c,j)=><li key={j}>{c}</li>)}</ul></details>}
-    <div className={styles.source}><strong>Source:</strong> saved report {a.source.result_id.slice(0,8)} · Observed through {time(a.source.observed_until)}</div>
+    <div className={styles.source}><strong>Source:</strong> <a href={a.sourceHref}>Saved report {a.source.result_id.slice(0,8)}</a> · Observed through {time(a.source.observed_until)}{a.source.expires_at&&<> · Expires {time(a.source.expires_at)}</>}</div>
    </article>
   </div>)}
   {error&&<p role="alert" className={styles.error}>{error}</p>}
