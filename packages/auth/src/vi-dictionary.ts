@@ -2295,4 +2295,5 @@ export const viMessages: Record<string, string> = {
   "Pros": "Ưu điểm",
   "Cons": "Hạn chế",
   "Illustrative colour preview": "Ảnh minh họa màu",
+  "Photo shows another colour": "Ảnh đang hiển thị màu khác",
 };

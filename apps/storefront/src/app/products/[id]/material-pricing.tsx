@@ -1,5 +1,6 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useState} from "react";
+import {announceVariant} from "./variant-view";
 import {printMethodLabel,printProblem,type PrintRule} from "../../../../../../packages/domain/catalog/print-rules";
 
 type Colour={name:string;hex:string;is_light:boolean};
@@ -16,6 +17,9 @@ export function MaterialPricing({materials,tiers,moq,maxUnits,rules,fallbackColo
   const choose=(i:number)=>{setPick(i);const next=materials[i];if(colour&&next.colors.length&&!next.colors.some(c=>c.name===colour)){setNotice(`${colour} is not offered on ${next.label}; choose another colour.`);setColour(undefined);}else setNotice("");};
   const shown=tiers.filter(t=>t.to===null||t.to>=moq).map(t=>({...t,from:Math.max(t.from,moq)}));
   const selected=colours.find(c=>c.name===colour);
+  // The first colour is preselected so the gallery and sticky bar always show a concrete variant.
+  useEffect(()=>{if(!colour&&colours[0])setColour(colours[0].name);},[colour,colours]);
+  useEffect(()=>{if(m&&selected)announceVariant({material:m.label,color:selected.name,hex:selected.hex||undefined});},[m,selected]);
   return <section className="detail-material" aria-labelledby="material-title">
     <h2 id="material-title">Material, colour and price</h2>
     {materials.length>0&&<div className="detail-choice" role="radiogroup" aria-label="Material">{materials.map((x,i)=><button type="button" role="radio" aria-checked={i===pick} key={x.label} className={i===pick?"is-on":""} onClick={()=>choose(i)}>
