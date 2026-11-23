@@ -4341,3 +4341,18 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - Resending a deposit payment, and a payment arriving after cancellation.
   - Whether the design fee from a Complex request (Person 1) appears on only one order.
 - Open decision: deduplicated scheduler notifications for late risk need a new migration on the shared Supabase project, which awaits the user's approval. Note: `fitsOpenRun` (Storefront S31 eligibility) still counts a non-empty `ScheduledOpen` run with a past start.
+
+### 2026-11-23 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — 2.1 follow-ups and S46 late-risk notices (migration not applied)
+
+- 2.1 follow-ups (`admin/orders/orders.tsx`, `vi-dictionary.ts`): "Verified delivery evidence:" is now its own text node with a VN entry, so it translates. The S36 detail row closes once the order leaves a status with a list action, so no empty row stays open after confirming receipt. Typecheck passed, `npm test` passed 345/345, and S36 loaded on localhost.
+- 2.5 late-risk notices, prepared at the user's request but **not applied**:
+  - Migration `supabase/migrations/20261123090000_mfg10_s46_late_risk_notices.sql` adds:
+    - The `production_risk_notices` table, read by Sales Admin only (RLS).
+    - The SQL helpers `working_date` (same as `workingDate()`) and `order_committed_date` (same as `dueOf()`).
+    - `run_production_risk_notices(p_now)`, which applies the `planRisk()` rule to `ScheduledOpen`/`Locked` runs and `Approved` individual plans.
+    - A pg_cron job every 5 minutes.
+  - Each plan gets one notice per reason and committed date. Notices go to every active Sales Admin through the outbox and notifications, linking to S46, and never move dates or start production.
+  - Rollback-only check: `supabase/tests/production_risk_notices.sql`.
+  - Not applied because this session has no Supabase MCP, and the runtime `DATABASE_URL` cannot change the schema. The SQL has not been executed yet.
+  - Owner next steps: run an MCP preflight on the shared dev project, apply the migration, rename the local file to the version MCP returns, run the SQL check, then confirm the S46 notice appears for a synthetic at-risk plan.
+- Still open from 2.3/2.4: Customer-side Storefront runs (sample approval and revision, signing the current and a superseded contract, resending a payment, and a payment after cancellation).

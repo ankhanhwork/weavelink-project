@@ -2168,6 +2168,7 @@ export const viMessages: Record<string, string> = {
   "Validated product image · PNG": "Ảnh sản phẩm đã xác thực · PNG",
   "Values come only from the order, customer and address snapshots.": "Giá trị chỉ lấy từ bản chụp đơn hàng, khách hàng và địa chỉ.",
   "Verification is temporarily unavailable.": "Xác minh tạm thời không khả dụng.",
+  "Verified delivery evidence:": "Bằng chứng giao hàng đã xác minh:",
   "Verified delivery evidence reference": "Mã tham chiếu chứng từ giao hàng đã xác minh",
   "Verified result": "Kết quả đã xác minh",
   "Verify email": "Xác minh email",
