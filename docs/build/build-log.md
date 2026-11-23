@@ -4380,3 +4380,15 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 
 - The S47 Overview KPI cards used text glyphs (▮ ▣ ✓ 👥) that read poorly and render differently by platform. They now use stroke icons from the existing analytics `Icon` set: rising trend (recognized revenue), banknote (cash collected), shopping bag (created orders) and person-plus (new customers), at 24px in the same tinted tiles. `Icon` gained an optional `size` (default 18, so other uses are unchanged).
 - Files: `apps/staff/src/app/admin/analytics/{icons.tsx,overview.tsx}`. Typecheck passed and the change was checked on localhost.
+
+### 2026-11-23 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Styled dropdown lists in both apps
+
+- Problem (reported by screenshot): open `<select>` lists were drawn by the OS, so they were square, used the system font and ran past the window edge.
+- Fix: in both `globals.css` files, inside `@supports (appearance: base-select)`, single selects use the customizable-select mode. The open list (`::picker(select)`):
+  - uses the page font;
+  - is a rounded, shadowed panel at least as wide as its field and at most 30rem/viewport;
+  - is capped at `min(20rem, 55vh)` with internal scroll, and flips above the field when there is no room.
+  - Options are padded rows with hover and selected states.
+- The closed field keeps its existing chevron (the built-in picker icon is hidden). Browsers without support keep the native list.
+- In this mode a field sizes to its current value rather than its longest option, which shrank some filters (for example Pipeline 204→144px and Storefront My orders 226→70px). Selects now have a steady minimum (11rem above 640px, and 6rem for pager and chart selects); long values truncate with an ellipsis and text is centred vertically. S36 product and status filters are a fixed 15rem.
+- Checked on localhost, comparing each page with this mode on and off: Staff orders, pipeline, design requests, analytics, payments, products and contracts, and Storefront catalog and orders, at 1280/768/375px. There is no page overflow and no off-screen select. Open lists were checked on Analytics (Organization) and the Catalog sort.
