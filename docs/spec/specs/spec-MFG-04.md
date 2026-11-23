@@ -75,11 +75,11 @@ A buyer who does not know Dony's catalogue wording can still reach the right pro
 
 ### US-9 (Should): Compare product bases with AI
 
-On S14, Guest/Member enters compare mode and selects 2-4 Published products from the same `branch`; cross-branch checkboxes are disabled and existing search/filter state remains applied. On S15, the current product is pinned and 1-3 additional Published products from its branch may be added. AI Copilot shows quantity-tier prices, material attributes, pros/cons, print compatibility and a grounded verdict. Guests can read the comparison; sending questions requires login with a safe `return_to` restoring the comparison context. Follow-ups on breathability/sweat management, wash durability, wrinkle resistance, abrasion resistance or printing use the selected products' stored fields. Context is limited to the latest five Q&A exchanges.
+On S14, Guest/Member enters compare mode and selects 2-4 Published products from the same compare group (section 5.6.5); checkboxes of other groups are disabled and existing search/filter state remains applied. On S15, the current product is pinned and 1-3 additional Published products from its compare group may be added. AI Copilot shows quantity-tier prices, material attributes, pros/cons, print compatibility and a grounded verdict. Guests can read the comparison; sending questions requires login with a safe `return_to` restoring the comparison context. Follow-ups on breathability/sweat management, wash durability, wrinkle resistance, abrasion resistance or printing use the selected products' stored fields. Context is limited to the latest five Q&A exchanges.
 
 ### US-10 (Should): Ask for product advisory
 
-An authenticated user opens AI Copilot without entering compare mode or selecting products, describes their needs, and receives catalogue-grounded advice with four candidate suggestions by default and eight maximum. Guests must sign in before submitting free-form questions. A suggested comparison still requires 2-4 products in one branch. Missing evidence returns "Chưa đủ dữ liệu, Dony sẽ liên hệ trực tiếp." rather than an invented recommendation.
+An authenticated user opens AI Copilot without entering compare mode or selecting products, describes their needs, and receives catalogue-grounded advice with four candidate suggestions by default and eight maximum. Guests must sign in before submitting free-form questions. A suggested comparison still requires 2-4 products in one compare group; suggestions from several groups are compared group by group. Missing evidence returns "Chưa đủ dữ liệu, Dony sẽ liên hệ trực tiếp." rather than an invented recommendation.
 
 ### Edge cases
 
@@ -90,7 +90,7 @@ An authenticated user opens AI Copilot without entering compare mode or selectin
 - A product that becomes Hidden or Archived becomes ineligible for search in the same commit; any stale physical index entry is suppressed before serving.
 - Foreign/missing/nonpublic product UUID returns 404 for the relevant actor.
 - Unsafe or oversized image is rejected before reference persistence.
-- Quantity beyond `max_units_per_order` returns 422 `CAPACITY_EXCEEDED`.
+- Quantity beyond `max_units_per_order` returns 422 `CAPACITY_EXCEEDED`; S15/S30 offer "Contact Dony for a quote" for larger volumes (section 5.6.2).
 - Hidden or Archived product bases cannot start new design/order/payment work.
 
 ## 4. Flows (mandatory)
@@ -223,8 +223,8 @@ sequenceDiagram
 | FR-015 | F-PROD-012 | Return the product attributes recognised in the query (colour, category, material, feature) as match reasons, derived only from catalogue data and the versioned synonym set. | Guest/Member | Should |
 | FR-016 | F-PROD-012 | Restrict a query to one category when a scope is supplied, rejecting any scope value outside the allowlist. | Guest/Member | Should |
 | FR-017 | F-PROD-012 | Keep the search index consistent with product visibility and version: index on publish, refresh on version increase, remove on hide/archive. | System | Should |
-| FR-018 | F-PROD-013 | Allow a Guest/Member to pick 2-4 Published products in the same `branch` from S14 or S15 and open an AI Copilot comparison table with pricing by quantity tier, material attributes, pros/cons, and a consolidated verdict. | Guest/Member | Should |
-| FR-019 | F-PROD-013 | Prevent selection of products from a different `branch` at the UI level by disabling the compare checkbox before the user can submit the comparison. | Guest/Member | Should |
+| FR-018 | F-PROD-013 | Allow a Guest/Member to pick 2-4 Published products in the same compare group (section 5.6.5) from S14 or S15 and open an AI Copilot comparison table with pricing by quantity tier, material attributes, pros/cons, and a consolidated verdict. | Guest/Member | Should |
+| FR-019 | F-PROD-013 | Prevent selection of products from a different compare group at the UI level by disabling the compare checkbox before the user can submit the comparison. | Guest/Member | Should |
 | FR-020 | F-PROD-013 / F-PROD-014 | Allow Guest users to view AI-generated comparison output without free-form chat, but require login before sending free-text questions with a safe `return_to` that returns to the comparison context. | Guest/Member | Should |
 | FR-021 | F-PROD-014 | Support free-form advisory mode without requiring product pre-selection or compare mode by extracting intent from the Published catalog and limiting candidate suggestions to 4 by default and 8 maximum before generating a response. | Guest/Member | Should |
 | FR-022 | F-PROD-013 / F-PROD-014 | When a follow-up question is asked during a comparison and matches one of five technical criteria (breathability / sweat management, wash durability, wrinkle resistance, abrasion resistance, or suitable print method), answer directly from the corresponding field on the products being compared, not from general knowledge. | Guest/Member | Should |
@@ -255,8 +255,8 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | FR-015 | q | String | Optional | match_reasons | Array of {type, label} | type ∈ colour, category, material, feature; label comes from catalogue values |
 | FR-016 | scope | Allowlisted category | Optional | filtered result set | Array | Unknown value 422; never falls back to all categories |
 | FR-017 | product_id, version, status | UUID / integer / enum | Yes | index entry state | Object | Search eligibility changes atomically with visibility/version; stale index entries must never be served |
-| FR-018 | compare_selection, branch, product_ids | Array of UUIDs / enum / strings | Yes (2-4 products) | comparison view model | Object | Products must all share the same `branch`; no cross-branch compare |
-| FR-019 | branch, compare_selection | Enum / array | Yes | UI state | Object | Cross-branch items disabled before submit; no invalid selection allowed |
+| FR-018 | compare_selection, compare_group, product_ids | Array of UUIDs / enum / strings | Yes (2-4 products) | comparison view model | Object | Products must all share the same compare group; no cross-group compare |
+| FR-019 | compare_group, compare_selection | Enum / array | Yes | UI state | Object | Other-group items disabled before submit; no invalid selection allowed |
 | FR-020 | guest_session, compare_context, question, return_to | Session / object / string / string | Yes for chat question; optional for view-only comparison | comparison page / chat request | Object | Guest may view but cannot send free-form chat until login |
 | FR-021 | intent_query, catalog_context | String / object | Yes | advisory candidate list + response | Object | Candidate count defaults to 4 and caps at 8 |
 | FR-022 | follow_up_question, active_compare_set | String / array | Yes | direct answer | String | Must answer against selected products only; no generic answer |
@@ -269,7 +269,7 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | Rule ID | Rule | Why it exists |
 | --- | --- | --- |
 | BR-001 | SKU is unique across Dony's single product catalogue; canonical public route uses globally unique UUID. Buyer companies and Reseller Shops do not own separate product catalogues. | Avoid duplicate Dony catalog entries without implying multi-tenant product ownership. |
-| BR-002 | Base prices and surcharges are nonnegative integer VND; capacity is integer 1-10000; `min_order_quantity` is an integer 10..capacity in the classroom seed policy. | Keep pricing and production quantities bounded and deterministic. |
+| BR-002 | Base prices and surcharges are nonnegative integer VND; capacity is integer 1-10000; `min_order_quantity` is an integer 1..capacity. The Dony reference price list (section 5.6.2) sets MOQ 30/50/500 and capacity 499 (headwear 999) per category. | Keep pricing and production quantities bounded and deterministic. |
 | BR-003 | Publish requires name, SKU, volume_pricing_tiers, category, safe image, sizes, colors, materials and capacity. | Prevent incomplete public products. |
 | BR-004 | Images are PNG/JPEG/WebP, actual MIME checked/scanned, <=10 MiB each and <=5/request. | Protect users and storage. |
 | BR-005 | Lifecycle is Draft → Published ↔ Hidden → Archived; archive is terminal. Drafts can be hard deleted. | Make visibility transitions explicit and allow cleanup of mistakes. |
@@ -282,8 +282,8 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | BR-012 | Search results and suggestions read current catalogue data; the index stores `product_version` so a stale entry can be detected and refreshed. | Prevent showing outdated names, materials or prices. |
 | BR-013 | Search never generates product wording; match reasons and highlighted text are derived from stored catalogue values and the synonym set only. | Avoid fabricated product claims in a made-to-order context. |
 | BR-014 | AI Copilot may read only Published products; it must not analyze or display Draft, Hidden, or Archived items. | Prevent AI from reasoning over non-public catalog data or stale product states. |
-| BR-015 | Comparison is only allowed among products in the same `branch`; a single compare session supports at most 4 products. | Preserve meaningful comparison scope and align with product grouping rules. |
-| BR-016 | `available_colors` is a product variant attribute, not a separate Product record per color; all colors on one product share the same price table in MVP. | Keep color variation simple and consistent with the price model. |
+| BR-015 | Comparison is only allowed among products in the same compare group (section 5.6.5); a single compare session supports at most 4 products. | Preserve meaningful comparison scope and align with product grouping rules. |
+| BR-016 | Colours are variants of one product, not separate Product records; all colours on one product share the same price table. Which colours are offered depends on the selected material (section 5.6.3). | Keep color variation simple and consistent with the price model. |
 | BR-017 | AI conversation context is limited to the most recent 5 Q&A exchanges in a sliding window to control token growth. | Bound conversational memory and keep the feature responsive. |
 
 ### 5.3 Keyword matching model (F-PROD-012)
@@ -300,6 +300,11 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | `keywords` | 6 | Curated trade terms and use cases for the product |
 | `colour` | 6 | Supported colour names |
 | `material` | 5 | Fabric and composition |
+| `subcategory` | 7 | Sub-category label (section 5.6.1) |
+| `industry` | 6 | Industry / use labels linked to the product |
+| `audience` | 5 | Nam / Nữ / Unisex |
+| `style` | 5 | Collar and sleeve style |
+| `size` | 4 | Supported size labels |
 
 **Match types.** Typo tolerance is limited to one insertion, deletion or substitution (edit distance <=1) on an unknown token of at least four characters; two-edit tolerance is excluded to keep US-8 and FR-012 consistent with the supplied proposal. For each query token the highest-scoring match across fields is taken; the field weight is multiplied by the factor below.
 
@@ -313,7 +318,7 @@ Each comma-separated item below is a named field. `Optional` means the field may
 
 **Rules that govern matching.**
 
-1. **All tokens must match (AND).** `polo den` returns only polo products that also offer black; a product missing either token is excluded.
+1. **All recognised tokens must match (AND).** `polo den` returns only polo products that also offer black; a product missing either token is excluded. A token that matches no indexed word, synonym or single-edit correction anywhere in the catalogue is *unrecognised*: it is dropped from matching and returned as `ignored_terms`, and the panel states "Ignored: …" (section 5.6.6). A query whose tokens are all unrecognised is a no-match.
 2. **No spelling correction for known terms.** If the token already exists as an indexed word anywhere in the catalogue, the typo rule is skipped for that token. Without this rule `polo` is treated as a misspelling of `poly` in a fabric name and unrelated products enter the result set.
 3. **Synonym expansion is one level and versioned.** A token may expand to catalogue terms (`somi`/`sm` → `sơ mi`; `bh` → `bảo hộ`; `pq` → `phản quang`; `mu` → `nón`; `white` → `trắng`). Expansions never widen the AND rule: an expanded token still has to match. Alternatives are OR within that token; every word in a multiword expansion must match the same product. Different original query tokens remain AND.
 4. **Ranking.** Let `R` be the sum of per-token scores and `P` be the server-owned curated popularity score normalized to 0..1. Product score = `R × (1 + 0.10 × P)`, so popularity can add at most 10% of relevance. An exact full SKU match is ranked first. Remaining ties are broken by popularity score, then by name. Popularity is a static, versioned server configuration for Published products and popular keywords; it is not derived from query, click or view telemetry, and has no administration screen in this release.
@@ -351,6 +356,53 @@ Recheck current Published visibility and same-branch selection at the applicatio
 The five technical follow-up criteria are answered from the corresponding fields of the active comparison set. For multi-colour/fine-detail printing, check material compatibility and warn about an unsuitable method, suggesting a supported alternative only when evidenced. Existing MOQ/per-order capacity can establish quantity limits; they cannot establish factory availability or promise a delivery date without supporting product data. This feature does not change MFG-10 throughput/scheduling policy.
 
 The backend calls the external AI workflow service over synchronous HTTPS using a versioned JSON request/response contract. A request identifies compare or advisory mode, carries the user's question when present, only the required allowlisted Published Product/MaterialProfile/PrintMethod facts and product IDs/versions, and the latest five Q&A exchanges. The workflow has no direct database access. Its response uses a fixed schema containing the answer, candidate product IDs when applicable, and evidence references to supplied product fields; the backend validates the schema, evidence and current Published status before returning it. Provider/model and endpoint credentials are Plan/runtime configuration; credentials remain backend-only. Use a 15-second timeout, no automatic retry, and a safe recoverable error on timeout or dependency failure; do not expose raw provider errors or log prompts/responses. Keep conversation state server-side for the active user/session with a 30-minute TTL, retain at most the latest five exchanges, and clear it on logout or expiry. Restoring a guest comparison after login does not authorize guest analytics collection or guest-to-customer stitching; MFG-11's existing authenticated-only evidence boundary remains unchanged.
+
+
+### 5.6 Catalogue structure, reference pricing, materials and print compatibility (owner decision 2026-11-23)
+
+This section records the owner-approved restructure of the Dony catalogue. Where it differs from earlier text in this spec, this section applies. Source data: dongphuc.dony.vn (price list "giá tham khảo 2025", product and fabric pages, read 2026-11-23) and DONY_B2B_Catalog_Database_Design_Spec.md. Details and full tables: `docs/build/catalog-pricing-proposal.md`.
+
+#### 5.6.1 Categories and industries
+
+- Six level-1 categories: CAT01 Áo thun & Polo, CAT02 Áo sơ mi, CAT03 Áo khoác, CAT06 Đồng phục bảo hộ, CAT07 Đồng phục thể thao, CAT08 Mũ nón & Phụ kiện. CAT04 Quần and CAT05 Váy/Đầm/Vest are out of scope; protective trousers stay in CAT06.
+- Each product belongs to exactly one level-2 sub-category; the level-1 category is derived from it.
+- Industries (công ty, công sở, ngân hàng, học sinh, spa, nhà hàng, khách sạn, cafe, team building, công nhân, bảo vệ) are filters and landing collections, not categories. A product may belong to several industries without duplicating its record.
+- Catalogue, filters and search use the same Published product set and the same category tree.
+
+#### 5.6.2 Reference price list
+
+- Pricing keeps BR-008: one volume tier by aggregate quantity + per-garment material surcharge + per-garment print surcharge.
+- Tier base price = the low end of Dony's published range for the category. Materials have a price grade: Phổ thông (+0), Tiêu chuẩn, Cao cấp. The Cao cấp surcharge is the smallest high–low gap across the category's tiers rounded down to 5,000 VND; Tiêu chuẩn is half of it rounded down to 5,000 VND, so no displayed price exceeds Dony's published high end.
+- MOQ: shirts (CAT02) 30; tees, polos, jackets and protective wear 50; headwear 500. `max_units_per_order` = 499 (headwear 999). Above that the product shows "Contact Dony for a quote" instead of a price.
+- Polo uses the T-shirt table; protective trousers temporarily use Dony's trousers table (to be confirmed by Dony); sportswear and aprons stay Draft until Dony publishes prices.
+- Every price table carries the note: reference prices from the Dony 2025 price list, excluding printing; prices vary by material, technique and quantity; Dony confirms the official quote. Lead times are not displayed or promised.
+
+#### 5.6.3 Materials and colours
+
+- The material library follows Dony's fabric pages (about 35 fabrics). Each material stores code, name, family, composition percentages, weave, GSM, price grade, scores 1–5 (breathability, wash durability, wrinkle resistance, abrasion resistance, stretch, shape retention), pros, cons, suited industries and seasons, swatch image and status (active / needs_confirmation / inactive). Values not yet confirmed by Dony are marked needs_confirmation.
+- Reflective tape is a product option of protective wear, not a body fabric.
+- Each material has its own colour library: name, internal code, supplier code, preview HEX (not a production standard), colour group, light/dark background flag, status. A product offers only the colours mapped to it for each material.
+- Selection order on S15, S20 and S30: material → colour → print method → logo position → sizes and quantities. Changing the material clears a colour that the new material does not offer, with a message. Colour never changes the price.
+
+#### 5.6.4 Print methods by material
+
+- Methods: DTG, screen print, heat-transfer vinyl, sublimation, machine embroidery (DTF pending Dony confirmation).
+- Each method stores rules: minimum cotton %, minimum polyester %, light-background only, maximum colours, gradient support, recommended quantity range. Dony reference: DTG cotton ≥ 80%, unlimited colours, gradients, from 1; screen print 1–4 flat colours, from about 50; vinyl 1–2 colours, about 1–50; sublimation polyester ≥ 65% on light backgrounds, unlimited colours, gradients, from 1; embroidery up to 15 thread colours, from about 10.
+- Sales Admin may record per-material overrides (allowed / not allowed, with reason) and enables methods per product with position, size and surcharge.
+- A method is offered only when all four conditions hold: the product enables it; the material meets the composition rules and is not overridden as not allowed; the selected colour is allowed (light-only methods need a light colour); the artwork does not exceed the colour limit or need unsupported gradients. A quantity outside the recommended range only shows a warning. The server re-checks all four conditions when creating a quote.
+
+#### 5.6.5 Compare groups
+
+- Only products that can replace each other are compared. Each sub-category has exactly one compare group; groups are not derived from level-1 categories.
+- Groups: Áo đồng phục (T-shirts, polos, shirts, sports tops); Áo khoác (all jackets, windbreakers, protective jackets); Áo & gile bảo hộ; Quần bảo hộ; Bộ bảo hộ (sets, coveralls); Đồ thể thao (sports trousers, sets, gym wear); Mũ nón; Tạp dề. Headwear is never compared with aprons.
+- Each group has its own criteria list sent to the AI workflow. The first selected product sets the group; cards of other groups are disabled with the reason "Only compare within: <group>"; a group with one Published product shows no compare checkbox. The server rechecks group, Published status and version.
+- Advisory may suggest products from several groups; "Compare these" accepts only one group and Copilot says so when the suggestions span groups.
+
+#### 5.6.6 Search and advisory additions
+
+- Indexed fields add sub-category, industry, audience, style and size (section 5.3 table). Unrecognised tokens are ignored and reported; if nothing matches, the panel shows popular keywords as labelled alternatives (never as matches).
+- The synonym set adds industry, gender and English–Vietnamese garment terms.
+- Advisory first extracts intent (industry, season/environment, priority criteria, quantity, budget) from the question, then selects candidates from Published products using that intent and material data; it returns the requested candidate count or states why fewer qualify.
 
 ### Deferred merge product policy (MFG-10)
 

@@ -95,6 +95,13 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 |---|---|---|---|
 | 1 | No unresolved screen behavior questions remain; routes, fields, permissions, and defaults are resolved in this specification and its linked module requirements. | No | Resolved |
 
+
+## Owner decision 2026-11-23 — catalogue restructure
+
+Applies MFG-04 section 5.6; where this differs from text above, this section applies.
+
+- Edit accepts the same sub-category, industry, audience and style fields as S17 under the expected-version check.
+
 ## Completion checklist
 
 - [x] Route, actor, module, priority, and mockup status are identified.

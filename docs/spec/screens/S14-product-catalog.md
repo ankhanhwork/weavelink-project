@@ -144,6 +144,18 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 |---|---|---|---|
 | 1 | AI workflow contract and conversation storage | No | Resolved in MFG-04 section 5.5; provider/model and endpoint configuration remain Plan choices. |
 
+
+## Owner decision 2026-11-23 — catalogue restructure
+
+Applies MFG-04 section 5.6; where this differs from text above, this section applies.
+
+- Category tree: six level-1 categories with sub-categories and counts (MFG-04 5.6.1); industry, material, colour group, style, audience and print-method filters. Filters apply automatically (typing after 0.4 s, selections at once); only "Clear filters" remains.
+- Cards show "From X ₫" = lowest tier base + cheapest material surcharge; the reference-price note appears on S15.
+- Search reports ignored words ("Ignored: nữ") and searches sub-category, industry, audience, style and size (MFG-04 5.6.6). Keyword chips stay on one line; the close control is an icon button in the panel header.
+- Compare uses compare groups (MFG-04 5.6.5) instead of `branch`; disabled cards state "Only compare within: <group>". The compare tray does not cover cards and keeps its button on one line.
+- AI Copilot compare panel: the comparison table is visible above the verdict; scores show as 1–5 dots with the better cell highlighted; labels follow the selected language; internal notes and placeholder data are never shown; chips have remove and "+ Add product (n left)"; follow-up suggestions and the grounding line follow S14-03.
+- Advisory follows S14-04: intent line ("Intent: … · Searched N → M candidates"), candidate cards with image, name, material and reason, "From X ₫", "Compare these" (one group only) and "View product"; product names never show the "· Demo n" suffix.
+
 ## Completion checklist
 
 - [x] Route, actor, module, priority, and mockup status are identified.

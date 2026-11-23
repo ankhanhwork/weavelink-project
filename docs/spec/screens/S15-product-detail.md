@@ -113,6 +113,16 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 |---|---|---|---|
 | 1 | AI workflow contract and conversation storage | No | Resolved in MFG-04 section 5.5; provider/model and endpoint configuration remain Plan choices. |
 
+
+## Owner decision 2026-11-23 — catalogue restructure
+
+Applies MFG-04 section 5.6; where this differs from text above, this section applies.
+
+- Selection order: material → colour → print method → logo position → sizes and quantities (MFG-04 5.6.3–5.6.4). Changing the material clears a colour it does not offer, with a message; print methods that fail a condition are hidden and the reason is shown when a selected method becomes invalid.
+- The price table follows the selected material: tier base + material surcharge, MOQ and maximum per order; above the maximum the page shows "Contact Dony for a quote". The reference-price note is always shown. No lead time is displayed.
+- A size chart for the product (audience, unit, measurements) is shown when available.
+- Pinned AI Compare uses the product's compare group.
+
 ## Completion checklist
 
 - [x] Route, actor, module, priority, and mockup status are identified.
