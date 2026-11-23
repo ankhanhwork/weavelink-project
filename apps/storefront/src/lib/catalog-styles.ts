@@ -1,7 +1,7 @@
 // Display grouping only: Published products that share a category and base name ("Áo polo doanh nghiệp" and its "· Demo N" material variants) form one garment style.
 // No product data or price is changed; each card and each material still points at a real Published product.
 // MFG-04 5.6.1: every garment line is listed; jackets and protective wear were hidden before.
-export const CATALOG_LINES = ["Thun", "Polo", "Sơ mi", "Khoác", "Bảo hộ"] as const;
+export const CATALOG_LINES = ["Thun", "Polo", "Sơ mi", "Khoác", "Bảo hộ", "Thể thao", "Mũ nón", "Phụ kiện"] as const;
 
 export const styleName = (name: string) => name.replace(/\s*·\s*Demo\s*\d+\s*$/i, "").trim();
 

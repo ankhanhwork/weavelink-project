@@ -404,6 +404,15 @@ This section records the owner-approved restructure of the Dony catalogue. Where
 - The synonym set adds industry, gender and English–Vietnamese garment terms.
 - Advisory first extracts intent (industry, season/environment, priority criteria, quantity, budget) from the question, then selects candidates from Published products using that intent and material data; it returns the requested candidate count or states why fewer qualify.
 
+#### 5.6.7 Review 2 additions (owner decision 2026-11-23)
+
+- Sportswear uses the T-shirt reference price list; aprons use the headwear reference price list (MOQ 500, maximum 999). Both are synthetic classroom values awaiting Dony confirmation.
+- Every in-scope sub-category has at least one Published product. Trousers and sets (protective trousers, protective sets, coveralls, sports trousers, sports sets) are out of scope and are not listed.
+- The Copilot shows only questions and answers, restores the previous conversation once, and uses one fixed sentence when data is insufficient (S14).
+- Catalog sort options: Best match, Default (A–Z), Newest, price low to high and price high to low, based on the displayed "From" price (S14).
+- Variant images are kept per product × material × colour; until an image exists, the product image is used (S15).
+
+
 ### Deferred merge product policy (MFG-10)
 
 After MFG-10 activation, Sales Admin maintains `merge_enabled` per product and an inclusive `small_order_max_quantity` for eligible flexible quotes. A disabled product has no flexible option. When enabled, the threshold must be an integer between the product MOQ and its existing per-order capacity; quantity is aggregated across sizes. These fields do not change ordinary MOQ, volume pricing or order quantity bounds. Product/rule edits use the existing expected-version check, invalidate unsubmitted quotes and preserve submitted commercial snapshots.

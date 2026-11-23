@@ -4176,3 +4176,12 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Design tool Mockups: "no matching calibrated surface" means the product has no calibrated mockup photo. Only the synthetic polo has one; the others wait for P1 images. The message now says this in plain words.
 - Changed: `lib/catalog-input.ts`, `lib/catalog-query.ts`, `app/catalog/catalog-grid.tsx`, `app/catalog/copilot.tsx`, `app/designs/new/workspace.tsx`, `app/globals.css`.
 - Checks: typecheck passed; `npm test` 346/346 passed.
+
+### 2026-11-23 — Nguyễn Hải Minh — dev-nhm-catalog-pricing-ai — Phase P1
+
+- Owner decisions (this session): the owner supplies variant images; sportswear uses the T-shirt price list and aprons the headwear list; write the review-2 decisions into S14, S15 and MFG-04.
+- Products: migration `20261123170000_mfg04_p1_empty_category_products` (applied through Supabase MCP) adds 17 Published synthetic products, one per empty sub-category except trousers and sets. Each is cloned from a similar product (sizes, images, materials, colours, options) with its own name, sub-category, tiers and MOQ. Headwear and aprons are Free size with front printing only. First attempt failed with `PRINT_AREA_OUTSIDE_CALIBRATED_SURFACE`; the new products therefore carry no print areas until calibrated mockups exist. New lines "Thể thao", "Mũ nón" and "Phụ kiện" were added to the catalog lines, choices and English labels.
+- Images: `docs/build/p1-variant-images.csv` lists 195 images (file name, style, material, colour, hex, prompt). Upload and linking wait for the owner's files.
+- Spec: review-2 sections added to `docs/spec/screens/S14-product-catalog.md`, `S15-product-detail.md` and `docs/spec/specs/spec-MFG-04.md` §5.6.7 at the owner's explicit request. The S20 and S25 changes (Versions tab, row click) were not added because they were not part of the request.
+- Checks: typecheck passed; `npm test` 346/346 passed; localhost check: Headwear & accessories shows 5 products with Free size and "From" prices.
+- Remaining: variant images; mockup calibration and print areas for the new products.

@@ -123,6 +123,15 @@ Applies MFG-04 section 5.6; where this differs from text above, this section app
 - A size chart for the product (audience, unit, measurements) is shown when available.
 - Pinned AI Compare uses the product's compare group.
 
+## Owner decision 2026-11-23 — product page review 2
+
+Where this differs from the text above, including the restructure section, this section applies.
+
+- The image gallery follows the selected material and colour; each style × material × colour variant has its own image when available (product_variant_images), otherwise the product image is shown.
+- Below the purchase area the page shows product detail sections (description, material, size chart, printing, ordering notes). When the customer scrolls past the purchase area, a sticky summary bar shows the product, selected options, price and the main actions.
+- "Compare" opens the catalog in compare mode with this product already selected (/catalog#compare=<product_id>); the product stays pinned as the Copilot context on this page.
+- The breadcrumb follows Home / Catalog / category / product; search applies as the customer types (no Search, Apply or View product buttons).
+
 ## Completion checklist
 
 - [x] Route, actor, module, priority, and mockup status are identified.
