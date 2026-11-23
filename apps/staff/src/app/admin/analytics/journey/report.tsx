@@ -23,7 +23,7 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
  const [product,setProduct]=useState(''),[selected,setSelected]=useState<number|null>(null);
  const [unit,setUnit]=useState(intents?'journey':'order'),[template,setTemplate]=useState('self_design');
  const controller=useRef<AbortController|null>(null),filled=useRef(false),saved=useRef(''),applied=useRef(''),form=useRef<HTMLFormElement>(null);
- const load=useCallback(async(path:string,inputs=false)=>{
+ const load=useCallback(async(path:string,inputs=false,blankDates=false)=>{
   controller.current?.abort();const abort=new AbortController();controller.current=abort;setBusy(true);setError('');
   try{
    const response=await fetch(`/api/admin/analytics/${path}`,{cache:'no-store',signal:abort.signal}),body=await response.json();
@@ -33,7 +33,7 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
    applied.current=`${ep}?${new URLSearchParams({start_date:body.window.start_date,end_date:body.window.end_date,observation_mode:body.observation.mode,...(body.filters?.product_id?{product_id:body.filters.product_id}:{}),...(ep==='intents'?{unit:body.unit,template:body.template}:{}),...(body.observation.mode==='fixed_follow_up'?{follow_up_days:String(body.observation.follow_up_days)}:{})})}`;
    window.history.replaceState(null,'',`/admin/analytics/${ep==='intents'?'intents':'journey'}?result_id=${body.result_id}`);
    // A focus reload can abort the first request; the first result to arrive still fills the filters.
-   if(inputs||!filled.current){filled.current=true;setProduct(body.filters?.product_id??'');setStart(body.window.start_date);setEnd(shift(body.window.end_date,-1));setMode(body.observation.mode);setDays(String(body.observation.follow_up_days??7));setUnit(body.unit);if(body.template)setTemplate(body.template);}
+   if(inputs||!filled.current){filled.current=true;setProduct(body.filters?.product_id??'');setStart(blankDates?'':body.window.start_date);setEnd(blankDates?'':shift(body.window.end_date,-1));setMode(body.observation.mode);setDays(String(body.observation.follow_up_days??7));setUnit(body.unit);if(body.template)setTemplate(body.template);}
   }catch(e){if(!abort.signal.aborted)setError(e instanceof Error?e.message:'Unable to load conversion.');}
   finally{if(!abort.signal.aborted)setBusy(false);}
  },[]);
@@ -48,7 +48,8 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
  },[load,intents]);
  useEffect(()=>{if(!result)return;const timer=setTimeout(()=>{setResult(null);setError('Result expired. Refresh to create a new report.');},Math.max(0,Date.parse(result.expires_at)-Date.now()));return()=>clearTimeout(timer);},[result]);
  const isIntent=unit!=='order';
- const dirty=result&&(product!==(result.filters?.product_id??'')||start!==result.window.start_date||end!==shift(result.window.end_date,-1)||mode!==result.observation.mode||(mode==='fixed_follow_up'&&Number(days)!==result.observation.follow_up_days)||unit!==result.unit||(isIntent&&template!==result.template));
+ // Empty dates mean the default period, so they never count as a pending change.
+ const dirty=result&&(product!==(result.filters?.product_id??'')||(!!start&&!!end&&(start!==result.window.start_date||end!==shift(result.window.end_date,-1)))||mode!==result.observation.mode||(mode==='fixed_follow_up'&&Number(days)!==result.observation.follow_up_days)||unit!==result.unit||(isIntent&&template!==result.template));
  useEffect(()=>{if(!dirty||busy)return;const t=setTimeout(()=>{if(form.current?.checkValidity())form.current.requestSubmit();},700);return()=>clearTimeout(t);},[dirty,busy,start,end,mode,days,product,unit,template]);
  const stages=result?.stages??[];
  // Default detail: the transition with the lowest observed step conversion.
@@ -58,11 +59,11 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
  const open=result?.waiting?.groups.filter(g=>!g.terminal).sort((a,b)=>b.count-a.count)[0];
  const productName=result?.filters?.product_id?(result.products?.find(p=>p.product_id===result.filters?.product_id)?.name??'Historical product'):'All products';
  return <AnalyticsFrame tab="journey" resultId={result?.result_id??null} datasets={result?.supported_datasets??[]} chips={result?['Journey & conversion',`${day(result.window.start_date)} – ${day(shift(result.window.end_date,-1))}`,productName,unitLabel[result.unit]??result.unit]:[]} suggestions={['Which stage has the lowest observed conversion?','Where are orders currently waiting?']}>
-  <form ref={form} className={styles.stack} onSubmit={e=>{e.preventDefault();const ep=endpoint(unit);void load(`${ep}?${new URLSearchParams({start_date:start,end_date:shift(end,1),observation_mode:mode,...(product?{product_id:product}:{}),...(ep==='intents'?{unit,template}:{}),...(mode==='fixed_follow_up'?{follow_up_days:days}:{})})}`);}}>
+  <form ref={form} className={styles.stack} onSubmit={e=>{e.preventDefault();if(!start!==!end)return;const ep=endpoint(unit);/* no dates = the default period */void load(`${ep}?${new URLSearchParams({...(start&&end?{start_date:start,end_date:shift(end,1)}:{}),observation_mode:mode,...(product?{product_id:product}:{}),...(ep==='intents'?{unit,template}:{}),...(mode==='fixed_follow_up'?{follow_up_days:days}:{})})}`);}}>
    <div className={styles.filters}>
     <div className={styles.field}><span id="journey-range">Date range</span>
      <details className={styles.rangePick}><summary className={styles.control} aria-describedby="journey-range"><Icon name="calendar"/><span>{start&&end?`${day(start)} – ${day(end)}`:'Choose dates'}</span><span className={styles.caret}><Icon name="chevron"/></span></summary>
-      <div className={styles.menuBody}><label>From<input type="date" required value={start} onChange={e=>setStart(e.target.value)}/></label><label>Through (inclusive)<input type="date" required value={end} min={start} onChange={e=>setEnd(e.target.value)}/></label></div>
+      <div className={styles.menuBody}><label>From<input type="date" required={!!end} value={start} onChange={e=>setStart(e.target.value)}/></label><label>Through (inclusive)<input type="date" required={!!start} value={end} min={start} onChange={e=>setEnd(e.target.value)}/></label></div>
      </details></div>
     <label>Product<span className={styles.control}><Icon name="box"/><select className={styles.product} value={product} onChange={e=>setProduct(e.target.value)}><option value="">All products</option>{result?.products?.map(p=><option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></span></label>
     <label>Unit<span className={styles.control}><Icon name="database"/><select value={unit} onChange={e=>{setUnit(e.target.value);if(e.target.value==='product_entry')setTemplate('self_design');}}><option value="order">Order</option><option value="journey">Journey</option><option value="product_entry">Product-page entry</option></select></span></label>
@@ -70,7 +71,7 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
     <label>Observation<span className={styles.control}><Icon name="calendar"/><select value={mode} onChange={e=>setMode(e.target.value)}><option value="as_of">As of</option><option value="fixed_follow_up">Fixed follow-up</option></select></span></label>
     {mode==='fixed_follow_up'&&<label>Follow-up days<input type="number" required min="1" max="366" value={days} onChange={e=>setDays(e.target.value)}/></label>}
     {/* Refresh clears product/date/observation back to the report defaults; unit and template stay. */}
-    <button className={styles.ghost} type="button" onClick={()=>void load(isIntent?`intents?${new URLSearchParams({unit,template})}`:'funnel',true)}>Clear filters</button>
+    <button className={styles.ghost} type="button" onClick={()=>void load(isIntent?`intents?${new URLSearchParams({unit,template})}`:'funnel',true,true)}>Clear filters</button>
    </div>
    {result&&<dl className={styles.infoStrip}>
     <div><dt><Icon name="users"/>Scope</dt><dd><strong>Authenticated customers only</strong></dd><dd>Guest browsing is not tracked</dd></div>

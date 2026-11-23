@@ -4399,3 +4399,16 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Cause: S47 Overview and Journey fill their filter inputs only from the first load (`updateInputs`). A `focus` or `visibilitychange` reload right after the page opens (for example the click on EN/VN) aborts that first request, so the inputs stay empty.
 - Fix (`admin/analytics/overview.tsx`, `admin/analytics/journey/report.tsx`): the first result to arrive fills the inputs (`filled` ref); later reloads still leave the user's edits alone. Added the VN entry "Choose dates" → "Chọn ngày".
 - Checked on localhost by reloading while firing `focus` every 80ms: Overview and Journey both show "25 thg 10 2026 – 23 thg 11 2026" with the date inputs filled. Typecheck passed.
+
+### 2026-11-23 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Clear filters resets the Analytics date range
+
+- Request (reported by screenshot): "Clear filters" should return the date range to "Choose dates" instead of keeping the dates.
+- Overview and Journey (`overview.tsx`, `journey/report.tsx`):
+  - Clear filters now empties both date inputs and loads the default period, which the Period card still shows.
+  - Applying filters with empty dates omits `start_date`/`end_date`, so the API uses its default window.
+  - Each date input is required only when the other is set, and half a range is still not applied.
+  - The auto-apply `dirty` check ignores empty dates; before, empty inputs would have counted as a change on every result.
+- Checked on localhost:
+  - Overview: Clear filters gave "Choose dates" with Period 25 Oct–23 Nov 2026. Then picking a product applied a new result while the dates stayed empty, and the request count stayed flat (no loop).
+  - Journey: Clear filters gave "Choose dates".
+  - Typecheck passed.

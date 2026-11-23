@@ -31,7 +31,7 @@ export function AnalyticsOverview(){
   const [buyer,setBuyer]=useState(''),[product,setProduct]=useState(''),[organization,setOrganization]=useState('');
   const [revenueBy,setRevenueBy]=useState<keyof typeof sizes>('Daily'),[cashBy,setCashBy]=useState<keyof typeof sizes>('Daily'),[ordersBy,setOrdersBy]=useState<keyof typeof sizes>('Weekly');
   const controller=useRef<AbortController|null>(null),filled=useRef(false),applied=useRef(''),savedQuery=useRef(''),form=useRef<HTMLFormElement>(null);
-  const load=useCallback(async(query:string,updateInputs=false)=>{
+  const load=useCallback(async(query:string,updateInputs=false,blankDates=false)=>{
     controller.current?.abort();const pending=new AbortController();controller.current=pending;
     setBusy(true);setError('');
     try {
@@ -43,7 +43,7 @@ export function AnalyticsOverview(){
       savedQuery.current=`?result_id=${body.result_id}`;
       window.history.replaceState(null,'',`/admin/analytics${savedQuery.current}`);
       // A focus/visibility reload can abort the first request; the first result to arrive still fills the filters.
-      if(updateInputs||!filled.current){filled.current=true;setStart(body.window.start_date);setEnd(shift(body.window.end_date,-1));setBuyer(body.filters.buyer_type??'');setProduct(body.filters.product_id??'');setOrganization(body.filters.organization_id??'');}
+      if(updateInputs||!filled.current){filled.current=true;setStart(blankDates?'':body.window.start_date);setEnd(blankDates?'':shift(body.window.end_date,-1));setBuyer(body.filters.buyer_type??'');setProduct(body.filters.product_id??'');setOrganization(body.filters.organization_id??'');}
     }catch(e){if(!pending.signal.aborted)setError(e instanceof Error?e.message:'Could not load analytics.');}
     finally{if(!pending.signal.aborted)setBusy(false);}
   },[]);
@@ -64,7 +64,8 @@ export function AnalyticsOverview(){
     },Math.max(0,Date.parse(result.expires_at)-Date.now()));
     return()=>clearTimeout(timer);
   },[result]);
-  const dirty=!!result&&(start!==result.window.start_date||end!==shift(result.window.end_date,-1)||buyer!==(result.filters.buyer_type??'')||product!==(result.filters.product_id??'')||organization!==(result.filters.organization_id??''));
+  // Empty dates mean the default period, so they never count as a pending change.
+  const dirty=!!result&&((!!start&&!!end&&(start!==result.window.start_date||end!==shift(result.window.end_date,-1)))||buyer!==(result.filters.buyer_type??'')||product!==(result.filters.product_id??'')||organization!==(result.filters.organization_id??''));
   // Filters apply on their own once a change settles; each apply saves one report snapshot.
   useEffect(()=>{if(!dirty||busy)return;const t=setTimeout(()=>{if(form.current?.checkValidity())form.current.requestSubmit();},700);return()=>clearTimeout(t);},[dirty,busy,start,end,buyer,product,organization]);
   const m=result?.metrics,money=typeof m?.revenue_vnd==='number';
@@ -75,16 +76,16 @@ export function AnalyticsOverview(){
   const period=result?`${day(result.window.start_date,{day:'2-digit',month:'short',year:'numeric'})} – ${day(shift(result.window.end_date,-1),{day:'2-digit',month:'short',year:'numeric'})}`:'';
   const select=(value:keyof typeof sizes,set:(v:keyof typeof sizes)=>void,label:string)=><select aria-label={label} value={value} onChange={e=>set(e.target.value as keyof typeof sizes)}>{Object.keys(sizes).map(s=><option key={s}>{s}</option>)}</select>;
   return <AnalyticsFrame tab="overview" resultId={result?.result_id??null} datasets={result?.supported_datasets??[]} chips={result?['Overview',period,productName,buyerLabel(result.filters.buyer_type)]:[]} suggestions={['Why is cash collected different from revenue?','How much of revenue is design fees?','Which week had the most new customers?']}>
-    <form ref={form} className={styles.stack} onSubmit={e=>{e.preventDefault();if(start&&end)void load(`?${new URLSearchParams({start_date:start,end_date:shift(end,1),...(buyer?{buyer_type:buyer}:{}),...(product?{product_id:product}:{}),...(organization?{organization_id:organization}:{})})}`);}}>
+    <form ref={form} className={styles.stack} onSubmit={e=>{e.preventDefault();if(!start!==!end)return;/* no dates = the default period */void load(`?${new URLSearchParams({...(start&&end?{start_date:start,end_date:shift(end,1)}:{}),...(buyer?{buyer_type:buyer}:{}),...(product?{product_id:product}:{}),...(organization?{organization_id:organization}:{})})}`);}}>
      <div className={styles.filters}>
       <div className={styles.field}><span id="overview-range">Date range</span>
        <details className={styles.rangePick}><summary className={styles.control} aria-describedby="overview-range"><Icon name="calendar"/><span>{start&&end?`${day(start,D)} – ${day(end,D)}`:'Choose dates'}</span><span className={styles.caret}><Icon name="chevron"/></span></summary>
-        <div className={styles.menuBody}><label>From<input type="date" required value={start} min={result?.window.available_start} max={result?shift(result.window.available_end_exclusive,-1):undefined} onChange={e=>setStart(e.target.value)}/></label><label>Through (inclusive)<input type="date" required value={end} min={start||result?.window.available_start} max={result?shift(result.window.available_end_exclusive,-1):undefined} onChange={e=>setEnd(e.target.value)}/></label></div>
+        <div className={styles.menuBody}><label>From<input type="date" required={!!end} value={start} min={result?.window.available_start} max={result?shift(result.window.available_end_exclusive,-1):undefined} onChange={e=>setStart(e.target.value)}/></label><label>Through (inclusive)<input type="date" required={!!start} value={end} min={start||result?.window.available_start} max={result?shift(result.window.available_end_exclusive,-1):undefined} onChange={e=>setEnd(e.target.value)}/></label></div>
        </details></div>
       <label>Product<span className={styles.control}><Icon name="box"/><select className={`${styles.product} ${styles.ovProduct}`} value={product} onChange={e=>setProduct(e.target.value)}><option value="">All products</option>{result?.products?.map(p=><option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></span></label>
       <label>Buyer segment<span className={styles.control}><Icon name="users"/><select className={styles.segment} value={buyer} onChange={e=>setBuyer(e.target.value)}><option value="">All segments</option><option value="BusinessBuyer">Business buyers</option><option value="ResellerShop">Reseller shops</option></select></span></label>
       <label className={styles.grow}>Organization<span className={styles.control}><Icon name="building"/><select className={styles.fill} value={organization} onChange={e=>setOrganization(e.target.value)}><option value="">All organizations</option>{result?.organizations?.map(o=><option key={o.organization_id} value={o.organization_id}>{o.name} · {o.organization_id.slice(0,8)}</option>)}</select></span></label>
-      <button className={styles.ghost} type="button" onClick={()=>void load('',true)}>Clear filters</button>
+      <button className={styles.ghost} type="button" onClick={()=>void load('',true,true)}>Clear filters</button>
      </div>
      {result&&<dl className={styles.infoStrip}>
       <div><dt><Icon name="calendar"/>Period</dt><dd><strong>{period}</strong></dd><dd>Asia/Ho_Chi_Minh · today is partial</dd></div>
