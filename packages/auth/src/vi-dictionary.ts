@@ -2317,4 +2317,15 @@ export const viMessages: Record<string, string> = {
   "Add artwork": "Thêm hình in",
   "Drop or choose files": "Kéo thả hoặc chọn tệp",
   "Centre": "Giữa",
+  // QA fixes 2026-11-23 (auth, orders, payment).
+  "Forgot password?": "Quên mật khẩu?",
+  "Show password": "Hiện mật khẩu",
+  "Hide password": "Ẩn mật khẩu",
+  "The two passwords do not match.": "Mật khẩu xác nhận không khớp.",
+  "Use at most 128 characters for the password.": "Mật khẩu tối đa 128 ký tự.",
+  "Your email is not verified yet. Request a new verification email below.": "Email của bạn chưa được xác minh. Hãy yêu cầu gửi lại email xác minh bên dưới.",
+  "Resend verification code": "Gửi lại mã xác minh",
+  "Didn't get a code, or did it expire?": "Chưa nhận được mã hoặc mã đã hết hạn?",
+  "We sent a verification email to": "Chúng tôi đã gửi email xác minh tới",
+  ". Open its link, or enter its 6-digit code here.": ". Mở liên kết trong email hoặc nhập mã 6 số tại đây.",
 };

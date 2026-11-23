@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 import { withAuthConnection } from "./database.ts";
 import { readSessionToken, safeReturnTo, sameOrigin, sessionCookie, tokenHash } from "./security.ts";
-import { signInSupabase, signOutSupabase, type SupabaseLogin } from "./supabase-auth.ts";
+import { signInSupabase, signOutSupabase, SupabaseEmailUnconfirmed, type SupabaseLogin } from "./supabase-auth.ts";
 import type { Portal } from "./security.ts";
 
 export const headers = { "Cache-Control": "no-store", Vary: "Cookie" };
@@ -71,14 +71,17 @@ export async function login(request: Request, portal: Portal): Promise<Response>
     if (!reservation) return failure(429, "RATE_LIMITED", "Too many sign-in attempts. Try again later.");
 
     // Supabase Auth owns the password; WeaveLink only maps the confirmed identity to a portal capability.
-    auth = await signInSupabase(email, password);
+    // Owner decision 2026-11-23 (QA report, overrides S05 #7/#11): after a correct password, say plainly that the email is unverified so only then the resend form appears.
+    try { auth = await signInSupabase(email, password); }
+    catch (error) { if (portal === "Customer" && error instanceof SupabaseEmailUnconfirmed) return unverifiedLogin(); throw error; }
     if (!auth) return await rejectedLogin(null);
     const identity = auth.user;
     const linked = await withAuthConnection(async client => {
       const current = (await client.query("select user_id, active, closed_at, verified_at, customer_capability from app_private.users where auth_user_id=$1 and email=$2 for update", [identity.id, email])).rows[0];
       if (!current || !current.active || current.closed_at) return null;
       if (portal === "Customer") {
-        if (!current.customer_capability || (!current.verified_at && !identity.email_confirmed_at)) return null;
+        if (!current.customer_capability) return null;
+        if (!current.verified_at && !identity.email_confirmed_at) return "unverified" as const;
         // A code or link confirmed in Supabase activates the pending Customer even if the callback page was skipped.
         if (!current.verified_at) await client.query("update app_private.users set verified_at=clock_timestamp(), updated_at=clock_timestamp(), version=version+1 where user_id=$1", [current.user_id]);
       }
@@ -86,6 +89,7 @@ export async function login(request: Request, portal: Portal): Promise<Response>
       if (portal === "Staff" && !staff?.rows[0]) return null;
       return { user_id: current.user_id, role: staff?.rows[0]?.role as string | undefined };
     });
+    if (linked === "unverified") { await signOutSupabase(auth.accessToken).catch(() => {}); return unverifiedLogin(); }
     if (!linked) return await rejectedLogin(auth);
     await signOutSupabase(auth.accessToken);
     auth = null;
@@ -101,6 +105,10 @@ export async function login(request: Request, portal: Portal): Promise<Response>
     if (auth) await signOutSupabase(auth.accessToken).catch(() => {});
     return failure(503, "AUTH_UNAVAILABLE", "Sign-in is temporarily unavailable. Please try again later.");
   }
+}
+
+function unverifiedLogin(): Response {
+  return failure(403, "EMAIL_NOT_VERIFIED", "Your email is not verified yet. Request a new verification email below.");
 }
 
 async function rejectedLogin(auth: SupabaseLogin | null): Promise<Response> {

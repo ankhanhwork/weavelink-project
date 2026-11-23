@@ -503,6 +503,19 @@ main.store-auth-page { display: grid; justify-items: center; align-content: star
 .store-auth-card a { color: var(--navy); font-weight: 700; }
 .auth-back-link { display: inline-block; margin-top: 1rem; font-size: .9rem; }
 .auth-help-note { margin: 1rem 0 0; padding: .75rem .9rem; border-radius: .5rem; background: var(--info-bg); color: var(--muted); font-size: .8rem; }
+/* QA #1/#4: show-password toggle, recovery link and password hint inside the auth card. */
+.password-field { position: relative; }
+.password-field input { padding-right: 3rem; }
+.password-toggle { position: absolute; top: 0; right: .25rem; height: 2.75rem; min-height: 0; width: 2.5rem; padding: 0; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); }
+.password-toggle:hover { color: var(--navy); }
+.auth-forgot { margin: -.4rem 0 .2rem; text-align: right; font-size: .85rem; }
+.auth-password-hint { margin: -.5rem 0 .5rem; color: var(--muted); font-size: .8rem; }
+.store-auth-card .auth-error, .store-auth-card [role=alert] { color: var(--danger); font-weight: 600; }
+.store-auth-card form button.auth-secondary { width: 100%; margin-top: .4rem; border: 1px solid var(--navy); background: #fff; color: var(--navy); font-weight: 700; }
+.store-auth-card form button.auth-secondary:hover { background: var(--surface); }
+.signup-verify > p { margin: 0 0 1rem; color: var(--muted); font-size: .92rem; }
+.signup-verify .resend-form, .auth-resend-intro { margin-top: .5rem; }
+.auth-resend-intro { margin-bottom: 0; color: var(--muted); font-size: .9rem; }
 .orders-table .status-badge, .order-card .status-badge { width: fit-content; max-width: 100%; }
 .orders-table td:first-child, .orders-table th:first-child { white-space: nowrap; }
 .orders-table-head, .orders-row { grid-template-columns: minmax(8.5rem, 1fr) 2.5fr 1.7fr 1.8fr 1.4fr .65fr; }
