@@ -1161,3 +1161,15 @@ select::-ms-expand { display: none; }
 :root body .language-toggle > button { display: inline-flex !important; align-items: center; justify-content: center; min-width: 2.6rem !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 .75rem !important; border: 0 !important; border-radius: 999px !important; background: transparent !important; color: #687b99 !important; font-size: .78rem !important; font-weight: 700 !important; letter-spacing: .04em; line-height: 1; box-shadow: none !important; }
 :root body .language-toggle > button:hover { color: var(--navy, #10234a) !important; background: #f1f4f9 !important; }
 :root body .language-toggle > button[aria-pressed="true"] { background: var(--navy, #10234a) !important; color: #fff !important; box-shadow: 0 1px 3px #10234a33 !important; }
+
+/* S46 late-risk warning for approved plans that have not started (read-only). */
+.plan-risk-banner { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem; margin: 0 0 1rem; padding: .8rem 1rem; border: 1px solid #f1c27d; border-left: 4px solid #d97706; border-radius: .7rem; background: #fff8eb; color: #7a4a06; font-weight: 600; }
+.plan-risk-banner strong { font-size: 1.05rem; }
+.plan-risk { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; margin: .6rem 0 0; padding: .55rem .7rem; border-radius: .55rem; background: #fff4e0; color: #7a4a06; font-size: .8rem; line-height: 1.35; }
+.plan-risk > strong { padding: .1rem .5rem; border-radius: 999px; background: #d97706; color: #fff; font-size: .72rem; letter-spacing: .02em; }
+.plan-risk > span > span { color: #9a6a2a; font-weight: 600; }
+/* S36 §3 #9: Sales Admin opens S46; the list keeps its filters for the way back. */
+.staff-order-console { display: flex; justify-content: flex-end; margin: -.25rem 0 1rem; }
+.staff-order-console a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1rem; text-decoration: none; }
+/* S36 has seven columns: keep the order reference, date and total on one line. */
+@media (min-width: 1024px) { .staff-order-list .data-table .data-table-key, .staff-order-list .data-table td.num { white-space: nowrap !important; } }

@@ -142,3 +142,14 @@ export function fitsOpenRun(dailyOutputCapacity: number, runs: { batch_id: strin
   return runs.some(r => r.status === "ScheduledOpen" && r.quantity > 0 && (!r.min_due ||
     allocateRun(dailyOutputCapacity, runs.filter(o => o.batch_id !== r.batch_id && o.quantity > 0).map(o => ({ start: o.start, quantity: o.quantity })), r.start, r.quantity + quantity).finish_date <= r.min_due));
 }
+
+/** S46 §4 "Approval overdue / missed schedule": an approved plan that has not started is at risk when its
+ *  scheduled start has passed, or when starting no earlier than today it would finish after a member's committed date.
+ *  Read-only: the warning never moves dates, members or the promise. */
+export function planRisk(p: { today: string; start: string | null; started: boolean; workdays: number; dues: string[] }) {
+  if (p.started || !p.dues.length || !Number.isSafeInteger(p.workdays) || p.workdays < 1) return null;
+  const from = p.start && p.start > p.today ? p.start : p.today, finish = workingDate(from, p.workdays), due = [...p.dues].sort()[0];
+  if (finish > due) return { reason: "FinishAfterDue" as const, earliest_finish: finish, due_date: due };
+  if (p.start && p.start < p.today) return { reason: "StartMissed" as const, earliest_finish: finish, due_date: due };
+  return null;
+}

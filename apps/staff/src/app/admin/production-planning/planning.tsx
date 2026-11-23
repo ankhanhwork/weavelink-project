@@ -1,15 +1,18 @@
 "use client";
 import {useEffect,useState} from "react";
+type Risk={reason:"FinishAfterDue"|"StartMissed";earliest_finish:string;due_date:string}|null;
 type Econ={avoided_setups:number;gross_vnd:number;coordination_vnd:number;incentives_vnd:number;net_vnd:number;avoided_labor_hours:number};
-type Order={order_id:string;order_number:string;version:number;status:string;flexible:boolean;incentive_vnd:number;quantity:number;product:string;buyer:string;production_type_key:string|null;material:string|null;daily_output_capacity:number|null;due_date:string|null;readiness_day_1:string|null;last_waiting_date:string|null;wait_end_exclusive_at:string|null;active_batch:string|null;individual_plan_id:string|null;plan_status:string|null;warning_date:string|null;notices:{kind:string;sent_at:string}[]};
+type Order={order_id:string;order_number:string;version:number;status:string;flexible:boolean;incentive_vnd:number;quantity:number;product:string;buyer:string;production_type_key:string|null;material:string|null;daily_output_capacity:number|null;due_date:string|null;readiness_day_1:string|null;last_waiting_date:string|null;wait_end_exclusive_at:string|null;active_batch:string|null;individual_plan_id:string|null;plan_status:string|null;warning_date:string|null;risk:Risk;notices:{kind:string;sent_at:string}[]};
 type Member={order_id:string;order_number:string;active:boolean;quantity:number;flexible:boolean;incentive_vnd:number;due_date:string;started_at:string|null;released_at:string|null};
-type Run={batch_id:string;kind:string;status:string;version:number;start:string;planned_completion:string;total_quantity:number;required_workdays:number;daily_capacity:number;production_type_key:string;material:string;members:Member[];economics:Econ};
+type Run={batch_id:string;kind:string;status:string;version:number;start:string;planned_completion:string;total_quantity:number;required_workdays:number;daily_capacity:number;production_type_key:string;material:string;risk:Risk;members:Member[];economics:Econ};
 type Group={profile_id:string;order_ids:string[];start:string;quantity:number;finish_date:string;workday_span:number;required_workdays:number;estimated_production_workdays:number;economics:Econ};
 type Addition={batch_id:string;order_id:string;finish_date:string;workday_span:number;economics:Econ};
 type Board={today:string;notice_setting:{version:number;warning_lead_workdays:number;saved_at:string}|null;orders:Order[];runs:Run[];recommendations:{additions:Addition[];groups:Group[];excluded:{order_id:string;reason:string}[];standard_individual:string[];approval_required:string[]};programme:{gross_vnd:number;coordination_vnd:number;incentives_vnd:number;net_vnd:number}};
 type Pick={kind:"group";group:Group}|{kind:"addition";addition:Addition}|{kind:"run";run:Run}|null;
 const vnd=(n:number)=>`${n<0?"−":""}${Math.abs(n).toLocaleString("vi-VN")} VND`;
 const day=(d:string|null)=>d?new Date(`${d}T00:00:00+07:00`).toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
+// S46 §4: read-only late-risk note for an approved plan that has not started; it never moves dates or members.
+const riskNote=(r:Risk)=>r&&<p className="plan-risk" role="note"><strong>Late risk</strong><span>{r.reason==="StartMissed"?"Scheduled start has passed":"May miss the committed date"}</span><span><span>Earliest finish</span> {day(r.earliest_finish)}</span><span><span>Committed</span> {day(r.due_date)}</span></p>;
 const words=(s:string)=>s.replace(/([a-z])([A-Z])/g,"$1 $2");
 const left=(iso:string|null)=>{if(!iso)return "—";const ms=new Date(iso).getTime()-Date.now();if(ms<=0)return "Expired";const h=Math.floor(ms/3600000);return `${Math.floor(h/24)}d ${String(h%24).padStart(2,"0")}h`;};
 
@@ -20,6 +23,7 @@ export function ProductionPlanning(){
  if(!data)return <p role={error?"alert":"status"}>{error||"Loading production planning…"}</p>;
  const byId=(id:string)=>data.orders.find(o=>o.order_id===id)!,runOf=(id:string)=>data.runs.find(r=>r.batch_id===id)!;
  const ready=data.orders.filter(o=>o.status==="Confirmed"&&!o.active_batch&&!o.individual_plan_id),waiting=data.orders.filter(o=>o.flexible&&o.status==="Confirmed"&&!o.active_batch);
+ const atRisk=data.runs.filter(r=>r.risk).length+data.orders.filter(o=>o.risk).length;
  const versions=(ids:string[])=>Object.fromEntries(ids.map(id=>[id,byId(id).version]));
  const orderLine=(o:Order)=><li key={o.order_id}><a href={`/admin/orders/${o.order_id}`}>{o.order_number}</a><span className="plan-order-buyer">{o.buyer}</span><span className="plan-order-qty">{`${o.quantity} pcs`}</span><span className={`plan-tag${o.flexible?" is-flex":""}`}>{o.flexible?"Flexible":"Standard"}</span><span className="plan-order-due"><span>Due</span> {day(o.due_date)}</span></li>;
  const option=(key:string,checked:boolean,onPick:()=>void,aria:string,kicker:React.ReactNode,title:string,facts:[string,string|number][],orders:Order[])=><label key={key} className={`plan-option${checked?" is-selected":""}`}><input type="radio" name="pick" aria-label={aria} checked={checked} onChange={onPick}/><div className="plan-option-head"><span className="plan-kicker">{kicker}</span><strong>{title}</strong></div><p className="plan-facts">{facts.map(([k,v])=><span key={k}><span>{k}</span>{v!==""&&<b>{v}</b>}</span>)}</p><ul className="plan-orders">{orders.map(orderLine)}</ul></label>;
@@ -33,6 +37,7 @@ export function ProductionPlanning(){
  return <>
   <div className="staff-order-head"><div><p className="plan-eyebrow">Scheduling rules</p><h1>Production planning</h1><ul className="plan-rules"><li>Wait 7 working days</li><li>Production 8–14 working days</li><li>Max readiness day 21</li><li>Standard orders: 7 calendar days from verified deposit</li></ul></div><button className="staff-order-outline" disabled={busy} onClick={()=>setRefresh(x=>x+1)}>↻ Refresh recommendations</button></div>
   {error&&<p role="alert" className="staff-order-alert">{error}</p>}
+  {atRisk>0&&<p role="alert" className="plan-risk-banner"><strong>{atRisk}</strong> <span>approved plans are at risk of running late. Review them before starting production.</span></p>}
   <div className="plan-stats">
    <div><span>Recommendations</span><strong>{data.recommendations.additions.length+data.recommendations.groups.length}</strong><small>Reserve no capacity</small></div>
    <div><span>Production runs</span><strong>{data.runs.length}</strong><small><b>{data.runs.filter(r=>r.status==="InProduction").length}</b> <span>in production</span></small></div>
@@ -52,7 +57,7 @@ export function ProductionPlanning(){
      {!data.runs.length&&<p className="plan-empty">No runs approved yet.</p>}
      <div className="plan-runs">{data.runs.map(r=>{const active=r.members.filter(m=>m.active),released=r.members.filter(m=>!m.active),checked=pick?.kind==="run"&&pick.run.batch_id===r.batch_id;return <label key={r.batch_id} className={`plan-option plan-run${checked?" is-selected":""}`}><input type="radio" name="pick" aria-label={`Select run ${r.batch_id.slice(0,8)}`} checked={checked} onChange={()=>setPick({kind:"run",run:r})}/>
       <div className="plan-option-head"><span className="plan-kicker">{r.kind==="BaseRun"?"Base run":"Sewing group"}</span><span className={`staff-order-pill is-${r.status.toLowerCase()}`}>{words(r.status)}</span></div>
-      <dl className="plan-run-facts"><div><dt>Garment</dt><dd>{r.production_type_key} · {r.material}</dd></div><div><dt>Quantity</dt><dd>{`${r.total_quantity} pcs`}</dd></div><div><dt>Schedule</dt><dd>{day(r.start)} – {day(r.planned_completion)}</dd></div></dl>
+      <dl className="plan-run-facts"><div><dt>Garment</dt><dd>{r.production_type_key} · {r.material}</dd></div><div><dt>Quantity</dt><dd>{`${r.total_quantity} pcs`}</dd></div><div><dt>Schedule</dt><dd>{day(r.start)} – {day(r.planned_completion)}</dd></div></dl>{riskNote(r.risk)}
       <div className="plan-members">{active.map(m=><a key={m.order_id} className="plan-chip" href={`/admin/orders/${m.order_id}`}>{m.order_number}</a>)}{!active.length&&<small>No active members</small>}{released.length>0&&<small><span>Released:</span> {released.map(m=>m.order_number).join(", ")}</small>}</div></label>;})}</div>
     </section>
     <section className="staff-order-card"><h2>Ready orders</h2><p className="staff-order-muted">Confirmed orders without a plan. A base run may start with one order on a firm schedule and accept compatible orders while ScheduledOpen.</p>
@@ -81,7 +86,7 @@ export function ProductionPlanning(){
    <div className="plan-runs plan-waiting">{waiting.map(o=>{const expired=data.recommendations.approval_required.includes(o.order_id);return <article key={o.order_id} className={`plan-option plan-wait${expired?" is-expired":""}`}>
     <div className="plan-option-head"><a href={`/admin/orders/${o.order_id}`}>{o.order_number}</a>{expired&&<span className="staff-order-pill is-overdue">Approval required</span>}<strong>{o.buyer}</strong></div>
     <p className="plan-facts"><span>{o.production_type_key??"—"} · {o.material??"—"}</span><span>{`${o.quantity} pcs`}</span></p>
-    <dl className="plan-run-facts"><div><dt>Warning date</dt><dd>{day(o.warning_date)}</dd></div><div><dt>Wait ends</dt><dd className="plan-wait-end">{day(o.last_waiting_date)}</dd></div><div><dt>Time left</dt><dd>{left(o.wait_end_exclusive_at)}</dd></div><div><dt>Max due</dt><dd>{day(o.due_date)}</dd></div></dl>
+    <dl className="plan-run-facts"><div><dt>Warning date</dt><dd>{day(o.warning_date)}</dd></div><div><dt>Wait ends</dt><dd className="plan-wait-end">{day(o.last_waiting_date)}</dd></div><div><dt>Time left</dt><dd>{left(o.wait_end_exclusive_at)}</dd></div><div><dt>Max due</dt><dd>{day(o.due_date)}</dd></div></dl>{riskNote(o.risk)}
     <ul className="plan-notices">{o.notices.map(n=><li key={n.kind}>{n.kind==="WaitingExpired"?"Expiry notice":"Advance warning"} sent {new Date(n.sent_at).toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})}</li>)}{!o.notices.length&&<li>No notices sent</li>}</ul>
     {o.plan_status==="Approved"?<button className="staff-planning-primary" disabled={busy} onClick={()=>act({action:"start_individual",order_id:o.order_id,expected_order_version:o.version})}>Start individual production</button>:<button className="staff-planning-primary" disabled={busy} onClick={()=>act({action:"approve_individual",order_id:o.order_id,expected_order_version:o.version})}>Approve individual plan</button>}</article>;})}</div>
   </section>

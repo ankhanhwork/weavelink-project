@@ -143,3 +143,14 @@ test("MFG-10 BR-004/US-1.2: a quote fits an open run only if the amended run sti
   assert.equal(fitsOpenRun(50, [], 100), false);
   assert.equal(fitsOpenRun(50, [{ ...open, quantity: 0, min_due: null }], 10), false); // emptied by cancellations
 });
+
+test("S46 late risk: approved, unstarted plans warn on a missed start or a finish past a committed date", async () => {
+  const { planRisk } = await import("../packages/domain/production/planning.ts");
+  const base = { today: "2026-11-23", start: "2026-11-25", started: false, workdays: 3, dues: ["2026-12-01"] };
+  assert.equal(planRisk(base), null);
+  assert.deepEqual(planRisk({ ...base, dues: ["2026-12-01", "2026-11-26"] }), { reason: "FinishAfterDue", earliest_finish: "2026-11-27", due_date: "2026-11-26" });
+  assert.deepEqual(planRisk({ ...base, today: "2026-11-25", start: "2026-11-23", workdays: 2 }), { reason: "StartMissed", earliest_finish: "2026-11-26", due_date: "2026-12-01" });
+  assert.equal(planRisk({ ...base, today: "2026-11-25", start: "2026-11-23", started: true }), null);
+  // Individual plans have no scheduled start: count from today, skipping the weekend.
+  assert.deepEqual(planRisk({ today: "2026-11-27", start: null, started: false, workdays: 3, dues: ["2026-11-30"] }), { reason: "FinishAfterDue", earliest_finish: "2026-12-01", due_date: "2026-11-30" });
+});
