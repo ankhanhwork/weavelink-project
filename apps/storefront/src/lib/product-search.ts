@@ -20,6 +20,7 @@ function fields(p:SearchProduct):Field[]{
     return {type:String(type),label:String(label),weight:Number(weight),words,phrases};
   });
 }
+const stopwords=new Set(["size","sz","mau","cho","va","cua","voi","loai","kieu"]);
 function tokenScore(token:string,fields:Field[],known:Set<string>){
   let best=0,bestFields:Field[]=[];
   // Expansion is exactly one level; the original token remains an alternative.
@@ -28,7 +29,8 @@ function tokenScore(token:string,fields:Field[],known:Set<string>){
     for(const word of words){
       let top=0,winner:Field|undefined;
       for(const f of fields){
-        const factor=f.words.includes(word)?1:f.words.some(w=>w.startsWith(word))?.86:f.words.some(w=>w.includes(word))?.62:f.phrases.has(word)?.58:word.length>=4&&!known.has(word)&&f.words.some(w=>oneEdit(word,w))?.5:0;
+        // A token with a synonym entry is a known term: no typo matching ("vang" is yellow, not "hang").
+        const factor=f.words.includes(word)?1:f.words.some(w=>w.startsWith(word))?.86:f.words.some(w=>w.includes(word))?.62:f.phrases.has(word)?.58:word.length>=4&&!known.has(word)&&!synonyms[word]&&f.words.some(w=>oneEdit(word,w))?.5:0;
         if(f.weight*factor>top){top=f.weight*factor;winner=f;}
       }
       if(!top){score=0;break;}score+=top;if(winner)matched.push(winner);
@@ -40,7 +42,8 @@ function tokenScore(token:string,fields:Field[],known:Set<string>){
 export function searchProducts<T extends SearchProduct>(products:T[],query:string) {
   const indexed=products.map(p=>({p,fields:fields(p)}));
   const known=new Set(indexed.flatMap(x=>x.fields.flatMap(f=>f.words)));
-  const tokens=normalize(query).split(" ").filter(Boolean),full=normalize(query).replaceAll(" ","");
+  // Filler words ("size XL", "màu đen", "áo cho nhà hàng") carry no product meaning and are not required.
+  const tokens=normalize(query).split(" ").filter(t=>t&&!stopwords.has(t)),full=normalize(query).replaceAll(" ","");
   const perProduct=indexed.map(x=>tokens.map(t=>tokenScore(t,x.fields,known)));
   // A token no product can match is reported back instead of emptying the results (MFG-04 5.3 rule 1).
   const ignored=tokens.filter((_,i)=>!perProduct.some(s=>s[i].best>0)),used=tokens.map((t,i)=>ignored.includes(t)?-1:i).filter(i=>i>=0);
