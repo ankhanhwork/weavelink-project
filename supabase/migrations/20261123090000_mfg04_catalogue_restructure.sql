@@ -208,7 +208,7 @@ from app_private.material_profiles m join (values
  ('POLY-WR','Yellow','YLW','#F2C230','yellow_orange',true),('POLY-WR','Orange','ORG','#EB6E1F','yellow_orange',true),('POLY-WR','Green','GRN','#2E8B57','green',false),
  ('KAKI-BH','White','WHT','#F4F4F0','neutral',true),('KAKI-BH','Black','BLK','#1C1C1C','neutral',false),('KAKI-BH','Navy','NVY','#22344F','blue',false),
  ('KAKI-BH','Khaki grey','KGR','#6E7378','neutral',false),('KAKI-BH','Orange','ORG','#E0621B','yellow_orange',true)
-) c(material,code,hex,grp,light) on c.material=m.material_code
+) c(material,name,code,hex,grp,light) on c.material=m.material_code
 on conflict do nothing;
 
 -- 5. Print rules ------------------------------------------------------------------------------------------------
