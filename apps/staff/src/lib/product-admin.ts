@@ -23,6 +23,9 @@ async function choices(client:PoolClient) {
     materials:(await client.query("select material_profile_id as id,material_label as label from app_private.material_profiles order by material_label")).rows as {id:string;label:string}[],
     methods:(await client.query("select print_method_id as id,name as label from app_private.print_methods order by name")).rows as {id:string;label:string}[],
     images:(await client.query("select asset_id as id,case when storage_key like 'demo-assets/%' then 'Demo illustration' else 'Validated product image' end || ' · ' || mime_type as label from app_private.assets order by created_at desc limit 100")).rows as {id:string;label:string}[],
+    subcategories:(await client.query("select c.code as id,p.name_vi||' › '||c.name_vi as label,g.name_vi as compare_group from app_private.catalog_categories c join app_private.catalog_categories p on p.code=c.parent_code join app_private.compare_groups g on g.code=c.compare_group order by p.sort_order,c.sort_order")).rows as {id:string;label:string;compare_group:string}[],
+    industries:(await client.query("select code as id,name_vi as label from app_private.industries order by sort_order")).rows as {id:string;label:string}[],
+    fabric_colors:(await client.query("select color_id as id,material_profile_id,name as label,hex,is_light from app_private.fabric_colors where status<>'inactive' order by name")).rows as {id:string;material_profile_id:string;label:string;hex:string;is_light:boolean}[],
     profiles:(await client.query("select production_type_key,material_profile_id,daily_output_capacity,version from app_private.production_capacity_profiles where active order by production_type_key")).rows.map(r=>({production_type_key:r.production_type_key as string,material_profile_id:r.material_profile_id as string,daily_output_capacity:Number(r.daily_output_capacity),version:Number(r.version)})),
     templates:(await client.query(`select t.mockup_template_id as id,v.name||' · '||t.view_id||' · '||(t.surface_grid_json->>'width_mm')||'×'||(t.surface_grid_json->>'height_mm')||' mm' as label,t.view_id as side,t.base_asset_id as asset_id,(t.surface_grid_json->>'width_mm')::float8 as width,(t.surface_grid_json->>'height_mm')::float8 as height from app_private.product_mockup_templates t join app_private.product_versions v using(product_version_id) join app_private.assets a on a.asset_id=t.base_asset_id order by v.name,t.view_id,t.mockup_template_id limit 100`)).rows as {id:string;label:string;side:string;asset_id:string;width:number;height:number}[]};
 }
@@ -63,7 +66,10 @@ async function model(client:PoolClient,id:string) {
     image_asset_ids:(await children("product_images","asset_id,display_order")).sort((a,b)=>a.display_order-b.display_order).map(r=>r.asset_id),
     template_ids:(await client.query("select t.mockup_template_id from app_private.product_mockup_templates t join app_private.assets a on a.asset_id=t.base_asset_id where t.product_version_id=$1 order by t.view_id",[row.product_version_id])).rows.map(r=>r.mockup_template_id),
     merge_enabled:row.merge_enabled===true,small_order_max_quantity:row.small_order_max_quantity??null,production_type_key:row.production_type_key??"",
-    capacities:await shared(client,row.production_type_key,materials.map(m=>m.material_profile_id))
+    capacities:await shared(client,row.production_type_key,materials.map(m=>m.material_profile_id)),
+    subcategory_code:row.subcategory_code??null,audience:row.audience??null,collar_style:row.collar_style??"",sleeve_style:row.sleeve_style??"",
+    industries:(await client.query("select industry_code from app_private.product_industries where product_id=$1 order by industry_code",[id])).rows.map(r=>r.industry_code),
+    material_colors:await children("product_material_colors","material_profile_id,color_id")
   } as ProductInput};
 }
 export async function productModel(request:Request,id?:string) {
@@ -81,13 +87,17 @@ export function errorResponse(error:unknown) {
   return failure(503,"CATALOG_UNAVAILABLE","Products are temporarily unavailable.");
 }
 async function insertVersion(client:PoolClient,id:string,version:number,p:ProductInput) {
-  const {rows}=await client.query(`insert into app_private.product_versions(product_id,version,name,description,category,branch,base_unit_price_vnd,min_order_quantity,max_units_per_order,keywords,sub_type,merge_enabled,small_order_max_quantity,production_type_key)
-    values($1,$2,nullif($3,''),$4,nullif($5,''),nullif($6,''),$7,$8,$9,$10,$11,$12,$13,nullif($14,'')) returning product_version_id`,[id,version,p.name,p.description,p.category,p.branch,p.base_unit_price_vnd,p.min_order_quantity,p.max_units_per_order,p.keywords,p.sub_type,p.merge_enabled??false,p.small_order_max_quantity??null,p.production_type_key??""]);
+  const {rows}=await client.query(`insert into app_private.product_versions(product_id,version,name,description,category,branch,base_unit_price_vnd,min_order_quantity,max_units_per_order,keywords,sub_type,merge_enabled,small_order_max_quantity,production_type_key,subcategory_code,audience,collar_style,sleeve_style)
+    values($1,$2,nullif($3,''),$4,nullif($5,''),nullif($6,''),$7,$8,$9,$10,$11,$12,$13,nullif($14,''),$15,$16,nullif($17,''),nullif($18,'')) returning product_version_id`,[id,version,p.name,p.description,p.category,p.branch,p.base_unit_price_vnd,p.min_order_quantity,p.max_units_per_order,p.keywords,p.sub_type,p.merge_enabled??false,p.small_order_max_quantity??null,p.production_type_key??"",p.subcategory_code??null,p.audience??null,p.collar_style??"",p.sleeve_style??""]);
   const vid=rows[0].product_version_id;
   const insert=async(table:string,cols:string[],values:unknown[])=>client.query(`insert into app_private.${table}(product_version_id,${cols.join(",")}) values($1,${values.map((_,i)=>`$${i+2}`).join(",")})`,[vid,...values]);
   for(const [i,label] of p.sizes.entries())await insert("product_sizes",["size_label","display_order"],[label,i]);
-  for(const [i,label] of p.colors.entries())await insert("product_colors",["color_label","display_order"],[label,i]);
+  // MFG-04 5.6.3: with fabric colour mappings, the product colour list is their union so search and older readers stay consistent.
+  const mapped=p.material_colors?.length?(await client.query("select distinct name from app_private.fabric_colors where color_id=any($1::uuid[])",[p.material_colors.map(c=>c.color_id)])).rows.map(r=>r.name as string):[];
+  for(const [i,label] of (mapped.length?[...p.colors.filter(c=>mapped.includes(c)),...mapped.filter(c=>!p.colors.includes(c))]:p.colors).entries())await insert("product_colors",["color_label","display_order"],[label,i]);
   for(const m of p.materials)await client.query(`insert into app_private.product_materials(product_version_id,material_profile_id,material_label_snapshot,option_surcharge_vnd) select $1,material_profile_id,material_label,$3 from app_private.material_profiles where material_profile_id=$2`,[vid,m.material_profile_id,m.option_surcharge_vnd]);
+  for(const c of p.material_colors??[])await insert("product_material_colors",["material_profile_id","color_id"],[c.material_profile_id,c.color_id]);
+  if(p.industries){await client.query("delete from app_private.product_industries where product_id=$1",[id]);for(const code of p.industries)await client.query("insert into app_private.product_industries(product_id,industry_code) values($1,$2)",[id,code]);}
   for(const t of p.tiers)await insert("volume_pricing_tiers",["quantity_from","quantity_to","unit_price_vnd"],[t.quantity_from,t.quantity_to,t.unit_price_vnd]);
   for(const o of p.options)await insert("product_options",["option_type","option_value","print_method_id","option_surcharge_vnd"],[o.option_type,o.option_value,o.print_method_id,o.option_surcharge_vnd]);
   for(const a of p.areas)await insert("print_areas",["size_label","side","width_mm","height_mm","origin_x_mm","origin_y_mm"],[a.size_label,a.side,a.width_mm,a.height_mm,a.origin_x_mm,a.origin_y_mm]);
@@ -118,16 +128,16 @@ export async function mutateProduct(request:Request,id?:string) {
       if(repeatArchive)result={id,version:current!.version,status:"Archived"};
       else if(action==="delete"){
         if(current!.status!=="Draft"||current!.ever_published)throw new ProductError(409,"HARD_DELETE_FORBIDDEN","Only never-published Drafts can be deleted.");
-        for(const table of ["product_mockup_templates","product_images","print_areas","product_options","volume_pricing_tiers","product_materials","product_colors","product_sizes"])await client.query(`delete from app_private.${table} where product_version_id in(select product_version_id from app_private.product_versions where product_id=$1)`,[id]);
-        await client.query("delete from app_private.product_versions where product_id=$1",[id]);await client.query("delete from app_private.products where product_id=$1",[id]);result={id,deleted:true};
+        for(const table of ["size_charts","product_material_colors","product_mockup_templates","product_images","print_areas","product_options","volume_pricing_tiers","product_materials","product_colors","product_sizes"])await client.query(`delete from app_private.${table} where product_version_id in(select product_version_id from app_private.product_versions where product_id=$1)`,[id]);
+        await client.query("delete from app_private.product_industries where product_id=$1",[id]);await client.query("delete from app_private.product_versions where product_id=$1",[id]);await client.query("delete from app_private.products where product_id=$1",[id]);result={id,deleted:true};
       }else{
         const config=await choices(client);
-        const p=productInput(body.product??current?.product,{...config,materials:config.materials.map(m=>m.id),methods:config.methods.map(m=>m.id)});
+        const p=productInput(body.product??current?.product,{...config,materials:config.materials.map(m=>m.id),methods:config.methods.map(m=>m.id),subcategories:config.subcategories.map(s=>s.id),industries:config.industries.map(i=>i.id),fabricColors:config.fabric_colors});
         const safe=await client.query("select asset_id from app_private.assets where asset_id=any($1::uuid[])",[p.image_asset_ids]);
         if(safe.rows.length!==p.image_asset_ids.length)throw new ProductError(422,"UNSAFE_IMAGE","Choose validated Dony images.");
         const next=action==="publish"?"Published":action==="hide"?"Hidden":action==="archive"?"Archived":current?.status??"Draft";
         if(current?.status==="Draft"&&["Hidden","Archived"].includes(next))throw new ProductError(409,"INVALID_TRANSITION","Drafts may be published or permanently deleted.");
-        if(next==="Published"&&(!p.name||!p.category||!p.branch||!p.sizes.length||!p.colors.length||!p.materials.length||!p.tiers.length||!p.image_asset_ids.length))throw new ProductError(422,"PUBLICATION_INCOMPLETE","Add name, category, branch, sizes, colours, materials, tiers and a safe image.");
+        if(next==="Published"&&(!p.name||!p.category||!p.branch||!p.subcategory_code||!p.sizes.length||!p.colors.length||!p.materials.length||!p.tiers.length||!p.image_asset_ids.length))throw new ProductError(422,"PUBLICATION_INCOMPLETE","Add name, category, sub-category, branch, sizes, colours, materials, tiers and a safe image.");
         const productId=id??crypto.randomUUID();let version=(current?.version??0)+1;
         if(!id)await client.query("insert into app_private.products(product_id,sku,status,current_version) values($1,$2,'Draft',1)",[productId,p.sku]);
         await insertVersion(client,productId,version,p);await saveCapacities(client,actor,p);
