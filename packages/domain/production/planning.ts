@@ -110,7 +110,8 @@ export function recommend(input: { today: string; now: string; candidates: Candi
   const active = input.runs.filter(r => r.status !== "Completed");
   const excluded = input.candidates.filter(c => !c.profile_id || !c.capacity).map(c => ({ order_id: c.order_id, reason: "No shared capacity profile for this garment type and material." }));
   const ready = input.candidates.filter(c => c.profile_id && c.capacity);
-  const additions = ready.flatMap(c => active.filter(r => r.status === "ScheduledOpen" && r.profile_id === c.profile_id).flatMap(r => {
+  // A ScheduledOpen run whose start has passed would place new sewing in the past, so it is never offered.
+  const additions = ready.flatMap(c => active.filter(r => r.status === "ScheduledOpen" && r.profile_id === c.profile_id && r.start >= input.today).flatMap(r => {
     const a = allocateRun(c.capacity!, active.filter(o => o.profile_id === r.profile_id && o.batch_id !== r.batch_id).map(o => ({ start: o.start, quantity: o.quantity })), r.start, r.quantity + c.quantity);
     if ([...r.members.map(m => m.due_date), c.due_date].some(d => a.finish_date > d)) return [];
     return [{ batch_id: r.batch_id, order_id: c.order_id, finish_date: a.finish_date, workday_span: a.workday_span,

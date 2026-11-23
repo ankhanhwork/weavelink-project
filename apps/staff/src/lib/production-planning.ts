@@ -115,7 +115,7 @@ export async function planningAction(request:Request){try{
    result={batch_id:batch.batch_id,status:"ScheduledOpen",version:1,start,finish_date:f.finish_date};
   }
   else if(b.action==="add"){
-   const r=await batchRow();if(r.status!=="ScheduledOpen")throw conflict("Only a ScheduledOpen run accepts new members.");
+   const r=await batchRow();if(r.status!=="ScheduledOpen")throw conflict("Only a ScheduledOpen run accepts new members.");if(localDate(r.scheduled_start_at)<localDate(new Date()))throw conflict("This run's scheduled start has passed. Schedule a new run instead.");
    const rows=await lockOrders(client,{[String(b.order_id)]:b.expected_order_version});const o=rows[0];
    if(o.capacity_profile_id!==r.capacity_profile_id)throw infeasible("The order uses a different garment type or material profile.");
    const members=(await client.query(`select o.merge_opt_in,r.production_due_date::text flexible_due,(select max(p.settled_at) from app_private.payment_attempts p where p.order_id=o.order_id and p.purpose='DEPOSIT' and p.status='Succeeded') deposit_at

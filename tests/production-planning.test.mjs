@@ -154,3 +154,12 @@ test("S46 late risk: approved, unstarted plans warn on a missed start or a finis
   // Individual plans have no scheduled start: count from today, skipping the weekend.
   assert.deepEqual(planRisk({ today: "2026-11-27", start: null, started: false, workdays: 3, dues: ["2026-11-30"] }), { reason: "FinishAfterDue", earliest_finish: "2026-12-01", due_date: "2026-11-30" });
 });
+
+test("S46 never offers a ScheduledOpen run whose start date has already passed", async () => {
+  const { recommend } = await import("../packages/domain/production/planning.ts");
+  const run = (start) => ({ batch_id: "r1", profile_id: "p1", kind: "BaseRun", status: "ScheduledOpen", start, quantity: 0, members: [] });
+  const candidates = [{ order_id: "o1", quantity: 10, flexible: false, incentive_vnd: 0, profile_id: "p1", capacity: 45, due_date: "2026-12-08", wait_end_exclusive_at: null }];
+  const input = { today: "2026-11-23", now: "2026-11-23T03:00:00Z", candidates };
+  assert.deepEqual(recommend({ ...input, runs: [run("2026-11-10")] }).additions, []);
+  assert.equal(recommend({ ...input, runs: [run("2026-11-24")] }).additions[0].finish_date, "2026-11-24");
+});

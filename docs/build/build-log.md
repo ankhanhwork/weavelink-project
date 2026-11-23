@@ -4301,3 +4301,43 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - Read-only access for assigned Sales relies on the existing test; it was not re-run in the browser.
 - Moved onto `dev-long-ui-polish` (PR #45) at the user's request. Conflict resolved by keeping `data-cards` on the table.
 - Open polish items: the "Verified delivery evidence:" label shares a text node with the value, so it stays in English in VN, and an empty detail row stays open after the order leaves an actionable status.
+
+### 2026-11-23 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Tasks 2.2–2.5: S36 filters, S46 late risk, order/contract/money acceptance
+
+- Source: team plan "Kế hoạch hoàn thiện web Staff", Long tasks 2.2–2.5. Work continues on PR #45 at the user's request. `origin/dev` had no new commits, so there was no conflict. Earlier UI fixes were left untouched.
+- **2.2 S36 list** (`order-operations.ts`, `admin/orders/orders.tsx`, `globals.css`):
+  - New allowlisted filters: `from`/`to` (created date in Asia/Ho_Chi_Minh), `product` (exact name, options drawn only from the viewer's own scoped rows), `customer` (case-insensitive part of the buyer name). Repeated keys, malformed dates, `to` before `from`, unknown keys and over-long values return 422 before any read.
+  - Rows show customer name and created date.
+  - Filters and page are kept in the URL and in this tab's session, so returning from S37/S46 or the breadcrumb restores the same list.
+  - Sales Admin gets "Open production planning" (S36 §3 #9).
+  - Row scope is still the database policy; the existing assigned-Sales scope test covers it.
+- **2.5 S46** (`packages/domain/production/planning.ts`, `production-planning.ts`, `planning.tsx`, `globals.css`):
+  - `planRisk` flags an approved, unstarted run or individual plan when its scheduled start has passed, or when, started no earlier than today, it would finish after a member's committed date.
+  - S46 shows a top banner and a per-card "Late risk" note with the earliest finish and committed date. It is read-only and moves no dates, members or promises.
+  - Defect fixed: recommendations offered a `ScheduledOpen` run whose start (10/11) had already passed, giving finish dates in the past. Such runs are no longer offered, and the `add` action returns 409 for them.
+- VI dictionary entries added for the new labels. Tests: S36 filter scope and validation, `planRisk` cases, and the stale-run recommendation. `npm test` passed 345/345, typecheck passed and `git diff --check` passed.
+- Localhost acceptance as Sales Admin (user approved changes to synthetic orders):
+  - **S36:**
+    - Filter totals matched the expected counts: one order on 21/11, 17 for "r6 synthetic", 23 for "Áo polo doanh nghiệp · Demo 1" and 59 for 1–11/11.
+    - Number plus customer narrowed to one order; a non-matching customer gave 0; a reversed date range returned 422.
+    - Filters came back after visiting S46. EN/VN labels were correct, and there was no overflow at 375px.
+  - **S46:**
+    - The risk note and banner rendered in EN/VN with an injected response. No live plan is at risk.
+    - SO-2026-0025 got an approved individual plan and stayed `Confirmed` with no risk. A direct S37 start returned 409 `USE_PRODUCTION_PLANNING`, and a repeat approval returned 409.
+  - **2.3 samples and contracts:**
+    - `generate-contract` on SO-2026-0036 without an approved sample returned 409.
+    - SO-2026-0055 generated v3: v2 became `Superseded` and older hashes were unchanged, and the v3 PDF downloaded (`application/pdf`, 49,846 bytes).
+    - Template snapshot: a synthetic "UAT Long synthetic template" was published and contract v4 generated from it. The template was then edited and republished as v2, and contract v4 kept the same hash and template v1 text. The template was then archived.
+    - Customer signing accepts only the latest `Ready` contract (Storefront `orders.ts` returns 409 `CONTRACT_CHANGED`).
+    - SO-2026-0054: begin sample, then dispatch (missing tracking 409, stale version 409); the order is now `SampleShipped`.
+  - **2.4 money:**
+    - Across the 37 orders with a contract total: paid deposit plus balance equals the contract total, every deposit is 50%, Completed orders are paid in full, there are no duplicate succeeded payments, and every cancelled order with a captured deposit has a refund.
+    - The design fee (300,000 VND) is counted once in the totals of SO-0030/0034/0048/0051.
+    - SO-2026-0059 refund settled as `Succeeded` (890,000 VND). A replay returned 409 `REFUND_ALREADY_SETTLED`, and requesting again returned 409 `NO_REFUND_DUE`. The S42 payments API returned 200.
+    - Auto receipt confirmation, the Overdue substate and reconciliation remain covered by existing unit tests.
+- Not verified, as these need a Customer session on Storefront:
+  - Approving the SO-2026-0054 sample and requesting a revision.
+  - Signing the current contract and attempting a superseded one in the browser.
+  - Resending a deposit payment, and a payment arriving after cancellation.
+  - Whether the design fee from a Complex request (Person 1) appears on only one order.
+- Open decision: deduplicated scheduler notifications for late risk need a new migration on the shared Supabase project, which awaits the user's approval. Note: `fitsOpenRun` (Storefront S31 eligibility) still counts a non-empty `ScheduledOpen` run with a past start.
