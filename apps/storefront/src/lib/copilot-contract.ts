@@ -1,6 +1,10 @@
 import {normalize} from "./product-search.ts";
 import {printMethodLabel,printProblem,type PrintRule} from "../../../../packages/domain/catalog/print-rules.ts";
-export const fallback="Chưa đủ dữ liệu, Dony sẽ liên hệ trực tiếp.";
+// Owner decision 2026-11-23: one missing-data answer per language, pointing to Dony's hotline and Zalo.
+export const fallback="Chưa đủ dữ liệu. Bạn có thể liên hệ trực tiếp với Dony qua hotline 090 189 3234 hoặc Zalo.";
+export const fallbackEn="Not enough data yet. You can contact Dony directly via hotline 090 189 3234 or Zalo.";
+export const fallbackFor=(language:string)=>language==="en"?fallbackEn:fallback;
+const legacyFallback="Chưa đủ dữ liệu, Dony sẽ liên hệ trực tiếp.";
 export type FactProduct={product_id:string;product_version:number;branch:string;criteria?:string[];facts:Record<string,unknown>};
 export type CopilotAnswer={contract_version:1;answer:string;candidate_product_ids:string[];evidence:{product_id:string;product_version:number;field:string}[]};
 export function compareSelection(products:FactProduct[]) {
@@ -13,7 +17,8 @@ export function validateAnswer(value:unknown,products:FactProduct[],limit:number
   if(Object.keys(r).some(k=>!["contract_version","answer","candidate_product_ids","evidence"].includes(k))||r.contract_version!==1||typeof r.answer!=="string"||!r.answer.trim()||r.answer.length>8000||!Array.isArray(r.candidate_product_ids)||r.candidate_product_ids.length>limit||new Set(r.candidate_product_ids).size!==r.candidate_product_ids.length||!Array.isArray(r.evidence)||r.evidence.length>100)return invalid();
   if(r.candidate_product_ids.some(id=>!products.some(p=>p.product_id===id)))return invalid();
   for(const e of r.evidence){if(!e||typeof e!=="object"||Object.keys(e).some(k=>!["product_id","product_version","field"].includes(k)))return invalid();const p=products.find(p=>p.product_id===e.product_id);if(!p||e.product_version!==p.product_version||typeof e.field!=="string"||!Object.hasOwn(p.facts,e.field)||p.facts[e.field]===null||p.facts[e.field]===undefined)return invalid();}
-  if(r.answer!==fallback&&!r.evidence.length)return invalid();
+  if(![fallback,fallbackEn,legacyFallback].includes(r.answer)&&!r.evidence.length)return invalid();
+  if(r.answer===legacyFallback)r.answer=fallback;
   return r;
 }
 export function technicalAnswer(question:string,products:FactProduct[]):CopilotAnswer|null {

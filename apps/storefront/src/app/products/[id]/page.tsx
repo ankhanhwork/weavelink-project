@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { readProduct, readStyleMaterials } from "../../../lib/catalog-query";
 import { displayName } from "../../../lib/catalog-styles";
-import {Copilot} from "../../catalog/copilot";
 import {ProductEntry} from './entry';
 import {DesignEntryLink} from './design-link';
 import {MaterialPricing} from "./material-pricing";
@@ -32,8 +31,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     <a className="detail-back" href={catalogHref}>← Back to results</a>
     <div className="product-detail">
       <div className="detail-visual">
-        {product.catalog_image_url ? <img className="detail-image" src={product.catalog_image_url} alt={product.name} /> : product.safe_image_ids[0] ? <img className="detail-image" src={`/api/catalog/images/${product.safe_image_ids[0]}`} alt={`${product.demo_image_ids.includes(product.safe_image_ids[0])?"Demo illustration of ":""}${product.name}`} /> : <div className="detail-image detail-image-empty">Image unavailable</div>}
-        {!product.catalog_image_url&&product.demo_image_ids.includes(product.safe_image_ids[0]) && <span className="demo-label">Demo illustration</span>}
+        {product.catalog_image_url ? <img className="detail-image" src={product.catalog_image_url} alt={product.name} /> : product.safe_image_ids[0] ? <img className="detail-image" src={`/api/catalog/images/${product.safe_image_ids[0]}`} alt={product.name} /> : <div className="detail-image detail-image-empty">Image unavailable</div>}
       </div>
       <section className="detail-summary" aria-labelledby="product-name">
         <p className="detail-meta">{product.subcategory??product.category}</p>
@@ -56,7 +54,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         </div>
       </section>
     </div>
-    <Copilot products={[{product_id:product.product_id,name:product.name,branch:product.branch}]} anchor={{product_id:product.product_id,name:product.name,branch:product.branch}}/>
+    {/* S15 compare: open the catalogue with this product already ticked; the floating Copilot answers questions about it. */}
+    <p className="detail-compare-link"><a href={`/catalog#compare=${product.product_id}`}><span aria-hidden="true">✦</span> Compare with other products</a></p>
     <div className="detail-panels">
       <details className="detail-panel detail-accordion" open><summary><span className="detail-kicker">PRODUCT OPTIONS</span><h2 id="materials-title">Materials and print options</h2></summary>
         <h3>Materials</h3>

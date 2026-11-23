@@ -2,7 +2,7 @@ import "server-only";
 import {withAuthConnection,withCatalogConnection} from "@weavelink/auth/catalog-db";
 import {readSessionToken,tokenHash,sameOrigin} from "@weavelink/auth/security";
 import {failure,headers,originFor,readBody} from "@weavelink/auth/server";
-import {compareSelection,validateAnswer,technicalAnswer} from "./copilot-contract.ts";
+import {compareSelection,fallback,fallbackFor,validateAnswer,technicalAnswer} from "./copilot-contract.ts";
 import type {FactProduct} from "./copilot-contract.ts";
 import {extractIntent,rankByIntent} from "./product-search.ts";
 import type {SearchProduct} from "./product-search.ts";
@@ -39,8 +39,9 @@ export async function copilot(request:Request) {
   try{
     if(!sameOrigin(request.headers.get("origin"),originFor("Customer")))return failure(403,"ORIGIN_DENIED","This request is not allowed.");
     let b:Record<string,unknown>;try{b=await readBody(request);}catch{return failure(400,"INVALID_REQUEST","Use valid bounded JSON.");}
-    if(Object.keys(b).some(k=>!["mode","product_ids","question","candidate_limit"].includes(k))||!["compare","advisory"].includes(String(b.mode)))return failure(422,"INVALID_INPUT","Choose compare or advisory mode.");
-    const question=b.question??"",limit=b.candidate_limit??4;
+    if(Object.keys(b).some(k=>!["mode","product_ids","question","candidate_limit","language","context_product_id"].includes(k))||!["compare","advisory"].includes(String(b.mode)))return failure(422,"INVALID_INPUT","Choose compare or advisory mode.");
+    const question=b.question??"",limit=b.candidate_limit??4,language=b.language??"en",contextId=b.context_product_id;
+    if(!["en","vi"].includes(String(language))||(contextId!==undefined&&(typeof contextId!=="string"||!uuid.test(contextId)||b.mode!=="advisory")))return failure(422,"INVALID_INPUT","Check the language and product context.");
     if(typeof question!=="string"||question.length>1000||question.includes("\0")||typeof limit!=="number"||!Number.isInteger(limit)||limit<1||limit>8)return failure(422,"INVALID_INPUT","Check the question and candidate limit.");
     const user=await context(request);
     if((question.trim()||b.mode==="advisory")&&!user)return failure(401,"AUTHENTICATION_REQUIRED","Sign in to ask a question.");
@@ -60,22 +61,26 @@ export async function copilot(request:Request) {
       intent=extractIntent(question,[...new Set(searchable.flatMap(p=>p.industries??[]))]);
       const matched=rankByIntent(searchable,question,searchable.length,intent).length;
       products=rankByIntent(searchable,question,limit,intent).map(p=>({product_id:p.product_id,product_version:p.product_version,branch:p.branch,facts:p.facts}));
+      // A question asked from a product page is about that product first ("sản phẩm này").
+      if(contextId){const pinned=catalog.find(p=>p.product_id===contextId);if(!pinned)return failure(404,"PRODUCT_NOT_FOUND","This product is no longer available.");products=[pinned,...products.filter(p=>p.product_id!==contextId)].slice(0,limit);selection=[contextId];}
       intent={...intent,searched:searchable.length,matched};
     }
     const history=user&&JSON.stringify(user.selection)===JSON.stringify(selection)?user.exchanges.slice(-5):[];
-    let result=question&&b.mode==="compare"?technicalAnswer(question,products):null;
-    if(!products.length)result={contract_version:1,answer:"Chưa đủ dữ liệu, Dony sẽ liên hệ trực tiếp.",candidate_product_ids:[],evidence:[]};
+    // Rule-based technical answers are written in English; Vietnamese pages get the AI answer in Vietnamese instead.
+    let result=question&&b.mode==="compare"&&language==="en"?technicalAnswer(question,products):null;
+    if(!products.length)result={contract_version:1,answer:fallbackFor(String(language)),candidate_product_ids:[],evidence:[]};
     if(!result){
       const endpoint=process.env.MFG04_AI_URL,secret=process.env.MFG04_AI_SECRET;
       if(!endpoint||!secret||new URL(endpoint).protocol!=="https:")return failure(503,"AI_NOT_CONFIGURED","AI Copilot is not configured. Your selection is preserved.");
       const reservation=await reserveAiCall(endpoint);
       if(!reservation)return failure(429,"AI_BUDGET_OR_CONCURRENCY_LIMIT","AI allowance is disabled/exhausted or two requests are already running. No automatic retry is made.");
       try{
-        const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","X-WeaveLink-Secret":secret},body:JSON.stringify({contract_version:1,mode:b.mode,question,products:products.map(({criteria:_c,...p})=>p),history,candidate_limit:limit,compare_criteria:b.mode==="compare"?products[0]?.criteria??[]:[]}),signal:AbortSignal.timeout(15000),redirect:"error",cache:"no-store"});
+        const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","X-WeaveLink-Secret":secret},body:JSON.stringify({contract_version:1,mode:b.mode,question,products:products.map(({criteria:_c,...p})=>p),history,candidate_limit:limit,answer_language:language,context_product_id:contextId??null,compare_criteria:b.mode==="compare"?products[0]?.criteria??[]:[]}),signal:AbortSignal.timeout(15000),redirect:"error",cache:"no-store"});
         if(!response.ok)throw new Error("Workflow unavailable");
         result=validateAnswer(await readBody(response,65536),products,limit);
       }finally{await releaseAiCall(reservation);}
     }
+    if(result.answer===fallback&&language==="en")result={...result,answer:fallbackFor("en")};
     const current=await copilotFacts(products.map(p=>p.product_id));
     if(current.length!==products.length||products.some(p=>!current.some(c=>c.product_id===p.product_id&&c.product_version===p.product_version)))return failure(409,"CATALOG_CHANGED","Products changed. Refresh the comparison.");
     if(user&&question.trim()){
@@ -88,4 +93,11 @@ export async function copilot(request:Request) {
     }
     return Response.json({...result,products,...(intent?{intent}:{})},{headers});
   }catch{return failure(503,"AI_UNAVAILABLE","AI Copilot is temporarily unavailable. Retry when ready; your selection is preserved.");}
+}
+
+// Restores the signed-in customer's last five exchanges (30-minute window) when the panel reopens.
+export async function copilotHistory(request:Request){
+  try{const user=await context(request);if(!user)return Response.json({selection:[],exchanges:[]},{headers});
+    return Response.json({selection:user.selection,exchanges:user.exchanges.slice(-5)},{headers});}
+  catch{return failure(503,"AI_UNAVAILABLE","Conversation history is temporarily unavailable.");}
 }
