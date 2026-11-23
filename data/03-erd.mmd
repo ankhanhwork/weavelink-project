@@ -32,6 +32,28 @@ erDiagram
     PRODUCT_VERSION ||--o{ PRINT_AREA : "bounds artwork"
     %% citation: spec-MFG-04.md §6 Product.images; approved D2/D8
     PRODUCT_VERSION ||--o{ PRODUCT_IMAGE : "shows"
+    %% citation: spec-MFG-04.md §5.6.1, §5.6.5 (owner decision 2026-11-23)
+    COMPARE_GROUP ||..o{ CATALOG_CATEGORY : "groups sub-categories"
+    %% citation: spec-MFG-04.md §5.6.1
+    CATALOG_CATEGORY |o..o{ CATALOG_CATEGORY : "parents"
+    %% citation: spec-MFG-04.md §5.6.1
+    CATALOG_CATEGORY |o..o{ PRODUCT_VERSION : "classifies"
+    %% citation: spec-MFG-04.md §5.6.1
+    PRODUCT ||--o{ PRODUCT_INDUSTRY : "suits"
+    %% citation: spec-MFG-04.md §5.6.1
+    INDUSTRY ||..o{ PRODUCT_INDUSTRY : "labels"
+    %% citation: spec-MFG-04.md §5.6.3
+    MATERIAL_PROFILE ||--o{ FABRIC_COLOR : "offers colour"
+    %% citation: spec-MFG-04.md §5.6.3
+    FABRIC_COLOR ||..o{ PRODUCT_MATERIAL_COLOR : "mapped as"
+    %% citation: spec-MFG-04.md §5.6.3
+    PRODUCT_VERSION ||--o{ PRODUCT_MATERIAL_COLOR : "allows"
+    %% citation: spec-MFG-04.md §5.6.4
+    MATERIAL_PROFILE ||--o{ MATERIAL_PRINT_OVERRIDE : "overrides"
+    %% citation: spec-MFG-04.md §5.6.4
+    PRINT_METHOD ||..o{ MATERIAL_PRINT_OVERRIDE : "is overridden"
+    %% citation: S15 owner decision 2026-11-23; spec-MFG-04.md §5.6.3
+    PRODUCT_VERSION ||--o| SIZE_CHART : "measures"
     %% citation: S17-product-create.md §3 image_asset_ids; approved D8
     ASSET ||..o{ PRODUCT_IMAGE : "supplies"
 

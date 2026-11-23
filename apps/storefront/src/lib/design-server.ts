@@ -1,4 +1,5 @@
 import "server-only";
+import {cleanName} from "./catalog-presentation.ts";
 import {randomUUID} from "node:crypto";
 import type {PoolClient} from "pg";
 import {withAuthConnection} from "@weavelink/auth/catalog-db";
@@ -39,11 +40,16 @@ export async function designRules(client:PoolClient,id:string):Promise<Rules> {
     coalesce((select jsonb_agg(color_label order by display_order) from app_private.product_colors where product_version_id=$1),'[]') as colors,
     coalesce((select jsonb_agg(material_label_snapshot) from app_private.product_materials where product_version_id=$1),'[]') as materials,
     coalesce((select jsonb_agg(jsonb_build_object('id',m.print_method_id,'name',m.name,'compatible_materials',m.compatible_materials_json,'incompatible_materials',m.incompatible_materials_json,
+      'code',m.code,'min_cotton_pct',m.min_cotton_pct,'min_polyester_pct',m.min_polyester_pct,'light_only',m.light_only,'max_colors',m.max_colors,'gradient_support',m.gradient_support,'recommended_min_qty',m.recommended_min_qty,'recommended_max_qty',m.recommended_max_qty,
       'sides',coalesce((select jsonb_agg(o.option_value) from app_private.product_options o where o.product_version_id=$1 and o.print_method_id=m.print_method_id and o.option_type='PrintSide'),'[]')))
       from app_private.print_methods m where exists(select 1 from app_private.product_options o where o.product_version_id=$1 and o.print_method_id=m.print_method_id)),'[]') as methods,
+    coalesce((select jsonb_agg(jsonb_build_object('label',pm.material_label_snapshot,'cotton_pct',mp.cotton_pct,'polyester_pct',mp.polyester_pct)) from app_private.product_materials pm join app_private.material_profiles mp using(material_profile_id) where pm.product_version_id=$1),'[]') as fabrics,
+    coalesce((select jsonb_object_agg(x.label,x.colors) from (select pm.material_label_snapshot label,jsonb_agg(c.name order by c.name) colors from app_private.product_material_colors pmc join app_private.product_materials pm on pm.product_version_id=pmc.product_version_id and pm.material_profile_id=pmc.material_profile_id join app_private.fabric_colors c using(color_id) where pmc.product_version_id=$1 group by pm.material_label_snapshot) x),'{}') as material_colors,
+    coalesce((select jsonb_agg(distinct c.name) from app_private.product_material_colors pmc join app_private.fabric_colors c using(color_id) where pmc.product_version_id=$1 and c.is_light),'[]') as light_colors,
+    coalesce((select jsonb_agg(jsonb_build_object('material',pm.material_label_snapshot,'method_id',o.print_method_id,'allowed',o.allowed,'reason',o.reason)) from app_private.material_print_overrides o join app_private.product_materials pm on pm.material_profile_id=o.material_profile_id and pm.product_version_id=$1),'[]') as overrides,
     coalesce((select jsonb_agg(jsonb_build_object('size',size_label,'side',side,'width_mm',width_mm,'height_mm',height_mm,'origin_x_mm',origin_x_mm,'origin_y_mm',origin_y_mm)) from app_private.print_areas where product_version_id=$1),'[]') as areas,
     coalesce((select jsonb_agg(jsonb_build_object('id',mockup_template_id,'side',view_id,'asset_id',base_asset_id,'surface',surface_grid_json)) from app_private.product_mockup_templates where product_version_id=$1),'[]') as templates`,[p.product_version_id])).rows[0];
-  return {...p,...values};
+  return {...p,name:cleanName(p.name),...values};
 }
 export async function workspace(request:Request) {
   try{return await designOwner(request,async client=>Response.json({rules:await designRules(client,new URL(request.url).searchParams.get("product_id")??"")},{headers}));}catch(error){return designFailure(error);}
@@ -137,7 +143,9 @@ export async function gallery(request:Request) {
       const count=(await client.query(`select count(*)::integer as total from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version where d.customer_id=$1 and d.source_design_request_id is null and d.status='Saved' and ${visible} and ($2::uuid is null or d.product_id=$2) and ($3::text is null or d.status=$3)`,filters)).rows[0].total;
       const designs=(await client.query(`select d.design_id,d.product_id,d.current_version,d.status,d.updated_at,v.design_version_id,v.product_version_id,v.source,p.name,v.configuration_json,
         coalesce((select jsonb_agg(jsonb_build_object('asset_id',a.asset_id,'side',a.side,'x_mm',a.x_mm,'y_mm',a.y_mm,'width_mm',a.width_mm,'height_mm',a.height_mm,'processing_method',a.processing_method) order by a.placement_id) from app_private.design_placements a where a.design_version_id=v.design_version_id),'[]') as placements,
-        (select m.name from app_private.print_methods m where m.print_method_id::text=v.configuration_json->>'print_method') as print_method_name
+        (select m.name from app_private.print_methods m where m.print_method_id::text=v.configuration_json->>'print_method') as print_method_name,
+        -- Same test as S30 orderOptions: approved and built on the product's current published version.
+        (v.review_state='Approved' and exists(select 1 from app_private.products cp join app_private.product_versions cv on cv.product_id=cp.product_id and cv.version=cp.current_version where cp.product_id=d.product_id and cp.status='Published' and cv.product_version_id=v.product_version_id)) as orderable
         from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version
         join app_private.product_versions p on p.product_version_id=v.product_version_id
         where d.customer_id=$1 and d.source_design_request_id is null and d.status='Saved' and ${visible}
@@ -148,7 +156,7 @@ export async function gallery(request:Request) {
         join app_private.product_versions p on p.product_version_id=v.product_version_id
         where d.customer_id=$1 and d.source_design_request_id is null and d.status='Saved' and ${visible}
         order by d.product_id,d.updated_at desc`,[actor])).rows;
-      return Response.json({designs,total:count,page,page_size:12,products},{headers});
+      return Response.json({designs:designs.map((d:{name:string})=>({...d,name:cleanName(d.name)})),total:count,page,page_size:12,products:products.map((x:{name:string})=>({...x,name:cleanName(x.name)}))},{headers});
     });
   }catch(error){return designFailure(error);}
 }

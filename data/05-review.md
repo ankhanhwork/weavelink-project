@@ -117,10 +117,18 @@ These exceptions avoid inventing unsupported business data merely to reach five 
 | `data/schema/schema-MFG-01.sql` through `data/schema/schema-MFG-12.sql` | S7 | SQLite validation schema; all foreign keys are deferrable and validated at seed-load commit |
 | `data/schema/load_seed.py` | S7 | Creates the schema and imports numerically ordered CSV files in filename order |
 | `data/seed/generate_seed.py` | S5 | Complete; version-controlled deterministic generator |
-| `data/seed/*.csv` (66 files) | S5/S7 | Complete; generated, version-controlled, and numerically ordered for deterministic SQLite loading |
+| `data/seed/*.csv` (74 files) | S5/S7 | Complete; generated, version-controlled, and numerically ordered for deterministic SQLite loading |
 | `data/05-review.md` | S6 | Complete |
 | `data/06-edge-case-register.md` | S7 | Complete; data-rule and edge-case coverage evidence |
 | `data/07-end-to-end-traceability.md` | S7 | Complete; exact PRD-to-FR-to-seed-to-screen review index |
 | `data/tools/check_data_package.py` | S7 | Complete; cross-artifact consistency checker |
 | `data/tools/check_end_to_end_traceability.py` | S7 | Complete; FR and exact-fixture trace checker |
 | `.gitignore` | S5 | Generator-only ignore rule added |
+
+## Change 2026-11-23 — MFG-04 §5.6 catalogue restructure
+
+- Added 8 MFG-04 tables (compare_groups, catalog_categories, industries, product_industries, fabric_colors, product_material_colors, material_print_overrides, size_charts) and new columns on product_versions, material_profiles and print_methods, following the owner-approved spec change.
+- Seed pricing, MOQ and per-order maximum now follow the Dony reference price list; colours are mapped per material; print methods carry composition rules. Values Dony has not confirmed are marked `needs_confirmation`.
+- The validation schema keeps its single-column primary-key convention, so link tables have surrogate ids here; the Supabase migration uses composite keys.
+- Adding tables renumbered the generated CSV prefixes (owner approved removing the superseded files).
+- Checks: generate_seed.py all assertions PASS; check_data_package.py PASS (74 tables, 97 relationships); load_seed.py PASS; check_end_to_end_traceability.py PASS.

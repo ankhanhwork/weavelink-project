@@ -113,7 +113,8 @@ export async function session(request: Request, portal: Portal): Promise<Respons
   if (!token) return failure(401, "AUTHENTICATION_REQUIRED", "Please sign in.");
   try {
     const identity = await withAuthConnection(async client => {
-      const result = await client.query("select user_id, capability from app_private.resolve_session($1,$2)", [tokenHash(token), portal]);
+      // full_name lets the Storefront greet the signed-in customer (S14-04); no other profile data is exposed.
+      const result = await client.query("select s.user_id, s.capability, u.full_name from app_private.resolve_session($1,$2) s left join app_private.users u on u.user_id=s.user_id", [tokenHash(token), portal]);
       return result.rows[0];
     });
     return identity ? Response.json(identity, { headers }) : failure(401, "AUTHENTICATION_REQUIRED", "Please sign in.");

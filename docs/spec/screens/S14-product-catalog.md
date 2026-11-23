@@ -144,6 +144,31 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 |---|---|---|---|
 | 1 | AI workflow contract and conversation storage | No | Resolved in MFG-04 section 5.5; provider/model and endpoint configuration remain Plan choices. |
 
+
+## Owner decision 2026-11-23 — catalogue restructure
+
+Applies MFG-04 section 5.6; where this differs from text above, this section applies.
+
+- Category tree: six level-1 categories with sub-categories and counts (MFG-04 5.6.1); industry, material, colour group, style, audience and print-method filters. Filters apply automatically (typing after 0.4 s, selections at once); only "Clear filters" remains.
+- Cards show "From X ₫" = lowest tier base + cheapest material surcharge; the reference-price note appears on S15.
+- Search reports ignored words ("Ignored: nữ") and searches sub-category, industry, audience, style and size (MFG-04 5.6.6). Keyword chips stay on one line; the close control is an icon button in the panel header.
+- Compare uses compare groups (MFG-04 5.6.5) instead of `branch`; disabled cards state "Only compare within: <group>". The compare tray does not cover cards and keeps its button on one line.
+- AI Copilot compare panel: the comparison table is visible above the verdict; scores show as 1–5 dots with the better cell highlighted; labels follow the selected language; internal notes and placeholder data are never shown; chips have remove and "+ Add product (n left)"; follow-up suggestions and the grounding line follow S14-03.
+- Advisory follows S14-04: intent line ("Intent: … · Searched N → M candidates"), candidate cards with image, name, material and reason, "From X ₫", "Compare these" (one group only) and "View product"; product names never show the "· Demo n" suffix.
+
+## Owner decision 2026-11-23 — catalogue review 2
+
+Where this differs from the text above, including the restructure section, this section applies.
+
+- Category list starts with "All", followed by the six level-1 categories. Trousers and sets are out of scope and are not shown.
+- Filters are reduced to Industry, Gender (Men, Women, Unisex; products default to Unisex), Material and price. Size, colour and print-method filters are removed.
+- Sort sits in the results toolbar, top right: Best match (only while searching), Default (A–Z), Newest, Price: low to high, Price: high to low. Price sorts use the "From" price shown on the card.
+- One language per page: the English page shows English only and the Vietnamese page shows Vietnamese only. The "Demo illustration" tag, the "· Demo n" name suffix and the synthetic-data disclaimer are not shown.
+- AI Copilot is a floating launcher at the bottom right of every Storefront screen, together with hotline and Zalo. It can be dragged, and its position is kept for this browser.
+- Copilot restores the customer's previous conversation when reopened and shows each exchange once. Only the question and the answer are shown: the intent line and the grounding footnote are not displayed.
+- When data is insufficient, every Copilot answer uses one sentence: "Not enough data yet. You can contact Dony directly via hotline 090 189 3234 or Zalo."
+- The maximum-candidates selector is removed.
+
 ## Completion checklist
 
 - [x] Route, actor, module, priority, and mockup status are identified.

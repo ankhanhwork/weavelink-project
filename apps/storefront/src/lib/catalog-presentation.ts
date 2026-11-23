@@ -40,3 +40,7 @@ export function presentCatalogProduct<T extends { sku: string }>(product: T) {
 export function catalogImageSrc(product: { catalog_image_url?: string; image_id?: string | null }) {
   return product.catalog_image_url ?? (product.image_id ? `/api/catalog/images/${product.image_id}` : undefined);
 }
+
+// Classroom demo names end with " · Demo n" and demo descriptions say they are synthetic; shoppers never see either.
+export const cleanName=(name:string)=>String(name??"").replace(/\s*·\s*Demo\s*\d+\s*$/i,"").trim();
+export const cleanDescription=(text:string|null|undefined)=>!text||/giả lập|dữ liệu demo|demo data/i.test(text)?null:text;
