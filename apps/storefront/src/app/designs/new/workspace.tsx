@@ -40,7 +40,7 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
   const [background,setBackground]=useState<{url:string;x:number;y:number;width:number;height:number}|null>(null);
   const [templateError,setTemplateError]=useState("");
   const support=rules?previewSupport(productId,rules.product_version_id,draft):{reason:"Loading product rules."};
-  const previewReason=needsReview?"Review current product rules before previewing.":!rules||!calibratedRules(rules)?"This product version has no matching calibrated surface.":support.reason;
+  const previewReason=needsReview?"Review current product rules before previewing.":!rules||!calibratedRules(rules)?"Mockup photos for this product are not ready yet. Your design is saved and can still be ordered.":support.reason;
   useEffect(()=>{
     let active=true;setBackground(null);setTemplateError("");
     if(!previewReason&&support.colour)void loadTemplates().then(()=>{if(active)setBackground(editorBackground(side,support.colour));}).catch(()=>{if(active)setTemplateError("Template read failed. Reload product rules to retry; the physical draft is retained.");});

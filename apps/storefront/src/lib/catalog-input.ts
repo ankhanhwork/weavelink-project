@@ -1,4 +1,4 @@
-type Sort = "name" | "unit_price_vnd" | "created_at" | "relevance";
+type Sort = "name" | "unit_price_vnd" | "price_desc" | "created_at" | "relevance";
 
 export function catalogInput(params: URLSearchParams, categories: readonly string[], choices: {sizes: readonly string[]; colors: readonly string[];materials?:readonly string[]} = {sizes: [], colors: []}) {
   const allowed = ["page", "page_size", "sort", "category", "scope", "q", "size", "color", "material", "min_price", "max_price", "view", "cat", "sub", "industry", "audience", "print"];
@@ -17,7 +17,7 @@ export function catalogInput(params: URLSearchParams, categories: readonly strin
   const pageSize = integer("page_size", 20, 100);
   const page = integer("page", 1, Math.floor(Number.MAX_SAFE_INTEGER / pageSize));
   const sort = params.get("sort") ?? (params.get("q")?.trim()?"relevance":"name");
-  if (!["name", "unit_price_vnd", "created_at", "relevance"].includes(sort)) throw badRequest();
+  if (!["name", "unit_price_vnd", "price_desc", "created_at", "relevance"].includes(sort)) throw badRequest();
   const category = params.get("category")??params.get("scope");
   if(params.has("category")&&params.has("scope")&&params.get("category")!==params.get("scope"))throw Object.assign(new Error("Conflicting scope"),{status:422});
   if (category !== null && !categories.includes(category)) {

@@ -1052,3 +1052,6 @@ tr.dg-click:hover td { background: #f8fafc; }
 .dg-click:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 .dg-grid + .table-footer, .dg-grid ~ .table-footer { margin-top: 1.2rem; border-top: 1px solid #e6eaf1; border-radius: .85rem; }
 .dg-stale { color: #9a5b00; font-size: .8rem; font-weight: 700; }
+.catalog-toolbar-actions { display: flex; align-items: center; gap: 1rem; margin-left: auto; }
+.catalog-sort { display: flex !important; align-items: center; gap: .6rem; margin: 0 !important; font-weight: 700; white-space: nowrap; }
+.catalog-sort select { width: auto !important; min-width: 12rem; border: 0 !important; border-bottom: 1px solid #10234a !important; border-radius: 0 !important; background-color: transparent !important; font-weight: 700; }

@@ -4168,3 +4168,11 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Checks: `npm run typecheck` passed; `npm test` 346/346 passed; localhost checks: designs table and footer, orders footer (1–20 of 60), Order flow after re-save. The staff pages were checked only by typecheck, not opened in a browser.
 - Remaining: names that still say "Demo" in the editor and order form headings; Phase P1 (AI variant images, products for empty categories, spec notes).
 - Follow-up (same day): the editor product rules (`designRules`) and the S30 order options now return names cleaned with `cleanName`, so "Demo" no longer shows in the editor heading or in the order form. Checked on localhost for one synthetic design.
+
+### 2026-11-23 — Nguyễn Hải Minh — dev-nhm-catalog-pricing-ai — Catalog sort, Copilot answer-only, mockup message
+
+- Catalog sort: moved from the filter panel to the results toolbar, top right (as in the sample). Options: Best match (only while searching), Default (A–Z), Newest (now newest first), Price: low to high, Price: high to low (new `price_desc`). Price sorts use the "From" price shown on the card, and are applied again after style grouping. Localhost check: both price directions are monotonic over 14 cards.
+- Copilot: removed the "Intent… Searched N products" line and the grounding footnote under answers. The answer was shown twice because the restored history already contained the latest exchange, which was then drawn again as the current answer. The latest history item is now skipped when it equals the current answer. Checked by typecheck and tests only; not run live, to save n8n executions.
+- Design tool Mockups: "no matching calibrated surface" means the product has no calibrated mockup photo. Only the synthetic polo has one; the others wait for P1 images. The message now says this in plain words.
+- Changed: `lib/catalog-input.ts`, `lib/catalog-query.ts`, `app/catalog/catalog-grid.tsx`, `app/catalog/copilot.tsx`, `app/designs/new/workspace.tsx`, `app/globals.css`.
+- Checks: typecheck passed; `npm test` 346/346 passed.
