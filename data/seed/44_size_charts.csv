@@ -1,0 +1,2 @@
+product_version_id,audience,unit,measurements_json,tolerance
+e76dfcaf-a753-5422-85e4-b542208bb11f,unisex,cm,"[{""Chest"":96,""Length"":66,""Size"":""S""},{""Chest"":100,""Length"":68,""Size"":""M""},{""Chest"":104,""Length"":70,""Size"":""L""},{""Chest"":108,""Length"":72,""Size"":""XL""}]",±1 cm (dữ liệu demo)

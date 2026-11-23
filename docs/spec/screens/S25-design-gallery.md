@@ -86,3 +86,14 @@ Support 360px through desktop with labelled tabs, keyboard-operable cards/action
 ## 9. Confirmed decisions
 
 S25 holds both list states (Saved / Requested); S26 is the separate detail screen.
+
+
+## Owner decision 2026-11-23 — My designs review
+
+Where this differs from the text above, this section applies.
+
+- One record per design; its saved versions live inside the design (S20 Versions tab), not as separate rows.
+- Saved and Requested tabs offer the same two views, cards and table, with the choice kept for this browser.
+- Clicking a card or row opens the design's detail screen: the editor (S20) for the customer's own designs, the request detail (S26) for requests. There are no separate View, Edit, Versions or ••• actions.
+- The only button on a saved design is **Order**, which opens S30 (/orders/new?design_id=…). When the design was saved on an older product version, Order is replaced by "Product updated · open to re-save".
+- Lists use the shared table footer: rows per page where supported, "x–y of N" and numbered pages with the current page highlighted.

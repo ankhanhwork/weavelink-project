@@ -20,10 +20,16 @@ test("Technical answers are selected-material facts; missing evidence gives exac
  assert.equal(technicalAnswer("100 garments in 2 days",[product]).answer,fallback);
 });
 
-test("Print answers require saved compatibility, warn on unsupported methods and offer only evidenced replacements",()=>{
- const product=p("a");product.facts.print_methods=[{method:{name:"Direct print",compatible_materials_json:["Cotton"],multicolor_support:true,fine_detail_support:true}}];
- assert.match(technicalAnswer("In đa màu",[product]).answer,/Direct print is supported for multiple colours/);
- assert.match(technicalAnswer("Thêu",[product]).answer,/Supported replacement: Direct print/);
- product.facts.materials[0].label="Unknown fabric";
+test("MFG-04 5.6.4: print answers apply fabric composition, colour limits and gradients; English 'in' is not a print question",()=>{
+ const rule=(code,extra)=>({method:{print_method_id:code,name:code,code,min_cotton_pct:null,min_polyester_pct:null,light_only:false,max_colors:null,gradient_support:false,recommended_min_qty:null,recommended_max_qty:null,...extra}});
+ const product=p("a");product.facts.materials=[{label:"Cotton",profile:{cotton_pct:100,polyester_pct:0}}];
+ product.facts.print_methods=[rule("dtg",{min_cotton_pct:80,gradient_support:true}),rule("screen_print",{max_colors:4}),rule("sublimation",{min_polyester_pct:65,light_only:true,gradient_support:true})];
+ const six=technicalAnswer("Logo 6 màu có chuyển màu in được không?",[product]).answer;
+ assert.match(six,/suitable: DTG/);assert.match(six,/Screen print supports at most 4 colours/);assert.match(six,/Sublimation needs at least 65% polyester/);
+ assert.equal(technicalAnswer("Which is better in summer?",[product]),null);
+ product.facts.materials=[{label:"Poly",profile:{cotton_pct:0,polyester_pct:100}}];
+ const poly=technicalAnswer("printing 2 colours",[product]).answer;
+ assert.match(poly,/DTG needs at least 80% cotton/);assert.match(poly,/Sublimation \(light colours only\)/);
+ product.facts.print_methods=[{method:{name:"Legacy",compatible_materials_json:["Poly"]}}];
  assert.equal(technicalAnswer("Printing",[product]).answer,fallback);
 });

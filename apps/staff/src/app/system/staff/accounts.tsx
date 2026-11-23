@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { TableFooter } from "@weavelink/auth/table-footer";
 
 type Work = Record<string, number>;
 type Staff = { staff_account_id: string; full_name: string; work_email: string; role: string; status: string; version: number; activated_at: string | null; deleted_at: string | null;
@@ -119,8 +120,7 @@ export function StaffAccounts() {
             {s.status === "Suspended" && <button type="button" disabled={busy} onClick={() => setStatus(s, "Active")}>Reactivate</button>}
             {!locked && <button type="button" className="staff-accounts-danger" disabled={busy} onClick={() => { setError(null); setConfirmation(""); setRemoving(s); }}>Remove</button>}</div></td>
         </tr>; })}</tbody></table></div>}
-    {rows && rows.length > 0 && <nav className="admin-pagination" aria-label="Staff pages"><span>{count} account(s) · page {page} of {pages}</span>
-      <button type="button" disabled={page <= 1 || busy} onClick={() => void load(page - 1)}>Previous</button><button type="button" disabled={page >= pages || busy} onClick={() => void load(page + 1)}>Next</button></nav>}
+    {rows && rows.length > 0 && <TableFooter page={page} pageSize={20} total={count} busy={busy} onPage={n => void load(n)} />}
 
     {editing && <div className="staff-accounts-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-heading"><form className="staff-accounts-card" onSubmit={save}>
       <h2 id="edit-heading">Edit {editing.full_name}</h2>

@@ -39,3 +39,11 @@ test("MFG-10 S19: flexible production needs a type key, a threshold within MOQ..
     {merge_enabled:"yes"},{production_type_key:"bad key!"}
   ])assert.throws(()=>productInput({...base,...patch},withMaterial),{status:422},JSON.stringify(patch));
 });
+test("MFG-04 5.6 / S17–S19: sub-category, industries and fabric colours are allowlisted; one side may carry several methods",()=>{
+  const full={...config,materials:["m1","m2"],methods:["dtg","screen"],subcategories:["polo"],industries:["restaurant"],fabricColors:[{id:"c1",material_profile_id:"m1"},{id:"c2",material_profile_id:"m2"}]};
+  const base={...draft(),materials:[{material_profile_id:"m1",option_surcharge_vnd:0}],subcategory_code:"polo",audience:"unisex",industries:["restaurant"],material_colors:[{material_profile_id:"m1",color_id:"c1"}],
+    options:[{option_type:"PrintSide",option_value:"Front",print_method_id:"dtg",option_surcharge_vnd:15000},{option_type:"PrintSide",option_value:"Front",print_method_id:"screen",option_surcharge_vnd:15000},{option_type:"Addon",option_value:"Dải phản quang",print_method_id:null,option_surcharge_vnd:0}]};
+  const ok=productInput(base,full);assert.equal(ok.subcategory_code,"polo");assert.deepEqual(ok.industries,["restaurant"]);assert.equal(ok.options.length,3);
+  for(const patch of [{subcategory_code:"cap_bucket"},{industries:["unknown"]},{audience:"kids"},{material_colors:[{material_profile_id:"m1",color_id:"c2"}]},{material_colors:[{material_profile_id:"m2",color_id:"c2"}]}])
+    assert.throws(()=>productInput({...base,...patch},full),{status:422});
+});

@@ -1,0 +1,9 @@
+code,name_vi,name_en,criteria_json,sort_order
+apron,Tạp dề,Aprons,"[""price_tiers"",""stain_resistance"",""abrasion_resistance"",""pockets"",""print_methods""]",8
+headwear,Mũ nón,Headwear,"[""price_tiers"",""breathability"",""print_methods"",""moq""]",7
+jacket,Áo khoác,Jackets,"[""price_tiers"",""wind_water_resistance"",""abrasion_resistance"",""shape_retention"",""print_methods"",""moq""]",2
+ppe_set,Bộ bảo hộ,Protective sets,"[""price_tiers"",""abrasion_resistance"",""wash_durability"",""reflective""]",5
+ppe_top,Áo & gile bảo hộ,Protective tops & vests,"[""price_tiers"",""abrasion_resistance"",""wash_durability"",""reflective"",""pockets"",""print_methods""]",3
+ppe_trousers,Quần bảo hộ,Protective trousers,"[""price_tiers"",""abrasion_resistance"",""wash_durability"",""stretch"",""pockets""]",4
+sportswear,Đồ thể thao,Sportswear,"[""price_tiers"",""breathability"",""stretch"",""wash_durability""]",6
+uniform_top,Áo đồng phục,Uniform tops,"[""price_tiers"",""breathability"",""wash_durability"",""wrinkle_resistance"",""print_methods"",""moq""]",1

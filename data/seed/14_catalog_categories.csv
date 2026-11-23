@@ -1,0 +1,16 @@
+code,parent_code,name_vi,name_en,sort_order,compare_group,price_key
+apron,cat08,Tạp dề,Apron,9,apron,
+cap_baseball,cat08,Nón lưỡi trai,Baseball cap,8,headwear,headwear
+cat01,,Áo thun & Polo,T-shirts & Polos,1,,
+cat02,,Áo sơ mi,Shirts,2,,
+cat03,,Áo khoác,Jackets,3,,
+cat06,,Đồng phục bảo hộ,Protective workwear,4,,
+cat07,,Đồng phục thể thao,Sportswear,5,,
+cat08,,Mũ nón & Phụ kiện,Headwear & accessories,6,,
+jacket_single,cat03,Áo khoác một lớp,Single-layer jacket,4,jacket,jacket
+polo,cat01,Áo polo,Polo shirt,2,uniform_top,tee
+ppe_trousers,cat06,Quần bảo hộ,Protective trousers,6,ppe_trousers,trousers
+ppe_vest,cat06,Gile phản quang,Reflective vest,5,ppe_top,ppe_top
+shirt_office,cat02,Sơ mi công sở,Office shirt,3,uniform_top,shirt
+sport_set,cat07,Bộ thể thao,Sports set,7,sportswear,
+tee_crew_short,cat01,Áo thun cổ tròn ngắn tay,"Crew-neck T-shirt, short sleeve",1,uniform_top,tee

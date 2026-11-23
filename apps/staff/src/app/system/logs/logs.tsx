@@ -1,6 +1,7 @@
 "use client";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { TableFooter } from "@weavelink/auth/table-footer";
 
 type AuditEvent = { audit_event_id: string; occurred_at: string; severity: string; action: string; outcome: string; target_type: string; target_id: string; request_id: string;
   buyer_organization_context: string | null; actor_name: string | null; actor_email: string | null; details: Record<string, unknown> | null };
@@ -33,7 +34,6 @@ export function SystemLogs() {
   useEffect(() => { if (first.current) { first.current = false; return; } const t = setTimeout(() => void load(1, filters), 400); return () => clearTimeout(t); }, [filters]);
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); }
   const set = (k: keyof typeof filters) => (e: { target: { value: string } }) => setFilters({ ...filters, [k]: e.target.value });
-  const pages = data ? Math.max(1, Math.ceil(data.total / pageSize)) : 1;
   return <section aria-label="System logs" className="staff-accounts">
     <form className="admin-filters" onSubmit={submit} aria-label="Filter logs">
       <label>Search<input value={filters.q} onChange={set("q")} maxLength={100} placeholder="Actor, action, target or request ID" /></label>
@@ -59,7 +59,6 @@ export function SystemLogs() {
           <td><button type="button" aria-expanded={open === e.audit_event_id} aria-controls={`detail-${e.audit_event_id}`} onClick={() => setOpen(open === e.audit_event_id ? null : e.audit_event_id)}>{open === e.audit_event_id ? "Hide" : "Show"}</button></td>
         </tr>{open === e.audit_event_id && <tr id={`detail-${e.audit_event_id}`}><td colSpan={7}><dl className="system-facts"><dt>Request ID</dt><dd><code>{e.request_id}</code></dd><dt>Target ID</dt><dd><code>{e.target_id}</code></dd>
               {e.details && Object.entries(e.details).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{Array.isArray(v) ? v.join(", ") : String(v)}</dd></div>)}</dl></td></tr>}</Fragment>)}</tbody></table></div>}
-    {!error && data && data.events.length > 0 && <nav className="admin-pagination" aria-label="Log pages"><span>{data.total} event(s) · page {page} of {pages}</span>
-      <button type="button" disabled={page <= 1} onClick={() => void load(page - 1)}>Previous</button><button type="button" disabled={page >= pages} onClick={() => void load(page + 1)}>Next</button></nav>}
+    {!error && data && data.events.length > 0 && <TableFooter page={page} pageSize={pageSize} total={data.total} onPage={n => void load(n)} />}
   </section>;
 }

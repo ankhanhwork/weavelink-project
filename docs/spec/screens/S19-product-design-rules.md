@@ -102,6 +102,15 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 |---|---|---|---|
 | 1 | No unresolved screen behavior questions remain; routes, fields, permissions, and defaults are resolved in this specification and its linked module requirements. | No | Resolved |
 
+
+## Owner decision 2026-11-23 — catalogue restructure
+
+Applies MFG-04 section 5.6; where this differs from text above, this section applies.
+
+- Materials come from the material library; for each material the product maps its allowed colours (MFG-04 5.6.3).
+- Print methods are enabled per product with position, size and surcharge; per-material overrides record allowed / not allowed with a reason (MFG-04 5.6.4).
+- Optional groups (reflective tape, pockets, collar, cuffs, packaging) are enabled per product.
+
 ## Completion checklist
 
 - [x] Route, actor, module, priority, and mockup status are identified.

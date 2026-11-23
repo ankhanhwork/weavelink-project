@@ -118,6 +118,23 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 |---|---|---|---|
 | 1 | No unresolved screen behavior questions remain; routes, fields, permissions, and defaults are resolved in this specification and its linked module requirements. | No | Resolved |
 
+
+## Owner decision 2026-11-23 — catalogue restructure
+
+Applies MFG-04 section 5.6; where this differs from text above, this section applies.
+
+- The tool offers only colours mapped to the selected material, and only print methods that pass the four conditions in MFG-04 5.6.4; changing the material clears an invalid colour with a message.
+
+## Owner decision 2026-11-23 — design tool review
+
+Where this differs from the text above, this section applies.
+
+- Layout follows a Printify-style editor: a top bar (breadcrumb, Design / Mockups / Try on, save state, Save, Save & order), a left tool rail (Product, Upload, Layers, Versions), the canvas, and a properties panel for the selected artwork.
+- Version history is a **Versions** tab inside the editor, not a separate button or screen. It lists every saved version with its time; the current one is marked and earlier ones can be restored (unsaved changes ask for confirmation first). Each save creates a new immutable version.
+- Logo colour count and the gradient flag are asked because they decide which print methods are allowed (MFG-04 5.6.4). The default print method is the first one that passes every print rule.
+- When a saved design uses an older product version, the editor shows "Reload current rules"; saving it again moves the design onto the current Published version so it can be ordered.
+- Mockups without a calibrated photo show: "Mockup photos for this product are not ready yet. Your design is saved and can still be ordered."
+
 ## Completion checklist
 
 - [x] Route, actor, module, priority, and mockup status are identified.

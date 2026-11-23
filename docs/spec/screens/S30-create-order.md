@@ -103,6 +103,14 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 |---|---|---|---|
 | 1 | No unresolved screen behavior questions remain; routes, fields, permissions, and defaults are resolved in this specification and its linked module requirements. | No | Resolved |
 
+
+## Owner decision 2026-11-23 — catalogue restructure
+
+Applies MFG-04 section 5.6; where this differs from text above, this section applies.
+
+- Quantity limits follow MFG-04 5.6.2 (MOQ 30/50/500, maximum 499 or 999 per order); above the maximum the form offers "Contact Dony for a quote" instead of submitting.
+- The server re-checks material–colour mapping and the four print conditions before creating a quote; a quantity outside a method's recommended range is a warning only.
+
 ## Completion checklist
 
 - [x] Route, actor, module, priority, and mockup status are identified.

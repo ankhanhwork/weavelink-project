@@ -1,6 +1,7 @@
 // Display grouping only: Published products that share a category and base name ("Áo polo doanh nghiệp" and its "· Demo N" material variants) form one garment style.
 // No product data or price is changed; each card and each material still points at a real Published product.
-export const CATALOG_LINES = ["Thun", "Polo", "Sơ mi"] as const;
+// MFG-04 5.6.1: every garment line is listed; jackets and protective wear were hidden before.
+export const CATALOG_LINES = ["Thun", "Polo", "Sơ mi", "Khoác", "Bảo hộ", "Thể thao", "Mũ nón", "Phụ kiện"] as const;
 
 export const styleName = (name: string) => name.replace(/\s*·\s*Demo\s*\d+\s*$/i, "").trim();
 
@@ -9,7 +10,7 @@ const displayNames: [RegExp, string][] = [[/^Áo polo doanh nghiệp/, "Áo polo
 export const displayName = (name: string) => displayNames.reduce((n, [from, to]) => n.replace(from, to), name);
 const styleKey = (name: string) => displayName(styleName(name));
 
-type Item = { product_id: string; category: string; name: string; base_unit_price_vnd: number; materials: string[] };
+type Item = { product_id: string; category: string; name: string; base_unit_price_vnd: number; price_from?: number; materials: string[] };
 
 const cheaper = (a: Item, b: Item) => a.base_unit_price_vnd - b.base_unit_price_vnd || a.product_id.localeCompare(b.product_id);
 
@@ -26,7 +27,7 @@ export function groupStyles<T extends Item>(items: T[]) {
       ...rep,
       style_name: styleKey(rep.name),
       variant_count: members.length,
-      price_from: Math.min(...members.map(m => m.base_unit_price_vnd)),
+      price_from: Math.min(...members.map(m => m.price_from ?? m.base_unit_price_vnd)),
       style_materials: [...new Set(members.flatMap(m => m.materials))],
     };
   });
