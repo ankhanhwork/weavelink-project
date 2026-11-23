@@ -4,7 +4,7 @@ import {readSessionToken,tokenHash,sameOrigin} from "@weavelink/auth/security";
 import {failure,headers,originFor,readBody} from "@weavelink/auth/server";
 import {compareSelection,validateAnswer,technicalAnswer} from "./copilot-contract.ts";
 import type {FactProduct} from "./copilot-contract.ts";
-import {rankByIntent} from "./product-search.ts";
+import {extractIntent,rankByIntent} from "./product-search.ts";
 import type {SearchProduct} from "./product-search.ts";
 import {reserveAiCall,releaseAiCall} from "./copilot-budget.ts";
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -21,7 +21,8 @@ async function context(request:Request) {
 export async function copilotFacts(ids?:string[]) {
   return withCatalogConnection(async client=>{
     const result=await client.query(`select p.product_id,p.current_version as product_version,coalesce(g.name_vi,v.branch) as branch,coalesce(g.criteria,'{}') as criteria,
-      jsonb_build_object('name',v.name,'sku',p.sku,'category',v.category,'keywords',v.keywords,'base_unit_price_vnd',v.base_unit_price_vnd,
+      jsonb_build_object('name',v.name,'sku',p.sku,'category',v.category,'subcategory',cc.name_vi,
+        'industries',coalesce((select jsonb_agg(i.name_vi order by i.sort_order) from app_private.product_industries pi join app_private.industries i on i.code=pi.industry_code where pi.product_id=p.product_id),'[]'),'keywords',v.keywords,'base_unit_price_vnd',v.base_unit_price_vnd,
         'min_order_quantity',v.min_order_quantity,'max_units_per_order',v.max_units_per_order,
         'colors',coalesce((select jsonb_agg(c.color_label) from app_private.product_colors c where c.product_version_id=v.product_version_id),'[]'),
         'tiers',coalesce((select jsonb_agg(jsonb_build_object('from',t.quantity_from,'to',t.quantity_to,'unit_price_vnd',t.unit_price_vnd) order by t.quantity_from) from app_private.volume_pricing_tiers t where t.product_version_id=v.product_version_id),'[]'),
@@ -43,7 +44,7 @@ export async function copilot(request:Request) {
     const user=await context(request);
     if((question.trim()||b.mode==="advisory")&&!user)return failure(401,"AUTHENTICATION_REQUIRED","Sign in to ask a question.");
     if(b.mode==="advisory"&&!question.trim())return failure(422,"QUESTION_REQUIRED","Describe your requirements.");
-    let products:FactProduct[],selection:string[]=[];
+    let products:FactProduct[],selection:string[]=[],intent:ReturnType<typeof extractIntent>&{searched?:number;matched?:number}|null=null;
     if(b.mode==="compare"){
       if(!Array.isArray(b.product_ids)||b.product_ids.length<2||b.product_ids.length>4||b.product_ids.some(x=>typeof x!=="string"||!uuid.test(x))||new Set(b.product_ids).size!==b.product_ids.length)return failure(422,"INVALID_SELECTION","Select 2–4 products in one branch.");
       selection=b.product_ids as string[];products=await copilotFacts(selection);
@@ -52,9 +53,13 @@ export async function copilot(request:Request) {
     }else{
       if(b.product_ids!==undefined)return failure(422,"INVALID_SELECTION","Advisory does not require a selection.");
       const catalog=await copilotFacts();
-      const searchable=catalog.map(p=>({...p,sku:String(p.facts.sku),name:String(p.facts.name),category:String(p.facts.category),keywords:String(p.facts.keywords??""),colors:p.facts.colors as string[],materials:(p.facts.materials as {label:string}[]).map(m=>m.label)})) as (FactProduct&SearchProduct)[];
-      // Advisory extracts catalogue-recognised intent tokens; Finder itself keeps strict all-token AND.
-      products=rankByIntent(searchable,question,limit).map(p=>({product_id:p.product_id,product_version:p.product_version,branch:p.branch,facts:p.facts}));
+      const searchable=catalog.map(p=>({...p,sku:String(p.facts.sku),name:String(p.facts.name),category:String(p.facts.category),keywords:String(p.facts.keywords??""),colors:p.facts.colors as string[],materials:(p.facts.materials as {label:string}[]).map(m=>m.label),
+        subcategory:p.facts.subcategory as string|null,industries:p.facts.industries as string[]})) as (FactProduct&SearchProduct)[];
+      // MFG-04 5.6.6: intent (industry, season, priorities) is read first, then candidates are ranked by it and by fabric scores.
+      intent=extractIntent(question,[...new Set(searchable.flatMap(p=>p.industries??[]))]);
+      const matched=rankByIntent(searchable,question,searchable.length,intent).length;
+      products=rankByIntent(searchable,question,limit,intent).map(p=>({product_id:p.product_id,product_version:p.product_version,branch:p.branch,facts:p.facts}));
+      intent={...intent,searched:searchable.length,matched};
     }
     const history=user&&JSON.stringify(user.selection)===JSON.stringify(selection)?user.exchanges.slice(-5):[];
     let result=question&&b.mode==="compare"?technicalAnswer(question,products):null;
@@ -80,6 +85,6 @@ export async function copilot(request:Request) {
           on conflict(session_id) do update set selection=excluded.selection,exchanges=excluded.exchanges,version=catalog_conversations.version+1,expires_at=excluded.expires_at where catalog_conversations.version=$4 returning version`,[user.id,selection,JSON.stringify(exchanges),user.version??0]);return !!write.rows[0];
       });if(!saved)return failure(409,"CONVERSATION_CHANGED","Session or conversation changed. Please retry your question.");
     }
-    return Response.json({...result,products},{headers});
+    return Response.json({...result,products,...(intent?{intent}:{})},{headers});
   }catch{return failure(503,"AI_UNAVAILABLE","AI Copilot is temporarily unavailable. Retry when ready; your selection is preserved.");}
 }

@@ -66,7 +66,17 @@ export function searchProducts<T extends SearchProduct>(products:T[],query:strin
  * so generic words ("áo", "đồng phục", "công ty") cannot outweigh the garment type the customer named.
  * Each distinctive term (matching at most a quarter of the catalogue) first reserves its best product, so a
  * request naming several garment types ("polo và thun") is not filled by one type alone. */
-export function rankByIntent<T extends SearchProduct&{product_id:string}>(products:T[],question:string,limit:number){
+export type Intent={industries:string[];criteria:string[];season:"hot"|"cold"|null};
+const criteriaWords:[RegExp,string][]=[[/\b(nong|mo hoi|thoang|hot|sweat\w*|breath\w*|mua he|nang)\b/,"breathability"],[/\b(giat|wash\w*|ben mau)\b/,"wash_durability"],[/\b(chong nhan|it nhan|de nhan|nhan nheo|wrinkle\w*|ui do)\b/,"wrinkle_resistance"],[/\b(mai mon|abrasion|ben|cong truong|xuong|durable)\b/,"abrasion_resistance"],[/\b(co gian|stretch\w*|van dong|the thao)\b/,"stretch"],[/\b(giu form|dung form|shape)\b/,"shape_retention"]];
+/** MFG-04 5.6.6: deterministic intent read from the question; industries come only from catalogue labels. */
+export function extractIntent(question:string,industryLabels:string[]):Intent{
+  const q=normalize(question);
+  const industries=industryLabels.filter(l=>{const words=normalize(l.replace(/^Đồng phục\s+/i,"")).split(" ").filter(Boolean);return words.length>0&&q.includes(words.join(" "));});
+  const criteria=[...new Set(criteriaWords.filter(([r])=>r.test(q)).map(([,c])=>c))];
+  return {industries,criteria,season:/\b(nong|mua he|hot|summer|nang)\b/.test(q)?"hot":/\b(lanh|mua dong|winter|cold)\b/.test(q)?"cold":null};
+}
+const bestScore=(p:SearchProduct,criterion:string)=>Math.max(0,...((p.facts as {materials?:{profile:Record<string,unknown>|null}[]}|undefined)?.materials??[]).map(m=>Number(m.profile?.[`score_${criterion}`]??0)));
+export function rankByIntent<T extends SearchProduct&{product_id:string}>(products:T[],question:string,limit:number,intent?:Intent){
   const scores=new Map<string,number>(),total=products.length,distinctive:{weight:number;best:string[]}[]=[];
   for(const term of new Set(normalize(question).split(" ").filter(t=>t.length>=2))){
     const matches=searchProducts(products,term).matches;
@@ -75,7 +85,9 @@ export function rankByIntent<T extends SearchProduct&{product_id:string}>(produc
     for(const m of matches)scores.set(m.product.product_id,(scores.get(m.product.product_id)??0)+m.score*weight);
     if(matches.length*4<=total)distinctive.push({weight,best:[...matches].sort((a,b)=>b.score-a.score||a.product.product_id.localeCompare(b.product.product_id)).map(m=>m.product.product_id)});
   }
-  const ranked=products.filter(p=>(scores.get(p.product_id)??0)>0).sort((a,b)=>(scores.get(b.product_id)??0)-(scores.get(a.product_id)??0)||a.product_id.localeCompare(b.product_id));
+  // Products of a named industry qualify even when no garment word matched; fabric scores for the stated priorities break ties.
+  const fit=(p:T)=>intent?(intent.industries.filter(i=>p.industries?.includes(i)).length*100+intent.criteria.reduce((n,c)=>n+bestScore(p,c),0)):0;
+  const ranked=products.filter(p=>(scores.get(p.product_id)??0)>0||(intent?.industries.length&&intent.industries.some(i=>p.industries?.includes(i)))).sort((a,b)=>fit(b)-fit(a)||(scores.get(b.product_id)??0)-(scores.get(a.product_id)??0)||a.product_id.localeCompare(b.product_id));
   const picked=new Set<string>();
   for(const term of distinctive.sort((a,b)=>b.weight-a.weight)){if(picked.size>=limit)break;const id=term.best.find(x=>!picked.has(x));if(id)picked.add(id);}
   for(const p of ranked){if(picked.size>=limit)break;picked.add(p.product_id);}

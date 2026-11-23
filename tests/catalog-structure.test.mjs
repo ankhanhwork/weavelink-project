@@ -63,3 +63,14 @@ test("MFG-04 5.6.1/5.6.6: category tree, industry filter, ignored words and pric
   database(t,rows);await assert.rejects(readCatalog(new URLSearchParams("sub=cap_bucket")),e=>e.status===422);
   await assert.rejects(readCatalog(new URLSearchParams("cat=Bad-Code")),e=>e.status===422);
 });
+
+test("MFG-04 5.6.6: advisory reads industry, season and priorities, then ranks by industry and fabric scores",async()=>{
+  const {extractIntent,rankByIntent}=await import("../apps/storefront/src/lib/product-search.ts");
+  const intent=extractIntent("Polo cho nhân viên nhà hàng, bếp nóng, giặt hằng ngày",["Đồng phục nhà hàng","Đồng phục công nhân"]);
+  assert.deepEqual(intent.industries,["Đồng phục nhà hàng"]);assert.deepEqual(intent.criteria,["breathability","wash_durability"]);assert.equal(intent.season,"hot");
+  assert.deepEqual(extractIntent("Which is better in summer?",[]).criteria,[]);
+  const item=(id,industries,breath,wash)=>({product_id:id,sku:id,name:"Áo polo",category:"Polo",keywords:"",colors:[],materials:["x"],industries,facts:{materials:[{profile:{score_breathability:breath,score_wash_durability:wash}}]}});
+  const catalog=[item("office",["Đồng phục công sở"],5,5),item("hot",["Đồng phục nhà hàng"],5,4),item("cool",["Đồng phục nhà hàng"],2,5),item("tee",["Đồng phục nhà hàng"],3,3)];
+  catalog[3].name="Áo thun";catalog[3].category="Thun";
+  assert.deepEqual(rankByIntent(catalog,"Polo cho nhân viên nhà hàng, bếp nóng, giặt hằng ngày",3,intent).map(p=>p.product_id),["hot","cool","tee"]);
+});

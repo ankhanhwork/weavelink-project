@@ -795,3 +795,71 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
 .compare-tray .compare-tray-go { min-height: 2.6rem; padding: 0 1.1rem; border: 0; border-radius: .55rem; background: var(--gold); color: var(--navy); font-weight: 800; }
 .compare-tray .compare-tray-go:disabled { opacity: .5; }
 @media (max-width: 700px) { .compare-tray { left: .75rem; right: .75rem; bottom: .75rem; transform: none; flex-wrap: wrap; justify-content: space-between; } .compare-tray-slots { display: none; } }
+
+/* ============ MFG-04 5.6: material → colour → price → print (S15) ============ */
+.detail-material { display: grid; gap: .85rem; margin: 1.25rem 0; }
+.detail-material h2 { margin: 0; font-size: 1.05rem; }
+.detail-material h3 { margin: .5rem 0 0; font-size: .95rem; }
+.detail-choice { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .6rem; }
+.detail-choice button { display: grid; gap: .2rem; padding: .7rem .85rem; border: 1px solid #d6dde8; border-radius: .7rem; background: #fff; color: var(--navy); text-align: left; cursor: pointer; }
+.detail-choice button small { color: var(--muted); font-size: .78rem; }
+.detail-choice button span { font-weight: 700; font-size: .85rem; }
+.detail-choice button.is-on { border: 2px solid var(--navy); padding: calc(.7rem - 1px) calc(.85rem - 1px); box-shadow: 0 0 0 3px #edb60033; }
+.detail-swatches { display: flex; flex-wrap: wrap; gap: .5rem; }
+.detail-swatches button { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.4rem; padding: 0 .8rem 0 .45rem; border: 1px solid #d6dde8; border-radius: 999px; background: #fff; color: var(--navy); font-weight: 600; font-size: .85rem; cursor: pointer; }
+.detail-swatches button.is-on { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); }
+.detail-swatch { width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1px solid #c9d2df; background: #eef2f7; }
+.detail-notice-inline { margin: 0; padding: .55rem .8rem; border-radius: .55rem; background: #fff7e0; color: #6b4e00; font-size: .88rem; }
+.detail-print-no { color: #9b2c2c; font-weight: 500; font-size: .85rem; }
+.detail-size-chart summary { cursor: pointer; font-weight: 700; margin: .5rem 0; }
+
+/* ============ S14 2026-11-23: category tree, ignored words, finder panel fixes ============ */
+.catalog-tree > div > a { display: flex; justify-content: space-between; }
+.catalog-tree a span { color: var(--muted); font-size: .78rem; font-weight: 600; }
+.catalog-tree ul { margin: .15rem 0 .4rem; padding: 0 0 0 .8rem; border-left: 2px solid #e6eaf1; list-style: none; }
+.catalog-tree ul a { display: flex; justify-content: space-between; font-size: .88rem; padding: .25rem 0; }
+.catalog-ignored, .finder-ignored { margin: 0 0 .75rem; padding: .55rem .8rem; border-radius: .55rem; background: #fff7e0; color: #6b4e00; font-size: .88rem; }
+.finder-panel-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.finder-close { display: grid !important; place-items: center; width: 2.2rem !important; min-width: 2.2rem; height: 2.2rem !important; min-height: 2.2rem !important; padding: 0 !important; border: 1px solid #d6dde8 !important; border-radius: 50% !important; background: #fff !important; color: var(--navy) !important; font-size: 1.15rem; line-height: 1; }
+.finder-keywords button { white-space: nowrap; }
+.finder-foot { display: flex; justify-content: flex-end; margin-top: .5rem; }
+
+/* ============ S14-03/S14-04 (2026-11-23): Copilot compare & advisory ============ */
+/* The body is a flex column; an overflow child would otherwise shrink to ~0 px (the hidden comparison table). */
+.copilot-body > * { flex-shrink: 0; }
+.copilot-dialog.is-wide { width: min(90rem, calc(100% - 2rem)); }
+.copilot-icon { display: grid !important; place-items: center; width: 2.4rem !important; height: 2.4rem !important; min-height: 2.4rem !important; padding: 0 !important; border: 1px solid #ffffff33 !important; border-radius: .5rem !important; background: #ffffff14 !important; color: #fff !important; font-size: 1.1rem; }
+.copilot-head .copilot-icon + .copilot-icon { margin-left: .4rem; }
+.copilot-head > div { flex: 1; }
+.copilot-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.copilot-chips li { display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .8rem; border: 1px solid #d6dde8; border-radius: 999px; background: #fff; font-weight: 700; font-size: .88rem; }
+.copilot-chips li button { width: 1.4rem; height: 1.4rem; min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: #eef2f7 !important; color: var(--navy) !important; line-height: 1; }
+.copilot-chips .copilot-add { padding: 0; border-style: dashed; }
+.copilot-chips .copilot-add button { width: auto; height: auto; padding: .45rem .9rem !important; border-radius: 999px !important; background: transparent !important; font-weight: 700; }
+.copilot-dots { display: inline-flex; align-items: center; gap: .18rem; white-space: nowrap; }
+.copilot-dots i { width: .6rem; height: .6rem; border-radius: 50%; background: #d6dde8; }
+.copilot-dots i.is-on { background: var(--navy); }
+.copilot-dots b { margin-left: .3rem; font-size: .8rem; }
+.copilot-table td.is-best { background: #ecf8f1; }
+.copilot-table td.is-best .copilot-dots i.is-on { background: #16794a; }
+.copilot-table td.is-best b { color: #16794a; }
+.copilot-missing { color: var(--muted); font-style: italic; }
+.copilot-error { margin: 0; padding: .7rem .9rem; border-radius: .6rem; background: #fdecec; color: #8a1c1c; }
+.copilot-intent { margin: 0; color: var(--muted); font-size: .84rem; }
+.copilot-cards { display: grid; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.copilot-cards li { display: grid; grid-template-columns: 3.2rem 1fr auto; align-items: center; gap: .75rem; padding: .6rem; border: 1px solid #e6eaf1; border-radius: .7rem; background: #fff; }
+.copilot-cards img, .copilot-card-empty { width: 3.2rem; height: 3.2rem; border-radius: .5rem; object-fit: cover; background: #eef2f7; }
+.copilot-cards small { display: block; color: var(--muted); font-size: .8rem; }
+.copilot-cards b { white-space: nowrap; }
+.copilot-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .75rem; }
+.copilot-secondary { display: inline-flex; align-items: center; min-height: 2.6rem; padding: 0 1rem; border: 1px solid #c9d2df; border-radius: .55rem; background: #fff; color: var(--navy); font-weight: 700; text-decoration: none; }
+.copilot-note { margin: .5rem 0 0; color: var(--muted); font-size: .84rem; }
+.copilot-followups p { margin: 0 0 .4rem; color: var(--muted); font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.copilot-followups button { margin: 0 .5rem .5rem 0; padding: .5rem .9rem; border: 1px solid #d6dde8; border-radius: 999px; background: #fff; color: var(--navy); font-weight: 600; }
+.compare-reason { display: block; max-width: 9rem; color: #6b4e00; font-size: .72rem; line-height: 1.2; }
+.compare-tray-go { white-space: nowrap; }
+.catalog-results:has(.compare-tray) { padding-bottom: 7rem; }
+
+.design-check { display: flex !important; flex-direction: row !important; align-items: center; gap: .5rem; }
+.order-contact { margin: .4rem 0 0; padding: .6rem .8rem; border-radius: .55rem; background: #fff7e0; color: #6b4e00; }
+.order-contact a { font-weight: 800; }

@@ -4,6 +4,8 @@ import { displayName } from "../../../lib/catalog-styles";
 import {Copilot} from "../../catalog/copilot";
 import {ProductEntry} from './entry';
 import {DesignEntryLink} from './design-link';
+import {MaterialPricing} from "./material-pricing";
+import {printMethodLabel} from "../../../../../../packages/domain/catalog/print-rules";
 export const metadata = { title: "WeaveLink | Product" };
 
 export const dynamic = "force-dynamic";
@@ -18,6 +20,9 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   for (const key of ["category", "scope", "sort", "page", "page_size", "q", "size", "color", "material", "min_price", "max_price"]) if (typeof search[key] === "string") back.set(key, search[key]);
   const catalogHref = `/catalog${back.size ? `?${back}` : ""}`;
   const price = (amount: number) => `${new Intl.NumberFormat("vi-VN").format(amount)} ₫`;
+  // MFG-04 5.6.2: "From" is the cheapest tier plus the cheapest material surcharge.
+  const tierPrices = product.tiers.map((t: {unit_price_vnd: number}) => t.unit_price_vnd), surcharges = product.materials.map((m: {surcharge_vnd: number}) => m.surcharge_vnd);
+  const lowest = tierPrices.length ? Math.min(...tierPrices) + (surcharges.length ? Math.min(...surcharges) : 0) : null;
 
   return <main className="catalog-page detail-page">
     {process.env.ANALYTICS_ENTRY_TRACKING_ENABLED==='true'&&<ProductEntry productId={product.product_id}/>}
@@ -31,19 +36,18 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         {!product.catalog_image_url&&product.demo_image_ids.includes(product.safe_image_ids[0]) && <span className="demo-label">Demo illustration</span>}
       </div>
       <section className="detail-summary" aria-labelledby="product-name">
-        <p className="detail-meta">{product.category}</p>
+        <p className="detail-meta">{product.subcategory??product.category}</p>
         <h1 id="product-name">{shownName}</h1>
-        <p className="detail-price"><span>Base price</span> {price(product.base_unit_price_vnd)} <small>per garment</small></p>
+        {lowest!==null&&<p className="detail-price"><span>From</span> {price(lowest)} <small>per garment · reference price</small></p>}
         {product.description && <p className="detail-description">{product.description}</p>}
-        <section className="detail-tiers" aria-labelledby="pricing-title"><h2 id="pricing-title">Quantity pricing</h2>
-        {product.tiers.length ? <div className="detail-table-wrap"><table className="detail-table"><thead><tr><th scope="col">Quantity</th><th scope="col">Price per garment</th></tr></thead><tbody>{product.tiers.map((tier:{from:number;to:number|null;unit_price_vnd:number}) => <tr key={tier.from}><td>{tier.to === null ? `${tier.from}+` : `${tier.from}–${tier.to}`}</td><td>{price(tier.unit_price_vnd)}</td></tr>)}</tbody></table></div> : <p className="detail-empty">No quantity pricing specified.</p>}
-        </section>
+        <MaterialPricing materials={product.materials} tiers={product.tiers} moq={product.min_order_quantity} maxUnits={product.max_units_per_order} rules={product.print_rules} fallbackColors={product.colors}/>
         <dl className="detail-facts">
           <div><dt>Available sizes</dt><dd>{product.sizes.length ? product.sizes.join(" · ") : "Not specified"}</dd></div>
-          <div><dt>Available colors</dt><dd>{product.colors.length ? product.colors.join(" · ") : "Not specified"}</dd></div>
+          {product.industries.length>0&&<div><dt>Suited to</dt><dd>{product.industries.join(" · ")}</dd></div>}
           <div><dt>Minimum order</dt><dd>{product.min_order_quantity} garments</dd></div>
           <div><dt>Maximum per order</dt><dd>{product.max_units_per_order} garments</dd></div>
         </dl>
+        {product.size_chart&&<details className="detail-size-chart"><summary>Size chart ({product.size_chart.unit})</summary><div className="detail-table-wrap"><table className="detail-table"><thead><tr>{Object.keys(product.size_chart.measurements_json[0]??{}).map((k:string)=><th scope="col" key={k}>{k}</th>)}</tr></thead><tbody>{product.size_chart.measurements_json.map((row:Record<string,string|number>,i:number)=><tr key={i}>{Object.values(row).map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody></table></div>{product.size_chart.tolerance&&<p className="detail-hint">Tolerance: {product.size_chart.tolerance}</p>}</details>}
         <p className="detail-notice"><strong>Made to order</strong><br />This is a configurable garment base. Pricing can vary by quantity and options.</p>
         <ul className="detail-assurance" aria-label="How your order works"><li>Physical sample approved by you before production</li><li>Clear contract signed before any deposit</li><li>Deposit to start, balance after delivery</li></ul>
         <div className="detail-cta">
@@ -59,7 +63,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         {styleMaterials.length ? <ul className="detail-list">{styleMaterials.map(item => <li key={item.material}><span>{item.material}</span><strong>{price(item.base_unit_price_vnd)}</strong></li>)}</ul> : product.materials.length ? <ul className="detail-list">{product.materials.map((item:{label:string;surcharge_vnd:number}) => <li key={item.label}><span>{item.label}</span><strong>{item.surcharge_vnd ? `+${price(item.surcharge_vnd)} / garment` : "No surcharge"}</strong></li>)}</ul> : <p className="detail-empty">No materials specified.</p>}
         {styleMaterials.length > 0 && <p className="detail-hint">Base price per garment for each material of this style. Choose the material in Customize.</p>}
         <h3>Customization options</h3>
-        {product.options.length ? <ul className="detail-list">{product.options.map((item:{type:string;value:string;surcharge_vnd:number}) => <li key={`${item.type}:${item.value}`}><span>{item.value}</span><strong>{item.surcharge_vnd ? `+${price(item.surcharge_vnd)} / garment` : "No surcharge"}</strong></li>)}</ul> : <p className="detail-empty">No customization options specified.</p>}
+        {product.options.length ? <ul className="detail-list">{product.options.map((item:{type:string;value:string;surcharge_vnd:number;method:string|null;code:string|null}) => <li key={`${item.type}:${item.value}:${item.code??item.method}`}><span>{item.type==="PrintSide"&&item.method?`${printMethodLabel({code:item.code,name:item.method})} · ${item.value}`:item.value}</span><strong>{item.surcharge_vnd ? `+${price(item.surcharge_vnd)} / garment` : "No surcharge"}</strong></li>)}</ul> : <p className="detail-empty">No customization options specified.</p>}
       </details>
     </div>
   </main>;

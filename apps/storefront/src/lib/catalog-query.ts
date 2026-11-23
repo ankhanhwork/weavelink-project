@@ -65,8 +65,16 @@ export async function readProduct(productId: string) {
       v.base_unit_price_vnd,v.min_order_quantity,v.max_units_per_order,
       coalesce((select jsonb_agg(s.size_label order by s.display_order,s.size_label) from app_private.product_sizes s where s.product_version_id=v.product_version_id),'[]') as sizes,
       coalesce((select jsonb_agg(c.color_label order by c.display_order,c.color_label) from app_private.product_colors c where c.product_version_id=v.product_version_id),'[]') as colors,
-      coalesce((select jsonb_agg(jsonb_build_object('label',m.material_label_snapshot,'surcharge_vnd',m.option_surcharge_vnd::text) order by m.material_label_snapshot) from app_private.product_materials m where m.product_version_id=v.product_version_id),'[]') as materials,
-      coalesce((select jsonb_agg(jsonb_build_object('type',o.option_type,'value',o.option_value,'surcharge_vnd',o.option_surcharge_vnd::text) order by o.option_type,o.option_value) from app_private.product_options o where o.product_version_id=v.product_version_id),'[]') as options,
+      coalesce((select jsonb_agg(jsonb_build_object('label',m.material_label_snapshot,'surcharge_vnd',m.option_surcharge_vnd::text,'grade',mp.price_grade,'cotton_pct',mp.cotton_pct,'polyester_pct',mp.polyester_pct,'gsm',mp.gsm,
+        'colors',coalesce((select jsonb_agg(jsonb_build_object('name',fc.name,'hex',fc.hex,'is_light',fc.is_light) order by fc.name) from app_private.product_material_colors x join app_private.fabric_colors fc using(color_id) where x.product_version_id=v.product_version_id and x.material_profile_id=m.material_profile_id),'[]'))
+        order by m.option_surcharge_vnd,m.material_label_snapshot) from app_private.product_materials m left join app_private.material_profiles mp using(material_profile_id) where m.product_version_id=v.product_version_id),'[]') as materials,
+      coalesce((select jsonb_agg(jsonb_build_object('type',o.option_type,'value',o.option_value,'surcharge_vnd',o.option_surcharge_vnd::text,'method',pm.name,'code',pm.code) order by o.option_type,pm.code,o.option_value) from app_private.product_options o left join app_private.print_methods pm using(print_method_id) where o.product_version_id=v.product_version_id),'[]') as options,
+      coalesce((select jsonb_agg(distinct jsonb_build_object('id',pm.print_method_id,'name',pm.name,'code',pm.code,'min_cotton_pct',pm.min_cotton_pct,'min_polyester_pct',pm.min_polyester_pct,'light_only',pm.light_only,'max_colors',pm.max_colors,'gradient_support',pm.gradient_support,'recommended_min_qty',pm.recommended_min_qty,'recommended_max_qty',pm.recommended_max_qty))
+        from app_private.product_options o join app_private.print_methods pm using(print_method_id) where o.product_version_id=v.product_version_id and pm.code is not null),'[]') as print_rules,
+      (select row_to_json(sc) from app_private.size_charts sc where sc.product_version_id=v.product_version_id) as size_chart,
+      (select cc.name_vi from app_private.catalog_categories cc where cc.code=v.subcategory_code) as subcategory,
+      coalesce((select jsonb_agg(i.name_vi order by i.sort_order) from app_private.product_industries pi join app_private.industries i on i.code=pi.industry_code where pi.product_id=p.product_id),'[]') as industries,
+      (select g.name_vi from app_private.catalog_categories cc join app_private.compare_groups g on g.code=cc.compare_group where cc.code=v.subcategory_code) as compare_group_name,
       coalesce((select jsonb_agg(jsonb_build_object('from',t.quantity_from,'to',t.quantity_to,'unit_price_vnd',t.unit_price_vnd::text) order by t.quantity_from) from app_private.volume_pricing_tiers t where t.product_version_id=v.product_version_id),'[]') as tiers,
       coalesce((select jsonb_agg(i.asset_id order by i.display_order) from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id),'[]') as safe_image_ids,
       coalesce((select jsonb_agg(i.asset_id order by i.display_order) from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id and (a.storage_key like 'demo-assets/%' or p.sku like 'DEMO-MFG04-%')),'[]') as demo_image_ids
@@ -74,7 +82,7 @@ export async function readProduct(productId: string) {
       where p.status='Published' and p.product_id=$1`, [productId]);
     const row = result.rows[0];
     if (!row) return null;
-    return { ...presentCatalogProduct(row), base_unit_price_vnd: vnd(row.base_unit_price_vnd),
+    return { ...presentCatalogProduct(row), branch: row.compare_group_name ?? row.branch, base_unit_price_vnd: vnd(row.base_unit_price_vnd),
       materials: row.materials.map((item: {surcharge_vnd: string}) => ({ ...item, surcharge_vnd: vnd(item.surcharge_vnd) })),
       options: row.options.map((item: {surcharge_vnd: string}) => ({ ...item, surcharge_vnd: vnd(item.surcharge_vnd) })),
       tiers: row.tiers.map((item: {unit_price_vnd: string}) => ({ ...item, unit_price_vnd: vnd(item.unit_price_vnd) })) };
