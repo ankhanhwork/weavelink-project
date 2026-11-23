@@ -13,7 +13,7 @@ export async function analyticsWaiting(request:Request){
    await client.query("select set_config('app.order_actor',$1,true),set_config('app.order_role','SalesAdmin',true)",[actor.user_id]);
    const row=(await client.query(`select payload->>'as_of' as_of,source_projection ? 'waiting' supported,
     (select count(*)::integer from jsonb_array_elements(source_projection->'waiting') item where $3::text is null or item->>'status'=$3) total,
-    (select coalesce(jsonb_agg(jsonb_build_object('order_id',item->>'order_id','created_at',item->>'created_at','status',item->>'status','entered_at',item->'entered_at','open_wait_seconds',item->'open_wait_seconds','coverage',item->>'coverage') order by ordinal),'[]'::jsonb)
+    (select coalesce(jsonb_agg(jsonb_build_object('order_id',item->>'order_id','created_at',item->>'created_at','status',item->>'status','entered_at',item->'entered_at','open_wait_seconds',item->'open_wait_seconds','coverage',item->>'coverage','source',item->'source','responsible',item->'responsible','cycle',item->'cycle','revisions',item->'revisions') order by ordinal),'[]'::jsonb)
      from (select item,ordinal from jsonb_array_elements(source_projection->'waiting') with ordinality r(item,ordinal) where $3::text is null or item->>'status'=$3 order by ordinal limit 25 offset $2) selected) rows
     from app_private.analytics_results where result_id=$1 and expires_at>statement_timestamp() and payload->>'kind' in ('order_approval_funnel','intent_funnel')`,[id,(Number(page)-1)*25,state])).rows[0];
    if(!row)return failure(410,'RESULT_UNAVAILABLE','This saved result expired or is unavailable.');

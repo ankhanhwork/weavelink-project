@@ -2,12 +2,12 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
-type Values = { design_service_fee_vnd: number; company_phone: string | null; company_address: string | null };
+type Values = { shipping_vnd:number; design_service_fee_vnd: number; company_phone: string | null; company_address: string | null };
 type Config = { version: number; values: Values; activated_at: string; activated_by: string | null; providers: { key: string; label: string; status: string }[];
-  policies: { policy_version: string; flexible_incentive: string; waiting: string; shipping_vnd: number }; backup: { available: boolean; reason: string } };
+  policies: { policy_version: string; flexible_incentive: string; waiting: string }; backup: { available: boolean; reason: string } };
 type ApiError = { code: string; message: string; field_errors: Record<string, string>; request_id: string };
 const when = (v: string) => new Date(v).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
-const vnd = (n: number) => `${n.toLocaleString("vi-VN")} VND`;
+
 
 export function Configuration() {
   const [config, setConfig] = useState<Config | null>(null), [loadError, setLoadError] = useState(""), [busy, setBusy] = useState(false);
@@ -25,7 +25,11 @@ export function Configuration() {
     setBusy(true); setError(null); setNotice("");
     try {
       const r = await fetch("/api/system/configuration", { method: "PUT", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expected_version: config.version, current_password: data.current_password,
-        values: { design_service_fee_vnd: Number(data.design_service_fee_vnd), company_phone: data.company_phone, company_address: data.company_address } }) });
+        values: { shipping_vnd:Number(data.shipping_vnd),
+          ...Object.fromEntries(["smtp","vnpay"].flatMap<[string,string|null]>(provider=>{
+            const key=provider+"_secret_reference";
+            return data["clear_"+key]?[[key,null]]:data[key]?.trim()?[[key,data[key].trim()]]:[];
+          })), design_service_fee_vnd: Number(data.design_service_fee_vnd), company_phone: data.company_phone, company_address: data.company_address } }) });
       const b = await r.json();
       if (!r.ok) { setError(b.error); if (b.error?.code === "VERSION_CONFLICT") await load(); return; }
       (form.elements.namedItem("current_password") as HTMLInputElement).value = "";
@@ -46,6 +50,14 @@ export function Configuration() {
         <small id="help-phone">Shown on the Storefront contact page and footer. Leave empty to hide it.</small>{fieldError("company_phone")}</label>
       <label>Public address<input name="company_address" maxLength={250} defaultValue={v.company_address ?? ""} aria-describedby="help-address err-company_address" />
         <small id="help-address">Shown on the Storefront contact page and footer. Leave empty to hide it.</small>{fieldError("company_address")}</label>
+      <label>Shipping per new quote (VND)<input name="shipping_vnd" type="number" min="0" max="9999999999" step="1" required defaultValue={v.shipping_vnd} aria-invalid={!!error?.field_errors?.shipping_vnd} aria-describedby={error?.field_errors?.shipping_vnd?"err-shipping_vnd":undefined}/>{fieldError("shipping_vnd")}</label>
+      {config.providers.map(provider=>{
+        const key=provider.key+"_secret_reference";
+        return <fieldset className="provider-reference" key={key}><legend>{provider.label}</legend><p>{provider.status}</p>
+          <label>Replacement environment reference<input name={key} aria-invalid={!!error?.field_errors?.[key]} aria-describedby={error?.field_errors?.[key]?`err-${key}`:undefined} autoComplete="off" placeholder={`WEAVELINK_${provider.key.toUpperCase()}_REF_PRIMARY`}/></label>
+          <label className="provider-remove"><input type="checkbox" name={"clear_"+key}/> Remove this reference</label>{fieldError(key)}
+        </fieldset>;
+      })}
       <label>Your current password<input name="current_password" type="password" autoComplete="current-password" required maxLength={128} aria-describedby="err-current_password" />{fieldError("current_password")}</label>
       <div aria-live="polite">{notice && <p className="staff-accounts-notice" role="status">{notice}</p>}
         {error && <p className="staff-accounts-error" role="alert">{error.message} <small>{error.code}{error.request_id ? ` · ${error.request_id}` : ""}</small></p>}</div>
@@ -57,13 +69,7 @@ export function Configuration() {
         <dt>Production policy</dt><dd>{config.policies.policy_version}</dd>
         <dt>Flexible production incentive</dt><dd>{config.policies.flexible_incentive}</dd>
         <dt>Waiting and production time</dt><dd>{config.policies.waiting}</dd>
-        <dt>Shipping</dt><dd>{vnd(config.policies.shipping_vnd)} per order (fixed by the order rules; changing it needs an order-module update)</dd>
       </dl>
-    </div>
-    <div className="staff-accounts-card">
-      <h2>Providers</h2>
-      <p className="admin-message">Secret keys are kept in the server environment and are never shown here.</p>
-      <dl className="system-facts">{config.providers.map(p => <div key={p.key}><dt>{p.label}</dt><dd>{p.status}</dd></div>)}</dl>
     </div>
     <div className="staff-accounts-card">
       <h2>Backup and restore</h2>

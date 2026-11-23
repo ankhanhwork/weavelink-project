@@ -1,5 +1,7 @@
 'use client';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useContext,useEffect,useRef,useState} from 'react';
+import {AnalyticsFilters} from '../tab-filters';
+import {reportingWindow} from '../../../../../../../packages/domain/analytics/reporting-window';
 import styles from '../overview.module.css';
 import {AnalyticsFrame} from '../frame';
 import {Icon} from '../icons';
@@ -22,22 +24,31 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
  const [start,setStart]=useState(''),[end,setEnd]=useState(''),[mode,setMode]=useState('as_of'),[days,setDays]=useState('7');
  const [product,setProduct]=useState(''),[selected,setSelected]=useState<number|null>(null);
  const [unit,setUnit]=useState(intents?'journey':'order'),[template,setTemplate]=useState('self_design');
- const controller=useRef<AbortController|null>(null),saved=useRef(''),applied=useRef(''),form=useRef<HTMLFormElement>(null);
+ const memory=useContext(AnalyticsFilters);
+ const controller=useRef<AbortController|null>(null),saved=useRef(''),applied=useRef('');
  const load=useCallback(async(path:string,inputs=false)=>{
   controller.current?.abort();const abort=new AbortController();controller.current=abort;setBusy(true);setError('');
   try{
    const response=await fetch(`/api/admin/analytics/${path}`,{cache:'no-store',signal:abort.signal}),body=await response.json();
    if(abort.signal.aborted)return;
    if(!response.ok){if([401,403,410].includes(response.status))setResult(null);throw Error(body.error?.message??'Unable to load conversion.');}
-   const ep=endpoint(body.unit);setResult(body);setSelected(null);saved.current=`${ep}?result_id=${body.result_id}`;
+   const ep=endpoint(body.unit);const current=new URLSearchParams(window.location.search);
+   const index=current.get('stage');
+   const restore=current.get('result_id')===body.result_id&&index!==null&&/^\d+$/.test(index)&&Number(index)<body.stages.length?Number(index):null;
+   setResult(body);setSelected(restore);saved.current=`${ep}?result_id=${body.result_id}`;
    applied.current=`${ep}?${new URLSearchParams({start_date:body.window.start_date,end_date:body.window.end_date,observation_mode:body.observation.mode,...(body.filters?.product_id?{product_id:body.filters.product_id}:{}),...(ep==='intents'?{unit:body.unit,template:body.template}:{}),...(body.observation.mode==='fixed_follow_up'?{follow_up_days:String(body.observation.follow_up_days)}:{})})}`;
-   window.history.replaceState(null,'',`/admin/analytics/${ep==='intents'?'intents':'journey'}?result_id=${body.result_id}`);
-   if(inputs){setProduct(body.filters?.product_id??'');setStart(body.window.start_date);setEnd(shift(body.window.end_date,-1));setMode(body.observation.mode);setDays(String(body.observation.follow_up_days??7));setUnit(body.unit);if(body.template)setTemplate(body.template);}
+   window.history.replaceState(null,'',`/admin/analytics/${ep==='intents'?'intents':'journey'}?result_id=${body.result_id}${restore===null?'':'&stage='+restore}`);
+   if(inputs){
+    const returning=!new URLSearchParams(path.split("?")[1]).has('result_id');
+    const draft=returning?memory.current.journey?.draft:undefined;
+    setStart(draft?.start??body.window.start_date);setEnd(draft?.end??shift(body.window.end_date,-1));setProduct(draft?.product??body.filters?.product_id??'');
+    setMode(draft?.mode??body.observation.mode);setDays(draft?.days??String(body.observation.follow_up_days??7));setUnit(draft?.unit??body.unit);setTemplate(draft?.template??body.template??'self_design');
+   }
   }catch(e){if(!abort.signal.aborted)setError(e instanceof Error?e.message:'Unable to load conversion.');}
   finally{if(!abort.signal.aborted)setBusy(false);}
  },[]);
  useEffect(()=>{
-  const id=new URLSearchParams(window.location.search).get('result_id'),ep=intents?'intents':'funnel';void load(id?`${ep}?result_id=${encodeURIComponent(id)}`:ep,true);
+  const id=new URLSearchParams(window.location.search).get('result_id'),ep=intents?'intents':'funnel';void load(id?`${ep}?result_id=${encodeURIComponent(id)}`:`${ep}${window.location.search}`,true);
   const clear=()=>{controller.current?.abort();setResult(null);};
   const focus=()=>{void load(saved.current||applied.current||ep);};
   const visibility=()=>{if(document.visibilityState==='hidden')clear();else focus();};
@@ -45,10 +56,20 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
   window.addEventListener('focus',focus);document.addEventListener('visibilitychange',visibility);
   return()=>{controller.current?.abort();window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',visibility);};
  },[load,intents]);
- useEffect(()=>{if(!result)return;const timer=setTimeout(()=>{setResult(null);setError('Result expired. Refresh to create a new report.');},Math.max(0,Date.parse(result.expires_at)-Date.now()));return()=>clearTimeout(timer);},[result]);
+ useEffect(()=>{if(!result)return;const timer=setTimeout(()=>{setResult(null);setError('Result expired. Select Apply to create a new report.');},Math.max(0,Date.parse(result.expires_at)-Date.now()));return()=>clearTimeout(timer);},[result]);
  const isIntent=unit!=='order';
- const dirty=result&&(product!==(result.filters?.product_id??'')||start!==result.window.start_date||end!==shift(result.window.end_date,-1)||mode!==result.observation.mode||(mode==='fixed_follow_up'&&Number(days)!==result.observation.follow_up_days)||unit!==result.unit||(isIntent&&template!==result.template));
- useEffect(()=>{if(!dirty||busy)return;const t=setTimeout(()=>{if(form.current?.checkValidity())form.current.requestSubmit();},700);return()=>clearTimeout(t);},[dirty,busy,start,end,mode,days,product,unit,template]);
+  const clearFilters=()=>{
+    const defaults=reportingWindow(new Date());
+    setStart(defaults.start_date);setEnd(shift(defaults.end_date,-1));setProduct('');
+    setMode('as_of');setDays('7');
+    const params=new URLSearchParams({start_date:defaults.start_date,end_date:defaults.end_date,observation_mode:'as_of'});
+    if(isIntent){params.set('unit',unit);params.set('template',template);}
+    void load(`${endpoint(unit)}?${params}`);
+  };
+ const chooseStage=(index:number)=>{
+  const url=new URL(window.location.href);url.searchParams.set('stage',String(index));
+  window.history.replaceState(null,'',url);setSelected(index);
+ };
  const stages=result?.stages??[];
  // Default detail: the transition with the lowest observed step conversion.
  const lowest=stages.reduce<number|null>((best,s,i)=>s.step_conversion!==null&&(best===null||s.step_conversion<stages[best].step_conversion!)?i:best,null);
@@ -56,8 +77,8 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
  const last=stages[stages.length-1],unitName=result?(result.unit==='order'?'orders':result.unit==='product_entry'?'product entries':'journeys'):'';
  const open=result?.waiting?.groups.filter(g=>!g.terminal).sort((a,b)=>b.count-a.count)[0];
  const productName=result?.filters?.product_id?(result.products?.find(p=>p.product_id===result.filters?.product_id)?.name??'Historical product'):'All products';
- return <AnalyticsFrame tab="journey" resultId={result?.result_id??null} datasets={result?.supported_datasets??[]} chips={result?['Journey & conversion',`${day(result.window.start_date)} – ${day(shift(result.window.end_date,-1))}`,productName,unitLabel[result.unit]??result.unit]:[]} suggestions={['Which stage has the lowest observed conversion?','Where are orders currently waiting?']}>
-  <form ref={form} className={styles.stack} onSubmit={e=>{e.preventDefault();const ep=endpoint(unit);void load(`${ep}?${new URLSearchParams({start_date:start,end_date:shift(end,1),observation_mode:mode,...(product?{product_id:product}:{}),...(ep==='intents'?{unit,template}:{}),...(mode==='fixed_follow_up'?{follow_up_days:days}:{})})}`);}}>
+ return <AnalyticsFrame tab="journey" tabFilters={{draft:{start,end,product,mode,days,unit,template},query:applied.current.split('?')[1]??'',path:result&&result.unit!=='order'?'/admin/analytics/intents':'/admin/analytics/journey'}} resultId={result?.result_id??null} datasets={result?.supported_datasets??[]} chips={result?['Journey & conversion',`${day(result.window.start_date)} – ${day(shift(result.window.end_date,-1))}`,productName,unitLabel[result.unit]??result.unit]:[]} suggestions={['Which stage has the lowest observed conversion?','Where are orders currently waiting?']}>
+  <form className={styles.stack} onSubmit={e=>{e.preventDefault();const ep=endpoint(unit);void load(`${ep}?${new URLSearchParams({start_date:start,end_date:shift(end,1),observation_mode:mode,...(product?{product_id:product}:{}),...(ep==='intents'?{unit,template}:{}),...(mode==='fixed_follow_up'?{follow_up_days:days}:{})})}`);}}>
    <div className={styles.filters}>
     <div className={styles.field}><span id="journey-range">Date range</span>
      <details className={styles.rangePick}><summary className={styles.control} aria-describedby="journey-range"><Icon name="calendar"/><span>{start&&end?`${day(start)} – ${day(end)}`:'Choose dates'}</span><span className={styles.caret}><Icon name="chevron"/></span></summary>
@@ -68,8 +89,10 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
     {isIntent&&<label>Template<span className={styles.control}><Icon name="file"/><select value={template} onChange={e=>setTemplate(e.target.value)}><option value="self_design">Self-design</option><option value="existing_design_checkout" disabled={unit==='product_entry'}>Existing-design checkout</option><option value="design_service" disabled={unit==='product_entry'}>Design service</option></select></span></label>}
     <label>Observation<span className={styles.control}><Icon name="calendar"/><select value={mode} onChange={e=>setMode(e.target.value)}><option value="as_of">As of</option><option value="fixed_follow_up">Fixed follow-up</option></select></span></label>
     {mode==='fixed_follow_up'&&<label>Follow-up days<input type="number" required min="1" max="366" value={days} onChange={e=>setDays(e.target.value)}/></label>}
-    {/* Refresh clears product/date/observation back to the report defaults; unit and template stay. */}
-    <button className={styles.ghost} type="button" onClick={()=>void load(isIntent?`intents?${new URLSearchParams({unit,template})}`:'funnel',true)}>Clear filters</button>
+    <div className={styles.filterActions}>
+     <button type="submit" className={styles.apply} disabled={busy}>Apply</button>
+     <button className={styles.ghost} type="button" disabled={busy} onClick={clearFilters}>Clear filters</button>
+    </div>
    </div>
    {result&&<dl className={styles.infoStrip}>
     <div><dt><Icon name="users"/>Scope</dt><dd><strong>Authenticated customers only</strong></dd><dd>Guest browsing is not tracked</dd></div>
@@ -78,20 +101,19 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
     <div title={`Reports cover the rolling last 12 calendar months. ${result.dataset}. This saved result expires ${stamp(result.expires_at)}.`}><dt><Icon name="clock"/>History</dt><dd><strong>Last 12 months</strong></dd><dd>Immature: {result.immature??'N/A in as-of mode'}</dd></div>
    </dl>}
   </form>
-  {dirty&&<p role="status" className={styles.notice}>Not applied — select Apply. The displayed report still uses the previous filters.</p>}
   {busy&&<p role="status" className={styles.muted}>Loading authorized conversion evidence…</p>}
   {error&&<p role="alert" className={styles.error}>{error} {result?'The previous snapshot remains displayed.':''}</p>}
   {result&&<>
    {result.unit!=='order'&&<p className={styles.muted}>{result.service_detail?'Design-service requests · every committed request counts.':'Partial captured-cohort report · collection is incomplete; rates do not represent all visitors.'} {result.collection_coverage} · Linked intents: {result.linked_intents} · Linked orders: {result.linked_orders}. {result.template!=='design_service'&&`Earliest captured ${result.unit==='product_entry'?'product entry':'intent'}: ${(result.unit==='product_entry'?result.first_recorded_entry:result.first_recorded_intent)?stamp((result.unit==='product_entry'?result.first_recorded_entry:result.first_recorded_intent)!):'none'}; this does not establish uninterrupted collection.`}</p>}
    {result.service_detail&&<p className={styles.muted}>Design requests: {result.service_detail.requests} · Simple {result.service_detail.simple} · Complex {result.service_detail.complex} · not yet assessed {result.service_detail.unassessed} · fee accepted {result.service_detail.fee_accepted} · assigned {result.service_detail.assigned} · rejected {result.service_detail.rejected} · cancelled {result.service_detail.cancelled} · later repeat orders {result.service_detail.repeat_orders}.</p>}
    <section className={styles.cards} aria-label="Cohort summary">
-    {([[`Started ${unitName}`,result.entries.toLocaleString(),'▶','#e6f0ff','#2f80ed'],[`Eligible ${unitName}`,result.eligible.toLocaleString(),'👥','#e6f0ff','#2f80ed'],[stages[1]?`Reached ${stages[1].stage.toLowerCase()}`:'Unknown evidence',stages[1]?`${stages[1].count} / ${stages[1].entry_denominator} · ${percent(stages[1].overall_conversion)}`:String(result.unknown_coverage),'▤','#e3f7ea','#1f9d55'],[last?`Reached ${last.stage.toLowerCase()}`:'Final stage',last?`${last.count} / ${last.entry_denominator} · ${percent(last.overall_conversion)}`:'N/A','✓','#fff4d6','#e0a100']] as const).map(([label,value,icon,bg,fg])=><article key={label}><span className={styles.icon} style={{background:bg,color:fg}} aria-hidden="true">{icon}</span><div style={{flex:1}}><h2>{label}</h2><strong>{value}</strong></div></article>)}
+    {([[`Started ${unitName}`,result.entries.toLocaleString(),'entry','#e6f0ff','#2f80ed'],[`Eligible ${unitName}`,result.eligible.toLocaleString(),'eligible','#e6f0ff','#2f80ed'],[stages[1]?`Reached ${stages[1].stage.toLowerCase()}`:'Unknown evidence',stages[1]?`${stages[1].count} / ${stages[1].entry_denominator} · ${percent(stages[1].overall_conversion)}`:String(result.unknown_coverage),stages[1]?'milestone':'info','#e3f7ea','#1f9d55'],[last?`Reached ${last.stage.toLowerCase()}`:'Final stage',last?`${last.count} / ${last.entry_denominator} · ${percent(last.overall_conversion)}`:'N/A','flag','#fff4d6','#946300']] as const).map(([label,value,icon,bg,fg])=><article key={label}><span className={styles.icon} style={{background:bg,color:fg}} aria-hidden="true"><Icon name={icon} size={24}/></span><div style={{flex:1}}><h2>{label}</h2><strong>{value}</strong></div></article>)}
    </section>
    <div className={styles.funnelLayout}>
     <section className={styles.panel}><div className={styles.panelHead}><h2>End-to-end {result.unit==='order'?'order':'journey'} funnel</h2><span className={styles.muted}>All stages use the same scale (0 – {result.eligible} {unitName})</span></div>
      <div className={styles.table}><table className={styles.funnel} aria-label="Achieved stages; select a stage for detail"><thead><tr><th scope="col">#</th><th scope="col">Stage</th><th scope="col" className={styles.num}>{unitName[0]?.toUpperCase()+unitName.slice(1)}</th><th scope="col"><span className="visually-hidden">Bar</span></th><th scope="col" className={styles.num}>% of previous</th><th scope="col" className={styles.num}>% of cohort</th></tr></thead>
-      <tbody>{stages.map((s,i)=><tr key={s.stage} aria-selected={i===pick} onClick={()=>setSelected(i)}>
-       <td>{i+1}</td><th scope="row"><button type="button" aria-pressed={i===pick} onClick={()=>setSelected(i)}>{s.stage}</button></th><td className={styles.num}>{s.count}</td>
+      <tbody>{stages.map((s,i)=><tr key={s.stage} aria-selected={i===pick} onClick={()=>chooseStage(i)}>
+       <td>{i+1}</td><th scope="row"><button type="button" aria-pressed={i===pick} onClick={()=>chooseStage(i)}>{s.stage}</button></th><td className={styles.num}>{s.count}</td>
        <td style={{width:'40%'}}><div className={styles.track}><div className={`${styles.bar} ${i===pick?styles.barSelected:''}`} style={{width:`${result.eligible?s.count/result.eligible*100:0}%`}}/></div></td>
        <td className={styles.num}>{s.previous_denominator===null?'—':percent(s.step_conversion)}</td><td className={styles.num}>{percent(s.overall_conversion)}</td>
       </tr>)}</tbody></table></div>

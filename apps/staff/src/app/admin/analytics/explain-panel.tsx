@@ -38,7 +38,7 @@ export function ExplainPanel({resultId,chips,suggestions,onClose}:{resultId:stri
   </div>)}
   {error&&<p role="alert" className={styles.error}>{error}</p>}
   <div><p className={styles.muted}>Suggested questions</p><div className={styles.suggest}>{suggestions.map(s=><button key={s} type="button" disabled={busy} onClick={()=>void ask(s)}>{s}</button>)}</div></div>
-  <p className={styles.muted}>ⓘ Changing the analysis period requires Apply.</p>
+  <p className={styles.muted}>ⓘ Answers use the period of the saved report.</p>
   <form className={styles.ask} onSubmit={e=>{e.preventDefault();if(question.trim().length>=3)void ask(question);}}>
    <label className="visually-hidden" htmlFor="analytics-question">Question</label>
    <textarea id="analytics-question" value={question} maxLength={500} rows={1} disabled={busy} onChange={e=>setQuestion(e.target.value)} placeholder="Ask about these metrics…"/>
