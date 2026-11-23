@@ -4167,3 +4167,4 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Why logo colour count and gradients are asked: they feed print rule 4 (MFG-04 §5.6.4: screen print ≤ 4 colours, vinyl ≤ 2, embroidery ≤ 15, gradients only on DTG or sublimation).
 - Checks: `npm run typecheck` passed; `npm test` 346/346 passed; localhost checks: designs table and footer, orders footer (1–20 of 60), Order flow after re-save. The staff pages were checked only by typecheck, not opened in a browser.
 - Remaining: names that still say "Demo" in the editor and order form headings; Phase P1 (AI variant images, products for empty categories, spec notes).
+- Follow-up (same day): the editor product rules (`designRules`) and the S30 order options now return names cleaned with `cleanName`, so "Demo" no longer shows in the editor heading or in the order form. Checked on localhost for one synthetic design.

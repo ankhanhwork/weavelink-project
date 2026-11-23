@@ -49,7 +49,7 @@ export async function designRules(client:PoolClient,id:string):Promise<Rules> {
     coalesce((select jsonb_agg(jsonb_build_object('material',pm.material_label_snapshot,'method_id',o.print_method_id,'allowed',o.allowed,'reason',o.reason)) from app_private.material_print_overrides o join app_private.product_materials pm on pm.material_profile_id=o.material_profile_id and pm.product_version_id=$1),'[]') as overrides,
     coalesce((select jsonb_agg(jsonb_build_object('size',size_label,'side',side,'width_mm',width_mm,'height_mm',height_mm,'origin_x_mm',origin_x_mm,'origin_y_mm',origin_y_mm)) from app_private.print_areas where product_version_id=$1),'[]') as areas,
     coalesce((select jsonb_agg(jsonb_build_object('id',mockup_template_id,'side',view_id,'asset_id',base_asset_id,'surface',surface_grid_json)) from app_private.product_mockup_templates where product_version_id=$1),'[]') as templates`,[p.product_version_id])).rows[0];
-  return {...p,...values};
+  return {...p,name:cleanName(p.name),...values};
 }
 export async function workspace(request:Request) {
   try{return await designOwner(request,async client=>Response.json({rules:await designRules(client,new URL(request.url).searchParams.get("product_id")??"")},{headers}));}catch(error){return designFailure(error);}
