@@ -1236,3 +1236,18 @@ select::-ms-expand { display: none; }
   .staff-app-shell .products-v2 .admin-table thead th { letter-spacing: .02em !important; }
   .staff-app-shell .products-v2 .admin-table .admin-badge { padding-left: .5rem !important; padding-right: .5rem !important; font-size: .72rem !important; }
 }
+
+/* Phone pager: count on the left and page buttons on the right in one row (it was split and left-heavy).
+   A footer with a page-size select keeps the info on its own row. */
+@media (max-width: 640px) {
+  .staff-app-shell .table-footer { justify-content: space-between !important; align-items: center; }
+  .staff-app-shell .table-footer-info { width: auto !important; }
+  .staff-app-shell .table-footer:has(.table-footer-info select) .table-footer-info { width: 100% !important; }
+  .staff-app-shell .table-footer:has(.table-footer-info select) .table-pager { margin-inline: auto; }
+  /* Fields with a leading icon (Analytics filters) keep room for it after the phone select padding reset. */
+  :root body svg ~ select:not([multiple]):not([size]) { padding-left: 38px !important; }
+}
+/* Design request cards (grid view): breathing room between facts and actions, and between actions. */
+.staff-app-shell .design-triage-grid article dl { margin: .75rem 0 0; }
+.staff-app-shell .design-triage-grid article > button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 2.6rem; margin: .5rem 0 0; text-align: center; }
+.staff-app-shell .design-triage-grid article > dl + button { margin-top: 1rem; }

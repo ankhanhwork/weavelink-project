@@ -219,3 +219,6 @@
 /* Phones: menus open as a bottom sheet so they never leave the screen. */
 @media(max-width:600px){.menu[open]>summary::before{content:"";position:fixed;inset:0;z-index:59;background:#10234a40}.menuBody{position:fixed;left:12px;right:12px;bottom:12px;top:auto;z-index:60;width:auto;max-height:80vh;overflow:auto;padding:18px;border-radius:16px;box-shadow:0 -8px 40px #10234a33}}
 @media(min-width:601px){.filters .control select.segment{width:auto!important;min-width:200px}}
+/* KPI cards: four across only when each card has room for its amount and icon; otherwise 2×2 (e.g. tablets with the sidebar open). */
+*:has(> .cards){container-type:inline-size}
+@container (max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}

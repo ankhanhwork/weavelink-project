@@ -4428,3 +4428,11 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - Between 1024 and 1279px: the name block has no 208px minimum, cell padding and header letter-spacing are tighter, status labels are slightly smaller and the table text is .82rem.
   - The placeholder is 44×44.
 - Checked on localhost at 1027px with the sidebar expanded (the tightest case): table 708px in a 708px card, no page overflow, every product name at the same x and every thumbnail or placeholder 44px.
+
+### 2026-11-23 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Phone/tablet fixes from screenshots
+
+- Phone pager: "1–1 of 1" sat alone, left-aligned, above a centred pager. The count and page buttons now share one row (count left, pages right); footers with a page-size select still wrap.
+- Phone Analytics filters: the global phone select rule (`padding-left: .55rem !important`) let text run under the leading icon ("All products"). Selects after an icon keep 38px.
+- Tablet Design requests grid: action buttons were stacked with no spacing and wrapped text. They are now full-width, 2.6rem tall, with .5rem between them and 1rem after the facts.
+- iPad Pro (1032px, sidebar open) Analytics KPI cards: the 170px minimum let the icon overlap the amount. The cards switch to 2×2 when their container is under 900px (container query); wide screens keep four across.
+- Scan on localhost (Analytics, Pipeline, Design requests, Orders, Products, Payments, Contracts, Production planning at 393, 768 and 1032px, plus Analytics at 1440px): no page overflow; KPI 2×2 up to 1032px and four across at 1440px; pager on one row except on phones with many pages or a page-size select.
