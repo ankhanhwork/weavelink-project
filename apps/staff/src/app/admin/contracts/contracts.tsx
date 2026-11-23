@@ -2,13 +2,14 @@
 import { useViewMode, ViewSwitch } from "../../view-switch";
 import { RowMenu, TableFooter } from "../../table-kit";
 import {useEffect,useState} from "react";
+import { StatusBadge } from "@weavelink/auth/status-badge";
 
 // S43: versioned templates and generated contracts in one routed screen (?tab=templates|contracts).
 type Template={template_id:string;name:string;status:string;latest_version:number;active_version:number|null;version:number;updated_at:string;published_at:string|null;archived_at:string|null;used_by:number};
 type Contract={contract_id:string;version:number;status:string;generated_at:string;template_name:string|null;template_version:number|null;order_id:string;order_number:string;buyer_legal_name:string};
 type Board={templates:Template[];contracts:Contract[];counts:{templates:number;contracts:number};page:number};
 const day=(t:string|null)=>t?new Date(t).toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
-const pill=(s:string)=><span className={`staff-order-pill is-${s.toLowerCase()}`}>{s}</span>;
+const pill=(s:string)=><StatusBadge status={s}/>;
 
 export function ContractsBoard({initialTab}:{initialTab:"templates"|"contracts"}){
  const[tab,setTab]=useState(initialTab),[status,setStatus]=useState(""),[q,setQ]=useState(""),[page,setPage]=useState(1),[data,setData]=useState<Board|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0);

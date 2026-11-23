@@ -1173,3 +1173,22 @@ select::-ms-expand { display: none; }
 .staff-order-console a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1rem; text-decoration: none; }
 /* S36 has seven columns: keep the order reference, date and total on one line. */
 @media (min-width: 1024px) { .staff-order-list .data-table .data-table-key, .staff-order-list .data-table td.num { white-space: nowrap !important; } }
+
+/* Table + pager read as one card. The shared table-card rule is merged into an :is() whose specificity
+   (0,2,2) beat the bottom-corner override, leaving notched corners above every pager; this selector outranks it. */
+.staff-app-shell :is(.data-table-wrap, .admin-table-wrap, .pipeline-table-wrap):has(+ .table-footer) { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+/* S36 has seven columns; on small laptops long status labels wrap so Total is never clipped. */
+@media (min-width: 1024px) and (max-width: 1365px) {
+  .staff-orders .data-table .status-badge { max-width: 10.5rem; white-space: normal; border-radius: .7rem; line-height: 1.25; }
+  .staff-orders .data-table :is(th, td) { padding-left: .55rem !important; padding-right: .55rem !important; }
+  .staff-orders .data-table :is(th, td):first-child { padding-left: 1rem !important; }
+}
+/* Scrolling table boxes contain their absolutely positioned bits (screen-reader labels), which otherwise escaped
+   the scroll box and widened the whole page on Payments/Products at laptop widths. */
+.staff-app-shell :is(.staff-planning-table, .admin-table-wrap, .data-table-wrap, .pipeline-table-wrap) { position: relative; }
+/* Small laptops: long column headings wrap instead of widening the table past its card. */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .staff-app-shell :is(.data-table, .admin-table) thead th { white-space: normal !important; }
+  .staff-app-shell .admin-table :is(th, td) { padding-left: .65rem !important; padding-right: .65rem !important; }
+}
+.data-table-none { display: inline-block; min-width: 2.25rem; color: #9aa6b8; text-align: center; }

@@ -4356,3 +4356,22 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - Not applied because this session has no Supabase MCP, and the runtime `DATABASE_URL` cannot change the schema. The SQL has not been executed yet.
   - Owner next steps: run an MCP preflight on the shared dev project, apply the migration, rename the local file to the version MCP returns, run the SQL check, then confirm the S46 notice appears for a synthetic at-risk plan.
 - Still open from 2.3/2.4: Customer-side Storefront runs (sample approval and revision, signing the current and a superseded contract, resending a payment, and a payment after cancellation).
+
+### 2026-11-23 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Staff tables: pager seam, laptop overflow, empty row menu, status colours
+
+- **Pager seam (reported by screenshot):** the table card kept rounded bottom corners above the pager, leaving notches. Cause: the shared table-card rule is minified into `:is(...)`, whose specificity (0,2,2) beat the existing bottom-corner override. A `.staff-app-shell` override now joins table and pager into one card. Checked on S36, Pipeline, Design requests, Products, Payments and Contracts (gap −1px, aligned edges, flat bottom corners).
+- **Laptop overflow (1024–1439px, sidebar expanded):**
+  - S36 (seven columns since 2.2) clipped "Total". Status labels may now wrap and cell padding is tighter in that range.
+  - Payments widened the page by 47px because the visually hidden "Actions" header label escaped its scrolling box. Table boxes are now `position: relative`.
+  - Products overflowed by 129px because of single-line headings. Headings now wrap and padding is tighter.
+  - After the fixes there is no page overflow and every table fits its card at 1024px and 1280px.
+- **Empty row menu:** Design requests rendered the ⋯ menu for every row, but only Submitted, UnderReview and FeeProposed have actions, so Delivered and Cancelled opened an empty panel. This dates from the shared table kit (`32d4131`). Rows without actions now show "—". The other `RowMenu` uses always contain a link.
+- **Status colours (user request):** `StatusBadge` now has seven groups:
+  - done (green), failed (red), waiting (amber);
+  - review (violet: submitted, under review, design/sample);
+  - in progress (blue: confirmed, in production, assigned);
+  - shipping/delivered (teal);
+  - closed/replaced (grey: superseded, archived, refunded).
+  - Every order, design-request, contract, payment and lead state maps to a group.
+  - Design requests, Contracts and Payments now use `StatusBadge` instead of single-colour pills.
+- Files: `apps/staff/src/app/globals.css`, `admin/design-requests/request-triage.tsx`, `admin/contracts/contracts.tsx`, `admin/payments/payments.tsx`, `packages/auth/src/status-badge.{tsx,css}`. Typecheck passed, `npm test` passed 345/345, and pages were checked on localhost at 1024, 1280 and 375px.

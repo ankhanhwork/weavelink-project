@@ -1,6 +1,7 @@
 "use client";
 import { RowMenu, TableFooter } from "../../table-kit";
 import {useEffect,useState} from "react";
+import { StatusBadge } from "@weavelink/auth/status-badge";
 
 // S41: DEPOSIT/BALANCE transactions with allowlisted filters kept in the URL so refresh/back preserves them.
 type Row={payment_attempt_id:string;order_id:string;order_number:string;purpose:string;amount_vnd:number;status:string;created_at:string;settled_at:string|null;reconciled_at:string|null;refund_status:string;provider_reference:string};
@@ -8,7 +9,7 @@ type List={payments:Row[];total:number;page:number;page_size:number};
 const keys=["purpose","status","refund_status","date_from","date_to","q","sort","page","page_size"] as const;
 type Filters=Partial<Record<typeof keys[number],string>>;
 const when=(t:string|null)=>t?new Date(t).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
-const pill=(s:string)=><span className={`staff-order-pill is-${s.toLowerCase()}`}>{s}</span>;
+const pill=(s:string)=><StatusBadge status={s}/>;
 
 export function PaymentsList({initial}:{initial:Filters}){
  const[applied,setApplied]=useState<Filters>(initial),[form,setForm]=useState<Filters>(initial),[data,setData]=useState<List|null>(null),[error,setError]=useState(""),[fields,setFields]=useState<Record<string,string>>({});
