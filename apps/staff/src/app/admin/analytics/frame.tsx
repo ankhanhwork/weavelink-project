@@ -8,7 +8,7 @@ import styles from './overview.module.css';
 import {ExportPanel} from './export-panel';
 import {ExplainPanel} from './explain-panel';
 // Shared S47 header, tabs, Export menu and right-side AI panel for both tabs.
-export function AnalyticsFrame({tab,tabFilters,resultId,datasets,chips,suggestions,meta,children}:{tabFilters:TabFilters;tab:'overview'|'journey';resultId:string|null;datasets:string[];chips:string[];suggestions:string[];meta?:ReactNode;children:ReactNode}){
+export function AnalyticsFrame({tab,tabFilters,resultId,datasets,chips,suggestions,stage,waitingState,meta,children}:{tabFilters:TabFilters;stage?:string;waitingState?:string;tab:'overview'|'journey';resultId:string|null;datasets:string[];chips:string[];suggestions:string[];meta?:ReactNode;children:ReactNode}){
  const [ai,setAi]=useState(false),opener=useRef<HTMLButtonElement>(null);
  const frame=useRef<HTMLElement>(null);
  useEffect(()=>{
@@ -61,7 +61,7 @@ export function AnalyticsFrame({tab,tabFilters,resultId,datasets,chips,suggestio
   {/* Slide-out drawer: stays mounted while closed (inert) so the in-page conversation survives close/reopen. */}
   {/* Portal to <body>: an ancestor in the Staff shell otherwise becomes the fixed-position container. */}
   {resultId&&typeof document!=='undefined'&&createPortal(<dialog ref={drawer} id="analytics-ai" className={`${styles.ai} ${open?styles.aiOpen:''}`} inert={!open} aria-hidden={!open} aria-label="Analyze with AI" onCancel={e=>{e.preventDefault();close();}} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();close();}}}>
-   <ExplainPanel resultId={resultId} chips={chips} suggestions={suggestions} onClose={close}/>
+   <ExplainPanel stage={stage} waitingState={waitingState} resultId={resultId} chips={chips} suggestions={suggestions} onClose={close}/>
   </dialog>,document.body)}
  </main>;
 }

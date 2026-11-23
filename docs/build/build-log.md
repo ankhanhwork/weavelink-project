@@ -4263,3 +4263,15 @@ Removed the pending-filter notice and its display-only comparison from overview.
 
 - packages/domain/analytics/explain.ts derives the highest daily recognized revenue, its earliest local date and number of matching days from the saved chart series when it reconciles to the saved total. tests/analytics-explain.test.mjs covers ties, refunds, inactive days and unavailable data.
 - Nine explanation tests and Staff typecheck passed. One live localhost Sales Admin question through the active n8n explainer answered 3,560,000 VND on 2026-11-10, matching the same saved report. One workflow call; exact credit usage unknown.
+
+### 2026-11-23 · Thành · dev-thanh-s47-ai-scope · S47 saved-report intent routing
+
+- Replaced keyword-first topic checks and model-written answers with a single v2 selector call. Unknown IDs, unavailable data and malformed or mixed responses fail closed. The server checks the saved report and current permission before classification and renders only its own messages and fact values.
+- The first localhost run exposed a false scope decision on a weather-first causal question. A later run exposed a valid revenue ID selected for a different period. Paired causal examples and a server-side period check cover these cases. The published n8n workflow retains the v1 request/response path. The test allowance was owner-confirmed; exact billed executions, trial time and remaining credit are unknown.
+- Changed files: analytics-explain.ts authorizes and executes selected actions; explain.ts builds scoped evidence and formats values; explain-catalog.ts defines available decisions and checks responses. frame.tsx passes the selected stage/state; journey/report.tsx keeps selection with the source; journey/waiting.tsx shares the current inventory filter; explain-panel.tsx sends and links the original context. The portable MFG-11 JSON and SDK mirror the published six-node workflow. analytics-explain.test.mjs checks both contracts, source binding, permission gates and fail-closed behavior. The development plan records the rollout and this log records verification.
+- Verification: 341/341 tests and workspace typecheck passed. Both apps built successfully. No migration or Staff deployment. This branch is independent from the broader S47/S49/S50 acceptance PR.
+
+### 2026-11-23 ICT — Codex — dev-ak-merge-48 — Integrate S47 AI with PR #46
+
+- Reconciled the Analytics frame and Journey report so the per-tab Apply/Clear behavior and the mobile dialog remain available alongside the saved stage, waiting state and source link. Existing saved links with a numeric stage still replay.
+- Kept the saved revenue evidence and the v2 action selector, both handoff notes, and both build histories. Workspace typecheck, 125 Analytics tests and diff validation passed. No migration, workflow execution or manually initiated deployment.
