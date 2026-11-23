@@ -20,6 +20,7 @@ const endpoint=(unit:string)=>unit==='order'?'funnel':'intents';
 export function OrderConversion({intents=false}:{intents?:boolean}){
  const [result,setResult]=useState<Result|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [start,setStart]=useState(''),[end,setEnd]=useState(''),[mode,setMode]=useState('as_of'),[days,setDays]=useState('7');
+ const [waitingState,setWaitingState]=useState('');
  const [product,setProduct]=useState(''),[selected,setSelected]=useState<number|null>(null);
  const [unit,setUnit]=useState(intents?'journey':'order'),[template,setTemplate]=useState('self_design');
  const controller=useRef<AbortController|null>(null),saved=useRef(''),applied=useRef(''),form=useRef<HTMLFormElement>(null);
@@ -29,9 +30,16 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
    const response=await fetch(`/api/admin/analytics/${path}`,{cache:'no-store',signal:abort.signal}),body=await response.json();
    if(abort.signal.aborted)return;
    if(!response.ok){if([401,403,410].includes(response.status))setResult(null);throw Error(body.error?.message??'Unable to load conversion.');}
-   const ep=endpoint(body.unit);setResult(body);setSelected(null);saved.current=`${ep}?result_id=${body.result_id}`;
+   const ep=endpoint(body.unit),query=new URLSearchParams(window.location.search);
+   const replay=query.get('result_id')===body.result_id;
+   const stage=replay?body.stages.findIndex((s:Stage)=>s.stage===query.get('stage')):-1;
+   const state=replay&&body.waiting?.groups.some((g:WaitingSummary['groups'][number])=>g.status===query.get('waiting'))?query.get('waiting')??'':'';
+   setResult(body);setSelected(stage<0?null:stage);setWaitingState(state);saved.current=`${ep}?result_id=${body.result_id}`;
    applied.current=`${ep}?${new URLSearchParams({start_date:body.window.start_date,end_date:body.window.end_date,observation_mode:body.observation.mode,...(body.filters?.product_id?{product_id:body.filters.product_id}:{}),...(ep==='intents'?{unit:body.unit,template:body.template}:{}),...(body.observation.mode==='fixed_follow_up'?{follow_up_days:String(body.observation.follow_up_days)}:{})})}`;
-   window.history.replaceState(null,'',`/admin/analytics/${ep==='intents'?'intents':'journey'}?result_id=${body.result_id}`);
+   const sourceQuery=new URLSearchParams({result_id:body.result_id});
+   if(stage>=0)sourceQuery.set('stage',body.stages[stage].stage);
+   if(state)sourceQuery.set('waiting',state);
+   window.history.replaceState(null,'',`/admin/analytics/${ep==='intents'?'intents':'journey'}?${sourceQuery}`);
    if(inputs){setProduct(body.filters?.product_id??'');setStart(body.window.start_date);setEnd(shift(body.window.end_date,-1));setMode(body.observation.mode);setDays(String(body.observation.follow_up_days??7));setUnit(body.unit);if(body.template)setTemplate(body.template);}
   }catch(e){if(!abort.signal.aborted)setError(e instanceof Error?e.message:'Unable to load conversion.');}
   finally{if(!abort.signal.aborted)setBusy(false);}
@@ -49,6 +57,13 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
  const isIntent=unit!=='order';
  const dirty=result&&(product!==(result.filters?.product_id??'')||start!==result.window.start_date||end!==shift(result.window.end_date,-1)||mode!==result.observation.mode||(mode==='fixed_follow_up'&&Number(days)!==result.observation.follow_up_days)||unit!==result.unit||(isIntent&&template!==result.template));
  useEffect(()=>{if(!dirty||busy)return;const t=setTimeout(()=>{if(form.current?.checkValidity())form.current.requestSubmit();},700);return()=>clearTimeout(t);},[dirty,busy,start,end,mode,days,product,unit,template]);
+ const rememberSelection=(key:string,value:string)=>{
+  const url=new URL(window.location.href);
+  if(value)url.searchParams.set(key,value);else url.searchParams.delete(key);
+  window.history.replaceState(null,'',url);
+ };
+ const chooseStage=(i:number)=>{if(result){rememberSelection('stage',result.stages[i].stage);setSelected(i);}};
+ const chooseWaiting=(value:string)=>{rememberSelection('waiting',value);setWaitingState(value);};
  const stages=result?.stages??[];
  // Default detail: the transition with the lowest observed step conversion.
  const lowest=stages.reduce<number|null>((best,s,i)=>s.step_conversion!==null&&(best===null||s.step_conversion<stages[best].step_conversion!)?i:best,null);
@@ -56,7 +71,7 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
  const last=stages[stages.length-1],unitName=result?(result.unit==='order'?'orders':result.unit==='product_entry'?'product entries':'journeys'):'';
  const open=result?.waiting?.groups.filter(g=>!g.terminal).sort((a,b)=>b.count-a.count)[0];
  const productName=result?.filters?.product_id?(result.products?.find(p=>p.product_id===result.filters?.product_id)?.name??'Historical product'):'All products';
- return <AnalyticsFrame tab="journey" resultId={result?.result_id??null} datasets={result?.supported_datasets??[]} chips={result?['Journey & conversion',`${day(result.window.start_date)} – ${day(shift(result.window.end_date,-1))}`,productName,unitLabel[result.unit]??result.unit]:[]} suggestions={['Which stage has the lowest observed conversion?','Where are orders currently waiting?']}>
+ return <AnalyticsFrame tab="journey" stage={stage?.stage} waitingState={waitingState} resultId={result?.result_id??null} datasets={result?.supported_datasets??[]} chips={result?['Journey & conversion',`${day(result.window.start_date)} – ${day(shift(result.window.end_date,-1))}`,productName,unitLabel[result.unit]??result.unit]:[]} suggestions={['Which stage has the lowest observed conversion?','Where are orders currently waiting?']}>
   <form ref={form} className={styles.stack} onSubmit={e=>{e.preventDefault();const ep=endpoint(unit);void load(`${ep}?${new URLSearchParams({start_date:start,end_date:shift(end,1),observation_mode:mode,...(product?{product_id:product}:{}),...(ep==='intents'?{unit,template}:{}),...(mode==='fixed_follow_up'?{follow_up_days:days}:{})})}`);}}>
    <div className={styles.filters}>
     <div className={styles.field}><span id="journey-range">Date range</span>
@@ -90,8 +105,8 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
    <div className={styles.funnelLayout}>
     <section className={styles.panel}><div className={styles.panelHead}><h2>End-to-end {result.unit==='order'?'order':'journey'} funnel</h2><span className={styles.muted}>All stages use the same scale (0 – {result.eligible} {unitName})</span></div>
      <div className={styles.table}><table className={styles.funnel} aria-label="Achieved stages; select a stage for detail"><thead><tr><th scope="col">#</th><th scope="col">Stage</th><th scope="col" className={styles.num}>{unitName[0]?.toUpperCase()+unitName.slice(1)}</th><th scope="col"><span className="visually-hidden">Bar</span></th><th scope="col" className={styles.num}>% of previous</th><th scope="col" className={styles.num}>% of cohort</th></tr></thead>
-      <tbody>{stages.map((s,i)=><tr key={s.stage} aria-selected={i===pick} onClick={()=>setSelected(i)}>
-       <td>{i+1}</td><th scope="row"><button type="button" aria-pressed={i===pick} onClick={()=>setSelected(i)}>{s.stage}</button></th><td className={styles.num}>{s.count}</td>
+      <tbody>{stages.map((s,i)=><tr key={s.stage} aria-selected={i===pick} onClick={()=>chooseStage(i)}>
+       <td>{i+1}</td><th scope="row"><button type="button" aria-pressed={i===pick} onClick={()=>chooseStage(i)}>{s.stage}</button></th><td className={styles.num}>{s.count}</td>
        <td style={{width:'40%'}}><div className={styles.track}><div className={`${styles.bar} ${i===pick?styles.barSelected:''}`} style={{width:`${result.eligible?s.count/result.eligible*100:0}%`}}/></div></td>
        <td className={styles.num}>{s.previous_denominator===null?'—':percent(s.step_conversion)}</td><td className={styles.num}>{percent(s.overall_conversion)}</td>
       </tr>)}</tbody></table></div>
@@ -108,7 +123,7 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
      <p className={styles.notice}>ⓘ Not yet progressed does not mean abandoned.</p>
     </section>
    </div>
-   {result.waiting&&<WaitingInventory key={`waiting-${result.result_id}`} resultId={result.result_id} summary={result.waiting}/>}
+   {result.waiting&&<WaitingInventory key={`waiting-${result.result_id}`} resultId={result.result_id} summary={result.waiting} state={waitingState} onState={chooseWaiting}/>}
    <details className={`${styles.panel} ${styles.details}`}><summary>Full stage table, coverage and limitations</summary>
     <p className={styles.muted}>Applied: {unitLabel[result.unit]}{result.template?` · ${templateLabel[result.template]??result.template}`:''} · {productName} · {day(result.window.start_date)} – {day(shift(result.window.end_date,-1))} · {result.observation.mode==='as_of'?'As of cutoff (unequal follow-up)':`${result.observation.follow_up_days} calendar days per cohort unit`}. Entries observed through {stamp(result.effective_entry_end)}. Eligible entry range: {result.eligible_entry_from&&result.eligible_entry_through?`${stamp(result.eligible_entry_from)} – ${stamp(result.eligible_entry_through)}`:'N/A'}.</p>
     <div className={styles.table}><table><caption>Same eligible cohort population at every stage</caption><thead><tr>{['Stage','Units','From previous','From entry','Not yet progressed','Median transition','Sample size'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead><tbody>{stages.map(s=><tr key={s.stage}><th scope="row">{s.stage}</th><td>{s.count}</td><td>{percent(s.step_conversion)}{s.previous_denominator!==null&&` (${s.count}/${s.previous_denominator})`}</td><td>{percent(s.overall_conversion)} ({s.count}/{s.entry_denominator})</td><td>{s.not_yet_progressed??'N/A'}</td><td>{duration(s.transition_median_seconds)}</td><td>{s.transition_sample_size}</td></tr>)}</tbody></table></div>

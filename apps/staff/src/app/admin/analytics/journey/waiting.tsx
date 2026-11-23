@@ -7,12 +7,12 @@ type Row={order_id:string;status:string;entered_at:string|null;open_wait_seconds
 export const duration=(value:number|null)=>value===null?'N/A':value<60?'<1 min':value<3600?`${Math.round(value/60)} min`:value<86400?`${(value/3600).toFixed(1)} h`:`${(value/86400).toFixed(1)} days`;
 export const words=(status:string)=>status.replace(/([a-z])([A-Z])/g,'$1 $2');
 const stamp=(v:string)=>new Date(v).toLocaleString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
-export function WaitingInventory({resultId,summary}:{resultId:string;summary:WaitingSummary}){
- const [state,setState]=useState(''),[page,setPage]=useState(1),[data,setData]=useState<{rows:Row[];total:number}|null>(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+export function WaitingInventory({resultId,summary,state,onState}:{resultId:string;summary:WaitingSummary;state:string;onState:(value:string)=>void}){
+ const [page,setPage]=useState(1),[data,setData]=useState<{rows:Row[];total:number}|null>(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
  useEffect(()=>{const abort=new AbortController();setData(null);setError('');
   void fetch(`/api/admin/analytics/waiting?${new URLSearchParams({result_id:resultId,page:String(page),...(state?{state}:{})})}`,{cache:'no-store',signal:abort.signal}).then(async response=>{const body=await response.json();if(!response.ok)throw Error(body.error?.message??'Unable to load waiting records.');if(!abort.signal.aborted)setData(body);}).catch(e=>{if(!abort.signal.aborted)setError(e.message);});return()=>abort.abort();
  },[resultId,state,page,retry]);
- const choose=(s:string)=>{setState(v=>v===s?'':s);setPage(1);};
+ const choose=(s:string)=>{onState(state===s?'':s);setPage(1);};
  return <div className={styles.grid2}>
   <section className={styles.panel}><div className={styles.panelHead}><h2>Current order states</h2><span className={styles.muted}>Unit: order · as of {stamp(summary.observed_until)}</span></div>
    <div className={styles.states} role="group" aria-label="Filter orders by current state">{summary.groups.map(g=><button key={g.status} type="button" aria-pressed={state===g.status} className={g.status==="Cancelled"?styles.terminal:g.terminal?styles.done:undefined} onClick={()=>choose(g.status)}>
