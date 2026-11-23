@@ -30,7 +30,7 @@ export function AnalyticsOverview(){
   const [result,setResult]=useState<Result|null>(null),[start,setStart]=useState(''),[end,setEnd]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const [buyer,setBuyer]=useState(''),[product,setProduct]=useState(''),[organization,setOrganization]=useState('');
   const [revenueBy,setRevenueBy]=useState<keyof typeof sizes>('Daily'),[cashBy,setCashBy]=useState<keyof typeof sizes>('Daily'),[ordersBy,setOrdersBy]=useState<keyof typeof sizes>('Weekly');
-  const controller=useRef<AbortController|null>(null),applied=useRef(''),savedQuery=useRef(''),form=useRef<HTMLFormElement>(null);
+  const controller=useRef<AbortController|null>(null),filled=useRef(false),applied=useRef(''),savedQuery=useRef(''),form=useRef<HTMLFormElement>(null);
   const load=useCallback(async(query:string,updateInputs=false)=>{
     controller.current?.abort();const pending=new AbortController();controller.current=pending;
     setBusy(true);setError('');
@@ -42,7 +42,8 @@ export function AnalyticsOverview(){
       applied.current=`?${new URLSearchParams({start_date:body.window.start_date,end_date:body.window.end_date,...(body.filters.buyer_type?{buyer_type:body.filters.buyer_type}:{}),...(body.filters.product_id?{product_id:body.filters.product_id}:{}),...(body.filters.organization_id?{organization_id:body.filters.organization_id}:{})})}`;
       savedQuery.current=`?result_id=${body.result_id}`;
       window.history.replaceState(null,'',`/admin/analytics${savedQuery.current}`);
-      if(updateInputs){setStart(body.window.start_date);setEnd(shift(body.window.end_date,-1));setBuyer(body.filters.buyer_type??'');setProduct(body.filters.product_id??'');setOrganization(body.filters.organization_id??'');}
+      // A focus/visibility reload can abort the first request; the first result to arrive still fills the filters.
+      if(updateInputs||!filled.current){filled.current=true;setStart(body.window.start_date);setEnd(shift(body.window.end_date,-1));setBuyer(body.filters.buyer_type??'');setProduct(body.filters.product_id??'');setOrganization(body.filters.organization_id??'');}
     }catch(e){if(!pending.signal.aborted)setError(e instanceof Error?e.message:'Could not load analytics.');}
     finally{if(!pending.signal.aborted)setBusy(false);}
   },[]);

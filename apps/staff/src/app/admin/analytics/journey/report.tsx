@@ -22,7 +22,7 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
  const [start,setStart]=useState(''),[end,setEnd]=useState(''),[mode,setMode]=useState('as_of'),[days,setDays]=useState('7');
  const [product,setProduct]=useState(''),[selected,setSelected]=useState<number|null>(null);
  const [unit,setUnit]=useState(intents?'journey':'order'),[template,setTemplate]=useState('self_design');
- const controller=useRef<AbortController|null>(null),saved=useRef(''),applied=useRef(''),form=useRef<HTMLFormElement>(null);
+ const controller=useRef<AbortController|null>(null),filled=useRef(false),saved=useRef(''),applied=useRef(''),form=useRef<HTMLFormElement>(null);
  const load=useCallback(async(path:string,inputs=false)=>{
   controller.current?.abort();const abort=new AbortController();controller.current=abort;setBusy(true);setError('');
   try{
@@ -32,7 +32,8 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
    const ep=endpoint(body.unit);setResult(body);setSelected(null);saved.current=`${ep}?result_id=${body.result_id}`;
    applied.current=`${ep}?${new URLSearchParams({start_date:body.window.start_date,end_date:body.window.end_date,observation_mode:body.observation.mode,...(body.filters?.product_id?{product_id:body.filters.product_id}:{}),...(ep==='intents'?{unit:body.unit,template:body.template}:{}),...(body.observation.mode==='fixed_follow_up'?{follow_up_days:String(body.observation.follow_up_days)}:{})})}`;
    window.history.replaceState(null,'',`/admin/analytics/${ep==='intents'?'intents':'journey'}?result_id=${body.result_id}`);
-   if(inputs){setProduct(body.filters?.product_id??'');setStart(body.window.start_date);setEnd(shift(body.window.end_date,-1));setMode(body.observation.mode);setDays(String(body.observation.follow_up_days??7));setUnit(body.unit);if(body.template)setTemplate(body.template);}
+   // A focus reload can abort the first request; the first result to arrive still fills the filters.
+   if(inputs||!filled.current){filled.current=true;setProduct(body.filters?.product_id??'');setStart(body.window.start_date);setEnd(shift(body.window.end_date,-1));setMode(body.observation.mode);setDays(String(body.observation.follow_up_days??7));setUnit(body.unit);if(body.template)setTemplate(body.template);}
   }catch(e){if(!abort.signal.aborted)setError(e instanceof Error?e.message:'Unable to load conversion.');}
   finally{if(!abort.signal.aborted)setBusy(false);}
  },[]);

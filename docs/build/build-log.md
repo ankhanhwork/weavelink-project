@@ -4392,3 +4392,10 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - The closed field keeps its existing chevron (the built-in picker icon is hidden). Browsers without support keep the native list.
 - In this mode a field sizes to its current value rather than its longest option, which shrank some filters (for example Pipeline 204→144px and Storefront My orders 226→70px). Selects now have a steady minimum (11rem above 640px, and 6rem for pager and chart selects); long values truncate with an ellipsis and text is centred vertically. S36 product and status filters are a fixed 15rem.
 - Checked on localhost, comparing each page with this mode on and off: Staff orders, pipeline, design requests, analytics, payments, products and contracts, and Storefront catalog and orders, at 1280/768/375px. There is no page overflow and no off-screen select. Open lists were checked on Analytics (Organization) and the Catalog sort.
+
+### 2026-11-23 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Analytics date range after EN/VN switch
+
+- Problem (reported by screenshots): after switching language, the Overview date-range field showed "Choose dates" (untranslated) while the Period card showed the dates.
+- Cause: S47 Overview and Journey fill their filter inputs only from the first load (`updateInputs`). A `focus` or `visibilitychange` reload right after the page opens (for example the click on EN/VN) aborts that first request, so the inputs stay empty.
+- Fix (`admin/analytics/overview.tsx`, `admin/analytics/journey/report.tsx`): the first result to arrive fills the inputs (`filled` ref); later reloads still leave the user's edits alone. Added the VN entry "Choose dates" → "Chọn ngày".
+- Checked on localhost by reloading while firing `focus` every 80ms: Overview and Journey both show "25 thg 10 2026 – 23 thg 11 2026" with the date inputs filled. Typecheck passed.

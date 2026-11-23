@@ -439,6 +439,7 @@ export const viMessages: Record<string, string> = {
   "Choose compare or advisory mode.": "Chọn chế độ so sánh hoặc tư vấn.",
   "Choose configured values without duplicates.": "Chọn các giá trị đã cấu hình, không trùng lặp.",
   "Choose customer": "Chọn khách hàng",
+  "Choose dates": "Chọn ngày",
   "Choose deposit or balance.": "Chọn đặt cọc hoặc số dư còn lại.",
   "Choose DEPOSIT or BALANCE.": "Chọn ĐẶT CỌC hoặc SỐ DƯ.",
   "Choose model": "Chọn mô hình",
