@@ -531,6 +531,10 @@ main.store-auth-page { display: grid; justify-items: center; align-content: star
 /* QA #12: why "Request quote" is unavailable, and quote errors in the danger colour. */
 .order-quote-hint { margin: .5rem 0 0; color: var(--muted); font-size: .82rem; }
 .order-quote-error, .pay-error { color: var(--danger); font-weight: 600; }
+/* QA #17: the total band inside each choice card no longer bleeds over its button (shared .is-total uses negative margins). */
+.order-choice-card .order-money .is-total { margin: .3rem 0 0; padding: .8rem 1rem; border-radius: .5rem; }
+.order-choice-card > button { width: 100%; margin-top: .25rem; }
+.order-choice-consent { margin-top: 1rem; }
 
 /* S15: quantity tiers next to the price, trust points, accordion options and a thumb-reachable mobile CTA. */
 .detail-tiers { margin: 0 0 1.25rem; }
