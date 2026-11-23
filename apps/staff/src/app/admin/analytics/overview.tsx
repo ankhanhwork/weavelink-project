@@ -97,7 +97,7 @@ export function AnalyticsOverview(){
     {error&&<p role="alert" className={styles.error}>{error} {result?'The previous result remains below; it has not been refreshed.':''}</p>}
     {result&&m&&<>
       <section className={styles.cards} aria-label="Key metrics">
-        {([['Recognized order revenue',vnd(m.revenue_vnd),'▮','#fff4d6','#e0a100'],['Cash collected',vnd(m.cash_vnd),'▣','#e6f0ff','#2f80ed'],['Created orders',m.orders.toLocaleString(),'✓','#e3f7ea','#1f9d55'],['New customers',m.new_customers.toLocaleString(),'👥','#eeeafd','#6a5acd']] as const).map(([label,value,icon,bg,fg])=><article key={label}><div><h2>{label}</h2><strong>{value}</strong></div><span className={styles.icon} style={{background:bg,color:fg}} aria-hidden="true">{icon}</span></article>)}
+        {([['Recognized order revenue',vnd(m.revenue_vnd),'trend','#fff4d6','#b7791f'],['Cash collected',vnd(m.cash_vnd),'cash','#e6f0ff','#2f6fd0'],['Created orders',m.orders.toLocaleString(),'bag','#e3f7ea','#1f8a4c'],['New customers',m.new_customers.toLocaleString(),'userPlus','#eeeafd','#5b4bc4']] as const).map(([label,value,icon,bg,fg])=><article key={label}><div><h2>{label}</h2><strong>{value}</strong></div><span className={styles.icon} style={{background:bg,color:fg}} aria-hidden="true"><Icon name={icon} size={24}/></span></article>)}
       </section>
       <div className={styles.grid2}>
         <section className={styles.panel}><div className={styles.panelHead}><h2>Order revenue</h2>{select(revenueBy,setRevenueBy,'Order revenue interval')}</div><strong className={styles.big}>{vnd(m.revenue_vnd)}</strong>

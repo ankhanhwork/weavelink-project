@@ -4375,3 +4375,8 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
   - Every order, design-request, contract, payment and lead state maps to a group.
   - Design requests, Contracts and Payments now use `StatusBadge` instead of single-colour pills.
 - Files: `apps/staff/src/app/globals.css`, `admin/design-requests/request-triage.tsx`, `admin/contracts/contracts.tsx`, `admin/payments/payments.tsx`, `packages/auth/src/status-badge.{tsx,css}`. Typecheck passed, `npm test` passed 345/345, and pages were checked on localhost at 1024, 1280 and 375px.
+
+### 2026-11-23 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Analytics KPI icons
+
+- The S47 Overview KPI cards used text glyphs (▮ ▣ ✓ 👥) that read poorly and render differently by platform. They now use stroke icons from the existing analytics `Icon` set: rising trend (recognized revenue), banknote (cash collected), shopping bag (created orders) and person-plus (new customers), at 24px in the same tinted tiles. `Icon` gained an optional `size` (default 18, so other uses are unchanged).
+- Files: `apps/staff/src/app/admin/analytics/{icons.tsx,overview.tsx}`. Typecheck passed and the change was checked on localhost.
