@@ -143,3 +143,23 @@ test("MFG-10 BR-004/US-1.2: a quote fits an open run only if the amended run sti
   assert.equal(fitsOpenRun(50, [], 100), false);
   assert.equal(fitsOpenRun(50, [{ ...open, quantity: 0, min_due: null }], 10), false); // emptied by cancellations
 });
+
+test("S46 late risk: approved, unstarted plans warn on a missed start or a finish past a committed date", async () => {
+  const { planRisk } = await import("../packages/domain/production/planning.ts");
+  const base = { today: "2026-11-23", start: "2026-11-25", started: false, workdays: 3, dues: ["2026-12-01"] };
+  assert.equal(planRisk(base), null);
+  assert.deepEqual(planRisk({ ...base, dues: ["2026-12-01", "2026-11-26"] }), { reason: "FinishAfterDue", earliest_finish: "2026-11-27", due_date: "2026-11-26" });
+  assert.deepEqual(planRisk({ ...base, today: "2026-11-25", start: "2026-11-23", workdays: 2 }), { reason: "StartMissed", earliest_finish: "2026-11-26", due_date: "2026-12-01" });
+  assert.equal(planRisk({ ...base, today: "2026-11-25", start: "2026-11-23", started: true }), null);
+  // Individual plans have no scheduled start: count from today, skipping the weekend.
+  assert.deepEqual(planRisk({ today: "2026-11-27", start: null, started: false, workdays: 3, dues: ["2026-11-30"] }), { reason: "FinishAfterDue", earliest_finish: "2026-12-01", due_date: "2026-11-30" });
+});
+
+test("S46 never offers a ScheduledOpen run whose start date has already passed", async () => {
+  const { recommend } = await import("../packages/domain/production/planning.ts");
+  const run = (start) => ({ batch_id: "r1", profile_id: "p1", kind: "BaseRun", status: "ScheduledOpen", start, quantity: 0, members: [] });
+  const candidates = [{ order_id: "o1", quantity: 10, flexible: false, incentive_vnd: 0, profile_id: "p1", capacity: 45, due_date: "2026-12-08", wait_end_exclusive_at: null }];
+  const input = { today: "2026-11-23", now: "2026-11-23T03:00:00Z", candidates };
+  assert.deepEqual(recommend({ ...input, runs: [run("2026-11-10")] }).additions, []);
+  assert.equal(recommend({ ...input, runs: [run("2026-11-24")] }).additions[0].finish_date, "2026-11-24");
+});

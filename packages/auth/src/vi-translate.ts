@@ -82,11 +82,12 @@ function resolve(text: string): string | undefined {
   return undefined;
 }
 
-export function translate(raw: string, lang: Lang = "vi"): string {
+export function translate(raw: string, lang: Lang = "vi", messages?: Readonly<Record<string, string>>): string {
   if ((lang === "vi") !== vietnamese) { vietnamese = lang === "vi"; dict = vietnamese ? viMessages : enLabels; cache.clear(); }
   const text = collapse(raw);
   if (!text || !/[A-Za-z]/.test(text)) return raw;
-  let out = cache.get(text);
+  const local = lang === "vi" && messages && Object.hasOwn(messages, text) ? messages[text] : undefined;
+  let out = local ?? cache.get(text);
   if (out === undefined) {
     out = resolve(text) ?? text;
     cache.set(text, out);

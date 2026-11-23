@@ -6,7 +6,7 @@ import { AccountMenu } from "@weavelink/auth/account-menu";
 import type { Lang } from "@weavelink/auth/language";
 import { LanguageToggle } from "@weavelink/auth/language-toggle";
 
-import { linksFor, type StaffRole } from "../lib/staff-menu";
+import { linksFor, type NavIconName, type StaffRole } from "../lib/staff-menu";
 
 const vi: Record<string, string> = {
   "Sales pipeline": "Quy trình bán hàng", "My sales pipeline": "Khách hàng của tôi", "Design requests": "Yêu cầu thiết kế",
@@ -16,11 +16,31 @@ const vi: Record<string, string> = {
   "System administration": "Quản trị hệ thống", "Dony operations": "Vận hành Dony", Menu: "Menu", "Close menu": "Đóng menu",
 };
 
+
+// One stroke icon set for the sidebar (24px grid, 1.8 stroke) instead of mixed Unicode glyphs.
+const navIconPaths: Record<NavIconName, string[]> = {
+  pipeline: ["M3 4h18l-7 8.5V19l-4 2v-8.5z"],
+  design: ["M12 19l7-7 3 3-7 7z", "M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z", "M2 2l7.6 7.6", "M11 11.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"],
+  orders: ["M21 8l-9-5-9 5 9 5z", "M3 8v8l9 5 9-5V8", "M12 13v8"],
+  contracts: ["M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z", "M14 3v6h6", "M8 13h8", "M8 17h5"],
+  payments: ["M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z", "M2 10h20", "M6 15h4"],
+  planning: ["M8 2v4", "M16 2v4", "M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M3 9h18", "M8 14h3", "M8 17h6"],
+  products: ["M20.4 3.5L16 2a4 4 0 0 1-8 0L3.6 3.5a2 2 0 0 0-1.3 2.2l.6 3.5a1 1 0 0 0 1 .8H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.1a1 1 0 0 0 1-.8l.6-3.5a2 2 0 0 0-1.3-2.2z"],
+  analytics: ["M3 3v18h18", "M8 17v-5", "M13 17V8", "M18 17V5"],
+  staff: ["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z", "M22 21v-2a4 4 0 0 0-3-3.9", "M16 3.1a4 4 0 0 1 0 7.8"],
+  settings: ["M4 21v-7", "M4 10V3", "M12 21v-9", "M12 8V3", "M20 21v-5", "M20 12V3", "M1 14h6", "M9 8h6", "M17 16h6"],
+  logs: ["M8 6h13", "M8 12h13", "M8 18h13", "M3.5 6h.01", "M3.5 12h.01", "M3.5 18h.01"],
+};
+function NavIcon({ name }: { name: NavIconName }) {
+  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{navIconPaths[name].map(d => <path key={d} d={d}/>)}</svg>;
+}
+
 export function StaffShell({ children, consultant = false, lang = "en" }: { children: ReactNode; consultant?: boolean; lang?: Lang }) {
   const pathname = usePathname();
   const t = (text: string) => (lang === "vi" ? vi[text] ?? text : text);
   const [role, setRole] = useState<StaffRole | null>(null), [checked, setChecked] = useState(false), [open, setOpen] = useState(false), [collapsed, setCollapsed] = useState(false);
-  useEffect(() => { try { setCollapsed(window.localStorage.getItem("staff-sidebar") === "collapsed"); } catch { /* storage blocked */ } }, []);
+  // Without a saved choice, tablets start with the icon rail so lists keep enough width.
+  useEffect(() => { try { const saved = window.localStorage.getItem("staff-sidebar"); setCollapsed(saved ? saved === "collapsed" : window.innerWidth < 1200); } catch { /* storage blocked */ } }, []);
   const toggleCollapsed = () => setCollapsed(v => { try { window.localStorage.setItem("staff-sidebar", v ? "open" : "collapsed"); } catch { /* storage blocked */ } return !v; });
   useEffect(() => {
     let active = true;
@@ -62,7 +82,7 @@ export function StaffShell({ children, consultant = false, lang = "en" }: { chil
     <aside className="staff-sidebar" id="staff-sidebar">
     <Link className="staff-sidebar-brand" href="/">DONY <small>STAFF PORTAL</small></Link>
       <p className="staff-sidebar-label">{t("WORKSPACE")}</p>
-      <nav aria-label="Staff navigation" aria-busy={!checked}>{links.map(({ href, label, icon }) => <Link key={href} href={href} title={collapsed ? t(label) : undefined} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}><span aria-hidden="true">{icon}</span><span className="staff-nav-label">{t(label)}</span></Link>)}</nav>
+      <nav aria-label="Staff navigation" aria-busy={!checked}>{links.map(({ href, label, icon }) => <Link key={href} href={href} title={collapsed ? t(label) : undefined} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}><span aria-hidden="true" className="staff-nav-icon"><NavIcon name={icon}/></span><span className="staff-nav-label">{t(label)}</span></Link>)}</nav>
     </aside>
     {open && <button type="button" className="staff-menu-backdrop" aria-label={t("Close menu")} onClick={() => setOpen(false)} />}
     <div className="staff-main-column"><header className="staff-toolbar"><button type="button" className="staff-collapse-toggle" aria-pressed={collapsed} aria-label={t(collapsed ? "Expand menu" : "Collapse menu")} title={t(collapsed ? "Expand menu" : "Collapse menu")} onClick={toggleCollapsed}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><path d="M9 4.5v15" />{collapsed ? <path d="m13 10 2 2-2 2" /> : <path d="m15 10-2 2 2 2" />}</svg></button><button type="button" className="staff-menu-toggle" aria-controls="staff-sidebar" aria-expanded={open} onClick={() => setOpen(v => !v)}><span aria-hidden="true">☰</span><span className="visually-hidden">{t("Menu")}</span></button><span>{t(consultant || role === "Sales" ? "Sales workspace" : role === "SystemAdmin" ? "System administration" : "Dony operations")}</span><LanguageToggle lang={lang} /><AccountMenu portal="Staff" /></header>{children}</div>

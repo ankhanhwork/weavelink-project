@@ -24,3 +24,19 @@ test("assigned Sales cannot mutate an order through the Staff action API",async 
  const calls=mockDb(t),response=await staffOrderAction(request(`/api/admin/orders/${orderId}/actions`,{action:"start-production",expected_version:8}),orderId),body=await response.json();
  assert.equal(response.status,403);assert.equal(body.error.code,"FORBIDDEN");assert.ok(!calls.some(c=>c.sql.includes("for update")));
 });
+
+test("S36 date, product and customer filters stay inside the viewer's scoped query",async t=>{
+ const calls=mockDb(t),response=await staffOrders(request("/api/admin/orders?from=2026-11-01&to=2026-11-20&product=Demo%20polo&customer=%20Dony%20&page=2")),body=await response.json();
+ assert.equal(response.status,200);assert.deepEqual(body.products,[]);
+ const list=calls.find(c=>c.sql.startsWith("select o.order_id,o.order_number"));
+ assert.deepEqual(list.args,[null,null,"2026-11-01","2026-11-20","Demo polo","Dony",20,20]);
+ assert.match(list.sql,/Asia\/Ho_Chi_Minh/);assert.match(list.sql,/buyer_legal_name/);
+ assert.ok(calls.some(c=>c.sql.includes("set_config('app.order_actor'")&&c.args[1]==="Sales"));
+});
+
+test("S36 rejects malformed or unsupported list filters before reading orders",async t=>{
+ for(const q of ["from=2026-13-40","from=2026-11-20&to=2026-11-01","customer_id=x","status=Unknown","product="+"x".repeat(201),"from=2026-11-01&from=2026-11-02"]){
+  const calls=mockDb(t),response=await staffOrders(request(`/api/admin/orders?${q}`));
+  assert.equal(response.status,422,q);assert.equal(calls.length,0,q);t.mock.restoreAll();
+ }
+});

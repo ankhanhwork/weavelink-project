@@ -55,9 +55,11 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
   finally{if(!abort.signal.aborted)setBusy(false);}
  },[]);
  useEffect(()=>{
-  const id=new URLSearchParams(window.location.search).get('result_id'),ep=intents?'intents':'funnel';void load(id?`${ep}?result_id=${encodeURIComponent(id)}`:`${ep}${window.location.search}`,true);
+  const id=new URLSearchParams(window.location.search).get('result_id'),ep=intents?'intents':'funnel';
+  const initialPath=id?`${ep}?result_id=${encodeURIComponent(id)}`:`${ep}${window.location.search}`;
+  void load(initialPath,true);
   const clear=()=>{controller.current?.abort();setResult(null);};
-  const focus=()=>{void load(saved.current||applied.current||ep);};
+  const focus=()=>{if(saved.current)void load(saved.current);else void load(initialPath,true);};
   const visibility=()=>{if(document.visibilityState==='hidden')clear();else focus();};
   // Blur alone keeps the figures (e.g. switching to a spreadsheet); hidden tabs clear and every return revalidates.
   window.addEventListener('focus',focus);document.addEventListener('visibilitychange',visibility);
