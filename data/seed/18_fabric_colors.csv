@@ -1,0 +1,15 @@
+color_id,material_profile_id,name,internal_code,supplier_code,hex,color_group,is_light,status
+0e53a24c-6e3f-5286-bb7e-dd9bb73bb4f4,ce487a14-5588-5be2-8000-3e50237a57ac,Burgundy,COT-100-BUR,,#7A1F2B,red,false,needs_confirmation
+2b328db4-c98e-5f9e-92f2-ccad4b483581,1c486a19-06bb-51ac-965b-a9486cd473c3,Orange,KAKI-BH-ORA,,#E0621B,yellow_orange,true,needs_confirmation
+3b3e5d52-0b7e-5097-a57f-81335a93ea3f,ce487a14-5588-5be2-8000-3e50237a57ac,Navy,COT-100-NAV,,#263442,blue,false,needs_confirmation
+700a943b-edbe-5d9d-bdd5-c58eabd0281c,1c486a19-06bb-51ac-965b-a9486cd473c3,Navy,KAKI-BH-NAV,,#22344F,blue,false,needs_confirmation
+72c83baa-e675-54c7-8694-46c64c4a8cf3,ce487a14-5588-5be2-8000-3e50237a57ac,White,COT-100-WHI,,#FFFFFF,neutral,true,needs_confirmation
+980f3751-abeb-513e-93c1-eeedcd44d944,aa9b48f9-6d77-5b95-a301-9ae3c8b7ff63,Navy,POLY-WR-NAV,,#263442,blue,false,needs_confirmation
+9af612e7-5c9c-5298-9f83-33d11614fadf,aa9b48f9-6d77-5b95-a301-9ae3c8b7ff63,White,POLY-WR-WHI,,#FFFFFF,neutral,true,needs_confirmation
+b0b2c1ac-fad0-55c2-a00e-88a156235780,ce487a14-5588-5be2-8000-3e50237a57ac,Black,COT-100-BLA,,#1C1C1C,neutral,false,needs_confirmation
+d039a16a-409a-5e6f-971e-c6035537249b,1860d293-6ec1-5403-9eb1-06bbde43d296,Black,CVC-6535-BLA,,#1C1C1C,neutral,false,needs_confirmation
+d4111a55-0b83-5e4c-8488-2963b10ea71f,1860d293-6ec1-5403-9eb1-06bbde43d296,Navy,CVC-6535-NAV,,#263442,blue,false,needs_confirmation
+de044b1d-6fdb-557b-b26c-3bde6aff7919,1860d293-6ec1-5403-9eb1-06bbde43d296,Royal blue,CVC-6535-ROY,,#2453A6,blue,false,needs_confirmation
+e0a1df98-c5d2-5b03-840b-248d3f715c8d,aa9b48f9-6d77-5b95-a301-9ae3c8b7ff63,Yellow,POLY-WR-YEL,,#F2C230,yellow_orange,true,needs_confirmation
+f28e1f00-bbb2-5435-a444-a29d3e8a74eb,1c486a19-06bb-51ac-965b-a9486cd473c3,Khaki grey,KAKI-BH-KHA,,#6E7378,neutral,false,needs_confirmation
+f3dfedfc-c0fb-5e68-a5db-f38c92c4c0d2,1860d293-6ec1-5403-9eb1-06bbde43d296,White,CVC-6535-WHI,,#FFFFFF,neutral,true,needs_confirmation

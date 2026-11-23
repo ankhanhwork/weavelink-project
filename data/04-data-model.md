@@ -29,12 +29,20 @@ The model covers the approved complete product scope. Release priority is repres
 |---|---|---|---|---|
 | `assets` | Private scanned file/storage metadata. | `asset_id`; `owner_user_id?`; `ownership {User,Dony}`; `mime_type {PNG,JPEG,WebP,PDF}`; `scan_status`; `storage_key`; `size_bytes`; `created_at` | PK; owner required for User ownership; private access only; image ≤10 MiB where specified. | `spec-MFG-04.md §6 Asset`; `spec-MFG-05.md §5.3 BR-005`; approved D8 |
 | `products` | Stable configurable garment identity. | `product_id`; `sku`; `status {Draft,Published,Hidden,Archived}`; `current_version`; `created_at/updated_at` | PK; unique SKU; Archived terminal; Draft never published may hard-delete. | `spec-MFG-04.md §6 Product`; §5.2 BR-001/005 |
-| `product_versions` | Immutable catalogue content/rules version. | `product_version_id`; `product_id`; `version`; `name [length 1..120]`; `description?`; `category`; `branch {Đồng phục,Đồ bảo hộ lao động}`; `sub_type?`; `base_unit_price_vnd`; `min_order_quantity`; `max_units_per_order`; `keywords?`; `created_at` | PK; FK Product; unique `(product_id,version)`; prices nonnegative; MOQ 10..capacity for classroom seed; capacity 1..10000. | `spec-MFG-04.md §5.1 FR-006`; §5.2 BR-002/006; approved Change-over-time answer |
+| `product_versions` | Immutable catalogue content/rules version. | `product_version_id`; `product_id`; `version`; `name [length 1..120]`; `description?`; `category`; `branch {Đồng phục,Đồ bảo hộ lao động}`; `sub_type?`; `base_unit_price_vnd`; `min_order_quantity`; `max_units_per_order`; `keywords?`; `created_at`; `subcategory_code?`; `audience?`; `collar_style?`; `sleeve_style?` | PK; FK Product; FK CatalogCategory; unique `(product_id,version)`; prices nonnegative; MOQ/capacity from the Dony reference price list (§5.6.2); capacity 1..10000. | `spec-MFG-04.md §5.1 FR-006`; §5.2 BR-002/006; approved Change-over-time answer |
 | `product_sizes` | Supported size per ProductVersion. | `product_size_id`; `product_version_id`; `size_label`; `display_order` | PK; FK; unique version/label. Published version requires at least one. | `S17-product-create.md §3`; `spec-MFG-04.md §5.2 BR-003`; approved D2 |
 | `product_colors` | Supported colour variant per ProductVersion. | `product_color_id`; `product_version_id`; `color_label`; `display_order` | PK; FK; unique version/label; colours share price table in MVP. | `spec-MFG-04.md §5.2 BR-016`; approved D2 |
-| `material_profiles` | Technical grounding keyed by material label. | `material_profile_id`; `material_label`; `durability/breathability/wash_durability/wrinkle_resistance/abrasion_resistance/stain_resistance`; `suited_occupations_json/suited_seasons_json/pros_json/cons_json` | PK; unique `material_label`; reference values only from approved catalogue seed. | `spec-MFG-04.md §6 MaterialProfile` |
+| `material_profiles` | Technical grounding keyed by material label. | `material_profile_id`; `material_label`; `durability/breathability/wash_durability/wrinkle_resistance/abrasion_resistance/stain_resistance`; `suited_occupations_json/suited_seasons_json/pros_json/cons_json`; `material_code`; `family`; `cotton_pct?`; `polyester_pct?`; `weave?`; `gsm?`; `price_grade`; `score_* 1..5`; `status` | PK; unique `material_label` and `material_code`; reference values only from approved catalogue seed. | `spec-MFG-04.md §6 MaterialProfile` |
 | `product_materials` | ProductVersion-supported material option. | `product_material_id`; `product_version_id`; `material_profile_id`; `material_label_snapshot`; `option_surcharge_vnd` | PK; FKs; unique version/profile; surcharge nonnegative; label equals profile key at creation. | `spec-MFG-04.md §6 Product`; §5.5; approved D2 |
-| `print_methods` | Print capability/material compatibility. | `print_method_id`; `name`; `multicolor_support`; `fine_detail_support`; `notes?` | PK; candidate unique name; compatibility is expressed through ProductOption/material selection supported by spec. | `spec-MFG-04.md §6 PrintMethod` |
+| `print_methods` | Print capability/material compatibility. | `print_method_id`; `name`; `code`; `multicolor_support`; `fine_detail_support`; `min_cotton_pct?`; `min_polyester_pct?`; `light_only`; `max_colors?`; `gradient_support`; `recommended_min_qty?`; `recommended_max_qty?`; `notes?` | PK; candidate unique name; compatibility follows composition rules plus MaterialPrintOverride (MFG-04 §5.6.4). | `spec-MFG-04.md §6 PrintMethod` |
+| `compare_groups` | Products that can replace each other and are compared together. | `code`; `name_vi`; `name_en`; `criteria_json`; `sort_order` | PK code; criteria list sent to the AI workflow. | `spec-MFG-04.md §5.6.5` |
+| `catalog_categories` | Two-level catalogue tree (6 level-1 categories, sub-categories). | `code`; `parent_code?`; `name_vi`; `name_en`; `sort_order`; `compare_group?`; `price_key?` | PK code; self FK parent; a sub-category has exactly one compare group; level-1 rows have none. | `spec-MFG-04.md §5.6.1`, §5.6.2, §5.6.5 |
+| `industries` | Industry / use filter and landing collection, not a category. | `code`; `name_vi`; `name_en`; `sort_order` | PK code. | `spec-MFG-04.md §5.6.1` |
+| `product_industries` | Industries a product suits (product-level, many-to-many). | `product_industry_id`; `product_id`; `industry_code` | PK; FKs; unique product/industry. | `spec-MFG-04.md §5.6.1` |
+| `fabric_colors` | Colour library of one material. | `color_id`; `material_profile_id`; `name`; `internal_code`; `supplier_code?`; `hex` (preview only); `color_group`; `is_light`; `status` | PK; FK MaterialProfile; unique material/name and material/internal code. | `spec-MFG-04.md §5.6.3` |
+| `product_material_colors` | Colours a ProductVersion offers for each of its materials. | `product_material_color_id`; `product_version_id`; `material_profile_id`; `color_id` | PK; FKs; colour belongs to the material; product colour list is their union. | `spec-MFG-04.md §5.6.3` |
+| `material_print_overrides` | Per-material exception to the print composition rules. | `material_print_override_id`; `material_profile_id`; `print_method_id`; `allowed`; `reason` | PK; FKs; unique material/method. | `spec-MFG-04.md §5.6.4` |
+| `size_charts` | Measurements shown on S15 when available. | `product_version_id`; `audience`; `unit`; `measurements_json`; `tolerance?` | PK = FK ProductVersion. | `spec-MFG-04.md §5.6.3`; S15 owner decision 2026-11-23 |
 | `volume_pricing_tiers` | Aggregate-quantity price tiers. | `tier_id`; `product_version_id`; `quantity_from`; `quantity_to?`; `unit_price_vnd` | PK; FK; 1..10 tiers; first starts 1; increasing, nonoverlapping lower bounds; price nonnegative. | `spec-MFG-04.md §5.1 FR-006`; §5.2 BR-008; approved D2 |
 | `product_options` | Supported material/print/side option and surcharge. | `product_option_id`; `product_version_id`; `option_type {Material,PrintMethod,PrintSide}`; `option_value`; `print_method_id?`; `option_surcharge_vnd` | PK; FK version and optional PrintMethod; unique version/type/value; surcharge nonnegative. | `spec-MFG-04.md §6 Product.options`; `S19-product-design-rules.md §3`; approved D2 |
 | `print_areas` | Size/side printable geometry. | `print_area_id`; `product_version_id`; `size_label`; `side {Front,Back}`; `width_mm/height_mm`; `origin_x_mm/origin_y_mm` | PK; FK; unique version/size/side; positive bounded geometry. | `S19-product-design-rules.md §3`; `S20-design-tool.md §3`; approved D2 |
@@ -174,6 +182,28 @@ erDiagram
     PRODUCT_VERSION ||--o{ PRINT_AREA : "bounds artwork"
     %% citation: spec-MFG-04.md §6 Product.images; approved D2/D8
     PRODUCT_VERSION ||--o{ PRODUCT_IMAGE : "shows"
+    %% citation: spec-MFG-04.md §5.6.1, §5.6.5 (owner decision 2026-11-23)
+    COMPARE_GROUP ||..o{ CATALOG_CATEGORY : "groups sub-categories"
+    %% citation: spec-MFG-04.md §5.6.1
+    CATALOG_CATEGORY |o..o{ CATALOG_CATEGORY : "parents"
+    %% citation: spec-MFG-04.md §5.6.1
+    CATALOG_CATEGORY |o..o{ PRODUCT_VERSION : "classifies"
+    %% citation: spec-MFG-04.md §5.6.1
+    PRODUCT ||--o{ PRODUCT_INDUSTRY : "suits"
+    %% citation: spec-MFG-04.md §5.6.1
+    INDUSTRY ||..o{ PRODUCT_INDUSTRY : "labels"
+    %% citation: spec-MFG-04.md §5.6.3
+    MATERIAL_PROFILE ||--o{ FABRIC_COLOR : "offers colour"
+    %% citation: spec-MFG-04.md §5.6.3
+    FABRIC_COLOR ||..o{ PRODUCT_MATERIAL_COLOR : "mapped as"
+    %% citation: spec-MFG-04.md §5.6.3
+    PRODUCT_VERSION ||--o{ PRODUCT_MATERIAL_COLOR : "allows"
+    %% citation: spec-MFG-04.md §5.6.4
+    MATERIAL_PROFILE ||--o{ MATERIAL_PRINT_OVERRIDE : "overrides"
+    %% citation: spec-MFG-04.md §5.6.4
+    PRINT_METHOD ||..o{ MATERIAL_PRINT_OVERRIDE : "is overridden"
+    %% citation: S15 owner decision 2026-11-23; spec-MFG-04.md §5.6.3
+    PRODUCT_VERSION ||--o| SIZE_CHART : "measures"
     %% citation: S17-product-create.md §3 image_asset_ids; approved D8
     ASSET ||..o{ PRODUCT_IMAGE : "supplies"
 

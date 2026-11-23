@@ -34,6 +34,14 @@ sources: docs/prd.md; docs/spec/README.md; docs/spec/specs/spec-MFG-01.md throug
 | SearchSynonymSet | Versioned server-owned synonym mapping used by catalogue search. | THING | MFG-04 | Synonym set | `spec-MFG-04.md §6 SearchSynonymSet`; `spec-MFG-04.md §5.2 BR-011` |
 | PrintMethod | Print capability and material-compatibility reference. | THING | MFG-04 | — | `spec-MFG-04.md §6 PrintMethod` |
 | MaterialProfile | Technical comparison profile keyed by exact material label. | THING | MFG-04 | — | `spec-MFG-04.md §6 MaterialProfile` |
+| CompareGroup | Set of sub-categories whose products can replace each other and are compared together. | THING | MFG-04 | — | `spec-MFG-04.md §5.6.5` |
+| CatalogCategory | Two-level catalogue node; a sub-category carries one compare group and price key. | THING | MFG-04 | category | `spec-MFG-04.md §5.6.1` |
+| Industry | Industry / use label used as a filter and landing collection. | THING | MFG-04 | — | `spec-MFG-04.md §5.6.1` |
+| ProductIndustry | Link between a product and an industry it suits. | THING | MFG-04 | — | `spec-MFG-04.md §5.6.1` |
+| FabricColor | Colour in one material's colour library. | THING | MFG-04 | available_colors | `spec-MFG-04.md §5.6.3` |
+| ProductMaterialColor | Colour a ProductVersion offers for one of its materials. | THING | MFG-04 | available_colors | `spec-MFG-04.md §5.6.3` |
+| MaterialPrintOverride | Per-material exception to print composition rules. | THING | MFG-04 | — | `spec-MFG-04.md §5.6.4` |
+| SizeChart | Measurements of a ProductVersion shown on S15. | THING | MFG-04 | — | `spec-MFG-04.md §5.6.3` |
 | ChatSession | Five-exchange AI catalogue conversation context whose persistence is deferred to Plan. | THING | MFG-04 | Compare/advisory context | `spec-MFG-04.md §6 ChatSession`; `spec-MFG-04.md §5.5`; approved D1 |
 | ChatMessage | One question/answer item in a catalogue AI context window whose persistence is deferred to Plan. | EVENT | MFG-04 | — | `spec-MFG-04.md §6 ChatMessage`; approved D1 |
 | Design | Customer-owned design aggregate bound to a Product and immutable versions. | THING | MFG-05 | Saved design | `spec-MFG-05.md §6 Design`; `spec-MFG-05.md §5.3 BR-001` |

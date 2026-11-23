@@ -24,7 +24,7 @@ OWNERS = {
     "MFG-01": ["users", "sessions", "one_time_tokens", "notifications", "outbox_events"],
     "MFG-02": [],
     "MFG-03": ["staff_accounts", "staff_invitations"],
-    "MFG-04": ["products", "product_versions", "product_sizes", "product_colors", "material_profiles", "product_materials", "print_methods", "volume_pricing_tiers", "product_options", "print_areas", "product_images", "search_synonym_sets"],
+    "MFG-04": ["compare_groups", "catalog_categories", "industries", "product_industries", "fabric_colors", "product_material_colors", "material_print_overrides", "size_charts", "products", "product_versions", "product_sizes", "product_colors", "material_profiles", "product_materials", "print_methods", "volume_pricing_tiers", "product_options", "print_areas", "product_images", "search_synonym_sets"],
     "MFG-05": ["assets", "designs", "design_versions", "design_placements", "design_requests", "design_request_assets", "design_feedback", "design_feedback_assets", "staff_replies", "staff_reply_assets", "customer_approvals", "customer_provided_confirmations", "product_mockup_templates"],
     "MFG-06": ["quotes", "quote_size_quantities", "orders", "order_size_quantities", "order_quote_cycles", "production_samples", "payment_transactions", "refund_records", "order_timeline_events"],
     "MFG-07": [],
