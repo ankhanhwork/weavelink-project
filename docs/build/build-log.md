@@ -4146,3 +4146,9 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - n8n `1rmdi4b80ZKwC8dO` republished (active `89963bd3…`): answer_language, context_product_id, history, new fallback; portable JSON/SDK synced.
 - Checks: typecheck pass, `npm test` 346/346; localhost product page sections, sticky bar and launcher verified.
 - Not done: spec text for these review-2 decisions (agent edit of docs/spec was blocked; needs explicit owner instruction); AI-generated images per material × colour and new products for empty categories (sportswear, headwear, apron) — scale/cost to confirm; sportswear/apron prices still undecided.
+
+## 2026-11-23 (Customize fix) — Nguyễn Hải Minh — `dev-nhm-catalog-pricing-ai` — design tool returned DESIGN_UNAVAILABLE
+- Root cause: the new design-rules query reads fabric composition from `app_private.material_profiles`, but the `weavelink_design` role had no SELECT on that table ("permission denied for table material_profiles"); the catch-all turned it into 503 DESIGN_UNAVAILABLE. Introduced by the MFG-04 §5.6 change; tests mock the database so they did not catch it.
+- Fix: migration `20261123160000_mfg05_design_reads_material_profiles` (grant + select policy), applied to Supabase. The workspace now preselects the first print method that passes the fabric rules (DTG was preselected on CVC and opened in an error state).
+- Verified on localhost: /designs/new for the polo loads, no alert, canvas shown, default method Embroidery. `npm test` 346/346.
+- Phase P1 (AI variant images, products for empty categories, review-2 spec notes) recorded in the development plan for later.

@@ -93,7 +93,10 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
           setError("NOT_FOUND: Artwork not found in this design.");
         }
         setNeedsReview(d.product_version_id!==model.rules.product_version_id);markDirty(!!version&&version!==d.current_version);
-      }else{setDraft({color:model.rules.material_colors?.[model.rules.materials[0]]?.[0]??model.rules.colors[0]??"",material:model.rules.materials[0]??"",print_method:model.rules.methods[0]?.id??"",placements:[]});setSide(model.rules.areas[0]?.side??"Front");}
+      }else{{const r:Rules=model.rules,material=r.materials[0]??"",color=r.material_colors?.[material]?.[0]??r.colors[0]??"";
+        // Preselect the first print method that passes the fabric rules, so a new draft never opens in an error state.
+        const method=r.methods.find(m=>!m.code||!printProblem(m as typeof m&PrintRule,r.fabrics?.find(f=>f.label===material),r.light_colors?.includes(color),r.overrides))??r.methods[0];
+        setDraft({color,material,print_method:method?.id??"",placements:[]});}setSide(model.rules.areas[0]?.side??"Front");}
     }catch(e){setError(e instanceof Error?e.message:"Unable to load workspace.");}finally{setBusy(false);}
   }
   useEffect(()=>{void load();return()=>{for(const url of urls.current)URL.revokeObjectURL(url);urls.current.clear();};},[productId,designId]); // The route owns this in-memory draft.
