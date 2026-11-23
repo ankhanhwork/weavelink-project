@@ -520,6 +520,17 @@ main.store-auth-page { display: grid; justify-items: center; align-content: star
 .orders-table td:first-child, .orders-table th:first-child { white-space: nowrap; }
 .orders-table-head, .orders-row { grid-template-columns: minmax(8.5rem, 1fr) 2.5fr 1.7fr 1.8fr 1.4fr .65fr; }
 .orders-row > :first-child { white-space: nowrap; }
+/* QA #11: Staff-style rows — whole row opens the order, hover shade, "•••" actions instead of an Open button. */
+.orders-row.is-clickable { cursor: pointer; transition: background-color .12s; }
+.orders-row.is-clickable:hover { background: var(--surface); }
+.orders-row > a.orders-number { padding: 0; border: 0; text-align: left; font-weight: 800; text-decoration: none; }
+.orders-row > a.orders-number:hover { text-decoration: underline; }
+.orders-row > .row-menu { justify-self: end; }
+.orders-filters .orders-clear { align-self: end; min-height: 2.65rem; padding: 0 .5rem; border: 0; background: none; color: var(--navy); font-weight: 700; text-decoration: underline; }
+.orders-error { margin: 0; padding: 1rem; color: var(--danger); font-weight: 600; }
+/* QA #12: why "Request quote" is unavailable, and quote errors in the danger colour. */
+.order-quote-hint { margin: .5rem 0 0; color: var(--muted); font-size: .82rem; }
+.order-quote-error, .pay-error { color: var(--danger); font-weight: 600; }
 
 /* S15: quantity tiers next to the price, trust points, accordion options and a thumb-reachable mobile CTA. */
 .detail-tiers { margin: 0 0 1.25rem; }

@@ -26,6 +26,7 @@
     "./status-badge": "./src/status-badge.tsx",
     "./order-parts": "./src/order-parts.tsx",
     "./table-footer": "./src/table-footer.tsx",
+    "./row-menu": "./src/row-menu.tsx",
     "./password-input": "./src/password-input.tsx"
   },
   "scripts": {
