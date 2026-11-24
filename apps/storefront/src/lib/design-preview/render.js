@@ -31,26 +31,28 @@ export const people = [
   {name:'Woman', area:{origin:[.28,.43],u:[.43,0],v:[0,.29]}, mask:[[.39,.25],[.59,.25],[.74,.29],[.83,.34],[.91,.45],[.77,.49],[.78,.74],[.24,.74],[.24,.48],[.10,.46],[.18,.33],[.29,.29]]},
   {name:'Child', area:{origin:[.335,.525],u:[.33,0],v:[0,.22]}, mask:[[.39,.37],[.64,.37],[.78,.41],[.89,.45],[.94,.54],[.82,.56],[.81,.77],[.25,.77],[.27,.55],[.12,.54],[.21,.43],[.30,.40]]},
 ];
-// P1 trial: real cotton polo photos (one per colour and side) replace the tinted synthetic flat lays.
-// Print area 300×400 mm on a ~520 mm torso measured on the photos. shortcut: one polo only; move to per-style templates in the DB when more styles are calibrated.
-/** @type {Record<number,{name:string,side:string,origin:number[],u:number[],v:number[]}>} */
-export const photoViews = {
-  0: {name:'Front · Photo', side:'front', origin:[.367,.27], u:[.28,0], v:[0,.373]},
-  4: {name:'Back · Photo', side:'back', origin:[.361,.24], u:[.28,0], v:[0,.373]},
-};
-const photoNames = {'#ffffff':'white','#263442':'navy','#30302f':'black'};
+// S22 (P1 step 3): the calibrated photo of the chosen material, colour and side replaces the tinted synthetic flat lay.
+// draft.photos = {front?:{url,frame},back?:{url,frame}}; frame places the 300×400 mm print surface on the photo.
+/** Tiles that a calibrated photo can replace: 0 front, 4 back. */
+export const photoTiles = {0:{name:'Front · Photo', side:'front'}, 4:{name:'Back · Photo', side:'back'}};
 const photos = new Map();
-const geometry = index => photoViews[index] ?? views[index];
+/** @param {any} draft @param {number} index */
+export function photoView(draft,index){
+  const t=photoTiles[index],p=t&&draft?.photos?.[t.side];
+  return p&&photos.get(p.url)?{...t,tile:index,url:p.url,origin:p.frame.origin,u:p.frame.u,v:p.frame.v}:null;
+}
+const geometry = (index,draft) => photoView(draft,index) ?? views[index];
 let poloSheet, peopleSheet;
 const baseCache = new Map();
 const lightCache = new Map();
-function fabricLight(index){
-  if(!lightCache.has(index))lightCache.set(index,base('polo',index,'#eee9dc').getContext('2d').getImageData(0,0,512,512).data);
-  return lightCache.get(index);
+function fabricLight(index,draft){
+  const p=photoView(draft,index),key=p?p.url:index;
+  if(!lightCache.has(key))lightCache.set(key,base('polo',index,'#eee9dc',draft).getContext('2d').getImageData(0,0,512,512).data);
+  return lightCache.get(key);
 }
 function foldPoint(area,p){
   if(!area.surface)return p;
-  const data=fabricLight(area.tile),x=Math.round(p[0]*511),y=Math.round(p[1]*511);
+  const data=fabricLight(area.tile,null),x=Math.round(p[0]*511),y=Math.round(p[1]*511);
   const light=(dx,dy)=>{const q=(Math.max(0,Math.min(511,y+dy))*512+Math.max(0,Math.min(511,x+dx)))*4;return (data[q]+data[q+1]+data[q+2])/3;};
   const limit=v=>Math.max(-.003,Math.min(.003,v));
   return [p[0]+limit((light(-4,0)-light(4,0))*.00012),p[1]+limit((light(0,-4)-light(0,4))*.00012)];
@@ -69,26 +71,31 @@ export async function decodeArtwork(blob){
   finally{original.close();}
 }
 let loading,peopleLoading;
-export function loadTemplates(includePeople=false){
-  if(!loading)loading=Promise.all([
-    imageFrom('/design-templates/polo-demo-v1/polo-views.png').then(polo=>{poloSheet=polo;}),
-    ...Object.values(photoNames).flatMap(c=>['front','back'].map(s=>imageFrom(`/design-templates/polo-cotton-v2/${c}-${s}.webp`).then(img=>{photos.set(`${c}-${s}`,img);}))),
-  ]).catch(error=>{loading=undefined;throw error;});
+const photoLoads = new Map();
+/** Loads the synthetic sheets plus the calibrated photos of one material/colour. @param {boolean} includePeople @param {{front?:{url:string},back?:{url:string}}} [set] */
+export function loadTemplates(includePeople=false,set={}){
+  if(!loading)loading=imageFrom('/design-templates/polo-demo-v1/polo-views.png').then(polo=>{poloSheet=polo;}).catch(error=>{loading=undefined;throw error;});
+  const own=[set.front,set.back].filter(Boolean).map(p=>{
+    if(!photoLoads.has(p.url))photoLoads.set(p.url,imageFrom(p.url).then(img=>{photos.set(p.url,img);}).catch(error=>{photoLoads.delete(p.url);throw error;}));
+    return photoLoads.get(p.url);
+  });
   if(includePeople&&!peopleLoading)peopleLoading=imageFrom('/design-templates/polo-demo-v1/people.png').then(people=>{peopleSheet=people;}).catch(error=>{peopleLoading=undefined;throw error;});
-  return includePeople?Promise.all([loading,peopleLoading]):loading;
+  return Promise.all([loading,...own,...(includePeople?[peopleLoading]:[])]);
 }
-export function editorBackground(side,colour){
-  const tile=side==='Front'?0:4,view=geometry(tile);
-  return {url:base('polo',tile,colour).toDataURL('image/png'),x:-view.origin[0]*300/view.u[0],y:-view.origin[1]*400/view.v[1],width:300/view.u[0],height:400/view.v[1]};
+/** @param {string} side @param {string} colour @param {any} draft */
+export function editorBackground(side,colour,draft){
+  const tile=side==='Front'?0:4,view=geometry(tile,draft);
+  return {url:base('polo',tile,colour,draft).toDataURL('image/png'),x:-view.origin[0]*300/view.u[0],y:-view.origin[1]*400/view.v[1],width:300/view.u[0],height:400/view.v[1]};
 }
 function rgb(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));}
-function base(kind,index,colour){
-  const key=`${kind}-${index}-${colour}`; if(baseCache.has(key))return baseCache.get(key);
+function base(kind,index,colour,draft){
+  const photo=kind==='polo'?photoView(draft,index):null;
+  const key=photo?photo.url:`${kind}-${index}-${colour}`; if(baseCache.has(key))return baseCache.get(key);
   const canvas=document.createElement('canvas');const c=canvas.getContext('2d',{willReadFrequently:true});
   canvas.width=512;canvas.height=kind==='polo'?512:1024;
-  if(kind==='polo'&&photoViews[index]){
-    // Unlisted colours (the lighting reference) use the white photo.
-    c.drawImage(photos.get(`${photoNames[colour]??'white'}-${photoViews[index].side}`),0,0,512,512);
+  if(photo){
+    // The photo already shows the chosen colour; it is also its own lighting reference.
+    c.drawImage(photos.get(photo.url),0,0,512,512);
     baseCache.set(key,canvas);return canvas;
   }
   const source=kind==='polo'?poloSheet:peopleSheet;
@@ -137,14 +144,14 @@ function drawArt(ctx,assets,area,side,w,h){
   ctx.restore();
 }
 export function renderPolo(canvas,draft,viewIndex=0,editor=false){
-  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,view={...views[viewIndex],...photoViews[viewIndex]};
-  ctx.clearRect(0,0,w,h);ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.drawImage(base('polo',view.tile,draft.colour),0,0,w,h);
+  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,view={...views[viewIndex],...photoView(draft,viewIndex)};
+  ctx.clearRect(0,0,w,h);ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.drawImage(base('polo',view.tile,draft.colour,draft),0,0,w,h);
   if(!editor){
     const overlay=document.createElement('canvas');overlay.width=w;overlay.height=h;
     const oc=overlay.getContext('2d',{willReadFrequently:true});
     drawArt(oc,draft.assets,view,view.side,w,h);
     // Retain artwork alpha while transferring the blank garment's light/texture.
-    const art=oc.getImageData(0,0,w,h),shade=fabricLight(view.tile);
+    const art=oc.getImageData(0,0,w,h),shade=fabricLight(view.tile,draft);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       const p=(y*w+x)*4;if(!art.data[p+3])continue;
       const q=(Math.min(511,Math.floor(y*512/h))*512+Math.min(511,Math.floor(x*512/w)))*4;

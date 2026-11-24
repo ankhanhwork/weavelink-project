@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,useMemo} from "react";
 import type {PointerEvent} from "react";
 import {configuration,shortcut,validateConfiguration} from "../../../../../../packages/domain/design/model";
 import type {Configuration,Placement,Rules,Side} from "../../../../../../packages/domain/design/model";
@@ -39,13 +39,16 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
   const previewKey=JSON.stringify([draft,rules?.product_version_id,revision]);
   const [background,setBackground]=useState<{url:string;x:number;y:number;width:number;height:number}|null>(null);
   const [templateError,setTemplateError]=useState("");
-  const support=rules?previewSupport(productId,rules.product_version_id,draft):{reason:"Loading product rules."};
+  // Memoised so the photo effect below only reruns when the product, material or colour changes.
+  const support=useMemo(()=>rules?previewSupport(rules.photos,{color:draft.color,material:draft.material}):{reason:"Loading product rules."} as ReturnType<typeof previewSupport>,[rules,draft.color,draft.material]);
   const previewReason=needsReview?"Review current product rules before previewing.":!rules||!calibratedRules(rules)?"Mockup photos for this product are not ready yet. Your design is saved and can still be ordered.":support.reason;
   useEffect(()=>{
     let active=true;setBackground(null);setTemplateError("");
-    if(!previewReason&&support.colour)void loadTemplates().then(()=>{if(active)setBackground(editorBackground(side,support.colour));}).catch(()=>{if(active)setTemplateError("Template read failed. Reload product rules to retry; the physical draft is retained.");});
+    if(!previewReason&&support.colour){const p=support.photos?.[side==="Front"?"front":"back"],one={url:p?`/api/catalog/images/${p.asset_id}`:"",frame:p?.frame};
+      const set=p?{[side==="Front"?"front":"back"]:one}:{};
+      void loadTemplates(false,set).then(()=>{if(active)setBackground(editorBackground(side,support.colour!,{photos:set}));}).catch(()=>{if(active)setTemplateError("Template read failed. Reload product rules to retry; the physical draft is retained.");});}
     return()=>{active=false;};
-  },[previewReason,support.colour,side,rules]);
+  },[previewReason,support.colour,support.photos,side,rules]);
   function switchMode(mode:"design"|"mockups"|"try-on"){
     setView(mode);const url=new URL(window.location.href);
     if(mode==="design")url.searchParams.delete("mode");else url.searchParams.set("mode",mode);
@@ -205,7 +208,7 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
       {error.startsWith("STALE_DESIGN:")&&designId&&<button disabled={busy} onClick={()=>{if(window.confirm("Discard unsaved changes and reopen the latest saved version?"))void load();}}>Reopen latest version</button>}</div>}
     {message&&!busy&&<p className="dt-message" role="status">{message}</p>}
     {needsReview&&<div className="design-alert dt-alert">This version uses older product rules. Your saved content is intact. <button disabled={busy} onClick={()=>void reloadRules()}>Reload current rules</button></div>}
-    {!rules?<p className="dt-loading" role="status">{busy?"Loading product rules…":""}</p>:view!=="design"?<section className="dt-preview">{previewReason||invalid?<div className="dt-empty"><h2>Preview unavailable</h2><p>{previewReason||invalid}</p><p>Your draft is kept. Go back to Design to review it.</p></div>:previewError?<div className="dt-empty" role="alert"><p>{previewError}</p><button onClick={()=>setPreviewAttempt(n=>n+1)}>Retry</button></div>:preview?.key===previewKey?<PhotoPreview configuration={draft} artworks={artworks} colour={support.colour!} person={view==="try-on"} tryOnEnabled={tryOnEnabled} revision={revision} previewId={preview.id} validating={preview.mode!==view}/>:<p role="status">Checking current product rules…</p>}</section>:
+    {!rules?<p className="dt-loading" role="status">{busy?"Loading product rules…":""}</p>:view!=="design"?<section className="dt-preview">{previewReason||invalid?<div className="dt-empty"><h2>Preview unavailable</h2><p>{previewReason||invalid}</p><p>Your draft is kept. Go back to Design to review it.</p></div>:previewError?<div className="dt-empty" role="alert"><p>{previewError}</p><button onClick={()=>setPreviewAttempt(n=>n+1)}>Retry</button></div>:preview?.key===previewKey?<PhotoPreview configuration={draft} artworks={artworks} colour={support.colour!} photos={support.photos} person={view==="try-on"} tryOnEnabled={tryOnEnabled} revision={revision} previewId={preview.id} validating={preview.mode!==view}/>:<p role="status">Checking current product rules…</p>}</section>:
     <div className="dt-workspace">
       <nav className="dt-rail" aria-label="Design tools">{([["product","Product","👕"],["upload","Upload",""],["layers","Layers","☰"],["history","Versions","⟲"]] as const).map(([key,label,icon])=><button key={key} aria-pressed={panel===key} onClick={()=>setPanel(key)}><span aria-hidden="true">{key==="upload"?"⇪":icon}</span>{label}</button>)}</nav>
       <aside className="dt-panel"><fieldset disabled={busy}>

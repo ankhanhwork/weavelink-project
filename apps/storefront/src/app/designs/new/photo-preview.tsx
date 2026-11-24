@@ -1,11 +1,13 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
 import type {Configuration} from "../../../../../../packages/domain/design/model";
-import {decodeArtwork,loadTemplates,renderPolo,renderPerson,views,photoViews,people} from "../../../lib/design-preview/render.js";
+import {decodeArtwork,loadTemplates,renderPolo,renderPerson,views,photoTiles,people} from "../../../lib/design-preview/render.js";
 import {PersonalTryOn} from "./personal-tryon";
+import type {PhotoSet} from "../../../../../../packages/domain/design/calibration";
 
 type ImageSource={id:string;url:string};
-type RenderDraft={colour:string;assets:{image:ImageBitmap;x:number;y:number;w:number;h:number;side:string}[]};
+type Frame={origin:number[];u:number[];v:number[]};
+type RenderDraft={colour:string;photos:{front?:{url:string;frame:Frame};back?:{url:string;frame:Frame}};assets:{image:ImageBitmap;x:number;y:number;w:number;h:number;side:string}[]};
 function Photo({draft,index,person=false,small=false}:{draft:RenderDraft;index:number;person?:boolean;small?:boolean}){
   const canvas=useRef<HTMLCanvasElement>(null);
   const [error,setError]=useState("");
@@ -21,15 +23,17 @@ function frontGarment(draft:RenderDraft,configuration:Configuration){
   renderPolo(canvas,draft,configuration.placements.some(p=>p.side==="Front")||!configuration.placements.length?0:4);
   return new Promise<Blob>((ok,fail)=>canvas.toBlob(b=>b?ok(b):fail(new Error("Garment rendering failed.")),"image/png"));
 }
-export function PhotoPreview({configuration,artworks,colour,person=false,tryOnEnabled=false,revision,compact=false,previewId,validating=false}:{configuration:Configuration;artworks:ImageSource[];colour:string;person?:boolean;tryOnEnabled?:boolean;revision:number;compact?:boolean;previewId?:string;validating?:boolean}){
+export function PhotoPreview({configuration,artworks,colour,photos,person=false,tryOnEnabled=false,revision,compact=false,previewId,validating=false}:{configuration:Configuration;artworks:ImageSource[];colour:string;photos?:PhotoSet;person?:boolean;tryOnEnabled?:boolean;revision:number;compact?:boolean;previewId?:string;validating?:boolean}){
   const [images,setImages]=useState<{key:string;values:Map<string,ImageBitmap>}|null>(null),[error,setError]=useState(""),[attempt,setAttempt]=useState(0),[angle,setAngle]=useState(0),[preset,setPreset]=useState(0);
   const [templateMode,setTemplateMode]=useState<boolean|null>(null);
   const sources=JSON.stringify(artworks.map(a=>({id:a.id,url:a.url})));
+  const photoKey=JSON.stringify(photos??{});
+  const photoSet=useMemo(()=>{const p=JSON.parse(photoKey) as PhotoSet,one=(x?:PhotoSet["front"])=>x?{url:`/api/catalog/images/${x.asset_id}`,frame:x.frame}:undefined;return {front:one(p.front),back:one(p.back)};},[photoKey]);
   useEffect(()=>{
     let active=true;setTemplateMode(null);
-    void loadTemplates(person).then(()=>{if(active)setTemplateMode(person);}).catch(()=>{if(active)setError("Template read failed. Retry; your draft is retained.");});
+    void loadTemplates(person,photoSet).then(()=>{if(active)setTemplateMode(person);}).catch(()=>{if(active)setError("Template read failed. Retry; your draft is retained.");});
     return()=>{active=false;};
-  },[person,attempt]);
+  },[person,attempt,photoSet]);
   useEffect(()=>{
     const controller=new AbortController(),decoded:ImageBitmap[]=[];let active=true;
     const timeout=setTimeout(()=>controller.abort(),30000);
@@ -48,7 +52,7 @@ export function PhotoPreview({configuration,artworks,colour,person=false,tryOnEn
     })();
     return()=>{active=false;clearTimeout(timeout);controller.abort();for(const image of decoded)image.close();};
   },[sources,attempt]);
-  const draft=useMemo<RenderDraft|null>(()=>images?.key===sources?{colour,assets:configuration.placements.map(p=>({image:images.values.get(p.asset_id)!,x:p.x_mm,y:p.y_mm,w:p.width_mm,h:p.height_mm,side:p.side.toLowerCase()}))}:null,[images,sources,colour,configuration]);
+  const draft=useMemo<RenderDraft|null>(()=>images?.key===sources?{colour,photos:photoSet,assets:configuration.placements.map(p=>({image:images.values.get(p.asset_id)!,x:p.x_mm,y:p.y_mm,w:p.width_mm,h:p.height_mm,side:p.side.toLowerCase()}))}:null,[images,sources,colour,configuration,photoSet]);
   if(error)return <div role="alert"><p>{error}</p><button onClick={()=>setAttempt(n=>n+1)}>Retry preview</button></div>;
   if(validating)return <p role="status">Checking current Published product rules…</p>;
   if(!draft||templateMode!==person)return <p role="status">Loading photographic templates and private artwork…</p>;
@@ -56,7 +60,7 @@ export function PhotoPreview({configuration,artworks,colour,person=false,tryOnEn
   if(compact)return <Photo draft={draft} index={configuration.placements.some(p=>p.side==="Front")?0:4}/>;
   return <section className="design-panel design-photo-panel" data-preview-id={previewId}><h2>{person?"Try on you · synthetic presets":"Product mockups"}</h2><p>{configuration.color} · {configuration.material} · revision {revision}</p>
     <div className="design-photo-layout"><div className="design-photo-main"><Photo draft={draft} index={person?preset:angle} person={person}/></div>
-    <div className="design-photo-choices" aria-label={person?"Synthetic person presets":"Garment angles"}>{person?people.map((p,i)=><button key={p.name} aria-pressed={preset===i} onClick={()=>setPreset(i)}><Photo draft={draft} index={i} person small/>{p.name} · synthetic</button>):views.map((v,i)=>photoViews[i]?<button key={v.name} aria-pressed={angle===i} onClick={()=>setAngle(i)}><Photo draft={draft} index={i} small/>{photoViews[i].name}</button>:<button key={v.name} disabled title="No calibrated photo for this angle yet">{v.name} · not available yet</button>)}</div></div>
+    <div className="design-photo-choices" aria-label={person?"Synthetic person presets":"Garment angles"}>{person?people.map((p,i)=><button key={p.name} aria-pressed={preset===i} onClick={()=>setPreset(i)}><Photo draft={draft} index={i} person small/>{p.name} · synthetic</button>):views.map((v,i)=>photoTiles[i as 0|4]&&draft.photos[photoTiles[i as 0|4].side as "front"|"back"]?<button key={v.name} aria-pressed={angle===i} onClick={()=>setAngle(i)}><Photo draft={draft} index={i} small/>{photoTiles[i as 0|4].name}</button>:<button key={v.name} disabled title="No calibrated photo for this angle yet">{v.name} · not available yet</button>)}</div></div>
     <p className="design-note">Deterministic 2D photo mockup. Appearance only; not colour, size, fit or manufacturing proof. No AI request.</p>
     {person&&(tryOnEnabled?<PersonalTryOn revision={revision} garment={()=>frontGarment(draft,configuration)}/>:<p role="status">Personal photo try-on is turned off. Synthetic presets above need no photo and send nothing to an AI provider.</p>)}
   </section>;

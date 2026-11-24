@@ -2,10 +2,11 @@
 import { TableFooter } from "@weavelink/auth/table-footer";
 import {useEffect,useRef,useState} from "react";
 import {previewSupport} from "../../../../../packages/domain/design/calibration";
+import type {Photo} from "../../../../../packages/domain/design/model";
 import type {Placement} from "../../../../../packages/domain/design/model";
 import {requestStates} from "../../../../../packages/domain/design/request";
 import {PhotoPreview} from "./new/photo-preview";
-type Card={orderable?:boolean;design_id:string;product_id:string;product_version_id:string;source:string;placements:Placement[];name:string;status:string;current_version:number;updated_at:string;print_method_name:string|null;configuration_json:{color:string;material:string;print_method:string}};
+type Card={orderable?:boolean;design_id:string;product_id:string;product_version_id:string;source:string;placements:Placement[];name:string;status:string;current_version:number;updated_at:string;print_method_name:string|null;configuration_json:{color:string;material:string;print_method:string};photos?:Photo[]};
 type RequestCard={request_id:string;product_id:string;name:string;state:string;version:number;created_at:string};
 export function DesignGallery(){
   const [items,setItems]=useState<Card[]>([]),[total,setTotal]=useState(0),[page,setPage]=useState(1),[busy,setBusy]=useState(true),[error,setError]=useState(""),[attempt,setAttempt]=useState(0);
@@ -69,6 +70,6 @@ function SavedPreview({design:d}:{design:Card}){
     const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){setVisible(true);observer.disconnect();}},{rootMargin:"200px"});
     observer.observe(target.current);return()=>observer.disconnect();
   },[]);
-  const support=previewSupport(d.product_id,d.product_version_id,d.configuration_json);
-  return <div ref={target} className="dg-preview">{support.colour?visible?<PhotoPreview compact configuration={{...d.configuration_json,placements:d.placements}} artworks={d.placements.map(p=>({id:p.asset_id,url:`/api/designs/images/${p.asset_id}`}))} colour={support.colour} revision={d.current_version}/>:<p role="status">Preview loads when this card is visible.</p>:<p className="dg-no-preview"><span aria-hidden="true">👕</span>Preview coming soon</p>}</div>;
+  const support=previewSupport(d.photos,d.configuration_json);
+  return <div ref={target} className="dg-preview">{support.colour?visible?<PhotoPreview compact configuration={{...d.configuration_json,placements:d.placements}} artworks={d.placements.map(p=>({id:p.asset_id,url:`/api/designs/images/${p.asset_id}`}))} colour={support.colour} photos={support.photos} revision={d.current_version}/>:<p role="status">Preview loads when this card is visible.</p>:<p className="dg-no-preview"><span aria-hidden="true">👕</span>Preview coming soon</p>}</div>;
 }
