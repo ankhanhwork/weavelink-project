@@ -27,6 +27,7 @@ export async function readCatalog(params: URLSearchParams) {
       coalesce((select jsonb_agg(s.size_label order by s.display_order) from app_private.product_sizes s where s.product_version_id=v.product_version_id),'[]') as sizes,
       coalesce((select jsonb_agg(c.color_label order by c.display_order) from app_private.product_colors c where c.product_version_id=v.product_version_id),'[]') as colors,
       coalesce((select jsonb_agg(m.material_label_snapshot) from app_private.product_materials m where m.product_version_id=v.product_version_id),'[]') as materials,
+      (select vi.asset_id from app_private.product_variant_images vi where vi.product_id=p.product_id order by vi.side<>'Front',vi.color_name<>'White',vi.color_name limit 1) as cover_image_id,
       (select i.asset_id from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id order by i.display_order limit 1) as image_id,
       (select a.storage_key like 'demo-assets/%' or p.sku like 'DEMO-MFG04-%' from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id order by i.display_order limit 1) as image_is_demo
       from app_private.products p join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version
@@ -52,7 +53,8 @@ export async function readCatalog(params: URLSearchParams) {
     const tally=(pick:(p:(typeof all)[number])=>string[])=>{const n:Record<string,number>={};for(const p of all)for(const v of new Set(pick(p)))n[v]=(n[v]??0)+1;return n;};
     const styleCount=(()=>{const n:Record<string,number>={};for(const s of groupStyles(all))n[s.category]=(n[s.category]??0)+1;return n;})();
     const facets={categories:input.styles?styleCount:tally(p=>[p.category]),sizes:tally(p=>p.sizes),colors:tally(p=>p.colors),materials:tally(p=>p.materials),
-      taxonomy:tally(p=>[p.category_code??"",p.subcategory_code??""].filter(Boolean)),industries:tally(p=>p.industry_codes),prints:tally(p=>p.print_codes)};
+      // Style view counts garment styles (one card each), so the tree matches the "All (n)" total.
+      taxonomy:input.styles?(()=>{const n:Record<string,number>={};for(const s of groupStyles(all))for(const c of [s.category_code,s.subcategory_code])if(c)n[c]=(n[c]??0)+1;return n;})():tally(p=>[p.category_code??"",p.subcategory_code??""].filter(Boolean)),industries:tally(p=>p.industry_codes),prints:tally(p=>p.print_codes)};
     // The tree lists only nodes that currently reach a Published product (MFG-04 5.6.1).
     const tax=tree.filter(c=>facets.taxonomy[c.code]).map(c=>({...c,count:facets.taxonomy[c.code]}));
     return {products:listed.slice((input.page-1)*input.pageSize,input.page*input.pageSize).map(p=>({...p,name:cleanName(p.name)})),total:listed.length,page:input.page,pageSize:input.pageSize,...catalogChoices,categories,facets,suggestions,corrections:listed.length?[]:corrections,ignored_terms:ignored,
@@ -82,6 +84,7 @@ export async function readProduct(productId: string) {
       coalesce((select jsonb_agg(i.name_vi order by i.sort_order) from app_private.product_industries pi join app_private.industries i on i.code=pi.industry_code where pi.product_id=p.product_id),'[]') as industries,
       (select g.name_vi from app_private.catalog_categories cc join app_private.compare_groups g on g.code=cc.compare_group where cc.code=v.subcategory_code) as compare_group_name,
       coalesce((select jsonb_agg(jsonb_build_object('from',t.quantity_from,'to',t.quantity_to,'unit_price_vnd',t.unit_price_vnd::text) order by t.quantity_from) from app_private.volume_pricing_tiers t where t.product_version_id=v.product_version_id),'[]') as tiers,
+      (select vi.asset_id from app_private.product_variant_images vi where vi.product_id=p.product_id order by vi.side<>'Front',vi.color_name<>'White',vi.color_name limit 1) as cover_image_id,
       coalesce((select jsonb_agg(i.asset_id order by i.display_order) from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id),'[]') as safe_image_ids,
       coalesce((select jsonb_agg(i.asset_id order by i.display_order) from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id and (a.storage_key like 'demo-assets/%' or p.sku like 'DEMO-MFG04-%')),'[]') as demo_image_ids
       from app_private.products p join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version
