@@ -30,6 +30,19 @@ test("US-2: redirects are allowlisted within the portal", () => {
   assert.equal(safeReturnTo("/admin/products", "Staff"), "/admin/products");
 });
 
+test("S05 #5: order screens return to the exact order page after sign-in", () => {
+  const id = "3f1c2b7e-1234-4abc-9def-1234567890ab";
+  for (const value of [`/orders/${id}`, `/orders/${id}/payment?purpose=DEPOSIT`, `/orders/new?design_id=${id}`, `/orders/new?design_id=${id}&order_id=${id}`,
+    `/orders/summary?quote_id=${id}`, `/orders/merge?design_id=&quote_id=${id}`, `/orders/merge?design_id=${id}&quote_id=${id}`]) {
+    assert.equal(safeReturnTo(value, "Customer"), value);
+  }
+  for (const value of [`/orders/${id}/payment?purpose=REFUND`, `/orders/summary?quote_id=${id}&quote_id=${id}`, `/orders/summary?quote_id=${id}&next=//evil.invalid`,
+    `/orders/new?design_id=x`, `/orders/${id}#x`, `/orders/../admin`, `/orders/${id}/../../catalog`]) {
+    assert.equal(safeReturnTo(value, "Customer"), "/catalog", value);
+  }
+  assert.equal(safeReturnTo(`/orders/${id}`, "Staff"), "/admin/orders");
+});
+
 test("BR-004: CSRF validation requires the exact configured origin", () => {
   const origin = "https://storefront.example.invalid";
   assert.ok(sameOrigin(origin, origin));
