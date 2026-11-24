@@ -7,7 +7,7 @@ export const poloCalibration={
   product_id:"35f37346-e794-57d5-b077-84d35fa8d11f",
   product_version_id:"aba479cf-262f-54d5-6b38-a8a6ee0ac7d3",
   // MFG-04 5.6 created version 2 (md5 id from migration 20261123090000) with the same templates; version 1 designs keep their preview.
-  // P1 core-style migration (20261123180000) created version 3 (md5 'p1-colours:'||v2) with the same templates.
+  // P1 core-style migration (20261123105804) created version 3 (md5 'p1-colours:'||v2) with the same templates.
   product_version_ids:["e76dfcaf-a753-5422-85e4-b542208bb11f","aba479cf-262f-54d5-6b38-a8a6ee0ac7d3","bf4339d3-7665-39c1-63dd-9407fb7c4cf1"],
   width_mm:300,height_mm:400,
 };
