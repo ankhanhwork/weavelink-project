@@ -40,7 +40,10 @@ export async function readCatalog(params: URLSearchParams) {
     if((input.cat&&!tree.some(c=>c.code===input.cat&&!c.parent_code))||(input.sub&&!tree.some(c=>c.code===input.sub&&c.parent_code))||(input.industry&&!industryList.some(i=>i.code===input.industry)))throw Object.assign(new Error("Invalid catalog category"),{status:422});
     const {matches,corrections,ignored}=searchProducts(all,input.q??"");
     const eligible=matches.filter(({product:p})=>(!input.category||p.category===input.category)&&(!input.cat||p.category_code===input.cat)&&(!input.sub||p.subcategory_code===input.sub)&&(!input.industry||p.industry_codes.includes(input.industry))&&(!input.audience||p.audience===input.audience||p.audience==="unisex")&&(!input.print||p.print_codes.includes(input.print))&&(!input.size||p.sizes.includes(input.size))&&(!input.color||p.colors.includes(input.color))&&(!input.material||p.materials.includes(input.material))&&(input.minPrice===null||p.base_unit_price_vnd>=input.minPrice)&&(input.maxPrice===null||p.base_unit_price_vnd<=input.maxPrice));
-    const suggestions=eligible.slice(0,input.q?10:4).map(m=>({...m.product,name:cleanName(m.product.name),match_reasons:m.match_reasons}));
+    // Search suggestions list each garment style once (best match first), like catalogue cards; colours are the style's union.
+    const suggestionStyles=groupStyles(eligible.map(m=>({...m.product,match_reasons:m.match_reasons}))).map(s=>({...s,name:s.style_name,materials:s.style_materials,base_unit_price_vnd:s.price_from,
+      colors:[...new Set(eligible.filter(m=>m.product.category===s.category&&displayName(styleName(m.product.name))===s.style_name).flatMap(m=>m.product.colors))]}));
+    const suggestions=suggestionStyles.slice(0,input.q?8:4);
     const byPrice=(a:{price_from?:number;base_unit_price_vnd:number;product_id:string},b:typeof a)=>input.sort==="unit_price_vnd"||input.sort==="price_desc"?((a.price_from??a.base_unit_price_vnd)-(b.price_from??b.base_unit_price_vnd))*(input.sort==="price_desc"?-1:1)||a.product_id.localeCompare(b.product_id):null;
     if(input.sort!=="relevance")eligible.sort((a,b)=>byPrice(a.product,b.product)??input.sort==="created_at"?String(b.product.created_at).localeCompare(String(a.product.created_at))||a.product.product_id.localeCompare(b.product.product_id):a.product.name.localeCompare(b.product.name,"vi")||a.product.product_id.localeCompare(b.product.product_id));
     // Catalog view (`view=styles`): one card per garment style of the three demo lines; other callers keep the full product list.
@@ -57,7 +60,7 @@ export async function readCatalog(params: URLSearchParams) {
       taxonomy:input.styles?(()=>{const n:Record<string,number>={};for(const s of groupStyles(all))for(const c of [s.category_code,s.subcategory_code])if(c)n[c]=(n[c]??0)+1;return n;})():tally(p=>[p.category_code??"",p.subcategory_code??""].filter(Boolean)),industries:tally(p=>p.industry_codes),prints:tally(p=>p.print_codes)};
     // The tree lists only nodes that currently reach a Published product (MFG-04 5.6.1).
     const tax=tree.filter(c=>facets.taxonomy[c.code]).map(c=>({...c,count:facets.taxonomy[c.code]}));
-    return {products:listed.slice((input.page-1)*input.pageSize,input.page*input.pageSize).map(p=>({...p,name:cleanName(p.name)})),total:listed.length,page:input.page,pageSize:input.pageSize,...catalogChoices,categories,facets,suggestions,corrections:listed.length?[]:corrections,ignored_terms:ignored,
+    return {products:listed.slice((input.page-1)*input.pageSize,input.page*input.pageSize).map(p=>({...p,name:cleanName(p.name)})),total:listed.length,page:input.page,pageSize:input.pageSize,...catalogChoices,categories,facets,suggestions,corrections:listed.length?[]:corrections,ignored_terms:ignored,suggestion_total:suggestionStyles.length,
       tree:tax,industries:industryList.filter(i=>facets.industries[i.code]).map(i=>({...i,count:facets.industries[i.code]})),synonym_set_version:synonymSetVersion,popularity_version:popularityVersion,popular_keywords:keywords};
   });
 }
