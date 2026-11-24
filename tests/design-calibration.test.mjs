@@ -15,9 +15,9 @@ test("photographic recipes follow the calibrated photo of the chosen material an
   }
 });
 test("physical/photo mapping requires calibrated photos and matching front and back surfaces",()=>{
-  const sides=["Front","Back"],r={photos,templates:sides.map(side=>({side,surface:{width_mm:300,height_mm:400}})),areas:sides.map(side=>({side,width_mm:300,height_mm:400,origin_x_mm:0,origin_y_mm:0}))};
+  const sides=["Front","Back"],r={photos,areas:sides.map(side=>({side,width_mm:300,height_mm:400,origin_x_mm:0,origin_y_mm:0}))};
   assert.equal(calibratedRules(r),true);
-  for(const changed of [{...r,photos:[]},{...r,templates:r.templates.slice(0,1)},{...r,areas:[{...r.areas[0],origin_x_mm:5},r.areas[1]]},{...r,areas:[{...r.areas[0],width_mm:299},r.areas[1]]}])assert.equal(calibratedRules(changed),false);
+  for(const changed of [{...r,photos:[]},{...r,areas:[]},{...r,areas:[{...r.areas[0],origin_x_mm:5},r.areas[1]]}])assert.equal(calibratedRules(changed),false);
 });
 test("S22 and S23 mode survives safe authentication navigation without arbitrary modes",()=>{
   for(const mode of ["design","mockups","try-on"]){const url=`/designs/new?product_id=35f37346-e794-57d5-b077-84d35fa8d11f&mode=${mode}`;assert.equal(safeReturnTo(url,"Customer"),url);}

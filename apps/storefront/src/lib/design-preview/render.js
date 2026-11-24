@@ -32,14 +32,18 @@ export const people = [
   {name:'Child', area:{origin:[.335,.525],u:[.33,0],v:[0,.22]}, mask:[[.39,.37],[.64,.37],[.78,.41],[.89,.45],[.94,.54],[.82,.56],[.81,.77],[.25,.77],[.27,.55],[.12,.54],[.21,.43],[.30,.40]]},
 ];
 // S22 (P1 step 3): the calibrated photo of the chosen material, colour and side replaces the tinted synthetic flat lay.
-// draft.photos = {front?:{url,frame},back?:{url,frame}}; frame places the 300×400 mm print surface on the photo.
+// draft.photos = {front?:{url,frame},back?:{url,frame}}; frame places a 300×400 mm reference box on the photo.
+// draft.surface = {front?:{w,h},back?:{w,h}} is the product's print area in mm (default 300×400); it keeps the box's top centre and mm scale.
+const surfaceOf=(draft,side)=>draft?.surface?.[side]??{w:300,h:400};
 /** Tiles that a calibrated photo can replace: 0 front, 4 back. */
 export const photoTiles = {0:{name:'Front · Photo', side:'front'}, 4:{name:'Back · Photo', side:'back'}};
 const photos = new Map();
 /** @param {any} draft @param {number} index */
 export function photoView(draft,index){
   const t=photoTiles[index],p=t&&draft?.photos?.[t.side];
-  return p&&photos.get(p.url)?{...t,tile:index,url:p.url,origin:p.frame.origin,u:p.frame.u,v:p.frame.v}:null;
+  if(!p||!photos.get(p.url))return null;
+  const s=surfaceOf(draft,t.side),uw=p.frame.u[0]*s.w/300,vh=p.frame.v[1]*s.h/400;
+  return {...t,tile:index,url:p.url,origin:[p.frame.origin[0]+(p.frame.u[0]-uw)/2,p.frame.origin[1]],u:[uw,0],v:[0,vh]};
 }
 const geometry = (index,draft) => photoView(draft,index) ?? views[index];
 let poloSheet, peopleSheet;
@@ -84,8 +88,8 @@ export function loadTemplates(includePeople=false,set={}){
 }
 /** @param {string} side @param {string} colour @param {any} draft */
 export function editorBackground(side,colour,draft){
-  const tile=side==='Front'?0:4,view=geometry(tile,draft);
-  return {url:base('polo',tile,colour,draft).toDataURL('image/png'),x:-view.origin[0]*300/view.u[0],y:-view.origin[1]*400/view.v[1],width:300/view.u[0],height:400/view.v[1]};
+  const tile=side==='Front'?0:4,view=geometry(tile,draft),s=surfaceOf(draft,side.toLowerCase());
+  return {url:base('polo',tile,colour,draft).toDataURL('image/png'),x:-view.origin[0]*s.w/view.u[0],y:-view.origin[1]*s.h/view.v[1],width:s.w/view.u[0],height:s.h/view.v[1]};
 }
 function rgb(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));}
 function base(kind,index,colour,draft){
@@ -121,7 +125,7 @@ function base(kind,index,colour,draft){
   }
   baseCache.set(key,canvas);return canvas;
 }
-function drawArt(ctx,assets,area,side,w,h){
+function drawArt(ctx,assets,area,side,w,h,s={w:300,h:400}){
   if(area.surface||area.quad){
     const plane=document.createElement('canvas');plane.width=600;plane.height=800;
     const pc=plane.getContext('2d');for(const a of assets.filter(a=>a.side===side))pc.drawImage(a.image,a.x*2,a.y*2,a.w*2,a.h*2);
@@ -140,7 +144,7 @@ function drawArt(ctx,assets,area,side,w,h){
   ctx.save();const {origin:o,u,v}=area;
   ctx.transform(u[0]*w,u[1]*h,v[0]*w,v[1]*h,o[0]*w,o[1]*h);
   ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
-  for(const a of assets.filter(a=>a.side===side))ctx.drawImage(a.image,a.x/300,a.y/400,a.w/300,a.h/400);
+  for(const a of assets.filter(a=>a.side===side))ctx.drawImage(a.image,a.x/s.w,a.y/s.h,a.w/s.w,a.h/s.h);
   ctx.restore();
 }
 export function renderPolo(canvas,draft,viewIndex=0,editor=false){
@@ -149,7 +153,7 @@ export function renderPolo(canvas,draft,viewIndex=0,editor=false){
   if(!editor){
     const overlay=document.createElement('canvas');overlay.width=w;overlay.height=h;
     const oc=overlay.getContext('2d',{willReadFrequently:true});
-    drawArt(oc,draft.assets,view,view.side,w,h);
+    drawArt(oc,draft.assets,view,view.side,w,h,surfaceOf(draft,view.side));
     // Retain artwork alpha while transferring the blank garment's light/texture.
     const art=oc.getImageData(0,0,w,h),shade=fabricLight(view.tile,draft);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -167,18 +171,18 @@ export function renderPolo(canvas,draft,viewIndex=0,editor=false){
     oc.putImageData(art,0,0);
     if(view.occlusion){oc.globalCompositeOperation='destination-out';oc.beginPath();view.occlusion.forEach(([x,y],i)=>i?oc.lineTo(x*w,y*h):oc.moveTo(x*w,y*h));oc.closePath();oc.fill();}
     ctx.drawImage(overlay,0,0);
-  }else drawArt(ctx,draft.assets,view,view.side,w,h);
+  }else drawArt(ctx,draft.assets,view,view.side,w,h,surfaceOf(draft,view.side));
   if(editor){
     const {origin:o,u,v}=view;ctx.save();ctx.transform(u[0]*w,u[1]*h,v[0]*w,v[1]*h,o[0]*w,o[1]*h);
     ctx.lineWidth=.002;ctx.strokeStyle='#829678';ctx.setLineDash([.012,.009]);ctx.strokeRect(0,0,1,1);
     const a=draft.assets.find(a=>a.id===draft.selected&&a.side===draft.side);
-    if(a){ctx.setLineDash([]);ctx.strokeStyle='#637d43';ctx.lineWidth=.004;ctx.strokeRect(a.x/300,a.y/400,a.w/300,a.h/400);
-      ctx.fillStyle='#637d43';for(const [x,y]of[[a.x/300,a.y/400],[(a.x+a.w)/300,a.y/400],[a.x/300,(a.y+a.h)/400],[(a.x+a.w)/300,(a.y+a.h)/400]])ctx.fillRect(x-.007,y-.007,.014,.014);
+    if(a){ctx.setLineDash([]);ctx.strokeStyle='#637d43';ctx.lineWidth=.004;const s=surfaceOf(draft,view.side);ctx.strokeRect(a.x/s.w,a.y/s.h,a.w/s.w,a.h/s.h);
+      ctx.fillStyle='#637d43';for(const [x,y]of[[a.x/s.w,a.y/s.h],[(a.x+a.w)/s.w,a.y/s.h],[a.x/s.w,(a.y+a.h)/s.h],[(a.x+a.w)/s.w,(a.y+a.h)/s.h]])ctx.fillRect(x-.007,y-.007,.014,.014);
     }ctx.restore();
   }
 }
 export function renderPerson(canvas,draft,index=0){
   const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
   ctx.clearRect(0,0,w,h);ctx.drawImage(base('person',index,draft.colour),0,0,w,h);
-  drawArt(ctx,draft.assets,people[index].area,'front',w,h);
+  drawArt(ctx,draft.assets,people[index].area,'front',w,h,surfaceOf(draft,'front'));
 }

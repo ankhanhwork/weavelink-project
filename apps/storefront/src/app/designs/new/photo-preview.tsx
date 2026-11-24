@@ -7,7 +7,8 @@ import type {PhotoSet} from "../../../../../../packages/domain/design/calibratio
 
 type ImageSource={id:string;url:string};
 type Frame={origin:number[];u:number[];v:number[]};
-type RenderDraft={colour:string;photos:{front?:{url:string;frame:Frame};back?:{url:string;frame:Frame}};assets:{image:ImageBitmap;x:number;y:number;w:number;h:number;side:string}[]};
+type Surface={front?:{w:number;h:number};back?:{w:number;h:number}};
+type RenderDraft={colour:string;surface:Surface;photos:{front?:{url:string;frame:Frame};back?:{url:string;frame:Frame}};assets:{image:ImageBitmap;x:number;y:number;w:number;h:number;side:string}[]};
 function Photo({draft,index,person=false,small=false}:{draft:RenderDraft;index:number;person?:boolean;small?:boolean}){
   const canvas=useRef<HTMLCanvasElement>(null);
   const [error,setError]=useState("");
@@ -23,11 +24,12 @@ function frontGarment(draft:RenderDraft,configuration:Configuration){
   renderPolo(canvas,draft,configuration.placements.some(p=>p.side==="Front")||!configuration.placements.length?0:4);
   return new Promise<Blob>((ok,fail)=>canvas.toBlob(b=>b?ok(b):fail(new Error("Garment rendering failed.")),"image/png"));
 }
-export function PhotoPreview({configuration,artworks,colour,photos,person=false,tryOnEnabled=false,revision,compact=false,previewId,validating=false}:{configuration:Configuration;artworks:ImageSource[];colour:string;photos?:PhotoSet;person?:boolean;tryOnEnabled?:boolean;revision:number;compact?:boolean;previewId?:string;validating?:boolean}){
+export function PhotoPreview({configuration,artworks,colour,photos,surface,person=false,tryOnEnabled=false,revision,compact=false,previewId,validating=false}:{configuration:Configuration;artworks:ImageSource[];colour:string;photos?:PhotoSet;surface?:Surface;person?:boolean;tryOnEnabled?:boolean;revision:number;compact?:boolean;previewId?:string;validating?:boolean}){
   const [images,setImages]=useState<{key:string;values:Map<string,ImageBitmap>}|null>(null),[error,setError]=useState(""),[attempt,setAttempt]=useState(0),[angle,setAngle]=useState(0),[preset,setPreset]=useState(0);
   const [templateMode,setTemplateMode]=useState<boolean|null>(null);
   const sources=JSON.stringify(artworks.map(a=>({id:a.id,url:a.url})));
-  const photoKey=JSON.stringify(photos??{});
+  const photoKey=JSON.stringify(photos??{}),surfaceKey=JSON.stringify(surface??{});
+  const surfaceSet=useMemo(()=>JSON.parse(surfaceKey) as Surface,[surfaceKey]);
   const photoSet=useMemo(()=>{const p=JSON.parse(photoKey) as PhotoSet,one=(x?:PhotoSet["front"])=>x?{url:`/api/catalog/images/${x.asset_id}`,frame:x.frame}:undefined;return {front:one(p.front),back:one(p.back)};},[photoKey]);
   useEffect(()=>{
     let active=true;setTemplateMode(null);
@@ -52,7 +54,7 @@ export function PhotoPreview({configuration,artworks,colour,photos,person=false,
     })();
     return()=>{active=false;clearTimeout(timeout);controller.abort();for(const image of decoded)image.close();};
   },[sources,attempt]);
-  const draft=useMemo<RenderDraft|null>(()=>images?.key===sources?{colour,photos:photoSet,assets:configuration.placements.map(p=>({image:images.values.get(p.asset_id)!,x:p.x_mm,y:p.y_mm,w:p.width_mm,h:p.height_mm,side:p.side.toLowerCase()}))}:null,[images,sources,colour,configuration,photoSet]);
+  const draft=useMemo<RenderDraft|null>(()=>images?.key===sources?{colour,photos:photoSet,surface:surfaceSet,assets:configuration.placements.map(p=>({image:images.values.get(p.asset_id)!,x:p.x_mm,y:p.y_mm,w:p.width_mm,h:p.height_mm,side:p.side.toLowerCase()}))}:null,[images,sources,colour,configuration,photoSet,surfaceSet]);
   if(error)return <div role="alert"><p>{error}</p><button onClick={()=>setAttempt(n=>n+1)}>Retry preview</button></div>;
   if(validating)return <p role="status">Checking current Published product rules…</p>;
   if(!draft||templateMode!==person)return <p role="status">Loading photographic templates and private artwork…</p>;
