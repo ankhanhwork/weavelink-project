@@ -1055,3 +1055,7 @@ tr.dg-click:hover td { background: #f8fafc; }
 .catalog-toolbar-actions { display: flex; align-items: center; gap: 1rem; margin-left: auto; }
 .catalog-sort { display: flex !important; align-items: center; gap: .6rem; margin: 0 !important; font-weight: 700; white-space: nowrap; }
 .catalog-sort select { width: auto !important; min-width: 12rem; border: 0 !important; border-bottom: 1px solid #10234a !important; border-radius: 0 !important; background-color: transparent !important; font-weight: 700; }
+.detail-sides { display: flex; gap: .6rem; margin-top: .75rem; }
+.detail-sides button { display: grid; justify-items: center; gap: .25rem; width: 5.5rem; padding: .35rem !important; border: 1px solid #dfe4ec !important; border-radius: .6rem !important; background: #fff !important; color: var(--navy) !important; font-size: .78rem; font-weight: 700; }
+.detail-sides button[aria-pressed=true] { border-color: var(--navy) !important; box-shadow: 0 0 0 1px var(--navy); }
+.detail-sides img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: .4rem; background: #f3f5f9; }
