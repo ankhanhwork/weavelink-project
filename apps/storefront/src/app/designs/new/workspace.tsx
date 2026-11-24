@@ -30,6 +30,7 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
   const key=useRef<{payload:string;key:string}|null>(null),urls=useRef(new Set<string>()),canvas=useRef<SVGSVGElement>(null);
   const draftDirty=useRef(false);
   const drag=useRef<{id:string;x:number;y:number;p:Placement;resize:boolean}|null>(null);
+  const [lockRatio,setLockRatio]=useState(true);
   const [view,setView]=useState<"design"|"mockups"|"try-on">(initialMode);
   const [removing,setRemoving]=useState(false);
   const [panel,setPanel]=useState<"product"|"upload"|"layers"|"history">("product");
@@ -137,13 +138,20 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
       setArtworks([...artworks,...added]);change({...draft,placements:[...draft.placements,...placements]});setSelected(added[0]?.id??selected);
     }catch(e){for(const a of added){URL.revokeObjectURL(a.url);urls.current.delete(a.url);}setError(e instanceof Error?e.message:"Unable to decode artwork.");}finally{setBusy(false);}
   }
+  // Owner request 2026-11-24: resize freely; the aspect ratio is kept unless unlocked, and the logo stays inside the print area.
+  function scaled(p:Placement,width:number,a:{width_mm:number;height_mm:number}){
+    const ratio=p.height_mm/p.width_mm,max=Math.min(a.width_mm,a.height_mm/ratio),w=Math.max(1,Math.min(max,width)),h=w*ratio;
+    const cx=p.x_mm+p.width_mm/2,cy=p.y_mm+p.height_mm/2;
+    return {...p,width_mm:w,height_mm:h,x_mm:Math.max(0,Math.min(a.width_mm-w,cx-w/2)),y_mm:Math.max(0,Math.min(a.height_mm-h,cy-h/2))};
+  }
   function pointerStart(e:PointerEvent<SVGElement>,p:Placement,resize=false){
     if(busy)return;e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);setSelected(p.asset_id);drag.current={id:p.asset_id,x:e.clientX,y:e.clientY,p,resize};
   }
   function pointerMove(e:PointerEvent<SVGSVGElement>){
     const d=drag.current,rect=canvas.current?.getBoundingClientRect();if(!d||!rect||!area)return;
     const dx=(e.clientX-d.x)*(background?.width??area.width_mm)/rect.width,dy=(e.clientY-d.y)*(background?.height??area.height_mm)/rect.height;
-    const p=d.resize?{...d.p,width_mm:Math.max(.1,Math.min(area.width_mm-d.p.x_mm,d.p.width_mm+dx)),height_mm:Math.max(.1,Math.min(area.height_mm-d.p.y_mm,d.p.height_mm+dy))}:{...d.p,x_mm:Math.max(0,Math.min(area.width_mm-d.p.width_mm,d.p.x_mm+dx)),y_mm:Math.max(0,Math.min(area.height_mm-d.p.height_mm,d.p.y_mm+dy))};
+    const ratio=d.p.height_mm/d.p.width_mm,keep=lockRatio!==e.shiftKey,grow=keep?Math.max(dx,dy/ratio):0;
+    const p=d.resize?keep?{...d.p,width_mm:Math.max(1,Math.min(area.width_mm-d.p.x_mm,(area.height_mm-d.p.y_mm)/ratio,d.p.width_mm+grow)),height_mm:Math.max(1,Math.min(area.width_mm-d.p.x_mm,(area.height_mm-d.p.y_mm)/ratio,d.p.width_mm+grow))*ratio}:{...d.p,width_mm:Math.max(.1,Math.min(area.width_mm-d.p.x_mm,d.p.width_mm+dx)),height_mm:Math.max(.1,Math.min(area.height_mm-d.p.y_mm,d.p.height_mm+dy))}:{...d.p,x_mm:Math.max(0,Math.min(area.width_mm-d.p.width_mm,d.p.x_mm+dx)),y_mm:Math.max(0,Math.min(area.height_mm-d.p.height_mm,d.p.y_mm+dy))};
     replace(p);
   }
   async function save(continueOrder=false){
@@ -233,7 +241,7 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
         {area?<><div className="design-canvas-scroll dt-stage" role="region" aria-label="Scrollable physical print area" tabIndex={0} onKeyDown={nudge}><svg ref={canvas} className="design-physical-canvas" viewBox={background?`${background.x} ${background.y} ${background.width} ${background.height}`:`0 0 ${area.width_mm} ${area.height_mm}`} style={{width:`${zoom}%`,aspectRatio:background?`${background.width}/${background.height}`:`${area.width_mm}/${area.height_mm}`}} onPointerMove={pointerMove} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}} role="img" aria-label={`${side} print area, ${area.width_mm} by ${area.height_mm} millimetres`}>
             {background&&<image href={background.url} x={background.x} y={background.y} width={background.width} height={background.height}/>}
             <rect width={area.width_mm} height={area.height_mm} fill={background?"transparent":"white"} stroke="#5b6f8f" strokeDasharray="3 2"/>
-            {draft.placements.filter(p=>p.side===side&&!invalid).map(p=>{const a=artworks.find(a=>a.id===p.asset_id);return <g key={p.asset_id}><image href={a?.url} x={p.x_mm} y={p.y_mm} width={p.width_mm} height={p.height_mm} preserveAspectRatio="none" onPointerDown={e=>pointerStart(e,p)}/>{selected===p.asset_id&&<><rect x={p.x_mm} y={p.y_mm} width={p.width_mm} height={p.height_mm} fill="none" stroke="#125ac1" strokeWidth="1" pointerEvents="none"/><rect x={p.x_mm+p.width_mm-5} y={p.y_mm+p.height_mm-5} width="10" height="10" fill="#125ac1" onPointerDown={e=>pointerStart(e,p,true)} style={{cursor:"nwse-resize"}}/></>}</g>;})}
+            {draft.placements.filter(p=>p.side===side&&!invalid).map(p=>{const a=artworks.find(a=>a.id===p.asset_id);return <g key={p.asset_id}><image href={a?.url} x={p.x_mm} y={p.y_mm} width={p.width_mm} height={p.height_mm} preserveAspectRatio="none" onPointerDown={e=>pointerStart(e,p)}/>{selected===p.asset_id&&<><rect x={p.x_mm} y={p.y_mm} width={p.width_mm} height={p.height_mm} fill="none" stroke="#125ac1" strokeWidth="1" pointerEvents="none"/><rect x={p.x_mm+p.width_mm-6} y={p.y_mm+p.height_mm-6} width="12" height="12" rx="2" fill="#125ac1" stroke="#fff" strokeWidth="1.5" onPointerDown={e=>pointerStart(e,p,true)} style={{cursor:"nwse-resize"}}/></>}</g>;})}
           </svg>{!draft.placements.some(p=>p.side===side)&&<button type="button" className="dt-stage-cta" onClick={()=>setPanel("upload")}>⇪ Add artwork</button>}</div>
           <div className="dt-canvas-bottom"><div className="dt-zoom" aria-label="Zoom"><button type="button" aria-label="Zoom out" onClick={()=>setZoom(z=>Math.max(50,z-25))}>−</button><span>{zoom}%</span><button type="button" aria-label="Zoom in" onClick={()=>setZoom(z=>Math.min(200,z+25))}>+</button></div><p className="design-note">{placement?"Arrow keys move 1 mm (Shift 10 mm). ":""}{background?"":templateError||previewReason||""}</p></div>
           <details className="dt-sizes"><summary>Print area by order size</summary><ul>{rules.areas.filter(a=>a.side===side).map(a=><li key={a.size}>{a.size}: {a.width_mm} × {a.height_mm} mm</li>)}</ul></details></>:<p className="dt-empty">This side has no printable area.</p>}
@@ -241,7 +249,12 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
       <aside className="dt-props" aria-label="Selected artwork">{placement&&artwork?<><h2>Artwork</h2><div className="dt-props-thumb"><img src={artwork.url} alt=""/><span>{artwork.name}</span></div>
         <label>Side<select value={placement.side} onChange={e=>{const next=e.target.value as Side;replace({...placement,side:next});setSide(next);}}>{(["Front","Back"] as const).filter(s=>rules.areas.some(a=>a.side===s)).map(s=><option key={s}>{s}</option>)}</select></label>
         <div className="dt-field"><span>Quick placement</span><div className="dt-chips">{(["Left chest","Right chest","Centre"] as const).map(name=><button key={name} disabled={!area} onClick={()=>area&&replace(shortcut(placement,area,name))}>{name}</button>)}</div></div>
-        <div className="dt-field"><span>Position &amp; size (mm)</span><div className="design-numbers">{(["x_mm","y_mm","width_mm","height_mm"] as const).map(field=><label key={field}>{({x_mm:"X",y_mm:"Y",width_mm:"W",height_mm:"H"} as const)[field]}<input type="number" min={field==="x_mm"||field==="y_mm"?0:0.1} step="0.1" value={Number.isFinite(placement[field])?Math.round(placement[field]*1000)/1000:""} onChange={e=>replace({...placement,[field]:e.target.valueAsNumber})}/></label>)}</div></div>
+        {area&&<div className="dt-field dt-size"><span>Size · {Math.round(placement.width_mm)} × {Math.round(placement.height_mm)} mm</span><div className="dt-size-row">
+          <button type="button" aria-label="Make logo smaller" onClick={()=>replace(scaled(placement,placement.width_mm*0.9,area))}>−</button>
+          <input type="range" aria-label="Logo size" min={5} max={100} step={1} value={Math.round(100*placement.width_mm/Math.min(area.width_mm,area.height_mm*placement.width_mm/placement.height_mm))} onChange={e=>replace(scaled(placement,Math.min(area.width_mm,area.height_mm*placement.width_mm/placement.height_mm)*e.target.valueAsNumber/100,area))}/>
+          <button type="button" aria-label="Make logo larger" onClick={()=>replace(scaled(placement,placement.width_mm*1.1,area))}>+</button></div>
+          <label className="dt-check"><input type="checkbox" checked={lockRatio} onChange={e=>setLockRatio(e.target.checked)}/> Keep proportions (hold Shift while dragging to switch)</label></div>}
+        <div className="dt-field"><span>Position &amp; size (mm)</span><div className="design-numbers">{(["x_mm","y_mm","width_mm","height_mm"] as const).map(field=><label key={field}>{({x_mm:"X",y_mm:"Y",width_mm:"W",height_mm:"H"} as const)[field]}<input type="number" min={field==="x_mm"||field==="y_mm"?0:0.1} step="0.1" value={Number.isFinite(placement[field])?Math.round(placement[field]*1000)/1000:""} onChange={e=>{const v=e.target.valueAsNumber,ratio=placement.height_mm/placement.width_mm;replace(lockRatio&&Number.isFinite(v)&&field==="width_mm"?{...placement,width_mm:v,height_mm:v*ratio}:lockRatio&&Number.isFinite(v)&&field==="height_mm"?{...placement,height_mm:v,width_mm:v/ratio}:{...placement,[field]:v});}}/></label>)}</div></div>
         <div className="dt-stack"><button onClick={()=>setRemoving(true)}>Remove background</button>
           {artwork.original&&<button onClick={()=>{const original=artwork.original!;setArtworks(artworks.map(a=>a.id===artwork.id?{id:a.id,name:a.name,...original}:a));release(artwork.url);replace({...placement,processing_method:"Original",original_asset_id:undefined});}}>Restore original</button>}
           <button className="dt-danger" onClick={()=>{setArtworks(artworks.filter(a=>a.id!==selected));change({...draft,placements:draft.placements.filter(p=>p.asset_id!==selected)});setSelected(null);}}>Delete</button></div></>
