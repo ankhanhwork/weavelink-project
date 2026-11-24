@@ -48,12 +48,13 @@ function database(t, state) {
 }
 
 const authId = "00000000-0000-4000-8000-000000000009";
-function mockAuth(t, { rejectAll = false, confirmed = null } = {}) {
+function mockAuth(t, { rejectAll = false, confirmed = null, notConfirmed = false } = {}) {
   const calls = [];
   t.mock.method(globalThis, "fetch", async (url, init) => {
     calls.push({ url: String(url), method: init.method });
     if (String(url).includes("/token?grant_type=password")) {
       if (rejectAll || JSON.parse(init.body).password !== password) return new Response("{}", { status: 400 });
+      if (notConfirmed) return Response.json({ code: 400, error_code: "email_not_confirmed", msg: "Email not confirmed" }, { status: 400 });
       return Response.json({ access_token: "synthetic-access-token", user: { id: authId, email: "synthetic@example.invalid", email_confirmed_at: confirmed } });
     }
     if (String(url).includes("/logout?scope=local")) return new Response(null, { status: 204 });
@@ -100,6 +101,27 @@ test("A Customer confirmed in Supabase by code is activated at sign-in; unconfir
   assert.equal(authCalls.filter(call => call.url.includes("/logout?scope=local")).length, 1);
 });
 
+test("QA #2: only an unverified Customer with the right password gets EMAIL_NOT_VERIFIED; a wrong password stays generic", async t => {
+  const state = { user: { ...(await user()), verified_at: null } };
+  const calls = database(t, state);
+  mockAuth(t);
+  const unverified = await login(request("login", "Customer", { email: state.user.email, password }), "Customer");
+  assert.equal(unverified.status, 403);
+  assert.equal((await unverified.json()).error.code, "EMAIL_NOT_VERIFIED");
+  const wrong = await login(request("login", "Customer", { email: state.user.email, password: "wrong password!!" }), "Customer");
+  assert.equal(wrong.status, 401);
+  assert.equal((await wrong.json()).error.code, "AUTHENTICATION_FAILED");
+  assert.equal(calls.filter(call => call.sql.includes("issue_session")).length, 0);
+});
+
+test("QA #2: Supabase email_not_confirmed maps to EMAIL_NOT_VERIFIED on the Customer portal only", async t => {
+  database(t, { user: await user() });
+  mockAuth(t, { notConfirmed: true });
+  const customer = await login(request("login", "Customer", { email: "synthetic@example.invalid", password }), "Customer");
+  assert.equal((await customer.json()).error.code, "EMAIL_NOT_VERIFIED");
+  assert.equal((await login(request("login", "Staff", { email: "synthetic@example.invalid", password }), "Staff")).status, 503);
+});
+
 test("An account without a linked Supabase identity cannot sign in", async t => {
   const state = { user: null };
   const calls = database(t, state);
@@ -109,15 +131,15 @@ test("An account without a linked Supabase identity cannot sign in", async t => 
   assert.ok(authCalls.some(call => call.url.includes("/logout?scope=local")), "the unused Supabase session is closed");
 });
 
-test("US-2: unknown, wrong-password and unverified accounts share the same generic failure", async t => {
+// Owner decision 2026-11-23: an unverified account with the right password now gets EMAIL_NOT_VERIFIED (tested above); the others stay generic.
+test("US-2: unknown and wrong-password accounts share the same generic failure", async t => {
   const state = { user: await user() };
   const calls = database(t, state);
   mockAuth(t);
   const messages = [];
-  for (const mode of ["unknown", "wrong-password", "unverified"]) {
+  for (const mode of ["unknown", "wrong-password"]) {
     const original = state.user;
     if (mode === "unknown") state.user = null;
-    else if (mode === "unverified") state.user = { ...state.user, verified_at: null };
     const response = await login(request("login", "Customer", { email: "synthetic@example.invalid", password: mode === "wrong-password" ? "another synthetic password" : password }), "Customer");
     assert.equal(response.status, 401);
     const body = await response.json();
@@ -126,7 +148,6 @@ test("US-2: unknown, wrong-password and unverified accounts share the same gener
     state.user = original;
   }
   assert.deepEqual(messages[0], messages[1]);
-  assert.deepEqual(messages[1], messages[2]);
   assert.equal(calls.filter(call => call.sql.includes("issue_session")).length, 0);
 });
 

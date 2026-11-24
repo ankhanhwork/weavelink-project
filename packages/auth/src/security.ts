@@ -26,6 +26,18 @@ export function safeReturnTo(value: unknown, portal: Portal): string {
     if(url.pathname==="/notifications"&&!url.hash&&[...url.searchParams.keys()].length===1&&back&&!back.startsWith("/notifications")&&(back==="/"||safeReturnTo(back,portal)===back))return url.pathname+url.search;
   }
   const paths = portal === "Customer" ? ["/", "/catalog", "/orders", "/designs"] : ["/admin/orders", "/admin/products", "/admin/pipeline", "/consultant/pipeline", "/system/configuration", "/system/staff"];
+  // S05 #5: the order screens send guests to sign in with these exact shapes; each key once, UUID values only.
+  if(portal==="Customer"&&typeof value==="string"&&value.length<=2000&&/^\/orders\//.test(value)&&!/[\\\r\n#]/.test(value)){
+    const url=new URL(value,"https://return.example.invalid"),id=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i,p=url.searchParams,keys=[...p.keys()];
+    const only=(required:string[],optional:string[]=[])=>required.every(k=>p.getAll(k).length===1)&&keys.every(k=>(required.includes(k)||optional.includes(k))&&p.getAll(k).length===1);
+    const ok=url.origin==="https://return.example.invalid"&&(
+      (/^\/orders\/[a-f0-9-]{36}$/i.test(url.pathname)&&id.test(url.pathname.slice(8))&&!keys.length)||
+      (/^\/orders\/[a-f0-9-]{36}\/payment$/i.test(url.pathname)&&id.test(url.pathname.slice(8,44))&&only(["purpose"])&&["DEPOSIT","BALANCE"].includes(p.get("purpose")??""))||
+      (url.pathname==="/orders/new"&&only(["design_id"],["order_id"])&&id.test(p.get("design_id")??"")&&(!p.has("order_id")||id.test(p.get("order_id")??"")))||
+      (url.pathname==="/orders/summary"&&only(["quote_id"])&&id.test(p.get("quote_id")??""))||
+      (url.pathname==="/orders/merge"&&only(["quote_id"],["design_id"])&&id.test(p.get("quote_id")??"")&&(!p.get("design_id")||id.test(p.get("design_id")??""))));
+    if(ok)return url.pathname+url.search;
+  }
   if(portal==="Staff"&&typeof value==="string"&&value.length<=2000&&!/[\\\r\n]/.test(value)&&value.startsWith("/admin/design-requests")&&!value.startsWith("//")){
     const url=new URL(value,"https://return.example.invalid");
     if(url.origin==="https://return.example.invalid"&&url.pathname==="/admin/design-requests"&&!url.hash&&[...url.searchParams.keys()].every(k=>["request_id","page"].includes(k)&&url.searchParams.getAll(k).length===1)&&

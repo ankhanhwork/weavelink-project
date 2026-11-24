@@ -51,10 +51,17 @@ function authUser(value: unknown, expectedEmail?: string): AuthUser {
 
 function redirectParam(url: string, separator = "?") { return `${separator}redirect_to=${encodeURIComponent(url)}`; }
 
+/** Correct password, but the email was never confirmed (Supabase answers this only after checking the password). */
+export class SupabaseEmailUnconfirmed extends Error {}
+
 export async function signInSupabase(email: string, password: string): Promise<SupabaseLogin | null> {
   const { publishableKey } = config();
   const response = await call("token?grant_type=password", publishableKey, { email, password });
-  if (response.status === 400 || response.status === 401) return null;
+  if (response.status === 400 || response.status === 401) {
+    const failure = await response.json().catch(() => ({})) as Record<string, unknown>;
+    if (failure.error_code === "email_not_confirmed") throw new SupabaseEmailUnconfirmed();
+    return null;
+  }
   if (!response.ok) throw new Error("Supabase Auth sign-in unavailable");
   const result = await response.json() as Record<string, unknown>;
   if (typeof result.access_token !== "string") throw new Error("Invalid Supabase Auth session response");
