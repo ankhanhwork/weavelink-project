@@ -31,8 +31,9 @@ const presentation = {
 } satisfies Record<string, string>;
 
 // Names always come from the database so Catalog, detail, design and Staff agree; only the studio image is overridden.
-export function presentCatalogProduct<T extends { sku: string }>(product: T) {
-  const image = presentation[product.sku as keyof typeof presentation];
+// P1 (owner decision 2026-11-24): the generated garment photo (white, front) replaces the older studio image when it exists.
+export function presentCatalogProduct<T extends { sku: string; cover_image_id?: string | null }>(product: T) {
+  const image = product.cover_image_id ? `/api/catalog/images/${product.cover_image_id}` : presentation[product.sku as keyof typeof presentation];
   return image ? { ...product, catalog_image_url: image } : product;
 }
 

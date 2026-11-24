@@ -31,6 +31,16 @@ export const people = [
   {name:'Woman', area:{origin:[.28,.43],u:[.43,0],v:[0,.29]}, mask:[[.39,.25],[.59,.25],[.74,.29],[.83,.34],[.91,.45],[.77,.49],[.78,.74],[.24,.74],[.24,.48],[.10,.46],[.18,.33],[.29,.29]]},
   {name:'Child', area:{origin:[.335,.525],u:[.33,0],v:[0,.22]}, mask:[[.39,.37],[.64,.37],[.78,.41],[.89,.45],[.94,.54],[.82,.56],[.81,.77],[.25,.77],[.27,.55],[.12,.54],[.21,.43],[.30,.40]]},
 ];
+// P1 trial: real cotton polo photos (one per colour and side) replace the tinted synthetic flat lays.
+// Print area 300×400 mm on a ~520 mm torso measured on the photos. shortcut: one polo only; move to per-style templates in the DB when more styles are calibrated.
+/** @type {Record<number,{name:string,side:string,origin:number[],u:number[],v:number[]}>} */
+export const photoViews = {
+  0: {name:'Front · Photo', side:'front', origin:[.367,.27], u:[.28,0], v:[0,.373]},
+  4: {name:'Back · Photo', side:'back', origin:[.361,.24], u:[.28,0], v:[0,.373]},
+};
+const photoNames = {'#ffffff':'white','#263442':'navy','#30302f':'black'};
+const photos = new Map();
+const geometry = index => photoViews[index] ?? views[index];
 let poloSheet, peopleSheet;
 const baseCache = new Map();
 const lightCache = new Map();
@@ -60,19 +70,27 @@ export async function decodeArtwork(blob){
 }
 let loading,peopleLoading;
 export function loadTemplates(includePeople=false){
-  if(!loading)loading=imageFrom('/design-templates/polo-demo-v1/polo-views.png').then(polo=>{poloSheet=polo;}).catch(error=>{loading=undefined;throw error;});
+  if(!loading)loading=Promise.all([
+    imageFrom('/design-templates/polo-demo-v1/polo-views.png').then(polo=>{poloSheet=polo;}),
+    ...Object.values(photoNames).flatMap(c=>['front','back'].map(s=>imageFrom(`/design-templates/polo-cotton-v2/${c}-${s}.webp`).then(img=>{photos.set(`${c}-${s}`,img);}))),
+  ]).catch(error=>{loading=undefined;throw error;});
   if(includePeople&&!peopleLoading)peopleLoading=imageFrom('/design-templates/polo-demo-v1/people.png').then(people=>{peopleSheet=people;}).catch(error=>{peopleLoading=undefined;throw error;});
   return includePeople?Promise.all([loading,peopleLoading]):loading;
 }
 export function editorBackground(side,colour){
-  const view=views[side==='Front'?0:4];
-  return {url:base('polo',view.tile,colour).toDataURL('image/png'),x:-view.origin[0]*300/view.u[0],y:-view.origin[1]*400/view.v[1],width:300/view.u[0],height:400/view.v[1]};
+  const tile=side==='Front'?0:4,view=geometry(tile);
+  return {url:base('polo',tile,colour).toDataURL('image/png'),x:-view.origin[0]*300/view.u[0],y:-view.origin[1]*400/view.v[1],width:300/view.u[0],height:400/view.v[1]};
 }
 function rgb(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));}
 function base(kind,index,colour){
   const key=`${kind}-${index}-${colour}`; if(baseCache.has(key))return baseCache.get(key);
   const canvas=document.createElement('canvas');const c=canvas.getContext('2d',{willReadFrequently:true});
   canvas.width=512;canvas.height=kind==='polo'?512:1024;
+  if(kind==='polo'&&photoViews[index]){
+    // Unlisted colours (the lighting reference) use the white photo.
+    c.drawImage(photos.get(`${photoNames[colour]??'white'}-${photoViews[index].side}`),0,0,512,512);
+    baseCache.set(key,canvas);return canvas;
+  }
   const source=kind==='polo'?poloSheet:peopleSheet;
   const sw=source.width/3,sh=kind==='polo'?source.height/2:source.height;
   c.drawImage(source,(index%3)*sw,kind==='polo'?Math.floor(index/3)*sh:0,sw,sh,0,0,canvas.width,canvas.height);
@@ -119,7 +137,7 @@ function drawArt(ctx,assets,area,side,w,h){
   ctx.restore();
 }
 export function renderPolo(canvas,draft,viewIndex=0,editor=false){
-  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,view=views[viewIndex];
+  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,view={...views[viewIndex],...photoViews[viewIndex]};
   ctx.clearRect(0,0,w,h);ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.drawImage(base('polo',view.tile,draft.colour),0,0,w,h);
   if(!editor){
     const overlay=document.createElement('canvas');overlay.width=w;overlay.height=h;

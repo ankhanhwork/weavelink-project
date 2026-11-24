@@ -8,6 +8,10 @@ import {extractIntent,rankByIntent} from "./product-search.ts";
 import type {SearchProduct} from "./product-search.ts";
 import {reserveAiCall,releaseAiCall} from "./copilot-budget.ts";
 import {cleanName} from "./catalog-presentation.ts";
+import {displayName} from "./catalog-styles.ts";
+import {enLabels} from "../../../../packages/auth/src/en-labels.ts";
+// Catalogue names are stored in Vietnamese; English answers use the same English name the page shows.
+const englishName=(name:string)=>{const shown=displayName(name);return enLabels[shown]??enLabels[name]??shown;};
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 type Exchange={question:string;answer:string};
 async function context(request:Request) {
@@ -26,6 +30,8 @@ export async function copilotFacts(ids?:string[]) {
         'industries',coalesce((select jsonb_agg(i.name_vi order by i.sort_order) from app_private.product_industries pi join app_private.industries i on i.code=pi.industry_code where pi.product_id=p.product_id),'[]'),'keywords',v.keywords,'base_unit_price_vnd',v.base_unit_price_vnd,
         'min_order_quantity',v.min_order_quantity,'max_units_per_order',v.max_units_per_order,
         'colors',coalesce((select jsonb_agg(c.color_label) from app_private.product_colors c where c.product_version_id=v.product_version_id),'[]'),
+        'sizes',coalesce((select jsonb_agg(s.size_label order by s.display_order) from app_private.product_sizes s where s.product_version_id=v.product_version_id),'[]'),
+        'size_chart',(select jsonb_build_object('audience',sc.audience,'unit',sc.unit,'tolerance',sc.tolerance,'measurements_json',sc.measurements_json) from app_private.size_charts sc where sc.product_version_id=v.product_version_id),
         'tiers',coalesce((select jsonb_agg(jsonb_build_object('from',t.quantity_from,'to',t.quantity_to,'unit_price_vnd',t.unit_price_vnd) order by t.quantity_from) from app_private.volume_pricing_tiers t where t.product_version_id=v.product_version_id),'[]'),
         'materials',coalesce((select jsonb_agg(jsonb_build_object('label',m.material_label_snapshot,'surcharge_vnd',m.option_surcharge_vnd,'profile',to_jsonb(mp)-'material_profile_id')) from app_private.product_materials m left join app_private.material_profiles mp using(material_profile_id) where m.product_version_id=v.product_version_id),'[]'),
         'print_methods',coalesce((select jsonb_agg(jsonb_build_object('option',o.option_value,'surcharge_vnd',o.option_surcharge_vnd,'method',to_jsonb(pm)-'print_method_id')) from app_private.product_options o left join app_private.print_methods pm using(print_method_id) where o.product_version_id=v.product_version_id),'[]')) as facts
@@ -65,6 +71,7 @@ export async function copilot(request:Request) {
       if(contextId){const pinned=catalog.find(p=>p.product_id===contextId);if(!pinned)return failure(404,"PRODUCT_NOT_FOUND","This product is no longer available.");products=[pinned,...products.filter(p=>p.product_id!==contextId)].slice(0,limit);selection=[contextId];}
       intent={...intent,searched:searchable.length,matched};
     }
+    if(language==="en")products=products.map(p=>({...p,facts:{...p.facts,name:englishName(String(p.facts.name))}}));
     const history=user&&JSON.stringify(user.selection)===JSON.stringify(selection)?user.exchanges.slice(-5):[];
     // Rule-based technical answers are written in English; Vietnamese pages get the AI answer in Vietnamese instead.
     let result=question&&b.mode==="compare"&&language==="en"?technicalAnswer(question,products):null;

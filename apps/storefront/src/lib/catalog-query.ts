@@ -27,6 +27,7 @@ export async function readCatalog(params: URLSearchParams) {
       coalesce((select jsonb_agg(s.size_label order by s.display_order) from app_private.product_sizes s where s.product_version_id=v.product_version_id),'[]') as sizes,
       coalesce((select jsonb_agg(c.color_label order by c.display_order) from app_private.product_colors c where c.product_version_id=v.product_version_id),'[]') as colors,
       coalesce((select jsonb_agg(m.material_label_snapshot) from app_private.product_materials m where m.product_version_id=v.product_version_id),'[]') as materials,
+      (select vi.asset_id from app_private.product_variant_images vi where vi.product_id=p.product_id order by vi.side<>'Front',vi.color_name<>'White',vi.color_name limit 1) as cover_image_id,
       (select i.asset_id from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id order by i.display_order limit 1) as image_id,
       (select a.storage_key like 'demo-assets/%' or p.sku like 'DEMO-MFG04-%' from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id order by i.display_order limit 1) as image_is_demo
       from app_private.products p join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version
@@ -39,7 +40,10 @@ export async function readCatalog(params: URLSearchParams) {
     if((input.cat&&!tree.some(c=>c.code===input.cat&&!c.parent_code))||(input.sub&&!tree.some(c=>c.code===input.sub&&c.parent_code))||(input.industry&&!industryList.some(i=>i.code===input.industry)))throw Object.assign(new Error("Invalid catalog category"),{status:422});
     const {matches,corrections,ignored}=searchProducts(all,input.q??"");
     const eligible=matches.filter(({product:p})=>(!input.category||p.category===input.category)&&(!input.cat||p.category_code===input.cat)&&(!input.sub||p.subcategory_code===input.sub)&&(!input.industry||p.industry_codes.includes(input.industry))&&(!input.audience||p.audience===input.audience||p.audience==="unisex")&&(!input.print||p.print_codes.includes(input.print))&&(!input.size||p.sizes.includes(input.size))&&(!input.color||p.colors.includes(input.color))&&(!input.material||p.materials.includes(input.material))&&(input.minPrice===null||p.base_unit_price_vnd>=input.minPrice)&&(input.maxPrice===null||p.base_unit_price_vnd<=input.maxPrice));
-    const suggestions=eligible.slice(0,input.q?10:4).map(m=>({...m.product,name:cleanName(m.product.name),match_reasons:m.match_reasons}));
+    // Search suggestions list each garment style once (best match first, at most ten), like catalogue cards; colours are the style's union.
+    const suggestionStyles=groupStyles(eligible.map(m=>({...m.product,match_reasons:m.match_reasons}))).map(s=>({...s,name:s.style_name,materials:s.style_materials,base_unit_price_vnd:s.price_from,
+      colors:[...new Set(eligible.filter(m=>m.product.category===s.category&&displayName(styleName(m.product.name))===s.style_name).flatMap(m=>m.product.colors))]}));
+    const suggestions=suggestionStyles.slice(0,input.q?10:4);
     const byPrice=(a:{price_from?:number;base_unit_price_vnd:number;product_id:string},b:typeof a)=>input.sort==="unit_price_vnd"||input.sort==="price_desc"?((a.price_from??a.base_unit_price_vnd)-(b.price_from??b.base_unit_price_vnd))*(input.sort==="price_desc"?-1:1)||a.product_id.localeCompare(b.product_id):null;
     if(input.sort!=="relevance")eligible.sort((a,b)=>byPrice(a.product,b.product)??input.sort==="created_at"?String(b.product.created_at).localeCompare(String(a.product.created_at))||a.product.product_id.localeCompare(b.product.product_id):a.product.name.localeCompare(b.product.name,"vi")||a.product.product_id.localeCompare(b.product.product_id));
     // Catalog view (`view=styles`): one card per garment style of the three demo lines; other callers keep the full product list.
@@ -52,10 +56,11 @@ export async function readCatalog(params: URLSearchParams) {
     const tally=(pick:(p:(typeof all)[number])=>string[])=>{const n:Record<string,number>={};for(const p of all)for(const v of new Set(pick(p)))n[v]=(n[v]??0)+1;return n;};
     const styleCount=(()=>{const n:Record<string,number>={};for(const s of groupStyles(all))n[s.category]=(n[s.category]??0)+1;return n;})();
     const facets={categories:input.styles?styleCount:tally(p=>[p.category]),sizes:tally(p=>p.sizes),colors:tally(p=>p.colors),materials:tally(p=>p.materials),
-      taxonomy:tally(p=>[p.category_code??"",p.subcategory_code??""].filter(Boolean)),industries:tally(p=>p.industry_codes),prints:tally(p=>p.print_codes)};
+      // Style view counts garment styles (one card each), so the tree matches the "All (n)" total.
+      taxonomy:input.styles?(()=>{const n:Record<string,number>={};for(const s of groupStyles(all))for(const c of [s.category_code,s.subcategory_code])if(c)n[c]=(n[c]??0)+1;return n;})():tally(p=>[p.category_code??"",p.subcategory_code??""].filter(Boolean)),industries:tally(p=>p.industry_codes),prints:tally(p=>p.print_codes)};
     // The tree lists only nodes that currently reach a Published product (MFG-04 5.6.1).
     const tax=tree.filter(c=>facets.taxonomy[c.code]).map(c=>({...c,count:facets.taxonomy[c.code]}));
-    return {products:listed.slice((input.page-1)*input.pageSize,input.page*input.pageSize).map(p=>({...p,name:cleanName(p.name)})),total:listed.length,page:input.page,pageSize:input.pageSize,...catalogChoices,categories,facets,suggestions,corrections:listed.length?[]:corrections,ignored_terms:ignored,
+    return {products:listed.slice((input.page-1)*input.pageSize,input.page*input.pageSize).map(p=>({...p,name:cleanName(p.name)})),total:listed.length,page:input.page,pageSize:input.pageSize,...catalogChoices,categories,facets,suggestions,corrections:listed.length?[]:corrections,ignored_terms:ignored,suggestion_total:suggestionStyles.length,
       tree:tax,industries:industryList.filter(i=>facets.industries[i.code]).map(i=>({...i,count:facets.industries[i.code]})),synonym_set_version:synonymSetVersion,popularity_version:popularityVersion,popular_keywords:keywords};
   });
 }
@@ -68,7 +73,8 @@ export async function readProduct(productId: string) {
       coalesce((select jsonb_agg(s.size_label order by s.display_order,s.size_label) from app_private.product_sizes s where s.product_version_id=v.product_version_id),'[]') as sizes,
       coalesce((select jsonb_agg(c.color_label order by c.display_order,c.color_label) from app_private.product_colors c where c.product_version_id=v.product_version_id),'[]') as colors,
       v.collar_style,v.sleeve_style,v.audience,
-      coalesce((select jsonb_agg(jsonb_build_object('material',mp2.material_label,'color',vi.color_name,'asset_id',vi.asset_id,'generated',vi.generated)) from app_private.product_variant_images vi join app_private.material_profiles mp2 using(material_profile_id) where vi.product_id=p.product_id),'[]') as variant_images,
+      coalesce((select jsonb_agg(jsonb_build_object('material',mp2.material_label,'color',vi.color_name,'asset_id',vi.asset_id,'generated',vi.generated,'side',vi.side) order by vi.side desc) from app_private.product_variant_images vi join app_private.material_profiles mp2 using(material_profile_id) where vi.product_id=p.product_id),'[]') as variant_images,
+      coalesce((select jsonb_agg(jsonb_build_object('asset_id',mi.asset_id,'label',mi.label) order by mi.sort_order,mi.label desc) from app_private.subcategory_model_images mi where mi.subcategory_code=v.subcategory_code),'[]') as model_images,
       coalesce((select jsonb_agg(jsonb_build_object('label',m.material_label_snapshot,'surcharge_vnd',m.option_surcharge_vnd::text,'grade',mp.price_grade,'cotton_pct',mp.cotton_pct,'polyester_pct',mp.polyester_pct,'gsm',mp.gsm,
         'weave',mp.weave,'pros',mp.pros_json,'cons',mp.cons_json,'seasons',mp.suited_seasons_json,'scores',jsonb_build_object('breathability',mp.score_breathability,'wash_durability',mp.score_wash_durability,'wrinkle_resistance',mp.score_wrinkle_resistance,'abrasion_resistance',mp.score_abrasion_resistance,'stretch',mp.score_stretch,'shape_retention',mp.score_shape_retention),
         'colors',coalesce((select jsonb_agg(jsonb_build_object('name',fc.name,'hex',fc.hex,'is_light',fc.is_light) order by fc.name) from app_private.product_material_colors x join app_private.fabric_colors fc using(color_id) where x.product_version_id=v.product_version_id and x.material_profile_id=m.material_profile_id),'[]'))
@@ -81,6 +87,7 @@ export async function readProduct(productId: string) {
       coalesce((select jsonb_agg(i.name_vi order by i.sort_order) from app_private.product_industries pi join app_private.industries i on i.code=pi.industry_code where pi.product_id=p.product_id),'[]') as industries,
       (select g.name_vi from app_private.catalog_categories cc join app_private.compare_groups g on g.code=cc.compare_group where cc.code=v.subcategory_code) as compare_group_name,
       coalesce((select jsonb_agg(jsonb_build_object('from',t.quantity_from,'to',t.quantity_to,'unit_price_vnd',t.unit_price_vnd::text) order by t.quantity_from) from app_private.volume_pricing_tiers t where t.product_version_id=v.product_version_id),'[]') as tiers,
+      (select vi.asset_id from app_private.product_variant_images vi where vi.product_id=p.product_id order by vi.side<>'Front',vi.color_name<>'White',vi.color_name limit 1) as cover_image_id,
       coalesce((select jsonb_agg(i.asset_id order by i.display_order) from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id),'[]') as safe_image_ids,
       coalesce((select jsonb_agg(i.asset_id order by i.display_order) from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id and (a.storage_key like 'demo-assets/%' or p.sku like 'DEMO-MFG04-%')),'[]') as demo_image_ids
       from app_private.products p join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version

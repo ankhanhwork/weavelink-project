@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
-import {announceVariant} from "./variant-view";
+import {announceVariant,SELECT_EVENT,type Variant} from "./variant-view";
 import {printMethodLabel,printProblem,type PrintRule} from "../../../../../../packages/domain/catalog/print-rules";
 
 type Colour={name:string;hex:string;is_light:boolean};
@@ -19,6 +19,8 @@ export function MaterialPricing({materials,tiers,moq,maxUnits,rules,fallbackColo
   const selected=colours.find(c=>c.name===colour);
   // The first colour is preselected so the gallery and sticky bar always show a concrete variant.
   useEffect(()=>{if(!colour&&colours[0])setColour(colours[0].name);},[colour,colours]);
+  // A gallery photo click picks its material and colour here.
+  useEffect(()=>{const on=(e:Event)=>{const d=(e as CustomEvent<Variant>).detail,i=materials.findIndex(x=>x.label===d.material);if(i>=0)setPick(i);setColour(d.color);setNotice("");};window.addEventListener(SELECT_EVENT,on);return()=>window.removeEventListener(SELECT_EVENT,on);},[materials]);
   useEffect(()=>{if(m&&selected)announceVariant({material:m.label,color:selected.name,hex:selected.hex||undefined});},[m,selected]);
   return <section className="detail-material" aria-labelledby="material-title">
     <h2 id="material-title">Material, colour and price</h2>

@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
 import type {Configuration} from "../../../../../../packages/domain/design/model";
-import {decodeArtwork,loadTemplates,renderPolo,renderPerson,views,people} from "../../../lib/design-preview/render.js";
+import {decodeArtwork,loadTemplates,renderPolo,renderPerson,views,photoViews,people} from "../../../lib/design-preview/render.js";
 import {PersonalTryOn} from "./personal-tryon";
 
 type ImageSource={id:string;url:string};
@@ -56,8 +56,8 @@ export function PhotoPreview({configuration,artworks,colour,person=false,tryOnEn
   if(compact)return <Photo draft={draft} index={configuration.placements.some(p=>p.side==="Front")?0:4}/>;
   return <section className="design-panel design-photo-panel" data-preview-id={previewId}><h2>{person?"Try on you · synthetic presets":"Product mockups"}</h2><p>{configuration.color} · {configuration.material} · revision {revision}</p>
     <div className="design-photo-layout"><div className="design-photo-main"><Photo draft={draft} index={person?preset:angle} person={person}/></div>
-    <div className="design-photo-choices" aria-label={person?"Synthetic person presets":"Garment angles"}>{person?people.map((p,i)=><button key={p.name} aria-pressed={preset===i} onClick={()=>setPreset(i)}><Photo draft={draft} index={i} person small/>{p.name} · synthetic</button>):views.map((v,i)=><button key={v.name} aria-pressed={angle===i} onClick={()=>setAngle(i)}><Photo draft={draft} index={i} small/>{v.name}</button>)}</div></div>
-    <p className="design-note">Deterministic 2D synthetic mockup. Appearance only; not colour, size, fit or manufacturing proof. No AI request.</p>
+    <div className="design-photo-choices" aria-label={person?"Synthetic person presets":"Garment angles"}>{person?people.map((p,i)=><button key={p.name} aria-pressed={preset===i} onClick={()=>setPreset(i)}><Photo draft={draft} index={i} person small/>{p.name} · synthetic</button>):views.map((v,i)=>photoViews[i]?<button key={v.name} aria-pressed={angle===i} onClick={()=>setAngle(i)}><Photo draft={draft} index={i} small/>{photoViews[i].name}</button>:<button key={v.name} disabled title="No calibrated photo for this angle yet">{v.name} · not available yet</button>)}</div></div>
+    <p className="design-note">Deterministic 2D photo mockup. Appearance only; not colour, size, fit or manufacturing proof. No AI request.</p>
     {person&&(tryOnEnabled?<PersonalTryOn revision={revision} garment={()=>frontGarment(draft,configuration)}/>:<p role="status">Personal photo try-on is turned off. Synthetic presets above need no photo and send nothing to an AI provider.</p>)}
   </section>;
 }

@@ -4,7 +4,7 @@ import { displayName } from "../../../lib/catalog-styles";
 import {ProductEntry} from './entry';
 import {DesignEntryLink} from './design-link';
 import {MaterialPricing} from "./material-pricing";
-import {StickySummary,VariantGallery} from "./variant-view";
+import {ModelPhotos,StickySummary,VariantGallery} from "./variant-view";
 import {printMethodLabel} from "../../../../../../packages/domain/catalog/print-rules";
 export const metadata = { title: "WeaveLink | Product" };
 
@@ -37,7 +37,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     <a className="detail-back" href={catalogHref}>← Back to results</a>
     <div className="product-detail">
       <div className="detail-visual">
-        <VariantGallery base={baseImage} alt={shownName} images={product.variant_images}/>
+        <VariantGallery base={baseImage} alt={shownName} images={product.variant_images} materials={product.materials.map((m:{label:string})=>m.label)}/>
       </div>
       <section className="detail-summary" aria-labelledby="product-name">
         <p className="detail-meta">{product.subcategory??product.category}</p>
@@ -89,6 +89,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           :<p className="detail-empty">Sizes {product.sizes.join(" · ")}. Dony confirms measurements with your sample.</p>}
       </details>
     </div>
+    <ModelPhotos name={shownName} images={product.model_images}/>
     <StickySummary name={shownName} thumb={baseImage} price={lowest!==null?price(lowest):null} sizes={product.sizes} customizeHref={customizeHref}/>
   </main>;
 }
