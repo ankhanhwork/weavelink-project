@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
 import { readProduct, readStyleMaterials } from "../../../lib/catalog-query";
 import { displayName } from "../../../lib/catalog-styles";
-import {Copilot} from "../../catalog/copilot";
 import {ProductEntry} from './entry';
 import {DesignEntryLink} from './design-link';
+import {MaterialPricing} from "./material-pricing";
+import {ModelPhotos,StickySummary,VariantGallery} from "./variant-view";
+import {printMethodLabel} from "../../../../../../packages/domain/catalog/print-rules";
 export const metadata = { title: "WeaveLink | Product" };
 
 export const dynamic = "force-dynamic";
@@ -18,6 +20,14 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   for (const key of ["category", "scope", "sort", "page", "page_size", "q", "size", "color", "material", "min_price", "max_price"]) if (typeof search[key] === "string") back.set(key, search[key]);
   const catalogHref = `/catalog${back.size ? `?${back}` : ""}`;
   const price = (amount: number) => `${new Intl.NumberFormat("vi-VN").format(amount)} ₫`;
+  // MFG-04 5.6.2: "From" is the cheapest tier plus the cheapest material surcharge.
+  const tierPrices = product.tiers.map((t: {unit_price_vnd: number}) => t.unit_price_vnd), surcharges = product.materials.map((m: {surcharge_vnd: number}) => m.surcharge_vnd);
+  const baseImage = product.catalog_image_url ?? (product.safe_image_ids[0] ? `/api/catalog/images/${product.safe_image_ids[0]}` : null);
+  const customizeHref = `/designs/new?${new URLSearchParams({product_id:product.product_id,return_to:`/products/${product.product_id}${back.size?`?${back}`:""}`})}`;
+  type Mat={label:string;cotton_pct:number|null;polyester_pct:number|null;gsm:number|null;weave:string|null;pros:string[]|null;cons:string[]|null;scores:Record<string,number|null>};
+  const materials = product.materials as Mat[];
+  const criteria:[string,string][] = [["breathability","Breathability"],["wash_durability","Wash durability"],["wrinkle_resistance","Wrinkle resistance"],["abrasion_resistance","Abrasion resistance"]];
+  const lowest = tierPrices.length ? Math.min(...tierPrices) + (surcharges.length ? Math.min(...surcharges) : 0) : null;
 
   return <main className="catalog-page detail-page">
     {process.env.ANALYTICS_ENTRY_TRACKING_ENABLED==='true'&&<ProductEntry productId={product.product_id}/>}
@@ -27,23 +37,14 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     <a className="detail-back" href={catalogHref}>← Back to results</a>
     <div className="product-detail">
       <div className="detail-visual">
-        {product.catalog_image_url ? <img className="detail-image" src={product.catalog_image_url} alt={product.name} /> : product.safe_image_ids[0] ? <img className="detail-image" src={`/api/catalog/images/${product.safe_image_ids[0]}`} alt={`${product.demo_image_ids.includes(product.safe_image_ids[0])?"Demo illustration of ":""}${product.name}`} /> : <div className="detail-image detail-image-empty">Image unavailable</div>}
-        {!product.catalog_image_url&&product.demo_image_ids.includes(product.safe_image_ids[0]) && <span className="demo-label">Demo illustration</span>}
+        <VariantGallery base={baseImage} alt={shownName} images={product.variant_images} materials={product.materials.map((m:{label:string})=>m.label)}/>
       </div>
       <section className="detail-summary" aria-labelledby="product-name">
-        <p className="detail-meta">{product.category}</p>
+        <p className="detail-meta">{product.subcategory??product.category}</p>
         <h1 id="product-name">{shownName}</h1>
-        <p className="detail-price"><span>Base price</span> {price(product.base_unit_price_vnd)} <small>per garment</small></p>
+        {lowest!==null&&<p className="detail-price"><span>From</span> {price(lowest)} <small>per garment · reference price</small></p>}
         {product.description && <p className="detail-description">{product.description}</p>}
-        <section className="detail-tiers" aria-labelledby="pricing-title"><h2 id="pricing-title">Quantity pricing</h2>
-        {product.tiers.length ? <div className="detail-table-wrap"><table className="detail-table"><thead><tr><th scope="col">Quantity</th><th scope="col">Price per garment</th></tr></thead><tbody>{product.tiers.map((tier:{from:number;to:number|null;unit_price_vnd:number}) => <tr key={tier.from}><td>{tier.to === null ? `${tier.from}+` : `${tier.from}–${tier.to}`}</td><td>{price(tier.unit_price_vnd)}</td></tr>)}</tbody></table></div> : <p className="detail-empty">No quantity pricing specified.</p>}
-        </section>
-        <dl className="detail-facts">
-          <div><dt>Available sizes</dt><dd>{product.sizes.length ? product.sizes.join(" · ") : "Not specified"}</dd></div>
-          <div><dt>Available colors</dt><dd>{product.colors.length ? product.colors.join(" · ") : "Not specified"}</dd></div>
-          <div><dt>Minimum order</dt><dd>{product.min_order_quantity} garments</dd></div>
-          <div><dt>Maximum per order</dt><dd>{product.max_units_per_order} garments</dd></div>
-        </dl>
+        <MaterialPricing materials={product.materials} tiers={product.tiers} moq={product.min_order_quantity} maxUnits={product.max_units_per_order} rules={product.print_rules} fallbackColors={product.colors}/>
         <p className="detail-notice"><strong>Made to order</strong><br />This is a configurable garment base. Pricing can vary by quantity and options.</p>
         <ul className="detail-assurance" aria-label="How your order works"><li>Physical sample approved by you before production</li><li>Clear contract signed before any deposit</li><li>Deposit to start, balance after delivery</li></ul>
         <div className="detail-cta">
@@ -52,15 +53,43 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         </div>
       </section>
     </div>
-    <Copilot products={[{product_id:product.product_id,name:product.name,branch:product.branch}]} anchor={{product_id:product.product_id,name:product.name,branch:product.branch}}/>
-    <div className="detail-panels">
-      <details className="detail-panel detail-accordion" open><summary><span className="detail-kicker">PRODUCT OPTIONS</span><h2 id="materials-title">Materials and print options</h2></summary>
-        <h3>Materials</h3>
-        {styleMaterials.length ? <ul className="detail-list">{styleMaterials.map(item => <li key={item.material}><span>{item.material}</span><strong>{price(item.base_unit_price_vnd)}</strong></li>)}</ul> : product.materials.length ? <ul className="detail-list">{product.materials.map((item:{label:string;surcharge_vnd:number}) => <li key={item.label}><span>{item.label}</span><strong>{item.surcharge_vnd ? `+${price(item.surcharge_vnd)} / garment` : "No surcharge"}</strong></li>)}</ul> : <p className="detail-empty">No materials specified.</p>}
-        {styleMaterials.length > 0 && <p className="detail-hint">Base price per garment for each material of this style. Choose the material in Customize.</p>}
-        <h3>Customization options</h3>
-        {product.options.length ? <ul className="detail-list">{product.options.map((item:{type:string;value:string;surcharge_vnd:number}) => <li key={`${item.type}:${item.value}`}><span>{item.value}</span><strong>{item.surcharge_vnd ? `+${price(item.surcharge_vnd)} / garment` : "No surcharge"}</strong></li>)}</ul> : <p className="detail-empty">No customization options specified.</p>}
+    {/* S15 compare: open the catalogue with this product already ticked; the floating Copilot answers questions about it. */}
+    <p className="detail-compare-link"><a href={`/catalog#compare=${product.product_id}`}><span aria-hidden="true">✦</span> Compare with other products</a></p>
+    {/* S15 (2026-11-23): Coolmate-style detail sections built only from stored catalogue data. */}
+    <div className="detail-sections">
+      <details className="detail-section" open><summary><h2>Highlights</h2></summary>
+        <ul className="detail-highlights">{materials.map(m=><li key={m.label}><strong>{m.label}</strong>{criteria.filter(([k])=>m.scores?.[k]).map(([k,l])=><span key={k}>{l} <b>{m.scores[k]}/5</b></span>)}{(m.pros??[]).map(x=><span key={x}>✓ {x}</span>)}</li>)}</ul>
+      </details>
+      <details className="detail-section"><summary><h2>Style &amp; features</h2></summary>
+        <dl className="detail-facts">
+          {product.subcategory&&<div><dt>Type</dt><dd>{product.subcategory}</dd></div>}
+          {product.collar_style&&<div><dt>Collar</dt><dd>{product.collar_style}</dd></div>}
+          {product.sleeve_style&&<div><dt>Sleeve</dt><dd>{product.sleeve_style}</dd></div>}
+          <div><dt>Gender</dt><dd>{({unisex:"Unisex",male:"Men",female:"Women"} as Record<string,string>)[product.audience??"unisex"]??"Unisex"}</dd></div>
+          <div><dt>Available sizes</dt><dd>{product.sizes.join(" · ")||"—"}</dd></div>
+          {product.industries.length>0&&<div><dt>Fit for</dt><dd>{product.industries.join(" · ")}</dd></div>}
+          <div><dt>Minimum order</dt><dd>{product.min_order_quantity} garments</dd></div>
+          <div><dt>Maximum per order</dt><dd>{product.max_units_per_order} garments</dd></div>
+        </dl>
+      </details>
+      <details className="detail-section"><summary><h2>Fabric &amp; care</h2></summary>
+        {materials.map(m=><div className="detail-fabric" key={m.label}><h3>{m.label}</h3><dl className="detail-facts">
+          {m.cotton_pct!==null&&m.polyester_pct!==null&&<div><dt>Composition</dt><dd>{m.cotton_pct}% cotton · {m.polyester_pct}% polyester</dd></div>}
+          {m.weave&&<div><dt>Weave</dt><dd>{m.weave}</dd></div>}
+          {m.gsm&&<div><dt>Weight</dt><dd>{m.gsm} gsm</dd></div>}
+          {(m.pros??[]).length>0&&<div><dt>Pros</dt><dd>{m.pros!.join(" · ")}</dd></div>}
+          {(m.cons??[]).length>0&&<div><dt>Cons</dt><dd>{m.cons!.join(" · ")}</dd></div>}
+        </dl></div>)}
+      </details>
+      <details className="detail-section"><summary><h2>Printing &amp; embroidery</h2></summary>
+        {product.options.length ? <ul className="detail-list">{product.options.map((item:{type:string;value:string;surcharge_vnd:number;method:string|null;code:string|null}) => <li key={`${item.type}:${item.value}:${item.code??item.method}`}><span>{item.type==="PrintSide"&&item.method?`${printMethodLabel({code:item.code,name:item.method})} · ${item.value}`:item.value}</span><strong>{item.surcharge_vnd ? `+${price(item.surcharge_vnd)} / garment` : "No surcharge"}</strong></li>)}</ul> : <p className="detail-empty">No customization options specified.</p>}
+      </details>
+      <details className="detail-section" id="size-guide"><summary><h2>Size guide</h2></summary>
+        {product.size_chart?<div className="detail-table-wrap"><table className="detail-table"><thead><tr>{Object.keys(product.size_chart.measurements_json[0]??{}).map((k:string)=><th scope="col" key={k}>{k}</th>)}</tr></thead><tbody>{product.size_chart.measurements_json.map((row:Record<string,string|number>,i:number)=><tr key={i}>{Object.values(row).map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody></table></div>
+          :<p className="detail-empty">Sizes {product.sizes.join(" · ")}. Dony confirms measurements with your sample.</p>}
       </details>
     </div>
+    <ModelPhotos name={shownName} images={product.model_images}/>
+    <StickySummary name={shownName} thumb={baseImage} price={lowest!==null?price(lowest):null} sizes={product.sizes} customizeHref={customizeHref}/>
   </main>;
 }

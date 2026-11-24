@@ -4117,3 +4117,303 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - `apps/storefront/package.json` pins `@vercel/analytics` to 2.0.1. `package-lock.json` matches `main` except for that dependency and its entry. `apps/storefront/src/app/layout.tsx` sets the referrer policy and mounts `storefront-analytics.tsx`, the client wrapper. `apps/storefront/src/lib/web-analytics.ts` filters events. `tests/storefront-web-analytics.test.mjs` covers allowed public pages, private routes, URL secrets and custom events. This log records the review and evidence.
 - Verified `npm ci`, workspace typecheck, both app builds and `npm test` 341/341. Standard build retried successfully after a security advisory for the existing Next.js 16.4.3 dependency interrupted the first run. Localhost returned 200 for Catalog, the auth callback, password reset and Staff login, with `strict-origin` metadata on the tested Storefront pages. Signed-out order detail still redirects to login. Verified the lockfile semantically against `main`.
 - No Analytics events, n8n executions or service configuration changes. Vercel Web Analytics must be enabled in the Storefront project before live collection. Data ingestion on Vercel was outside the localhost review.
+
+### 2026-11-21 14:05 ICT — Thành — dev-thanh-analytics-acceptance — S47 and operations acceptance
+
+- Started at origin/dev cb0f4cd. Localhost with the classroom Supabase project. Workspace typecheck, both production builds, 343/343 tests and git diff --check passed. Verified the completion SQL against a synthetic cross-month pair in PostgreSQL. Sales Admin browser at 1440/360 had no horizontal overflow on S47, retained selected stage and saved result across order navigation, and preserved dates and product between tabs.
+- Overview live check passed on the final Staff build, including authenticated download, guest denial, revoked-cookie denial, spreadsheet metadata, revenue/cash reconciliation and an out-of-period AI response bound to the original report. Funnel CSV/XLSX live check passed again on the final Staff build for as-of and fixed follow-up. Signed Storage URLs previously remained usable after sign-out. Staff now streams authorized bytes. Already issued Storage URLs can remain valid for their original lifetime.
+- Service usage: Supabase read-only MCP project discovery, synthetic cross-month SELECT and pg_cron inventory. Localhost created synthetic report results and export files; session logins and logouts used the existing demo account. Owner confirmed sufficient n8n capacity; exact remaining quota unknown. No n8n executions or provider calls. Direct MCP initialization on the matching host returned 401 without OAuth; no connected n8n tools were exposed. The deterministic AI check did not use the workflow.
+- System Admin live sign-in returned 422 with the missing local credential before any configuration mutation. Owner then excluded this role. No configuration save or restoration exercise. No Vercel request. Remaining deployment, operations and review gates are in [the acceptance matrix](thanh-acceptance.md).
+
+| Changed file | Reason |
+| --- | --- |
+| `apps/staff/src/app/admin/analytics/frame.tsx` | Carry the applied dates and product between tabs. |
+| `apps/staff/src/app/admin/analytics/journey/report.tsx` | Replay the saved report and selected stage from navigation history. |
+| `apps/staff/src/app/admin/analytics/journey/waiting.tsx` | Show responsibility, event source, sample cycle and missing evidence. |
+| `apps/staff/src/app/admin/analytics/overview.tsx` | Show both saved order tables and accept compatible Journey filters. |
+| `apps/staff/src/app/admin/analytics/records.tsx` | Label completion and creation dates and paginate each table independently. |
+| `apps/staff/src/lib/analytics.ts` | Freeze completed orders from the completion window in the original query. |
+| `apps/staff/src/lib/analytics-records.ts` | Page the authorized saved projection for the requested date basis. |
+| `apps/staff/src/lib/analytics-waiting.ts` | Return allowlisted revision and responsibility details from the snapshot. |
+| `packages/domain/analytics/waiting.ts` | Bind responsible party and revision evidence to observed order events. |
+| `apps/staff/src/lib/analytics-export.ts` | Issue bounded session-bound download links and authorize every file read. |
+| `apps/staff/src/lib/analytics-export-worker.ts` | Keep file generation in the worker and remove direct Storage link issuance. |
+| `tests/analytics-export-http.test.mjs` | Exercise identity, role, expiry and modified download links. |
+| `tests/analytics-records.test.mjs` | Check date-basis selection and frozen projection paging. |
+| `tests/analytics-waiting.test.mjs` | Check sample transit, preparation, signing and revision evidence. |
+| `tools/check_analytics_live.mjs` | Reconcile the saved report, completed rows, deterministic AI response and actual export files. |
+| `tools/check_analytics_funnel_live.mjs` | Download the saved funnel file with the authorized Staff session. |
+| `tools/check_intents_live.mjs` | Download the saved intent file with the authorized Staff session. |
+| `tools/check_system_ops_live.mjs` | Prepare consumer checks for all three settings and restore original values in finally. |
+| `docs/build/thanh-acceptance.md` | Record per-screen and scenario evidence, cross-check owners and operations decisions. |
+| `docs/build/development-plan.md` | Update the active handoff and open gates. |
+| `docs/build/build-log.md` | Record checks, service usage and changed files. |
+
+### 2026-11-21 14:10 ICT — Thành — dev-thanh-analytics-acceptance — S47 review corrections
+
+- Verified the automatic receipt event against the order timer producer. New order and intent snapshots count scheduler-confirmed receipts. Contract generation and replacement change the responsible party but do not reset the PendingContract state entry time. Missing entry evidence produces an unknown age.
+- Confirmed the November 19 auto-apply decision on dev differs from S47's explicit Apply specification. Preserved dev behavior pending product sign-off. A failed query now waits for a new draft or manual retry.
+- Checks passed: Staff production build including TypeScript, 344/344 repository tests, git diff --check. On localhost, Edge and a demo Sales Admin exercised one simulated HTTP 503 on each tab. After more than two debounce periods there was one request and the same snapshot ID. Manual retry succeeded once and produced a new result. Demo session signed out. Supabase project discovery and localhost report creation only. No n8n execution or deployment. System Admin remains excluded.
+
+| Changed file | Reason |
+| --- | --- |
+| `apps/staff/src/app/admin/analytics/overview.tsx` | Stop repeated automatic requests after failure and allow an explicit retry. |
+| `apps/staff/src/app/admin/analytics/journey/report.tsx` | Apply the same retry behavior to the Journey filter form. |
+| `apps/staff/src/app/admin/analytics/explain-panel.tsx` | Describe the active saved period without referring to a removed button. |
+| `apps/staff/src/lib/analytics-funnel.ts` | Include scheduler receipt events and version new order reports. |
+| `apps/staff/src/lib/analytics-intents.ts` | Include scheduler receipt events and version new linked-order reports. |
+| `packages/domain/analytics/order-approval.ts` | Count system-confirmed receipt in the common lifecycle prefix. |
+| `packages/domain/analytics/waiting.ts` | Separate state entry from responsibility changes and recognize automatic receipt. |
+| `tests/analytics-order-approval.test.mjs` | Cover automatic receipt followed by zero-balance completion. |
+| `tests/analytics-waiting.test.mjs` | Cover contract replacement, missing entry and balance wait after automatic receipt. |
+| `docs/build/thanh-acceptance.md` | Record the reviewed scenarios and filter decision. |
+| `docs/build/development-plan.md` | Track filter behavior as an open sign-off decision. |
+| `docs/build/build-log.md` | Record the corrections, checks and service usage. |
+
+### 2026-11-21 14:14 ICT — Thành — dev-thanh-analytics-acceptance — Explicit Apply on S47
+
+- The owner selected explicit Apply. Editing controls or clearing them updates the draft only. Default reset dates use the existing Vietnam reporting window. A successful Apply switches the saved context used by charts, AI and exports.
+- Staff production build passed including TypeScript. All 344 tests passed. Edge on localhost with the demo Sales Admin exercised Overview and Journey separately. After editing the product, the browser sent zero report queries and retained the result ID. One simulated 503 on Apply retained that ID. Manual Apply succeeded. Clear filters also made zero report queries until Apply. Signed out after the test. Supabase project discovery and synthetic reports only. No AI call or deployment.
+- Changed files
+  - `apps/staff/src/app/admin/analytics/overview.tsx` implements explicit submit and draft reset for Overview.
+  - `apps/staff/src/app/admin/analytics/journey/report.tsx` implements explicit submit and draft reset for Journey.
+  - `docs/build/development-plan.md` records the owner's decision.
+  - `docs/build/thanh-acceptance.md` records both browser acceptance scenarios.
+  - `docs/build/build-log.md` records files, checks and service usage.
+
+### 2026-11-21 14:19 ICT — Thành — dev-thanh-analytics-acceptance — Ownership and financial reporting review
+
+- Reproduced an out-of-period completed-order refund suppressing an otherwise valid financial report. The missing fee-component check now considers accepted settlements refunded inside the reporting window through its cutoff. The existing unavailable-data behavior remains for a qualifying refund with missing allocation. New Overview results use definition v5, saved results replay their original payload.
+- Staff production build and 344/344 tests passed. Localhost Sales Admin reconciled the report and CSV/XLSX exports (59 created, 30 cancelled, 1 new customer, recognized VND 8,170,000, net cash VND 47,030,000). Confirmed 50 screen links and the four named assignments. Supabase project discovery and normal synthetic localhost report/export traffic only. No AI or System Admin session.
+- Open findings and owners are in the acceptance matrix, including the S50 exact target/organization filters, editable shipping and secret references, deferred email, deployed worker/AI and isolated restore drill. Historical tester assignments remain historical.
+- Changed files
+  - `apps/staff/src/lib/analytics.ts` limits the refund coverage check to relevant facts and versions new reports.
+  - `tests/analytics-http.test.mjs` checks the exclusive end, report cutoff and rejected duplicate settlement refund.
+  - `docs/build/thanh-acceptance.md` maps screens to current owners and records operational gaps and handoffs.
+  - `docs/build/development-plan.md` updates the current handoff to the named team.
+  - `docs/build/build-log.md` records checks, changes and remaining work.
+
+### 2026-11-21 15:04 ICT — Thành — dev-thanh-analytics-acceptance — S49/S50 settings, shipping snapshot and S47 live AI
+
+- Verified the classroom Supabase project and existing constraints, rehearsed the migration in a rolled-back transaction and applied version 20261121080021. Rehearsal changed the active price to zero only within its transaction, checked prior order prices and masked reference status. After application the active price was 30,000 VND and zero old orders had a changed shipping price. Existing config versions and order values were preserved.
+- Both production builds passed; 345/345 tests passed. A first synthetic localhost checkout with an incomplete size map correctly returned 422. A second checkout with every size supplied created one quote and order with matching totals and 30,000 shipping. Customer session signed out. Long's independent old/new price comparison remains open.
+- The n8n connector is available again. Verified the published workflow webhook matched the local Staff endpoint. With the owner's confirmation of sufficient allowance, made one provider-backed request. Answer was answered and referenced the original report and recognized revenue 8,170,000 VND. One n8n workflow call, exact AI credit and remaining trial balance unknown. No workflow edit. Sales Admin signed out.
+- No live System Admin sign-in or interactive save. New rollback-only S49/S50 SQL fixture cases for a privileged actor are prepared but were not run. No Vercel deployment. Payment simulation, deferred email, hosted worker recovery and isolated restore drill remain as recorded in the acceptance matrix.
+- Changed files
+  - `supabase/migrations/20261121080021_mfg12_operations_filters_and_settings.sql` extends validated settings, redacts reference names, enables snapshot shipping, and filters audit records before pagination.
+  - `apps/staff/src/lib/system-ops.ts` validates nonnegative shipping, provider-specific reference bindings and exact UUID filters.
+  - `apps/staff/src/app/system/configuration/configuration.tsx` edits shipping and write-only bindings through the existing reauthenticated versioned save.
+  - `apps/staff/src/app/system/logs/logs.tsx` adds exact ID filters and suppresses superseded responses.
+  - `apps/storefront/src/lib/orders.ts` pins shipping at quote creation, reuses it on submission and preserves order shipping across sample revisions.
+  - `apps/storefront/src/app/orders/new/form.tsx` directs the customer to the quoted shipping amount.
+  - `tests/system-ops.test.mjs` covers reference validation, zero shipping and exact audit filtering.
+  - `supabase/tests/system_configuration.sql` extends rollback-only SQL acceptance for configuration, reference handling and exact organization/target filters.
+  - `docs/build/thanh-acceptance.md` records technical evidence and remaining independent acceptance.
+  - `docs/build/development-plan.md` updates the handoff and open gates.
+  - `docs/build/build-log.md` records the migration, checks and service usage.
+
+### 2026-11-21 15:22 ICT · Thành · dev-thanh-analytics-acceptance · S47/S49/S50 UX
+
+- `apps/staff/src/app/admin/analytics/frame.tsx` uses a native dialog for keyboard focus and Escape. `overview.module.css` sizes the drawer for desktop and mobile. `records.tsx` distinguishes the two order tables for assistive technology and provides a retry action.
+- `apps/staff/src/app/system/configuration/configuration.tsx` connects validation messages to their inputs and corrects loading text. `apps/staff/src/app/system/logs/logs.tsx` corrects status text and offers retry after a read error. `apps/staff/src/app/globals.css` aligns reference checkboxes and suppresses column labels on expanded mobile table cells.
+- `docs/build/thanh-acceptance.md` records role and viewport evidence. This log records checks and remaining scope.
+- Staff build passed. All 345 tests passed. Localhost Edge at 1440×900 and 360×900 verified page width, drawer modality, Escape and focus return on Overview and Journey with demo Sales Admin. Isolated S49/S50 components with synthetic responses passed checkbox, retry and event detail checks at both widths. No live System Admin session or configuration write. No n8n execution for this UX review.
+
+### 2026-11-21 16:34 ICT · Thành · dev-thanh-analytics-acceptance · S47 filter layout
+
+- `overview.tsx` and `journey/report.tsx` group Apply and Clear filters on each tab. `overview.module.css` keeps the buttons adjacent and lets wide Overview fields share the available space.
+- Edge on localhost confirmed matching button top coordinates at 1528px and 360px on both tabs. No external service calls were needed for this layout check.
+
+### 2026-11-21 16:37 ICT · Thành · dev-thanh-analytics-acceptance · S47 filter notice
+
+Removed the pending-filter notice and its display-only comparison from overview.tsx and journey/report.tsx. Staff typecheck passed. Changed a filter on both localhost tabs in Edge and confirmed the notice was absent. No external service work.
+
+### 2026-11-21 16:43 ICT · Thành · dev-thanh-analytics-acceptance · S47 tab filters
+
+- layout.tsx scopes in-memory selections to Analytics. tab-filters.ts defines shared and tab-specific state. frame.tsx moves between reports with the destination's applied options and the source's applied date/product.
+- overview.tsx restores draft dates, product, buyer and organization. journey/report.tsx restores draft dates, product and cohort controls independently of the fetched snapshot.
+- Staff typecheck passed. Edge localhost with synthetic API responses verified round trips with applied buyer, pending and applied product, and pending observation mode. No remote service operation.
+
+### 2026-11-21 16:48 ICT · Thành · dev-thanh-analytics-acceptance · Independent tab filters
+
+- tab-filters.ts keeps one draft per report tab. frame.tsx opens the destination with its own applied query and removes the obsolete compatibility notice. overview.tsx restores its own dates, product and buyer controls. journey/report.tsx restores its own dates, product and cohort controls.
+- development-plan.md records the clarified owner decision. thanh-acceptance.md records repeated round trips in Edge on localhost using synthetic reports. Applied dates and products differed between tabs, draft edits survived independently, and the notice was absent. Staff typecheck passed. No remote service operations.
+
+### 2026-11-21 16:51 ICT · Thành · dev-thanh-analytics-acceptance · Date range dismissal
+
+- frame.tsx closes the open S47 date picker on an outside pointer press on either report tab.
+- Localhost Edge passed with a mouse at 1440px and emulated touch at 360px. Editing inside kept the picker open, pressing outside closed it, and reopening retained the draft date. Staff typecheck passed.
+
+### 2026-11-21 16:53 ICT · Thành · dev-thanh-analytics-acceptance · Overview KPI icons
+
+- icons.tsx adds receipt, wallet, shopping bag and user-plus outlines. overview.tsx maps the four KPI cards to those icons at 24px.
+- Staff typecheck passed. Edge localhost with a synthetic report confirmed each card renders a decorative 24px icon at 1440px and 360px. No remote service operations.
+
+### 2026-11-21 16:55 ICT · Thành · dev-thanh-analytics-acceptance · Journey KPI icons
+
+- icons.tsx adds entry, eligibility, milestone and flag outlines. journey/report.tsx uses them on the four KPI cards and uses the existing info icon for unknown evidence.
+- Staff typecheck passed. Edge localhost with an empty synthetic funnel confirmed all four decorative 24px icons at 1440px and 360px.
+
+### 2026-11-21 16:58 ICT · Thành · dev-thanh-analytics-acceptance · Apply cleared filters immediately
+
+- overview.tsx loads the default reporting window on Clear filters. journey/report.tsx applies the cleared window, product and observation filters for the selected unit/template. Both disable Clear while loading.
+- development-plan.md records the owner decision. thanh-acceptance.md records verification. Staff typecheck passed. Edge localhost with synthetic reports verified Overview, order funnel and journey-intent modes, a retained result on 503 and a single request on retry.
+
+### 2026-11-21 17:04 ICT · Thành · dev-thanh-analytics-acceptance · Overview daily revenue peak
+
+- packages/domain/analytics/explain.ts derives the highest daily recognized revenue, its earliest local date and number of matching days from the saved chart series when it reconciles to the saved total. tests/analytics-explain.test.mjs covers ties, refunds, inactive days and unavailable data.
+- Nine explanation tests and Staff typecheck passed. One live localhost Sales Admin question through the active n8n explainer answered 3,560,000 VND on 2026-11-10, matching the same saved report. One workflow call; exact credit usage unknown.
+
+### 2026-11-23 · Thành · dev-thanh-s47-ai-scope · S47 saved-report intent routing
+
+- Replaced keyword-first topic checks and model-written answers with a single v2 selector call. Unknown IDs, unavailable data and malformed or mixed responses fail closed. The server checks the saved report and current permission before classification and renders only its own messages and fact values.
+- The first localhost run exposed a false scope decision on a weather-first causal question. A later run exposed a valid revenue ID selected for a different period. Paired causal examples and a server-side period check cover these cases. The published n8n workflow retains the v1 request/response path. The test allowance was owner-confirmed; exact billed executions, trial time and remaining credit are unknown.
+- Changed files: analytics-explain.ts authorizes and executes selected actions; explain.ts builds scoped evidence and formats values; explain-catalog.ts defines available decisions and checks responses. frame.tsx passes the selected stage/state; journey/report.tsx keeps selection with the source; journey/waiting.tsx shares the current inventory filter; explain-panel.tsx sends and links the original context. The portable MFG-11 JSON and SDK mirror the published six-node workflow. analytics-explain.test.mjs checks both contracts, source binding, permission gates and fail-closed behavior. The development plan records the rollout and this log records verification.
+- Verification: 341/341 tests and workspace typecheck passed. Both apps built successfully. No migration or Staff deployment. This branch is independent from the broader S47/S49/S50 acceptance PR.
+
+### 2026-11-23 ICT — Codex — dev-ak-merge-48 — Integrate S47 AI with PR #46
+
+- Reconciled the Analytics frame and Journey report so the per-tab Apply/Clear behavior and the mobile dialog remain available alongside the saved stage, waiting state and source link. Existing saved links with a numeric stage still replay.
+- Kept the saved revenue evidence and the v2 action selector, both handoff notes, and both build histories. Workspace typecheck, 125 Analytics tests and diff validation passed. No migration, workflow execution or manually initiated deployment.
+
+## 2026-11-23 — Nguyễn Hải Minh — `dev-nhm-catalog-pricing-ai` — MFG-04 §5.6 catalogue restructure (categories, Dony pricing, fabric colours, print rules, compare groups, search, Copilot)
+- Source: owner decisions 2026-11-23 (review file "DBIZ 3 _ Storefront _ HM.docx", DONY_B2B_Catalog_Database_Design_Spec.md, dongphuc.dony.vn price list and fabric/print pages). Full tables: `docs/build/catalog-pricing-proposal.md`.
+- Spec: `spec-MFG-04.md` new §5.6 plus BR-002/015/016, FR-018/019, US-9/10, §5.3 rule 1 (unrecognised words are ignored and reported) and indexed fields; decision notes in S14–S20 and S30.
+- Data: 8 new MFG-04 tables and new columns; seed pricing/MOQ/max per Dony; colours per material; 5 print methods with composition rules; generated CSV prefixes renumbered (owner approved removing the superseded files). `generate_seed.py`, `check_data_package.py` (74 tables, 97 relationships), `load_seed.py`, `check_end_to_end_traceability.py` all PASS.
+- Migration `supabase/migrations/20261123090000_mfg04_catalogue_restructure.sql`: taxonomy, industries, material library (~35 fabrics, needs_confirmation), fabric colours, print rules/overrides, size charts; creates version v+1 for every non-archived product (md5 ids, BR-006) with Dony tiers, MOQ/max, regraded surcharges, colour mappings, extra print methods per side, reflective tape as an Addon; grants/RLS for catalog, writer, design and orders roles. Polo calibration accepts the new version id.
+- Code: shared `packages/domain/catalog/print-rules.ts` (four conditions, quantity warning); design save and quote re-check fabric colour + print rules; catalog API tree/industry/audience/print filters, ignored terms, price-from; search fields and synonyms; Copilot compare groups, rule-based print answers (English "in" no longer triggers), score-based technical answers, deterministic intent extraction and ranking; Staff product versions carry sub-category, industries, audience, style and colours per fabric. UI: S14 category tree, auto-applied filters, ignored-word notice, finder close/chips fixes; S15 material → colour → price → print block with reference note and contact above max; S14-03/04 Copilot (comparison table visible — flex shrink bug fixed — score dots, best-cell highlight, chips remove/add, follow-ups, expand, intent line, candidate cards, Compare these); S20 fabric-first selectors with logo colours/gradient; S30 contact for quantities above max; session returns full_name for the greeting; VI/EN labels.
+- Checks: `npm run typecheck` pass; `npm test` 346/346; `npm run build` pass (both apps); `uv run tools/check_env.py --repo` 0 FAIL.
+- Service usage: 2 Copilot provider calls on localhost earlier today during the review (1 advisory, 1 compare); AI credit used unknown. No Supabase or n8n change: neither MCP was available in this session.
+- Not done / blocked: apply the migration on Supabase (needs Supabase MCP; branch must not merge before it — code reads the new columns); localhost UI verification against real data after the migration; n8n Copilot prompt update to use `compare_criteria`/intent (needs n8n MCP, then sync `integrations/n8n/`); size charts have no admin UI yet (table + S15 display only); Dony confirmation of fabrics, compositions, grades, colours, DTF, overrides and print surcharges.
+
+## 2026-11-23 (tiếp) — Nguyễn Hải Minh — `dev-nhm-catalog-pricing-ai` — Supabase migration, n8n prompt, localhost verification
+- Supabase (read-only check first): project `weavelink-database` (`teuzimpjbapkmovepmlc`), 62 Published / 64 non-archived products, last remote migration 20261121080021. Applied `mfg04_catalogue_restructure` (first attempt rolled back on a column-alias error in the fabric-colour insert; fixed in the repo file and re-applied). After: every Published product is on its new version with a sub-category, Dony tiers, MOQ 30/50, max 499 and fabric colours.
+- n8n (`group-b-2`): workflow `1rmdi4b80ZKwC8dO` "WeaveLink · MFG-04 Catalogue Copilot" system prompt updated for compare criteria, 1–5 fabric scores, print rules and new fact keys; published (active version `330332e2-a0c7-4b01-be21-a2548ec6e203`). Portable JSON and SDK synced (inactive, no credentials).
+- Search fix found on real data: tokens with a synonym entry no longer typo-match ("vàng" matched "hàng"); filler words (size, màu, cho, và…) are not required. "polo size xl" 0 → 12, "polo vàng" 12 → 0 (no yellow polo).
+- Localhost: catalog tree (cat01 26, cat02 13, cat03 8, cat06 15), industry/print filters, ignored terms; product page polo — CVC 115k/105k/80k, cotton 130k/120k/95k, colours switch per fabric, sublimation blocked on cotton with reason, "Contact Dony" above 499; compare (2 polos) answered per criteria with n/5 scores; advisory "Polo cho nhân viên nhà hàng, bếp nóng, giặt hằng ngày" → intent restaurant/hot/breathability+wash, 4 candidates; Staff product model returns version 2 with sub-category, industries, 9 fabric-colour mappings.
+- Checks: `npm test` 346/346, typecheck pass.
+- Service usage: n8n Copilot executions 2 (1 compare, 1 advisory); AI credit used unknown. Supabase: 1 migration + read-only queries.
+- Remaining: the model still writes "· Demo n" in some answers despite the prompt; Dony confirmation of fabric data and print surcharges; size-chart admin UI.
+
+## 2026-11-23 (review 2) — Nguyễn Hải Minh — `dev-nhm-catalog-pricing-ai` — catalog UX, one language per page, Copilot flow, Coolmate-style product page
+- Catalog: searches as you type (no Search/Apply/View buttons), whole card opens the product, breadcrumb on one baseline, "All", Gender filter (All/Men/Women/Unisex), size/colour/print filters removed, no "Demo" names/labels/descriptions.
+- Language: EN names for all product names and categories; Copilot sends the page language and the n8n prompt answers only in it; Vietnamese pages skip the English rule-based answers.
+- Copilot: draggable floating launcher with hotline and Zalo on every page; product page pins its product as context; last 5 exchanges restored from the server (new GET /api/catalog/copilot); candidate selector removed (fixed 4); unified missing-data answer per language with hotline/Zalo. Product page "Compare with other products" opens /catalog#compare=<id>.
+- Product page: variant gallery (new table `product_variant_images`, migration `20261123150000` applied), sections Highlights / Style & features / Fabric & care / Printing & embroidery / Size guide, sticky summary bar under the header.
+- Data: 7 protective-trouser products Hidden through the Staff hide action (55 Published).
+- n8n `1rmdi4b80ZKwC8dO` republished (active `89963bd3…`): answer_language, context_product_id, history, new fallback; portable JSON/SDK synced.
+- Checks: typecheck pass, `npm test` 346/346; localhost product page sections, sticky bar and launcher verified.
+- Not done: spec text for these review-2 decisions (agent edit of docs/spec was blocked; needs explicit owner instruction); AI-generated images per material × colour and new products for empty categories (sportswear, headwear, apron) — scale/cost to confirm; sportswear/apron prices still undecided.
+
+## 2026-11-23 (Customize fix) — Nguyễn Hải Minh — `dev-nhm-catalog-pricing-ai` — design tool returned DESIGN_UNAVAILABLE
+- Root cause: the new design-rules query reads fabric composition from `app_private.material_profiles`, but the `weavelink_design` role had no SELECT on that table ("permission denied for table material_profiles"); the catch-all turned it into 503 DESIGN_UNAVAILABLE. Introduced by the MFG-04 §5.6 change; tests mock the database so they did not catch it.
+- Fix: migration `20261123160000_mfg05_design_reads_material_profiles` (grant + select policy), applied to Supabase. The workspace now preselects the first print method that passes the fabric rules (DTG was preselected on CVC and opened in an error state).
+- Verified on localhost: /designs/new for the polo loads, no alert, canvas shown, default method Embroidery. `npm test` 346/346.
+- Phase P1 (AI variant images, products for empty categories, review-2 spec notes) recorded in the development plan for later.
+
+## 2026-11-23 (design screens) — Nguyễn Hải Minh — `dev-nhm-catalog-pricing-ai` — Printify-style S20 design tool and S25 My designs
+- S20: top bar (back, breadcrumb My designs / Design tool, product name, Design · Mockups · Try on, save status, Save, Save & order); left tool rail (Product, Upload, Layers, History) with its panel; centre canvas with Front/Back tabs, print-area size, add-artwork call to action, zoom −/+; right panel shows the selected artwork (side, quick placement, X/Y/W/H mm, remove background, restore original, delete) or a summary. Fabric → colour swatches → print-method cards (disabled with the reason). Logic, validation and save/version behaviour unchanged.
+- Versions: one record per design (S25 card shows current version and count); every save is an immutable version listed in the editor History panel with Restore (spec S20/S25: immutable versions of one design, order snapshots keep their version).
+- S25: heading with New design, Saved/Requested tabs, product/status filters, card/table switch (remembered per browser), cards with fixed preview area, version badge, Edit / Order / ••• (details & versions); table with design, fabric·colour, print, version, status, updated, actions. Names without "Demo"; neutral "Preview coming soon" instead of the calibration message.
+- Checks: typecheck pass, `npm test` 346/346; localhost: editor and My designs (table) rendered.
+
+### 2026-11-23 — Nguyễn Hải Minh — dev-nhm-catalog-pricing-ai — Shared pagination, My designs row-click, Order check
+
+- Task: unify table pagination with the sample ("Rows per page", "x–y of N", numbered pager with gaps, blue current page); in My designs, Saved and Requested share card and table views, clicking a row or card opens the design's single detail screen, and only the Order button remains; the editor's History tab is renamed Versions; check where Order leads.
+- Changed: `packages/auth/src/table-footer.tsx` and `.css` (new shared footer), `packages/auth/package.json` (export), `apps/staff/src/app/table-kit.tsx` (re-export), staff `system/logs/logs.tsx`, `system/staff/accounts.tsx`, `admin/analytics/records.tsx`, `admin/analytics/journey/waiting.tsx`, storefront `orders/orders.tsx` (now paged through the existing `page` API parameter), `designs/gallery.tsx`, `designs/new/workspace.tsx`, `lib/design-server.ts` (`orderable` flag that uses the same test as S30 `orderOptions`), `globals.css`.
+- Finding: Order went to `/orders/new?design_id=…` and returned `NOT_FOUND`. All saved demo designs point to a product version older than the one republished by the MFG-04 restructure, and S30 accepts only the current published version (an existing rule; not changed). The list now shows "Product updated · open to re-save" in place of Order for those designs. Opening the design, choosing "Reload current rules", then "Save & order" reached the S30 form (verified on localhost for one synthetic design, which is now at a new version). No order was submitted.
+- Why logo colour count and gradients are asked: they feed print rule 4 (MFG-04 §5.6.4: screen print ≤ 4 colours, vinyl ≤ 2, embroidery ≤ 15, gradients only on DTG or sublimation).
+- Checks: `npm run typecheck` passed; `npm test` 346/346 passed; localhost checks: designs table and footer, orders footer (1–20 of 60), Order flow after re-save. The staff pages were checked only by typecheck, not opened in a browser.
+- Remaining: names that still say "Demo" in the editor and order form headings; Phase P1 (AI variant images, products for empty categories, spec notes).
+- Follow-up (same day): the editor product rules (`designRules`) and the S30 order options now return names cleaned with `cleanName`, so "Demo" no longer shows in the editor heading or in the order form. Checked on localhost for one synthetic design.
+
+### 2026-11-23 — Nguyễn Hải Minh — dev-nhm-catalog-pricing-ai — Catalog sort, Copilot answer-only, mockup message
+
+- Catalog sort: moved from the filter panel to the results toolbar, top right (as in the sample). Options: Best match (only while searching), Default (A–Z), Newest (now newest first), Price: low to high, Price: high to low (new `price_desc`). Price sorts use the "From" price shown on the card, and are applied again after style grouping. Localhost check: both price directions are monotonic over 14 cards.
+- Copilot: removed the "Intent… Searched N products" line and the grounding footnote under answers. The answer was shown twice because the restored history already contained the latest exchange, which was then drawn again as the current answer. The latest history item is now skipped when it equals the current answer. Checked by typecheck and tests only; not run live, to save n8n executions.
+- Design tool Mockups: "no matching calibrated surface" means the product has no calibrated mockup photo. Only the synthetic polo has one; the others wait for P1 images. The message now says this in plain words.
+- Changed: `lib/catalog-input.ts`, `lib/catalog-query.ts`, `app/catalog/catalog-grid.tsx`, `app/catalog/copilot.tsx`, `app/designs/new/workspace.tsx`, `app/globals.css`.
+- Checks: typecheck passed; `npm test` 346/346 passed.
+
+### 2026-11-23 — Nguyễn Hải Minh — dev-nhm-catalog-pricing-ai — Phase P1
+
+- Owner decisions (this session): the owner supplies variant images; sportswear uses the T-shirt price list and aprons the headwear list; write the review-2 decisions into S14, S15 and MFG-04.
+- Products: migration `20261123170000_mfg04_p1_empty_category_products` (applied through Supabase MCP) adds 17 Published synthetic products, one per empty sub-category except trousers and sets. Each is cloned from a similar product (sizes, images, materials, colours, options) with its own name, sub-category, tiers and MOQ. Headwear and aprons are Free size with front printing only. First attempt failed with `PRINT_AREA_OUTSIDE_CALIBRATED_SURFACE`; the new products therefore carry no print areas until calibrated mockups exist. New lines "Thể thao", "Mũ nón" and "Phụ kiện" were added to the catalog lines, choices and English labels.
+- Images: `docs/build/p1-variant-images.csv` lists 195 images (file name, style, material, colour, hex, prompt). Upload and linking wait for the owner's files.
+- Spec: review-2 sections added to `docs/spec/screens/S14-product-catalog.md`, `S15-product-detail.md` and `docs/spec/specs/spec-MFG-04.md` §5.6.7 at the owner's explicit request. The S20 and S25 changes (Versions tab, row click) were not added because they were not part of the request.
+- Checks: typecheck passed; `npm test` 346/346 passed; localhost check: Headwear & accessories shows 5 products with Free size and "From" prices.
+- Remaining: variant images; mockup calibration and print areas for the new products.
+- Follow-up (same day, owner approved): decision sections added to `docs/spec/screens/S20-design-tool.md` (editor layout, Versions tab, print-rule inputs, re-save for older product versions, mockup message) and `S25-design-gallery.md` (one record per design, shared card/table views, row click opens detail, Order only, shared pagination).
+- Follow-up (same day): `docs/build/p1-mockup-tryon-images.csv` adds 138 images. 81 are S22 mockup bases (white garment, flat; front and back per style × material, front only for caps and aprons; the colour comes from the colour recipe, not from separate photos). 57 are S23 try-on presets (male and female models for each garment style, plus a child model for T-shirts, polos and sportswear; caps excluded). Each needs calibration (print surface 300×400 mm, approved visually per S22 rule 5) before release, so uploading the photos alone does not enable Mockups.
+- Follow-up (owner question, same day): product photos and mockup bases are merged. `docs/build/p1-garment-images.csv` lists 81 white flat-lay photos (front and back per style × material; front only for caps and aprons), used both for the S15 gallery and as S22 mockup bases. Colours are produced by recolouring these photos with the existing colour recipes, so no photo per colour is needed. `p1-mockup-tryon-images.csv` now holds only the 57 try-on presets. The earlier per-colour list `p1-variant-images.csv` is obsolete; it was not removed because the file was open in Excel, and it needs the owner's OK to delete. Code changes (front/back views in `product_variant_images` and recoloured gallery images on S15) come with the image upload.
+- Follow-up (same day, owner approved): one image list `docs/build/p1-images.csv` replaces the two earlier lists. Step 1 creates 81 white master images (style × material, front and back; caps and aprons front only). Step 2 creates 365 product/mockup images by editing each master into every colour while keeping shape, folds and framing, so one print-area calibration per style × material × side covers every colour. Step 3 creates 57 try-on presets. White variants can reuse their master. The product page and mockups will share these images; the gallery code change (front and back per selected colour) is still to do.
+- Follow-up: the two superseded lists (`p1-variant-images.csv`, `p1-mockup-tryon-images.csv`) were deleted at the owner's request; the plan now points to `p1-images.csv`.
+
+### 2026-11-23 ICT — Codex — dev-ak-merge-47 — Integrate Catalog with PRs #46 and #48
+
+- Reconciled quote form and quote pricing so the recorded shipping fee, revision shipping snapshot and MFG-04 fabric/print validation all stay in effect. S50 keeps the #46 filters and uses the shared #47 table footer. Preserved the build histories.
+- Aligned the four Catalog migration filenames in this PR to the verified Supabase history: 20261123070424, 20261123085944, 20261123091207 and 20261123100126. The remote 20261123105804 core-styles colour migration is outside the four files in this PR and still needs repository reconciliation. No migration was run here.
+- Focused Catalog, designs, orders and operations checks passed 112/112, and diff validation passed. No workflow execution or manually initiated deployment.
+
+### 2026-11-23 ICT — Codex — dev-ak-staff-polish — Staff-only integration from PR #45
+
+- Imported the Staff shell and notifications, responsive tables, order filters/detail, production planning and the focused tests. Status colours and additional Vietnamese labels are Staff-only. Analytics retains PR #46 Apply and icons, PR #47 pagination, and PR #48 source selection; this slice adds mobile cards and restores initial range loading after focus changes.
+- Selected types and rules are used by Staff. The Storefront has no changed files compared with the merged Catalog base. No changes to its checkout or flexible-offer rules were taken from #45.
+- S46 late-risk SQL and its rollback-only check have a distinct migration version, 20261123150000. No shared database change or workflow execution was made here.
+- Production planning and Staff order scope passed 20/20. For the preceding integration, PR #48 passed 346/346 and authenticated localhost snapshot replay. PR #47 passed 351/351 and localhost Catalog, product detail and stale-design guard. The demo account had no orderable design for a new quote. Preview checks succeeded on the reconciled heads of #47 and #48.
+
+### 2026-11-23 — Nguyễn Hải Minh — dev-nhm-catalog-pricing-ai — P1 catalogue reduction and image plan (local, not pushed)
+
+- Owner decisions: keep 12 core styles (crew-neck short-sleeve tee, polo, band-collar polo, office shirt, short-sleeve shirt, single-layer jacket, windbreaker, protective top, reflective vest, sports top, baseball cap, apron), every material, only White, Black and Navy; try-on presets male and female only; images generated as white masters then recoloured. The owner asked not to push or open PRs until a local batch is finished.
+- Migration `20261123105804_mfg04_p1_core_styles_three_colours` (applied through Supabase MCP): Published products outside the 12 styles became Hidden, and kept products with other colours got a new version limited to the three colours (`guard_catalog_product` requires a version step for every status change, so hidden products also moved to a copied version). Result: 55 Published, 25 Hidden. The calibrated synthetic polo already had only three colours and kept its version, so its mockups still work.
+- `docs/build/p1-images.csv` rebuilt: 48 white masters, 96 recolours, 22 try-on images to generate, plus 48 white variants that reuse their master. Prompts ask for pressed fabric with no pattern and an unchanged button count, after two Canva tests.
+- Canva check: generation and recolour work; a direct media download only gives a 200 px thumbnail, while wrapping the image in a design and exporting PNG gives 1200×1200 (one image tested). Each image needs about 1–1.5 minutes; how to run the full batch is pending the owner's choice.
+- Checks: `npm test` 346/346 passed; localhost catalog shows the six categories with only the kept sub-categories.
+- Not committed and not pushed.
+
+### 2026-11-24 — Nguyễn Hải Minh — dev-nhm-p1-images — P1 trial: real cotton polo photos in product page, mockup and editor (local, not pushed)
+
+- Mechanism (S22/S23): mockups are deterministic 2D calibrated photos (artwork mapped by mm onto a per-view print surface, no AI); try-on presets are synthetic people rendered the same way; personal try-on sends the customer's photo and the front garment to an external AI image provider through the n8n webhook only after consent.
+- Images: six cotton polo photos (stt 41–46: white/black/navy × front/back) cleaned of the generator's corner sparkle, resized to 1200 px WebP. Saved as static templates in `apps/storefront/public/design-templates/polo-cotton-v2/` and uploaded to Supabase Storage `product-images/` (6 Dony/Safe assets).
+- Product page: migration `20261124045131_mfg04_variant_image_sides` adds `side` (Front/Back) to `product_variant_images` (primary key now includes side). 48 rows link the photos to the 8 Published polo products that sell 100% cotton in White/Black/Navy. `VariantGallery` shows front/back thumbnails for the selected material and colour; the query returns `side`.
+- Mockup and editor: `render.js` uses the real photo per colour for the front and back flat views (print area 300×400 mm measured on a ~520 mm torso: front origin .367/.27, back .361/.24, scale .28×.373). The four angle views are shown as "not available yet" (S22 allows fewer views). The editor background uses the same photo and calibration.
+- Fix: the P1 core-style migration had given the calibrated polo a version 3 that was not in `poloCalibration.product_version_ids`, so its mockups were disabled; version 3 added.
+- Checks: `npm test` 346/346 (loader test updated for the six photos), typecheck clean. Localhost: product page shows Navy · 100% cotton front/back; design e39a9769 (demo customer) opened, rules reloaded without saving, editor shows the white photo with the print frame on the chest, Mockups shows the navy photo with both artworks on the chest, Try on shows the three synthetic presets.
+- Not tested: personal AI try-on (browser pane cannot pick files; would use one n8n execution and AI credit). Presets still use the old synthetic people sheet (no try-on images yet). Other styles and the CVC/polyester polo photos are not wired yet.
+- Follow-up (same day): `p1-images.csv` column `file_anh` filled for all 198 generated images (16 reuse-master rows need none). Images were normalised outside the repo to WebP (1200×1200 garments, 1200×1600 try-on) ready for a one-time Storage upload; the upload and product linking are not done yet. Work moved to branch `dev-nhm-p1-images` from latest `dev` for the PR.
+- Follow-up (same day): the 198 normalised WebP images were uploaded to Storage `product-images/` and registered in `app_private.assets` (Dony / WebP / Safe); the stt → asset id manifest is kept outside the repo. No `product_variant_images` rows were added yet; linking waits for PR #51 to merge.
+- Follow-up (same day): the two migration files were renamed to the versions recorded in Supabase history (20261123105804, 20261124045131), as done for PR #47.
+- 2026-11-24 follow-up: migration `20261124080459_mfg04_p1_size_charts` (applied through Supabase MCP) adds synthetic demo size charts (unisex, cm, ±1 cm) for every Published product per sub-category: Chest/Length for tees, polos, sports top and vest; plus Sleeve for shirts, jackets and protective tops; Width/Length for the apron and head circumference for the cap. Values are demo data that Dony must confirm.
+- 2026-11-24 follow-up: Copilot answers size questions. `copilot.ts` adds `sizes` and `size_chart` to product facts; the n8n Copilot prompt (published, portable JSON and SDK synced) allows them as evidence and compares a body measurement with the chart without inventing ease allowances. Localhost check (1 n8n execution): "chest 88" on the polo answers S as the nearest size (chart starts at 98 cm) citing size_chart and sizes. Known: the English answer used the Vietnamese product name from facts.
+- 2026-11-24 follow-up: English Copilot answers now use the English product name the page shows (`displayName` + `enLabels`) for both AI and rule-based answers. Localhost check: "which size for chest 104" answers "Polo shirt, turn-down collar … between M and L". n8n usage: up to 3 executions (one request was interrupted by a page navigation and one returned 409 CONVERSATION_CHANGED after the interrupted one).
+- 2026-11-24 follow-up (owner request): product page lists every material × colour photo (front and back) as thumbnails; clicking one selects that material and colour, and choosing a material/colour highlights its photo. A "Worn by models" section at the bottom shows the two model photos of the garment style. Migration `20261124081452_mfg04_subcategory_model_images` (applied) adds `subcategory_model_images`; data (not in a migration, environment-specific asset ids): 22 model photos and the uploaded garment photos linked to all 55 Published products by style, material and offered colour (white masters used where no separate white photo exists); `product_variant_images` now has 528 rows and no Published product is without photos. Localhost check on the polo: 12 thumbnails, click "100% cotton · Navy · Back" switches material and colour, picking White highlights its photo, 2 model photos, no broken images. The front/back switch is replaced by the thumbnail strip.
+- 2026-11-24 follow-up (owner decision): migration `20261124082517_mfg04_p1_hide_non_core_styles` (applied) hides the long-sleeve polo, wide short-sleeve tee and raglan tee, which were still Published inside the polo and crew-neck tee sub-categories (52 Published products remain). Catalogue cards, search suggestions and the product page thumbnail now use the generated white front photo instead of the older studio image, and the category tree counts styles in the style view. Localhost: All (12) cards, tree 3/2/2/2/1/2, all 12 covers load.
+- 2026-11-24 follow-up (owner request): the search box lists each garment style once (grouped like catalogue cards, best match first, at most ten), with the style name, "From" price and union of colours; the spec fields (SKU of the representative product, MOQ, materials, recognised attributes) stay and the count is styles. FR-013/014 describe product-level suggestions; grouping by style is the owner decision of 2026-11-24 (spec not edited). Tests updated (356/356). Localhost API: "áo thun" 1 style, "polo den" 2, "somi trang" 2, empty query 12.
+
+### 2026-11-22 ICT — NA (Claude Code) — `dev` — Local environment repair after pulling latest `dev`
+
+- Task: orientation on `dev` @ `cb0f4cd` (up to date with `origin/dev`), then restore localhost. No source code changed.
+- Found: every Storefront route returned 500 because `@vercel/analytics` (added in PR #40) was not installed; Staff sign-in returned 503 `AUTH_UNAVAILABLE` because the local env file was named `.env.env`, which `next.config.mjs` does not load; workspace typecheck failed on the known stale `apps/staff/.next/types` reference to the removed `verification-mail` route.
+- Fixed with the member's approval: renamed `.env.env` → `.env` (still git-ignored); `npm ci`; `npm run build` regenerated the stale Staff types.
+- Checks: `npm run build` both apps passed; `npm run typecheck` passed; `npm test` 341/341. Signed-out sweep: Storefront Home/About/Contact/Catalog/Login/`/api/catalog` 200. Signed-in API smoke (demo accounts from `.env`): Customer sign-in 200 → `/orders`, `/designs`, `/notifications`, Catalog 200 → sign-out, session 401; Sales Admin sign-in 200 → `/` redirects to `/admin/pipeline`; products, orders, pipeline, design requests, contracts, payments, production planning, analytics, consultant pipeline, notifications, system staff 200 → sign-out, session 401. Browser: Catalog shows 12 style cards, 0 broken images.
+- Not covered: page-level actions (design, quote, sign, pay, staff transitions), mobile widths, AI/n8n calls. Service usage: Supabase only through the app's own sign-in and reads; no n8n, no deployment.
+- Changed files: this log only (tracked). Untracked local items unchanged: `.claude/launch.json`, `.vscode/`; existing stash `tester1-catalog-lines-wip` left untouched.
+
+### 2026-11-23 ICT — NA (Claude Code) — `dev-na-qa-auth-orders` — QA cross-test fixes for Storefront Auth, Orders and Merge (from `DBIZ 3 _ Storefront.pdf`)
+
+- Branch from `dev` @ `14b6d1b`. Source: member QA report (20 findings over 12 Storefront routes) and the member's PDF of requested fixes; specs S04–S07, S30–S33, S35, S40 cross-checked. No commit, push or PR.
+- Owner/member decisions recorded here: (1) `/login` now returns `EMAIL_NOT_VERIFIED` (403) when the password is right but the email is unverified, and only then shows "Resend verification" — overrides S05 #7/#11 generic-response rule; the old "unverified shares the generic failure" test was narrowed accordingly. (2) The recovery link and show-password toggle are Storefront-only; Staff login is unchanged (S08 #5 still lacks a recovery link — open). (3) Heading "Log In" unified to "Sign in".
+- Auth: `/login` recovery link + show/hide password, resend only for unverified, signed-in visitors redirected (server-validated session; stale cookie still sees the form); order routes added to the Customer `return_to` allowlist (`/orders/{id}`, `/payment?purpose=`, `/new`, `/summary`, `/merge`); `/sign-up` 12–128 hint, mismatch/length messages in red, success step shows the email once with code + Verify + secondary Resend (timestamped acknowledgement); `/verify-email` adds "Resend verification code", red errors; `/forgot-password` kicker; `/reset-password` mismatch message in red.
+- Orders: `/orders` status filter fixed (options had no `value`, so the Vietnamese view sent translated text → 422 `INVALID_FILTER`), friendly errors without codes/request IDs, error cleared before each load, Clear filters in the bar, Open column replaced by clickable rows with hover and a "•••" menu (Open order, Pay deposit/balance when due, View contract); new shared `packages/auth/src/row-menu.tsx/.css` (Staff keeps its own copy). `/orders/new` prefills from `quote_id` (Edit order details, merge breadcrumb), `Request quote` disabled until quantity is within MOQ/max and required fields are valid, phone pattern matches the server, friendly messages instead of `CODE: message`. Payment: failure stays on the page with a notice and retry, attempt UUID hidden, settled time in Asia/Ho_Chi_Minh.
+- Merge: choice and consent tick kept per quote in `sessionStorage` (consent is still recorded only by Save), `design_id`/`journey_id` preserved across terms, breadcrumb and summary; total band no longer overlaps the card buttons.
+- Vietnamese dictionary: 27 new entries for the new texts.
+- Checks: `npm run typecheck` pass; `npm test` 358/358 (new: order `return_to` allowlist, unverified vs wrong-password login); `npm run build` both apps pass; `git diff --check` clean; `git merge-tree` against `origin/dev` reports no conflict. Localhost (demo Customer): wrong password shows only the red error; signed-in `/login` → 307 `/` (`return_to=/orders` → `/orders`, external → `/catalog`); stale cookie → form; Vietnamese `/orders` status filter returns 3 AwaitingDeposit orders, Clear filters, row menu links, row click opens detail; payment page shows no UUID; `/verify-email` has Resend; sign-up mismatch shows red error. Staff `/staff/login` unchanged.
+- Not verified in the browser: merge page (no orderable saved design for the demo Customer after the 2026-11-23 catalogue restructure, so no flexible quote could be created), Edit-order prefill, simulated payment failure, sign-up success step (would send a real email). Service usage: Supabase only through app sign-in/reads; one demo session created and signed out; no n8n, no deployment.
+- Changed files: `apps/storefront/src/app/{login/page.tsx,sign-up/signup-form.tsx,verify-email/verify-email.tsx,forgot-password/page.tsx,globals.css,orders/orders.tsx,orders/new/{page,form}.tsx,orders/summary/summary.tsx,orders/[id]/payment/payment.tsx,orders/merge/{choice.tsx,terms/page.tsx}}`; `packages/auth/src/{login-form,auth-callback,resend-form,recovery-forms}.tsx`, `{http,security,supabase-auth,vi-dictionary}.ts`, new `row-menu.tsx`/`row-menu.css`, `package.json` (export); `tests/{auth,auth-http}.test.mjs`; this log.
+- Follow-up (member request): show/hide eye on both sign-up password fields; the toggle is now one shared `packages/auth/src/password-input.tsx` (export `./password-input`) used by `/login` and `/sign-up`. Typecheck pass, `npm test` 358/358; localhost: both sign-up fields switch password ↔ text, `/login` toggle unchanged.
+- Follow-up (member decision, overrides the earlier "•••" items): the `/orders` row menu holds only View details (always), Edit order (server `can_revise`: AwaitingDigitalApproval after SampleRevisionRequested → replacement sample quote) and Cancel order (server `can_cancel` via `canCancelOrder`, opens S35 at `#cancel` with the panel expanded; cancellation still needs a reason and the existing confirm button). Delete/archive/hide were declined (S34 defines no such actions; orders keep contract/payment history). Files: `apps/storefront/src/lib/orders.ts` (list adds `design_id`, `can_revise`, `can_cancel`), `orders/orders.tsx`, `orders/[id]/detail.tsx`, `packages/auth/src/row-menu.css`, `vi-dictionary.ts`. Typecheck pass, `npm test` 358/358; localhost: AwaitingDigitalApproval/PendingContract rows offer View + Cancel, Cancelled rows View only, Cancel lands on the open cancel panel (nothing submitted).
+
+### 2026-11-24 ICT — Codex — dev-ak-merge-50 — Reconcile Storefront PRs #52 and #50
+
+- PR #52 merged into dev at e366be78. Preserved both branches' appended records in docs/build/build-log.md when integrating #50. Git combined the Storefront stylesheet automatically. No other conflict was reported.
+- Focused auth, Catalog query and design template checks passed 28/28 on the combined tree. git diff --cached --check passed. No direct service changes, migrations or workflow runs during merge.

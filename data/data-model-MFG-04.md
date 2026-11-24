@@ -8,6 +8,14 @@ This module index assigns data ownership for MFG-04. The canonical full attribut
 
 | Table | Ownership decision | Canonical attributes and constraints |
 |---|---|---|
+| `compare_groups` | Owned by MFG-04; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
+| `catalog_categories` | Owned by MFG-04; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
+| `industries` | Owned by MFG-04; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
+| `product_industries` | Owned by MFG-04; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
+| `fabric_colors` | Owned by MFG-04; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
+| `product_material_colors` | Owned by MFG-04; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
+| `material_print_overrides` | Owned by MFG-04; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
+| `size_charts` | Owned by MFG-04; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
 | `products` | Owned by MFG-04; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
 | `product_versions` | Owned by MFG-04; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
 | `product_sizes` | Owned by MFG-04; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
@@ -25,13 +33,21 @@ This module index assigns data ownership for MFG-04. The canonical full attribut
 
 | Table | Persisted attributes | Trace source |
 |---|---|---|
+| `compare_groups` | `code`, `name_vi`, `name_en`, `criteria_json`, `sort_order` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
+| `catalog_categories` | `code`, `parent_code`, `name_vi`, `name_en`, `sort_order`, `compare_group`, `price_key` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
+| `industries` | `code`, `name_vi`, `name_en`, `sort_order` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
+| `product_industries` | `product_industry_id`, `product_id`, `industry_code` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
+| `fabric_colors` | `color_id`, `material_profile_id`, `name`, `internal_code`, `supplier_code`, `hex`, `color_group`, `is_light`, `status` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
+| `product_material_colors` | `product_material_color_id`, `product_version_id`, `material_profile_id`, `color_id` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
+| `material_print_overrides` | `material_print_override_id`, `material_profile_id`, `print_method_id`, `allowed`, `reason` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
+| `size_charts` | `product_version_id`, `audience`, `unit`, `measurements_json`, `tolerance` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
 | `products` | `product_id`, `sku`, `status`, `current_version`, `created_at`, `updated_at` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
-| `product_versions` | `product_version_id`, `product_id`, `version`, `name`, `description`, `category`, `branch`, `sub_type`, `base_unit_price_vnd`, `min_order_quantity`, `max_units_per_order`, `keywords`, `created_at` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
+| `product_versions` | `product_version_id`, `product_id`, `version`, `name`, `description`, `category`, `branch`, `sub_type`, `base_unit_price_vnd`, `min_order_quantity`, `max_units_per_order`, `keywords`, `created_at`, `subcategory_code`, `audience`, `collar_style`, `sleeve_style` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
 | `product_sizes` | `product_size_id`, `product_version_id`, `size_label`, `display_order` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
 | `product_colors` | `product_color_id`, `product_version_id`, `color_label`, `display_order` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
-| `material_profiles` | `material_profile_id`, `material_label`, `durability`, `breathability`, `wash_durability`, `wrinkle_resistance`, `abrasion_resistance`, `stain_resistance`, `suited_occupations_json`, `suited_seasons_json`, `pros_json`, `cons_json` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
+| `material_profiles` | `material_profile_id`, `material_label`, `durability`, `breathability`, `wash_durability`, `wrinkle_resistance`, `abrasion_resistance`, `stain_resistance`, `suited_occupations_json`, `suited_seasons_json`, `pros_json`, `cons_json`, `material_code`, `family`, `cotton_pct`, `polyester_pct`, `weave`, `gsm`, `price_grade`, `score_breathability`, `score_wash_durability`, `score_wrinkle_resistance`, `score_abrasion_resistance`, `score_stretch`, `score_shape_retention`, `status` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
 | `product_materials` | `product_material_id`, `product_version_id`, `material_profile_id`, `material_label_snapshot`, `option_surcharge_vnd` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
-| `print_methods` | `print_method_id`, `name`, `multicolor_support`, `fine_detail_support`, `notes` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
+| `print_methods` | `print_method_id`, `name`, `multicolor_support`, `fine_detail_support`, `notes`, `code`, `min_cotton_pct`, `min_polyester_pct`, `light_only`, `max_colors`, `gradient_support`, `recommended_min_qty`, `recommended_max_qty` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
 | `volume_pricing_tiers` | `tier_id`, `product_version_id`, `quantity_from`, `quantity_to`, `unit_price_vnd` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
 | `product_options` | `product_option_id`, `product_version_id`, `option_type`, `option_value`, `print_method_id`, `option_surcharge_vnd` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
 | `print_areas` | `print_area_id`, `product_version_id`, `size_label`, `side`, `width_mm`, `height_mm`, `origin_x_mm`, `origin_y_mm` | Canonical table row in `data/04-data-model.md`; owning `MFG-04` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
@@ -52,6 +68,15 @@ This module index assigns data ownership for MFG-04. The canonical full attribut
 | `product_options.print_method_id` | `print_methods.print_method_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
 | `print_areas.product_version_id` | `product_versions.product_version_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
 | `product_images.product_version_id` | `product_versions.product_version_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
+| `catalog_categories.compare_group` | `compare_groups.code` | Foreign key in `data/schema/`; validate after every seed regeneration. |
+| `product_industries.product_id` | `products.product_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
+| `product_industries.industry_code` | `industries.code` | Foreign key in `data/schema/`; validate after every seed regeneration. |
+| `product_versions.subcategory_code` | `catalog_categories.code` | Foreign key in `data/schema/`; validate after every seed regeneration. |
+| `fabric_colors.material_profile_id` | `material_profiles.material_profile_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
+| `product_material_colors.color_id` | `fabric_colors.color_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
+| `product_material_colors.product_version_id` | `product_versions.product_version_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
+| `material_print_overrides.print_method_id` | `print_methods.print_method_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
+| `size_charts.product_version_id` | `product_versions.product_version_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
 | `product_images.asset_id` | `assets.asset_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
 | `designs.product_id` | `products.product_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
 | `design_versions.product_version_id` | `product_versions.product_version_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |

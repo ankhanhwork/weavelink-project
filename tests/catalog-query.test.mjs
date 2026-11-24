@@ -8,7 +8,7 @@ process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invali
 const product=(i,extra={})=>({product_id:String(i),sku:"DEMO-MFG04-POLO-01",name:"Áo polo",image_id:"00000000-0000-4000-8000-000000000099",category:"Polo",keywords:"đồng phục",base_unit_price_vnd:"100000",sizes:["M"],colors:["Black"],materials:["100% cotton"],created_at:"2026-01-01",...extra});
 function database(t,rows=[]){const calls=[];t.mock.method(Pool.prototype,"connect",async()=>({async query(sql,values=[]){calls.push({sql,values});return {rows:sql.includes("select p.product_id")?rows:[]};},release(){}}));return calls;}
 test("FR-001/012..017: one current Published snapshot drives totals, suggestions and empty pages",async t=>{
- const calls=database(t,[product(1),product(2),product(3)]);
+ const calls=database(t,[product(1,{name:"Áo polo kiểu 1"}),product(2,{name:"Áo polo kiểu 2"}),product(3,{name:"Áo polo kiểu 3"})]);
  const result=await readCatalog(new URLSearchParams("q=polo&page=3&page_size=2"));
  assert.equal(result.total,3);assert.equal(result.products.length,0);assert.equal(result.suggestions.length,3);
  assert.ok(calls.some(c=>c.sql.includes("set local role weavelink_catalog")));
@@ -24,10 +24,16 @@ test("FR-003/010: hard filters constrain count, grid and capped suggestions iden
  assert.equal(result.products[0].base_unit_price_vnd,100000);
 });
 test("FR-013/014: featured cap four, results cap ten; no-match never substitutes products",async t=>{
- database(t,Array.from({length:15},(_,i)=>product(i)));
+ database(t,Array.from({length:15},(_,i)=>product(i,{name:`Áo polo kiểu ${i}`})));
  assert.equal((await readCatalog(new URLSearchParams())).suggestions.length,4);
  const all=await readCatalog(new URLSearchParams("q=polo"));assert.equal(all.total,15);assert.equal(all.suggestions.length,10);
  const empty=await readCatalog(new URLSearchParams("q=unrelated"));assert.equal(empty.total,0);assert.deepEqual(empty.suggestions,[]);
+});
+// Owner decision 2026-11-24: suggestions list each garment style once; same-style products collapse into one entry.
+test("Search suggestions: products of one style appear once with the style's colours and lowest price",async t=>{
+ database(t,[product(1,{colors:["Black"]}),product(2,{name:"Áo polo · Demo 2",colors:["White"],base_unit_price_vnd:"90000"})]);
+ const r=await readCatalog(new URLSearchParams("q=polo"));
+ assert.equal(r.suggestions.length,1);assert.equal(r.suggestion_total,1);assert.deepEqual(r.suggestions[0].colors.sort(),["Black","White"]);assert.equal(r.suggestions[0].base_unit_price_vnd,90000);
 });
 test("FR-001/002: every Published product is listed and paged; choices and keywords follow real products",async t=>{
  database(t,Array.from({length:25},(_,i)=>product(i,{sku:`NEW-SKU-${i}`})));
@@ -60,15 +66,15 @@ test("S01/S14: every product gets an image, studio first and database image othe
  assert.equal(catalogImageSrc({image_id:"a"}),"/api/catalog/images/a");
  assert.equal(catalogImageSrc({image_id:null}),undefined);
 });
-test("Catalog style view: one card per garment style of the demo lines, representative is the base SKU, other callers keep the product list",async t=>{
+test("Catalog style view: one card per garment style of every line (jackets included, MFG-04 5.6.1), representative is the base SKU, other callers keep the product list",async t=>{
  const rows=[product(1,{name:"Áo polo",category:"Polo",base_unit_price_vnd:"175000",materials:["100% cotton","65/35 cotton-polyester"]}),product(2,{name:"Áo polo · Demo 1",category:"Polo",base_unit_price_vnd:"170000",materials:["100% cotton"]}),product(3,{name:"Áo polo · Demo 2",category:"Polo",base_unit_price_vnd:"180000",materials:["Polyester chống nhăn"]}),product(4,{name:"Áo khoác · Demo 1",category:"Khoác"}),product(5,{name:"Áo polo cổ bẻ",category:"Polo",base_unit_price_vnd:"190000"})];
  database(t,rows);
  const styled=await readCatalog(new URLSearchParams("view=styles"));
- assert.equal(styled.total,2);
+ assert.equal(styled.total,3);
  const card=styled.products.find(p=>p.style_name==="Áo polo");
  assert.equal(card.product_id,"1");assert.equal(card.variant_count,3);assert.equal(card.price_from,170000);
  assert.deepEqual(card.style_materials,["100% cotton","65/35 cotton-polyester","Polyester chống nhăn"]);
- assert.deepEqual(styled.categories,["Polo"]);
+ assert.deepEqual(styled.categories,["Polo","Khoác"]);
  database(t,rows);
  assert.equal((await readCatalog(new URLSearchParams())).total,5);
 });

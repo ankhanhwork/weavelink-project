@@ -1,7 +1,8 @@
 type Event={event_type:string;created_at:string;design_version_id?:string|null;cycle?:number|null};
 export type WaitingOrder={order_id:string;created_at:string;status:string;design_version_id:string;current_sample_cycle:number;events:Event[]};
 const terminal=new Set(['Completed','Cancelled']);
-const eventsByState:Record<string,string[]>={AwaitingDigitalApproval:['OrderCreated','SampleRevisionRequested'],DigitalDesignApproved:['DigitalDesignApproved'],SampleInPreparation:['SampleStarted'],SampleShipped:['SampleDispatched'],PendingContract:['SampleApproved'],AwaitingDeposit:['ContractSigned'],Confirmed:['DemoPaymentSucceeded'],InProduction:['ProductionStarted'],Shipped:['OrderShipped'],DeliveredAwaitingBalance:['CustomerReceiptConfirmed']};
+const eventsByState:Record<string,string[]>={AwaitingDigitalApproval:['OrderCreated','SampleRevisionRequested'],DigitalDesignApproved:['DigitalDesignApproved'],SampleInPreparation:['SampleStarted'],SampleShipped:['SampleDispatched'],PendingContract:['SampleApproved','ContractGenerated'],AwaitingDeposit:['ContractSigned'],Confirmed:['DemoPaymentSucceeded'],InProduction:['ProductionStarted'],Shipped:['OrderShipped'],DeliveredAwaitingBalance:['CustomerReceiptConfirmed','ReceiptAutoConfirmed']};
+const responsible:Record<string,string>={OrderCreated:'Customer · digital approval',DigitalDesignApproved:'Dony · prepare sample',SampleStarted:'Dony · preparing sample',SampleDispatched:'Carrier · sample in transit (receipt unconfirmed)',SampleApproved:'Dony · prepare contract',ContractGenerated:'Customer · review and sign',ContractSigned:'Customer · deposit',ProductionStarted:'Dony · production',OrderShipped:'Carrier · shipment',CustomerReceiptConfirmed:'Customer · balance',ReceiptAutoConfirmed:'Customer · balance'};
 const median=(values:number[])=>{if(!values.length)return null;values.sort((a,b)=>a-b);const n=values.length;return n%2?values[(n-1)/2]:(values[n/2-1]+values[n/2])/2;};
 
 /** Current inventory uses every observed cohort order, never the conversion-eligible subset. */
@@ -20,9 +21,14 @@ export function orderWaiting(orders:WaitingOrder[],observedUntil:string){
    (e.event_type!=='DigitalDesignApproved'||e.design_version_id===order.design_version_id));
   // Sample start/dispatch events lack cycle IDs in the existing producer; require reset evidence for later cycles.
   const hasCycle=order.current_sample_cycle===1||resets.some(e=>Number(e.cycle)+1===order.current_sample_cycle);
-  const entered=hasCycle&&candidates.length?Math.max(...candidates.map(e=>Date.parse(e.created_at))):null;
+  const latest=hasCycle?candidates.reduce<Event|null>((last,e)=>!last||Date.parse(e.created_at)>=Date.parse(last.created_at)?e:last,null):null;
+  // Generating or replacing a contract changes who acts next, while the order remains PendingContract.
+  const entry=order.status==='PendingContract'&&hasCycle?candidates.find(e=>e.event_type==='SampleApproved'):latest;
+  const entered=entry?Date.parse(entry.created_at):null;
   const age=entered===null||terminal.has(order.status)?null:(cutoff-entered)/1000;
-  return {order_id:order.order_id,created_at:order.created_at,status:order.status,entered_at:age===null?null:new Date(entered!).toISOString(),open_wait_seconds:age,coverage:terminal.has(order.status)?'Terminal':!allowed?'Timing unavailable for this state':age===null?'Missing current-cycle evidence':'Complete'};
+  const source=latest?.event_type??null;
+  const revisions=resets.map(e=>({cycle:e.cycle??null,requested_at:e.created_at}));
+  return {source,responsible:source?responsible[source]??null:null,cycle:order.current_sample_cycle,revisions,order_id:order.order_id,created_at:order.created_at,status:order.status,entered_at:age===null?null:new Date(entered!).toISOString(),open_wait_seconds:age,coverage:terminal.has(order.status)?'Terminal':!allowed?'Timing unavailable for this state':age===null?'Missing current-cycle evidence':'Complete'};
  });
  const groups=[...new Set(rows.map(r=>r.status))].sort().map(status=>{
   const selected=rows.filter(r=>r.status===status),ages=selected.flatMap(r=>r.open_wait_seconds===null?[]:[r.open_wait_seconds]);

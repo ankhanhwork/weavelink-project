@@ -13,9 +13,25 @@ test('inventory includes immature orders and labels unsupported/terminal timing 
 });
 test('rework resets open age and cannot borrow a prior version or sample cycle',()=>{
  const revised={...base,current_sample_cycle:2,events:[...base.events,{event_type:'SampleRevisionRequested',cycle:1,created_at:time(8)}]};
- assert.equal(orderWaiting([revised],time(10)).rows[0].open_wait_seconds,2*86400);
+ const detail=orderWaiting([revised],time(10)).rows[0];
+ assert.equal(detail.open_wait_seconds,2*86400);
+ assert.equal(detail.source,'SampleRevisionRequested');
+ assert.deepEqual(detail.revisions,[{cycle:1,requested_at:time(8)}]);
+ for(const [status,event_type,party] of [['SampleShipped','SampleDispatched','Carrier'],['SampleInPreparation','SampleStarted','Dony'],['PendingContract','ContractGenerated','Customer']]){
+  const row=orderWaiting([{...base,status,events:[{event_type,created_at:time(4)}]}],time(10)).rows[0];
+  assert.ok(row.responsible.startsWith(party));assert.equal(row.source,event_type);
+ }
  assert.equal(orderWaiting([{...revised,status:'DigitalDesignApproved',events:[...revised.events,{event_type:'DigitalDesignApproved',design_version_id:'v1',created_at:time(9)}]}],time(10)).rows[0].open_wait_seconds,null);
  assert.equal(orderWaiting([{...revised,status:'SampleShipped',events:[...revised.events,{event_type:'SampleDispatched',created_at:time(5)}]}],time(10)).rows[0].open_wait_seconds,null);
+});
+test('contract replacement preserves state age and automatic receipt starts a balance wait',()=>{
+ const contract={...base,status:'PendingContract',events:[['SampleApproved',3],['ContractGenerated',5],['ContractGenerated',8]].map(([event_type,day])=>({event_type,created_at:time(day)}))};
+ const [row]=orderWaiting([contract],time(10)).rows;
+ assert.equal(row.open_wait_seconds,7*86400);assert.equal(row.source,'ContractGenerated');
+ const onlyReady={...contract,events:contract.events.slice(1)};
+ assert.equal(orderWaiting([onlyReady],time(10)).rows[0].open_wait_seconds,null);
+ const auto={...base,status:'DeliveredAwaitingBalance',events:[{event_type:'ReceiptAutoConfirmed',created_at:time(8)}]};
+ assert.equal(orderWaiting([auto],time(10)).rows[0].open_wait_seconds,2*86400);
 });
 test('future evidence and missing reset do not create a wait age; duplicate orders fail',()=>{
  assert.equal(orderWaiting([{...base,current_sample_cycle:2}],time(10)).rows[0].open_wait_seconds,null);

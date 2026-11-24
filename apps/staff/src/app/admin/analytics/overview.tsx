@@ -1,5 +1,7 @@
 'use client';
-import {useCallback,useEffect,useRef,useState,type CSSProperties} from 'react';
+import {useCallback,useContext,useEffect,useRef,useState,type CSSProperties} from 'react';
+import {AnalyticsFilters} from './tab-filters';
+import {reportingWindow} from '../../../../../../packages/domain/analytics/reporting-window';
 import styles from './overview.module.css';
 import {AnalyticsFrame} from './frame';
 import {SupportingOrders} from './records';
@@ -30,7 +32,8 @@ export function AnalyticsOverview(){
   const [result,setResult]=useState<Result|null>(null),[start,setStart]=useState(''),[end,setEnd]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const [buyer,setBuyer]=useState(''),[product,setProduct]=useState(''),[organization,setOrganization]=useState('');
   const [revenueBy,setRevenueBy]=useState<keyof typeof sizes>('Daily'),[cashBy,setCashBy]=useState<keyof typeof sizes>('Daily'),[ordersBy,setOrdersBy]=useState<keyof typeof sizes>('Weekly');
-  const controller=useRef<AbortController|null>(null),applied=useRef(''),savedQuery=useRef(''),form=useRef<HTMLFormElement>(null);
+ const memory=useContext(AnalyticsFilters);
+  const controller=useRef<AbortController|null>(null),applied=useRef(''),savedQuery=useRef('');
   const load=useCallback(async(query:string,updateInputs=false)=>{
     controller.current?.abort();const pending=new AbortController();controller.current=pending;
     setBusy(true);setError('');
@@ -42,16 +45,22 @@ export function AnalyticsOverview(){
       applied.current=`?${new URLSearchParams({start_date:body.window.start_date,end_date:body.window.end_date,...(body.filters.buyer_type?{buyer_type:body.filters.buyer_type}:{}),...(body.filters.product_id?{product_id:body.filters.product_id}:{}),...(body.filters.organization_id?{organization_id:body.filters.organization_id}:{})})}`;
       savedQuery.current=`?result_id=${body.result_id}`;
       window.history.replaceState(null,'',`/admin/analytics${savedQuery.current}`);
-      if(updateInputs){setStart(body.window.start_date);setEnd(shift(body.window.end_date,-1));setBuyer(body.filters.buyer_type??'');setProduct(body.filters.product_id??'');setOrganization(body.filters.organization_id??'');}
+   if(updateInputs){
+    const returning=!new URLSearchParams(query).has('result_id');
+    const draft=returning?memory.current.overview?.draft:undefined;
+    setStart(draft?.start??body.window.start_date);setEnd(draft?.end??shift(body.window.end_date,-1));setProduct(draft?.product??body.filters?.product_id??'');
+    setBuyer(draft?.buyer??body.filters.buyer_type??'');setOrganization(draft?.organization??body.filters.organization_id??'');
+   }
     }catch(e){if(!pending.signal.aborted)setError(e instanceof Error?e.message:'Could not load analytics.');}
     finally{if(!pending.signal.aborted)setBusy(false);}
   },[]);
   useEffect(()=>{
     const initial=new URLSearchParams(window.location.search).get('result_id');
-    void load(initial?`?result_id=${encodeURIComponent(initial)}`:'',true);
+    const initialQuery=initial?`?result_id=${encodeURIComponent(initial)}`:window.location.search;
+    void load(initialQuery,true);
     const clear=()=>{controller.current?.abort();setResult(null);};
-    const check=()=>{if(document.visibilityState==='hidden')clear();else void load(savedQuery.current||applied.current);};
-    const focus=()=>{void load(savedQuery.current||applied.current);};
+    const focus=()=>{if(savedQuery.current)void load(savedQuery.current);else void load(initialQuery,true);};
+    const check=()=>{if(document.visibilityState==='hidden')clear();else focus();};
     // Blur alone keeps the figures (e.g. switching to a spreadsheet); hidden tabs clear and every return revalidates.
     window.addEventListener('focus',focus);document.addEventListener('visibilitychange',check);
     return()=>{controller.current?.abort();window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',check);};
@@ -59,13 +68,16 @@ export function AnalyticsOverview(){
   useEffect(()=>{
     if(!result)return;
     const timer=setTimeout(()=>{
-      setResult(null);setError('Result expired. Refresh the applied filters to create a new result.');
+      setResult(null);setError('Result expired. Select Apply to create a new report.');
     },Math.max(0,Date.parse(result.expires_at)-Date.now()));
     return()=>clearTimeout(timer);
   },[result]);
-  const dirty=!!result&&(start!==result.window.start_date||end!==shift(result.window.end_date,-1)||buyer!==(result.filters.buyer_type??'')||product!==(result.filters.product_id??'')||organization!==(result.filters.organization_id??''));
-  // Filters apply on their own once a change settles; each apply saves one report snapshot.
-  useEffect(()=>{if(!dirty||busy)return;const t=setTimeout(()=>{if(form.current?.checkValidity())form.current.requestSubmit();},700);return()=>clearTimeout(t);},[dirty,busy,start,end,buyer,product,organization]);
+  const clearFilters=()=>{
+    const defaults=reportingWindow(new Date());
+    setStart(defaults.start_date);setEnd(shift(defaults.end_date,-1));setProduct('');
+    setBuyer('');setOrganization('');
+    void load(`?${new URLSearchParams({start_date:defaults.start_date,end_date:defaults.end_date})}`);
+  };
   const m=result?.metrics,money=typeof m?.revenue_vnd==='number';
   const revenue=m?.revenue_vnd??0,fee=m?.design_fee_revenue_vnd??0,productRevenue=revenue-fee;
   // MFG-11/S47: no share or donut when revenue is nonpositive or the components cannot form a valid share.
@@ -73,9 +85,9 @@ export function AnalyticsOverview(){
   const productName=result?.products?.find(p=>p.product_id===result.filters.product_id)?.name??(result?.filters.product_id?'Historical product':'All products');
   const period=result?`${day(result.window.start_date,{day:'2-digit',month:'short',year:'numeric'})} – ${day(shift(result.window.end_date,-1),{day:'2-digit',month:'short',year:'numeric'})}`:'';
   const select=(value:keyof typeof sizes,set:(v:keyof typeof sizes)=>void,label:string)=><select aria-label={label} value={value} onChange={e=>set(e.target.value as keyof typeof sizes)}>{Object.keys(sizes).map(s=><option key={s}>{s}</option>)}</select>;
-  return <AnalyticsFrame tab="overview" resultId={result?.result_id??null} datasets={result?.supported_datasets??[]} chips={result?['Overview',period,productName,buyerLabel(result.filters.buyer_type)]:[]} suggestions={['Why is cash collected different from revenue?','How much of revenue is design fees?','Which week had the most new customers?']}>
-    <form ref={form} className={styles.stack} onSubmit={e=>{e.preventDefault();if(start&&end)void load(`?${new URLSearchParams({start_date:start,end_date:shift(end,1),...(buyer?{buyer_type:buyer}:{}),...(product?{product_id:product}:{}),...(organization?{organization_id:organization}:{})})}`);}}>
-     <div className={styles.filters}>
+  return <AnalyticsFrame tab="overview" tabFilters={{draft:{start,end,product,buyer,organization},query:applied.current,path:'/admin/analytics'}} resultId={result?.result_id??null} datasets={result?.supported_datasets??[]} chips={result?['Overview',period,productName,buyerLabel(result.filters.buyer_type)]:[]} suggestions={['Why is cash collected different from revenue?','How much of revenue is design fees?','Which week had the most new customers?']}>
+    <form className={styles.stack} onSubmit={e=>{e.preventDefault();if(start&&end)void load(`?${new URLSearchParams({start_date:start,end_date:shift(end,1),...(buyer?{buyer_type:buyer}:{}),...(product?{product_id:product}:{}),...(organization?{organization_id:organization}:{})})}`);}}>
+     <div className={`${styles.filters} ${styles.overviewFilters}`}>
       <div className={styles.field}><span id="overview-range">Date range</span>
        <details className={styles.rangePick}><summary className={styles.control} aria-describedby="overview-range"><Icon name="calendar"/><span>{start&&end?`${day(start,D)} – ${day(end,D)}`:'Choose dates'}</span><span className={styles.caret}><Icon name="chevron"/></span></summary>
         <div className={styles.menuBody}><label>From<input type="date" required value={start} min={result?.window.available_start} max={result?shift(result.window.available_end_exclusive,-1):undefined} onChange={e=>setStart(e.target.value)}/></label><label>Through (inclusive)<input type="date" required value={end} min={start||result?.window.available_start} max={result?shift(result.window.available_end_exclusive,-1):undefined} onChange={e=>setEnd(e.target.value)}/></label></div>
@@ -83,7 +95,10 @@ export function AnalyticsOverview(){
       <label>Product<span className={styles.control}><Icon name="box"/><select className={`${styles.product} ${styles.ovProduct}`} value={product} onChange={e=>setProduct(e.target.value)}><option value="">All products</option>{result?.products?.map(p=><option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></span></label>
       <label>Buyer segment<span className={styles.control}><Icon name="users"/><select className={styles.segment} value={buyer} onChange={e=>setBuyer(e.target.value)}><option value="">All segments</option><option value="BusinessBuyer">Business buyers</option><option value="ResellerShop">Reseller shops</option></select></span></label>
       <label className={styles.grow}>Organization<span className={styles.control}><Icon name="building"/><select className={styles.fill} value={organization} onChange={e=>setOrganization(e.target.value)}><option value="">All organizations</option>{result?.organizations?.map(o=><option key={o.organization_id} value={o.organization_id}>{o.name} · {o.organization_id.slice(0,8)}</option>)}</select></span></label>
-      <button className={styles.ghost} type="button" onClick={()=>void load('',true)}>Clear filters</button>
+      <div className={styles.filterActions}>
+       <button type="submit" className={styles.apply} disabled={busy}>Apply</button>
+       <button className={styles.ghost} type="button" disabled={busy} onClick={clearFilters}>Clear filters</button>
+      </div>
      </div>
      {result&&<dl className={styles.infoStrip}>
       <div><dt><Icon name="calendar"/>Period</dt><dd><strong>{period}</strong></dd><dd>Asia/Ho_Chi_Minh · today is partial</dd></div>
@@ -92,12 +107,11 @@ export function AnalyticsOverview(){
       <div><dt><Icon name="info"/>History</dt><dd><strong>Last 12 months</strong></dd><dd>Result expires {stamp(result.expires_at)}</dd></div>
      </dl>}
     </form>
-    {dirty&&<p role="status" className={styles.notice}>Not applied — select Apply to update the report. Charts, AI and export still use the previous result.</p>}
     {busy&&<p role="status" className={styles.muted}>Loading authorized order history…</p>}
     {error&&<p role="alert" className={styles.error}>{error} {result?'The previous result remains below; it has not been refreshed.':''}</p>}
     {result&&m&&<>
       <section className={styles.cards} aria-label="Key metrics">
-        {([['Recognized order revenue',vnd(m.revenue_vnd),'▮','#fff4d6','#e0a100'],['Cash collected',vnd(m.cash_vnd),'▣','#e6f0ff','#2f80ed'],['Created orders',m.orders.toLocaleString(),'✓','#e3f7ea','#1f9d55'],['New customers',m.new_customers.toLocaleString(),'👥','#eeeafd','#6a5acd']] as const).map(([label,value,icon,bg,fg])=><article key={label}><div><h2>{label}</h2><strong>{value}</strong></div><span className={styles.icon} style={{background:bg,color:fg}} aria-hidden="true">{icon}</span></article>)}
+        {([['Recognized order revenue',vnd(m.revenue_vnd),'receipt','#fff4d6','#946300'],['Cash collected',vnd(m.cash_vnd),'wallet','#e6f0ff','#2f80ed'],['Created orders',m.orders.toLocaleString(),'bag','#e3f7ea','#1f9d55'],['New customers',m.new_customers.toLocaleString(),'userPlus','#eeeafd','#6a5acd']] as const).map(([label,value,icon,bg,fg])=><article key={label}><div><h2>{label}</h2><strong>{value}</strong></div><span className={styles.icon} style={{background:bg,color:fg}} aria-hidden="true"><Icon name={icon} size={24}/></span></article>)}
       </section>
       <div className={styles.grid2}>
         <section className={styles.panel}><div className={styles.panelHead}><h2>Order revenue</h2>{select(revenueBy,setRevenueBy,'Order revenue interval')}</div><strong className={styles.big}>{vnd(m.revenue_vnd)}</strong>
@@ -138,6 +152,7 @@ export function AnalyticsOverview(){
           <LineChart label="Created orders and new customers by period" names={['Orders','Customers']} points={buckets(result,sizes[ordersBy]).map(b=>({label:b.label,a:b.orders,b:b.new_customers}))}/>
           <ul className={styles.legend}><li style={dot('#14336b')}>Created orders (left axis)</li><li style={dot('#f4b400')}>New customers (right axis)</li></ul>
         </section>
+        <SupportingOrders key={`completed-${result.result_id}`} resultId={result.result_id} completed/>
         <SupportingOrders key={result.result_id} resultId={result.result_id}/>
       </div>
       <details className={`${styles.panel} ${styles.details}`}><summary>Daily data table and coverage</summary>

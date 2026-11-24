@@ -103,6 +103,13 @@ test('BR-001: late and duplicate receipts and their refunds never reach cash; re
  assert.equal(f.rows.reduce((s,r)=>s+r.cash_collected_vnd,0),f.totals.cash_vnd);assert.equal(f.rows.find(r=>r.date==='2026-11-04').cash_collected_vnd,0);
  assert.equal(f.rows.find(r=>r.date==='2026-11-05').cash_collected_vnd,-700);assert.equal(f.rows.find(r=>r.date==='2026-11-06').value,2000);
  const gap=financials(window,day(9),[order('seed',{status:'Completed'})],[],[]);assert.match(gap.coverage,/^Incomplete: 1/);assert.equal(gap.totals.revenue_vnd,0);
+ const refund={id:'completed-refund',payment_id:'b1',amount_vnd:1000,settled_at:day(7)};
+ const earlier=financials({...window,end_at_exclusive:day(7)},day(9),orders,payments,[refund]);
+ assert.equal(earlier.available,true);assert.equal(earlier.totals.revenue_vnd,2000);
+ const beforeRefund=financials(window,day(6),orders,payments,[refund]);assert.equal(beforeRefund.available,true);
+ const duplicate=pay('duplicate-balance','done',6,1000,false);
+ const ignored=financials(window,day(9),orders,[...payments,duplicate],[{...refund,payment_id:duplicate.id}]);
+ assert.deepEqual(ignored.totals,financials(window,day(9),orders,payments,[]).totals);
  const after=financials(window,day(9),orders,payments,[{id:'r3',payment_id:'b1',amount_vnd:1000,settled_at:day(7)}]);assert.equal(after.available,false);assert.equal(after.totals,null);
 });
 test('overview never holds the auth and orders connections at the same time',async t=>{

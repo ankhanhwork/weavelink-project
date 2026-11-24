@@ -1,12 +1,13 @@
+import {printProblem,type Fabric,type Override,type PrintRule} from "../catalog/print-rules.ts";
 // MFG-05 physical coordinates are relative to the printable area's top-left.
 export const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 export type Side = "Front" | "Back";
 export type Placement = {asset_id:string;original_asset_id?:string;side:Side;x_mm:number;y_mm:number;width_mm:number;height_mm:number;processing_method:"Original"|"SolidBackgroundRemoval"|"SubjectSegmentation"};
 export type Area = {size:string;side:Side;width_mm:number;height_mm:number;origin_x_mm:number;origin_y_mm:number};
 export type Template = {id:string;side:Side;asset_id:string;surface:{width_mm:number;height_mm:number}};
-export type Method = {id:string;name:string;compatible_materials:string[]|null;incompatible_materials:string[]|null;sides:Side[]};
-export type Rules = {product_id:string;product_version_id:string;version:number;name:string;colors:string[];materials:string[];methods:Method[];sizes:string[];areas:Area[];templates:Template[]};
-export type Configuration = {color:string;material:string;print_method:string;placements:Placement[]};
+export type Method = {id:string;name:string;compatible_materials:string[]|null;incompatible_materials:string[]|null;sides:Side[]}&Partial<Omit<PrintRule,"id"|"name">>;
+export type Rules = {product_id:string;product_version_id:string;version:number;name:string;colors:string[];materials:string[];methods:Method[];sizes:string[];areas:Area[];templates:Template[];fabrics?:Fabric[];material_colors?:Record<string,string[]>;light_colors?:string[];overrides?:Override[]};
+export type Configuration = {color:string;material:string;print_method:string;placements:Placement[];artwork_colors?:number;artwork_gradient?:boolean};
 export class DesignError extends Error {
   status:number;code:string;fields:Record<string,string>;
   constructor(status:number,code:string,message:string,fields:Record<string,string>={}){super(message);this.status=status;this.code=code;this.fields=fields;}
@@ -16,7 +17,8 @@ export function object(value:unknown,keys:string[]) : Record<string,unknown> {
   return value as Record<string,unknown>;
 }
 export function configuration(value:unknown):Configuration {
-  const c=object(value,["color","material","print_method","placements"]);
+  const c=object(value,["color","material","print_method","placements","artwork_colors","artwork_gradient"]);
+  if((c.artwork_colors!==undefined&&(!Number.isSafeInteger(c.artwork_colors)||Number(c.artwork_colors)<1||Number(c.artwork_colors)>99))||(c.artwork_gradient!==undefined&&typeof c.artwork_gradient!=="boolean"))throw new DesignError(422,"INVALID_CONFIGURATION","Enter the logo colour count (1–99) and whether it has gradients.");
   if([c.color,c.material,c.print_method].some(v=>typeof v!=="string"||!v.length||v.length>200)||!Array.isArray(c.placements)||c.placements.length>5)throw new DesignError(422,"INVALID_CONFIGURATION","Choose supported options and at most five artworks.");
   const placements=c.placements.map(value=>{
     const p=object(value,["asset_id","original_asset_id","side","x_mm","y_mm","width_mm","height_mm","processing_method"]);
@@ -26,13 +28,19 @@ export function configuration(value:unknown):Configuration {
     return p as Placement;
   });
   if(new Set(placements.map(p=>p.asset_id)).size!==placements.length)throw new DesignError(422,"DUPLICATE_ASSET","Each artwork appears once in the upload list.");
-  return {color:c.color as string,material:c.material as string,print_method:c.print_method as string,placements};
+  return {color:c.color as string,material:c.material as string,print_method:c.print_method as string,placements,...(c.artwork_colors!==undefined?{artwork_colors:c.artwork_colors as number}:{}),...(c.artwork_gradient!==undefined?{artwork_gradient:c.artwork_gradient as boolean}:{})};
 }
 export function fits(p:Placement,a:Area){return p.side===a.side&&p.x_mm>=0&&p.y_mm>=0&&p.width_mm>0&&p.height_mm>0&&p.x_mm+p.width_mm<=a.width_mm&&p.y_mm+p.height_mm<=a.height_mm;}
 export function validateConfiguration(c:Configuration,r:Rules,sizes?:string[]) {
   for(const [field,values] of [["color",r.colors],["material",r.materials]] as const)if(!values.includes(c[field]))throw new DesignError(422,"INCOMPATIBLE_OPTIONS","Choose an option supported by the current product.",{[field]:"Unsupported option"});
+  // MFG-04 5.6.3: colours are offered per fabric when the product version maps them.
+  const offered=r.material_colors?.[c.material];
+  if(offered?.length&&!offered.includes(c.color))throw new DesignError(422,"COLOUR_NOT_ON_FABRIC","This colour is not available on the selected fabric.",{color:"Choose a colour offered for this fabric"});
   const method=r.methods.find(m=>m.id===c.print_method);
-  if(!method||!method.compatible_materials?.includes(c.material)||method.incompatible_materials?.includes(c.material))throw new DesignError(422,"INCOMPATIBLE_PRINT_METHOD","Select a print method with confirmed compatibility for this material.",{print_method:"Unsupported or unverified compatibility"});
+  if(!method)throw new DesignError(422,"INCOMPATIBLE_PRINT_METHOD","Select a print method offered for this product.",{print_method:"Unsupported print method"});
+  const problem=method.code?printProblem(method as Method&PrintRule,r.fabrics?.find(f=>f.label===c.material),r.light_colors?.includes(c.color),r.overrides,{colors:c.artwork_colors,gradient:c.artwork_gradient})
+    :!method.compatible_materials?.includes(c.material)||method.incompatible_materials?.includes(c.material)?"Select a print method with confirmed compatibility for this material.":null;
+  if(problem)throw new DesignError(422,"INCOMPATIBLE_PRINT_METHOD",problem,{print_method:problem});
   if(sizes&&(!sizes.length||new Set(sizes).size!==sizes.length||sizes.some(s=>!r.sizes.includes(s))))throw new DesignError(422,"UNSUPPORTED_SIZE","Select supported order sizes.");
   for(const p of c.placements){
     if(method.sides.length&&!method.sides.includes(p.side))throw new DesignError(422,"UNSUPPORTED_SIDE","The selected print method does not support this side.");

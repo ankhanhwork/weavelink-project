@@ -167,60 +167,170 @@ def generate() -> dict[str, list[dict[str, object]]]:
          "created_at": f"2026-06-{i:02d}T01:00:00Z", "updated_at": f"2026-09-{i:02d}T01:00:00Z"}
         for i in range(1, 7)
     ]
+    # MFG-04 section 5.6 (owner decision 2026-11-23): taxonomy, compare groups, industries, Dony reference pricing,
+    # fabric colours and print rules. Values are synthetic classroom data marked needs_confirmation where Dony must confirm.
+    tables["compare_groups"] = [
+        {"code": code, "name_vi": vi, "name_en": en, "criteria_json": js(criteria), "sort_order": n}
+        for n, (code, vi, en, criteria) in enumerate([
+            ("uniform_top", "Áo đồng phục", "Uniform tops", ["price_tiers", "breathability", "wash_durability", "wrinkle_resistance", "print_methods", "moq"]),
+            ("jacket", "Áo khoác", "Jackets", ["price_tiers", "wind_water_resistance", "abrasion_resistance", "shape_retention", "print_methods", "moq"]),
+            ("ppe_top", "Áo & gile bảo hộ", "Protective tops & vests", ["price_tiers", "abrasion_resistance", "wash_durability", "reflective", "pockets", "print_methods"]),
+            ("ppe_trousers", "Quần bảo hộ", "Protective trousers", ["price_tiers", "abrasion_resistance", "wash_durability", "stretch", "pockets"]),
+            ("ppe_set", "Bộ bảo hộ", "Protective sets", ["price_tiers", "abrasion_resistance", "wash_durability", "reflective"]),
+            ("sportswear", "Đồ thể thao", "Sportswear", ["price_tiers", "breathability", "stretch", "wash_durability"]),
+            ("headwear", "Mũ nón", "Headwear", ["price_tiers", "breathability", "print_methods", "moq"]),
+            ("apron", "Tạp dề", "Aprons", ["price_tiers", "stain_resistance", "abrasion_resistance", "pockets", "print_methods"]),
+        ], 1)
+    ]
+    top_categories = [("cat01", "Áo thun & Polo", "T-shirts & Polos"), ("cat02", "Áo sơ mi", "Shirts"), ("cat03", "Áo khoác", "Jackets"),
+                      ("cat06", "Đồng phục bảo hộ", "Protective workwear"), ("cat07", "Đồng phục thể thao", "Sportswear"), ("cat08", "Mũ nón & Phụ kiện", "Headwear & accessories")]
+    sub_categories = [
+        ("tee_crew_short", "cat01", "Áo thun cổ tròn ngắn tay", "Crew-neck T-shirt, short sleeve", "uniform_top", "tee"),
+        ("polo", "cat01", "Áo polo", "Polo shirt", "uniform_top", "tee"),
+        ("shirt_office", "cat02", "Sơ mi công sở", "Office shirt", "uniform_top", "shirt"),
+        ("jacket_single", "cat03", "Áo khoác một lớp", "Single-layer jacket", "jacket", "jacket"),
+        ("ppe_vest", "cat06", "Gile phản quang", "Reflective vest", "ppe_top", "ppe_top"),
+        ("ppe_trousers", "cat06", "Quần bảo hộ", "Protective trousers", "ppe_trousers", "trousers"),
+        ("sport_set", "cat07", "Bộ thể thao", "Sports set", "sportswear", ""),
+        ("cap_baseball", "cat08", "Nón lưỡi trai", "Baseball cap", "headwear", "headwear"),
+        ("apron", "cat08", "Tạp dề", "Apron", "apron", ""),
+    ]
+    tables["catalog_categories"] = [
+        {"code": code, "parent_code": "", "name_vi": vi, "name_en": en, "sort_order": n, "compare_group": "", "price_key": ""}
+        for n, (code, vi, en) in enumerate(top_categories, 1)
+    ] + [
+        {"code": code, "parent_code": parent, "name_vi": vi, "name_en": en, "sort_order": n, "compare_group": group, "price_key": key}
+        for n, (code, parent, vi, en, group, key) in enumerate(sub_categories, 1)
+    ]
+    tables["industries"] = [
+        {"code": code, "name_vi": vi, "name_en": en, "sort_order": n}
+        for n, (code, vi, en) in enumerate([
+            ("company", "Đồng phục công ty", "Company"), ("office", "Đồng phục công sở", "Office"), ("bank", "Đồng phục ngân hàng", "Bank"),
+            ("school", "Đồng phục học sinh", "School"), ("spa", "Đồng phục spa", "Spa"), ("restaurant", "Đồng phục nhà hàng", "Restaurant"),
+            ("hotel", "Đồng phục khách sạn", "Hotel"), ("cafe", "Đồng phục quán cafe", "Cafe"), ("team_building", "Đồng phục team building", "Team building"),
+            ("worker", "Đồng phục công nhân", "Factory worker"), ("security", "Đồng phục bảo vệ", "Security"),
+        ], 1)
+    ]
+    product_industry_codes = [["company", "team_building"], ["company", "restaurant", "hotel"], ["office", "bank"], ["company", "worker"], ["worker", "security"], ["worker"]]
+    tables["product_industries"] = [
+        {"product_industry_id": uid("product_industry", p*10+n), "product_id": uid("product", p), "industry_code": code}
+        for p, codes in enumerate(product_industry_codes, 1) for n, code in enumerate(codes, 1)
+    ]
+    subcategory_codes = ["tee_crew_short", "polo", "shirt_office", "jacket_single", "ppe_vest", "ppe_trousers"]
+    price_keys = ["tee", "tee", "shirt", "jacket", "ppe_top", "trousers"]
+    # Dony reference price list (dongphuc.dony.vn, "giá tham khảo 2025"): tier base = low end; first tier starts at 1 (MFG-04 BR-003), MOQ blocks smaller orders.
+    price_tables = {
+        "tee": [(1, 99, 100000), (100, 299, 90000), (300, 499, 65000)],
+        "shirt": [(1, 49, 220000), (50, 99, 170000), (100, 299, 150000), (300, 499, 130000)],
+        "jacket": [(1, 99, 190000), (100, 299, 170000), (300, 499, 150000)],
+        "ppe_top": [(1, 99, 170000), (100, 299, 155000), (300, 499, 145000)],
+        "trousers": [(1, 99, 140000), (100, 299, 130000), (300, 499, 110000)],
+    }
+    price_rules = {"tee": (50, 499, 15000, 30000), "shirt": (30, 499, 30000, 60000), "jacket": (50, 499, 25000, 50000),
+                   "ppe_top": (50, 499, 30000, 60000), "trousers": (50, 499, 65000, 130000)}
+    collar = ["Cổ tròn", "Cổ bẻ", "Cổ đức", "", "", ""]
+    sleeve = ["Tay ngắn", "Tay ngắn", "Tay dài", "Tay dài", "", ""]
     tables["product_versions"] = [
         {"product_version_id": uid("product_version", i), "product_id": uid("product", i), "version": 1,
          "name": product_names[i-1], "description": f"Mẫu may theo đơn giả lập cho {product_names[i-1].lower()}.",
          "category": ["Thun", "Polo", "Sơ mi", "Khoác", "Bảo hộ", "Bảo hộ"][i-1], "branch": branches[i-1],
          "sub_type": ["Cổ tròn", "Có cổ", "Dài tay", "Áo khoác", "Phản quang", "Quần dài"][i-1],
-         "base_unit_price_vnd": 150000 + (i-1)*25000, "min_order_quantity": 10, "max_units_per_order": 10000,
-         "keywords": "đồng phục may theo đơn" if i <= 4 else "bảo hộ lao động", "created_at": f"2026-06-{i:02d}T01:00:00Z"}
+         "base_unit_price_vnd": price_tables[price_keys[i-1]][0][2], "min_order_quantity": price_rules[price_keys[i-1]][0],
+         "max_units_per_order": price_rules[price_keys[i-1]][1],
+         "keywords": "đồng phục may theo đơn" if i <= 4 else "bảo hộ lao động", "created_at": f"2026-06-{i:02d}T01:00:00Z",
+         "subcategory_code": subcategory_codes[i-1], "audience": "unisex", "collar_style": collar[i-1], "sleeve_style": sleeve[i-1]}
         for i in range(1, 7)
     ]
     tables["product_sizes"] = [
         {"product_size_id": uid("product_size", p*10+s), "product_version_id": uid("product_version", p), "size_label": label, "display_order": s}
         for p in range(1, 7) for s, label in enumerate(["S", "M", "L", "XL"], 1)
     ]
-    colors = ["White", "Navy", "Black"]
-    tables["product_colors"] = [
-        {"product_color_id": uid("product_color", p*10+c), "product_version_id": uid("product_version", p), "color_label": label, "display_order": c}
-        for p in range(1, 7) for c, label in enumerate(colors, 1)
-    ]
     material_labels = ["100% cotton", "65/35 cotton-polyester", "Polyester chống nhăn", "Vải kaki bảo hộ", "Vải phản quang"]
+    material_facts = [  # code, family, cotton %, polyester %, weave, gsm, grade, scores (breath, wash, wrinkle, abrasion, stretch, shape), status
+        ("COT-100", "Cotton", 100, 0, "Dệt kim", 200, "premium", (5, 3, 2, 3, 3, 3), "active"),
+        ("CVC-6535", "CVC", 65, 35, "Dệt kim", 210, "standard", (4, 4, 3, 3, 3, 4), "active"),
+        ("POLY-WR", "Polyester", 0, 100, "Dệt kim", 180, "basic", (2, 5, 5, 4, 3, 5), "active"),
+        ("KAKI-BH", "Kaki", 35, 65, "Dệt thoi", 240, "basic", (3, 5, 4, 5, 2, 5), "active"),
+        ("REFLECT", "Phản quang", "", "", "", "", "", ("", "", "", "", "", ""), "inactive"),
+    ]
     tables["material_profiles"] = [
         {"material_profile_id": uid("material", i), "material_label": label,
          "durability": "High" if i >= 3 else "Medium", "breathability": "High" if i == 1 else "Medium",
          "wash_durability": "High", "wrinkle_resistance": "High" if i >= 2 else "Medium",
          "abrasion_resistance": "High" if i >= 4 else "Medium", "stain_resistance": "High" if i >= 4 else "Medium",
-         "suited_occupations_json": js(["văn phòng"] if i < 4 else ["xưởng sản xuất"]),
-         "suited_seasons_json": js(["quanh năm"]), "pros_json": js(["dữ liệu demo có căn cứ kỹ thuật"]),
-         "cons_json": js(["cần xác nhận mẫu thực tế"])}
-        for i, label in enumerate(material_labels, 1)
+         "suited_occupations_json": js(["văn phòng", "nhà hàng"] if i < 3 else ["sự kiện"] if i == 3 else ["công nhân", "bảo vệ"]),
+         "suited_seasons_json": js(["nóng", "quanh năm"] if i == 1 else ["quanh năm"]),
+         "pros_json": js([["Thấm hút mồ hôi tốt"], ["Cân bằng thoáng mát và bền form"], ["Chống nhăn, mau khô"], ["Chống mài mòn tốt"], ["Phản quang"]][i-1]),
+         "cons_json": js([["Dễ nhăn"], ["Thấm hút kém hơn cotton 100%"], ["Kém thoáng khí"], ["Dày, kém co giãn"], ["Chỉ dùng làm dải trang trí"]][i-1]),
+         "material_code": f[0], "family": f[1], "cotton_pct": f[2], "polyester_pct": f[3], "weave": f[4], "gsm": f[5], "price_grade": f[6],
+         "score_breathability": f[7][0], "score_wash_durability": f[7][1], "score_wrinkle_resistance": f[7][2],
+         "score_abrasion_resistance": f[7][3], "score_stretch": f[7][4], "score_shape_retention": f[7][5], "status": f[8]}
+        for i, (label, f) in enumerate(zip(material_labels, material_facts), 1)
     ]
+    product_material_ids = [[1, 2], [1, 2], [1, 2], [2, 3], [4], [4]]
+    grade_surcharge = lambda key, grade: {"premium": price_rules[key][3], "standard": price_rules[key][2]}.get(grade, 0)
     tables["product_materials"] = [
         {"product_material_id": uid("product_material", p*10+m), "product_version_id": uid("product_version", p),
          "material_profile_id": uid("material", m), "material_label_snapshot": material_labels[m-1],
-         "option_surcharge_vnd": 0 if m == 1 else 10000*m}
-        for p in range(1, 7) for m in ([1, 2] if p <= 4 else [4, 5])
+         "option_surcharge_vnd": grade_surcharge(price_keys[p-1], material_facts[m-1][6])}
+        for p in range(1, 7) for m in product_material_ids[p-1]
+    ]
+    fabric_palette = {1: [("White", "#FFFFFF", "neutral", "true"), ("Black", "#1C1C1C", "neutral", "false"), ("Navy", "#263442", "blue", "false"), ("Burgundy", "#7A1F2B", "red", "false")],
+                      2: [("White", "#FFFFFF", "neutral", "true"), ("Black", "#1C1C1C", "neutral", "false"), ("Navy", "#263442", "blue", "false"), ("Royal blue", "#2453A6", "blue", "false")],
+                      3: [("White", "#FFFFFF", "neutral", "true"), ("Navy", "#263442", "blue", "false"), ("Yellow", "#F2C230", "yellow_orange", "true")],
+                      4: [("Navy", "#22344F", "blue", "false"), ("Khaki grey", "#6E7378", "neutral", "false"), ("Orange", "#E0621B", "yellow_orange", "true")]}
+    tables["fabric_colors"] = [
+        {"color_id": uid("fabric_color", m*10+n), "material_profile_id": uid("material", m), "name": name,
+         "internal_code": f"{material_facts[m-1][0]}-{name[:3].upper()}", "supplier_code": "", "hex": hexcode, "color_group": group,
+         "is_light": light, "status": "needs_confirmation"}
+        for m, colours in fabric_palette.items() for n, (name, hexcode, group, light) in enumerate(colours, 1)
+    ]
+    tables["product_material_colors"] = [
+        {"product_material_color_id": uid("product_material_color", p*100+m*10+n), "product_version_id": uid("product_version", p), "material_profile_id": uid("material", m), "color_id": uid("fabric_color", m*10+n)}
+        for p in range(1, 7) for m in product_material_ids[p-1] for n in range(1, len(fabric_palette[m]) + 1)
+    ]
+    colors = ["White", "Navy", "Black"]  # design-request colour preferences below
+    # The product colour list is the union of its fabrics' colours (MFG-04 5.6.3).
+    product_colour_names = [list(dict.fromkeys(name for m in product_material_ids[p-1] for name, *_ in fabric_palette[m])) for p in range(1, 7)]
+    tables["product_colors"] = [
+        {"product_color_id": uid("product_color", p*10+c), "product_version_id": uid("product_version", p), "color_label": label, "display_order": c}
+        for p in range(1, 7) for c, label in enumerate(product_colour_names[p-1], 1)
     ]
     tables["print_methods"] = [
-        {"print_method_id": uid("print_method", i), "name": name, "multicolor_support": multi,
-         "fine_detail_support": fine, "notes": note}
-        for i, (name, multi, fine, note) in enumerate([
-            ("Direct print", "true", "true", "Supported demo option from MFG-04 §9."),
-            ("Embroidery", "true", "false", "Separate decoration referenced by MFG-10."),
+        {"print_method_id": uid("print_method", i), "name": name, "multicolor_support": multi, "fine_detail_support": fine, "notes": note,
+         "code": code, "min_cotton_pct": cotton, "min_polyester_pct": poly, "light_only": light, "max_colors": colours,
+         "gradient_support": gradient, "recommended_min_qty": qmin, "recommended_max_qty": qmax}
+        for i, (name, multi, fine, note, code, cotton, poly, light, colours, gradient, qmin, qmax) in enumerate([
+            ("Direct print", "true", "true", "In DTG: cotton từ khoảng 80%, không giới hạn màu (dony.vn).", "dtg", 80, "", "false", "", "true", 1, ""),
+            ("Embroidery", "true", "false", "Thêu máy: tối đa 12–15 màu chỉ (dony.vn).", "embroidery", "", "", "false", 15, "false", 10, ""),
+            ("Screen print", "true", "false", "In lụa: 1–4 màu phẳng (dony.vn).", "screen_print", "", "", "false", 4, "false", 50, ""),
+            ("Heat-transfer vinyl", "false", "false", "In decal ép nhiệt: 1–2 màu (dony.vn).", "vinyl", "", "", "false", 2, "false", 1, 50),
+            ("Sublimation", "true", "true", "In chuyển nhiệt: polyester từ 65%, nền sáng (dony.vn).", "sublimation", "", 65, "true", "", "true", 1, ""),
         ], 1)
+    ]
+    tables["material_print_overrides"] = [
+        {"material_print_override_id": uid("material_print_override", 1), "material_profile_id": uid("material", 4), "print_method_id": uid("print_method", 5), "allowed": "false",
+         "reason": "Kaki bảo hộ màu tối không in chuyển nhiệt (dữ liệu demo, chờ Dony xác nhận)."}
     ]
     tables["volume_pricing_tiers"] = [
         {"tier_id": uid("tier", p*10+t), "product_version_id": uid("product_version", p),
-         "quantity_from": [1, 50, 200][t-1], "quantity_to": [49, 199, 10000][t-1],
-         "unit_price_vnd": [150000, 130000, 110000][t-1] + (p-1)*25000}
-        for p in range(1, 7) for t in range(1, 4)
+         "quantity_from": tier[0], "quantity_to": tier[1], "unit_price_vnd": tier[2]}
+        for p in range(1, 7) for t, tier in enumerate(price_tables[price_keys[p-1]], 1)
     ]
+    # Each side may be offered through several methods; extra methods reuse the side surcharge until Dony confirms prices.
     tables["product_options"] = [
-        {"product_option_id": uid("option", p*10+side), "product_version_id": uid("product_version", p),
+        {"product_option_id": uid("option", p*100+method*10+side), "product_version_id": uid("product_version", p),
          "option_type": "PrintSide", "option_value": "Front" if side == 1 else "Back",
-         "print_method_id": uid("print_method", 1), "option_surcharge_vnd": 15000 if side == 1 else 25000}
-        for p in range(1, 7) for side in (1, 2)
+         "print_method_id": uid("print_method", method), "option_surcharge_vnd": 15000 if side == 1 else 25000}
+        for p in range(1, 7) for method in (1, 3) for side in (1, 2)
+    ] + [
+        {"product_option_id": uid("option", 599), "product_version_id": uid("product_version", 5), "option_type": "Addon",
+         "option_value": "Dải phản quang", "print_method_id": "", "option_surcharge_vnd": 0}
+    ]
+    tables["size_charts"] = [
+        {"product_version_id": uid("product_version", 2), "audience": "unisex", "unit": "cm",
+         "measurements_json": js([{"Size": "S", "Chest": 96, "Length": 66}, {"Size": "M", "Chest": 100, "Length": 68}, {"Size": "L", "Chest": 104, "Length": 70}, {"Size": "XL", "Chest": 108, "Length": 72}]),
+         "tolerance": "±1 cm (dữ liệu demo)"}
     ]
     tables["print_areas"] = [
         {"print_area_id": uid("print_area", p*100+s*10+side), "product_version_id": uid("product_version", p),
@@ -637,6 +747,11 @@ def validate(tables: dict[str, list[dict[str, object]]]) -> list[str]:
         ("product_options","print_method_id","print_methods","print_method_id"),
         ("print_areas","product_version_id","product_versions","product_version_id"),
         ("product_images","product_version_id","product_versions","product_version_id"),
+        ("catalog_categories","compare_group","compare_groups","code"), ("product_industries","product_id","products","product_id"),
+        ("product_industries","industry_code","industries","code"), ("product_versions","subcategory_code","catalog_categories","code"),
+        ("fabric_colors","material_profile_id","material_profiles","material_profile_id"), ("product_material_colors","color_id","fabric_colors","color_id"),
+        ("product_material_colors","product_version_id","product_versions","product_version_id"), ("material_print_overrides","print_method_id","print_methods","print_method_id"),
+        ("size_charts","product_version_id","product_versions","product_version_id"),
         ("product_images","asset_id","assets","asset_id"), ("designs","customer_id","users","user_id"),
         ("designs","product_id","products","product_id"), ("designs","source_design_request_id","design_requests","design_request_id"),
         ("design_versions","design_id","designs","design_id"), ("design_versions","product_version_id","product_versions","product_version_id"),

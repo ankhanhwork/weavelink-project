@@ -93,6 +93,9 @@ Ops apply to persisted logical records. Read-only projections and transient obje
 | F-PROD-013 AI Compare | PrintMethod | R | `spec-MFG-04.md §5 FR-023/025` |
 | F-PROD-014 Product advisory | Product | R | `spec-MFG-04.md §5 FR-021..025` |
 | F-PROD-014 Product advisory | MaterialProfile | R | `spec-MFG-04.md §5 FR-025` |
+| F-PROD-001/003 View/search catalogue | CatalogCategory, Industry, ProductIndustry, FabricColor, ProductMaterialColor | R | `spec-MFG-04.md §5.6.1`, §5.6.6 |
+| F-PROD-006/008 Save product | ProductIndustry, ProductMaterialColor, SizeChart | C/D (per version) | `spec-MFG-04.md §5.6`; S17–S19 owner decision 2026-11-23 |
+| F-PROD-013 AI Compare | CompareGroup, MaterialPrintOverride | R | `spec-MFG-04.md §5.6.4–5.6.5` |
 | F-PROD-014 Product advisory | PrintMethod | R | `spec-MFG-04.md §5 FR-023/025` |
 | F-DES-001 Design workspace | Product | R | `spec-MFG-05.md §5 FR-001` |
 | F-DES-001 Design workspace | PrintArea | R | `S20-design-tool.md §3` |

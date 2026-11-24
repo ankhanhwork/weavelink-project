@@ -42,7 +42,7 @@ try{
    status=await json(await get(`/api/admin/analytics/exports/${job.export_id}`));if(['Succeeded','Failed'].includes(status.state))break;
    await new Promise(resolve=>setTimeout(resolve,1000));
   }
-  assert.equal(status.state,'Succeeded',status.error_code);const download=await fetch(status.download_url,{signal:AbortSignal.timeout(30000)});assert.equal(download.status,200);const bytes=Buffer.from(await download.arrayBuffer());
+  assert.equal(status.state,'Succeeded',status.error_code);const download=await fetch(status.download_url,{headers:{Cookie:cookie},signal:AbortSignal.timeout(30000)});assert.equal(download.status,200);const bytes=Buffer.from(await download.arrayBuffer());
   if(format==='csv'){assert.ok(bytes.toString('utf8').includes(report.unit));assert.ok(!bytes.toString('utf8').includes('customer_id'));}
   else{const book=new ExcelJS.Workbook();await book.xlsx.load(bytes);const sheet=book.getWorksheet('Report'),columns=sheet.getRow(1).values;assert.deepEqual(report.stages.map((_,i)=>sheet.getCell(i+2,columns.indexOf('count')).value),report.stages.map(s=>s.count));assert.ok(report.stages.every((_,i)=>sheet.getCell(i+2,columns.indexOf('unit')).value===report.unit));}
  }

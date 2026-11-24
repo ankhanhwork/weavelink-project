@@ -53,7 +53,7 @@ export async function analyticsOverview(request:Request) {
         ), cohort as (
           select o.* from app_private.orders o join app_private.product_versions v using(product_version_id) where o.created_at >= $1::timestamptz and o.created_at < $2::timestamptz and o.created_at <= statement_timestamp() and ($3::text is null or buyer_type=$3) and ($4::uuid is null or v.product_id=$4) and ($5::uuid is null or md5('VN:tax:'||btrim(o.buyer_tax_id))::uuid=$5)
         ), fin_orders as (
-          select o.order_id,o.customer_id,v.product_id,o.created_at,o.status,o.contract_total_vnd,o.design_fee_vnd,
+          select o.order_id,o.customer_id,v.product_id,o.created_at,o.status,o.product_name_snapshot,o.size_quantities,o.contract_total_vnd,o.design_fee_vnd,
             (select min(e.created_at) from app_private.order_events e where e.order_id=o.order_id and e.event_type='OrderCancelled' and e.created_at<=statement_timestamp()) cancelled_at,
             (select min(e.created_at) from app_private.order_events e where e.order_id=o.order_id and e.created_at<=statement_timestamp() and (e.event_type='ZeroBalanceCompleted'
               or (e.event_type='DemoPaymentSucceeded' and e.details->>'purpose'='BALANCE') or (e.event_type='CustomerReceiptConfirmed' and e.details->>'status'='Completed'))) completed_at
@@ -100,18 +100,22 @@ export async function analyticsOverview(request:Request) {
           (select count(*)::integer from cohort where status='Cancelled') cancellations,
           (select count(*)::integer from selected_first where first_at >= $1::timestamptz and first_at < $2::timestamptz and ($3::text is null or buyer_type=$3)) new_customers,
           coalesce((select jsonb_agg(jsonb_build_object('date',local_date,'orders',orders,'new_customers',new_customers) order by local_date) from series),'[]'::jsonb) series,
+          (select coalesce(jsonb_agg(jsonb_build_object('order_id',order_id,'completed_at',completed_at,'status',status,
+            'product_name',product_name_snapshot,'quantity',(select sum(value::integer) from jsonb_each_text(size_quantities)),
+            'total',contract_total_vnd) order by completed_at desc,order_id),'[]'::jsonb)
+            from fin_orders where status='Completed' and completed_at >= $1::timestamptz and completed_at < $2::timestamptz) completed_orders,
           (select rows from order_projection) order_projection,(select rows from customer_projection) customer_projection,
           (select coalesce(jsonb_agg(jsonb_build_object('id',order_id,'customer_id',customer_id,'product_id',product_id,'created_at',created_at,'status',status,'completed_at',completed_at,'cancelled_at',cancelled_at,'contract_total_vnd',contract_total_vnd,'design_fee_vnd',design_fee_vnd)),'[]'::jsonb) from fin_orders) fin_orders,
           (select coalesce(jsonb_agg(jsonb_build_object('id',payment_attempt_id,'order_id',order_id,'amount_vnd',amount_vnd,'settled_at',settled_at,'accepted',accepted)),'[]'::jsonb) from succeeded) fin_payments,
           (select coalesce(jsonb_agg(jsonb_build_object('id',refund_id,'payment_id',payment_attempt_id,'amount_vnd',amount_vnd,'settled_at',settled_at)),'[]'::jsonb) from refunds) fin_refunds,
           statement_timestamp() as_of`,[window.start_at,window.end_at_exclusive,buyerType,productId,organizationId])).rows[0];
         const finance=financials(window,new Date(result.as_of).toISOString(),result.fin_orders,result.fin_payments,result.fin_refunds);
-        const payload={window,filters:{buyer_type:buyerType,product_id:productId?.toLowerCase()??null,organization_id:organizationId?.toLowerCase()??null},products,organizations,as_of:result.as_of,definition_version:'mfg11-overview-financial-v4',source_watermark:result.as_of,supported_datasets:finance.available?['revenue','orders','customers']:['orders','customers'],dataset:'Development / synthetic classroom data',
+        const payload={window,filters:{buyer_type:buyerType,product_id:productId?.toLowerCase()??null,organization_id:organizationId?.toLowerCase()??null},products,organizations,as_of:result.as_of,definition_version:'mfg11-overview-financial-v5',source_watermark:result.as_of,supported_datasets:finance.available?['revenue','orders','customers']:['orders','customers'],dataset:'Development / synthetic classroom data',
           metrics:{orders:result.orders,cancellations:result.cancellations,new_customers:result.new_customers,...(finance.available?finance.totals:{revenue_vnd:null,cash_vnd:null,design_fee_revenue_vnd:null})},
           series:mergeSeries(result.series,finance.rows),coverage:{orders:'Current database order history; imported or missing historical orders are not reconstructed.',financial:finance.coverage,journey:'unavailable'},
           limitations:[finance.coverage,'Revenue is the signed contract total recognized at completion, less successful refunds of completed orders. Net cash is accepted deposit/balance by settlement time less their successful refunds by refund time. A payment that succeeds after cancellation (late) or repeats a purpose already paid (duplicate) is excluded together with its refund. Design fees are included in revenue, not added again. Payments are internally simulated.','New customers means first submitted order in the available Dony order history, not registrations.','Revenue, orders and customers have pinned export projections. AI explanations use only this saved result.']
         };
-        const projection={orders:result.order_projection,customers:result.customer_projection,...(finance.available?{revenue:finance.rows}:{})};
+        const projection={completed_orders:result.completed_orders,orders:result.order_projection,customers:result.customer_projection,...(finance.available?{revenue:finance.rows}:{})};
         const saved=(await client.query('insert into app_private.analytics_results(payload,source_projection) values ($1::jsonb,$2::jsonb) returning result_id,generated_at,expires_at',[JSON.stringify(payload),JSON.stringify(projection)])).rows[0];
         return Response.json({...payload,...saved,replayed:false},{headers});
       });
@@ -135,7 +139,13 @@ export function financials(window:{start_at:string;end_at_exclusive:string},asOf
   const paymentFacts=payments.map(p=>({id:p.id,orderId:p.order_id,amountVnd:Number(p.amount_vnd),settledAt:iso(p.settled_at)!,accepted:p.accepted}));
   const byId=new Map(facts.map(o=>[o.id,o])),payById=new Map(paymentFacts.map(p=>[p.id,p]));
   // Refunding a completed order needs a recorded design-fee component, which no current source provides.
-  const afterCompletion=refunds.filter(r=>{const o=byId.get(payById.get(r.payment_id)?.orderId??'');return !!o?.completedAt&&Date.parse(o.completedAt)<=Date.parse(r.settled_at);}).length;
+  const start=Date.parse(window.start_at),end=Date.parse(window.end_at_exclusive),cutoff=Date.parse(asOf);
+  const afterCompletion=refunds.filter(refund=>{
+    const settled=Date.parse(refund.settled_at),payment=payById.get(refund.payment_id);
+    if(!payment?.accepted||settled<start||settled>=end||settled>cutoff)return false;
+    const completed=byId.get(payment.orderId)?.completedAt;
+    return completed!=null&&Date.parse(completed)<=settled;
+  }).length;
   if(afterCompletion)return {available:false as const,coverage:`Financial totals unavailable: ${afterCompletion} refund(s) of completed orders lack a recorded design-fee component.`,rows:[],totals:null};
   const daily=dailyFinancials(window,asOf,facts,paymentFacts,refunds.map(r=>({id:r.id,paymentId:r.payment_id,amountVnd:Number(r.amount_vnd),designFeeVnd:0,settledAt:iso(r.settled_at)!})));
   return {available:true as const,coverage:missing?`Incomplete: ${missing} Completed order(s) lack completion evidence or a contract total and are excluded from revenue.`:'Complete for the available simulated payment, refund and completion records.',...daily};

@@ -1,12 +1,12 @@
 import 'server-only';
-import {createHash} from 'node:crypto';
+import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {withAuthConnection,withOrdersConnection} from '@weavelink/auth/orders-db';
 import {readSessionToken,sameOrigin,tokenHash} from '@weavelink/auth/security';
 import {failure,headers,originFor,readBody} from '@weavelink/auth/server';
 import {exportRequestAction,ExportRequestError,parseExportRequest} from '../../../../packages/domain/analytics/export-request.ts';
-import {exportTable} from '../../../../packages/domain/analytics/export.ts';
+import {exportDownloadLifetime,exportTable} from '../../../../packages/domain/analytics/export.ts';
 import {uuid} from './product-input.ts';
-import {exportDownloadUrl} from './analytics-export-worker.ts';
+import {storageConfig,storageRequest} from '@weavelink/auth/storage';
 
 type Identity={user_id:string;capability:string};
 type ExportRow={export_id:string;result_id:string;dataset:'revenue'|'orders'|'customers'|'funnel';format:'csv'|'xlsx';state:'Queued'|'Running'|'Succeeded'|'Failed';safe_error_code:string|null;row_count:number|null;created_at:string;finished_at:string|null;file_expires_at:string|null};
@@ -71,15 +71,33 @@ export async function analyticsExportStatus(request:Request,id:string) {
   try {
     if(!uuid.test(id))throw new ExportRequestError(404,'RESULT_UNAVAILABLE');
     const identity=await salesAdmin(request);
-    return await withOrdersConnection(async client=>{
+    const row=await withOrdersConnection(async client=>{
       await client.query("select set_config('app.order_actor',$1,true),set_config('app.order_role','SalesAdmin',true)",[identity.user_id]);
-      const row=(await client.query(`select export_id,result_id,dataset,format,state,safe_error_code,row_count,created_at,finished_at,file_expires_at,storage_key
-        from app_private.analytics_export_requests where export_id=$1`,[id])).rows[0] as ExportRow|undefined;
-      if(!row)throw new ExportRequestError(404,'RESULT_UNAVAILABLE');
-      const stored=row as ExportRow&{storage_key:string|null};
-      const expired=row.file_expires_at!==null&&Date.parse(row.file_expires_at)<=Date.now();
-      const download_url=row.state==='Succeeded'&&!expired&&stored.storage_key?await exportDownloadUrl(stored.storage_key,row.file_expires_at!):null;
-      return Response.json({...responseRow(row),download_url,expired},{headers});
+      return (await client.query(`select export_id,result_id,dataset,format,state,safe_error_code,row_count,created_at,finished_at,file_expires_at,storage_key
+        from app_private.analytics_export_requests where export_id=$1`,[id])).rows[0] as (ExportRow&{storage_key:string|null})|undefined;
     });
+    if(!row)throw new ExportRequestError(404,'RESULT_UNAVAILABLE');
+    const now=new Date(),expiry=row.file_expires_at?new Date(row.file_expires_at):null;
+    const expired=expiry!==null&&+expiry<=+now;
+    const available=row.state==='Succeeded'&&expiry&&!expired&&row.storage_key===`analytics-exports/${id}.${row.format}`;
+    const query=new URL(request.url).searchParams;
+    const session=readSessionToken(request.headers.get('cookie'),'Staff')!;
+    const signature=(until:string)=>createHmac('sha256',storageConfig().secret)
+      .update(['analytics-download',id,until,tokenHash(session)].join(':')).digest('hex');
+    if(query.has('download')){
+      const until=query.get('download')??'',token=query.get('signature')??'';
+      if(!available||!/^\d{13}$/.test(until)||Number(until)<=+now||Number(until)>+expiry!||!/^[0-9a-f]{64}$/.test(token)||!timingSafeEqual(Buffer.from(token),Buffer.from(signature(until))))throw new ExportRequestError(410,'RESULT_UNAVAILABLE');
+      const file=await storageRequest('/object/authenticated/'+row.storage_key);
+      if(!file.ok||!file.body)throw Error('DOWNLOAD_UNAVAILABLE');
+      return new Response(file.body,{headers:{...headers,'Content-Type':row.format==='csv'?'text/csv':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':`attachment; filename="WeaveLink-report.${row.format}"`}});
+    }
+    let download_url=null;
+    if(available&&+expiry!-+now>=1000){
+      const until=String(+now+1000*exportDownloadLifetime(now,expiry!));
+      const url=new URL('/api/admin/analytics/exports/'+id,originFor('Staff'));
+      url.search=new URLSearchParams({download:until,signature:signature(until)}).toString();
+      download_url=url.href;
+    }
+    return Response.json({...responseRow(row),download_url,expired},{headers});
   }catch(error){return fail(error);}
 }

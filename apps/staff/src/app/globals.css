@@ -218,7 +218,7 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
 .staff-sidebar-label { margin: 1.8rem .75rem .65rem; color: #aebed5; font-size: .65rem; font-weight: 800; letter-spacing: .14em; }
 .staff-sidebar nav { display: grid; gap: .3rem; }
 .staff-sidebar nav a { display: flex; gap: .8rem; align-items: center; min-height: 2.8rem; padding: .65rem .8rem; border-left: 3px solid transparent; border-radius: .35rem; color: #e1e9f5; font-size: .88rem; font-weight: 650; text-decoration: none; }
-.staff-sidebar nav a span { width: 1.2rem; color: #b8c9df; text-align: center; }
+.staff-sidebar nav a span[aria-hidden] { width: 1.2rem; color: #b8c9df; text-align: center; }
 .staff-sidebar nav a:hover, .staff-sidebar nav a[aria-current="page"] { border-left-color: var(--gold); background: #ffffff16; color: #fff; }
 .staff-sidebar nav a[aria-current="page"] span { color: #ffd15a; }
 .staff-main-column { min-height: 100vh; margin-left: 15rem; }
@@ -665,6 +665,7 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
   table[data-cards] td, table[data-cards] td * { white-space: normal; }
   table[data-cards] td::before { content: attr(data-label); flex: none; max-width: 45%; color: var(--muted); font-size: .75rem; font-weight: 700; letter-spacing: .03em; text-align: left; text-transform: uppercase; }
   table[data-cards] td:empty { display: none; }
+  table[data-cards] td[colspan]::before { display: none; }
 }
 @media (max-width: 700px) {
   table[data-cards] td.pl-actions, table[data-cards] td[data-label="Actions"] { justify-content: flex-end; }
@@ -887,3 +888,375 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
   .is-collapsed .staff-nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .is-collapsed .staff-sidebar nav a[aria-current=page]::before { left: -.6rem; }
 }
+
+.staff-accounts-card .provider-reference { min-inline-size: 0; margin: 0; }
+.provider-reference input:not([type="checkbox"]) { width: 100%; min-width: 0; }
+.staff-accounts-card .provider-remove { display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; }
+.provider-remove input[type="checkbox"] { width: 1.125rem; height: 1.125rem; min-height: 0; margin: 0; }
+/* Order detail: phased progress tracker. */
+.order-progress { margin: 1.25rem 0 1.5rem; padding: 1.25rem 1.5rem 1.5rem; border: 1px solid #e1e7f0; border-radius: .75rem; background: #fff; box-shadow: 0 8px 28px #10234a0b; }
+.order-progress-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(10rem, 18rem) auto; align-items: center; gap: 1.25rem; margin-bottom: 1.25rem; }
+.order-progress-head > div { display: grid; gap: .2rem; }
+.order-progress-kicker { color: #687b99; font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.order-progress-head strong { color: #10234a; font-size: 1.05rem; font-weight: 650; }
+.order-progress-meter { height: .5rem; overflow: hidden; border-radius: 999px; background: #e8edf4; }
+.order-progress-meter > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #15345f, #2f6db5); }
+.order-progress-count { color: #52627a; font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+.order-phases { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.order-phase { min-width: 0; padding: .9rem 1rem 1rem; border: 1px solid #e3e8f0; border-top: 3px solid #d3dbe7; border-radius: .6rem; background: #fafbfd; }
+.order-phase.is-done { border-top-color: #1f8a55; background: #fff; }
+.order-phase.is-current { border-color: #b9cdea; border-top-color: #2f6db5; background: #f3f8ff; box-shadow: 0 0 0 3px #2f6db51a; }
+.order-phase.is-stopped { border-color: #f1c6c3; border-top-color: #c0362c; background: #fff6f5; }
+.order-phase-head { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "index name" "index state"; column-gap: .65rem; align-items: center; margin-bottom: .8rem; padding-bottom: .75rem; border-bottom: 1px solid #e8edf4; }
+.order-phase-index { grid-area: index; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: #e8edf4; color: #52627a; font-size: .8rem; font-weight: 700; }
+.order-phase.is-done .order-phase-index { background: #1f8a55; color: #fff; }
+.order-phase.is-current .order-phase-index { background: #15345f; color: #fff; }
+.order-phase.is-stopped .order-phase-index { background: #c0362c; color: #fff; }
+.order-phase-name { grid-area: name; min-width: 0; color: #10234a; font-size: .875rem; font-weight: 650; overflow-wrap: anywhere; }
+.order-phase-state { grid-area: state; color: #687b99; font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.order-phase.is-done .order-phase-state { color: #1f8a55; }
+.order-phase.is-current .order-phase-state { color: #2f6db5; }
+.order-phase.is-stopped .order-phase-state { color: #c0362c; }
+.order-phase-steps { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
+.order-phase-steps li { display: flex; align-items: flex-start; gap: .55rem; color: #8592a6; font-size: .8125rem; line-height: 1.35; }
+.order-step-dot { display: grid; flex: 0 0 auto; place-items: center; width: 1.1rem; height: 1.1rem; margin-top: .05rem; border: 1.5px solid #c5cfdc; border-radius: 50%; background: #fff; font-size: .6rem; font-weight: 800; }
+.order-phase-steps li.is-done { color: #33435c; }
+.order-phase-steps li.is-done .order-step-dot { border-color: #1f8a55; background: #1f8a55; color: #fff; }
+.order-phase-steps li.is-current { color: #10234a; font-weight: 650; }
+.order-phase-steps li.is-current .order-step-dot { border: 4px solid #2f6db5; }
+.order-phase-steps li.is-stopped { color: #a3261d; font-weight: 650; }
+.order-phase-steps li.is-stopped .order-step-dot { border-color: #c0362c; background: #c0362c; color: #fff; }
+.staff-order-hash { display: grid; gap: .2rem; margin: .5rem 0 .75rem; }
+.staff-order-hash span { color: #687b99; font-size: .7rem; font-weight: 700; letter-spacing: .08em; }
+.staff-order-hash code { padding: .4rem .55rem; border-radius: .35rem; background: #f3f6fa; color: #33435c; font-size: .72rem; line-height: 1.45; overflow-wrap: anywhere; }
+@media (max-width: 1200px) { .order-phases { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .order-progress { padding: 1rem; } .order-progress-head { grid-template-columns: 1fr auto; } .order-progress-meter { grid-column: 1 / -1; grid-row: 2; } .order-phases { grid-template-columns: 1fr; } }
+.staff-order-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); align-items: end; gap: .75rem 1rem; margin-top: .75rem; }
+.staff-order-form > :is(p, button, .staff-order-alert) { grid-column: 1 / -1; margin: 0; }
+.staff-order-form > button { justify-self: start; }
+.staff-order-form label { display: grid; gap: .35rem; margin: 0; }
+.staff-order-form label > :is(input, select) { width: 100%; }
+.staff-order-transition { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .75rem 0 0; color: #687b99; }
+.staff-order-card details > summary { margin-top: .5rem; color: #31537f; font-size: .8125rem; font-weight: 600; cursor: pointer; }
+
+/* Production planning: rule chips, KPI strip, selectable recommendation and run cards. */
+.plan-eyebrow { margin: 0 0 .25rem; color: #9a6b00; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.plan-rules { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.plan-rules li { padding: .35rem .7rem; border: 1px solid #dfe6f0; border-radius: 999px; background: #fff; color: #52627a; font-size: .8125rem; }
+.plan-rules b { color: #10234a; font-weight: 650; }
+.plan-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin: 1.25rem 0; }
+.plan-stats > div { display: grid; gap: .15rem; padding: 1rem 1.1rem; border: 1px solid #e1e7f0; border-left: 4px solid #2f6db5; border-radius: .65rem; background: #fff; box-shadow: 0 6px 20px #10234a08; }
+.plan-stats > div.is-alert { border-left-color: #c0362c; background: #fff8f7; }
+.plan-stats > div > span { color: #687b99; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.plan-stats strong { color: #10234a; font-size: 1.75rem; font-weight: 700; line-height: 1.2; }
+.plan-stats small { color: #687b99; font-size: .8rem; }
+.plan-stats > div.is-alert small { color: #a3261d; font-weight: 600; }
+.staff-planning-layout { grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem); }
+.staff-planning-layout > aside { position: sticky; top: 1rem; }
+.plan-empty { margin: .75rem 0 0; padding: 1rem; border: 1px dashed #cdd6e3; border-radius: .6rem; background: #fafbfd; color: #687b99; font-size: .875rem; text-align: center; }
+.plan-options, .plan-runs { display: grid; gap: .75rem; margin-top: 1rem; }
+.plan-runs { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.plan-option { position: relative; display: block; margin: 0; padding: 1rem 1.1rem 1rem 3rem; border: 1px solid #e1e7f0; border-radius: .7rem; background: #fff; font-size: .875rem; font-weight: 400; cursor: pointer; transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease; }
+.plan-option:hover { border-color: #b9cdea; background: #fbfdff; }
+.plan-option.is-selected { border-color: #2f6db5; background: #f3f8ff; box-shadow: 0 0 0 3px #2f6db51f; }
+.plan-option > input[type="radio"] { position: absolute; top: 1.1rem; left: 1.1rem; width: 1.1rem; height: 1.1rem; min-height: 0; margin: 0; accent-color: #15345f; }
+.plan-option-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; }
+.plan-option-head strong { flex: 1 1 100%; color: #10234a; font-size: .95rem; font-weight: 650; }
+.plan-kicker { color: #2f6db5; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.plan-facts { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 0; }
+.plan-facts span { padding: .2rem .55rem; border-radius: .35rem; background: #eef2f8; color: #33435c; font-size: .75rem; font-weight: 500; }
+.plan-orders { display: grid; gap: 0; margin: .85rem 0 0; padding: 0; border-top: 1px solid #edf1f6; list-style: none; }
+.plan-orders li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 4.5rem 5.5rem 7.5rem; align-items: center; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid #edf1f6; color: #33435c; font-size: .8125rem; }
+.plan-orders li:last-child { border-bottom: 0; padding-bottom: 0; }
+.plan-orders a { color: #153b73; font-weight: 650; white-space: nowrap; }
+.plan-order-buyer { min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.plan-order-qty { font-variant-numeric: tabular-nums; text-align: right; }
+.plan-order-due { color: #52627a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plan-tag { justify-self: start; padding: .15rem .5rem; border-radius: 999px; background: #edf0f4; color: #52627a; font-size: .72rem; font-weight: 600; }
+.plan-tag.is-flex { background: #e7f5ee; color: #17744a; }
+.plan-flow { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0 .4rem; padding: 0; list-style: none; counter-reset: flow; }
+.plan-flow li { display: flex; align-items: center; gap: .35rem; color: #33435c; font-size: .8rem; font-weight: 600; }
+.plan-flow li::before { counter-increment: flow; content: counter(flow); display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: #e8edf4; color: #52627a; font-size: .7rem; }
+.plan-flow li + li::after { order: -1; content: "→"; color: #9aa7b8; }
+.plan-run .plan-option-head { flex-wrap: nowrap; }
+.plan-run-facts { display: grid; gap: .4rem; margin: .75rem 0; }
+.plan-run-facts div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: .5rem; font-size: .8125rem; }
+.plan-run-facts dt { color: #687b99; }
+.plan-run-facts dd { margin: 0; color: #10234a; font-weight: 500; }
+.plan-members { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; padding-top: .7rem; border-top: 1px solid #edf1f6; }
+.plan-members small { flex: 1 1 100%; color: #687b99; font-size: .75rem; }
+.plan-chip { padding: .2rem .55rem; border: 1px solid #d5deea; border-radius: .35rem; background: #fff; color: #153b73; font-size: .75rem; font-weight: 600; text-decoration: none; }
+.plan-chip:hover { border-color: #2f6db5; }
+.staff-planning-lead { display: flex; align-items: end; gap: .5rem; }
+.staff-planning-lead label { display: grid; flex: 1; gap: .35rem; }
+@media (max-width: 1100px) { .staff-planning-layout { grid-template-columns: minmax(0, 1fr); } .staff-planning-layout > aside { position: static; } .plan-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.plan-ready { margin-top: 1rem; border-top: 0; }
+.plan-ready li { grid-template-columns: 8.5rem minmax(0, 1fr) 4.5rem 5.5rem 7.5rem auto; }
+.plan-order-buyer small { display: block; margin-top: .1rem; color: #687b99; font-size: .75rem; }
+.plan-row-action { justify-self: end; }
+.plan-row-action small { color: #a3261d; font-size: .75rem; }
+.staff-planning-link { min-height: 2.25rem; border: 1px solid #cfd8e5; background: #fff; color: #153b73; white-space: nowrap; }
+.plan-wait { padding-left: 1.1rem; cursor: default; }
+.plan-wait .plan-option-head a { color: #153b73; font-weight: 700; }
+.plan-wait.is-expired { border-color: #f1c6c3; border-left: 4px solid #c0362c; background: #fffafa; }
+.plan-wait.is-expired .plan-wait-end { color: #b42318; font-weight: 700; }
+.plan-notices { margin: 0 0 .85rem; padding: .6rem .75rem; border-radius: .45rem; background: #f5f7fa; color: #52627a; font-size: .75rem; list-style: none; }
+.plan-notices li + li { margin-top: .25rem; }
+.plan-wait > button { width: 100%; }
+.staff-order-pill.is-overdue { background: #fde8e6; color: #a3261d; }
+.plan-orders li, .plan-ready li { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; }
+.plan-orders li > a { flex: 0 0 auto; min-width: 7.5rem; }
+.plan-orders .plan-order-buyer { flex: 1 1 9rem; }
+.plan-orders .plan-row-action { margin-left: auto; }
+
+.plan-stats small b { color: inherit; font-weight: 700; }
+/* Sidebar labels take the remaining width so translated (longer) labels stay on one or two lines. */
+.staff-sidebar nav a .staff-nav-label { flex: 1 1 auto; min-width: 0; line-height: 1.3; text-align: left; }
+
+/* ============ Phone and tablet redesign ============
+   Lists become cards: 2 columns on tablets, 1 on phones. The first column is the card title, the row menu
+   sits in the top-right corner, other columns read as aligned "label · value" rows (labels come from the
+   column headers via staff-shell). Filters, pagination and tabs re-flow to the available width. */
+@media (max-width: 1023px) {
+  .staff-app-shell :is(.data-table-wrap, .admin-table-wrap, .pipeline-table-wrap, .staff-planning-table, [role=region]:has(> table[data-cards])) { overflow: visible !important; max-height: none !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+  .staff-app-shell .staff-order-card:has(table[data-cards]) { padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  .staff-app-shell table[data-cards] { display: block; width: 100%; min-width: 0 !important; border: 0; }
+  .staff-app-shell table[data-cards] caption { display: block; margin: 0 0 .6rem; text-align: left; }
+  .staff-app-shell table[data-cards] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .staff-app-shell table[data-cards] tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; align-items: start; }
+  .staff-app-shell table[data-cards] tr { position: relative; display: grid; gap: 0; margin: 0; padding: .9rem 1rem .6rem; border: 1px solid #e3e8f0; border-radius: .9rem; background: #fff; box-shadow: 0 4px 16px #10234a0a; }
+  .staff-app-shell table[data-cards] tr:hover td { background: transparent !important; }
+  .staff-app-shell table[data-cards] tr.is-open { border-color: #b9cdea; box-shadow: 0 0 0 3px #2f6db51a; }
+  .staff-app-shell table[data-cards] td { display: grid !important; grid-template-columns: minmax(6.5rem, 38%) minmax(0, 1fr); align-items: baseline; gap: .75rem; min-width: 0 !important; max-width: none !important; padding: .5rem 0 !important; border: 0 !important; border-top: 1px solid #f0f3f7 !important; background: transparent !important; color: var(--text, #33435c); font-size: .875rem; line-height: 1.45; text-align: left !important; white-space: normal !important; overflow-wrap: anywhere; }
+  .staff-app-shell table[data-cards] td * { white-space: normal !important; }
+  .staff-app-shell table[data-cards] td::before { content: attr(data-label); display: block; max-width: none; color: #687b99; font-size: .75rem; font-weight: 600; letter-spacing: 0; line-height: 1.4; text-align: left; text-transform: none; }
+  .staff-app-shell table[data-cards] td:empty, .staff-app-shell table[data-cards] td.pipeline-idx { display: none !important; }
+  /* Card title: the first visible column. */
+  .staff-app-shell table[data-cards] td:first-child, .staff-app-shell table[data-cards] td.pipeline-idx + td { grid-template-columns: minmax(0, 1fr); padding: 0 2.75rem .7rem 0 !important; border-top: 0 !important; color: var(--navy, #10234a); font-size: 1rem; font-weight: 700; }
+  .staff-app-shell table[data-cards] td:first-child::before, .staff-app-shell table[data-cards] td.pipeline-idx + td::before { display: none; }
+  .staff-app-shell table[data-cards] td:first-child a, .staff-app-shell table[data-cards] .data-table-key { font-size: 1rem; }
+  /* Long text reads under its label. */
+  .staff-app-shell table[data-cards] td.data-table-text { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+  /* Row menu and action cells sit in the top-right corner. */
+  .staff-app-shell table[data-cards] td:is(.data-table-menu, .pl-actions, [data-label="Actions"], [data-label=""]) { position: absolute; top: .55rem; right: .55rem; display: block !important; width: auto; padding: 0 !important; border: 0 !important; }
+  .staff-app-shell table[data-cards] td:is(.data-table-menu, .pl-actions, [data-label="Actions"], [data-label=""])::before { display: none; }
+  /* Expanded detail rows span the whole grid. */
+  .staff-app-shell table[data-cards] tr:is(.data-table-detail, .pipeline-row-detail) { grid-column: 1 / -1; padding: 0; border: 0; background: transparent; box-shadow: none; }
+  .staff-app-shell table[data-cards] tr:is(.data-table-detail, .pipeline-row-detail) > td { display: block !important; padding: 0 !important; border: 0 !important; }
+  .staff-app-shell table[data-cards] tr:is(.data-table-detail, .pipeline-row-detail) > td::before { display: none; }
+  .staff-app-shell table[data-cards] td > :is(span, b, em, a)[class]:not(.visually-hidden) { justify-self: start; width: auto; white-space: nowrap !important; }
+  /* Filters: a tidy grid instead of a squeezed row. */
+  .sales-pipeline-content > form:first-of-type { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: .75rem !important; }
+  .sales-pipeline-content > form:first-of-type > * { min-width: 0 !important; width: 100% !important; margin: 0 !important; }
+  .sales-pipeline-content > form:first-of-type :is(input, select) { width: 100% !important; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: .75rem !important; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters) > * { min-width: 0 !important; width: 100% !important; max-width: none !important; margin: 0 !important; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters) :is(input, select) { width: 100% !important; min-width: 0 !important; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters) > :is(button, .filter-clear, a) { justify-self: stretch; }
+  /* Pagination: info on one line, pager below, both full width. */
+  .staff-app-shell .table-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .85rem; padding: .85rem 1rem; border: 1px solid #e3e8f0; border-radius: .9rem; background: #fff; }
+  .staff-app-shell .table-footer-info { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; white-space: nowrap; }
+  .staff-app-shell .table-footer-info label { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; }
+  .staff-app-shell .table-footer-info select { width: auto; min-width: 4.5rem; }
+  /* Tabs wrap instead of being cut off. */
+  .staff-app-shell :is(.admin-tabs, .staff-contract-tabs, .staff-template-tabs) { flex-wrap: wrap !important; overflow: visible !important; row-gap: .25rem; }
+  .staff-app-shell :is(.staff-order-head, .staff-contract-head, .sales-pipeline-header, .pl-heading) { flex-wrap: wrap; gap: .75rem; }
+}
+@media (max-width: 640px) {
+  .staff-app-shell table[data-cards] tbody { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters), .sales-pipeline-content > form:first-of-type { grid-template-columns: minmax(0, 1fr); }
+  .staff-app-shell .table-footer { justify-content: center; }
+  .staff-app-shell .table-footer-info { width: 100%; justify-content: space-between; }
+  .staff-app-shell :is(.staff-order-head, .staff-contract-head, .pl-heading) > :is(a, button) { width: 100%; justify-content: center; }
+  .plan-facts { gap: .3rem; }
+  .plan-facts > span { flex: 0 1 auto; }
+}
+@media (max-width: 1023px) {
+  /* Long analytics record lists keep their own scroll area instead of stretching the page. */
+  .staff-app-shell [role=region]:has(> table[data-cards]) { max-height: 40rem !important; overflow-y: auto !important; padding: .25rem .25rem .25rem 0 !important; }
+}
+/* Planning fact chips sit side by side and wrap, on every width. */
+.plan-option .plan-facts { display: flex !important; flex-flow: row wrap; gap: .35rem; }
+.plan-option .plan-facts > span { display: inline-flex; align-items: baseline; gap: .3rem; width: auto; }
+.plan-option .plan-facts > span > b { font-weight: 700; color: #10234a; }
+@media (max-width: 640px) {
+  .plan-option { padding: .9rem .9rem .9rem 2.6rem; }
+  .plan-option > input[type="radio"] { left: .85rem; top: 1rem; }
+  .plan-rules li { font-size: .78rem; }
+}
+/* Planning facts as a compact 3-up stat strip: small label above a bold value. */
+.plan-option .plan-facts { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.plan-option .plan-facts > span { display: grid; gap: .1rem; padding: .45rem .6rem; border-radius: .5rem; background: #f1f4f9; color: #687b99; font-size: .7rem; font-weight: 600; line-height: 1.3; }
+.plan-option .plan-facts > span > b { color: #10234a; font-size: .82rem; font-weight: 700; white-space: nowrap; }
+.plan-option .plan-facts > span:not(:has(b)) { grid-column: 1 / -1; align-content: center; background: #fff7e0; color: #8a5a00; }
+.plan-option .plan-facts > span { overflow-wrap: normal; word-break: normal; hyphens: none; }
+
+/* Number fields with a unit read as one control: same height, shared border, unit attached on the right. */
+.pe-suffix { display: flex !important; align-items: stretch; width: 100%; }
+.pe-suffix input { flex: 1 1 auto; min-width: 0; margin: 0 !important; border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+.pe-suffix b { flex: none; min-width: 3.5rem; margin: 0; border-radius: 0 .55rem .55rem 0 !important; font-size: .75rem; letter-spacing: .02em; }
+.pe-suffix:focus-within b { border-color: var(--navy-700, #15345f); }
+
+/* One focus style for form fields everywhere: a crisp blue border with a soft halo, not a thick offset frame.
+   Native select text stays at a readable size so the open list matches the control. */
+:is(input:not([type=checkbox], [type=radio], [type=range]), select, textarea):focus-visible,
+:is(input:not([type=checkbox], [type=radio], [type=range]), select, textarea):focus { outline: none !important; border-color: #2f6db5 !important; box-shadow: 0 0 0 3px #2f6db526 !important; }
+select { font-size: max(.875rem, 1em); }
+select option { font-size: .9rem; }
+
+/* Phones: compact filter panels. Short selects pair up, text search spans the row, "Clear filters" is a small text action. */
+@media (max-width: 640px) {
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters), .sales-pipeline-content > form:first-of-type { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .6rem !important; padding: .85rem !important; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters, .sales-pipeline-content > form:first-of-type) > :is(label, div):has(input:not([type=date], [type=checkbox], [type=radio])) { grid-column: 1 / -1; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters, .sales-pipeline-content > form:first-of-type) > :is(.filter-clear, button[type=reset], a.filter-clear) { grid-column: 1 / -1; justify-self: end; width: auto !important; min-height: 2rem !important; padding: 0 .25rem !important; border: 0 !important; background: none !important; color: #2f6db5 !important; font-size: .82rem; font-weight: 700; box-shadow: none !important; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters, .sales-pipeline-content > form:first-of-type) > :is(.filter-clear, button[type=reset]):disabled { color: #9aa7b8 !important; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters, .sales-pipeline-content > form:first-of-type) label { font-size: .75rem; }
+  .staff-app-shell main > h1, .staff-app-shell main h1:first-of-type { font-size: 1.6rem !important; }
+}
+@media (max-width: 1023px) {
+  .staff-app-shell .staff-payments-filters { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-items: end; gap: .75rem !important; }
+  .staff-app-shell .staff-payments-filters > * { min-width: 0 !important; width: 100% !important; margin: 0 !important; }
+  .staff-app-shell .staff-payments-filters :is(input, select) { width: 100% !important; min-width: 0 !important; }
+  .staff-app-shell .staff-payments-filters > .staff-payments-buttons { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+}
+@media (max-width: 640px) {
+  .staff-app-shell .staff-payments-filters { gap: .6rem !important; padding: .85rem !important; }
+  .staff-app-shell .staff-payments-filters > label:has(input[type=search], input:not([type])) { grid-column: 1 / -1; }
+  .staff-app-shell :is(.data-filters, .staff-order-filters, .staff-contract-filters, .admin-filters, .pl-filters, .staff-payments-filters, .sales-pipeline-content > form:first-of-type) > label:has(> select) { grid-column: auto !important; }
+}
+
+/* Notifications page: a centred reading column inside the workspace shell. */
+.staff-app-shell .notification-page { min-height: 0; padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 3rem; background: transparent; }
+.staff-app-shell .notification-page .notification-panel { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1.75rem; border: 1px solid #e3e8f0; border-radius: .9rem; box-shadow: 0 8px 28px #10234a0b; }
+@media (max-width: 640px) { .staff-app-shell .notification-page { padding: 1rem .75rem 2rem; } .staff-app-shell .notification-page .notification-panel { padding: 1.1rem; } }
+
+/* Select fields: one custom chevron everywhere, larger and inset from the edge, instead of the small native arrow. */
+:root body select:not([multiple]):not([size]) {
+  -webkit-appearance: none !important; appearance: none !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2352627a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right .85rem center !important; background-size: 1rem 1rem !important;
+  padding-right: 2.6rem !important; text-overflow: ellipsis; cursor: pointer;
+}
+:root body select:not([multiple]):not([size]):is(:focus, :hover) {
+  background-repeat: no-repeat !important; background-position: right .85rem center !important; background-size: 1rem 1rem !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2310234a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E") !important;
+}
+select:not([multiple]):not([size]):disabled { cursor: not-allowed; opacity: .6; }
+select::-ms-expand { display: none; }
+@media (max-width: 640px) { :root body select:not([multiple]):not([size]), :root body select:not([multiple]):not([size]):is(:focus, :hover) { padding-left: .55rem !important; padding-right: 1.9rem !important; background-position: right .55rem center !important; background-size: .85rem .85rem !important; font-size: .85rem !important; } }
+@media (max-width: 640px) { .staff-app-shell .products-v2 .pl-filters > label.pl-select:has(> select) { grid-column: 1 / -1 !important; } }
+
+/* Sidebar brand: gold "D" mark beside DONY / STAFF PORTAL; only the mark, centred, when the rail is collapsed. */
+.staff-sidebar .staff-sidebar-brand { display: grid !important; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: .7rem; row-gap: .15rem; padding: .25rem .6rem 1.25rem !important; font-size: 1.1rem !important; line-height: 1.1; letter-spacing: .14em; }
+.staff-sidebar .staff-sidebar-brand::before { content: "D"; grid-column: 1; grid-row: 1 / span 2; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 2px solid var(--gold, #f4b400); border-radius: 50%; color: #fff; font-size: 1rem; font-weight: 900; letter-spacing: 0; }
+.staff-sidebar .staff-sidebar-brand small { grid-column: 2; margin: 0 !important; color: #b9c9df; font-size: .58rem !important; font-weight: 700; letter-spacing: .14em; line-height: 1.3; white-space: nowrap; }
+@media (min-width: 761px) {
+  .is-collapsed .staff-sidebar .staff-sidebar-brand { display: flex !important; justify-content: center; gap: 0 !important; padding: .25rem 0 1.25rem !important; font-size: 0 !important; letter-spacing: 0 !important; }
+  .is-collapsed .staff-sidebar .staff-sidebar-brand small { display: none !important; }
+}
+
+/* Sidebar icons: one stroke set on soft rounded tiles; the active page gets a gold tile. */
+.staff-sidebar nav a .staff-nav-icon { display: inline-grid !important; place-items: center; flex: none; width: 2rem !important; height: 2rem !important; margin: 0 !important; border-radius: .55rem !important; background: #ffffff12 !important; color: #b9c9df !important; font-size: 0; transition: background-color 160ms ease, color 160ms ease; }
+.staff-sidebar nav a .staff-nav-icon svg { display: block; width: 1.1rem; height: 1.1rem; }
+.staff-sidebar nav a:hover .staff-nav-icon { background: #ffffff1f !important; color: #fff !important; }
+.staff-sidebar nav a[aria-current="page"] .staff-nav-icon { background: #f4b40026 !important; color: #ffd15a !important; }
+
+/* Language switch: one pill segmented control in both apps; the active option is a matching inner pill. */
+:root body .language-toggle { display: inline-flex !important; align-items: center; gap: 2px !important; height: 2.4rem; padding: 3px !important; border: 1px solid #dce1e9 !important; border-radius: 999px !important; background: #fff !important; box-shadow: none !important; }
+:root body .language-toggle > button { display: inline-flex !important; align-items: center; justify-content: center; min-width: 2.6rem !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 .75rem !important; border: 0 !important; border-radius: 999px !important; background: transparent !important; color: #687b99 !important; font-size: .78rem !important; font-weight: 700 !important; letter-spacing: .04em; line-height: 1; box-shadow: none !important; }
+:root body .language-toggle > button:hover { color: var(--navy, #10234a) !important; background: #f1f4f9 !important; }
+:root body .language-toggle > button[aria-pressed="true"] { background: var(--navy, #10234a) !important; color: #fff !important; box-shadow: 0 1px 3px #10234a33 !important; }
+
+/* S46 late-risk warning for approved plans that have not started (read-only). */
+.plan-risk-banner { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem; margin: 0 0 1rem; padding: .8rem 1rem; border: 1px solid #f1c27d; border-left: 4px solid #d97706; border-radius: .7rem; background: #fff8eb; color: #7a4a06; font-weight: 600; }
+.plan-risk-banner strong { font-size: 1.05rem; }
+.plan-risk { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; margin: .6rem 0 0; padding: .55rem .7rem; border-radius: .55rem; background: #fff4e0; color: #7a4a06; font-size: .8rem; line-height: 1.35; }
+.plan-risk > strong { padding: .1rem .5rem; border-radius: 999px; background: #d97706; color: #fff; font-size: .72rem; letter-spacing: .02em; }
+.plan-risk > span > span { color: #9a6a2a; font-weight: 600; }
+/* S36 §3 #9: Sales Admin opens S46; the list keeps its filters for the way back. */
+.staff-order-console { display: flex; justify-content: flex-end; margin: -.25rem 0 1rem; }
+.staff-order-console a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1rem; text-decoration: none; }
+/* S36 has seven columns: keep the order reference, date and total on one line. */
+@media (min-width: 1024px) { .staff-order-list .data-table .data-table-key, .staff-order-list .data-table td.num { white-space: nowrap !important; } }
+
+/* Table + pager read as one card. The shared table-card rule is merged into an :is() whose specificity
+   (0,2,2) beat the bottom-corner override, leaving notched corners above every pager; this selector outranks it. */
+.staff-app-shell :is(.data-table-wrap, .admin-table-wrap, .pipeline-table-wrap):has(+ .table-footer) { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+/* S36 has seven columns; on small laptops long status labels wrap so Total is never clipped. */
+@media (min-width: 1024px) and (max-width: 1365px) {
+  .staff-orders .data-table .status-badge { max-width: 10.5rem; white-space: normal; border-radius: .7rem; line-height: 1.25; }
+  .staff-orders .data-table :is(th, td) { padding-left: .55rem !important; padding-right: .55rem !important; }
+  .staff-orders .data-table :is(th, td):first-child { padding-left: 1rem !important; }
+}
+/* Scrolling table boxes contain their absolutely positioned bits (screen-reader labels), which otherwise escaped
+   the scroll box and widened the whole page on Payments/Products at laptop widths. */
+.staff-app-shell :is(.staff-planning-table, .admin-table-wrap, .data-table-wrap, .pipeline-table-wrap) { position: relative; }
+/* Small laptops: long column headings wrap instead of widening the table past its card. */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .staff-app-shell :is(.data-table, .admin-table) thead th { white-space: normal !important; }
+  .staff-app-shell .admin-table :is(th, td) { padding-left: .65rem !important; padding-right: .65rem !important; }
+}
+.data-table-none { display: inline-block; min-width: 2.25rem; color: #9aa6b8; text-align: center; }
+
+/* Open dropdown lists: where the browser supports customizable <select>, draw the list in the page's font as a
+   rounded, shadowed panel that stays inside the window and scrolls, instead of the square OS list.
+   Other browsers keep the native list; the closed field and its chevron are unchanged. */
+@supports (appearance: base-select) {
+  :root body select:not([multiple]):not([size]) { -webkit-appearance: base-select !important; appearance: base-select !important; }
+  :root body select:not([multiple]):not([size])::picker-icon { display: none; }
+  /* This mode sizes a select to its current value, not its longest option: keep a steady minimum width. */
+  :root body select:not([multiple]):not([size]) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-inline-size: min(6rem, 100%); align-items: center; }
+  @media (min-width: 641px) { :root body select:not([multiple]):not([size]) { min-inline-size: 11rem; } :root body :is(.table-footer, [class*="panelHead"]) select:not([multiple]):not([size]) { min-inline-size: 6rem; } }
+  /* In this mode a select sizes to its current value, not its longest option; keep S36 filters a steady width. */
+  @media (min-width: 1024px) { .staff-order-filters > label:has(> select) { flex: 0 0 15rem; } .staff-order-filters > label > select { width: 100%; } }
+  ::picker(select) {
+    appearance: base-select; box-sizing: border-box;
+    min-inline-size: anchor-size(self-inline); max-inline-size: min(30rem, calc(100vw - 1.5rem));
+    max-block-size: min(20rem, 55vh); overflow-y: auto; overscroll-behavior: contain;
+    margin-block: .35rem; padding: .35rem;
+    border: 1px solid #dbe2ec; border-radius: .8rem; background: #fff;
+    box-shadow: 0 16px 40px #10234a24, 0 2px 6px #10234a14;
+    font: inherit; font-size: .9rem; color: #10234a;
+  }
+  :root body select:not([multiple]):not([size]) option {
+    display: flex; align-items: center; min-block-size: 2.35rem; padding: .45rem .75rem;
+    border-radius: .55rem; font: inherit; font-weight: 500; line-height: 1.3; color: #22324d; white-space: normal; cursor: pointer;
+  }
+  :root body select:not([multiple]):not([size]) option::checkmark { display: none; }
+  :root body select:not([multiple]):not([size]) option:is(:hover, :focus-visible) { background: #f1f5fb; outline: none; }
+  :root body select:not([multiple]):not([size]) option:checked { background: #e7eefa; color: #10234a; font-weight: 700; }
+  :root body select:not([multiple]):not([size]) option:disabled { color: #9aa6b8; cursor: not-allowed; }
+  :root body select:not([multiple]):not([size]) optgroup { font-weight: 700; color: #687b99; }
+}
+
+/* Products list: the 56rem table minimum pushed the last column past the card edge on laptops; columns now share
+   the card width. Rows without an image keep a placeholder the same size as a thumbnail so names line up. */
+@media (min-width: 1024px) { .staff-app-shell .products-v2 .admin-table { min-width: 0 !important; } }
+.staff-app-shell .admin-product .admin-product-icon { flex: none; box-sizing: border-box; width: 44px !important; height: 44px !important; }
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .staff-app-shell .products-v2 .admin-product { min-width: 0 !important; gap: .55rem; }
+  .staff-app-shell .products-v2 .admin-table :is(th, td) { padding-left: .45rem !important; padding-right: .45rem !important; }
+  .staff-app-shell .products-v2 .admin-table .status-badge { white-space: normal; border-radius: .7rem; }
+  .staff-app-shell .products-v2 .admin-table { font-size: .82rem !important; }
+  .staff-app-shell .products-v2 .admin-table thead th { letter-spacing: .02em !important; }
+  .staff-app-shell .products-v2 .admin-table .admin-badge { padding-left: .5rem !important; padding-right: .5rem !important; font-size: .72rem !important; }
+}
+
+/* Phone pager: count on the left and page buttons on the right in one row (it was split and left-heavy).
+   A footer with a page-size select keeps the info on its own row. */
+@media (max-width: 640px) {
+  .staff-app-shell .table-footer { justify-content: space-between !important; align-items: center; }
+  .staff-app-shell .table-footer-info { width: auto !important; }
+  .staff-app-shell .table-footer:has(.table-footer-info select) .table-footer-info { width: 100% !important; }
+  .staff-app-shell .table-footer:has(.table-footer-info select) .table-pager { margin-inline: auto; }
+  /* Fields with a leading icon (Analytics filters) keep room for it after the phone select padding reset. */
+  :root body svg ~ select:not([multiple]):not([size]) { padding-left: 38px !important; }
+}
+/* Design request cards (grid view): breathing room between facts and actions, and between actions. */
+.staff-app-shell .design-triage-grid article dl { margin: .75rem 0 0; }
+.staff-app-shell .design-triage-grid article > button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 2.6rem; margin: .5rem 0 0; text-align: center; }
+.staff-app-shell .design-triage-grid article > dl + button { margin-top: 1rem; }
+
+.status-badge.tone-muted { background: #eef0f3; color: #5b6472; }
+.status-badge.tone-ship { background: #dcf3f3; color: #0f5f63; }
+.status-badge.tone-review { background: #efe8fb; color: #5b2fa0; }

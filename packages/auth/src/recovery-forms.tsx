@@ -28,7 +28,7 @@ export function ForgotPasswordForm({ portal }: { portal: Portal }) {
 
 export function ResetPasswordForm({ portal }: { portal: Portal }) {
   const [accessToken, setAccessToken] = useState(""), [message, setMessage] = useState("Checking your reset link…");
-  const [pending, setPending] = useState(false), [ready, setReady] = useState(false), [complete, setComplete] = useState(false);
+  const [pending, setPending] = useState(false), [ready, setReady] = useState(false), [complete, setComplete] = useState(false), [failed, setFailed] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(window.location.hash.slice(1));
     const token = params.get("access_token");
@@ -40,13 +40,16 @@ export function ResetPasswordForm({ portal }: { portal: Portal }) {
   }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setPending(true); setMessage("");
+    event.preventDefault();
     const form = event.currentTarget, data = new FormData(form);
+    // S07 #5: say plainly when the confirmation differs; the server still enforces it.
+    if (data.get("password") !== data.get("confirmation")) { setMessage("The two passwords do not match."); setFailed(true); return; }
+    setPending(true); setMessage(""); setFailed(false);
     try {
       const response = await fetch(paths(portal).reset, { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...(accessToken ? { access_token: accessToken } : { email: data.get("email"), code: String(data.get("code") ?? "").trim() }), password: data.get("password"), confirmation: data.get("confirmation") }) });
-      const body = await response.json(); setMessage(response.ok ? body.message : body.error?.message ?? "Unable to update your password."); setComplete(response.ok);
-    } catch { setMessage("Password reset is temporarily unavailable. Try again later."); }
+      const body = await response.json(); setMessage(response.ok ? body.message : body.error?.message ?? "Unable to update your password."); setComplete(response.ok); setFailed(!response.ok);
+    } catch { setMessage("Password reset is temporarily unavailable. Try again later."); setFailed(true); }
     finally {
       for (const name of ["password", "confirmation", "code"]) { const input = form.elements.namedItem(name); if (input instanceof HTMLInputElement) input.value = ""; }
       setPending(false);
@@ -60,7 +63,7 @@ export function ResetPasswordForm({ portal }: { portal: Portal }) {
     <label htmlFor={`${portal}-new-password`}>New password</label><input id={`${portal}-new-password`} name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} placeholder="Enter new password" required />
     <p className="auth-password-hint">12–128 characters. Spaces allowed.</p>
     <label htmlFor={`${portal}-confirm-password`}>Confirm new password</label><input id={`${portal}-confirm-password`} name="confirmation" type="password" autoComplete="new-password" minLength={12} maxLength={128} placeholder="Re-enter new password" required />
-    <button>{pending ? "Updating…" : "Update password"}</button></fieldset><p aria-live="polite">{message}</p>
+    <button>{pending ? "Updating…" : "Update password"}</button></fieldset>{failed ? <p className="auth-error" role="alert">{message}</p> : <p aria-live="polite">{message}</p>}
   </form>{complete && <p><a href={paths(portal).back}>Return to sign in</a></p>}
   {!complete && <p><a href={portal === "Customer" ? "/forgot-password" : "/staff/forgot-password"}>Request a new link</a></p>}</>;
 }

@@ -1,0 +1,6 @@
+print_method_id,name,multicolor_support,fine_detail_support,notes,code,min_cotton_pct,min_polyester_pct,light_only,max_colors,gradient_support,recommended_min_qty,recommended_max_qty
+30c3345c-9e09-5b81-9168-45ea7c627aab,Direct print,true,true,"In DTG: cotton từ khoảng 80%, không giới hạn màu (dony.vn).",dtg,80,,false,,true,1,
+5dd8fd26-d8af-50e4-bdbd-199de754c84a,Heat-transfer vinyl,false,false,In decal ép nhiệt: 1–2 màu (dony.vn).,vinyl,,,false,2,false,1,50
+6a7d87d6-196b-5b3f-b317-7c40e291f1cb,Sublimation,true,true,"In chuyển nhiệt: polyester từ 65%, nền sáng (dony.vn).",sublimation,,65,true,,true,1,
+7e298b0d-7466-5b17-9b5c-c0581ae4e42e,Embroidery,true,false,Thêu máy: tối đa 12–15 màu chỉ (dony.vn).,embroidery,,,false,15,false,10,
+d7c2b489-448a-5144-ae4f-dc9e931d774d,Screen print,true,false,In lụa: 1–4 màu phẳng (dony.vn).,screen_print,,,false,4,false,50,

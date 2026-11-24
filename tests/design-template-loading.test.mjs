@@ -8,11 +8,12 @@ test("template reads deduplicate, defer people until S23 and allow explicit retr
     set src(value){if(value)pending.push(this);this.url=value;}
   };
   const {loadTemplates}=await import("../apps/storefront/src/lib/design-preview/render.js?loading");
-  const first=loadTemplates();assert.equal(loadTemplates(),first);assert.equal(pending.length,1);
-  assert.match(pending[0].url,/polo-views/);pending[0].onload();await first;
-  const people=loadTemplates(true);assert.equal(pending.length,2);assert.match(pending[1].url,/people/);
-  pending[1].onerror();await assert.rejects(people,/Template read failed/);
-  const retry=loadTemplates(true);assert.equal(pending.length,3);pending[2].onload();await retry;
+  // The synthetic sheet plus six cotton polo photos (3 colours × front/back).
+  const first=loadTemplates();assert.equal(loadTemplates(),first);assert.equal(pending.length,7);
+  assert.match(pending[0].url,/polo-views/);assert.equal(pending.filter(p=>/polo-cotton-v2/.test(p.url)).length,6);pending.forEach(p=>p.onload());await first;
+  const people=loadTemplates(true);assert.equal(pending.length,8);assert.match(pending[7].url,/people/);
+  pending[7].onerror();await assert.rejects(people,/Template read failed/);
+  const retry=loadTemplates(true);assert.equal(pending.length,9);pending[8].onload();await retry;
 });
 
 test("a stalled image read times out without retaining event handlers",async t=>{

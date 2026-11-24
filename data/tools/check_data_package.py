@@ -59,9 +59,9 @@ def main() -> None:
     owners: dict[str, list[str]] = generated["OWNERS"]
     owner_tables = [table for tables in owners.values() for table in tables]
 
-    assert len(catalogue) == 66, f"logical catalogue count is {len(catalogue)}, expected 66"
-    assert len(entities) == 66, f"ERD entity count is {len(entities)}, expected 66"
-    assert len(relationships) == 86, f"ERD relationship count is {len(relationships)}, expected 86"
+    assert len(catalogue) == 74, f"logical catalogue count is {len(catalogue)}, expected 74"
+    assert len(entities) == 74, f"ERD entity count is {len(entities)}, expected 74"
+    assert len(relationships) == 97, f"ERD relationship count is {len(relationships)}, expected 97"
     assert catalogue == seed == schema, "logical model, seed and schema tables must match exactly"
     assert len(owner_tables) == len(set(owner_tables)), "a table has more than one owner module"
     assert set(owner_tables) == seed, "module ownership does not cover every seed table exactly once"
@@ -76,8 +76,8 @@ def main() -> None:
             f"{table}.{column} must retain its documented unique constraint"
         )
 
-    print("PASS 66 catalogue/ERD/schema/seed tables agree")
-    print("PASS 86 Mermaid relationships and embedded ERD agree")
+    print("PASS 74 catalogue/ERD/schema/seed tables agree")
+    print("PASS 97 Mermaid relationships and embedded ERD agree")
     print("PASS exactly one owner module covers every persisted table")
     print("PASS phone text and documented unique schema constraints are present")
 

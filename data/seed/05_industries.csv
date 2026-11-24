@@ -1,0 +1,12 @@
+code,name_vi,name_en,sort_order
+bank,Đồng phục ngân hàng,Bank,3
+cafe,Đồng phục quán cafe,Cafe,8
+company,Đồng phục công ty,Company,1
+hotel,Đồng phục khách sạn,Hotel,7
+office,Đồng phục công sở,Office,2
+restaurant,Đồng phục nhà hàng,Restaurant,6
+school,Đồng phục học sinh,School,4
+security,Đồng phục bảo vệ,Security,11
+spa,Đồng phục spa,Spa,5
+team_building,Đồng phục team building,Team building,9
+worker,Đồng phục công nhân,Factory worker,10

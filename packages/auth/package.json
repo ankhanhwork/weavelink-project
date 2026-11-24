@@ -24,10 +24,22 @@
     "./language-toggle": "./src/language-toggle.tsx",
     "./auto-translate": "./src/auto-translate.tsx",
     "./status-badge": "./src/status-badge.tsx",
-    "./order-parts": "./src/order-parts.tsx"
+    "./order-parts": "./src/order-parts.tsx",
+    "./table-footer": "./src/table-footer.tsx",
+    "./row-menu": "./src/row-menu.tsx",
+    "./password-input": "./src/password-input.tsx"
   },
-  "scripts": { "typecheck": "tsc --noEmit" },
-  "dependencies": { "pg": "8.23.1", "server-only": "0.0.1" },
-  "peerDependencies": { "react": "19.3.1" },
-  "devDependencies": { "@types/pg": "8.23.1" }
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pg": "8.23.1",
+    "server-only": "0.0.1"
+  },
+  "peerDependencies": {
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1"
+  }
 }

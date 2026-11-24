@@ -10,22 +10,38 @@ const send=async(path,{method="GET",body,cookie}={})=>{const r=await fetch(staff
 const login=await send("/api/auth/login",{method:"POST",body:{email:"demo.user03@example.invalid",password}});
 assert.equal(login.status,200,"System Admin sign-in");const cookie=login.cookie;
 
-const before=(await send("/api/system/configuration",{cookie})).body;
-assert.equal(before.backup.available,false);
-const changed={...before.values,company_phone:"+84900000000",design_service_fee_vnd:before.values.design_service_fee_vnd+1000};
-assert.equal((await send("/api/system/configuration",{method:"PUT",cookie,body:{expected_version:before.version,values:changed,current_password:"not the password"}})).status,401,"reauthentication");
-const saved=await send("/api/system/configuration",{method:"PUT",cookie,body:{expected_version:before.version,values:changed,current_password:password}});
-assert.equal(saved.status,200);assert.equal(saved.body.version,before.version+1);
-assert.equal((await send("/api/system/configuration",{method:"PUT",cookie,body:{expected_version:before.version,values:before.values,current_password:password}})).body.error.code,"VERSION_CONFLICT");
-const page=await (await fetch(`${store}/contact`)).text();
-assert.ok(page.includes("tel:+84900000000")&&page.includes("090 000 0000"),"Storefront contact page shows the saved phone");
-
-const logs=await send(`/api/system/logs?action=ConfigUpdate&target_type=SystemConfig`,{cookie});
-assert.equal(logs.status,200);assert.deepEqual(logs.body.events[0].details.keys,["company_phone","design_service_fee_vnd"]);
-assert.ok(!JSON.stringify(logs.body).match(/password|token/i),"no secrets in log rows");
-assert.equal((await send("/api/system/logs?severity=DEBUG",{cookie})).status,422);
-
-const restored=await send("/api/system/configuration",{method:"PUT",cookie,body:{expected_version:saved.body.version,values:before.values,current_password:password}});
-assert.equal(restored.body.version,before.version+2);assert.deepEqual(restored.body.values,before.values);
-await send("/api/auth/logout",{method:"POST",cookie});
-console.log("PASS S49/S50: reauthenticated versioned save, stale version, Storefront contact wiring, audit search with key names only, DEBUG rejected, values restored");
+let salesCookie;
+try {
+  const before=(await send("/api/system/configuration",{cookie})).body;
+  assert.equal(before.backup.available,false);
+  const sales=await send("/api/auth/login",{method:"POST",body:{email:"demo.user01@example.invalid",password:env.DEMO_STAFF_PASSWORD}});
+  assert.equal(sales.status,200);
+  salesCookie=sales.cookie;
+  for(const path of ["/api/system/configuration","/api/system/logs"])assert.equal((await send(path,{cookie:salesCookie})).status,403);
+  const changed={...before.values,company_phone:"+84900000000",company_address:"Synthetic acceptance address",design_service_fee_vnd:before.values.design_service_fee_vnd+1000};
+  const save=(version,values,current_password)=>send("/api/system/configuration",{method:"PUT",cookie,body:{expected_version:version,values,current_password}});
+  assert.equal((await save(before.version,changed,"not the password")).status,401);
+  const saved=await save(before.version,changed,password);
+  assert.equal(saved.status,200);
+  try {
+    assert.equal(saved.body.version,before.version+1);
+    assert.equal((await save(before.version,before.values,password)).body.error.code,"VERSION_CONFLICT");
+    const page=await (await fetch(store+"/contact")).text();
+    assert.ok(page.includes("tel:+84900000000")&&page.includes(changed.company_address),"public contact values");
+    const triage=await send("/api/admin/design-requests",{cookie:salesCookie});
+    assert.equal(triage.body.suggested_fee_vnd,changed.design_service_fee_vnd);
+    const logs=await send("/api/system/logs?action=ConfigUpdate&target_type=SystemConfig",{cookie});
+    assert.equal(logs.status,200);
+    assert.deepEqual(logs.body.events[0].details.keys.slice().sort(),Object.keys(changed).filter(k=>changed[k]!==before.values[k]).sort());
+    assert.ok(!JSON.stringify(logs.body).match(/password|token/i));
+    assert.equal((await send("/api/system/logs?severity=DEBUG",{cookie})).status,422);
+  } finally {
+    const restored=await save(saved.body.version,before.values,password);
+    assert.equal(restored.status,200,"restore the original configuration");
+    assert.deepEqual(restored.body.values,before.values);
+  }
+} finally {
+  if(salesCookie)await send("/api/auth/logout",{method:"POST",cookie:salesCookie});
+  await send("/api/auth/logout",{method:"POST",cookie});
+}
+console.log("PASS S49/S50: reauthentication, version conflict, public contacts, suggested fee, audit keys, role checks, original values restored");

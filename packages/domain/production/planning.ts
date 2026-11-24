@@ -110,7 +110,8 @@ export function recommend(input: { today: string; now: string; candidates: Candi
   const active = input.runs.filter(r => r.status !== "Completed");
   const excluded = input.candidates.filter(c => !c.profile_id || !c.capacity).map(c => ({ order_id: c.order_id, reason: "No shared capacity profile for this garment type and material." }));
   const ready = input.candidates.filter(c => c.profile_id && c.capacity);
-  const additions = ready.flatMap(c => active.filter(r => r.status === "ScheduledOpen" && r.profile_id === c.profile_id).flatMap(r => {
+  // A ScheduledOpen run whose start has passed would place new sewing in the past, so it is never offered.
+  const additions = ready.flatMap(c => active.filter(r => r.status === "ScheduledOpen" && r.profile_id === c.profile_id && r.start >= input.today).flatMap(r => {
     const a = allocateRun(c.capacity!, active.filter(o => o.profile_id === r.profile_id && o.batch_id !== r.batch_id).map(o => ({ start: o.start, quantity: o.quantity })), r.start, r.quantity + c.quantity);
     if ([...r.members.map(m => m.due_date), c.due_date].some(d => a.finish_date > d)) return [];
     return [{ batch_id: r.batch_id, order_id: c.order_id, finish_date: a.finish_date, workday_span: a.workday_span,
@@ -141,4 +142,15 @@ export function fitsOpenRun(dailyOutputCapacity: number, runs: { batch_id: strin
   // A run emptied by cancellations is no committed schedule, so it never suppresses flexible terms.
   return runs.some(r => r.status === "ScheduledOpen" && r.quantity > 0 && (!r.min_due ||
     allocateRun(dailyOutputCapacity, runs.filter(o => o.batch_id !== r.batch_id && o.quantity > 0).map(o => ({ start: o.start, quantity: o.quantity })), r.start, r.quantity + quantity).finish_date <= r.min_due));
+}
+
+/** S46 §4 "Approval overdue / missed schedule": an approved plan that has not started is at risk when its
+ *  scheduled start has passed, or when starting no earlier than today it would finish after a member's committed date.
+ *  Read-only: the warning never moves dates, members or the promise. */
+export function planRisk(p: { today: string; start: string | null; started: boolean; workdays: number; dues: string[] }) {
+  if (p.started || !p.dues.length || !Number.isSafeInteger(p.workdays) || p.workdays < 1) return null;
+  const from = p.start && p.start > p.today ? p.start : p.today, finish = workingDate(from, p.workdays), due = [...p.dues].sort()[0];
+  if (finish > due) return { reason: "FinishAfterDue" as const, earliest_finish: finish, due_date: due };
+  if (p.start && p.start < p.today) return { reason: "StartMissed" as const, earliest_finish: finish, due_date: due };
+  return null;
 }
