@@ -8,6 +8,10 @@ import {extractIntent,rankByIntent} from "./product-search.ts";
 import type {SearchProduct} from "./product-search.ts";
 import {reserveAiCall,releaseAiCall} from "./copilot-budget.ts";
 import {cleanName} from "./catalog-presentation.ts";
+import {displayName} from "./catalog-styles.ts";
+import {enLabels} from "../../../../packages/auth/src/en-labels.ts";
+// Catalogue names are stored in Vietnamese; English answers use the same English name the page shows.
+const englishName=(name:string)=>{const shown=displayName(name);return enLabels[shown]??enLabels[name]??shown;};
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 type Exchange={question:string;answer:string};
 async function context(request:Request) {
@@ -67,6 +71,7 @@ export async function copilot(request:Request) {
       if(contextId){const pinned=catalog.find(p=>p.product_id===contextId);if(!pinned)return failure(404,"PRODUCT_NOT_FOUND","This product is no longer available.");products=[pinned,...products.filter(p=>p.product_id!==contextId)].slice(0,limit);selection=[contextId];}
       intent={...intent,searched:searchable.length,matched};
     }
+    if(language==="en")products=products.map(p=>({...p,facts:{...p.facts,name:englishName(String(p.facts.name))}}));
     const history=user&&JSON.stringify(user.selection)===JSON.stringify(selection)?user.exchanges.slice(-5):[];
     // Rule-based technical answers are written in English; Vietnamese pages get the AI answer in Vietnamese instead.
     let result=question&&b.mode==="compare"&&language==="en"?technicalAnswer(question,products):null;
