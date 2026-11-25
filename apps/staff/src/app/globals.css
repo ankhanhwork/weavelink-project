@@ -1576,3 +1576,13 @@ select::-ms-expand { display: none; }
    The phone select reset also matched :hover/:focus, so the text slid under the icon when touched or hovered. */
 :root body svg ~ select:not([multiple]):not([size]),
 :root body svg ~ select:not([multiple]):not([size]):is(:hover, :focus, :focus-visible) { padding-left: 38px !important; }
+/* Card lists (phones/tablets): long titles wrap inside the card instead of running under the row menu and off the edge
+   (e.g. synthetic template names with timestamps). */
+@media (max-width: 1023px) {
+  .staff-app-shell table[data-cards] tbody td:first-child, .staff-app-shell table[data-cards] tbody td:first-child :is(a, strong, span, small) { min-width: 0; white-space: normal !important; overflow-wrap: anywhere; word-break: break-word; }
+  .staff-app-shell table[data-cards] tbody td:first-child .data-table-key { display: block; max-width: 100%; }
+}
+@media (max-width: 1023px) {
+  /* Outranks the badge/link nowrap rule (td > :is(span,b,em,a)[class]) for the card title only. */
+  .staff-app-shell table[data-cards] tbody tr > td:first-child > :is(a, span, strong)[class]:not(.visually-hidden):not(.status-badge) { white-space: normal !important; overflow-wrap: anywhere; word-break: break-word; }
+}
