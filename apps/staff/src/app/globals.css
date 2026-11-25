@@ -1571,3 +1571,8 @@ select::-ms-expand { display: none; }
 /* The date chip's <details> sat on the text baseline, 4px lower than the other chips; centre it like them. */
 .staff-app-shell .s36-dates { display: inline-flex; align-items: center; align-self: center; vertical-align: middle; line-height: 1; }
 .staff-app-shell .s36-dates > summary { margin: 0; box-sizing: border-box; }
+
+/* Any select that sits after an icon (Analytics filters and the like) keeps room for the icon in every state.
+   The phone select reset also matched :hover/:focus, so the text slid under the icon when touched or hovered. */
+:root body svg ~ select:not([multiple]):not([size]),
+:root body svg ~ select:not([multiple]):not([size]):is(:hover, :focus, :focus-visible) { padding-left: 38px !important; }

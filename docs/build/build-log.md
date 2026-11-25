@@ -5060,3 +5060,12 @@ Verification on the integrated branch: workspace typecheck and production builds
   - Orders, chip at 1000–1160px: popover 821–1160px, no page overflow.
   - Payments, chip mid-toolbar: popover still opens rightwards (285–638px).
   - Phones and tablets keep the toolbar-wide popover.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Analytics icon fields on hover
+
+- Reported: on phones the Analytics Product field showed its text over the icon. Same cause as the toolbar chips: the phone select reset (`padding-left: .55rem !important`, also matching `:hover`/`:focus`) outranked the icon-field rule. Any select that follows an icon now keeps 38px of left padding in every state (`globals.css`). The Analytics Product icon is now the shirt icon, as on the other pages.
+- Checked on localhost with real hover:
+  - Phone 393px: Analytics Overview (Product, Buyer segment), Journey (Product), Payments chips (Purpose) and the Sort prefix chip all keep their text after the icon (text 36.8–38px, icon ends 28.8–29px).
+  - Tablet 768px: Analytics Product also correct, with no page overflow.
+  - Other icon fields: only Analytics uses icon + select; the toolbar chips share the rule fixed earlier.
+  - `npm test` passed.
