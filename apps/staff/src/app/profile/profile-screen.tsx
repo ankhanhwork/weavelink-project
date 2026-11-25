@@ -82,45 +82,70 @@ export function ProfileScreen({ changePassword = false }: { changePassword?: boo
     }
   }
 
-  return <main>
-    <section className="login-card" aria-labelledby="profile-title">
-      <h1 id="profile-title">{changePassword ? "Change password" : "My profile"}</h1>
-      {loading && <p role="status">Loading your profile…</p>}
-      {error && <p role="alert" className="auth-error">{error}</p>}
-      {message && <p role="status">{message}</p>}
-      {!loading && !profile && <button type="button" onClick={() => { setLoading(true); setError(""); void loadProfile(); }}>Try again</button>}
+  return <main className="admin-products staff-accounts staff-profile">
+    <header className="admin-intro">
+      {changePassword && <p className="admin-eyebrow"><Link href="/profile">My profile</Link> / Security</p>}
+      <h1>{changePassword ? "Change password" : "My profile"}</h1>
+    </header>
+    {loading && <p role="status">Loading your profile…</p>}
+    {error && <p role="alert" className="staff-accounts-error">{error}</p>}
+    {message && <p role="status" className="staff-accounts-notice">{message}</p>}
+    {!loading && !profile && <button className="staff-accounts-primary" type="button" onClick={() => { setLoading(true); setError(""); void loadProfile(); }}>Try again</button>}
       {profile && (changePassword
-        ? <form className="auth-form" onSubmit={event => void submit(event, "password")}>
-          <label htmlFor="current-password">Current password</label>
-          <input id="current-password" name="current_password" type="password" autoComplete="current-password" required />
-          <label htmlFor="new-password">New password (12–128 characters)</label>
-          <input id="new-password" name="password" type="password" autoComplete="new-password" required />
-          <label htmlFor="confirm-password">Confirm new password</label>
-          <input id="confirm-password" name="confirmation" type="password" autoComplete="new-password" required />
-          <button disabled={busy}>Change password</button>
-          <Link href="/profile">Cancel</Link>
+        ? <form className="staff-accounts-card staff-password-card" onSubmit={event => void submit(event, "password")}>
+          <label>Current password
+            <input name="current_password" type="password" autoComplete="current-password" required />
+          </label>
+          <label>New password (12–128 characters)
+            <input name="password" type="password" autoComplete="new-password" required />
+          </label>
+          <label>Confirm new password
+            <input name="confirmation" type="password" autoComplete="new-password" required />
+          </label>
+          <div className="staff-accounts-actions">
+            <Link className="staff-order-outline" href="/profile">Cancel</Link>
+            <button className="staff-accounts-primary" disabled={busy}>Change password</button>
+          </div>
         </form>
-        : <>
-          <dl>
-            <dt>Roles</dt><dd>{(profile.roles ?? [profile.role]).map(role => roleNames[role] ?? role).join(", ")}</dd>
-            <dt>Current email</dt><dd>{profile.email}</dd>
-            {profile.pending_email && <><dt>Pending email</dt><dd>{profile.pending_email}</dd></>}
-          </dl>
-          <form className="auth-form" onSubmit={event => void submit(event, "name")}>
-            <label htmlFor="full-name">Full name</label>
-            <input id="full-name" name="full_name" autoComplete="name" required value={name} onChange={event => setName(event.target.value)} />
-            <button disabled={busy}>Save name</button>
-          </form>
-          <h2>Change email</h2>
-          <form className="auth-form" onSubmit={event => void submit(event, "email")}>
-            <label htmlFor="new-email">New email address</label>
-            <input id="new-email" name="email" type="email" autoComplete="email" maxLength={254} required />
-            <label htmlFor="current-password">Current password</label>
-            <input id="current-password" name="current_password" type="password" autoComplete="current-password" required />
-            <button disabled={busy}>Send confirmation</button>
-          </form>
-          <p><Link href="/profile/change-password">Change password</Link></p>
-        </>)}
-    </section>
+        : <div className="staff-profile-grid">
+          <section className="staff-accounts-card" aria-labelledby="profile-details">
+            <h2 id="profile-details">Account details</h2>
+            <dl>
+              <div>
+                <dt>Roles</dt>
+                <dd className="staff-profile-roles">{(profile.roles ?? [profile.role]).map(role => (
+                  <span key={role} className="staff-accounts-status">{roleNames[role] ?? role}</span>
+                ))}</dd>
+              </div>
+              <div><dt>Current email</dt><dd>{profile.email}</dd></div>
+              {profile.pending_email && <div><dt>Pending email verification</dt><dd>{profile.pending_email}</dd></div>}
+            </dl>
+            <form onSubmit={event => void submit(event, "name")}>
+              <label>Full name
+                <input name="full_name" autoComplete="name" required value={name} onChange={event => setName(event.target.value)} />
+              </label>
+              <div className="staff-accounts-actions">
+                <button className="staff-accounts-primary" disabled={busy}>Save name</button>
+              </div>
+            </form>
+          </section>
+          <section className="staff-accounts-card" aria-labelledby="profile-security">
+            <h2 id="profile-security">Email and password</h2>
+            <form onSubmit={event => void submit(event, "email")}>
+              <label>New email address
+                <input name="email" type="email" autoComplete="off" maxLength={254} required />
+              </label>
+              <label>Current password
+                <input name="current_password" type="password" autoComplete="current-password" required />
+              </label>
+              <div className="staff-accounts-actions">
+                <button className="staff-accounts-primary" disabled={busy}>Send confirmation</button>
+              </div>
+            </form>
+            <div className="staff-profile-password-link">
+              <Link className="staff-order-outline" href="/profile/change-password">Change password</Link>
+            </div>
+          </section>
+        </div>)}
   </main>;
 }
