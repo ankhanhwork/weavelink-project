@@ -16,11 +16,22 @@ export function WaitingInventory({resultId,summary,state,onState}:{resultId:stri
  },[resultId,state,page,retry]);
  const choose=(s:string)=>{onState(state===s?'':s);setPage(1);};
  return <div className={styles.stack}>
-  <section className={styles.panel}><div className={styles.panelHead}><h2>Current order states</h2><span className={styles.muted}>Unit: order · as of {stamp(summary.observed_until)}</span></div>
-   <div className={styles.states} role="group" aria-label="Filter orders by current state">{summary.groups.map(g=><button key={g.status} type="button" aria-pressed={state===g.status} className={g.status==="Cancelled"?styles.terminal:g.terminal?styles.done:undefined} onClick={()=>choose(g.status)}>
-    <span>{words(g.status)}{g.terminal?' (terminal)':''}</span><strong>{g.count}</strong><small>{g.terminal?'No open wait':<>Median {duration(g.median_seconds)} · range {duration(g.min_seconds)} – {duration(g.max_seconds)}<br/>{g.timed_count} timed · {g.unknown_wait_count} unknown</>}</small>
-   </button>)}</div>
-   <p className={styles.muted}>ⓘ {summary.total} orders from the full observed cohort, including immature ones. Current states are not the unconverted remainder — do not add them to journey counts. Open age is time since the evidenced entry into the current state; sample transit is not customer approval delay.</p>
+  <section className={styles.panel}>
+   <div className={styles.panelHead}><h2>Current order states</h2><span className={styles.muted}>{summary.total} orders · As of {stamp(summary.observed_until)}</span></div>
+   <div className={styles.states} role="group" aria-label="Filter orders by current state">
+    {summary.groups.map(g=><button key={g.status} type="button" aria-pressed={state===g.status} className={g.status==='Cancelled'?styles.cancelledState:g.terminal?styles.closedState:undefined} onClick={()=>choose(g.status)}>
+     <span className={styles.stateName}>{words(g.status)}</span>
+     <strong>{g.count}</strong>
+     {g.terminal?<small>Closed · No open wait</small>:<small>
+      <span>Median wait <b>{duration(g.median_seconds)}</b></span>
+      <span>Range {g.min_seconds===g.max_seconds?duration(g.min_seconds):`${duration(g.min_seconds)} – ${duration(g.max_seconds)}`}</span>
+      <span>{g.timed_count} timed · {g.unknown_wait_count} unknown</span>
+     </small>}
+    </button>)}
+   </div>
+   <details className={`${styles.details} ${styles.stateNote}`}><summary>How waiting time is measured</summary>
+    <p className={styles.muted}>Counts include all observed orders in the cohort, including immature ones. They are separate from stage conversion counts. Waiting time starts at the recorded entry into the current state. Sample transit and customer approval are measured separately.</p>
+   </details>
   </section>
   <section className={styles.panel}><div className={styles.panelHead}><h2>{state?`Orders in ${words(state)}`:'Orders in all current states'}</h2>{state&&<button type="button" className={styles.ghost} onClick={()=>choose(state)}>Show all</button>}</div>
    {error?<><p role="alert" className={styles.error}>{error}</p><button type="button" className={styles.ghost} onClick={()=>setRetry(n=>n+1)}>Retry saved orders</button></>:!data?<p role="status" className={styles.muted}>Loading saved orders…</p>:<>
