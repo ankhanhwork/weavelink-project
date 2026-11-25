@@ -1,4 +1,5 @@
 import { LoginForm } from "@weavelink/auth/login-form";
+import Link from "next/link";
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ return_to?: string }> }) {
   const { return_to } = await searchParams;
@@ -10,6 +11,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <h1>Dony Staff Portal</h1>
         <p>Sign in to your staff account</p>
         <LoginForm returnTo={return_to} />
+        <p className="auth-forgot"><Link href="/staff/forgot-password">Forgot password?</Link></p>
       </div>
     </main>
   );

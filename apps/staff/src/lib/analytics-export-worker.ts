@@ -27,7 +27,7 @@ export async function runAnalyticsExport(id:string){
  });
  if(!job)return;
  try{
-  const authorized=await withAuthConnection(async client=>(await client.query("select 1 from app_private.users u join app_private.staff_accounts s using(user_id) where u.user_id=$1 and u.active and u.closed_at is null and s.status='Active' and s.role='SalesAdmin'",[job.actor_user_id])).rowCount);
+  const authorized=await withAuthConnection(async client=>(await client.query("select 1 from app_private.users u join app_private.staff_accounts s using(user_id) where u.user_id=$1 and u.active and u.closed_at is null and s.status='Active' and 'SalesAdmin'=any(s.roles)",[job.actor_user_id])).rowCount);
   if(!authorized)throw Error('SOURCE_UNAVAILABLE');
   if(!job.source_projection||!Array.isArray(job.source_projection.rows))throw Error('SOURCE_UNAVAILABLE');
   const file=await exportFile(job.dataset,job.format,job.source_projection.rows,job.source_projection.context);

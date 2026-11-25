@@ -4442,3 +4442,126 @@ Integrated the outstanding Overview and Journey changes on top of dev 7901893. T
 | `docs/build/build-log.md` | Record integration scope and verification. |
 
 Verification on the integrated branch: workspace typecheck and production builds for Staff and Storefront passed. All 360 tests passed. Edge exercised the built Staff app on localhost at 1440px and 360px with synthetic Sales Admin responses: responsive chart sizing, revenue composition, both order lists, daily unavailable financial values, saved Journey stage/state, observed waiting ranges, revision duration and payment outcomes. No live AI calls or service writes. New snapshot metrics require a fresh Apply; production release remains a separate step.
+
+### 2026-11-25 13:00 ICT — Khánh / Codex — `dev-ak-staff-acceptance` — Staff acceptance and System Admin accounts
+
+- **3.1:** Localhost sign-in returned 200 for Sales, Sales Admin and System Admin and sent each to its workspace. A Customer sign-in on Staff returned 401. Each role's protected endpoint returned 401 after logout. Added the Staff recovery link and tied each reset request to the issuing portal, a 30-minute expiry and one-use state shared by link/code. Automated checks covered expiry, replay and wrong-portal rejection. The live unknown-email request returned neutral 202; no email was sent.
+- **3.2:** Added Staff profile and password change. On localhost, own-profile read returned 200; guest/revoked sessions 401, foreign origin 403, attempted role edit 422 and wrong current password 403. Isolated PostgreSQL verified expiration, version conflict, synchronized verified email and revocation of other sessions. The same email swap and revocation passed against the hosted schema in a rollback transaction. Mailbox confirmation and an actual successful password change across two browser sessions remain open.
+- **3.3:** System Admin can open Add employee as a separate page. Localhost confirmed its fields, the existing staff list and protection against Sales Admin. Supabase rollback-only S48 passed for invitation replacement, linking and single use, role/status changes, last-admin/open-work protection and soft deletion. A first-time recipient still needs to receive the actual invitation, set a password and sign in.
+- **3.4:** Storefront Catalog, Staff product/config and S46 planning APIs returned 200. Rollback-only catalog foundation and management scripts passed. The shared database has 99 quotes and 60 orders still bound to older product versions. No current shared capacity profile matched more than one published product, so the cross-product S19 → S46 UAT needs a suitable test pair and Người 2's confirmation.
+- **3.5:** Staff notification browser navigation now signs in and resumes the exact notification endpoint, which rechecks current target access. Localhost confirmed the sign-in redirect. Old Design Requests targets are still supported. The owner confirmed 1.2–1.3 have not merged; final navigation retargeting and the exact lead/request plus reassignment UAT remain open.
+- **System Admin additions:** Customer accounts appears below Staff accounts and supports name/email search, status filtering and paging. It shows registration and verification dates and hides closed-account contact details. Localhost verified System Admin access, search and an empty result, and Sales Admin denial. The owner approved simultaneous Staff role grants and the corresponding spec and logical model updates. The runtime still uses one role. Multi-role authorization must cover the existing UI/API gates and database functions/policies before invite/edit accepts more than one role.
+- **Service usage:** With explicit owner approval, applied `20261125054954_mfg02_staff_profile` and `20261125054955_bind_recovery_to_portal` to `weavelink-database` and read back the migration records, trigger and table. Supabase security advisors reported no notices for these objects. Local synthetic sign-ins were signed out; SQL fixtures rolled back. No provider configuration changes, outbound email, n8n runs or app deployment.
+- **Final checks:** `npm ci` restored locked Next.js 16.4.6. Both production builds passed. The full suite passed 366/366 and workspace typecheck passed when run after the builds. `git diff --check` passed.
+- **Files:**
+  - `apps/staff/src/app/page.tsx` — reuse the Staff role landing rule.
+  - `apps/staff/src/app/staff-shell.tsx` — translate the Customer accounts menu item.
+  - `apps/staff/src/app/staff/login/page.tsx` — expose the recovery route.
+  - `apps/staff/src/app/api/auth/profile/route.ts` — route authorized profile reads and changes.
+  - `apps/staff/src/app/profile/layout.tsx` — use the authenticated Staff shell.
+  - `apps/staff/src/app/profile/page.tsx` — expose S11.
+  - `apps/staff/src/app/profile/change-password/page.tsx` — expose S12.
+  - `apps/staff/src/app/profile/profile-screen.tsx` — render role, name, email and password controls.
+  - `apps/staff/src/app/system/customers/page.tsx` — render the read-only Customer account directory.
+  - `apps/staff/src/app/system/staff/accounts.tsx` — replace the inline invitation form with an Add employee action.
+  - `apps/staff/src/app/system/staff/page.tsx` — simplify the staff directory header.
+  - `apps/staff/src/app/system/staff/new/page.tsx` — gate the standalone invitation page.
+  - `apps/staff/src/app/system/staff/new/invite-employee.tsx` — collect invite details and retain the key for an identical retry.
+  - `apps/staff/src/app/system/staff/staff-actions.ts` — share existing invite/edit transport and delivery messages.
+  - `apps/staff/src/lib/customer-accounts.ts` — authorize and paginate the minimal Customer identity query.
+  - `apps/staff/src/lib/staff-menu.ts` — place Customer accounts under Staff accounts.
+  - `apps/staff/src/lib/staff-profile.ts` — enforce current identity, origin and version; stage email and revoke other sessions on password change.
+  - `packages/auth/src/account-menu.tsx` — link to Staff profile.
+  - `packages/auth/src/http.ts` — land by role, retain valid return paths and serialize session issuance with identity changes.
+  - `packages/auth/src/login-form.tsx` — clarify portal-specific form behavior.
+  - `packages/auth/src/notification-panel.tsx` — offer Open for currently accessible Staff notices.
+  - `packages/auth/src/notifications.ts` — resume browser navigation after sign-in.
+  - `packages/auth/src/recovery-forms.tsx` — carry link state from the callback to the reset endpoint.
+  - `packages/auth/src/recovery-http.ts` — bind reset credentials to the issuing portal, expiry and consumption.
+  - `packages/auth/src/security.ts` — share Staff landing and allowlist exact resume destinations.
+  - `packages/auth/src/supabase-auth.ts` — request native email change after reauthentication.
+  - `supabase/migrations/20261125054954_mfg02_staff_profile.sql` — stage and synchronize verified Staff email changes.
+  - `supabase/migrations/20261125054955_bind_recovery_to_portal.sql` — store the active portal-bound recovery request.
+  - `supabase/tests/staff_accounts.sql` — verify current 24-hour Auth-linked invitations and deleted-account guards.
+  - `tests/auth-http.test.mjs` — cover Staff landing and safe destinations.
+  - `tests/auth-recovery-http.test.mjs` — cover exact state, wrong-portal codes, expiry and replay.
+  - `tests/notifications.test.mjs` — cover browser re-login from an old notification.
+  - `tests/staff-menu.test.mjs` — check Customer accounts placement and role scope.
+  - `tests/staff-profile.test.mjs` — cover role immutability, stale writes, reauthentication and session revocation.
+  - `docs/spec/specs/spec-MFG-01.md` — record simultaneous session permissions.
+  - `docs/spec/specs/spec-MFG-03.md` — record multiple grants and invitation snapshots.
+  - `docs/spec/screens/S08-staff-login.md` — record simultaneous workspace access.
+  - `docs/spec/screens/S48-staff-accounts.md` — define selection and last-admin protection for a role set.
+  - `data/04-data-model.md` — record logical Staff and invitation role sets.
+  - `docs/build/development-plan.md` — record verified work and open acceptance gates.
+  - `docs/build/build-log.md` — record local and rolled-back acceptance evidence.
+
+### 2026-11-25 14:13 ICT — Khánh / Codex — `dev-ak-staff-acceptance` — Simultaneous Staff roles
+
+- S48 invite and edit use a distinct, nonempty set of internal roles. Staff list filtering matches any grant. The complete invitation role set is captured and checked at acceptance. Grant changes invalidate pending invitations and revoke existing sessions, even when the first role in the set stays the same. Staff IDs and assignments survive the backfill.
+- Staff session responses include the role set, and the sidebar displays the union of granted workspaces. The default Staff landing is Sales Admin, then Sales, then System Admin. Operations use Sales Admin scope only with that grant; otherwise Sales remains assignment-scoped. System Console permissions check System Admin membership independently. SQL functions, policies, notification recipients and production/analytics authorization follow the role set.
+- Owner approved and Supabase MCP applied `20261125071132_staff_role_sets` to `weavelink-database`. Confirmed the migration version. Advisor results had no notice for the new role objects. No live account was granted a new role, no email was sent, and no app was deployed.
+- Verified all seven combinations on PostgreSQL in a rollback transaction, including invitation snapshots and acceptance, operational capability, System Admin isolation and active-session revocation. Localhost checked login and one protected endpoint for each of the three existing single-role fixtures, Sales/Sales Admin denial of S48, the three Add employee checkboxes and logout. Typecheck, both builds, `npm test` 367/367 and `git diff --check` passed.
+- Remaining human acceptance: first-time invitation delivery, use both workspaces in one real session, change grants in a separate admin session, and confirm the old member session loses access. Localhost Staff login was opened in the ChatGPT app.
+- Changed files:
+  - `packages/auth/src/http.ts` returns the role set and derives the default landing.
+  - `apps/staff/src/app/staff-shell.tsx` renders the granted menus.
+  - `apps/staff/src/lib/staff-menu.ts` builds the deduplicated menu union.
+  - `apps/staff/src/app/system/gate.tsx` authorizes System Console pages by membership.
+  - `apps/staff/src/lib/customer-accounts.ts` checks System Admin membership on the directory query.
+  - `apps/staff/src/lib/staff-accounts.ts` validates and writes role sets, checks admin membership and returns invited grants.
+  - `apps/staff/src/app/system/staff/accounts.tsx` shows all grants and supports editing them.
+  - `apps/staff/src/app/system/staff/role-fields.tsx` provides the role checkboxes and last-admin UI guard.
+  - `apps/staff/src/app/globals.css` aligns checkbox labels and controls.
+  - `apps/staff/src/app/system/staff/new/invite-employee.tsx` submits all selected roles.
+  - `apps/staff/src/app/staff/invitation/accept.tsx` displays the invitation's grants.
+  - `apps/staff/src/lib/staff-profile.ts` returns the user's grants read-only.
+  - `apps/staff/src/app/profile/profile-screen.tsx` displays the grant list.
+  - `apps/staff/src/lib/analytics-export-worker.ts` checks the Sales Admin grant when processing an export.
+  - `apps/staff/src/lib/design-workspace.ts` checks either operational grant for design access.
+  - `apps/staff/src/lib/product-admin.ts` checks the Sales Admin grant before capacity edits.
+  - `apps/staff/src/lib/production-planning.ts` checks the Sales Admin grant before planning writes.
+  - `supabase/migrations/20261125071132_staff_role_sets.sql` backfills grants and updates database authorization and invitation/session rules.
+  - `supabase/tests/staff_role_sets.sql` exercises all seven grant combinations and rolls back its fixtures.
+  - `tests/staff-menu.test.mjs` checks the menu union.
+  - `docs/build/development-plan.md` records implementation and remaining acceptance.
+  - `docs/build/build-log.md` records rollout, tests and service usage.
+
+### 2026-11-25 15:47 ICT — Khánh / Codex — `dev-ak-staff-acceptance` — Staff invitation and deleted filter
+
+- The reported address already had an Invited Staff record with a failed, expired invitation and a linked Auth identity. The localhost API returned 409 DUPLICATE_STAFF on retest. Creation with all three roles passed in a rollback check using the restricted application role. Added recovery navigation to the existing account and sent already-linked users directly through the sign-in-code delivery path when a System Admin resends.
+- The active dev server had intermittent five-second request timeouts. Reused the development pool across hot reloads and restarted Staff. The authenticated localhost check then returned eight current accounts without deleted records, three rows via Deleted and two current Sales rows. The updated invitation form rendered. Browser visual verification timed out.
+- No database migration, actual grant changes, outbound email, workflow runs or deployment. Real mailbox delivery and invitation completion are still to be exercised.
+- Both app builds passed. The full suite passed 369/369, and `git diff --check` passed.
+- Changed files:
+  - `apps/staff/src/lib/staff-accounts.ts` filters before pagination and correlates unexpected failures by request ID.
+  - `apps/staff/src/app/system/staff/accounts.tsx` labels the default filter and supports an initial search.
+  - `apps/staff/src/app/system/staff/page.tsx` passes a bounded search term.
+  - `apps/staff/src/app/system/staff/new/page.tsx` adds the Staff accounts breadcrumb.
+  - `apps/staff/src/app/system/staff/new/invite-employee.tsx` groups form fields and links duplicate invitations to Staff accounts.
+  - `apps/staff/src/app/globals.css` aligns the form card, roles and actions with the Staff shell.
+  - `packages/auth/src/database.ts` keeps the pool across dev hot reloads.
+  - `packages/auth/src/supabase-auth.ts` selects sign-in-code delivery for an already-linked identity.
+  - `packages/auth/src/verification-worker.ts` checks the recipient's linkage before selecting delivery.
+  - `tests/staff-accounts.test.mjs` covers default and Deleted filters and direct sign-in-code delivery.
+  - `docs/build/development-plan.md` records the current directory behavior and remaining acceptance.
+  - `docs/build/build-log.md` records investigation and verification.
+
+### 2026-11-25 15:56 ICT — Khánh / Codex — `dev-ak-staff-acceptance` — Fix Staff role edit timeouts
+
+- Matched the screenshot request ID to the 503 from the Staff update route. The restricted database role saved the requested three-role set in a rollback transaction. Changed local development to the same Supabase transaction pooler used on Vercel, extended the local connection wait, and combined transaction setup into one round trip.
+- Restarted localhost Staff. Five simultaneous authenticated reads returned 200. The application PATCH handler using port 6543 returned all three roles for the reported Invited record in a rollback test; the subsequent localhost detail read confirmed that role grants and version were unchanged. No real grant, email, provider configuration or deployment change.
+- Workspace typecheck, the full suite (369/369), and `git diff --check` passed.
+- Changed files: `packages/auth/src/database.ts` uses transaction pooling and identifies connection timeouts; `apps/staff/src/lib/staff-accounts.ts` distinguishes a timeout from other errors; `apps/staff/src/app/system/staff/accounts.tsx` shows one error when an edit dialog is open; `tests/database.test.mjs` verifies development pooling and timeout settings; this log records the fix and verification.
+
+### 2026-11-25 16:12 ICT — Khánh / Codex — `dev-ak-staff-acceptance` — Group Staff navigation by role
+
+- Replaced the generic Workspace label with a disclosure for each granted role. The current page's group opens by default; users can toggle each group independently. A group lists every link available to that role. The compact desktop rail still shows each link once, and the mobile drawer uses role groups.
+- Verified role-to-link mapping, default and independent expansion, navigation to another role's page, and compact-link deduplication. Workspace typecheck, Staff build, the full suite (370/370), localhost sign-in page and `git diff --check` passed. Browser visual verification timed out. No service changes, email, provider runs or deployment.
+- Changed files: `apps/staff/src/lib/staff-menu.ts` derives groups from the existing authorized links; `apps/staff/src/app/staff-shell.tsx` renders disclosures and the icon rail; `apps/staff/src/app/globals.css` styles headers and chevrons across layouts; `tests/staff-menu.test.mjs` checks group coverage; this log records the changes and verification.
+
+### 2026-11-25 16:20 ICT — Khánh / Codex — dev-ak-staff-acceptance — Integrate latest dev for release
+
+- Pulled dev at a40ebbab and resolved the build-log append conflict by retaining both branches' entries. The development plan merged cleanly.
+- Verified workspace typecheck, both app builds, 371/371 tests and git diff --check on the integrated tree. The local launch configuration remains outside the PR.
+- Changed file for this integration note: docs/build/build-log.md. No database changes, outbound email or workflow executions. GitHub PR #56 contains the Staff release changes.

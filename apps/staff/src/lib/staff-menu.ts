@@ -15,7 +15,21 @@ export const staffLinks: MenuLink[] = [
   { href: "/admin/products", label: "Products", icon: "products", roles: ["SalesAdmin"] },
   { href: "/admin/analytics", label: "Analytics", icon: "analytics", roles: ["SalesAdmin"] },
   { href: "/system/staff", label: "Staff accounts", icon: "staff", roles: ["SystemAdmin"] },
+  { href: "/system/customers", label: "Customer accounts", icon: "staff", roles: ["SystemAdmin"] },
   { href: "/system/configuration", label: "Configuration", icon: "settings", roles: ["SystemAdmin"] },
   { href: "/system/logs", label: "System logs", icon: "logs", roles: ["SystemAdmin"] },
 ];
-export const linksFor = (role: StaffRole | null) => role ? staffLinks.filter(l => l.roles.includes(role)) : [];
+export const linksFor = (roles: StaffRole | readonly StaffRole[] | null) => {
+  const grants = typeof roles === "string" ? [roles] : roles ?? [];
+  return staffLinks.filter(link => link.roles.some(role => grants.includes(role)));
+};
+
+const roleGroups = [
+  { role: "SalesAdmin", label: "Sales Admin" },
+  { role: "Sales", label: "Sales" },
+  { role: "SystemAdmin", label: "System Admin" },
+] as const;
+
+export const groupsFor = (roles: readonly StaffRole[]) => roleGroups
+  .filter(({ role }) => roles.includes(role))
+  .map(group => ({ ...group, links: linksFor(group.role) }));

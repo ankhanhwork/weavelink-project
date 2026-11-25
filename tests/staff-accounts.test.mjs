@@ -15,7 +15,7 @@ process.env.SUPABASE_URL="https://auth-test.supabase.co";process.env.SUPABASE_PU
 const request=(path,{method="GET",body,origin=process.env.STAFF_ORIGIN,key}={})=>new Request(process.env.STAFF_ORIGIN+path,{method,
  headers:{Cookie:`__Host-weavelink_staff=${"b".repeat(64)}`,Origin:origin,"Content-Type":"application/json",...(key?{"Idempotency-Key":key}:{})},...(body?{body:JSON.stringify(body)}:{})});
 
-function mockDb(t,{role="SystemAdmin",fail,lookup}={}){
+function mockDb(t,{role="SystemAdmin",fail,lookup,linked=false}={}){
  const calls=[];
  t.mock.method(Pool.prototype,"connect",async()=>({async query(sql,args){calls.push({sql,args});
   if(sql.includes("resolve_session"))return{rows:[{user_id:actor,capability:role}]};
@@ -24,6 +24,7 @@ function mockDb(t,{role="SystemAdmin",fail,lookup}={}){
   if(sql.includes("staff_admin_"))return{rows:[{r:{staff_accounts:[],total:0}}]};
   if(sql.includes("staff_invitation_lookup"))return{rows:lookup?[lookup]:[]};
   if(sql.includes("claim_staff_invitation_mail"))return{rows:lookup?.mail?[lookup.mail]:[]};
+  if(sql.includes("auth_user_id is not null"))return{rows:linked?[{}]:[]};
   return{rows:[]};},release(){}}));
  return calls;
 }
@@ -32,6 +33,17 @@ test("S48 is System Admin only and never runs a staff command for other roles",a
  const calls=mockDb(t,{role:"SalesAdmin"}),response=await listStaff(request("/api/system/staff"));
  assert.equal(response.status,403);assert.equal((await response.json()).error.code,"FORBIDDEN");
  assert.ok(!calls.some(c=>c.sql.includes("staff_admin_")));
+});
+
+test("Default Staff listing excludes deleted rows before pagination; Deleted is an explicit filter",async t=>{
+ const calls=mockDb(t);
+ assert.equal((await listStaff(request("/api/system/staff?page=2&role=Sales"))).status,200);
+ const current=calls.find(c=>c.sql.includes("visible_staff"));
+ assert.match(current.sql,/s\.status<>'Deleted'/);
+ assert.match(current.sql,/count\(\*\) from visible_staff/);
+ assert.deepEqual(current.args,[actor,"Sales",null,2,20]);
+ assert.equal((await listStaff(request("/api/system/staff?status=Deleted"))).status,200);
+ assert.equal(calls.find(c=>c.sql.includes("staff_admin_list")).args[2],"Deleted");
 });
 
 test("invite requires same origin and an idempotency key, and validates internal roles only",async t=>{
@@ -112,4 +124,14 @@ test("invitation delivery goes through Supabase Auth; an existing identity recei
   assert.equal(auth.some(c=>c.path.startsWith("otp")),email==="buyer@example.invalid");
   t.mock.restoreAll();
  }
+});
+
+test("an already linked invitee goes straight to the sign-in code on resend",async t=>{
+ const id="00000000-0000-4000-8000-0000000000ab",email="buyer@example.invalid";
+ mockDb(t,{linked:true,lookup:{mail:{outbox_event_id:id,lease_id:id,invitation_id:id,token_hash:tokenHash(invitationToken(id)),recipient:email}}});
+ const calls=mockAuth(t,{email});
+ assert.equal(await deliverStaffInvitation(id),"Delivered");
+ assert.equal(calls.length,1);
+ assert.ok(calls[0].path.startsWith("otp?"));
+ assert.equal(calls[0].body.create_user,false);
 });

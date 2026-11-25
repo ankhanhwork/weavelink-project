@@ -53,7 +53,7 @@ export async function designWorkspaceUpload(request:Request){
   const token=readSessionToken(request.headers.get("cookie"),"Staff");if(!token)return failure(401,"AUTHENTICATION_REQUIRED","Please sign in.");
   return await withAuthConnection(async client=>{
    const identity=(await client.query("select user_id,capability from app_private.resolve_session($1,'Staff')",[tokenHash(token)])).rows[0];
-   const actor=(await client.query("select staff_account_id from app_private.staff_accounts where user_id=$1 and status='Active' and role in ('Sales','SalesAdmin')",[identity?.user_id])).rows[0];if(!actor)return failure(403,"FORBIDDEN","Sales access is required.");
+   const actor=(await client.query("select staff_account_id from app_private.staff_accounts where user_id=$1 and status='Active' and roles && array['Sales','SalesAdmin']::text[]",[identity?.user_id])).rows[0];if(!actor)return failure(403,"FORBIDDEN","Sales access is required.");
    const {createHmac,timingSafeEqual}=await import("node:crypto"),cfg=storageConfig(),sign=(s:string)=>createHmac("sha256",cfg.secret).update(s).digest("base64url");
    const b=await readBody(request,4096);
    if(b.action==="start"){
