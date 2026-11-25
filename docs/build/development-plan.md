@@ -8,6 +8,8 @@ Storefront và Staff CRM là hai website có domain, application root và Vercel
 
 **S47 · Analyze with AI.** Staff dùng một lượt phân loại ngữ nghĩa qua n8n. Backend chỉ hiển thị tác vụ và số liệu được phép trong bản báo cáo đã lưu. Workflow tiếp tục nhận hợp đồng v1 khi các bản Staff cũ còn hoạt động. Kiểm tra lại trên bản tích hợp S47 theo quy trình kiểm thử của nhóm.
 
+**S47 · Tích hợp giao diện và số liệu, 25/11/2026.** Overview có biểu đồ theo chiều rộng và bảng đối chiếu theo ngày. Journey hiển thị thời gian theo vòng mẫu và số lần thử thanh toán theo kết quả trên nhóm đơn của báo cáo. Báo cáo cũ giữ nguyên dữ liệu đã lưu. Để xem các chỉ số mới trên dữ liệu lịch sử, chọn lại kỳ và bấm Apply tạo báo cáo mới.
+
 ## 1. Mục tiêu và căn cứ
 
 Phát triển toàn bộ hành vi đã định nghĩa của MFG-01 đến MFG-11, qua hai giao diện Storefront và Staff CRM. Must/Should/Could/Won't tiếp tục là nhãn ưu tiên của bài nộp MVP. **MFG-12 S49/S50 được mở lại một phần** theo yêu cầu merge PR #29 ngày 2026-11-12; xem trạng thái và các phần chưa xây dựng ở bảng S49/S50 bên dưới. Quyết định trước đó ở §50 được giữ làm lịch sử; spec MFG-12 không đổi.

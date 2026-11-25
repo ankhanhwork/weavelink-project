@@ -4417,3 +4417,28 @@ Removed the pending-filter notice and its display-only comparison from overview.
 
 - PR #52 merged into dev at e366be78. Preserved both branches' appended records in docs/build/build-log.md when integrating #50. Git combined the Storefront stylesheet automatically. No other conflict was reported.
 - Focused auth, Catalog query and design template checks passed 28/28 on the combined tree. git diff --cached --check passed. No direct service changes, migrations or workflow runs during merge.
+
+### 2026-11-25 15:35 ICT · Thành · dev-thanh-analytics-latest · S47 report integration
+
+Integrated the outstanding Overview and Journey changes on top of dev 7901893. The shared table footer, saved stage names and legacy numeric links, tab-specific filters, AI v2 selector and mobile export sheet come from dev.
+
+| Changed file | Reason |
+| --- | --- |
+| `apps/staff/src/app/admin/analytics/charts.tsx` | Size SVG plots and space axis labels using the rendered width. |
+| `apps/staff/src/app/admin/analytics/overview.tsx` | Label composition and daily tables, distinguish trend series and display unavailable historical finances. |
+| `apps/staff/src/app/admin/analytics/overview.module.css` | Fit charts, order rows, KPI icons and funnel stages to narrow screens. |
+| `apps/staff/src/app/admin/analytics/records.tsx` | Group order links with status, date and amount while retaining shared pagination. |
+| `apps/staff/src/app/admin/analytics/export-panel.tsx` | Clear the previous job and download state on a dataset or format change. |
+| `apps/staff/src/app/admin/analytics/journey/report.tsx` | Show collection coverage, payment attempts and sample approval duration for the selected stage. |
+| `apps/staff/src/app/admin/analytics/journey/waiting.tsx` | Show waiting ranges, timed counts and elapsed time per sample cycle. |
+| `apps/staff/src/lib/analytics.ts` | Preserve missing financial data in newly saved daily rows. |
+| `apps/staff/src/lib/analytics-payment-attempts.ts` | Aggregate observed attempts by purpose and outcome within the report cohort. |
+| `apps/staff/src/lib/analytics-funnel.ts` | Save payment outcomes for the order cohort. |
+| `apps/staff/src/lib/analytics-intents.ts` | Save payment outcomes for orders linked to journey and product-entry cohorts. |
+| `apps/staff/src/lib/analytics-waiting.ts` | Return cycle durations from the saved waiting projection. |
+| `packages/domain/analytics/waiting.ts` | Calculate approval and revision durations from observed decisions. |
+| `tests/analytics-waiting.test.mjs` | Cover revisions, missing cycle starts, future decisions and timed sample size. |
+| `docs/build/development-plan.md` | Record how to obtain the new metrics for an existing period. |
+| `docs/build/build-log.md` | Record integration scope and verification. |
+
+Verification on the integrated branch: workspace typecheck and production builds for Staff and Storefront passed. All 360 tests passed. Edge exercised the built Staff app on localhost at 1440px and 360px with synthetic Sales Admin responses: responsive chart sizing, revenue composition, both order lists, daily unavailable financial values, saved Journey stage/state, observed waiting ranges, revision duration and payment outcomes. No live AI calls or service writes. New snapshot metrics require a fresh Apply; production release remains a separate step.
