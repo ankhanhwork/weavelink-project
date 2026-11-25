@@ -1268,8 +1268,6 @@ select::-ms-expand { display: none; }
   /* This mode sizes a select to its current value, not its longest option: keep a steady minimum width. */
   :root body select:not([multiple]):not([size]) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-inline-size: min(6rem, 100%); align-items: center; }
   @media (min-width: 641px) { :root body select:not([multiple]):not([size]) { min-inline-size: 11rem; } :root body :is(.table-footer, [class*="panelHead"]) select:not([multiple]):not([size]) { min-inline-size: 6rem; } }
-  /* In this mode a select sizes to its current value, not its longest option; keep S36 filters a steady width. */
-  @media (min-width: 1024px) { .staff-order-filters > label:has(> select) { flex: 0 0 15rem; } .staff-order-filters > label > select { width: 100%; } }
   ::picker(select) {
     appearance: base-select; box-sizing: border-box;
     min-inline-size: anchor-size(self-inline); max-inline-size: min(30rem, calc(100vw - 1.5rem));
@@ -1421,10 +1419,6 @@ select::-ms-expand { display: none; }
 @media (min-width: 761px) and (max-width: 1199px) {
   .staff-app-shell:not(.is-collapsed) .staff-main-column { margin-left: 4.75rem; }
   .staff-app-shell:not(.is-collapsed) .staff-sidebar { z-index: 30; box-shadow: 0 0 40px #0c1b3a40; }
-}
-@media (max-width: 640px) {
-  .staff-app-shell .staff-orders .staff-order-filters > .filter-clear { grid-column: 1 / -1; justify-self: end; }
-  .staff-app-shell .staff-orders .staff-order-filters > .staff-order-console { grid-column: 1 / -1; width: 100%; }
 }
 
 /* One metric-card style across Staff: S46 summary cards now match the S47 Analytics KPI cards

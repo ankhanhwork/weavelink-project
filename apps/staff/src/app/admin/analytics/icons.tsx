@@ -17,6 +17,10 @@ const paths={
  building:'M3 18h14M5 18V3h7v15M12 8h3v10M7.5 6h2M7.5 9h2M7.5 12h2',
  chevron:'M6 8l4 4 4-4',
  info:'M10 18a8 8 0 100-16 8 8 0 000 16zM10 9v5M10 6v.5',
+ search:'M9 15a6 6 0 100-12 6 6 0 000 12zM18 18l-4.5-4.5',
+ // KPI cards: recognized revenue, cash collected, created orders, new customers.
+ trend:'M2 15l5-5 3.5 3.5L18 6M13 6h5v5',
+ cash:'M2 6h16v9H2zM10 13a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM5 9v3M15 9v3',
 };
 export function Icon({name,size=18}:{name:keyof typeof paths;size?:number}){
  return <svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]}/></svg>;
