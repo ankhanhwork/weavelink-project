@@ -5074,3 +5074,9 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Reported: on Contracts (phone) the template name "UAT 2.3 synthetic template 2026-11-23T08:26" ran under the ⋯ menu and off the card. Cause: in card mode a nowrap rule for badges and links (`td > :is(span,b,em,a)[class]`) also hit the card-title link. Below 1024px the first-cell title now wraps (`overflow-wrap: anywhere`) and keeps the right padding reserved for the menu; status badges keep nowrap.
 - Checked on localhost by measuring the text box of each card title against its ⋯ menu and card edge at 393 and 768px. Contracts (templates and contracts), Orders, Design requests, Payments, Products and Pipeline are all clean: the long template title ends at 316px with the menu at 329px, and there is no page overflow. `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Production planning leaves the sidebar
+
+- Request: S46 is reached from the "Production planning →" button on S36, so its sidebar entry was removed (`lib/staff-menu.ts`). Orders gains `also: ["/admin/production-planning"]` and `staff-shell.tsx` marks Orders as current on S46, so the sidebar still shows where the user is.
+- The route, server authorization, notification links and the S37 links to S46 are unchanged. `tests/staff-menu.test.mjs` was updated for the new Sales Admin menu.
+- Checked on localhost: the Sales Admin sidebar shows Sales pipeline, Design requests, Orders, Contracts, Payments, Products and Analytics; on S46, Orders is highlighted; the S36 planning button is present. Typecheck passed and `npm test` passed.
