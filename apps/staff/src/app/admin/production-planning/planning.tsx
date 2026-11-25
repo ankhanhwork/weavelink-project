@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {UnsavedGuard} from "@weavelink/auth/unsaved-guard";
-import { StatusBadge } from "@weavelink/auth/status-badge";
+import { StatusBadge } from "../../staff-status-badge";
 type Risk={reason:"FinishAfterDue"|"StartMissed";earliest_finish:string;due_date:string}|null;
 type Econ={avoided_setups:number;gross_vnd:number;coordination_vnd:number;incentives_vnd:number;net_vnd:number;avoided_labor_hours:number};
 type Order={order_id:string;order_number:string;version:number;status:string;flexible:boolean;incentive_vnd:number;quantity:number;product:string;buyer:string;production_type_key:string|null;material:string|null;daily_output_capacity:number|null;due_date:string|null;readiness_day_1:string|null;last_waiting_date:string|null;wait_end_exclusive_at:string|null;active_batch:string|null;individual_plan_id:string|null;plan_status:string|null;warning_date:string|null;risk:Risk;notices:{kind:string;sent_at:string}[]};

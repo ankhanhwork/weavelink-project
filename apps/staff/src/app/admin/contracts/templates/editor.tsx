@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {UnsavedGuard,leaveTo} from "@weavelink/auth/unsaved-guard";
-import { StatusBadge } from "@weavelink/auth/status-badge";
+import { StatusBadge } from "../../../staff-status-badge";
 import {TEMPLATE_BODY_MAX,TEMPLATE_NAME_MAX,TEMPLATE_PLACEHOLDERS,templatePlaceholders,validateTemplate} from "../../../../../../../packages/domain/orders/contract-template";
 
 // S44 (create) and S45 (edit): plain text with allowlisted placeholders; every save is a new immutable version.

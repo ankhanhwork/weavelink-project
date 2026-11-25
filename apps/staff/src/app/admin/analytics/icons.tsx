@@ -18,6 +18,7 @@ const paths={
  chevron:'M6 8l4 4 4-4',
  info:'M10 18a8 8 0 100-16 8 8 0 000 16zM10 9v5M10 6v.5',
  search:'M9 15a6 6 0 100-12 6 6 0 000 12zM18 18l-4.5-4.5',
+ shirt:'M13.5 3L17 4.6l-1.1 3.6H14V17H6V8.2H4.1L3 4.6 6.5 3a3.5 3.5 0 007 0z',
  // KPI cards: recognized revenue, cash collected, created orders, new customers.
  trend:'M2 15l5-5 3.5 3.5L18 6M13 6h5v5',
  cash:'M2 6h16v9H2zM10 13a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM5 9v3M15 9v3',

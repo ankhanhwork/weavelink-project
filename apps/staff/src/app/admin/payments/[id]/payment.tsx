@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import { StatusBadge } from "@weavelink/auth/status-badge";
+import { StatusBadge } from "../../../staff-status-badge";
 
 // S42: one transaction, its reconciliation and refund. Refund amounts are server-derived (full captured amount).
 type Detail={payment:{payment_attempt_id:string;order_id:string;purpose:string;amount_vnd:number;status:string;created_at:string;settled_at:string|null;reconciled_at:string|null;reconciled_by:string|null;reconciliation_note:string|null;provider_reference:string};

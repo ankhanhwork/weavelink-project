@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import { TableFooter } from "@weavelink/auth/table-footer";
-import {StatusBadge} from '@weavelink/auth/status-badge';
+import {StatusBadge} from '../../staff-status-badge';
 import styles from './overview.module.css';
 type Row={order_id:string;created_at:string;completed_at:string;status:string;product_name:string;quantity:number;total:number|null};
 export function SupportingOrders({resultId,completed=false}:{resultId:string;completed?:boolean}){

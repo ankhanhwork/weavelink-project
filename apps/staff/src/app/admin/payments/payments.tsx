@@ -1,7 +1,7 @@
 "use client";
-import { RowMenu, TableFooter } from "../../table-kit";
+import { DateRangeChip, RowMenu, TableFooter } from "../../table-kit";
 import {useEffect,useState} from "react";
-import { StatusBadge } from "@weavelink/auth/status-badge";
+import { StatusBadge } from "../../staff-status-badge";
 
 // S41: DEPOSIT/BALANCE transactions with allowlisted filters kept in the URL so refresh/back preserves them.
 type Row={payment_attempt_id:string;order_id:string;order_number:string;purpose:string;amount_vnd:number;status:string;created_at:string;settled_at:string|null;reconciled_at:string|null;refund_status:string;provider_reference:string};
@@ -26,7 +26,7 @@ export function PaymentsList({initial}:{initial:Filters}){
    <label className="tb-chip tb-ico-tag"><span className="tb-label">Purpose</span><select value={form.purpose??""} onChange={set("purpose")}><option value="">All purposes</option><option>DEPOSIT</option><option>BALANCE</option></select></label>
    <label className="tb-chip tb-ico-flag"><span className="tb-label">Status</span><select value={form.status??""} onChange={set("status")}><option value="">All statuses</option><option>Pending</option><option>Succeeded</option><option>Failed</option></select></label>
    <label className="tb-chip tb-ico-refund"><span className="tb-label">Refund</span><select value={form.refund_status??""} onChange={set("refund_status")}><option value="">Any refund</option><option>None</option><option>Pending</option><option>Succeeded</option><option>Failed</option></select></label>
-   <label className="tb-chip tb-prefix tb-ico-calendar"><span className="tb-label">From</span><input type="date" value={form.date_from??""} onChange={set("date_from")}/></label><label className="tb-chip tb-prefix tb-ico-calendar"><span className="tb-label">To</span><input type="date" value={form.date_to??""} onChange={set("date_to")}/></label>
+   <DateRangeChip label="Date range" from={form.date_from??""} to={form.date_to??""} onFrom={x=>set("date_from")({target:{value:x}})} onTo={x=>set("date_to")({target:{value:x}})}/>
    <label className="tb-chip tb-prefix tb-ico-sort"><span className="tb-label">Sort</span><select value={applied.sort??"created_at"} onChange={e=>setApplied(f=>({...f,sort:e.target.value,page:"1"}))}><option value="created_at">Newest</option><option value="amount_vnd">Amount</option><option value="status">Status</option></select></label><div className="staff-payments-buttons"><button className="staff-order-outline filter-clear" onClick={()=>{setForm({});setApplied({});}}>Clear filters</button></div>
    {Object.values(fields).length>0&&<p className="staff-template-error" role="alert">{Object.values(fields).join(" ")}</p>}
   </section>

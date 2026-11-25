@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import { useViewMode, ViewSwitch } from "../../view-switch";
 import { RowMenu, TableFooter } from "../../table-kit";
-import { StatusBadge } from "@weavelink/auth/status-badge";
+import { StatusBadge } from "../../staff-status-badge";
 type Item={request_id:string;product_id:string;requirements:string;requested_deadline:string|null;state:string;version:number;created_at:string;committed_notices:number};
 export function RequestTriage(){
   const [items,setItems]=useState<Item[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(true),[page,setPage]=useState(1),[total,setTotal]=useState(0),[attempt,setAttempt]=useState(0),[suggestedFee,setSuggestedFee]=useState<number|null>(null);

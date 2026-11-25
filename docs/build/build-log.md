@@ -5019,3 +5019,16 @@ Verification on the integrated branch: workspace typecheck and production builds
   - Filtering logic, values and API keys are unchanged.
 - Selectors are scoped to the shared toolbar and outrank the older filter-bar rules (several use `!important`); the old rules remain for other forms.
 - Checked on localhost at laptop width: all five pages show the toolbar, the Payments chips sit at natural width with full date fields, and the Products sort chip keeps its pill. At 393px, Payments wraps with no page overflow and nothing off-screen. Typecheck passed and `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Chip icon, date-range chip, Products tabs
+
+- **Icon (phone, reported):** the cube "box" icon read as two overlapping shapes at 16–18px. Product (S36) and Category (Products) chips now use a simple shirt icon, matching the sidebar's Products item (`shirt` added to the shared `Icon` set and to the toolbar mask).
+- **One date-range chip (request):** new shared `DateRangeChip` in `table-kit.tsx`. It is a pill that shows "dd/mm – dd/mm" once set, opens a From/To popover and closes on outside click or Escape. S36 uses it ("Created date") instead of its inline copy, and Payments uses it ("Date range") instead of two separate From/To chips. Its icons are anchored to the summary, so they stay in the pill when the popover spans the toolbar on phones.
+- **Products status tabs (request):**
+  - Redesigned as one row with count chips and a 3px navy underline that glides (280ms; off under reduced motion).
+  - Tabs switch in place (`pushState`, no reload; Back restores the tab), and modifier-clicks still open a new tab.
+  - On phones the row scrolls inside itself and centres the chosen tab; it no longer wraps to two lines.
+- Checked on localhost:
+  - Phone 393px: no page overflow; Payments dates sent `date_from/date_to=2026-11-11` and the chip read "11/11 – 11/11"; the popover sat inside the screen (27–366px).
+  - Products tabs: Hidden gave 28 products and Archived gave 3; Back returned to All; the ink was mid-glide at 120ms (108px on the way to 195px).
+  - Laptop showed no overflow. Typecheck passed and `npm test` passed.

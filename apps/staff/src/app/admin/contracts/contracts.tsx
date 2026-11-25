@@ -2,7 +2,7 @@
 import { useViewMode, ViewSwitch } from "../../view-switch";
 import { RowMenu, TableFooter } from "../../table-kit";
 import {useEffect,useState} from "react";
-import { StatusBadge } from "@weavelink/auth/status-badge";
+import { StatusBadge } from "../../staff-status-badge";
 
 // S43: versioned templates and generated contracts in one routed screen (?tab=templates|contracts).
 type Template={template_id:string;name:string;status:string;latest_version:number;active_version:number|null;version:number;updated_at:string;published_at:string|null;archived_at:string|null;used_by:number};

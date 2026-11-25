@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
-import { StatusBadge } from "@weavelink/auth/status-badge";
+import { StatusBadge } from "../../../staff-status-badge";
 import {depositDueVnd} from "../../../../../../../packages/domain/orders/model";
 
 // S39: one generated contract, its approved sample and payment terms, template version and the unsigned-replacement action.
