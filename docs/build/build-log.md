@@ -5047,3 +5047,8 @@ Verification on the integrated branch: workspace typecheck and production builds
   - 768px: three columns (188–200px).
   - 1280px: unchanged single row.
   - No page overflow and no hidden filter. `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Toolbar chips align
+
+- Reported: in the Payments toolbar the Sort/Date chips were misaligned. Measured: the date-range chip's `<details>` sat on the text baseline, 4px below the other chips (top 235 against 231). `.s36-dates` is now an inline-flex box centred like the other chips, which also fixes the S36 "Created date" chip.
+- Checked on localhost: Purpose, Status, Refund, Date range and Sort chips all start at top 229 with a height of 40px. Inside the Sort chip, the label and value share one weight and spacing.

@@ -1568,3 +1568,6 @@ select::-ms-expand { display: none; }
   .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
 @media (max-width: 1023px) { .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar > .view-switch.view-switch { grid-column: -2 / -1 !important; justify-self: end; } }
+/* The date chip's <details> sat on the text baseline, 4px lower than the other chips; centre it like them. */
+.staff-app-shell .s36-dates { display: inline-flex; align-items: center; align-self: center; vertical-align: middle; line-height: 1; }
+.staff-app-shell .s36-dates > summary { margin: 0; box-sizing: border-box; }
