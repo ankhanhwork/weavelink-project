@@ -1237,8 +1237,6 @@ select::-ms-expand { display: none; }
 .plan-risk > strong { padding: .1rem .5rem; border-radius: 999px; background: #d97706; color: #fff; font-size: .72rem; letter-spacing: .02em; }
 .plan-risk > span > span { color: #9a6a2a; font-weight: 600; }
 /* S36 §3 #9: Sales Admin opens S46; the list keeps its filters for the way back. */
-.staff-order-console { display: flex; justify-content: flex-end; margin: -.25rem 0 1rem; }
-.staff-order-console a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1rem; text-decoration: none; }
 /* S36 has seven columns: keep the order reference, date and total on one line. */
 @media (min-width: 1024px) { .staff-order-list .data-table .data-table-key, .staff-order-list .data-table td.num { white-space: nowrap !important; } }
 
@@ -1399,3 +1397,32 @@ select::-ms-expand { display: none; }
 .lead-designs-feedback{margin:.25rem 0;padding:.35rem .55rem;border-left:3px solid #d97706;background:#fdf6ec;font-size:.8rem}.lead-designs-reply{margin:.25rem 0;padding:.35rem .55rem;border-left:3px solid #0c4a9e;background:#f2f6fc;font-size:.8rem}
 .design-workspace-back{display:inline-block;margin:.3rem 0 .6rem;font-weight:700}
 .pipeline-panel{z-index:200}
+/* S36 filters: a 3-column grid. Row 1 search fields, row 2 product/status with Clear filters, row 3 the date range with
+   Open production planning under Clear filters. The two actions share the field height and sit in one action column. */
+.staff-app-shell .staff-order-console { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; box-sizing: border-box; min-height: 2.85rem; padding: .35rem .9rem; border: 1px solid var(--navy); border-radius: .55rem; background: #fff; color: var(--navy); font-size: .9rem; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; transition: background-color 160ms ease, color 160ms ease; }
+.staff-app-shell .staff-order-console:hover { background: var(--navy); color: #fff; }
+.staff-app-shell .staff-order-console:focus-visible { outline: 3px solid #2f6fd055; outline-offset: 2px; }
+.staff-app-shell .staff-orders .staff-order-filters .filter-clear { justify-content: center; }
+@media (min-width: 1024px) {
+  .staff-app-shell .staff-orders .staff-order-filters { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "q q cust" "prod status clear" "from to plan"; align-items: end; gap: 1rem 1.25rem !important; }
+  .staff-app-shell .staff-orders .staff-order-filters > * { min-width: 0 !important; width: auto; margin: 0 !important; }
+  .staff-app-shell .staff-orders .staff-order-filters > label > :is(input, select) { width: 100% !important; }
+  .staff-app-shell .staff-orders .staff-order-filters > :nth-child(1) { grid-area: q; }
+  .staff-app-shell .staff-orders .staff-order-filters > :nth-child(2) { grid-area: cust; }
+  .staff-app-shell .staff-orders .staff-order-filters > :nth-child(3) { grid-area: prod; }
+  .staff-app-shell .staff-orders .staff-order-filters > :nth-child(4) { grid-area: status; }
+  .staff-app-shell .staff-orders .staff-order-filters > :nth-child(5) { grid-area: from; }
+  .staff-app-shell .staff-orders .staff-order-filters > :nth-child(6) { grid-area: to; }
+  .staff-app-shell .staff-orders .staff-order-filters > .filter-clear { grid-area: clear; width: 100%; }
+  .staff-app-shell .staff-orders .staff-order-filters > .staff-order-console { grid-area: plan; width: 100%; }
+}
+/* Tablets and small laptops: an opened sidebar slides over the page instead of pushing it, so content keeps the
+   rail-width layout and never squeezes or scrolls sideways. */
+@media (min-width: 761px) and (max-width: 1199px) {
+  .staff-app-shell:not(.is-collapsed) .staff-main-column { margin-left: 4.75rem; }
+  .staff-app-shell:not(.is-collapsed) .staff-sidebar { z-index: 30; box-shadow: 0 0 40px #0c1b3a40; }
+}
+@media (max-width: 640px) {
+  .staff-app-shell .staff-orders .staff-order-filters > .filter-clear { grid-column: 1 / -1; justify-self: end; }
+  .staff-app-shell .staff-orders .staff-order-filters > .staff-order-console { grid-column: 1 / -1; width: 100%; }
+}

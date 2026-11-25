@@ -4938,3 +4938,23 @@ Verification on the integrated branch: workspace typecheck and production builds
 - 2026-11-30 owner follow-up: catalog top tightened again on desktop (breadcrumb 34 px tall, search directly under it, 8 px to the "All (N)" row; sticky offsets adjusted). Localhost :3005 at 1600 px: breadcrumb 68–102, search 102–155, toolbar 163–211 (was 68–112 / 112–176 / 192–245).
 - 2026-11-30 owner: catalog search reworked to S14 §5 (lines 57–68). Typing only opens Product Finder suggestions (the grid no longer re-filters every 450 ms); Enter with no active row, "View all results", a popular/recent/correction keyword chip, or clear runs the grid search and closes the panel; Enter on an active row opens that product. The clear × now sits inside the field, shows only when there is text, empties the input and, if a search was applied, removes it from the grid (it used to sit outside the field and only reopen the panel). Other filters now keep the applied query instead of picking up unsubmitted text; duplicate keyword chips removed. Localhost :3005: typing "polo" kept "All (12)" with suggestions; Enter → `?q=polo`, "All (2)", panel closed; × → query removed, "All (12)".
 - 2026-11-30 owner: Product Finder empty state. Chip display bug fixed (the round icon-button rule shrank keyword chips and the footer button to 2.5 rem). Panel now groups "Recent searches" (this browser session), "Popular keywords" (fixed list `popularKeywords` in `lib/search-config.ts`, shown only when they reach a Published product), "Recently viewed" (up to 3 products opened from the finder this session, sessionStorage only, listed first and removed from Featured) and "Featured products" (first 4 garment styles: `popularity` boost in `search-config.ts`, then A–Z). Localhost :3005: opened a suggestion, returned, the product showed under Recently viewed.
+- Phone pager: "1–1 of 1" sat alone, left-aligned, above a centred pager. The count and page buttons now share one row (count left, pages right); footers with a page-size select still wrap.
+- Phone Analytics filters: the global phone select rule (`padding-left: .55rem !important`) let text run under the leading icon ("All products"). Selects after an icon keep 38px.
+- Tablet Design requests grid: action buttons were stacked with no spacing and wrapped text. They are now full-width, 2.6rem tall, with .5rem between them and 1rem after the facts.
+- iPad Pro (1032px, sidebar open) Analytics KPI cards: the 170px minimum let the icon overlap the amount. The cards switch to 2×2 when their container is under 900px (container query); wide screens keep four across.
+- Scan on localhost (Analytics, Pipeline, Design requests, Orders, Products, Payments, Contracts, Production planning at 393, 768 and 1032px, plus Analytics at 1440px): no page overflow; KPI 2×2 up to 1032px and four across at 1440px; pager on one row except on phones with many pages or a page-size select.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — S36 filter layout and tablet sidebar
+
+- S36 filters (request with screenshots), `admin/orders/orders.tsx` and `globals.css`:
+  - Desktop (≥1024px) uses a 3-column grid: Order number (2 columns) and Customer; then Product, Status and Clear filters; then Created from, Created to and the production-planning link directly under Clear filters.
+  - The link moved inside the filter card. It is labelled "Production planning →" so it fits one line in EN/VN (same name as the sidebar item), as an outlined navy button the height of the fields.
+  - Tablet keeps the 2-column grid. Phone shows Clear filters on its own row (right-aligned, like other filter bars) and the planning button full width.
+- Sidebar on tablets and small laptops (761–1199px), `staff-shell.tsx`:
+  - A saved "expanded" choice used to push content into 430px at 768px (78px page overflow, squeezed cards). These widths now always start on the icon rail; the saved choice applies on wide screens.
+  - Opening the sidebar there overlays the page with a shadow instead of pushing it.
+- Checked on localhost:
+  - 1027px: grid placement as requested; both actions 46px tall.
+  - 768px: starts collapsed, no page overflow; the opened sidebar overlays without moving content.
+  - 393px: no overflow; full-width planning button.
+  - Sales Admin session; `npm test` passed 345/345 and typecheck passed.

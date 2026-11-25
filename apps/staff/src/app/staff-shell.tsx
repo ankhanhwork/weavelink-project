@@ -42,7 +42,7 @@ export function StaffShell({ children, consultant = false, lang = "en" }: { chil
   const [roles, setRoles] = useState<StaffRole[]>([]);
   const [groupOverrides, setGroupOverrides] = useState<{ path: string; open: Partial<Record<StaffRole, boolean>> } | null>(null);
   // Without a saved choice, tablets start with the icon rail so lists keep enough width.
-  useEffect(() => { try { const saved = window.localStorage.getItem("staff-sidebar"); setCollapsed(saved ? saved === "collapsed" : window.innerWidth < 1200); } catch { /* storage blocked */ } }, []);
+  useEffect(() => { try { const saved = window.localStorage.getItem("staff-sidebar"); setCollapsed(window.innerWidth < 1200 || saved === "collapsed"); /* tablets and small laptops always start on the icon rail; the saved choice applies on wide screens */ } catch { /* storage blocked */ } }, []);
   const toggleCollapsed = () => setCollapsed(v => { try { window.localStorage.setItem("staff-sidebar", v ? "open" : "collapsed"); } catch { /* storage blocked */ } return !v; });
   useEffect(() => {
     let active = true;
