@@ -1426,3 +1426,12 @@ select::-ms-expand { display: none; }
   .staff-app-shell .staff-orders .staff-order-filters > .filter-clear { grid-column: 1 / -1; justify-self: end; }
   .staff-app-shell .staff-orders .staff-order-filters > .staff-order-console { grid-column: 1 / -1; width: 100%; }
 }
+
+/* One metric-card style across Staff: S46 summary cards now match the S47 Analytics KPI cards
+   (plain white card, sentence-case label, large navy figure); the alert card keeps a red tint instead of a side bar. */
+.staff-app-shell .plan-stats > div { gap: .3rem; padding: 16px 18px; border: 1px solid #e3e8f0 !important; border-left-width: 1px !important; border-radius: 10px; background: #fff; box-shadow: none; }
+.staff-app-shell .plan-stats > div > span { color: #33476a; font-size: .85rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.staff-app-shell .plan-stats strong { font-size: 1.6rem; font-weight: 800; }
+.staff-app-shell .plan-stats > div.is-alert { border-color: #f3c4c0 !important; background: #fff8f7; }
+/* Clear filters reads the same on every filter bar. */
+.staff-app-shell .filter-clear { font-size: .9rem !important; }

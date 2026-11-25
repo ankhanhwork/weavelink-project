@@ -108,6 +108,8 @@ export function AnalyticsOverview(){
      </dl>}
     </form>
     {busy&&<p role="status" className={styles.muted}>Loading authorized order history…</p>}
+    {/* First load can take several seconds: show the report's shape instead of a blank page. */}
+    {busy&&!result&&!error&&<div aria-hidden="true"><section className={styles.cards}>{[0,1,2,3].map(i=><article key={i} className={styles.skeletonCard}><div><i className={styles.skeleton} style={{width:'70%'}}/><i className={styles.skeleton} style={{width:'45%',height:22}}/></div><i className={styles.skeleton} style={{width:48,height:48,borderRadius:10}}/></article>)}</section><div className={styles.skeletonPanels}>{[0,1].map(i=><section key={i} className={styles.panel}><i className={styles.skeleton} style={{width:'35%'}}/><i className={styles.skeleton} style={{width:'25%',height:24}}/><i className={styles.skeleton} style={{height:180}}/></section>)}</div></div>}
     {error&&<p role="alert" className={styles.error}>{error} {result?'The previous result remains below; it has not been refreshed.':''}</p>}
     {result&&m&&<>
       <section className={styles.cards} aria-label="Key metrics">

@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import { StatusBadge } from "@weavelink/auth/status-badge";
 import {depositDueVnd} from "../../../../../../../packages/domain/orders/model";
 
 // S39: one generated contract, its approved sample and payment terms, template version and the unsigned-replacement action.
@@ -8,7 +9,7 @@ type Detail={contract:{contract_id:string;order_id:string;version:number;status:
  sample:{sample_id:string;cycle:number;status:string;decided_at:string|null}|null;history:{contract_id:string;version:number;status:string;generated_at:string;template_name:string|null;template_version:number|null}[];templates:{template_id:string;name:string;active_version:number}[]};
 const vnd=(n:unknown)=>Number(n??0).toLocaleString("vi-VN");
 const when=(t:string|null)=>t?new Date(t).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
-const pill=(s:string)=><span className={`staff-order-pill is-${s.toLowerCase()}`}>{s}</span>;
+const pill=(s:string)=><StatusBadge status={s}/>;
 
 export function ContractDetail({contractId}:{contractId:string}){
  const[data,setData]=useState<Detail|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[templateId,setTemplateId]=useState("");

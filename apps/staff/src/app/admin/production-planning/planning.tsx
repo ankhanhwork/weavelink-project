@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {UnsavedGuard} from "@weavelink/auth/unsaved-guard";
+import { StatusBadge } from "@weavelink/auth/status-badge";
 type Risk={reason:"FinishAfterDue"|"StartMissed";earliest_finish:string;due_date:string}|null;
 type Econ={avoided_setups:number;gross_vnd:number;coordination_vnd:number;incentives_vnd:number;net_vnd:number;avoided_labor_hours:number};
 type Order={order_id:string;order_number:string;version:number;status:string;flexible:boolean;incentive_vnd:number;quantity:number;product:string;buyer:string;production_type_key:string|null;material:string|null;daily_output_capacity:number|null;due_date:string|null;readiness_day_1:string|null;last_waiting_date:string|null;wait_end_exclusive_at:string|null;active_batch:string|null;individual_plan_id:string|null;plan_status:string|null;warning_date:string|null;risk:Risk;notices:{kind:string;sent_at:string}[]};
@@ -58,7 +59,7 @@ export function ProductionPlanning(){
     <section className="staff-order-card"><h2>Production runs</h2><ol className="plan-flow" aria-label="Run lifecycle">{["Scheduled open","Locked","In production","Completed"].map(s=><li key={s}>{s}</li>)}</ol><p className="staff-order-muted">Scheduling and locking keep orders Confirmed; only Start production changes them.</p>
      {!data.runs.length&&<p className="plan-empty">No runs approved yet.</p>}
      <div className="plan-runs">{data.runs.map(r=>{const active=r.members.filter(m=>m.active),released=r.members.filter(m=>!m.active),checked=pick?.kind==="run"&&pick.run.batch_id===r.batch_id;return <label key={r.batch_id} className={`plan-option plan-run${checked?" is-selected":""}`}><input type="radio" name="pick" aria-label={`Select run ${r.batch_id.slice(0,8)}`} checked={checked} onClick={()=>{if(checked)setPick(null);}} onChange={()=>setPick({kind:"run",run:r})}/>
-      <div className="plan-option-head"><span className="plan-kicker">{r.kind==="BaseRun"?"Base run":"Sewing group"}</span><span className={`staff-order-pill is-${r.status.toLowerCase()}`}>{words(r.status)}</span></div>
+      <div className="plan-option-head"><span className="plan-kicker">{r.kind==="BaseRun"?"Base run":"Sewing group"}</span><StatusBadge status={r.status}/></div>
       <dl className="plan-run-facts"><div><dt>Garment</dt><dd>{r.production_type_key} · {r.material}</dd></div><div><dt>Quantity</dt><dd>{`${r.total_quantity} pcs`}</dd></div><div><dt>Schedule</dt><dd>{day(r.start)} – {day(r.planned_completion)}</dd></div></dl>{riskNote(r.risk)}
       <div className="plan-members">{active.map(m=><a key={m.order_id} className="plan-chip" href={`/admin/orders/${m.order_id}`}>{m.order_number}</a>)}{!active.length&&<small>No active members</small>}{released.length>0&&<small><span>Released:</span> {released.map(m=>m.order_number).join(", ")}</small>}</div></label>;})}</div>
     </section>
@@ -87,7 +88,7 @@ export function ProductionPlanning(){
   <section className="staff-order-card staff-planning-waiting"><h2>Orders waiting for individual plan</h2><p className="staff-order-muted">Expired waiting requires Admin approval of an individual plan; no automatic conversion or start. Discount and original deadline are retained.</p>
    {!waiting.length&&<p className="plan-empty">No flexible orders waiting.</p>}
    <div className="plan-runs plan-waiting">{waiting.map(o=>{const expired=data.recommendations.approval_required.includes(o.order_id);return <article key={o.order_id} className={`plan-option plan-wait${expired?" is-expired":""}`}>
-    <div className="plan-option-head"><a href={`/admin/orders/${o.order_id}`}>{o.order_number}</a>{expired&&<span className="staff-order-pill is-overdue">Approval required</span>}<strong>{o.buyer}</strong></div>
+    <div className="plan-option-head"><a href={`/admin/orders/${o.order_id}`}>{o.order_number}</a>{expired&&<span className="status-badge tone-bad">Approval required</span>}<strong>{o.buyer}</strong></div>
     <p className="plan-facts"><span>{o.production_type_key??"—"} · {o.material??"—"}</span><span>{`${o.quantity} pcs`}</span></p>
     <dl className="plan-run-facts"><div><dt>Warning date</dt><dd>{day(o.warning_date)}</dd></div><div><dt>Wait ends</dt><dd className="plan-wait-end">{day(o.last_waiting_date)}</dd></div><div><dt>Time left</dt><dd>{left(o.wait_end_exclusive_at)}</dd></div><div><dt>Max due</dt><dd>{day(o.due_date)}</dd></div></dl>{riskNote(o.risk)}
     <ul className="plan-notices">{o.notices.map(n=><li key={n.kind}>{n.kind==="WaitingExpired"?"Expiry notice":"Advance warning"} sent {new Date(n.sent_at).toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})}</li>)}{!o.notices.length&&<li>No notices sent</li>}</ul>

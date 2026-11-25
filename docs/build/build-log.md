@@ -4958,3 +4958,22 @@ Verification on the integrated branch: workspace typecheck and production builds
   - 768px: starts collapsed, no page overflow; the opened sidebar overlays without moving content.
   - 393px: no overflow; full-width planning button.
   - Sales Admin session; `npm test` passed 345/345 and typecheck passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Design-critique fixes (top 3)
+
+- Following the Staff design critique (requested by the user):
+  1. **One status-badge style:**
+     - The remaining old pills now use the shared `StatusBadge` (seven colour groups): S27 pipeline stage; S37 transition from/to, contract, deposit/balance and refund status; S46 run status; S41 payment detail; S39 contract detail; S44 template editor (status plus version).
+     - "Approval required" uses the bad tone.
+     - Payment purpose ("Deposit/Balance") stays a neutral tag because it is a category, not a status.
+  2. **Analytics loading:** the first load now shows placeholders shaped like the four KPI cards and two charts (shimmer, off under reduced motion), and the date field reads "Loading…" instead of "Choose dates". Previously the page was almost blank for 10–15 seconds on a slow network.
+  3. **Consistency:**
+     - S46 summary cards use the Analytics KPI card style (white card, sentence-case label, large navy figure, red-tinted alert card instead of a coloured side bar).
+     - Every "Clear filters" uses the same .9rem text (Products was 13.6px, others 16px).
+     - The button-colour rule already holds and was not changed: gold for create/export page actions, navy for workflow actions.
+- Files: `admin/orders/[id]/detail.tsx`, `admin/production-planning/planning.tsx`, `admin/payments/[id]/payment.tsx`, `admin/contracts/[contractId]/contract.tsx`, `admin/contracts/templates/editor.tsx`, `admin/pipeline/pipeline.tsx`, `admin/analytics/{overview.tsx,overview.module.css}`, `globals.css`.
+- Checked on localhost:
+  - No `staff-order-pill` usage remains.
+  - Order detail badges read Delivered-awaiting-balance (teal), Signed and Succeeded (green) and Due (amber); the pipeline stage reads Assigned (blue).
+  - S46 cards match Analytics; the Analytics placeholders render during a simulated slow load.
+  - Typecheck passed and `npm test` passed.

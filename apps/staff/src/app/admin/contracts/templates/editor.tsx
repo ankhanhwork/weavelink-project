@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {UnsavedGuard,leaveTo} from "@weavelink/auth/unsaved-guard";
+import { StatusBadge } from "@weavelink/auth/status-badge";
 import {TEMPLATE_BODY_MAX,TEMPLATE_NAME_MAX,TEMPLATE_PLACEHOLDERS,templatePlaceholders,validateTemplate} from "../../../../../../../packages/domain/orders/contract-template";
 
 // S44 (create) and S45 (edit): plain text with allowlisted placeholders; every save is a new immutable version.
@@ -27,7 +28,7 @@ export function TemplateEditor({templateId}:{templateId?:string}){
  const err=(k:string)=>fields[k]??(k==="name"&&name?local.name:k==="template_body"&&body?local.template_body:undefined);
  return <>
   <UnsavedGuard dirty={template?dirty:!!(name||body)} canSave={!busy&&!archived&&!Object.keys(local).length} onSave={to=>save(false,to)}/>
-  <div className="staff-order-head"><div><h1>{template?"Edit contract template":"New contract template"}</h1><p>Plain text with allowlisted placeholders only. Scripts and HTML are rejected.{template&&` Saving creates version ${template.latest_version+1}; contracts keep the version they used.`}</p></div>{template&&<span className={`staff-order-pill is-${template.status.toLowerCase()}`}>{template.status} · v{template.latest_version}{template.active_version&&template.active_version!==template.latest_version?` (active v${template.active_version})`:""}</span>}</div>
+  <div className="staff-order-head"><div><h1>{template?"Edit contract template":"New contract template"}</h1><p>Plain text with allowlisted placeholders only. Scripts and HTML are rejected.{template&&` Saving creates version ${template.latest_version+1}; contracts keep the version they used.`}</p></div>{template&&<p className="staff-order-muted"><StatusBadge status={template.status}/> <span>v{template.latest_version}{template.active_version&&template.active_version!==template.latest_version?` (active v${template.active_version})`:""}</span></p>}</div>
   {error&&<p role="alert" className="staff-order-alert">{error}</p>}
   <div className="staff-template-layout">
    <div className="staff-order-column">
