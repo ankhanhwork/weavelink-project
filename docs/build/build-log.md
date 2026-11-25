@@ -5080,3 +5080,29 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Request: S46 is reached from the "Production planning →" button on S36, so its sidebar entry was removed (`lib/staff-menu.ts`). Orders gains `also: ["/admin/production-planning"]` and `staff-shell.tsx` marks Orders as current on S46, so the sidebar still shows where the user is.
 - The route, server authorization, notification links and the S37 links to S46 are unchanged. `tests/staff-menu.test.mjs` was updated for the new Sales Admin menu.
 - Checked on localhost: the Sales Admin sidebar shows Sales pipeline, Design requests, Orders, Contracts, Payments, Products and Analytics; on S46, Orders is highlighted; the S36 planning button is present. Typecheck passed and `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Gliding ink on every tab bar
+
+- Request: a more distinctive tab-underline motion, applied wherever an underline tab bar is used.
+- New shared hook `apps/staff/src/app/ink-tabs.ts` (`useGlidingInk`), with this "ink drop" motion (Web Animations, 560ms, off under reduced motion):
+  1. The ink stretches across the old and new tab while thinning (scaleY .55).
+  2. It overshoots the new tab slightly while thickening (scaleY 1.25).
+  3. It settles on the new tab.
+- Extras:
+  - The chosen tab lifts in, and its count chip pops.
+  - A faint ghost ink follows the hovered tab as a preview.
+  - The ink has a navy-to-blue gradient.
+  - Bars scroll sideways on small screens and centre the active tab.
+  - With `storeKey`, the last position survives page loads, so the Analytics Overview/Journey tabs (separate routes) still glide from the previous tab.
+- Applied to:
+  - Products status tabs (replacing the earlier one-off ink);
+  - Contracts Templates/Contracts;
+  - the contract template editor (Edit/Preview);
+  - Analytics Overview/Journey.
+- Shared `.ink-tabs` CSS replaces the static underlines and the Products-only rules.
+- Checked on localhost:
+  - Products All→Hidden sampled at 180ms: width 296, scaleY .75 (stretch). At 260–380ms: x 279→338, scaleY 1.12–1.07 (overshoot). At 460ms it settled at x 337, width 120.
+  - Contracts stretched to 240px and settled on Contracts (139/140).
+  - Analytics Journey ended under its tab with the stored position updated.
+  - The editor Preview tab shows the ink under it.
+  - Typecheck passed and `npm test` passed.
