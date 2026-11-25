@@ -5032,3 +5032,18 @@ Verification on the integrated branch: workspace typecheck and production builds
   - Phone 393px: no page overflow; Payments dates sent `date_from/date_to=2026-11-11` and the chip read "11/11 – 11/11"; the popover sat inside the screen (27–366px).
   - Products tabs: Hidden gave 28 products and Archived gave 3; Back returned to All; the ink was mid-glide at 120ms (108px on the way to 195px).
   - Laptop showed no overflow. Typecheck passed and `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Phone/tablet filter grid and hover jump
+
+- Scope (requested): phones and tablets only, below 1024px; laptop/desktop unchanged.
+- **Hover jump (reported):** the phone select reset (`padding-left: .55rem !important`) also matched `:hover`/`:focus` and outranked the chip rule. On hover the text slid under the icon and the bar jumped. A stronger rule now keeps the chip padding (2.3rem left, 2.2rem right) in every state; hover kept 36.8px.
+- **One filter layout (reported):**
+  - S36 used a sideways-scrolling chip row that hid filters, while the other pages had full-width stacked chips with empty space.
+  - All toolbars (`.tb-toolbar` and S36) now use one grid: the search spans the row and chips fill equal columns (2 on phones, 3 on tablets), so every filter is visible and no box is half empty.
+  - Clear filters ends the block on the right, the view switch sits in the last column, and the date popover spans the toolbar.
+  - Page rules (Products full-width selects, Payments' 2-column grid) are overridden inside toolbars.
+- Checked on localhost, comparing filter rows at 393, 768 and 1280px for Orders, Pipeline, Design requests, Contracts, Payments and Products:
+  - 393px: two equal columns (164px), Clear on the right.
+  - 768px: three columns (188–200px).
+  - 1280px: unchanged single row.
+  - No page overflow and no hidden filter. `npm test` passed.

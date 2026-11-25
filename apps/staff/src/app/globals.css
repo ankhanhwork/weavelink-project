@@ -1526,3 +1526,45 @@ select::-ms-expand { display: none; }
   .staff-app-shell .tb-toolbar.tb-toolbar > .s36-dates { position: static; }
   .staff-app-shell .tb-toolbar.tb-toolbar .s36-pop { left: .6rem; right: .6rem; width: auto; }
 }
+
+/* Filter chips keep their icon gap in every state. The phone select reset (padding-left .55rem) also matched
+   :hover/:focus and outranked the chip rule, so text slid under the icon and the bar jumped on hover. */
+:root body .staff-app-shell :is(.s36-chip, .tb-chip:not(.tb-prefix)) > select:not([multiple]):not([size]),
+:root body .staff-app-shell :is(.s36-chip, .tb-chip:not(.tb-prefix)) > select:not([multiple]):not([size]):is(:hover, :focus, :focus-visible) {
+  padding-left: 2.3rem !important; padding-right: 2.2rem !important; background-position: right .75rem center !important; background-size: .85rem .85rem !important; font-size: .85rem !important;
+}
+
+/* Phones and tablets only (laptop/desktop unchanged): every filter bar uses the same grid. The search spans the row,
+   chips share equal columns (2 on phones, 3 on tablets) so nothing hides off-screen and no box is left half empty,
+   and Clear filters ends the block on the right. */
+@media (max-width: 1023px) {
+  .staff-app-shell .tb-toolbar.tb-toolbar { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; gap: .55rem !important; }
+  .staff-app-shell .s36-chips { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: .55rem; overflow: visible !important; padding: 0 !important; }
+  .staff-app-shell .tb-toolbar.tb-toolbar > .tb-search, .staff-app-shell .s36-search { grid-column: 1 / -1; flex-basis: 100% !important; }
+  .staff-app-shell .tb-toolbar.tb-toolbar > :is(.tb-chip, .s36-dates, .view-switch), .staff-app-shell .s36-chips > :not(.s36-clear) { width: 100% !important; min-width: 0 !important; max-width: none !important; }
+  .staff-app-shell :is(.tb-toolbar, .s36-chips) :is(.tb-chip, .s36-chip):not(.tb-prefix) > select:not([multiple]):not([size]) { width: 100% !important; max-width: none !important; text-overflow: ellipsis; }
+  .staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix { justify-content: flex-start; }
+  .staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix > select { flex: 1 1 auto; min-width: 0 !important; }
+  .staff-app-shell :is(.tb-toolbar, .s36-chips) .s36-dates > summary { width: 100%; box-sizing: border-box; }
+  .staff-app-shell :is(.tb-toolbar, .s36-chips) .s36-dates > summary > span { overflow: hidden; text-overflow: ellipsis; }
+  .staff-app-shell :is(.tb-toolbar, .s36-chips) .s36-dates > summary > svg:last-child { margin-left: auto; }
+  .staff-app-shell .tb-toolbar.tb-toolbar .filter-clear, .staff-app-shell .s36-chips > .s36-clear { grid-column: 1 / -1; justify-self: end; }
+  .staff-app-shell .tb-toolbar.tb-toolbar > .view-switch { justify-self: end; width: auto !important; }
+  /* The date popover spans the toolbar so both date fields fit. */
+  .staff-app-shell :is(.tb-toolbar, .s36-toolbar) { position: relative; }
+  .staff-app-shell :is(.tb-toolbar, .s36-chips) .s36-dates { position: static; }
+  .staff-app-shell :is(.tb-toolbar, .s36-toolbar) .s36-pop { left: .6rem; right: .6rem; width: auto; }
+}
+@media (max-width: 640px) {
+  .staff-app-shell .tb-toolbar.tb-toolbar, .staff-app-shell .s36-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Page-specific phone/tablet rules (Products full-width selects, Payments 2-column grid, view-switch rows) must not
+   break the shared grid. */
+@media (max-width: 1023px) {
+  .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar > :is(.tb-chip, .s36-dates, .view-switch) { grid-column: auto !important; grid-row: auto !important; order: 0 !important; }
+}
+@media (max-width: 640px) {
+  .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 1023px) { .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar > .view-switch.view-switch { grid-column: -2 / -1 !important; justify-self: end; } }
