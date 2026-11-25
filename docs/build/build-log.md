@@ -4565,3 +4565,15 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Pulled dev at a40ebbab and resolved the build-log append conflict by retaining both branches' entries. The development plan merged cleanly.
 - Verified workspace typecheck, both app builds, 371/371 tests and git diff --check on the integrated tree. The local launch configuration remains outside the PR.
 - Changed file for this integration note: docs/build/build-log.md. No database changes, outbound email or workflow executions. GitHub PR #56 contains the Staff release changes.
+
+### 2026-11-25 16:12 ICT · Thành · dev-thanh-journey-layout · Journey filters and order states
+
+- `apps/staff/src/app/admin/analytics/journey/report.tsx` scopes the compact filter layout to Journey and identifies its Product field.
+- `apps/staff/src/app/admin/analytics/overview.module.css` makes Product shrink within the available toolbar width, keeps the desktop actions together, and styles the order-state summary for wide and narrow panels.
+- `apps/staff/src/app/admin/analytics/journey/waiting.tsx` aligns each state with its count, median, range and timing coverage; state buttons filter the orders below. The measurement note is expandable.
+- This log records the checks. Staff production build and diff check passed. Edge on localhost with ten synthetic states verified all default filters and both actions on one line without overlap at 1280px and 1440px. At 360px both actions share a row and the state list fits the viewport. Checked state selection, keyboard deselection, and optional template/follow-up fields. No service calls or deployment.
+
+### 2026-11-25 16:17 ICT · Thành · dev-thanh-journey-layout · Journey layout feedback
+
+- journey/waiting.tsx restores clickable state cards with order counts, median/range and timing coverage. overview.module.css lays out the cards and lets Product occupy the remaining desktop toolbar width. This log records verification.
+- Staff production build passed. Edge localhost with ten synthetic states: at 1440px Product measured 311px (previously 215px); at both 1280px and 1440px Clear filters ended flush with the inner right edge. At 360px both actions shared a row and the page fit the viewport. Mouse selection and keyboard deselection updated the supporting orders at every width. No external service calls or deployment.
