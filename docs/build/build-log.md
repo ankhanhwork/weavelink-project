@@ -4559,3 +4559,9 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Replaced the generic Workspace label with a disclosure for each granted role. The current page's group opens by default; users can toggle each group independently. A group lists every link available to that role. The compact desktop rail still shows each link once, and the mobile drawer uses role groups.
 - Verified role-to-link mapping, default and independent expansion, navigation to another role's page, and compact-link deduplication. Workspace typecheck, Staff build, the full suite (370/370), localhost sign-in page and `git diff --check` passed. Browser visual verification timed out. No service changes, email, provider runs or deployment.
 - Changed files: `apps/staff/src/lib/staff-menu.ts` derives groups from the existing authorized links; `apps/staff/src/app/staff-shell.tsx` renders disclosures and the icon rail; `apps/staff/src/app/globals.css` styles headers and chevrons across layouts; `tests/staff-menu.test.mjs` checks group coverage; this log records the changes and verification.
+
+### 2026-11-25 16:20 ICT — Khánh / Codex — dev-ak-staff-acceptance — Integrate latest dev for release
+
+- Pulled dev at a40ebbab and resolved the build-log append conflict by retaining both branches' entries. The development plan merged cleanly.
+- Verified workspace typecheck, both app builds, 371/371 tests and git diff --check on the integrated tree. The local launch configuration remains outside the PR.
+- Changed file for this integration note: docs/build/build-log.md. No database changes, outbound email or workflow executions. GitHub PR #56 contains the Staff release changes.
