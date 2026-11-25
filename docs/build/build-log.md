@@ -4984,3 +4984,38 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Cause: the options had no `value`, so the browser used the option text, and the EN/VN auto-translator rewrites that text ("UnderReview" → "Under review" / "Đang xem xét"). The selected value then no longer matched the state code. Values whose label did not change (for example "Delivered") kept working, which hid the bug.
 - Fix: all 16 code-driven `<option>` lists in both apps now set `value` to the code, while the label is still translated. They cover Staff Design requests, Pipeline, Contracts, Products (list and editor), Analytics, Design workspace, System logs and Staff accounts, plus Storefront orders, catalog Copilot and design workspace.
 - Checked on localhost: Design requests "Under review" filter in EN and "Đang xem xét" in VN each showed the one under-review request; S36 status "Chờ duyệt thiết kế số" showed 8 orders, matching the API count. Typecheck passed and `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — S36 filters redesigned as a toolbar
+
+- Request: the S36 filters had too many boxes; the user asked for a cleaner, more distinctive design with icons.
+- New toolbar (`admin/orders/orders.tsx`, `globals.css`):
+  - **One search field** with a magnifier icon. An `SO-…` entry searches the exact order number (`q`, as before) and anything else matches the customer name (`customer`). The API, URL and session keys are unchanged, so back-navigation from S37/S46 still restores the list.
+  - **Filter chips:** pill-shaped Product and Status selects with icons (box, flag), and a "Created date" chip that opens a small From/To popover. The popover closes on outside click or Escape.
+  - Active chips are tinted navy and show their value (for example "01/11 – 11/11").
+  - "Clear filters" is a text link shown only when something is filtered.
+  - Below the toolbar, the result count sits on the left and "Production planning →" on the right as a pill button.
+  - Phones: the search spans the row and the chips sit in one swipeable row; the date popover spans the toolbar.
+- Removed the previous S36 grid/console CSS. Added the `search` and `flag` icons to the shared analytics `Icon` set, and VN entries ("Tìm mã đơn hoặc khách hàng", "Tìm đơn hàng", "Ngày tạo", "Đến").
+- Checked on localhost:
+  - "SO-2026-0009" gave exactly that order; "R6" gave 17 orders by customer; dates 01/11–11/11 set the chip and the URL.
+  - The popover opens and closes and stays inside the screen at 393px.
+  - At 393px the icons clear the text (icon ends 31px, text starts 38px) and there is no page overflow; at laptop width there is no overflow either.
+  - Typecheck passed and `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Toolbar filters on every Staff list
+
+- Request: apply the S36 toolbar style to the other list pages.
+- Pipeline, Design requests, Contracts, Payments and Products filter bars now use shared `tb-*` toolbar classes (`globals.css`):
+  - a grey search field with a magnifier;
+  - icon chips for dropdowns (flag, users, box, tag, refund), with the label kept for screen readers only;
+  - "prefix" chips that keep a short visible label for date and sort fields ("From/To", "Sort");
+  - selected chips tinted navy;
+  - "Clear filters" as a text link, hidden while disabled.
+- Markup changes:
+  - Labels are wrapped in `.tb-label` spans.
+  - Pipeline's customer-name search moved first with a placeholder.
+  - Payments' order/transaction search moved first.
+  - Contracts status "All" and Products category "All" now read "All statuses" and "All categories".
+  - Filtering logic, values and API keys are unchanged.
+- Selectors are scoped to the shared toolbar and outrank the older filter-bar rules (several use `!important`); the old rules remain for other forms.
+- Checked on localhost at laptop width: all five pages show the toolbar, the Payments chips sit at natural width with full date fields, and the Products sort chip keeps its pill. At 393px, Payments wraps with no page overflow and nothing off-screen. Typecheck passed and `npm test` passed.

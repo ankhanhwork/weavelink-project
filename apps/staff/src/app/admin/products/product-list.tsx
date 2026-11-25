@@ -56,10 +56,10 @@ export function ProductList() {
   return <section className="products-v2" aria-label="Product list">
     <div className="pl-heading"><div className="admin-intro"><p className="admin-eyebrow">Catalog / <strong>Products</strong></p><h1>Products</h1><p>Manage your configurable garment bases.</p></div><a className="admin-primary-link" href={createHref}><span aria-hidden="true">+</span> Create product</a></div>
     <nav className="admin-tabs" aria-label="Filter by product status">{["", "Draft", "Published", "Hidden", "Archived"].map(value=><a key={value||"all"} href={statusHref(value)} aria-current={status===value?"page":undefined}>{value||"All"}{data&&<span className="admin-tab-count">{value?data.status_counts[value]??0:Object.values(data.status_counts).reduce((a,b)=>a+b,0)}</span>}</a>)}</nav>
-    <form className="pl-filters" onSubmit={submit}>
-      <label className="pl-search"><span>Search</span><input type="search" value={query} maxLength={100} onChange={event=>setQuery(event.target.value)} placeholder="Search by name or SKU" /></label>
-      <label className="pl-select"><span>Category</span><select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All</option>{category&&!data?.categories.includes(category)&&<option value={category}>{category}</option>}{data?.categories.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
-      <label className="pl-select"><span>Sort</span><select value={sort} onChange={e=>setSort(e.target.value)}><option value="">Last updated</option><option value="name">Name</option><option value="unit_price_vnd">Base price</option><option value="created_at">Date added</option></select></label>
+    <form className="pl-filters tb-toolbar" onSubmit={submit}>
+      <label className="pl-search tb-search"><span className="tb-label">Search</span><input type="search" value={query} maxLength={100} onChange={event=>setQuery(event.target.value)} placeholder="Search by name or SKU" /></label>
+      <label className="pl-select tb-chip tb-ico-box"><span className="tb-label">Category</span><select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{category&&!data?.categories.includes(category)&&<option value={category}>{category}</option>}{data?.categories.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
+      <label className="pl-select tb-chip tb-prefix tb-ico-sort"><span className="tb-label">Sort</span><select value={sort} onChange={e=>setSort(e.target.value)}><option value="">Last updated</option><option value="name">Name</option><option value="unit_price_vnd">Base price</option><option value="created_at">Date added</option></select></label>
       <a className="filter-clear" href="/admin/products">Clear filters</a>
     </form>
     {error?<p className="admin-message" role="alert">{error}</p>:null}{!data&&!error?<p className="admin-message" role="status">Loading products…</p>:null}

@@ -21,13 +21,13 @@ export function PaymentsList({initial}:{initial:Filters}){
  const search=()=>setApplied({...form,page:"1"}),page=Number(applied.page??1),size=Number(applied.page_size??20);
  return <>
   <div className="staff-order-head"><div><h1>Payment transactions</h1><p>Track verified order deposits, balances and refunds.</p></div><p className="staff-payments-note">Payments are simulated for this classroom demo; no provider is contacted.</p></div>
-  <section className="staff-order-card staff-payments-filters">
-   <label>Purpose<select value={form.purpose??""} onChange={set("purpose")}><option value="">All purposes</option><option>DEPOSIT</option><option>BALANCE</option></select></label>
-   <label>Status<select value={form.status??""} onChange={set("status")}><option value="">All statuses</option><option>Pending</option><option>Succeeded</option><option>Failed</option></select></label>
-   <label>Refund<select value={form.refund_status??""} onChange={set("refund_status")}><option value="">Any refund</option><option>None</option><option>Pending</option><option>Succeeded</option><option>Failed</option></select></label>
-   <label>From<input type="date" value={form.date_from??""} onChange={set("date_from")}/></label><label>To<input type="date" value={form.date_to??""} onChange={set("date_to")}/></label>
-   <label>Order or transaction<input type="search" value={form.q??""} placeholder="SO-2026-…" onChange={set("q")} onKeyDown={e=>{if(e.key==="Enter")search();}}/></label>
-   <label>Sort<select value={applied.sort??"created_at"} onChange={e=>setApplied(f=>({...f,sort:e.target.value,page:"1"}))}><option value="created_at">Newest</option><option value="amount_vnd">Amount</option><option value="status">Status</option></select></label><div className="staff-payments-buttons"><button className="staff-order-outline filter-clear" onClick={()=>{setForm({});setApplied({});}}>Clear filters</button></div>
+  <section className="staff-order-card staff-payments-filters tb-toolbar">
+   <label className="tb-search"><span className="tb-label">Order or transaction</span><input type="search" value={form.q??""} placeholder="Order or transaction" onChange={set("q")} onKeyDown={e=>{if(e.key==="Enter")search();}}/></label>
+   <label className="tb-chip tb-ico-tag"><span className="tb-label">Purpose</span><select value={form.purpose??""} onChange={set("purpose")}><option value="">All purposes</option><option>DEPOSIT</option><option>BALANCE</option></select></label>
+   <label className="tb-chip tb-ico-flag"><span className="tb-label">Status</span><select value={form.status??""} onChange={set("status")}><option value="">All statuses</option><option>Pending</option><option>Succeeded</option><option>Failed</option></select></label>
+   <label className="tb-chip tb-ico-refund"><span className="tb-label">Refund</span><select value={form.refund_status??""} onChange={set("refund_status")}><option value="">Any refund</option><option>None</option><option>Pending</option><option>Succeeded</option><option>Failed</option></select></label>
+   <label className="tb-chip tb-prefix tb-ico-calendar"><span className="tb-label">From</span><input type="date" value={form.date_from??""} onChange={set("date_from")}/></label><label className="tb-chip tb-prefix tb-ico-calendar"><span className="tb-label">To</span><input type="date" value={form.date_to??""} onChange={set("date_to")}/></label>
+   <label className="tb-chip tb-prefix tb-ico-sort"><span className="tb-label">Sort</span><select value={applied.sort??"created_at"} onChange={e=>setApplied(f=>({...f,sort:e.target.value,page:"1"}))}><option value="created_at">Newest</option><option value="amount_vnd">Amount</option><option value="status">Status</option></select></label><div className="staff-payments-buttons"><button className="staff-order-outline filter-clear" onClick={()=>{setForm({});setApplied({});}}>Clear filters</button></div>
    {Object.values(fields).length>0&&<p className="staff-template-error" role="alert">{Object.values(fields).join(" ")}</p>}
   </section>
   {error&&<p role="alert" className="staff-order-alert">{error}</p>}
