@@ -66,7 +66,7 @@ MVP supports staff sign-in only for pre-provisioned identities; invitation accep
 ### Acceptance scenarios
 
 1. `/staff/login` renders the CRM staff portal design, distinct from Customer `/login`.
-2. Valid credentials for an active StaffAccount establish a secure session and use only an allowlisted internal destination.
+2. Valid credentials for an active StaffAccount establish a secure session and use only an allowlisted internal destination. An employee with multiple roles can use all granted workspaces from the same session. The server applies each workspace's role and record-scope rules.
 3. Public customer accounts cannot authenticate as staff; employee invitations cannot be accepted through S05.
 4. No customer store navigation, public registration, Google/Facebook or other provider login is present.
 

@@ -16,12 +16,12 @@ The model covers the approved complete product scope. Release priority is repres
 | Table | Purpose | Attributes (field names; `?` = optional) | Keys and constraints | Citation |
 |---|---|---|---|---|
 | `users` | First-party Customer or employee identity. | `user_id`; `email`; `full_name [length 1..100]`; `password_hash`; `customer_capability`; `verified_at?`; `active`; `closed_at?`; `anonymized_at?`; `version`; `created_at/updated_at` | PK `user_id`; unique normalized `email`; no role authority from client; closing revokes access without cascading commercial history. | `spec-MFG-01.md §6 User`; §5.2 BR-001..003; approved D3 and Account deletion answer |
-| `staff_accounts` | Internal Dony role/lifecycle linked to a User. | `staff_account_id`; `user_id`; `role {Sales,SalesAdmin,SystemAdmin}`; `status {Invited,Active,Suspended,Deleted}`; `invited_at/activated_at/deleted_at?`; `version` | PK; unique FK `user_id`; Deleted terminal; protect last active SystemAdmin; no duplicate name/email columns. | `spec-MFG-03.md §6 StaffAccount`; §5.2 BR-001/002/005/006; approved D3 |
+| `staff_accounts` | Internal Dony employee lifecycle and assigned roles linked to a User. | `staff_account_id`; `user_id`; `roles {Sales,SalesAdmin,SystemAdmin}` (nonempty set); `status {Invited,Active,Suspended,Deleted}`; `invited_at/activated_at/deleted_at?`; `version` | PK; unique FK `user_id`; distinct roles effective simultaneously while active; Deleted terminal; protect last active SystemAdmin grant; no duplicate name/email columns. | `spec-MFG-03.md §6 StaffAccount`; §5.2 BR-001/002/005/006; approved D3 |
 | `sessions` | Revocable server session. | `session_id`; `user_id`; `token_hash`; `idle_expires_at/absolute_expires_at`; `revoked_at?`; `created_at` | PK; FK User; raw token never stored; idle 30m, absolute 24h. | `spec-MFG-01.md §6 Session`; §5.2 BR-004 |
 | `one_time_tokens` | Verification/recovery/email-change token. | `token_id`; `user_id`; `purpose`; `portal?`; `token_hash`; `expires_at`; `consumed_at?`; `created_at` | PK; FK User; hashed, purpose-bound, single-use; resend replaces earlier active token. | `spec-MFG-01.md §6 OneTimeToken`; §5.2 BR-005/007; `spec-MFG-02.md §5.2 BR-003` |
 | `notifications` | Authoritative recipient inbox. | `notification_id`; `recipient_user_id`; `source_event_id`; `type`; `title/body`; `target_route?`; `email_delivery_state`; `created_at/read_at?` | PK; FK recipient; unique `(source_event_id,recipient_user_id)`; target reauthorized on open. | `spec-MFG-01.md §6 Notification`; `S13-notifications.md §3` |
 | `outbox_events` | Durable post-commit notification/email event. | `outbox_event_id`; `source_module`; `source_entity_type/id`; `event_type`; `payload_json`; `delivery_state`; `created_at/delivered_at?` | PK; source identity unique for idempotent projection; excludes secrets/private CRM data. | `spec-MFG-07.md §6 Notification/outbox event`; `spec-MFG-01.md §5 FR-003/009`; approved D4 |
-| `staff_invitations` | Employee activation invitation. | `invitation_id`; `staff_account_id`; `email_snapshot`; `role_snapshot`; `token_hash`; `expires_at/accepted_at?`; `delivery_status`; `version` | PK; FK StaffAccount; 48h, single-use; resend invalidates previous token. | `spec-MFG-03.md §6 StaffInvitation`; §5.2 BR-003 |
+| `staff_invitations` | Employee activation invitation. | `invitation_id`; `staff_account_id`; `email_snapshot`; `roles_snapshot` (nonempty set); `token_hash`; `expires_at/accepted_at?`; `delivery_status`; `version` | PK; FK StaffAccount; 24h, single-use; resend or a change in the role set invalidates the previous token. | `spec-MFG-03.md §6 StaffInvitation`; §5.2 BR-003 |
 
 ### Catalogue and assets
 
@@ -123,7 +123,8 @@ Only declarations made explicitly by the specification are recorded here. Length
 |---|---|---|
 | `users.full_name`, `users.email` | String | `spec-MFG-01.md §5.1 FR-002`; `spec-MFG-02.md §5.1 FR-003` |
 | User, notification and staff identifiers when used by the cited functions | UUID | `spec-MFG-01.md §5.1 FR-003/013`; `spec-MFG-03.md §5.1 FR-003..008` |
-| `staff_accounts.role`, `staff_accounts.status`, invitation delivery status | Enum | `spec-MFG-03.md §5.1 FR-001/003/004/008` |
+| `staff_accounts.roles`, `staff_invitations.roles_snapshot` | Nonempty set of role enums | `spec-MFG-03.md §5.1 FR-001/003/004` |
+| `staff_accounts.status`, invitation delivery status | Enum | `spec-MFG-03.md §5.1 FR-001/008` |
 | `staff_accounts.version`, invitation expiry | Integer / DateTime respectively | `spec-MFG-03.md §5.1 FR-003/006` |
 | Product identifiers and image identifiers used by catalogue functions | UUID / array of UUIDs | `spec-MFG-04.md §5.1 FR-002/006/007/009..011/017/018` |
 | Product versions, VND prices, surcharges, quantities, MOQ and capacity | Integer | `spec-MFG-04.md §5.1 FR-006/008..011`; §5.2 BR-002 |
@@ -150,7 +151,7 @@ Only declarations made explicitly by the specification are recorded here. Length
 ```mermaid
 erDiagram
     %% citation: spec-MFG-01.md §6 StaffAccount; approved D3
-    USER ||--o| STAFF_ACCOUNT : "may hold employee role"
+    USER ||--o| STAFF_ACCOUNT : "may hold employee account"
     %% citation: spec-MFG-01.md §6 Session
     USER ||--o{ SESSION : "opens"
     %% citation: spec-MFG-01.md §6 OneTimeToken

@@ -217,7 +217,7 @@ sequenceDiagram
 | Entity | Attributes (from Input/Output fields) | Relationships |
 | --- | --- | --- |
 | User | id, email, full_name, password_hash, customer_capability, verified_at, active, version | No single global staff role |
-| StaffAccount | id, user_id, work_email, role, status, version | Internal Dony employee role (`Sales`, `Sales Admin` or `System Admin`) provisioned by MFG-03; separate from Customer registration. |
+| StaffAccount | id, user_id, work_email, roles, status, version | One internal Dony employee account with one or more distinct roles (`Sales`, `Sales Admin`, `System Admin`) provisioned by MFG-03; separate from Customer registration. An active Staff session can use all granted roles at once. Each operation still applies its role-specific authorization and record scope. |
 | SystemCapability | user_id, role, active | System Admin is separate |
 | Session | id, user_id, token_hash, expiries, revoked_at | Raw token not stored/logged |
 | OneTimeToken | user_id, purpose, token_hash, expires_at, consumed_at | Single-use and purpose-bound |

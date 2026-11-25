@@ -19,7 +19,9 @@ declare
   inv2 uuid := gen_random_uuid(); t2 text := encode(sha256('t2'), 'hex');
   inv3 uuid := gen_random_uuid(); t3 text := encode(sha256('t3'), 'hex');
   inv4 uuid := gen_random_uuid(); t4 text := encode(sha256('t4'), 'hex');
-  r jsonb; r2 jsonb; sid uuid; cust_sid uuid; v bigint; lease record; pw text := 'scrypt$32768$8$3$' || repeat('a', 32) || '$' || repeat('b', 128);
+  invitee_auth uuid := gen_random_uuid();
+  customer_auth uuid := (select auth_user_id from app_private.users where email = 'demo.user07@example.invalid');
+  r jsonb; sid uuid; cust_sid uuid; v bigint; lease record;
 begin
   if admin is null or sales_admin is null or sales_staff is null then raise exception 'role fixtures missing'; end if;
   -- US-4.2: only an active System Admin.
@@ -33,7 +35,7 @@ begin
   r := app_private.staff_admin_invite(admin, k1, h1, 'Synthetic Invitee', 'invitee.synthetic@example.invalid', 'Sales', inv1, t1, 'test-1');
   sid := (r->>'staff_account_id')::uuid;
   if r->>'status' <> 'Invited' then raise exception 'invite status %', r; end if;
-  if (select count(*) from app_private.staff_invitations where staff_account_id = sid and expires_at between now() + interval '47 hours' and now() + interval '49 hours') <> 1 then raise exception 'invitation missing or wrong expiry'; end if;
+  if (select count(*) from app_private.staff_invitations where staff_account_id = sid and expires_at between now() + interval '24 hours' and now() + interval '24 hours 1 minute') <> 1 then raise exception 'invitation missing or wrong expiry'; end if;
   if (select count(*) from app_private.outbox_events where source_entity_id = inv1 and event_type = 'StaffInvitationQueued') <> 1 then raise exception 'outbox missing'; end if;
   if (select customer_capability from app_private.users u join app_private.staff_accounts s using (user_id) where s.staff_account_id = sid) then raise exception 'invitee got customer capability'; end if;
   if app_private.staff_admin_invite(admin, k1, h1, 'Synthetic Invitee', 'invitee.synthetic@example.invalid', 'Sales', gen_random_uuid(), t2, 'test-1') <> r then raise exception 'replay differs'; end if;
@@ -55,11 +57,12 @@ begin
   if not app_private.finish_staff_invitation_mail(lease.outbox_event_id, lease.lease_id, false) then raise exception 'finish rejected'; end if;
   if (select delivery_status from app_private.staff_invitations where invitation_id = inv2) <> 'Failed' then raise exception 'delivery status not Failed'; end if;
 
-  -- US-1.2: accept once with a new password.
-  perform pg_temp.fails(format('select app_private.staff_accept_invitation(%L,null)', t2), 'WL422', 'INVALID_INPUT');
-  perform app_private.staff_accept_invitation(t2, pw);
+  -- US-1.2: accept once using the Auth identity proved by the API caller.
+  insert into auth.users(id,email) values(invitee_auth,'invitee.synthetic@example.invalid');
+  perform pg_temp.fails(format('select app_private.staff_accept_invitation(%L,null)', t2), 'WL409', 'INVALID_TOKEN');
+  perform app_private.staff_accept_invitation(t2, invitee_auth);
   if (select status from app_private.staff_accounts where staff_account_id = sid) <> 'Active' then raise exception 'not activated'; end if;
-  perform pg_temp.fails(format('select app_private.staff_accept_invitation(%L,%L)', t2, pw), 'WL409', 'INVALID_TOKEN');
+  perform pg_temp.fails(format('select app_private.staff_accept_invitation(%L,%L)', t2, invitee_auth), 'WL409', 'INVALID_TOKEN');
   perform pg_temp.fails(format('select app_private.staff_admin_resend(%L,%L,%s,%L,%L,%L)', admin, sid, (select version from app_private.staff_accounts where staff_account_id = sid), gen_random_uuid(), t3, 'x'), 'WL409', 'INVALID_TRANSITION');
 
   -- US-2: allowlisted update, stale version, sessions revoked.
@@ -97,14 +100,16 @@ begin
   if r->>'status' <> 'Deleted' or r->>'audit_event_id' is null then raise exception 'delete %', r; end if;
   if app_private.staff_admin_delete(admin, sid, v, 'invitee.synthetic@example.invalid', k2, h1, 'test-6') <> r then raise exception 'delete replay differs'; end if;
   if not exists (select 1 from app_private.users u join app_private.staff_accounts s using (user_id) where s.staff_account_id = sid and s.deleted_at is not null) then raise exception 'history not retained'; end if;
-  perform pg_temp.fails(format('select app_private.staff_admin_update(%L,%L,%s,%L,%L)', admin, sid, (r->>'version')::bigint, '{"status":"Active"}', 'x'), 'WL409', 'VERSION_CONFLICT');
+  perform pg_temp.fails(format('select app_private.staff_admin_update(%L,%L,%s,%L,%L)', admin, sid, v, '{"status":"Active"}', 'x'), 'WL409', 'VERSION_CONFLICT');
+  v := (select version from app_private.staff_accounts where staff_account_id = sid);
+  perform pg_temp.fails(format('select app_private.staff_admin_update(%L,%L,%s,%L,%L)', admin, sid, v, '{"status":"Active"}', 'x'), 'WL409', 'INVALID_TRANSITION');
 
   -- Edge case 2: an existing Customer identity keeps its password and must authenticate (caller verifies) to accept.
   r := app_private.staff_admin_invite(admin, gen_random_uuid(), h1, 'Ignored Name', 'demo.user07@example.invalid', 'Sales', inv4, t4, 'test-7');
   cust_sid := (r->>'staff_account_id')::uuid;
   if not (select has_password from app_private.staff_invitation_lookup(t4)) then raise exception 'customer identity must authenticate'; end if;
-  perform pg_temp.fails(format('select app_private.staff_accept_invitation(%L,%L)', t4, pw), 'WL422', 'INVALID_INPUT');
-  perform app_private.staff_accept_invitation(t4, null);
+  perform pg_temp.fails(format('select app_private.staff_accept_invitation(%L,%L)', t4, invitee_auth), 'WL409', 'INVALID_TOKEN');
+  perform app_private.staff_accept_invitation(t4, customer_auth);
   if not (select customer_capability from app_private.users where email = 'demo.user07@example.invalid') then raise exception 'customer capability lost'; end if;
 
   -- Audit trail and least privilege.
@@ -115,4 +120,5 @@ begin
   if has_function_privilege('weavelink_auth', 'app_private.claim_staff_invitation_mail(uuid)', 'execute') or has_function_privilege('anon', 'app_private.staff_admin_list(uuid,text,text,text,integer,integer)', 'execute') then raise exception 'mail/anon grant leak'; end if;
   raise notice 'staff_accounts.sql passed';
 end $$;
+select 'PASS staff invitation replacement, acceptance, role/status revocation and guarded deletion' as result;
 rollback;

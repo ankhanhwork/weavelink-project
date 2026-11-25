@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
-type Invitation = { email: string; full_name: string; role: string; has_password: boolean };
+type Invitation = { email: string; full_name: string; role: string; roles?: string[]; has_password: boolean };
 const roleLabel: Record<string, string> = { Sales: "Sales", SalesAdmin: "Sales Admin", SystemAdmin: "System Admin" };
 const post = (body: Record<string, string>) => fetch("/api/staff/invitation", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
@@ -30,7 +30,7 @@ export function AcceptInvitation() {
   }
   if (!invite) return <p role={error ? "alert" : "status"}>{error || "Checking your invitation…"}</p>;
   return <form className="auth-form" onSubmit={accept}>
-    <p>{invite.full_name} ({invite.email}) is invited as <strong>{roleLabel[invite.role] ?? invite.role}</strong>.</p>
+    <p>{invite.full_name} ({invite.email}) is invited as <strong>{(invite.roles ?? [invite.role]).map(role => roleLabel[role] ?? role).join(", ")}</strong>.</p>
     {!accessToken && <>
       <label htmlFor="code">6-digit code from the invitation email</label><input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required aria-describedby="err-code" />
       {fields.code && <small id="err-code" className="field-error">{fields.code}</small>}
