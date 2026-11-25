@@ -36,6 +36,12 @@ test("Open rechecks current target access and safely redirects only an owned req
  for(const settings of [{visible:false},{owned:false},{route:"https://evil.invalid/"},{route:"//evil.invalid/"},{route:`/design-requests/${requestId}?role=Admin`}])await t.test(JSON.stringify(settings),async t=>{db(t,settings);assert.equal((await notificationOpen(request(),notice,"Customer")).status,404);});
  await t.test("Admin",async t=>{db(t,{role:"SalesAdmin",route:`/admin/design-requests?request_id=${requestId}`});assert.equal((await notificationOpen(request("Staff"),notice,"Staff")).status,303);});
 });
+test("Opening an old Staff notification in a browser resumes that exact notification after sign-in",async()=>{
+ const req=new Request("https://staff.example.invalid/api/notifications/"+notice+"/open",{headers:{Accept:"text/html"}});
+ const response=await notificationOpen(req,notice,"Staff");
+ assert.equal(response.status,303);
+ assert.equal(response.headers.get("location"),"/staff/login?return_to="+encodeURIComponent(`/api/notifications/${notice}/open`));
+});
 test("Mark-read rejects foreign origin/client read_at, derives owner and preserves an existing read timestamp",async t=>{
  const calls=db(t);assert.equal((await notificationMark(request("Customer",{notification_id:notice},undefined,"https://evil.invalid"),"Customer")).status,403);
  assert.equal((await notificationMark(request("Customer",{notification_id:notice,read_at:readAt}),"Customer")).status,422);

@@ -1,4 +1,5 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import { withAuthConnection } from "./database.ts";
 import { clientIp, ensureMinimumResponseTime, failure, headers, originFor, readBody } from "./http.ts";
 import { sameOrigin, tokenHash } from "./security.ts";
@@ -11,7 +12,18 @@ const malformed = () => failure(400, "MALFORMED_REQUEST", "Check the submitted r
 const invalid = () => failure(422, "INVALID_INPUT", "Check the submitted details.");
 const accepted = () => Response.json({ message: "If the account is eligible, a password reset email will be sent." }, { status: 202, headers });
 const validEmail = (email: unknown): email is string => typeof email === "string" && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-const resetUrl = (portal: Portal) => new URL(portal === "Customer" ? "/reset-password" : "/staff/reset-password", originFor(portal)).toString();
+const resetUrl = (portal: Portal, state: string) => {
+  const url = new URL(portal === "Customer" ? "/reset-password" : "/staff/reset-password", originFor(portal));
+  url.searchParams.set("state", state);
+  return url.href;
+};
+const eligibleAccount = `select u.user_id, u.auth_user_id
+  from app_private.users u left join app_private.staff_accounts s on s.user_id=u.user_id
+  where u.email=$1 and u.active and u.closed_at is null and u.auth_user_id is not null and
+    (($2='Customer' and u.customer_capability and u.verified_at is not null) or ($2='Staff' and s.status='Active'))
+  for update of u`;
+const invalidToken = () => failure(409, "INVALID_TOKEN", "This link or code is invalid or expired. Request a new reset email.");
+class RecoveryDeliveryError extends Error {}
 
 export async function requestPasswordReset(request: Request, portal: Portal): Promise<Response> {
   const startedAt = Date.now();
@@ -21,71 +33,93 @@ export async function requestPasswordReset(request: Request, portal: Portal): Pr
     try { body = await readBody(request); } catch { return malformed(); }
     if (!validEmail(body.email)) return invalid();
     const email = body.email.trim().toLowerCase();
-    const record = await withAuthConnection(async client => {
+    const allowed = await withAuthConnection(async client => {
       const limit = await client.query("select app_private.reserve_verification_request($1,$2) as allowed", [tokenHash(email), tokenHash(clientIp(request))]);
-      if (!limit.rows[0].allowed) return { limited: true as const, user: null };
-      const result = await client.query(
-        `select u.user_id
-         from app_private.users u left join app_private.staff_accounts s on s.user_id=u.user_id
-         where u.email=$1 and u.active and u.closed_at is null and u.auth_user_id is not null and
-           (($2='Customer' and u.customer_capability and u.verified_at is not null) or ($2='Staff' and s.status='Active'))`, [email, portal],
-      );
-      return { limited: false as const, user: result.rows[0] ?? null };
+      return Boolean(limit.rows[0].allowed);
     });
-    if (record.limited) return failure(429, "RATE_LIMITED", "Too many requests. Try again later.");
-    if (!record.user) { await ensureMinimumResponseTime(startedAt); return accepted(); }
+    if (!allowed) return failure(429, "RATE_LIMITED", "Too many requests. Try again later.");
 
-    await recoverSupabase(email, resetUrl(portal));
+    await withAuthConnection(async client => {
+      const account = (await client.query(eligibleAccount, [email, portal])).rows[0];
+      if (!account) return;
+      const state = randomBytes(32).toString("hex");
+      await client.query(
+        `insert into app_private.password_recovery_requests(user_id, portal, link_hash, expires_at)
+         values($1, $2, $3, clock_timestamp() + interval '30 minutes')
+         on conflict(user_id) do update set portal=excluded.portal, link_hash=excluded.link_hash,
+           expires_at=excluded.expires_at, consumed_at=null`, [account.user_id, portal, tokenHash(state)],
+      );
+      try { await recoverSupabase(email, resetUrl(portal, state)); }
+      catch { throw new RecoveryDeliveryError(); }
+    });
     await ensureMinimumResponseTime(startedAt);
     return accepted();
   } catch (error) {
-    if (error instanceof SupabaseRateLimitError) return failure(429, "RATE_LIMITED", "Too many requests. Try again later.");
+    if (error instanceof RecoveryDeliveryError) {
+      console.warn("Supabase password recovery delivery is unavailable.");
+      await ensureMinimumResponseTime(startedAt);
+      return accepted();
+    }
     return unavailable();
   }
 }
 
 export async function resetPassword(request: Request, portal: Portal): Promise<Response> {
+  let accessToken: string | null = null;
+  let changed = false;
   try {
     if (!sameOrigin(request.headers.get("origin"), originFor(portal))) return denied();
     let body: Record<string, unknown>;
-    try { body = await readBody(request); } catch { return malformed(); }
+    try { body = await readBody(request, 10_240); } catch { return malformed(); }
     if (typeof body.password !== "string" || typeof body.confirmation !== "string" || [...body.password].length < 12
       || [...body.password].length > 128 || body.password !== body.confirmation) return invalid();
-    // A2: the reset link supplies a session token; the emailed 6-digit code is exchanged for one here.
-    let accessToken = typeof body.access_token === "string" && body.access_token.length <= 8192 ? body.access_token : null;
-    if (!accessToken) {
-      if (!validEmail(body.email) || typeof body.code !== "string" || !/^\d{6}$/.test(body.code)) return invalid();
-      accessToken = (await verifySupabaseOtp(body.email.trim().toLowerCase(), body.code, "recovery"))?.accessToken ?? null;
-      if (!accessToken) return failure(409, "INVALID_TOKEN", "This code is invalid or expired. Request a new reset email.");
-    }
-    const auth = await getSupabaseUser(accessToken);
-    // Supabase uses one expiry for every email; S07/S10 keep reset tokens to 30 minutes.
-    if (!auth || !auth.recovery_sent_at || Date.now() - Date.parse(auth.recovery_sent_at) > 30 * 60 * 1000) {
-      await signOutSupabase(accessToken, "global").catch(() => {});
-      return failure(409, "INVALID_TOKEN", "This link is invalid or expired. Request a new reset email.");
+    const password = body.password;
+    let email: string, linkHash: string | null = null;
+    let linkUser: Awaited<ReturnType<typeof getSupabaseUser>> = null;
+    const code = body.code;
+    if (typeof body.access_token === "string") {
+      if (body.access_token.length > 8192 || typeof body.state !== "string" || !/^[0-9a-f]{64}$/.test(body.state)) return invalidToken();
+      linkHash = tokenHash(body.state);
+      linkUser = await getSupabaseUser(body.access_token);
+      if (!linkUser) return invalidToken();
+      email = linkUser.email;
+    } else {
+      if (!validEmail(body.email) || typeof code !== "string" || !/^\d{6}$/.test(code)) return invalid();
+      email = body.email.trim().toLowerCase();
     }
 
-    const authorized = await withAuthConnection(async client => {
-      const result = await client.query(
-        `select u.user_id, u.auth_user_id
-         from app_private.users u left join app_private.staff_accounts s on s.user_id=u.user_id
-         where u.email=$1 and u.active and u.closed_at is null and
-           (($2='Customer' and u.customer_capability and u.verified_at is not null) or ($2='Staff' and s.status='Active'))`, [auth.email, portal],
+    changed = await withAuthConnection(async client => {
+      const user = (await client.query(eligibleAccount, [email, portal])).rows[0];
+      if (!user) return false;
+      const pending = await client.query(
+        `select 1 from app_private.password_recovery_requests
+         where user_id=$1 and portal=$2 and ($3::text is null or link_hash=$3)
+           and expires_at > clock_timestamp() and consumed_at is null`, [user.user_id, portal, linkHash],
       );
-      const user = result.rows[0];
-      if (!user || user.auth_user_id !== auth.id) return null;
-      await client.query("update app_private.sessions set revoked_at=clock_timestamp() where user_id=$1 and revoked_at is null", [user.user_id]);
-      return user.user_id as string;
-    });
-    if (!authorized) return failure(409, "INVALID_TOKEN", "This link is invalid or expired. Request a new reset email.");
+      if (!pending.rows.length) return false;
 
-    await updateSupabasePassword(accessToken, body.password);
-    await signOutSupabase(accessToken, "global").catch(() => {});
+      if (linkUser) {
+        if (linkUser.id !== user.auth_user_id) return false;
+        accessToken = body.access_token as string;
+      } else {
+        const verified = await verifySupabaseOtp(email, code as string, "recovery");
+        if (!verified || verified.user.id !== user.auth_user_id) return false;
+        accessToken = verified.accessToken;
+      }
+      await client.query("update app_private.password_recovery_requests set consumed_at=clock_timestamp() where user_id=$1", [user.user_id]);
+      await client.query("update app_private.sessions set revoked_at=clock_timestamp() where user_id=$1 and revoked_at is null", [user.user_id]);
+      await updateSupabasePassword(accessToken, password);
+      await client.query("update app_private.users set version=version+1, updated_at=clock_timestamp() where user_id=$1", [user.user_id]);
+      return true;
+    });
+    if (!changed) return invalidToken();
     return Response.json({ message: "Password updated. Sign in with your new password." }, { headers });
   } catch (error) {
-    if (error instanceof SupabaseAuthError && [400, 401].includes(error.status)) return failure(409, "INVALID_TOKEN", "This link is invalid or expired. Request a new reset email.");
+    if (error instanceof SupabaseAuthError && [400, 401].includes(error.status)) return invalidToken();
     if (error instanceof SupabaseAuthError && error.status === 422) return invalid();
     if (error instanceof SupabaseRateLimitError) return failure(429, "RATE_LIMITED", "Too many requests. Try again later.");
     return unavailable();
+  } finally {
+    if (accessToken) await signOutSupabase(accessToken, changed ? "global" : "local").catch(() => {});
   }
 }

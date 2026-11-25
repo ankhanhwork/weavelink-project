@@ -7,7 +7,7 @@ import { PasswordInput } from "./password-input.tsx";
 import {notifySessionChange} from './session-change.ts';
 
 export function LoginForm({ returnTo, allowRegistration=false }: { returnTo?: string; allowRegistration?: boolean }) {
-  // Only the Storefront login passes allowRegistration; the QA additions below (recovery link, show password) are Storefront-only.
+  // Only the Storefront login shows registration and verification actions.
   const storefront = allowRegistration;
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");

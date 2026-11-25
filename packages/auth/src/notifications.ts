@@ -54,10 +54,15 @@ export async function notificationMark(request:Request,portal:Portal){
 }
 export async function notificationOpen(request:Request,id:string,portal:Portal){
   if(!uuid.test(id))return failure(404,"NOT_FOUND","Notification not found.");
-  return recipient(request,portal,async(client,actor)=>{
+  const response=await recipient(request,portal,async(client,actor)=>{
     const row=(await client.query("select target_route from app_private.notifications where notification_id=$1 and recipient_user_id=$2",[id,actor.user_id])).rows[0];
     const target=targetId(row?.target_route,portal,actor);
     if(!target||!uuid.test(target[1])||!(await client.query(target[0]==="pipeline"?"select consultation_id from app_private.sales_consultations where consultation_id=$1":target[0].startsWith("design-requests")?"select design_request_id from app_private.design_requests where design_request_id=$1":"select order_id from app_private.orders where order_id=$1",[target[1]])).rows[0])return failure(404,"NOT_FOUND","This notification target is unavailable or no longer accessible.");
     return new Response(null,{status:303,headers:{...headers,Location:originFor(portal)+row.target_route}});
   });
+  if(portal==="Staff"&&response.status===401&&request.headers.get("accept")?.includes("text/html")){
+    const path=`/api/notifications/${id}/open`;
+    return new Response(null,{status:303,headers:{...headers,Location:`/staff/login?return_to=${encodeURIComponent(path)}`}});
+  }
+  return response;
 }

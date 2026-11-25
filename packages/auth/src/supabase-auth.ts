@@ -110,6 +110,12 @@ export async function updateSupabasePassword(accessToken: string, password: stri
   if (!response.ok) throw new SupabaseAuthError(response.status);
 }
 
+export async function requestSupabaseEmailChange(accessToken: string, email: string, redirectTo: string): Promise<void> {
+  const { publishableKey } = config();
+  const response = await call(`user${redirectParam(redirectTo)}`, publishableKey, { email }, accessToken, "PUT");
+  if (!response.ok) throw new SupabaseAuthError(response.status);
+}
+
 /** Exchanges an emailed 6-digit code for a short-lived Supabase session (A2: code is equivalent to the link). */
 export async function verifySupabaseOtp(email: string, token: string, type: "email" | "recovery" | "invite"): Promise<SupabaseLogin | null> {
   const { publishableKey } = config();
@@ -131,11 +137,13 @@ export async function confirmSupabasePassword(authUserId: string | null, email: 
 }
 
 /** Sends the staff invitation email through Supabase SMTP; an existing identity gets a sign-in code email instead. */
-export async function sendSupabaseInvitation(email: string, redirectTo: string): Promise<void> {
-  const { publishableKey, secretKey } = config(true);
-  const invited = await call(`invite${redirectParam(redirectTo)}`, secretKey!, { email });
-  if (invited.ok) return;
-  if (![409, 422].includes(invited.status)) throw new Error("Supabase Auth invitation unavailable");
+export async function sendSupabaseInvitation(email: string, redirectTo: string, linkedIdentity = false): Promise<void> {
+  const { publishableKey, secretKey } = config(!linkedIdentity);
+  if (!linkedIdentity) {
+    const invited = await call(`invite${redirectParam(redirectTo)}`, secretKey!, { email });
+    if (invited.ok) return;
+    if (![409, 422].includes(invited.status)) throw new Error("Supabase Auth invitation unavailable");
+  }
   const otp = await call(`otp${redirectParam(redirectTo)}`, publishableKey, { email, create_user: false });
   if (!otp.ok) throw new Error("Supabase Auth invitation unavailable");
 }
