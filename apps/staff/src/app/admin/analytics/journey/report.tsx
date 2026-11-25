@@ -10,7 +10,7 @@ import type {WaitingSummary} from './waiting';
 const unitLabel:Record<string,string>={order:'Order',journey:'Journey intent',product_entry:'Product-page entry'},templateLabel:Record<string,string>={self_design:'Self-design',existing_design_checkout:'Existing-design checkout',design_service:'Design service'};
 type Stage={stage:string;count:number;entry_denominator:number;previous_denominator:number|null;overall_conversion:number|null;step_conversion:number|null;not_yet_progressed:number|null;transition_median_seconds:number|null;transition_sample_size:number};
 type Result={unit:string;template?:string;filters?:{product_id:string|null};products?:{product_id:string;name:string}[];result_id:string;expires_at:string;as_of:string;replayed:boolean;window:{start_date:string;end_date:string};observation:{mode:string;follow_up_days?:number};entries:number;eligible:number;immature:number|null;unknown_coverage:number;eligible_entry_from:string|null;eligible_entry_through:string|null;cohort_incomplete:boolean;effective_entry_end:string;stages:Stage[];limitations:string[];dataset:string;supported_datasets?:string[];waiting?:WaitingSummary;
- linked_intents?:number;linked_orders?:number;collection_coverage?:string;first_recorded_entry?:string|null;first_recorded_intent?:string|null;service_detail?:Record<'requests'|'simple'|'complex'|'unassessed'|'fee_accepted'|'assigned'|'rejected'|'cancelled'|'repeat_orders',number>};
+ payment_attempts?:{purpose:string;status:string;count:number}[];linked_intents?:number;linked_orders?:number;collection_coverage?:string;first_recorded_entry?:string|null;first_recorded_intent?:string|null;service_detail?:Record<'requests'|'simple'|'complex'|'unassessed'|'fee_accepted'|'assigned'|'rejected'|'cancelled'|'repeat_orders',number>};
 const shift=(date:string,n:number)=>new Date(Date.parse(`${date}T00:00:00Z`)+n*86400000).toISOString().slice(0,10);
 const percent=(value:number|null)=>value===null?'N/A':`${(value*100).toFixed(1)}%`;
 const stamp=(v:string)=>new Date(v).toLocaleString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -19,6 +19,13 @@ const span=(a:string,b:string)=>a.slice(0,4)===b.slice(0,4)?`${new Date(`${a}T00
 const day=(d:string)=>new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
 // Order cohorts use the funnel API; journey-intent and product-entry cohorts use the intents API.
 const endpoint=(unit:string)=>unit==='order'?'funnel':'intents';
+function PaymentAttempts({attempts,purpose}:{attempts:Result['payment_attempts'];purpose:string}){
+ const outcomes=attempts?.filter(a=>a.purpose===purpose);
+ return <section><h3>{purpose==='DEPOSIT'?'Deposit':'Balance'} attempts</h3>
+  <p>All observed orders in this cohort, including retries.</p>
+  {outcomes?.length?<ul>{outcomes.map(a=><li key={a.status}>{a.status}: {a.count}</li>)}</ul>:<p>{outcomes?'No attempts recorded.':'Unavailable in this saved report.'}</p>}
+ </section>;
+}
 export function OrderConversion({intents=false}:{intents?:boolean}){
  const [result,setResult]=useState<Result|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [start,setStart]=useState(''),[end,setEnd]=useState(''),[mode,setMode]=useState('as_of'),[days,setDays]=useState('7');
@@ -109,7 +116,7 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
    {result&&<dl className={styles.infoStrip}>
     <div><dt><Icon name="users"/>Scope</dt><dd><strong>Authenticated customers only</strong></dd><dd>Guest browsing is not tracked</dd></div>
     <div><dt><Icon name="calendar"/>Cohort</dt><dd><strong>{result.unit==='order'?'Orders created':result.unit==='product_entry'?'Entries':'Journey starts'} {span(result.window.start_date,shift(result.window.end_date,-1))}</strong></dd><dd>Observed through {stamp(result.as_of)}</dd></div>
-    <div><dt><Icon name="database"/>Coverage</dt><dd><strong><i className={styles.dotStatus} style={{background:result.unknown_coverage?'#e0a100':'#1f9d55'}} aria-hidden="true"/>{result.unknown_coverage?'Partial':'Complete'} coverage</strong></dd><dd>{result.eligible} eligible · {result.unknown_coverage} unknown</dd></div>
+    <div><dt><Icon name="database"/>Coverage</dt><dd><strong><i className={styles.dotStatus} style={{background:(result.unknown_coverage||(result.unit!=='order'&&result.template!=='design_service'))?'#e0a100':'#1f9d55'}} aria-hidden="true"/>{result.unit!=='order'&&result.template!=='design_service'?'Partial capture':result.unit==='order'?'Order records':'Committed requests'}</strong></dd><dd>{result.entries} entries · {result.eligible} eligible · {result.unknown_coverage} with unknown evidence</dd></div>
     <div title={`Reports cover the rolling last 12 calendar months. ${result.dataset}. This saved result expires ${stamp(result.expires_at)}.`}><dt><Icon name="clock"/>History</dt><dd><strong>Last 12 months</strong></dd><dd>Immature: {result.immature??'N/A in as-of mode'}</dd></div>
    </dl>}
   </form>
@@ -125,9 +132,9 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
     <section className={styles.panel}><div className={styles.panelHead}><h2>End-to-end {result.unit==='order'?'order':'journey'} funnel</h2><span className={styles.muted}>All stages use the same scale (0 – {result.eligible} {unitName})</span></div>
      <div className={styles.table}><table className={styles.funnel} aria-label="Achieved stages; select a stage for detail"><thead><tr><th scope="col">#</th><th scope="col">Stage</th><th scope="col" className={styles.num}>{unitName[0]?.toUpperCase()+unitName.slice(1)}</th><th scope="col"><span className="visually-hidden">Bar</span></th><th scope="col" className={styles.num}>% of previous</th><th scope="col" className={styles.num}>% of cohort</th></tr></thead>
       <tbody>{stages.map((s,i)=><tr key={s.stage} aria-selected={i===pick} onClick={()=>chooseStage(i)}>
-       <td>{i+1}</td><th scope="row"><button type="button" aria-pressed={i===pick} onClick={()=>chooseStage(i)}>{s.stage}</button></th><td className={styles.num}>{s.count}</td>
-       <td style={{width:'40%'}}><div className={styles.track}><div className={`${styles.bar} ${i===pick?styles.barSelected:''}`} style={{width:`${result.eligible?s.count/result.eligible*100:0}%`}}/></div></td>
-       <td className={styles.num}>{s.previous_denominator===null?'—':percent(s.step_conversion)}</td><td className={styles.num}>{percent(s.overall_conversion)}</td>
+       <td>{i+1}</td><th scope="row"><button type="button" aria-pressed={i===pick} onClick={()=>chooseStage(i)}>{s.stage}</button></th><td className={styles.num}>{s.count}<span className={styles.mobileUnit}> {unitName}</span></td>
+       <td className={styles.barCell}><div className={styles.track}><div className={`${styles.bar} ${i===pick?styles.barSelected:''}`} style={{width:`${result.eligible?s.count/result.eligible*100:0}%`}}/></div></td>
+       <td className={styles.num}>{s.previous_denominator===null?'—':percent(s.step_conversion)}<span className={styles.mobileUnit}> of previous</span></td><td className={styles.num}>{percent(s.overall_conversion)}<span className={styles.mobileUnit}> of cohort</span></td>
       </tr>)}</tbody></table></div>
      <p className={styles.muted}>Each cohort unit counts once. Not-yet-progressed units are not classified as abandoned.</p>
     </section>
@@ -135,7 +142,10 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
      {stage&&<><h2>{prev?`${prev.stage} → ${stage.stage}`:stage.stage}</h2>
       <strong className={styles.big}>{stage.count} / {stage.previous_denominator??stage.entry_denominator} · {percent(stage.previous_denominator===null?stage.overall_conversion:stage.step_conversion)}</strong>
       <p className={styles.muted}>{stage.not_yet_progressed??'N/A'} {unitName} not yet progressed</p>
-      <p style={{margin:0}}>⏱ Completed-transition median<br/><strong>{duration(stage.transition_median_seconds)}</strong> · n={stage.transition_sample_size} {unitName}</p></>}
+      <p style={{margin:0}}>⏱ Completed-transition median<br/><strong>{duration(stage.transition_median_seconds)}</strong> · n={stage.transition_sample_size} {unitName}</p>
+      {stage.stage==='Physical sample approved'&&<p>Order creation to sample approval, including rework: {duration(result.waiting?.approval_median_seconds??null)} median · n={result.waiting?.approval_sample_size??'N/A'} observed orders.</p>}
+      {(stage.stage==='Deposit accepted'||stage.stage==='Completed')&&<PaymentAttempts attempts={result.payment_attempts} purpose={stage.stage==='Deposit accepted'?'DEPOSIT':'BALANCE'}/>}
+     </>}
      {open&&result.waiting&&<><hr className={styles.rule}/><h2>Current order waiting</h2>
       <div className={styles.waitCard}><span aria-hidden="true">🗎</span><div><strong>{words(open.status)}</strong><br/><span className={styles.muted}>{open.count} orders · open-wait median {duration(open.median_seconds)}</span></div></div>
       <p className={styles.muted}>Largest open state in this cohort at {stamp(result.waiting.observed_until)}. Waiting age is separate from completed-transition time.</p></>}
@@ -145,7 +155,7 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
    {result.waiting&&<WaitingInventory key={`waiting-${result.result_id}`} resultId={result.result_id} summary={result.waiting} state={waitingState} onState={chooseWaiting}/>}
    <details className={`${styles.panel} ${styles.details}`}><summary>Full stage table, coverage and limitations</summary>
     <p className={styles.muted}>Applied: {unitLabel[result.unit]}{result.template?` · ${templateLabel[result.template]??result.template}`:''} · {productName} · {day(result.window.start_date)} – {day(shift(result.window.end_date,-1))} · {result.observation.mode==='as_of'?'As of cutoff (unequal follow-up)':`${result.observation.follow_up_days} calendar days per cohort unit`}. Entries observed through {stamp(result.effective_entry_end)}. Eligible entry range: {result.eligible_entry_from&&result.eligible_entry_through?`${stamp(result.eligible_entry_from)} – ${stamp(result.eligible_entry_through)}`:'N/A'}.</p>
-    <div className={styles.table}><table><caption>Same eligible cohort population at every stage</caption><thead><tr>{['Stage','Units','From previous','From entry','Not yet progressed','Median transition','Sample size'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead><tbody>{stages.map(s=><tr key={s.stage}><th scope="row">{s.stage}</th><td>{s.count}</td><td>{percent(s.step_conversion)}{s.previous_denominator!==null&&` (${s.count}/${s.previous_denominator})`}</td><td>{percent(s.overall_conversion)} ({s.count}/{s.entry_denominator})</td><td>{s.not_yet_progressed??'N/A'}</td><td>{duration(s.transition_median_seconds)}</td><td>{s.transition_sample_size}</td></tr>)}</tbody></table></div>
+    <div className={`${styles.table} ${styles.matrix}`} tabIndex={0} role="region" aria-label="Stage metrics"><table><caption>Same eligible cohort population at every stage</caption><thead><tr>{['Stage','Units','From previous','From entry','Not yet progressed','Median transition','Sample size'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead><tbody>{stages.map(s=><tr key={s.stage}><th scope="row">{s.stage}</th><td>{s.count}</td><td>{percent(s.step_conversion)}{s.previous_denominator!==null&&` (${s.count}/${s.previous_denominator})`}</td><td>{percent(s.overall_conversion)} ({s.count}/{s.entry_denominator})</td><td>{s.not_yet_progressed??'N/A'}</td><td>{duration(s.transition_median_seconds)}</td><td>{s.transition_sample_size}</td></tr>)}</tbody></table></div>
     <ul>{result.limitations.map(l=><li key={l}>{l}</li>)}</ul>
    </details>
   </>}
