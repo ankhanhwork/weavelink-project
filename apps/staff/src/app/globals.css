@@ -231,6 +231,31 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
 .staff-toolbar { position: sticky; top: 0; z-index: 4; display: flex; min-height: 4.25rem; justify-content: flex-end; align-items: center; gap: 1rem; padding: .65rem clamp(1rem,3vw,2.5rem); border-bottom: 1px solid #e5e9f0; background: rgb(255 255 255 / .94); color: #53647e; box-shadow: 0 4px 18px #10234a08; backdrop-filter: blur(18px) saturate(150%); font-size: .8rem; }
 .staff-toolbar > span { margin-right: auto; font-weight: 650; }
 .staff-toolbar nav button { min-height: 2.45rem; border-color: #d5ddeb; background: white; color: var(--navy); font-size: .82rem; }
+:is(.staff-toolbar, .staff-header) .staff-account-menu { position: relative; }
+.staff-account-menu .account-menu-content { gap: .5rem; }
+.staff-account-menu .account-avatar-wrap { position: relative; display: inline-flex; }
+:is(.staff-toolbar, .staff-header) .staff-account-menu .account-avatar,
+:is(.staff-toolbar, .staff-header) .staff-account-menu .account-notifications {
+  display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%;
+}
+.staff-account-menu .account-avatar svg, .staff-account-menu .account-notifications svg {
+  width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7;
+}
+:is(.staff-toolbar, .staff-header) .staff-account-menu .account-avatar {
+  border-color: var(--navy); background: var(--navy); color: var(--white); box-shadow: inset 0 0 0 2px var(--gold);
+}
+:is(.staff-toolbar, .staff-header) .staff-account-menu .account-avatar:hover { background: var(--navy-700); }
+:is(.staff-toolbar, .staff-header) .staff-account-menu .account-notifications:hover,
+:is(.staff-toolbar, .staff-header) .staff-account-menu .account-notifications[aria-expanded="true"] { background: var(--info-bg); }
+.staff-account-menu .store-account-dropdown {
+  position: absolute; z-index: 5; top: calc(100% + .65rem); right: 0; display: grid; width: 10.5rem;
+  padding: .35rem; border: 1px solid var(--border); border-radius: .65rem; background: var(--white); box-shadow: 0 12px 30px #10234a24;
+}
+:is(.staff-toolbar, .staff-header) .staff-account-menu .store-account-dropdown :is(a, button) {
+  display: flex; align-items: center; min-height: 2.6rem; padding: .55rem .7rem; border: 0;
+  border-radius: .4rem; background: transparent; color: var(--navy); text-align: left; text-decoration: none; font-size: .85rem;
+}
+:is(.staff-toolbar, .staff-header) .staff-account-menu .store-account-dropdown :is(a, button):hover { background: var(--surface); }
 .staff-main-column > main { width: 100%; max-width: 100%; min-height: calc(100vh - 4.25rem); margin: 0; padding: 2rem clamp(1rem,3vw,2.5rem) 4rem; }
 .staff-main-column .admin-products { max-width: 100%; padding: 2rem clamp(1rem,3vw,2.5rem) 4rem; }
 .staff-main-column .design-triage { max-width: none; padding: 2rem clamp(1rem,3vw,2.5rem) 4rem; }
@@ -384,15 +409,36 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
 .staff-accounts-card input,.staff-accounts-card select { min-height: 2.75rem; padding: .6rem; border: 1px solid var(--border-strong); border-radius: .25rem; font: inherit; color: var(--navy); background: #fff; }
 .staff-accounts-card .staff-role-fields label { display: flex; align-items: center; gap: .55rem; min-height: 1.75rem; }
 .staff-accounts-card .staff-role-fields input[type="checkbox"] { min-height: 0; width: 1rem; height: 1rem; margin: 0; padding: 0; }
-.staff-invite .staff-accounts-card { max-width: 52rem; border-radius: .85rem; box-shadow: 0 4px 16px #10234a0a; }
-.staff-invite-form { gap: 1.25rem; padding: clamp(1rem, 3vw, 1.75rem); }
+.staff-invite, .staff-profile { align-content: start; gap: 1rem; }
+.staff-invite .admin-intro .admin-eyebrow, .staff-profile .admin-intro .admin-eyebrow { margin-bottom: 0; }
+.staff-invite .admin-intro h1, .staff-profile .admin-intro h1 { margin-bottom: 0; }
+.staff-invite > .staff-accounts-card { width: min(100%, 52rem); }
+.staff-invite .staff-accounts-card, .staff-profile .staff-accounts-card {
+  gap: 1rem; padding: clamp(1rem, 2vw, 1.5rem); border-radius: .85rem; box-shadow: 0 4px 16px #10234a0a;
+}
+.staff-invite-form input, .staff-profile .staff-accounts-card input { margin-bottom: 0; }
 .staff-invite-section { display: grid; gap: .75rem; }
 .staff-invite-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.staff-invite-form .staff-role-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .65rem; }
 .staff-invite-form .staff-role-fields legend { font-weight: 700; margin-bottom: .5rem; }
-.staff-invite-form .staff-role-fields label { padding: .5rem .75rem; border: 1px solid var(--border); border-radius: .5rem; }
+.staff-invite-form .staff-role-fields label { min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid var(--border); border-radius: .5rem; cursor: pointer; }
+.staff-invite-form .staff-role-fields label:hover { border-color: var(--border-strong); background: var(--surface); }
+.staff-invite-form .staff-role-fields input { accent-color: var(--navy-700); }
 .staff-invite-form .staff-role-fields label:has(input:checked) { border-color: #6a8dbd; background: #eff5fc; }
-.staff-invite-footer { align-items: center; border-top: 1px solid var(--border); padding-top: 1rem; }
+.staff-invite-footer { align-items: center; justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 1rem; font-size: .85rem; }
 .staff-invite-footer small { margin-right: auto; color: var(--muted); }
+.staff-profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; gap: 1rem; max-width: 66rem; }
+.staff-profile .staff-accounts-card form, .staff-profile dl { display: grid; gap: .85rem; }
+.staff-profile dl { margin: 0; padding: .85rem; border-radius: .55rem; background: var(--surface); }
+.staff-profile dt { margin-bottom: .3rem; color: var(--muted); font-size: .8rem; font-weight: 650; }
+.staff-profile dd { margin: 0; overflow-wrap: anywhere; font-size: .9rem; }
+.staff-profile-roles { display: flex; flex-wrap: wrap; gap: .35rem; }
+.staff-profile-roles .staff-accounts-status { background: var(--info-bg); }
+.staff-profile .staff-accounts-actions { justify-content: flex-end; font-size: .85rem; }
+.staff-profile-password-link { border-top: 1px solid var(--border); padding-top: 1rem; font-size: .85rem; }
+.staff-password-card { width: min(100%, 32rem); }
+.staff-profile > button { justify-self: start; }
+@media (max-width: 520px) { .staff-invite-footer small { flex-basis: 100%; } }
 .staff-accounts-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; align-items: end; }
 .staff-accounts button { min-height: 2.5rem; padding: .5rem .9rem; border: 1px solid var(--border-strong); border-radius: .25rem; background: #fff; color: var(--navy); font: inherit; cursor: pointer; }
 .staff-accounts button:disabled { opacity: .55; cursor: not-allowed; }

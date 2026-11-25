@@ -4577,3 +4577,14 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - journey/waiting.tsx restores clickable state cards with order counts, median/range and timing coverage. overview.module.css lays out the cards and lets Product occupy the remaining desktop toolbar width. This log records verification.
 - Staff production build passed. Edge localhost with ten synthetic states: at 1440px Product measured 311px (previously 215px); at both 1280px and 1440px Clear filters ended flush with the inner right edge. At 360px both actions shared a row and the page fit the viewport. Mouse selection and keyboard deselection updated the supporting orders at every width. No external service calls or deployment.
+
+
+### 2026-11-25 20:44 ICT · Khánh / Codex · dev-ak-staff-account-ui · Staff account interface
+
+- Branched from updated dev at 3d1b26eb. Local review only at the owner's request.
+- apps/staff/src/app/globals.css top-aligns the Add employee form, lays out role selection and profile cards responsively, and styles the account controls.
+- apps/staff/src/app/system/staff/new/invite-employee.tsx groups Cancel and Send invitation using the existing action styles.
+- apps/staff/src/app/profile/profile-screen.tsx groups account details and security and applies the Staff form layout to Change password.
+- packages/auth/src/account-menu.tsx reuses the bell and avatar for Staff and supports closing menus with Escape or an outside click.
+- Chrome on localhost with a synthetic System Admin at 1440px and 390px verified two simultaneous role selections, the 16px title-to-form gap, the avatar actions, the notification popover, keyboard focus restoration, Change password navigation and sign-out. Captured and reviewed desktop and mobile screenshots. The in-app browser is open at the sign-in redirect for Add employee.
+- Workspace typecheck, both builds, 371 tests and git diff --check passed. This entry records the checks. No invitation sent, no profile edits submitted, and no migration, workflow run, push, PR or deployment.

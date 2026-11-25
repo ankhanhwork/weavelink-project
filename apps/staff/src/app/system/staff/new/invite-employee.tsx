@@ -52,8 +52,8 @@ export function InviteEmployee() {
     </div>}
     <div className="staff-accounts-actions staff-invite-footer">
       <small>Invitation links expire after 24 hours.</small>
+      <Link className="staff-order-outline" href="/system/staff">Cancel</Link>
       <button className="staff-accounts-primary" disabled={busy}>{busy ? "Sending…" : "Send invitation"}</button>
-      <Link href="/system/staff">Cancel</Link>
     </div>
   </form>;
 }
