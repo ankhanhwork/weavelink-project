@@ -127,7 +127,7 @@ export function AnalyticsOverview(){
         <section className={`${styles.panel} ${styles.composition}`}><h2>Revenue composition (completed orders)</h2>
           <div className={styles.donutRow}>
             {share&&<Donut parts={[{value:productRevenue,color:'#14336b'},{value:fee,color:'#f4b400'}]} center={vnd(revenue)} sub="Total order revenue"/>}
-            <table><tbody>
+            <table aria-label="Revenue composition"><thead><tr><th scope="col">Component</th><th scope="col">Amount</th><th scope="col">Share</th></tr></thead><tbody>
               <tr><td><span className={styles.dot} style={{background:'#14336b'}}/>Product revenue (excl. design fee)</td><td>{money?vnd(productRevenue):'Unavailable'}</td><td>{share?`${(productRevenue/revenue*100).toFixed(1)}%`:''}</td></tr>
               <tr><td><span className={styles.dot} style={{background:'#f4b400'}}/>Design fee (included)</td><td>{vnd(m.design_fee_revenue_vnd)}</td><td>{share?`${(fee/revenue*100).toFixed(1)}%`:''}</td></tr>
             </tbody></table>
@@ -150,14 +150,14 @@ export function AnalyticsOverview(){
       <div className={styles.grid2}>
         <section className={styles.panel}><div className={styles.panelHead}><h2>Created orders and new customers</h2>{select(ordersBy,setOrdersBy,'Orders and customers interval')}</div>
           <LineChart label="Created orders and new customers by period" names={['Orders','Customers']} points={buckets(result,sizes[ordersBy]).map(b=>({label:b.label,a:b.orders,b:b.new_customers}))}/>
-          <ul className={styles.legend}><li style={dot('#14336b')}>Created orders (left axis)</li><li style={dot('#f4b400')}>New customers (right axis)</li></ul>
+          <ul className={`${styles.legend} ${styles.lineLegend}`}><li style={dot('#14336b')}>Created orders (left axis)</li><li style={dot('#f4b400')}>New customers (right axis)</li></ul>
         </section>
-        <SupportingOrders key={`completed-${result.result_id}`} resultId={result.result_id} completed/>
-        <SupportingOrders key={result.result_id} resultId={result.result_id}/>
       </div>
+      <SupportingOrders key={`completed-${result.result_id}`} resultId={result.result_id} completed/>
+      <SupportingOrders key={result.result_id} resultId={result.result_id}/>
       <details className={`${styles.panel} ${styles.details}`}><summary>Daily data table and coverage</summary>
         <p className={styles.muted}>{result.dataset} · {period} · Asia/Ho_Chi_Minh · Observed through {stamp(result.as_of)}; today is partial. Buyer segment: {buyerLabel(result.filters.buyer_type)} (new customers use their first order’s segment). Product: {productName} · Organization: {result.organizations?.find(o=>o.organization_id===result.filters.organization_id)?.name??(result.filters.organization_id?'Historical organization':'All organizations')} (matched by tax ID recorded when ordering).</p>
-        <div className={styles.table}><table><caption>Daily orders, first-time ordering customers and money (VND)</caption><thead><tr><th scope="col">Local date</th><th scope="col">Orders</th><th scope="col">New customers</th><th scope="col">Revenue</th><th scope="col">Net cash</th><th scope="col">Design fees</th></tr></thead><tbody>{result.series.map(d=><tr key={d.date}><th scope="row">{d.date}</th><td>{d.orders}</td><td>{d.new_customers}</td><td>{vnd(d.revenue_vnd)}</td><td>{vnd(d.cash_vnd)}</td><td>{vnd(d.design_fee_revenue_vnd)}</td></tr>)}</tbody></table></div>
+        <div className={`${styles.table} ${styles.matrix}`} tabIndex={0} role="region" aria-label="Daily metrics"><table><caption>Daily orders, first-time ordering customers and money (VND)</caption><thead><tr><th scope="col">Local date</th><th scope="col">Orders</th><th scope="col">New customers</th><th scope="col">Revenue</th><th scope="col">Net cash</th><th scope="col">Design fees</th></tr></thead><tbody>{result.series.map(d=><tr key={d.date}><th scope="row">{d.date}</th><td>{d.orders}</td><td>{d.new_customers}</td><td>{vnd(money?d.revenue_vnd:null)}</td><td>{vnd(money?d.cash_vnd:null)}</td><td>{vnd(money?d.design_fee_revenue_vnd:null)}</td></tr>)}</tbody></table></div>
         <ul>{result.limitations.map(l=><li key={l}>{l}</li>)}</ul>
         <p className={styles.muted}>Customer counts use all available order history to find each customer’s first order. Guest behavior is not collected.</p>
       </details>

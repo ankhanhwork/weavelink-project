@@ -19,7 +19,7 @@ MFG-03 allows a Dony System Admin to create, view, update, deactivate and soft-d
 
 Dony is one made-to-order garment factory. A company buying uniforms and a Reseller Shop commissioning garments from its own designs are customers of Dony; neither is provisioned as a tenant or given authority to create Dony staff accounts. Buyer-company and shop information belongs to the customer/order domain, not this module.
 
-**In scope:** list and inspect Dony staff; invite a new employee; assign an allowed internal role; activate, suspend or reactivate an employee; update allowlisted profile and role fields; require work reassignment before deactivation; soft-delete an eligible staff account; revoke affected sessions and retain audit history.
+**In scope:** list and inspect Dony staff; invite a new employee; assign one or more allowed internal roles; activate, suspend or reactivate an employee; update allowlisted profile fields and assigned roles; require work reassignment before deactivation; soft-delete an eligible staff account; revoke affected sessions and retain audit history.
 
 **Out of scope:** customer self-registration (MFG-01), customer organization and billing information (MFG-02/MFG-06), product/order mutations, creation of external companies, company provisioning, tenant memberships and customer-managed employee accounts. MVP priority: **Could** (see [MVP scope](../../prd.md)); the staff-account administration UI and invitation acceptance are built only after the Must and Should scope. MVP identities are pre-provisioned: one active Sales Admin (operational owner), one active Sales employee (role/assignment testing), one active System Admin (bootstrap/recovery only), and one verified Customer test account. No employee self-registration or invitation-management UI is required for this seed setup.
 
@@ -28,14 +28,14 @@ Dony is one made-to-order garment factory. A company buying uniforms and a Resel
 | Actor | Role in this module | Where it comes from |
 | --- | --- | --- |
 | System Admin | Manages Dony employee accounts and roles | MFG-03; UC-S06/UC-S07/UC-S08 |
-| Invited employee | Accepts an invitation and establishes credentials for the assigned Dony role | MFG-03 invitation contract |
+| Invited employee | Accepts an invitation and establishes credentials for the assigned Dony roles | MFG-03 invitation contract |
 | System | Sends invitation, session-revocation, notification and audit events | MFG-03 function contract |
 
 ## 3. User scenarios and acceptance criteria (mandatory)
 
 ### US-1 (Could): Add a Dony staff account
 
-1. Given a unique employee email and an allowed role, when a System Admin confirms creation, then the system atomically creates one inactive staff account, one hashed 24-hour invitation and one outbox event.
+1. Given a unique employee email and a nonempty set of allowed roles, when a System Admin confirms creation, then the system atomically creates one inactive staff account, one hashed 24-hour invitation covering that role set and one outbox event.
 2. The employee becomes Active only after establishing or authenticating the matching identity and consuming the invitation once.
 3. A Customer account cannot acquire an internal role through public registration; internal access requires a System Admin-issued invitation.
 4. The same idempotency key and payload return the original result; a changed payload with that key returns 409.
@@ -43,8 +43,8 @@ Dony is one made-to-order garment factory. A company buying uniforms and a Resel
 ### US-2 (Could): Update staff information, role or status
 
 1. A System Admin may update only allowlisted employee name, work email, role and employment status fields using the current expected version.
-2. A role change takes effect only after commit, revokes obsolete sessions and is recorded in the audit log.
-3. The last active System Admin cannot be demoted, suspended or deleted.
+2. A change to the assigned roles takes effect only after commit, revokes obsolete sessions and is recorded in the audit log. An active employee uses the union of their granted roles in one Staff session. A permission still requires a matching role and its operation-specific record scope.
+3. The last active employee with the System Admin role must retain that grant and cannot be suspended or deleted.
 4. Suspending an employee immediately blocks new authenticated actions while preserving historical ownership and audit records.
 
 ### US-3 (Could): Deactivate or delete a staff account
@@ -122,9 +122,9 @@ sequenceDiagram
 | FR ID | Input field | Type | Required | Output field | Type | Notes / validation |
 | --- | --- | --- | --- | --- | --- | --- |
 | FR-001 | `page`, `page_size`, `role`, `status`, `query` | Integer / Integer / Enum / Enum / String | No | `staff_accounts`, `total` | Array<StaffSummary> / Integer | System Admin only; bounded paging; role is Sales, Sales Admin or System Admin. |
-| FR-002 | authenticated System Admin session | Session | Yes | `staff_creation_form` | ViewModel | Full name, work email and allowed role; no company/tax/address fields. |
-| FR-003 | `staff_account_id`, `email`, `role` | UUID / Email / Enum | Yes | `invitation_id`, `expires_at`, `delivery_status` | UUID / DateTime / Enum | Token hashed, single-use and valid for 24 hours; delivered as a link and an equivalent 6-digit code. |
-| FR-004 | `full_name`, `work_email`, `role`, `idempotency_key` | String / Email / Enum / UUID | Yes | `staff_account_id`, `invitation_id`, `status` | UUID / UUID / Enum | Creates an inactive employee, not a company or tenant. |
+| FR-002 | authenticated System Admin session | Session | Yes | `staff_creation_form` | ViewModel | Full name, work email and at least one allowed role; no company/tax/address fields. |
+| FR-003 | `staff_account_id`, `email`, `roles` | UUID / Email / Nonempty set of enums | Yes | `invitation_id`, `expires_at`, `delivery_status` | UUID / DateTime / Enum | Token hashed, single-use and valid for 24 hours; delivered as a link and an equivalent 6-digit code. The invitation records the complete assigned role set. |
+| FR-004 | `full_name`, `work_email`, `roles`, `idempotency_key` | String / Email / Nonempty set of enums / UUID | Yes | `staff_account_id`, `invitation_id`, `status` | UUID / UUID / Enum | Creates one inactive employee with distinct role grants. |
 | FR-005 | `staff_account_id` | UUID | Yes | `staff_account`, `open_work_counts` | StaffAccount / Object | Omit secrets and raw tokens; inaccessible record returns 404. |
 | FR-006 | `staff_account_id`, `expected_version`, allowlisted changes | UUID / Integer / Object | Yes | `updated_staff_account`, `version` | Object / Integer | Stale version 409; protect last active System Admin; revoke obsolete sessions after role/status change. |
 | FR-007 | `staff_account_id`, `expected_version`, `confirmation` | UUID / Integer / String | Yes | `eligibility`, `blocking_work`, `consequences` | Boolean / Object / Object | Confirmation identifies employee; unresolved work blocks removal. |
@@ -134,7 +134,7 @@ sequenceDiagram
 
 | Rule ID | Rule | Why it exists |
 | --- | --- | --- |
-| BR-001 | Staff roles are `Sales`, `Sales Admin` and `System Admin`; all are internal Dony roles. | Prevent customer organizations from being treated as system tenants. |
+| BR-001 | Staff roles are `Sales`, `Sales Admin` and `System Admin`; all are internal Dony roles. Each employee has one or more distinct roles, all effective concurrently when Active. Role filters match any granted role. | Prevent customer organizations from being treated as system tenants. |
 | BR-002 | Staff lifecycle is Invited → Active ↔ Suspended → Deleted; Deleted is terminal. | Make employee access transitions deterministic. |
 | BR-003 | An invitation is hashed, single-use and valid for 24 hours, delivered as a link and an equivalent 6-digit code; resend invalidates the earlier token. | Prevent invitation replay. |
 | BR-004 | Public registration creates only a Customer identity; an internal role requires a System Admin invitation. | Prevent privilege self-enrolment. |
@@ -146,8 +146,8 @@ sequenceDiagram
 
 | Entity | Attributes (from Input/Output fields) | Relationships |
 | --- | --- | --- |
-| StaffAccount | id, user_id, full_name, work_email, role, status, invited_at, activated_at, deleted_at, version | One internal Dony employee identity; may own historical assignments and audit events. |
-| StaffInvitation | id, staff_account_id, email, role, token_hash, expires_at, accepted_at, delivery_status, version | Single-use activation invitation for one employee. |
+| StaffAccount | id, user_id, full_name, work_email, roles, status, invited_at, activated_at, deleted_at, version | One internal Dony employee identity with a nonempty role set; may own historical assignments and audit events. |
+| StaffInvitation | id, staff_account_id, email, roles_snapshot, token_hash, expires_at, accepted_at, delivery_status, version | Single-use activation invitation for one employee. Changing the assigned role set invalidates an outstanding invitation. |
 | StaffWorkSummary | staff_account_id, active_customer_assignments, active_design_requests, active_orders, payment_exceptions, production_exceptions | Used to determine safe reassignment and removal. |
 
 `BuyerOrganization` is deliberately not an MFG-03 entity. It is customer/order information for a company buying uniforms or a Reseller Shop commissioning production from its own designs.

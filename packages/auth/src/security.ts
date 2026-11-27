@@ -2,6 +2,13 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 export type Portal = "Customer" | "Staff";
+export function staffHome(role: unknown) {
+  if (role === "Sales") return "/consultant/pipeline";
+  if (role === "SalesAdmin") return "/admin/pipeline";
+  if (role === "SystemAdmin") return "/system/staff";
+  return "/staff/login";
+}
+
 export function tokenHash(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
@@ -21,6 +28,9 @@ export function readSessionToken(header: string | null, portal: Portal): string 
 
 export function safeReturnTo(value: unknown, portal: Portal): string {
   if(value==="/notifications")return value;
+  if(portal==="Staff"&&(value==="/profile"||value==="/profile/change-password"))return value;
+  if(portal==="Staff"&&(value==="/system/staff/new"||value==="/system/customers"))return value;
+  if(portal==="Staff"&&typeof value==="string"&&/^\/api\/notifications\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\/open$/i.test(value))return value;
   if(typeof value==="string"&&value.length<=2000&&value.startsWith("/notifications?")&&!/[\\\r\n]/.test(value)){
     const url=new URL(value,"https://return.example.invalid"),back=url.searchParams.get("return_to");
     if(url.pathname==="/notifications"&&!url.hash&&[...url.searchParams.keys()].length===1&&back&&!back.startsWith("/notifications")&&(back==="/"||safeReturnTo(back,portal)===back))return url.pathname+url.search;

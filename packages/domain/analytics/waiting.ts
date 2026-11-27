@@ -27,12 +27,24 @@ export function orderWaiting(orders:WaitingOrder[],observedUntil:string){
   const entered=entry?Date.parse(entry.created_at):null;
   const age=entered===null||terminal.has(order.status)?null:(cutoff-entered)/1000;
   const source=latest?.event_type??null;
-  const revisions=resets.map(e=>({cycle:e.cycle??null,requested_at:e.created_at}));
-  return {source,responsible:source?responsible[source]??null:null,cycle:order.current_sample_cycle,revisions,order_id:order.order_id,created_at:order.created_at,status:order.status,entered_at:age===null?null:new Date(entered!).toISOString(),open_wait_seconds:age,coverage:terminal.has(order.status)?'Terminal':!allowed?'Timing unavailable for this state':age===null?'Missing current-cycle evidence':'Complete'};
+  // A cycle begins at order creation or the preceding revision decision.
+  const cycleSeconds=(cycle:number|null|undefined,end:string)=>{
+   if(!cycle||cycle<1)return null;
+   const starts=cycle===1?[order.created_at]:resets.filter(e=>e.cycle===cycle-1).map(e=>e.created_at);
+   if(starts.length!==1)return null;
+   const seconds=(Date.parse(end)-Date.parse(starts[0]))/1000;
+   return seconds>=0?seconds:null;
+  };
+  const approval=events.find(e=>e.event_type==='SampleApproved'&&e.cycle===order.current_sample_cycle&&e.design_version_id===order.design_version_id);
+  const approval_seconds=approval?(Date.parse(approval.created_at)-Date.parse(order.created_at))/1000:null;
+  const approved_cycle_seconds=approval?cycleSeconds(approval.cycle,approval.created_at):null;
+  const revisions=resets.map(e=>({cycle:e.cycle??null,requested_at:e.created_at,cycle_seconds:cycleSeconds(e.cycle,e.created_at)}));
+  return {source,responsible:source?responsible[source]??null:null,cycle:order.current_sample_cycle,revisions,approval_seconds,approved_cycle_seconds,order_id:order.order_id,created_at:order.created_at,status:order.status,entered_at:age===null?null:new Date(entered!).toISOString(),open_wait_seconds:age,coverage:terminal.has(order.status)?'Terminal':!allowed?'Timing unavailable for this state':age===null?'Missing current-cycle evidence':'Complete'};
  });
  const groups=[...new Set(rows.map(r=>r.status))].sort().map(status=>{
   const selected=rows.filter(r=>r.status===status),ages=selected.flatMap(r=>r.open_wait_seconds===null?[]:[r.open_wait_seconds]);
   return {status,count:selected.length,terminal:terminal.has(status),timed_count:ages.length,unknown_wait_count:terminal.has(status)?0:selected.length-ages.length,median_seconds:median(ages),min_seconds:ages.length?Math.min(...ages):null,max_seconds:ages.length?Math.max(...ages):null};
  });
- return {summary:{unit:'orders',observed_until:observedUntil,total:rows.length,groups},rows};
+ const approvals=rows.flatMap(r=>r.approval_seconds===null?[]:[r.approval_seconds]);
+ return {summary:{unit:'orders',observed_until:observedUntil,total:rows.length,groups,approval_median_seconds:median(approvals),approval_sample_size:approvals.length},rows};
 }

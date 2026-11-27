@@ -36,7 +36,7 @@ async function shared(client:PoolClient,typeKey:string|null,materials:string[]) 
 }
 async function saveCapacities(client:PoolClient,actor:string,p:ProductInput) {
   if(!p.production_type_key)return;
-  const staff=(await client.query("select staff_account_id from app_private.staff_accounts where user_id=$1 and role='SalesAdmin' and status='Active'",[actor])).rows[0]?.staff_account_id;
+  const staff=(await client.query("select staff_account_id from app_private.staff_accounts where user_id=$1 and 'SalesAdmin'=any(roles) and status='Active'",[actor])).rows[0]?.staff_account_id;
   if(!staff)throw new ProductError(403,"FORBIDDEN","Sales Admin access is required.");
   for(const c of p.capacities??[]){
     if(c.daily_output_capacity===null)continue;

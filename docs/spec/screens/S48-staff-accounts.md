@@ -32,7 +32,7 @@ The mockup uses synthetic employee identities and the single-Dony System Console
 | 2 | Route | Navigation target | /system/staff | Yes | System Admin authorization checked on server. |
 | 3 | staff_account_id / version | Field / control | UUID / integer | As specified | Server-issued; expected_version required for edits. |
 | 4 | full_name / work_email | Field / control | strings, required | As specified | Name 1..100; email normalized and globally unique. |
-| 5 | role | Field / control | Sales, Sales Admin or System Admin | As specified | Internal Dony role only; Customer cannot be assigned here. |
+| 5 | roles | Field / control | One or more of Sales, Sales Admin and System Admin | Yes | A nonempty set of distinct internal Dony roles. Customer cannot be assigned here. |
 | 6 | status | Field / control | Invited, Active, Suspended, Deleted | As specified | Deleted is terminal; suspended staff cannot start authenticated actions. |
 | 7 | open_work_counts | Read-only summary | assigned customers, requests, orders, payment and production exceptions | When relevant | Unresolved work must be reassigned or resolved before removal. |
 | 8 | role/status/query filters | Search and filters | allowlisted enums and bounded text | No | Filters Dony employees only. |
@@ -56,7 +56,7 @@ The mockup uses synthetic employee identities and the single-Dony System Console
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Add employee | Activate | Validate unique work email and internal role; create inactive staff account and invitation atomically. | S48 |
+| 1 | Add employee | Activate | Validate unique work email and the selected role set; create the inactive staff account and invitation atomically. | S48 |
 | 2 | Update employee | Activate | Apply allowlisted fields with expected-version and last-admin checks; audit committed changes. | S48 |
 | 3 | Resend invitation | Activate | Invalidate the prior token and enqueue one replacement invitation. | S48 |
 | 4 | Suspend/reactivate | Activate | Change staff access, revoke obsolete sessions and preserve history. | S48 |
@@ -75,9 +75,9 @@ Portal: System Admin. Route: /system/staff. Back preserves the originating route
 
 ### Acceptance scenarios
 
-1. Adding an employee creates no company or tenant; the 24-hour invitation accepts only Sales, Sales Admin or System Admin.
+1. Adding an employee creates one employee and one 24-hour invitation covering all selected roles. After acceptance, every assigned role can be used in one Staff session.
 2. Public Customer registration cannot grant an internal Dony role.
-3. Deleting, suspending or demoting the last active System Admin is rejected; blocking work must be reassigned and soft deletion retains business history.
+3. Deleting or suspending the last active employee with System Admin, or removing that employee's System Admin grant, is rejected. Blocking work must be reassigned and soft deletion retains business history.
 
 ## 7. Linked requirements
 

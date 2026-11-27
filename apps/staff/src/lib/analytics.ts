@@ -82,7 +82,7 @@ export async function analyticsOverview(request:Request) {
           select coalesce(jsonb_agg(jsonb_build_object(
             'order_id',c.order_id,'created_at',c.created_at,'status',c.status,'product_id',pv.product_id,
             'product_name',c.product_name_snapshot,'quantity',(select coalesce(sum(value::integer),0) from jsonb_each_text(c.size_quantities)),
-            'subtotal',c.merchandise_subtotal_vnd,'discount',0,'shipping',c.shipping_vnd,'design_fee_vnd',c.design_fee_vnd,
+            'subtotal',c.merchandise_subtotal_vnd,'discount',c.merge_discount_vnd,'shipping',c.shipping_vnd,'design_fee_vnd',c.design_fee_vnd,
             'total',c.total_vnd,'accepted_settled_amount',coalesce(ap.amount,0),'accepted_refund_amount',coalesce(ar.amount,0)
           ) order by c.created_at,c.order_id),'[]'::jsonb) rows
           from cohort c join app_private.product_versions pv using(product_version_id)
@@ -112,7 +112,7 @@ export async function analyticsOverview(request:Request) {
         const finance=financials(window,new Date(result.as_of).toISOString(),result.fin_orders,result.fin_payments,result.fin_refunds);
         const payload={window,filters:{buyer_type:buyerType,product_id:productId?.toLowerCase()??null,organization_id:organizationId?.toLowerCase()??null},products,organizations,as_of:result.as_of,definition_version:'mfg11-overview-financial-v5',source_watermark:result.as_of,supported_datasets:finance.available?['revenue','orders','customers']:['orders','customers'],dataset:'Development / synthetic classroom data',
           metrics:{orders:result.orders,cancellations:result.cancellations,new_customers:result.new_customers,...(finance.available?finance.totals:{revenue_vnd:null,cash_vnd:null,design_fee_revenue_vnd:null})},
-          series:mergeSeries(result.series,finance.rows),coverage:{orders:'Current database order history; imported or missing historical orders are not reconstructed.',financial:finance.coverage,journey:'unavailable'},
+          series:finance.available?mergeSeries(result.series,finance.rows):result.series,coverage:{orders:'Current database order history; imported or missing historical orders are not reconstructed.',financial:finance.coverage,journey:'unavailable'},
           limitations:[finance.coverage,'Revenue is the signed contract total recognized at completion, less successful refunds of completed orders. Net cash is accepted deposit/balance by settlement time less their successful refunds by refund time. A payment that succeeds after cancellation (late) or repeats a purpose already paid (duplicate) is excluded together with its refund. Design fees are included in revenue, not added again. Payments are internally simulated.','New customers means first submitted order in the available Dony order history, not registrations.','Revenue, orders and customers have pinned export projections. AI explanations use only this saved result.']
         };
         const projection={completed_orders:result.completed_orders,orders:result.order_projection,customers:result.customer_projection,...(finance.available?{revenue:finance.rows}:{})};

@@ -25,7 +25,7 @@ function database(t, state) {
   const client = {
     async query(sql, values = []) {
       calls.push({ sql, values });
-      if (sql.includes("reserve_login_attempt")) return { rows: [{ allowed: state.allowed !== false }] };
+      if (sql.includes("reserve_login_attempt")) return { rows: [{ allowed: state.allowed !== false, started_at: new Date(0) }] };
       if (sql.includes("from app_private.users")) return { rows: state.user ? [state.user] : [] };
       if (sql.includes("from app_private.staff_accounts")) return { rows: state.role ? [{ role: state.role }] : [] };
       if (sql.includes("update app_private.users set verified_at")) state.user.verified_at = new Date();
@@ -81,7 +81,7 @@ test("US-2/US-5: HTTP sign-in, session and idempotent logout contract (mocked DB
   assert.match(raw, /^[a-f0-9]{64}$/);
   assert.equal(state.hash, tokenHash(raw));
   assert.notEqual(state.hash, raw);
-  assert.deepEqual(calls.find(call => call.sql.includes("from app_private.users")).values, [authId, "synthetic@example.invalid"]);
+  assert.deepEqual(calls.find(call => call.sql.includes("from app_private.users")).values, [authId, "synthetic@example.invalid", new Date(0)]);
   assert.equal(calls.find(call => call.sql.includes("issue_session")).values[2], "Customer");
   assert.ok(calls.some(call => call.sql === "commit"));
   assert.deepEqual(authCalls.map(call => call.url.split("/auth/v1/")[1]), ["token?grant_type=password", "logout?scope=local"]);
@@ -175,4 +175,22 @@ test("A failed database commit path cannot issue a cookie or leak the underlying
   assert.equal(response.headers.get("set-cookie"), null);
   assert.doesNotMatch(await response.text(), /synthetic private database error|synthetic password/);
   assert.ok(calls.some(call => call.sql === "rollback"));
+});
+
+test("Staff lands in the workspace for its role and can resume opening a notification", async t => {
+  const state = { user: await user(), role: "Sales" };
+  database(t, state);
+  mockAuth(t);
+  const submit = async return_to => (await login(request("login", "Staff", {
+    email: "synthetic@example.invalid", password, return_to,
+  }), "Staff")).json();
+  assert.equal((await submit()).return_to, "/consultant/pipeline");
+  state.role = "SalesAdmin";
+  assert.equal((await submit()).return_to, "/admin/pipeline");
+  const target = "/api/notifications/00000000-0000-4000-8000-000000000008/open";
+  assert.equal((await submit(target)).return_to, target);
+  assert.notEqual((await submit(target + "?next=https://evil.invalid")).return_to, target);
+  state.role = "SystemAdmin";
+  assert.equal((await submit("/system/customers")).return_to, "/system/customers");
+  assert.equal((await submit("/system/staff/new")).return_to, "/system/staff/new");
 });

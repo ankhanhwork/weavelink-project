@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { NotificationPanel } from "./notification-panel.tsx";
 import {notifySessionChange} from './session-change.ts';
@@ -12,6 +12,10 @@ export function AccountMenu({ portal }: { portal: "Customer" | "Staff" }) {
   const [message, setMessage] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const menuRef = useRef<HTMLElement>(null);
+  const avatarRef = useRef<HTMLButtonElement>(null);
+  const bellRef = useRef<HTMLButtonElement>(null);
+  const customer = portal === "Customer";
   useEffect(() => {
     let mounted = true;
     fetch("/api/auth/session", { cache: "no-store" }).then(response => {
@@ -19,7 +23,28 @@ export function AccountMenu({ portal }: { portal: "Customer" | "Staff" }) {
     }).catch(() => { if (mounted) setSessionChecked(true); });
     return () => { mounted = false; };
   }, []);
-  useEffect(()=>{if(!accountOpen)return;const close=(event:KeyboardEvent)=>{if(event.key==="Escape")setAccountOpen(false);};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[accountOpen]);
+  useEffect(() => {
+    if (!accountOpen && !notificationsOpen) return;
+    function closeOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
+        setAccountOpen(false);
+        setNotificationsOpen(false);
+      }
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (accountOpen) {
+        setAccountOpen(false);
+        avatarRef.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [accountOpen, notificationsOpen]);
 
   async function signOut() {
     setPending(true);
@@ -34,12 +59,30 @@ export function AccountMenu({ portal }: { portal: "Customer" | "Staff" }) {
   }
 
   return (
-    <nav aria-label="Account" aria-busy={!sessionChecked} className={portal==="Customer"?"store-account-menu":""}>
+    <nav ref={menuRef} aria-label="Account" aria-busy={!sessionChecked} className={customer ? "store-account-menu" : "staff-account-menu"}>
       {!sessionChecked?<span className={`account-menu-placeholder ${portal==="Customer"?"account-menu-placeholder-customer":"account-menu-placeholder-staff"}`} aria-hidden="true"><i/><i/></span>:<span key={signedIn?"signed-in":"signed-out"} className="account-menu-content">
-      {signedIn&&portal==="Customer"?<>
-        <span className="account-notification-wrap"><button type="button" aria-label="Notifications" aria-expanded={notificationsOpen} aria-controls="account-notifications-panel" onClick={() => setNotificationsOpen(open => !open)} className="account-notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>{notificationsOpen&&<NotificationPanel id="account-notifications-panel" inline onClose={()=>setNotificationsOpen(false)} portal={portal}/>}</span>
-        <span className="account-avatar-wrap"><button type="button" aria-label="My account" aria-expanded={accountOpen} aria-controls="store-account-dropdown" className="account-avatar" onClick={()=>setAccountOpen(open=>!open)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></button>{accountOpen&&<div id="store-account-dropdown" className="store-account-dropdown"><span className="account-dropdown-label">My account</span><Link href="/designs">My designs</Link><Link href="/orders">My orders</Link><Link href="/profile">My info</Link><button type="button" onClick={signOut} disabled={pending}>{pending?"Signing out…":"Sign out"}</button></div>}</span>
-      </>:signedIn?<><span className="account-notification-wrap"><button type="button" aria-expanded={notificationsOpen} aria-controls="account-notifications-panel" onClick={() => setNotificationsOpen(open => !open)} className="account-notifications">Notifications</button>{notificationsOpen&&<NotificationPanel id="account-notifications-panel" inline onClose={()=>setNotificationsOpen(false)} portal={portal}/>}</span><button onClick={signOut} disabled={pending}>{pending ? "Signing out…" : "Sign out"}</button></>
+      {signedIn ? <>
+        <span className="account-notification-wrap">
+          <button ref={bellRef} type="button" aria-label="Notifications" aria-expanded={notificationsOpen} aria-controls={notificationsOpen ? "account-notifications-panel" : undefined} className="account-notifications" onClick={() => { setAccountOpen(false); setNotificationsOpen(open => !open); }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+          </button>
+          {notificationsOpen && <NotificationPanel id="account-notifications-panel" inline onClose={() => { setNotificationsOpen(false); bellRef.current?.focus(); }} portal={portal} />}
+        </span>
+        <span className="account-avatar-wrap">
+          <button ref={avatarRef} type="button" aria-label="My account" aria-expanded={accountOpen} aria-controls={accountOpen ? "store-account-dropdown" : undefined} className="account-avatar" onClick={() => { setNotificationsOpen(false); setAccountOpen(open => !open); }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+          </button>
+          {accountOpen && <div id="store-account-dropdown" className="store-account-dropdown">
+            {customer && <>
+              <span className="account-dropdown-label">My account</span>
+              <Link href="/designs" onClick={() => setAccountOpen(false)}>My designs</Link>
+              <Link href="/orders" onClick={() => setAccountOpen(false)}>My orders</Link>
+            </>}
+            <Link href="/profile" onClick={() => setAccountOpen(false)}>{customer ? "My info" : "My Profile"}</Link>
+            <button type="button" onClick={signOut} disabled={pending}>{pending ? "Signing out…" : "Sign out"}</button>
+          </div>}
+        </span>
+      </>
         : portal==="Customer"?<><a href="/login" className="store-sign-in">Sign in</a><a href="/sign-up" className="store-sign-up">Sign up</a></>:<a href="/staff/login">Sign in</a>}
       </span>}
       {message && <span role="alert">{message}</span>}

@@ -27,14 +27,15 @@ export function ForgotPasswordForm({ portal }: { portal: Portal }) {
 }
 
 export function ResetPasswordForm({ portal }: { portal: Portal }) {
-  const [accessToken, setAccessToken] = useState(""), [message, setMessage] = useState("Checking your reset link…");
+  const [link, setLink] = useState<{ access_token: string; state: string } | null>(null), [message, setMessage] = useState("Checking your reset link…");
   const [pending, setPending] = useState(false), [ready, setReady] = useState(false), [complete, setComplete] = useState(false), [failed, setFailed] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(window.location.hash.slice(1));
     const token = params.get("access_token");
-    const valid = Boolean(token && params.get("type") === "recovery");
+    const state = new URLSearchParams(window.location.search).get("state");
+    const valid = token && state && params.get("type") === "recovery";
     window.history.replaceState(null, "", window.location.pathname);
-    if (valid) setAccessToken(token!);
+    if (valid) setLink({ access_token: token, state });
     setReady(true);
     setMessage(valid ? "" : "Enter the email and 6-digit code from your reset email.");
   }, []);
@@ -47,7 +48,7 @@ export function ResetPasswordForm({ portal }: { portal: Portal }) {
     setPending(true); setMessage(""); setFailed(false);
     try {
       const response = await fetch(paths(portal).reset, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...(accessToken ? { access_token: accessToken } : { email: data.get("email"), code: String(data.get("code") ?? "").trim() }), password: data.get("password"), confirmation: data.get("confirmation") }) });
+        body: JSON.stringify({ ...(link ?? { email: data.get("email"), code: String(data.get("code") ?? "").trim() }), password: data.get("password"), confirmation: data.get("confirmation") }) });
       const body = await response.json(); setMessage(response.ok ? body.message : body.error?.message ?? "Unable to update your password."); setComplete(response.ok); setFailed(!response.ok);
     } catch { setMessage("Password reset is temporarily unavailable. Try again later."); setFailed(true); }
     finally {
@@ -56,7 +57,7 @@ export function ResetPasswordForm({ portal }: { portal: Portal }) {
     }
   }
   return <><form className="auth-form" onSubmit={submit}><fieldset disabled={!ready || pending || complete}>
-    {ready && !accessToken && <>
+    {ready && !link && <>
       <label htmlFor={`${portal}-reset-email`}>{portal === "Staff" ? "Work email" : "Email"}</label><input id={`${portal}-reset-email`} name="email" type="email" autoComplete="email" maxLength={254} required />
       <label htmlFor={`${portal}-reset-code`}>6-digit code</label><input id={`${portal}-reset-code`} name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required />
     </>}
