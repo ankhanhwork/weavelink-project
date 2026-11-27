@@ -4588,3 +4588,10 @@ Verification on the integrated branch: workspace typecheck and production builds
 - packages/auth/src/account-menu.tsx reuses the bell and avatar for Staff and supports closing menus with Escape or an outside click.
 - Chrome on localhost with a synthetic System Admin at 1440px and 390px verified two simultaneous role selections, the 16px title-to-form gap, the avatar actions, the notification popover, keyboard focus restoration, Change password navigation and sign-out. Captured and reviewed desktop and mobile screenshots. The in-app browser is open at the sign-in redirect for Add employee.
 - Workspace typecheck, both builds, 371 tests and git diff --check passed. This entry records the checks. No invitation sent, no profile edits submitted, and no migration, workflow run, push, PR or deployment.
+
+### 2026-11-27 11:25 ICT · Thành · dev-thanh-order-crosscheck · Long’s orders and S47
+
+- Pulled dev with fast-forward to a090093 in a separate worktree. Staff and Storefront typecheck and production builds passed. All 371 tests passed after both builds. The first test run preceded the builds and failed the production-server smoke checks.
+- apps/staff/src/lib/analytics.ts now freezes the order's merge discount into the orders export. Verified all 44 source rows on 10 November against order snapshots, including eight discounted orders. Downloaded the 44-row CSV and checked SO-2026-0012. Saved reports retain their original export values.
+- docs/build/thanh-acceptance.md records the three report IDs, independent settlement totals, order/contract/payment checks, rollback-only Complex flow and template version checks, S46 incentive, error cases and desktop/mobile navigation. docs/build/development-plan.md updates the handoff. This file records verification.
+- Verified the classroom Supabase target via MCP. Used synthetic accounts, three saved localhost reports and one CSV export. The Complex lifecycle, its test reports and template changes were rolled back. No n8n runs, external payments, email or deployment. Isolated restore, deployed workers and the remaining team checks are open.

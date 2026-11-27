@@ -100,3 +100,25 @@ Ngày 21/11, kiểm tra UX trên Edge localhost ở 1440×900 và 360×900. Vớ
 | Tổng hợp ký nghiệm thu | Thành ghép bằng chứng của Quốc Anh, Long và Khánh với kết quả S47/S49/S50 trên cùng bản tích hợp, ghi riêng desktop và 360px. | Chưa kiểm chứng |
 
 Bằng chứng bàn giao cần ghi screen, tình huống, commit, vai trò, dữ liệu synthetic, kỳ vọng, thực tế, kích thước desktop/360px và người kiểm tra chéo. Khi có sai khác, ghi mã lỗi và kết quả chạy lại trước khi đổi trạng thái.
+
+## Thành kiểm tra chéo đơn và tiền của Long · 27/11/2026
+
+Nền `dev@a090093`, nhánh `dev-thanh-order-crosscheck`, gồm bản sửa cột chiết khấu. Thành dùng Customer của đơn và Sales Admin trên hai app localhost. Các dòng dưới đây bổ sung cho ma trận ngày 21/11.
+
+| Ngày Việt Nam | Đơn hoàn tất | Doanh thu VND | Thực thu ròng VND | Mã Overview đã đối chiếu |
+| --- | --- | ---: | ---: | --- |
+| 09/11/2026 | 0 | 0 | 0 | `2e79ca1c-013f-4709-a031-6c930f9042e1` |
+| 10/11/2026 | SO-2026-0022, SO-2026-0029 | 3.560.000 | 40.640.000 | `4e39c067-bc3f-4dfb-854f-d10daf6bdaec` |
+| 11/11/2026 | SO-2026-0053 | 2.830.000 | 4.610.000 | `186033ec-fbf7-4706-80f3-0a6c6e51f390` |
+
+Mỗi báo cáo lấy từ 00:00 đến trước 00:00 hôm sau (UTC+7). Tổng hợp đồng trong bảng hoàn tất và tổng giao dịch theo ngày quyết toán đã đối chiếu riêng với PostgreSQL. Tiền cọc của đơn đang xử lý có thể vào thực thu trước ngày ghi nhận doanh thu.
+
+| Phạm vi | Kết quả kiểm tra |
+| --- | --- |
+| S36/S37/S39/S41/S42 | Tìm đúng SO-2026-0022. Customer và Sales Admin cùng thấy Completed, hợp đồng đã ký 1.780.000 VND. Chi tiết ba lần thử khớp danh sách giao dịch. Cọc lỗi 890.000, cọc thành công 890.000 và số dư thành công 890.000 cho thực thu 1.780.000 VND. |
+| Đơn Complex SO-2026-0034 | Yêu cầu `3bb209ca-bd1c-4f94-9abf-8400d42139a0` và hợp đồng `ac4a12b5-7e9e-40d8-98a1-8192a686ecfc` cùng có phí 300.000 VND. Đơn thật của bộ dữ liệu lớp ở AwaitingDeposit, đã duyệt mẫu, đã ký, tổng 2.080.000 VND. Trong giao dịch thử dùng handler Customer/Sales Admin, cọc lỗi rồi thử lại thành công làm thực thu tăng 1.040.000 VND, doanh thu tăng 0. Sau sản xuất, giao hàng, xác nhận nhận và thanh toán số dư, doanh thu và thực thu mỗi chỉ số tăng tổng cộng 2.080.000 VND, trong đó phí thiết kế ghi nhận 300.000 VND. Sau rollback đã truy vấn lại thấy AwaitingDeposit và 0 lần thanh toán. |
+| S43–S46 | Handler Sales Admin tạo mẫu nháp v1, lưu v2, tìm lại v2 và trả 409 khi lưu từ phiên bản cũ. Dữ liệu thử đã rollback. S46 trả InProduction và ưu đãi 250.000 VND cho SO-2026-0012. |
+| S47 và file xuất | Đã sửa cột discount từng ghi 0 cho đơn ghép. Báo cáo 10/11 khớp đơn gốc 44/44 dòng, gồm 8 đơn có chiết khấu. CSV `c45f1f3a-3d01-40e0-97c8-ab9b9e7d5eaa` có 44 dòng. SO-2026-0012 có tiền hàng 15.500.000, trừ 250.000, cộng vận chuyển 30.000, tổng 15.280.000 VND. Bấm Apply để tạo bản có cột đã sửa khi xem lại kỳ cũ. |
+| Giao diện và lỗi | Edge localhost ở 1440px và 360px mở từ bảng hoàn tất S47 sang đúng SO-2026-0022 tại S37. Overview vừa chiều rộng ở cả hai. API báo cáo khi chưa đăng nhập trả 401, bộ lọc trạng thái sai ở S36 và kỳ đảo ngày ở S47 trả 422. |
+
+Phần tiền và kỳ báo cáo của Thành đã đối chiếu trên nền này. Vẫn cần bàn giao request/phiên bản của Quốc Anh, xác nhận của Long về đổi phí S49 giữa hai đơn và ca công suất chung S19 → S46 với Khánh. Khánh còn đối chiếu điều hướng theo quyền. Các điều kiện restore cô lập, worker trên môi trường triển khai và email sản xuất ở phần vận hành vẫn mở.
