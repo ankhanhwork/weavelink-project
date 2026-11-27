@@ -4695,6 +4695,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Migration `20261127110750_mfg04_staff_list_catalog_price` (applied): read-only `weavelink_catalog_admin` may select fabric surcharges and tiers of current versions (needed by the list).
 - Checks: storefront/staff typecheck; `npm test` 368/368; localhost: 12 catalog cards and 12 Staff Published rows have the same names and From prices; Office shirt product page From 220.000 ₫ / 130.000 ₫ from 300; editor price table correct.
 
+### 2026-11-27 20:42 ICT · Khánh / Codex · dev-ak-vercel-observability · Consolidate Vercel telemetry PRs
+
+- Integrated Staff Web Analytics (#63) and Speed Insights for Storefront (#64) and Staff (#65) on dev at c60a7817. Pinned the requested SDK versions and kept the repository's existing TypeScript and React type dependencies.
+- Checks passed: npm ci, workspace typecheck, both production builds, 380/380 tests and git diff --check. Local production servers returned HTTP 200 for Staff /staff/login and Storefront /, with the Analytics and Speed Insights SDKs in the linked client bundles.
+- Changed files: apps/staff/package.json and apps/storefront/package.json declare the SDKs for each workspace. Their respective src/app/layout.tsx files mount the integrations. package-lock.json records the resolutions. docs/build/development-plan.md records the pending check, and this log records integration and verification.
+- Local verification used no Vercel dashboard changes, database writes or workflow runs. Deployment telemetry delivery remains unverified.
+
 ### 2026-11-27 13:50 UTC — Dev (Quốc Anh, anhquoc1330-stack) — dev-qa-crm-design-request — Staff plan 1.1 link each design request to the right lead
 
 - Sources: "Kế hoạch hoàn thiện web Staff WeaveLink" item 1.1; MFG-08 BR-001 (one open lead per Customer; Unclassified until Sales Admin classifies), FR-001, §6 Consultation; MFG-05 S24 submission and BR-003; S24 (unknown-model submissions stay in Admin-only Unclassified triage); `data/04-data-model.md` consultations (unique open Customer lead).
