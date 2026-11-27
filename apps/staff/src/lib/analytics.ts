@@ -82,7 +82,7 @@ export async function analyticsOverview(request:Request) {
           select coalesce(jsonb_agg(jsonb_build_object(
             'order_id',c.order_id,'created_at',c.created_at,'status',c.status,'product_id',pv.product_id,
             'product_name',c.product_name_snapshot,'quantity',(select coalesce(sum(value::integer),0) from jsonb_each_text(c.size_quantities)),
-            'subtotal',c.merchandise_subtotal_vnd,'discount',0,'shipping',c.shipping_vnd,'design_fee_vnd',c.design_fee_vnd,
+            'subtotal',c.merchandise_subtotal_vnd,'discount',c.merge_discount_vnd,'shipping',c.shipping_vnd,'design_fee_vnd',c.design_fee_vnd,
             'total',c.total_vnd,'accepted_settled_amount',coalesce(ap.amount,0),'accepted_refund_amount',coalesce(ar.amount,0)
           ) order by c.created_at,c.order_id),'[]'::jsonb) rows
           from cohort c join app_private.product_versions pv using(product_version_id)
