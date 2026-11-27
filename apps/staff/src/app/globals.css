@@ -1323,3 +1323,6 @@ select::-ms-expand { display: none; }
 .status-badge.tone-muted { background: #eef0f3; color: #5b6472; }
 .status-badge.tone-ship { background: #dcf3f3; color: #0f5f63; }
 .status-badge.tone-review { background: #efe8fb; color: #5b2fa0; }
+/* Products: how the catalog "From" price and each customer price are built. */
+.pl-price-parts,.pe-price-table td small{display:block;font-size:.75em;color:var(--muted,#5b6470);font-weight:400}
+.pe-price-from{margin:.25rem 0 .75rem}

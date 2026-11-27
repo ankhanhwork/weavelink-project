@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { UnsavedGuard } from "@weavelink/auth/unsaved-guard";
 
 type Values = { shipping_vnd:number; design_service_fee_vnd: number; company_phone: string | null; company_address: string | null };
 type Config = { version: number; values: Values; activated_at: string; activated_by: string | null; providers: { key: string; label: string; status: string }[];
@@ -12,6 +13,8 @@ const when = (v: string) => new Date(v).toLocaleString("vi-VN", { timeZone: "Asi
 export function Configuration() {
   const [config, setConfig] = useState<Config | null>(null), [loadError, setLoadError] = useState(""), [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null), [notice, setNotice] = useState("");
+  // Saving needs the current password, so leaving offers Discard or Stay (no one-step Save & leave).
+  const [dirty, setDirty] = useState(false);
   async function load() {
     setLoadError("");
     try { const r = await fetch("/api/system/configuration", { cache: "no-store" }), b = await r.json(); if (!r.ok) throw new Error(b.error?.message); setConfig(b); }
@@ -32,7 +35,7 @@ export function Configuration() {
           })), design_service_fee_vnd: Number(data.design_service_fee_vnd), company_phone: data.company_phone, company_address: data.company_address } }) });
       const b = await r.json();
       if (!r.ok) { setError(b.error); if (b.error?.code === "VERSION_CONFLICT") await load(); return; }
-      (form.elements.namedItem("current_password") as HTMLInputElement).value = "";
+      (form.elements.namedItem("current_password") as HTMLInputElement).value = ""; setDirty(false);
       setNotice(b.version === config.version ? "No changes to save." : `Saved as version ${b.version}. Sales Admins and System Admins were notified.`);
       await load();
     } catch { setError({ code: "UNAVAILABLE", message: "Saving failed. Try again.", field_errors: {}, request_id: "" }); } finally { setBusy(false); }
@@ -42,7 +45,7 @@ export function Configuration() {
   const v = config.values;
   return <section className="staff-accounts" aria-label="System configuration">
     <p className="admin-message">Active version <strong>{config.version}</strong> · activated {when(config.activated_at)}{config.activated_by ? ` by ${config.activated_by}` : " (initial values)"}</p>
-    <form className="staff-accounts-card" onSubmit={save} key={config.version}>
+    <UnsavedGuard dirty={dirty}/><form className="staff-accounts-card" onSubmit={save} onInput={e=>{if((e.target as HTMLInputElement).name!=="current_password")setDirty(true);}} key={config.version}>
       <h2>Editable settings</h2>
       <label>Suggested Complex design fee (VND)<input name="design_service_fee_vnd" type="number" min={1} max={9999999999} step={1} required defaultValue={v.design_service_fee_vnd} aria-describedby="help-fee err-design_service_fee_vnd" />
         <small id="help-fee">Pre-fills the Sales Admin fee prompt for new Complex assessments. Simple requests stay 0 VND; existing proposals and accepted fees never change.</small>{fieldError("design_service_fee_vnd")}</label>

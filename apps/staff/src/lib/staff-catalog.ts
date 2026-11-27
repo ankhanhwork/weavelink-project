@@ -2,6 +2,7 @@ import "server-only";
 import { withAuthConnection } from "@weavelink/auth/catalog-db";
 import { readSessionToken, tokenHash } from "@weavelink/auth/security";
 import { failure, headers } from "@weavelink/auth/server";
+import {priceSummary} from "../../../../packages/domain/catalog/pricing.ts";
 
 export async function staffCatalog(request: Request): Promise<Response> {
   const token = readSessionToken(request.headers.get("cookie"), "Staff");
@@ -36,12 +37,16 @@ export async function staffCatalog(request: Request): Promise<Response> {
       const tabs=await client.query<{status:string;total:string}>(`select p.status, count(*)::text as total ${source} group by p.status`,[null,q,category]);
       const statusCounts=Object.fromEntries(tabs.rows.filter(r=>r.status).map(r=>[r.status,Number(r.total)]));
       const categories=(await client.query<{category:string}>(`select distinct v.category from app_private.product_versions v join app_private.products p on p.product_id=v.product_id and v.version=p.current_version where v.category is not null order by v.category`)).rows.map(r=>r.category);
-      const rows=await client.query(`select p.product_id,p.sku,p.status,p.updated_at,p.current_version,v.name,v.category,v.base_unit_price_vnd,v.min_order_quantity,v.max_units_per_order ${source} order by ${sort?orders[sort]:"p.updated_at desc"},p.product_id limit $4 offset $5`,[status,q,category,pageSize,(page-1)*pageSize]);
+      const rows=await client.query(`select p.product_id,p.sku,p.status,p.updated_at,p.current_version,v.name,v.category,v.base_unit_price_vnd,v.min_order_quantity,v.max_units_per_order,
+        coalesce((select jsonb_agg(m.option_surcharge_vnd) from app_private.product_materials m where m.product_version_id=v.product_version_id),'[]') as surcharges,
+        coalesce((select jsonb_agg(jsonb_build_object('from',t.quantity_from,'to',t.quantity_to,'unit_price_vnd',t.unit_price_vnd)) from app_private.volume_pricing_tiers t where t.product_version_id=v.product_version_id),'[]') as tiers ${source} order by ${sort?orders[sort]:"p.updated_at desc"},p.product_id limit $4 offset $5`,[status,q,category,pageSize,(page-1)*pageSize]);
       const products=rows.rows.map(row => {
         if (row.base_unit_price_vnd === null) return row;
         const value=Number(row.base_unit_price_vnd);
         if (!Number.isSafeInteger(value) || value<0) throw new Error("Invalid price");
-        return {...row,base_unit_price_vnd:value};
+        // The same "From" price the catalog card shows, with its parts (MOQ tier + cheapest fabric).
+        const {surcharges=[],tiers=[],...rest}=row,price=priceSummary(tiers.map((t:{from:number;to:number|null;unit_price_vnd:string})=>({...t,unit_price_vnd:Number(t.unit_price_vnd)})),surcharges.map(Number),row.min_order_quantity??1);
+        return {...rest,base_unit_price_vnd:value,price_from:price?.from??null,price_tier:price?.from_tier??null,price_material:price?.material??null};
       });
       return Response.json({products,total:Number(count.rows[0].total),page,pageSize,status_counts:statusCounts,categories},{headers});
     });

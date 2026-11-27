@@ -1,0 +1,16 @@
+/* Unsaved-changes dialog (Storefront and Staff). Buttons stay on one row; destructive left, safe primary right. */
+.unsaved-modal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:1rem;background:#0b183080}
+.unsaved-card{width:max-content;min-width:min(28rem,100%);max-width:calc(100vw - 2rem);padding:1.3rem 1.4rem;border-radius:1rem;background:#fff;color:#10234a;box-shadow:0 20px 50px #0b183040;font-family:inherit}
+.unsaved-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.5rem}
+.unsaved-card h2{margin:0;font-size:1.15rem;line-height:1.3}
+.unsaved-card p{max-width:30rem;margin:0 0 1.2rem;color:#5b6b82;font-size:.92rem;line-height:1.5}
+.unsaved-actions{display:flex;align-items:center;gap:.6rem;flex-wrap:nowrap}
+.unsaved-gap{flex:1;min-width:1rem}
+.unsaved-card button{font:inherit;cursor:pointer}
+.unsaved-modal .unsaved-actions button{white-space:nowrap;min-height:2.4rem!important;height:auto;margin:0;padding:0 1rem!important;border-radius:.6rem!important;font-weight:700;box-shadow:none!important;width:auto}
+.unsaved-modal .unsaved-discard{border:1px solid #e3b4b4!important;background:#fff!important;color:#9b2c2c!important}
+.unsaved-modal .unsaved-discard:hover{background:#fdf1f1!important}
+.unsaved-modal .unsaved-secondary{border:1px solid #d6dde8!important;background:#fff!important;color:#10234a!important}
+.unsaved-modal .unsaved-primary{border:1px solid #10234a!important;background:#10234a!important;color:#fff!important}
+.unsaved-modal .unsaved-x{width:2rem;height:2rem;min-height:0!important;margin:0;padding:0!important;border:0!important;border-radius:999px!important;background:transparent!important;color:#5b6b82!important;font-size:1.3rem;line-height:1;box-shadow:none!important}
+.unsaved-modal .unsaved-x:hover{background:#eef2f7!important}

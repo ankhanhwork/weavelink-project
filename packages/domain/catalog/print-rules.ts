@@ -13,6 +13,9 @@ export type Artwork = { colors?: number | null; gradient?: boolean | null };
 const methodLabel: Record<string, string> = { dtg: "DTG", screen_print: "Screen print", vinyl: "Heat-transfer vinyl", sublimation: "Sublimation", embroidery: "Embroidery" };
 export const printMethodLabel = (m: Pick<PrintRule, "code" | "name">) => (m.code && methodLabel[m.code]) || m.name;
 
+/** Owner decision 2026-11-25: gradients on these methods need a special technique. */
+export const gradientNote = (code: string | null) => code === "screen_print" || code === "embroidery" ? "Gradients use a special technique; the workshop must confirm." : null;
+
 /** Returns null when the method may be used, otherwise a customer-facing reason. */
 export function printProblem(m: PrintRule, fabric: Fabric | undefined, colorIsLight: boolean | undefined, overrides: Override[] = [], artwork: Artwork = {}): string | null {
   const label = printMethodLabel(m);

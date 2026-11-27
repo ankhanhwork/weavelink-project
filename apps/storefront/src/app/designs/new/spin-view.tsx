@@ -1,0 +1,108 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+import type {PointerEvent} from "react";
+import {spinLogoStrips} from "../../../../../../packages/domain/design/spin.js";
+import {garmentFeel,inkLight} from "../../../../../../packages/domain/design/print-surface.js";
+
+// 360° turntable mockup (owner request 2026-11-25): 72 frames, 5° apart, cut from a turntable video.
+// The artwork is drawn on a cylinder fitted to the shirt in each frame; it turns away and hides with the garment.
+type Asset={image:ImageBitmap;x:number;y:number;w:number;h:number;side:string};
+type FrameInfo={top:number;bot:number;cx:number;torso:number;angle?:number};
+// One folder per product style and colour (frames cut from that colour's turntable video, with their own measurements and angles).
+const spinSets:Record<string,{folder:string;colours:string[]}>={
+  tee_crew_short:{folder:"tee-spin-v1",colours:["white","black","navy"]},
+  jacket_windbreaker:{folder:"jacket-windbreaker-spin-v1",colours:["navy"]},
+  ppe_top:{folder:"ppe-top-spin-v1",colours:["white","black","navy"]},
+  ppe_vest:{folder:"ppe-vest-spin-v1",colours:["black","navy"]},
+  sport_top:{folder:"sport-top-spin-v1",colours:["white","black"]},
+  cap_baseball:{folder:"cap-baseball-spin-v1",colours:["white"]},
+};
+export function spinFor(style:string|null|undefined,colour:string){const set=spinSets[style??""],c=colour.toLowerCase();return set?.colours.includes(c)?`${set.folder}/${c}`:null;}
+const caches=new Map<string,Promise<{frames:FrameInfo[];size:number;images:HTMLImageElement[]}>>();
+function loadSpin(colour:string){
+  const base=`/design-templates/${colour}`;let cache=caches.get(colour);
+  if(!cache){cache=fetch(`${base}/frames.json`).then(r=>r.json()).then((meta:{size:number;frames:FrameInfo[];direction?:number})=>{const order=meta.frames.map((_,k)=>meta.direction===-1?(meta.frames.length-k)%meta.frames.length:k);return {...meta,frames:order.map(k=>meta.frames[k]),order};}).then(async(meta)=>({...meta,images:await Promise.all(meta.order.map(k=>new Promise<HTMLImageElement>((ok,fail)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>fail(new Error("Spin photos failed to load."));i.src=`${base}/${String(k).padStart(2,"0")}.webp`;})))}))
+    .catch(e=>{caches.delete(colour);throw e;});caches.set(colour,cache);}
+  return cache;
+}
+// The shirt's outline in a frame: pixels that differ from the plain studio background, with a soft edge.
+const masks=new Map<string,HTMLCanvasElement>();
+function shirtMask(img:HTMLImageElement,s:number,key:string){
+  const hit=masks.get(key);if(hit)return hit;
+  const m=document.createElement("canvas");m.width=m.height=s;const x=m.getContext("2d",{willReadFrequently:true})!;x.drawImage(img,0,0,s,s);
+  const d=x.getImageData(0,0,s,s),p=d.data,bg=[p[0],p[1],p[2]];
+  for(let q=0;q<p.length;q+=4){const diff=Math.abs(p[q]-bg[0])+Math.abs(p[q+1]-bg[1])+Math.abs(p[q+2]-bg[2]);p[q+3]=Math.max(0,Math.min(255,(diff-14)*12));}
+  x.putImageData(d,0,0);masks.set(key,m);return m;
+}
+// The chosen fabric laid over the shirt in a frame (owner request 2026-11-25), cached per frame and fabric.
+// The texture is laid in screen space at the shirt's millimetre scale; fine grain reads the same at every angle.
+const fabricFrames=new Map<string,HTMLCanvasElement>();
+// Brightness of a frame, used to give prints the shirt's light and folds (cached per frame).
+const lights=new Map<string,Float32Array>();
+function frameLight(img:HTMLImageElement,s:number,key:string){
+  const hit=lights.get(key);if(hit)return hit;
+  const c=document.createElement("canvas");c.width=c.height=s;const x=c.getContext("2d",{willReadFrequently:true})!;x.drawImage(img,0,0,s,s);
+  const p=x.getImageData(0,0,s,s).data,L=new Float32Array(s*s);for(let i=0;i<s*s;i++)L[i]=(p[i*4]+p[i*4+1]+p[i*4+2])/3;
+  lights.set(key,L);return L;
+}
+function fabricFrame(img:HTMLImageElement,s:number,key:string,material:string,mmPerPx:number){
+  const id=key+"|"+material,hit=fabricFrames.get(id);if(hit)return hit;
+  const c=document.createElement("canvas");c.width=c.height=s;const x=c.getContext("2d",{willReadFrequently:true})!;x.drawImage(img,0,0,s,s);
+  const d=x.getImageData(0,0,s,s),p=d.data,m=shirtMask(img,s,key).getContext("2d")!.getImageData(0,0,s,s).data;
+  for(let y=0;y<s;y++)for(let i=0;i<s;i++){const q=(y*s+i)*4,on=m[q+3]/255;if(!on)continue;
+    // A pixel here is about 2 mm, coarser than the weave: average 3×3 samples so the pattern does not alias into moiré.
+    let g=0;for(let sy=0;sy<3;sy++)for(let sx=0;sx<3;sx++)g+=garmentFeel(material,(i+(sx+.5)/3)*mmPerPx,(y+(sy+.5)/3)*mmPerPx);
+    const f=1+(g/9-1)*on;p[q]=Math.min(255,p[q]*f);p[q+1]=Math.min(255,p[q+1]*f);p[q+2]=Math.min(255,p[q+2]*f);}
+  x.putImageData(d,0,0);fabricFrames.set(id,c);return c;
+}
+// fixed: show one shaped view (0 front, 90 left side, 180 back, 270 right side) without turning controls.
+export function SpinView({colour="tee-spin-v1/white",assets,surface,material="",fixed,thumb=false}:{fixed?:number;thumb?:boolean;colour?:string;material?:string;assets:Asset[];surface:{front?:{w:number;h:number};back?:{w:number;h:number}}}){
+  const canvas=useRef<HTMLCanvasElement>(null),drag=useRef<{x:number;deg:number}|null>(null);
+  const [data,setData]=useState<Awaited<ReturnType<typeof loadSpin>>|null>(null),[deg,setDegState]=useState(0),[error,setError]=useState("");
+  // Clockwise degrees from the front (seen from above); 360 stays 360 instead of jumping to 0.
+  const frame=data&&fixed!==undefined?data.frames.reduce((b,f2,i)=>Math.abs(((f2.angle??i*5)-fixed+540)%360-180)<Math.abs(((data.frames[b].angle??b*5)-fixed+540)%360-180)?i:b,0):((72-Math.round(deg/5))%72+72)%72;
+  const setDeg=(d:number)=>setDegState(Math.min(360,Math.max(0,Math.round(d/5)*5)));
+  const wrap=(d:number)=>{const w=((d%360)+360)%360;return w===0&&d>0?360:w;};
+  useEffect(()=>{let on=true;loadSpin(colour).then(d=>{if(on)setData(d);}).catch(e=>{if(on)setError(e.message);});return()=>{on=false;};},[colour]);
+  useEffect(()=>{
+    const c=canvas.current;if(!c||!data)return;
+    const x=c.getContext("2d")!,f=data.frames[frame],s=data.size;
+    x.clearRect(0,0,s,s);x.drawImage(material?fabricFrame(data.images[frame],s,colour+":"+frame,material,520/data.frames[0].torso):data.images[frame],0,0,s,s);
+    const ref=data.frames[0],profile=data.frames.reduce((m,y)=>y.torso<m.torso?y:m);
+    // Prints are drawn on a layer that is then cut to the shirt's outline, so a print near the turning edge wraps out of view instead of floating past it.
+    const layer=document.createElement("canvas");layer.width=layer.height=s;const l=layer.getContext("2d")!;
+    for(const a of assets){
+      const area=a.side==="back"?surface.back:surface.front;if(!area)continue;
+      for(const strip of spinLogoStrips({angle:f.angle??frame*5,side:a.side==="back"?"back":"front",placement:a,area,frame:f,front:ref,profile})){
+        l.globalAlpha=strip.alpha;l.drawImage(a.image,strip.sx*a.image.width,0,strip.sw*a.image.width,a.image.height,strip.dx,strip.dy,strip.dw,strip.dh);
+      }
+    }
+    l.globalAlpha=1;l.globalCompositeOperation="destination-in";l.drawImage(shirtMask(data.images[frame],s,colour+":"+frame),0,0);
+    // Owner request 2026-11-26: the print takes the shirt's light and folds, as in Mockups (relative to the shirt's own brightness under the print).
+    const L=frameLight(data.images[frame],s,colour+":"+frame),d=l.getImageData(0,0,s,s),p=d.data;let sum=0,n=0;
+    for(let i=0;i<s*s;i++)if(p[i*4+3]>8){sum+=L[i];n++;}
+    if(n){const mean=sum/n,at=(i:number)=>L[Math.max(0,Math.min(s*s-1,i))];
+      for(let i=0;i<s*s;i++){if(p[i*4+3]<=8)continue;const local=(at(i-4)+at(i+4)+at(i-4*s)+at(i+4*s))/4,k=inkLight(L[i],local,mean);p[i*4]=Math.min(255,p[i*4]*k);p[i*4+1]=Math.min(255,p[i*4+1]*k);p[i*4+2]=Math.min(255,p[i*4+2]*k);}
+      l.globalCompositeOperation="source-over";l.putImageData(d,0,0);}
+    x.drawImage(layer,0,0);
+  },[data,frame,assets,surface,material,colour,fixed]);
+  const turn=(n:number)=>setDegState(d=>wrap(d-n*5));
+  // Clockwise degrees shown to the customer; typed values snap to the nearest 5° photo.
+  function move(e:PointerEvent<HTMLCanvasElement>){const d=drag.current;if(!d)return;const r=e.currentTarget.getBoundingClientRect();setDegState(wrap(d.deg+Math.round((e.clientX-d.x)/(r.width/72*1.2))*5));}
+  if(error)return <p role="alert">{error}</p>;
+  if(!data)return <p role="status">Loading 360° photos…</p>;
+  if(fixed!==undefined)return <canvas ref={canvas} width={data.size} height={data.size} className={`design-photo${thumb?"":" spin-still"}`} role="img" aria-label={`Shaped view at ${fixed} degrees`}/>;
+  return <div className="spin-view">
+    <canvas ref={canvas} width={data.size} height={data.size} className="design-photo spin-canvas" role="img" tabIndex={0} aria-label={`360 degree view, ${frame*5} degrees. Drag or use the arrow keys to turn.`}
+      onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,deg};}} onPointerMove={move} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}}
+      onKeyDown={e=>{if(e.key==="ArrowLeft"){e.preventDefault();turn(1);}if(e.key==="ArrowRight"){e.preventDefault();turn(-1);}}}/>
+    <div className="spin-dial" aria-label="Turn">
+      <button type="button" className="spin-step" aria-label="Turn 15° anticlockwise" onClick={()=>turn(3)}>−</button>
+      <div className="spin-track"><input type="range" min={0} max={360} step={5} value={deg} style={{["--pct" as string]:`${deg/3.6}%`}} aria-label="Turn angle" aria-valuetext={`${deg} degrees`} onChange={e=>setDeg(e.target.valueAsNumber)}/>
+        <div className="spin-ticks">{([[0,"Front"],[90,"Right"],[180,"Back"],[270,"Left"],[360,"Front"]] as const).map(([d,name])=><button key={d} type="button" aria-pressed={deg===d} aria-label={`Turn to ${name.toLowerCase()} (${d}°)`} onClick={()=>setDeg(d)}>{name}</button>)}</div></div>
+      <button type="button" className="spin-step" aria-label="Turn 15° clockwise" onClick={()=>turn(-3)}>+</button>
+      <label className="spin-deg"><input type="number" min={0} max={360} step={5} value={deg} aria-label="Angle in degrees" onChange={e=>{if(Number.isFinite(e.target.valueAsNumber))setDeg(e.target.valueAsNumber);}}/>°</label>
+    </div>
+    <p className="design-note">Drag the shirt or the slider to the right to turn it clockwise. Appearance only; the logo position on turned views is approximate.</p>
+  </div>;
+}
