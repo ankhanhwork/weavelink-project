@@ -6,6 +6,7 @@ import type {SearchProduct} from "./product-search.ts";
 import {catalogChoices,synonymSetVersion,popularityVersion,popularKeywords} from "./search-config.ts";
 import {cleanDescription,cleanName,presentCatalogProduct} from "./catalog-presentation.ts";
 import {CATALOG_LINES,displayName,groupStyles,materialVariants,styleName} from "./catalog-styles.ts";
+import {priceSummary} from "../../../../packages/domain/catalog/pricing.ts";
 
 function vnd(value: unknown): number {
   if (typeof value !== "string" || !/^\d+$/.test(value)) throw new Error("Invalid catalog price");
@@ -14,13 +15,22 @@ function vnd(value: unknown): number {
   return amount;
 }
 
+// S14: the card shows the price at the MOQ and the lowest price a larger order reaches (cheapest material for both).
+function cardPrice(row:{base_unit_price_vnd:string;min_order_quantity:number;surcharges?:string[];tiers?:{from:number;to:number|null;unit_price_vnd:string}[]}){
+  const surcharges=(row.surcharges??[]).map(vnd),p=priceSummary((row.tiers??[]).map(t=>({...t,unit_price_vnd:vnd(t.unit_price_vnd)})),surcharges,row.min_order_quantity);
+  // No tiers yet: base price plus the cheapest fabric.
+  const base=vnd(row.base_unit_price_vnd)+(surcharges.length?Math.min(...surcharges):0);
+  return {price_from:p?.from??base,price_best:p?.best??base,best_qty:p?.best_qty??row.min_order_quantity};
+}
+
 export async function readCatalog(params: URLSearchParams) {
   const input=catalogInput(params,catalogChoices.categories,catalogChoices);
   return withCatalogConnection(async client => {
     // shortcut: request-local index is sized for the specified 50-product classroom catalogue; profile before scaling.
     const rows=await client.query(`select p.product_id,p.sku,p.current_version,v.product_version_id,v.name,v.category,coalesce(g.name_vi,v.branch) as branch,cc.compare_group,v.keywords,v.created_at,v.base_unit_price_vnd,v.min_order_quantity,v.max_units_per_order,
       v.subcategory_code,cc.name_vi as subcategory,cc.parent_code as category_code,v.audience,array_remove(array[v.collar_style,v.sleeve_style],null) as styles,
-      coalesce((select min(m.option_surcharge_vnd) from app_private.product_materials m where m.product_version_id=v.product_version_id),0)::text as min_surcharge_vnd,
+      coalesce((select jsonb_agg(m.option_surcharge_vnd::text) from app_private.product_materials m where m.product_version_id=v.product_version_id),'[]') as surcharges,
+      coalesce((select jsonb_agg(jsonb_build_object('from',t.quantity_from,'to',t.quantity_to,'unit_price_vnd',t.unit_price_vnd::text)) from app_private.volume_pricing_tiers t where t.product_version_id=v.product_version_id),'[]') as tiers,
       coalesce((select jsonb_agg(i.name_vi order by i.sort_order) from app_private.product_industries pi join app_private.industries i on i.code=pi.industry_code where pi.product_id=p.product_id),'[]') as industries,
       coalesce((select jsonb_agg(pi.industry_code) from app_private.product_industries pi where pi.product_id=p.product_id),'[]') as industry_codes,
       coalesce((select jsonb_agg(distinct pm.code) from app_private.product_options o join app_private.print_methods pm on pm.print_method_id=o.print_method_id where o.product_version_id=v.product_version_id and pm.code is not null),'[]') as print_codes,
@@ -35,7 +45,7 @@ export async function readCatalog(params: URLSearchParams) {
       where p.status='Published'`);
     const tree=(await client.query(`select c.code,c.parent_code,c.name_vi,c.name_en,c.sort_order from app_private.catalog_categories c order by c.parent_code nulls first,c.sort_order`)).rows as {code:string;parent_code:string|null;name_vi:string;name_en:string}[];
     const industryList=(await client.query(`select code,name_vi,name_en from app_private.industries order by sort_order`)).rows as {code:string;name_vi:string;name_en:string}[];
-    const all=rows.rows.map(row=>presentCatalogProduct({...row,base_unit_price_vnd:vnd(row.base_unit_price_vnd),price_from:vnd(row.base_unit_price_vnd)+vnd(row.min_surcharge_vnd??"0")})) as (SearchProduct & {base_unit_price_vnd:number;price_from:number;sizes:string[];created_at:string;image_id:string|null;image_is_demo:boolean;catalog_image_url?:string;min_order_quantity:number;max_units_per_order:number;branch:string;compare_group:string|null;current_version:number;product_version_id:string;subcategory_code:string|null;category_code:string|null;industry_codes:string[];print_codes:string[]})[];
+    const all=rows.rows.map(row=>presentCatalogProduct({...row,base_unit_price_vnd:vnd(row.base_unit_price_vnd),...cardPrice(row)})) as (SearchProduct & {base_unit_price_vnd:number;price_from:number;price_best:number;best_qty:number;sizes:string[];created_at:string;image_id:string|null;image_is_demo:boolean;catalog_image_url?:string;min_order_quantity:number;max_units_per_order:number;branch:string;compare_group:string|null;current_version:number;product_version_id:string;subcategory_code:string|null;category_code:string|null;industry_codes:string[];print_codes:string[]})[];
     // Unknown taxonomy codes are rejected rather than broadening the query (MFG-04 BR-010).
     if((input.cat&&!tree.some(c=>c.code===input.cat&&!c.parent_code))||(input.sub&&!tree.some(c=>c.code===input.sub&&c.parent_code))||(input.industry&&!industryList.some(i=>i.code===input.industry)))throw Object.assign(new Error("Invalid catalog category"),{status:422});
     const {matches,corrections,ignored}=searchProducts(all,input.q??"");

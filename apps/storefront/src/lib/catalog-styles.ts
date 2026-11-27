@@ -10,7 +10,7 @@ const displayNames: [RegExp, string][] = [[/^Áo polo doanh nghiệp/, "Áo polo
 export const displayName = (name: string) => displayNames.reduce((n, [from, to]) => n.replace(from, to), name);
 const styleKey = (name: string) => displayName(styleName(name));
 
-type Item = { product_id: string; category: string; name: string; base_unit_price_vnd: number; price_from?: number; materials: string[] };
+type Item = { product_id: string; category: string; name: string; base_unit_price_vnd: number; price_from?: number; price_best?: number; best_qty?: number; materials: string[] };
 
 const cheaper = (a: Item, b: Item) => a.base_unit_price_vnd - b.base_unit_price_vnd || a.product_id.localeCompare(b.product_id);
 
@@ -28,6 +28,7 @@ export function groupStyles<T extends Item>(items: T[]) {
       style_name: styleKey(rep.name),
       variant_count: members.length,
       price_from: Math.min(...members.map(m => m.price_from ?? m.base_unit_price_vnd)),
+      ...(([b]) => ({ price_best: b.price_best, best_qty: b.best_qty }))([...members].sort((a, b) => (a.price_best ?? a.base_unit_price_vnd) - (b.price_best ?? b.base_unit_price_vnd))),
       style_materials: [...new Set(members.flatMap(m => m.materials))],
     };
   });

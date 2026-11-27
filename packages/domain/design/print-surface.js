@@ -30,9 +30,99 @@ export function rasterPrint(source,sw,sh,width,height,triangles){
   return out;
 }
 
-// Opaque ink retains its own colour; fabric contributes light and fine texture.
-export function inkLight(luminance,localMean){
-  const shape=Math.max(.6,Math.min(1.08,luminance/235));
-  const texture=Math.max(.85,Math.min(1.12,luminance/Math.max(1,localMean)));
-  return Math.max(.5,Math.min(1.12,Math.pow(shape,1.35)*texture));
+// How each print method looks on the garment (appearance only). Returns [r,g,b,alpha,light] for one pixel.
+// light is the garment light/texture factor; x,y are canvas pixels for stitch and halftone patterns.
+// Fewer inks/threads: snap hue, saturation and lightness separately, so a colour keeps its hue
+// (snapping R, G and B one by one turns dark blue into grey and adds stray teal).
+function inks(r,g,b,n,t=.5){
+  const max=Math.max(r,g,b)/255,min=Math.min(r,g,b)/255,l=(max+min)/2,d=max-min;
+  let h=0,s=0;
+  if(d){s=d/(1-Math.abs(2*l-1));h=max===r/255?((g-b)/255/d+6)%6:max===g/255?(b-r)/255/d+2:(r-g)/255/d+4;}
+  // t=.5 rounds to the nearest ink; a varying t between 0 and 1 dithers between the two nearest inks (gradients).
+  const snap=(v,k)=>Math.min(k,Math.floor(v*k+t))/k;
+  // Hue is never dithered, so flat colours such as yellow text stay solid; with gradients (halftone / thread blending) hue is kept as is.
+  h=t===.5?Math.round(h/6*12)/12*6:h;s=snap(Math.min(1,s),3);const L=snap(l,n);
+  const c=(1-Math.abs(2*L-1))*s,X=c*(1-Math.abs(h%2-1)),m=L-c/2;
+  const [R,G,B]=[[c,X,0],[X,c,0],[0,c,X],[0,X,c],[X,0,c],[c,0,X]][Math.floor(h)%6];
+  return [(R+m)*255,(G+m)*255,(B+m)*255];
+}
+const edge=(a,mid)=>Math.max(0,Math.min(255,(a-mid)*4+128));
+// Gradient patterns: screen print mixes two inks with 45° halftone dots; embroidery alternates two threads across the stitches.
+const TAU=Math.PI*2;
+const halftone=(x,y)=>{const u=(x+y)*.7071,v=(x-y)*.7071;return (Math.cos(u*TAU/4)+Math.cos(v*TAU/4)+2)/4;};
+const threadMix=(x,y)=>((x+y)/2.4+.35*Math.sin((x-y)*.7))%1;
+// Spot inks / threads (owner request 2026-11-25, realism): a real screen printer, vinyl cutter or embroiderer picks
+// the design's own few colours, so the palette is taken from the artwork (k-means), not from a fixed colour grid.
+/** @param {Uint8ClampedArray} p RGBA pixels @param {number} k colours */
+export function inkPalette(p,k){
+  const pts=[];const step=Math.max(1,Math.floor(p.length/4/6000));
+  for(let q=0;q<p.length;q+=4*step)if(p[q+3]>128)pts.push([p[q],p[q+1],p[q+2]]);
+  if(!pts.length)return [];
+  const dist=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+  const c=[pts[0].slice()];// farthest-point start keeps small but distinct colours (text, outlines)
+  while(c.length<k){let best=null,bd=-1;for(const v of pts){const d=Math.min(...c.map(x=>dist(v,x)));if(d>bd){bd=d;best=v;}}if(bd<64)break;c.push(best.slice());}
+  for(let it=0;it<8;it++){const s=c.map(()=>[0,0,0,0]);
+    for(const v of pts){let j=0,bd=1e9;c.forEach((x,i)=>{const d=dist(v,x);if(d<bd){bd=d;j=i;}});s[j][0]+=v[0];s[j][1]+=v[1];s[j][2]+=v[2];s[j][3]++;}
+    s.forEach((t,i)=>{if(t[3])c[i]=[t[0]/t[3],t[1]/t[3],t[2]/t[3]];});}
+  return c;
+}
+/** Nearest ink; with a threshold t (0–1) a pixel between two inks picks the second one in proportion (halftone / thread mix). */
+export function paletteInk(pal,r,g,b,t){
+  let i1=0,i2=0,d1=1e12,d2=1e12;
+  pal.forEach((c,i)=>{const d=(c[0]-r)**2+(c[1]-g)**2+(c[2]-b)**2;if(d<d1){d2=d1;i2=i1;d1=d;i1=i;}else if(d<d2){d2=d;i2=i;}});
+  if(t===undefined||pal.length<2)return pal[i1];
+  const w=Math.sqrt(d1)/(Math.sqrt(d1)+Math.sqrt(d2)||1);return t<w?pal[i2]:pal[i1];
+}
+export function methodLook(method,r,g,b,a,light,x,y,gradient=false,palette){
+  switch(method){
+    case 'screen_print':{ // thick matte ink, a few flat inks, slight fabric texture through it
+      const t=1+(light-1)*.6;return [...(palette?.length?paletteInk(palette,r,g,b,gradient?halftone(x,y):undefined):inks(r,g,b,6,gradient?halftone(x,y):.5)).map(v=>v*t),edge(a,96)];}
+    case 'vinyl':{ // flat film with crisp edges and a soft diagonal sheen, hides fabric texture
+      const sheen=1+.10*Math.max(0,Math.sin((x+y)*.02));return [...(palette?.length?paletteInk(palette,r,g,b):inks(r,g,b,4)).map(v=>v*sheen),edge(a,128)];}
+    case 'embroidery':{ // thread colours with diagonal stitch ridges
+      // Fine diagonal stitches only (the extra horizontal wave showed as scan lines on photos).
+      const ridge=.93+.07*Math.abs(Math.sin((x-y)*.9));return [...(palette?.length?paletteInk(palette,r,g,b,gradient?threadMix(x,y):undefined):inks(r,g,b,5,gradient?threadMix(x,y):.5)).map(v=>v*ridge),edge(a,110)];}
+    case 'sublimation':{ // dye inside the fibres: vivid, no ink layer, slightly translucent
+      const t=1+(light-1)*1.6,l=(r+g+b)/3,v=1.1;return [(l+(r-l)*v)*t,(l+(g-l)*v)*t,(l+(b-l)*v)*t,a*.9];}
+    default:{ // DTG: water-based ink soaks into the cotton: a little less contrast and saturation, soft edges
+      const l=(r+g+b)/3,v=.9,m=c=>(128+(l+(c-l)*v-128)*.94)*light;return [m(r),m(g),m(b),a*.96];}
+  }
+}
+
+// How strongly each method's ink takes the garment's folds and texture (thick screen ink and vinyl film hide more).
+export function methodLight(method,light){
+  const k={screen_print:.6,vinyl:.25,embroidery:.5,sublimation:1.6}[method]??1;
+  return 1+(light-1)*k;
+}
+
+// How the fabric changes the ink (appearance only). Returns the adjusted garment light factor.
+// Cotton absorbs ink and shows its weave; polyester is smoother with a slight sheen; khaki twill shows diagonal ribs.
+export function fabricFeel(material,light,x,y){
+  const m=(material??'').toLowerCase();
+  if(m.includes('kaki')||m.includes('khaki'))return (1+(light-1)*1.3)*(1+.05*Math.sin((x+y)*1.4));
+  if(m.includes('polyester')&&!m.includes('cotton'))return (1+(light-1)*.6)*(1+.05*Math.max(0,Math.sin((x-y)*.03)));
+  if(m.includes('65/35'))return 1+(light-1)*.9;
+  return (1+(light-1)*1.15)*(1+.02*Math.sin(x*2.1)*Math.sin(y*2.1));
+}
+
+// The fabric over the whole garment (appearance only), as a brightness factor. x,y are millimetres on the garment.
+// Cotton: fine matte grain; 65/35: lighter grain; polyester: smooth with broad soft sheen; khaki: diagonal twill ribs.
+// Random grain per 0.3 mm cell (hashed cell index, so it never forms stripes), from -1 to 1.
+const grain=(x,y)=>{const i=Math.floor(x/.3),j=Math.floor(y/.3),v=Math.sin(i*127.1+j*311.7)*43758.5453;return (v-Math.floor(v))*2-1;};
+export function garmentFeel(material,x,y){
+  const m=(material??'').toLowerCase();
+  if(m.includes('kaki')||m.includes('khaki'))return 1+.07*Math.sin((x+y)*2*Math.PI/1.2)+.02*grain(x,y);
+  // one soft, wide sheen (narrower bands looked like painted stripes on the whole shirt)
+  if(m.includes('polyester')&&!m.includes('cotton'))return 1+.035*Math.sin((x*.6+y)*2*Math.PI/520)-.01;
+  if(m.includes('65/35'))return 1+.025*grain(x,y);
+  if(m.includes('cotton'))return .985+.045*grain(x,y);
+  return 1;
+}
+
+// Opaque ink retains its own colour; fabric contributes only folds and fine texture.
+// Both are differences from the garment's own brightness under the print, so dark fabric does not darken the ink.
+export function inkLight(luminance,localMean,fabricMean){
+  const shape=Math.max(.75,Math.min(1.08,1+(luminance-fabricMean)/235));
+  const texture=Math.max(.85,Math.min(1.12,1+(luminance-localMean)/235));
+  return Math.max(.7,Math.min(1.12,shape*texture));
 }

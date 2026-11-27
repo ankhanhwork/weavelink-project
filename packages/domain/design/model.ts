@@ -6,7 +6,9 @@ export type Placement = {asset_id:string;original_asset_id?:string;side:Side;x_m
 export type Area = {size:string;side:Side;width_mm:number;height_mm:number;origin_x_mm:number;origin_y_mm:number};
 export type Template = {id:string;side:Side;asset_id:string;surface:{width_mm:number;height_mm:number}};
 export type Method = {id:string;name:string;compatible_materials:string[]|null;incompatible_materials:string[]|null;sides:Side[]}&Partial<Omit<PrintRule,"id"|"name">>;
-export type Rules = {product_id:string;product_version_id:string;version:number;name:string;colors:string[];materials:string[];methods:Method[];sizes:string[];areas:Area[];templates:Template[];fabrics?:Fabric[];material_colors?:Record<string,string[]>;light_colors?:string[];overrides?:Override[]};
+// S22 (P1 step 3): a calibrated garment photo; frame is where the 300×400 mm print surface sits, as image fractions.
+export type Photo = {material:string;color:string;side:"Front"|"Back";asset_id:string;frame:{origin:number[];u:number[];v:number[]}};
+export type Rules = {product_id:string;product_version_id:string;version:number;name:string;style?:string|null;models?:{label:string;color:string;asset_id:string;frame:{origin:number[];u:number[];v:number[]}}[];colors:string[];materials:string[];methods:Method[];sizes:string[];areas:Area[];templates:Template[];fabrics?:Fabric[];material_colors?:Record<string,string[]>;light_colors?:string[];overrides?:Override[];photos?:Photo[]};
 export type Configuration = {color:string;material:string;print_method:string;placements:Placement[];artwork_colors?:number;artwork_gradient?:boolean};
 export class DesignError extends Error {
   status:number;code:string;fields:Record<string,string>;

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { UnsavedGuard } from "@weavelink/auth/unsaved-guard";
 import { TableFooter } from "@weavelink/auth/table-footer";
 import { call, delivery, roleLabel, type ApiError } from "./staff-actions";
 import { StaffRoleFields } from "./role-fields";
@@ -19,6 +20,8 @@ export function StaffAccounts({ initialSearch = "" }: { initialSearch?: string }
   const [rows, setRows] = useState<Staff[] | null>(null), [count, setCount] = useState(0), [page, setPage] = useState(1);
   const [filters, setFilters] = useState({ role: "", status: "", q: initialSearch }), [loadError, setLoadError] = useState("");
   const [notice, setNotice] = useState(""), [error, setError] = useState<ApiError | null>(null), [busy, setBusy] = useState(false);
+  // The edit dialog has unsaved changes once a field is typed in; leaving the page then asks first.
+  const [editDirty, setEditDirty] = useState(false);
   const [editing, setEditing] = useState<Staff | null>(null), [removing, setRemoving] = useState<Staff | null>(null), [confirmation, setConfirmation] = useState("");
   const deleteKeys = useRef<Record<string, string>>({});
 
@@ -91,7 +94,7 @@ export function StaffAccounts({ initialSearch = "" }: { initialSearch?: string }
             {s.status === "Invited" && s.invitation && <><br /><small>{s.invitation.expired ? "Invitation expired" : `Expires ${when(s.invitation.expires_at)}`} · Email {s.invitation.delivery_status.toLowerCase()}</small></>}
             {s.deleted_at && <><br /><small>Removed {when(s.deleted_at)}</small></>}</td>
           <td>{work === 0 ? "None" : <ul className="staff-accounts-work">{Object.entries(s.open_work_counts).filter(([, v]) => Number(v) > 0).map(([k, v]) => <li key={k}>{v} {workLabel[k] ?? k}</li>)}</ul>}</td>
-          <td><div className="staff-accounts-actions">{!locked && <button type="button" disabled={busy} onClick={() => { setError(null); setEditing(s); }}>Edit</button>}
+          <td><div className="staff-accounts-actions">{!locked && <button type="button" disabled={busy} onClick={() => { setError(null); setEditDirty(false); setEditing(s); }}>Edit</button>}
             {s.status === "Invited" && <button type="button" disabled={busy} onClick={() => resend(s)}>Resend invitation</button>}
             {s.status === "Active" && <button type="button" disabled={busy || s.last_active_system_admin || work > 0} title={s.last_active_system_admin ? "The last active System Admin cannot be suspended." : work > 0 ? "Reassign open work first." : undefined} onClick={() => setStatus(s, "Suspended")}>Suspend</button>}
             {s.status === "Suspended" && <button type="button" disabled={busy} onClick={() => setStatus(s, "Active")}>Reactivate</button>}
@@ -99,7 +102,8 @@ export function StaffAccounts({ initialSearch = "" }: { initialSearch?: string }
         </tr>; })}</tbody></table></div>}
     {rows && rows.length > 0 && <TableFooter page={page} pageSize={20} total={count} busy={busy} onPage={n => void load(n)} />}
 
-    {editing && <div className="staff-accounts-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-heading"><form className="staff-accounts-card" onSubmit={save}>
+    <UnsavedGuard dirty={!!editing&&editDirty}/>
+    {editing && <div className="staff-accounts-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-heading"><form className="staff-accounts-card" onSubmit={save} onInput={() => setEditDirty(true)}>
       <h2 id="edit-heading">Edit {editing.full_name}</h2>
       <p className="admin-message">Changing the role or email signs the employee out of the Staff Portal. {editing.status === "Invited" && "For an invited employee, a role or email change cancels the pending link; resend the invitation afterwards."}</p>
       <label>Full name<input name="full_name" defaultValue={editing.full_name} required maxLength={100} autoFocus />{fieldError("full_name")}</label>

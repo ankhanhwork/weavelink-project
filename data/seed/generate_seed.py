@@ -158,7 +158,7 @@ def generate() -> dict[str, list[dict[str, object]]]:
          "size_bytes": 10485760 if i == 29 else 120000 + i, "created_at": f"2026-08-{((i-1)%28)+1:02d}T01:00:00Z"}
         for i in range(1, 31)
     ]
-    product_names = ["Áo thun cổ tròn", "Áo polo doanh nghiệp", "Sơ mi công sở", "Áo khoác đồng phục", "Áo bảo hộ phản quang", "Quần bảo hộ lao động"]
+    product_names = ["Áo thun cổ tròn tay ngắn", "Áo polo cổ bẻ", "Áo sơ mi tay dài", "Áo khoác đồng phục", "Áo bảo hộ phản quang", "Quần bảo hộ lao động"]
     skus = ["DEMO-TEE-001", "DEMO-POLO-002", "DEMO-SHIRT-003", "DEMO-JACKET-004", "DEMO-WORK-005", "DEMO-PANTS-006"]
     branches = ["Đồng phục"] * 4 + ["Đồ bảo hộ lao động"] * 2
     statuses = ["Published", "Published", "Published", "Hidden", "Draft", "Archived"]
@@ -267,7 +267,7 @@ def generate() -> dict[str, list[dict[str, object]]]:
          "score_abrasion_resistance": f[7][3], "score_stretch": f[7][4], "score_shape_retention": f[7][5], "status": f[8]}
         for i, (label, f) in enumerate(zip(material_labels, material_facts), 1)
     ]
-    product_material_ids = [[1, 2], [1, 2], [1, 2], [2, 3], [4], [4]]
+    product_material_ids = [[1, 2, 3], [1, 2, 3], [1, 2, 3], [2, 3], [4], [4]]  # every catalog style offers all three shirt fabrics (owner 2026-11-27)
     grade_surcharge = lambda key, grade: {"premium": price_rules[key][3], "standard": price_rules[key][2]}.get(grade, 0)
     tables["product_materials"] = [
         {"product_material_id": uid("product_material", p*10+m), "product_version_id": uid("product_version", p),
@@ -302,9 +302,9 @@ def generate() -> dict[str, list[dict[str, object]]]:
          "gradient_support": gradient, "recommended_min_qty": qmin, "recommended_max_qty": qmax}
         for i, (name, multi, fine, note, code, cotton, poly, light, colours, gradient, qmin, qmax) in enumerate([
             ("Direct print", "true", "true", "In DTG: cotton từ khoảng 80%, không giới hạn màu (dony.vn).", "dtg", 80, "", "false", "", "true", 1, ""),
-            ("Embroidery", "true", "false", "Thêu máy: tối đa 12–15 màu chỉ (dony.vn).", "embroidery", "", "", "false", 15, "false", 10, ""),
-            ("Screen print", "true", "false", "In lụa: 1–4 màu phẳng (dony.vn).", "screen_print", "", "", "false", 4, "false", 50, ""),
-            ("Heat-transfer vinyl", "false", "false", "In decal ép nhiệt: 1–2 màu (dony.vn).", "vinyl", "", "", "false", 2, "false", 1, 50),
+            ("Embroidery", "true", "false", "Thêu máy: tối đa 15 màu chỉ; chuyển màu bằng chỉ đổi màu (xưởng xác nhận).", "embroidery", "", "", "false", 15, "true", 10, ""),
+            ("Screen print", "true", "false", "In lụa: tối đa 8 màu; chuyển màu bằng chấm tram (xưởng xác nhận).", "screen_print", "", "", "false", 8, "true", 50, ""),
+            ("Heat-transfer vinyl", "true", "false", "In decal ép nhiệt: tối đa 5 lớp màu, không chuyển màu.", "vinyl", "", "", "false", 5, "false", 1, 50),
             ("Sublimation", "true", "true", "In chuyển nhiệt: polyester từ 65%, nền sáng (dony.vn).", "sublimation", "", 65, "true", "", "true", 1, ""),
         ], 1)
     ]

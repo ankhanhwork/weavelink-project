@@ -49,7 +49,7 @@ export function PersonalTryOn({revision,garment}:{revision:number;garment:()=>Pr
     }catch(e){if(id===job.current&&!abort.signal.aborted)setError(e instanceof Error?e.message:"Try-on failed. Your design is unchanged.");}
     finally{if(id===job.current){setBusy(false);controller.current=null;}}
   }
-  return <section className="design-panel" aria-label="Try on with your photo">
+  return <section className="design-panel design-tryon" aria-label="Try on with your photo">
     <h3>Try on with your photo</h3>
     <p>Optional. Your photo stays in this page only: it is not saved to your account, the design or the order, and it disappears when you leave, reload or sign out.</p>
     <label>Your photo (PNG, JPEG or WebP, up to 10 MiB)<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>void choose(e.target.files?.[0])}/></label>

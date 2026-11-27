@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import {UnsavedGuard,leaveTo} from "@weavelink/auth/unsaved-guard";
 import {flexibleIncentiveVnd,POLICY_VERSION} from "../../../../../../packages/domain/production/planning";
 type Quote={quote_id:string;request_json:Record<string,any>;merchandise_subtotal_vnd:number;shipping_vnd:number;tax_vnd:number;design_fee_vnd:number;total_vnd:number;expires_at:string;merge_opt_in:boolean};
 type Offer={eligible:boolean;policy_version:string;incentive_vnd:number;quantity:number};
@@ -14,12 +15,12 @@ export function ProductionChoice({quoteId}:{quoteId:string}){
  useEffect(()=>{try{const d=JSON.parse(sessionStorage.getItem(draftKey)??"null");if(d?.pick==="Standard"||d?.pick==="Flexible")setPick(d.pick);if(d?.agree===true)setAgree(true);}catch{}},[draftKey]);
  useEffect(()=>{try{if(pick||agree)sessionStorage.setItem(draftKey,JSON.stringify({pick,agree}));}catch{}},[draftKey,pick,agree]);
  useEffect(()=>{fetch(`/api/orders/quote/${quoteId}`,{cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(`${b.error.code}: ${b.error.message}`);setQ(b.quote);setOffer(b.flexible_offer);}).catch(e=>setError(e.message));},[quoteId]);
- async function save(flexible:boolean){setBusy(true);setError("");try{const r=await fetch(`/api/orders/quote/${quoteId}/production-choice`,{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":crypto.randomUUID()},body:JSON.stringify(flexible?{merge_opt_in:true,accepted_policy_version:POLICY_VERSION}:{merge_opt_in:false})}),b=await r.json();if(!r.ok)throw Error(b.error?.message??"Could not save your production choice.");location.assign(`/orders/summary?quote_id=${b.quote_id}${keep()}`);}catch(e){setError(e instanceof Error?e.message:"Could not save your production choice.");}finally{setBusy(false);}}
+ async function save(flexible:boolean){setBusy(true);setError("");try{const r=await fetch(`/api/orders/quote/${quoteId}/production-choice`,{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":crypto.randomUUID()},body:JSON.stringify(flexible?{merge_opt_in:true,accepted_policy_version:POLICY_VERSION}:{merge_opt_in:false})}),b=await r.json();if(!r.ok)throw Error(b.error?.message??"Could not save your production choice.");leaveTo(`/orders/summary?quote_id=${b.quote_id}${keep()}`);}catch(e){setError(e instanceof Error?e.message:"Could not save your production choice.");}finally{setBusy(false);}}
  if(!q||!offer)return <main className="order-create"><p role={error?"alert":"status"}>{error||"Loading production options…"}</p><a href="/orders">My orders</a></main>;
  const sub=Number(q.merchandise_subtotal_vnd),base=sub+Number(q.shipping_vnd)+Number(q.tax_vnd)+Number(q.design_fee_vnd),discount=offer.eligible?flexibleIncentiveVnd(sub):0;
  const rows=(flexible:boolean)=><dl className="order-money"><div><dt>Merchandise subtotal</dt><dd>{vnd(sub)}</dd></div>{flexible&&<div className="is-discount"><dt>Flexible discount (5%, max 250,000)</dt><dd>− {vnd(discount)}</dd></div>}<div><dt>Design fee</dt><dd>{vnd(q.design_fee_vnd)}</dd></div><div><dt>Shipping</dt><dd>{vnd(q.shipping_vnd)}</dd></div><div><dt>Tax (demo)</dt><dd>{vnd(q.tax_vnd)}</dd></div><div className="is-total"><dt>Total</dt><dd>{vnd(flexible?base-discount:base)}</dd></div></dl>;
  const terms=`/orders/merge/terms?design_id=${q.request_json.design_id}&quote_id=${quoteId}${keep()}`;
- return <main className="order-detail order-choice">
+ return <main className="order-detail order-choice"><UnsavedGuard dirty={!!pick&&!busy}/>
   <nav className="catalog-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href={`/orders/new?design_id=${q.request_json.design_id}&quote_id=${quoteId}${keep()}`}>Create order</a><span>/ Choose production option</span></nav>
   <div className="order-detail-head"><span/><h1>Choose production option</h1><p>Select how your order will be produced. All options require Dony admin approval before production starts.</p></div>
   {error&&<p role="alert" className="order-alert">{error}</p>}

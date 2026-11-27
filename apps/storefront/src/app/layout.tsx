@@ -1,3 +1,4 @@
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AccountMenu } from "@weavelink/auth/account-menu";
@@ -33,7 +34,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const lang = toLang((await cookies()).get(LANG_COOKIE)?.value), t = footerText[lang];
   return (
     <html lang={lang} className={font.variable}>
-      <body><AutoTranslate lang={lang} /><header className="store-header"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><span className="brand-mark">D</span><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><StoreNavigation lang={lang} /><LanguageToggle lang={lang} /><AccountMenu portal="Customer" /></header>{children}<footer className="store-footer"><div className="footer-company"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><span className="brand-mark">D</span><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><FooterContacts /></div><nav aria-label="Company information"><strong>{t.about}</strong><Link href="/about">{t.about}</Link><Link href="/catalog">{t.catalog}</Link><Link href="/contact">{t.contactUs}</Link></nav><nav aria-label="Contact"><strong>{t.contact}</strong><FooterPhone /></nav><small className="footer-copyright">© 2026 DONY Garment Manufacturing Co., Ltd.<span>{t.made}</span></small></footer><Copilot products={[]} launcher /><StorefrontAnalytics /></body>
+      <body><AutoTranslate lang={lang} /><header className="store-header"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><span className="brand-mark">D</span><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><StoreNavigation lang={lang} /><LanguageToggle lang={lang} /><AccountMenu portal="Customer" /></header>{children}<footer className="store-footer"><div className="footer-company"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><span className="brand-mark">D</span><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><FooterContacts /></div><nav aria-label="Company information"><strong>{t.about}</strong><Link href="/about">{t.about}</Link><Link href="/catalog">{t.catalog}</Link><Link href="/contact">{t.contactUs}</Link></nav><nav aria-label="Contact"><strong>{t.contact}</strong><FooterPhone /></nav><small className="footer-copyright">© 2026 DONY Garment Manufacturing Co., Ltd.<span>{t.made}</span></small></footer><Copilot products={[]} launcher /><StorefrontAnalytics /><SpeedInsights /></body>
     </html>   
   );
 }

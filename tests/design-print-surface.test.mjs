@@ -17,6 +17,56 @@ test('blank regions remain transparent outside projected print area',()=>{
   assert.equal(out[3],0);assert.equal(out[(1*4+1)*4+3],255);assert.equal(out[(3*4+3)*4+3],0);
 });
 test('ink follows garment light and retains texture contrast',()=>{
-  assert.ok(inkLight(150,150)<inkLight(235,235));
-  assert.ok(inkLight(200,220)<inkLight(200,180));
+  assert.ok(inkLight(150,150,235)<inkLight(235,235,235));
+  assert.ok(inkLight(200,220,200)<inkLight(200,180,200));
+  assert.equal(inkLight(35,35,35),1,'flat dark fabric keeps the ink colour');
+});
+test('each print method has its own look',async()=>{
+  const {methodLook}=await import('../packages/domain/design/print-surface.js');
+  const looks=['dtg','screen_print','vinyl','embroidery','sublimation'].map(m=>methodLook(m,200,120,40,200,.9,10,10).map(Math.round).join());
+  assert.equal(new Set(looks).size,5);
+  assert.ok(methodLook('vinyl',200,120,40,100,1,0,0)[3]<32,'vinyl edges are cut short');assert.equal(methodLook('vinyl',200,120,40,170,1,0,0)[3],255);assert.ok(methodLook('vinyl',200,120,40,128,1,0,0)[3]>0,'edge pixels keep a little alpha so outlines stay smooth');
+});
+test('the fabric changes how ink shows its texture',async()=>{
+  const {fabricFeel}=await import('../packages/domain/design/print-surface.js');
+  const looks=['100% cotton','65/35 cotton-polyester','Polyester chống nhăn','Vải kaki bảo hộ'].map(m=>fabricFeel(m,.9,10,10).toFixed(4));
+  assert.equal(new Set(looks).size,4);
+  assert.ok(Math.abs(fabricFeel('Polyester chống nhăn',.9,0,0)-1)<Math.abs(fabricFeel('100% cotton',.9,0,0)-1),'polyester is smoother than cotton');
+});
+test('screen print and embroidery mix two inks for gradients instead of hard bands',async()=>{
+  const {methodLook}=await import('../packages/domain/design/print-surface.js');
+  for(const m of ['screen_print','embroidery']){
+    const flat=new Set(),mixed=new Set();
+    for(let x=0;x<8;x++)for(let y=0;y<8;y++){flat.add(methodLook(m,150,90,120,255,1,x,y).slice(0,3).map(Math.round).join());mixed.add(methodLook(m,150,90,120,255,1,x,y,true).slice(0,3).map(v=>Math.round(v/8)).join());}
+    assert.ok(mixed.size>1,m+' dithers a mid colour between inks');
+  }
+});
+test('each fabric gives the whole garment its own surface',async()=>{
+  const {garmentFeel}=await import('../packages/domain/design/print-surface.js');
+  const spread=m=>{let lo=9,hi=0;for(let x=0;x<40;x+=.37){const v=garmentFeel(m,x,x*.5);lo=Math.min(lo,v);hi=Math.max(hi,v);}return hi-lo;};
+  assert.ok(spread('Vải kaki bảo hộ')>spread('65/35 cotton-polyester'));
+  assert.ok(spread('100% cotton')>spread('Polyester chống nhăn'),'polyester is smoother than cotton up close');
+  assert.equal(garmentFeel('',3,4),1);
+});
+test('ink takes the garment light by method: dye most, vinyl film least',async()=>{
+  const {methodLight}=await import('../packages/domain/design/print-surface.js');
+  assert.ok(methodLight('sublimation',.8)<methodLight('dtg',.8));assert.ok(methodLight('dtg',.8)<methodLight('vinyl',.8));
+});
+test('360° view: the front print turns away and hides behind the shirt',async()=>{
+  const {spinLogoStrips}=await import('../packages/domain/design/spin.js');
+  const frame={top:100,bot:620,cx:360,torso:250},o={side:'front',placement:{x:150,y:50,w:106,h:106},area:{w:406,h:508},frame,front:frame};
+  const at=a=>spinLogoStrips({...o,angle:a});
+  const full=at(0).length;assert.ok(full>=48);assert.ok(at(88).length<full&&at(88).length>0,'partly hidden at the side');assert.equal(at(100).length,0,'gone past the side');assert.equal(at(180).length,0);
+  const s=at(30);for(let i=1;i<s.length;i++)assert.ok(Math.abs(s[i].dx-(s[i-1].dx+s[i-1].dw))<=0||s[i].dx===s[i-1].dx+s[i-1].dw||s[i].dx+s[i].dw===s[i-1].dx,'strips touch without overlap');
+  const width=a=>at(a).reduce((s,x)=>s+x.dw,0);assert.ok(width(45)<width(0),'turned print looks narrower');
+  assert.equal(spinLogoStrips({...o,side:'back',angle:180}).length,full,'back print faces the camera at 180°');
+});
+test('spot inks come from the artwork and gradients mix the two nearest inks',async()=>{
+  const {inkPalette,paletteInk}=await import('../packages/domain/design/print-surface.js');
+  const px=[];for(let i=0;i<200;i++)px.push(...(i<100?[230,57,70,255]:[255,214,10,255]));
+  const pal=inkPalette(new Uint8ClampedArray(px),8);
+  assert.equal(pal.length,2,'a two-colour logo needs two inks, not eight');
+  assert.deepEqual(paletteInk(pal,230,57,70).map(Math.round),[230,57,70]);
+  const mid=[0,.2,.4,.6,.8,.99].map(t=>paletteInk(pal,242,135,40,t)[1]>130);
+  assert.ok(mid.includes(true)&&mid.includes(false),'a mid colour is dithered between the two inks');
 });
