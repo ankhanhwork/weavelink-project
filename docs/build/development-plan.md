@@ -661,3 +661,5 @@ Các số §11–63 là số cũ, không phải thứ tự task mới. Hai mục
 - [63. Assigned Sales order access — 2026-11-07](build-log.md#plan-history-103)
 
 **Tích hợp dev · 23/11/2026.** #46, #48 và #47 đã vào dev theo thứ tự. Lát cắt tiếp theo lấy các thay đổi Staff của #45 trong PR riêng, gồm S36/S37, S46, bảng responsive, thông báo, sidebar và phần hiển thị Analytics. Migration thông báo S46 mang mã riêng và chưa chạy trên cơ sở dữ liệu dùng chung. Các điểm chưa kiểm chứng được ghi trong build log.
+
+**Vercel telemetry · 27/11/2026.** PR tích hợp vào dev gộp Staff Web Analytics (#63), Storefront Speed Insights (#64) và Staff Speed Insights (#65). Cần xác nhận dữ liệu đến đúng project sau khi triển khai.
