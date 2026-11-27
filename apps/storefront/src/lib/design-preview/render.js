@@ -1,6 +1,6 @@
 // Photographic templates are synthetic; current artwork is rendered deterministically.
 import {surfacePoint} from '../../../../../packages/domain/design/geometry.js';
-import {rasterPrint,inkLight} from '../../../../../packages/domain/design/print-surface.js';
+import {rasterPrint,inkLight,methodLook,inkPalette,methodLight,fabricFeel,garmentFeel} from '../../../../../packages/domain/design/print-surface.js';
 export const views = [
   {name:'Front · Flat lay', side:'front', tile:0, origin:[.255,.235], u:[.49,0], v:[0,.65]},
   {name:'Front · Shaped', side:'front', tile:1, origin:[.29,.23], u:[.42,0], v:[0,.67]},
@@ -36,7 +36,7 @@ export const people = [
 // draft.surface = {front?:{w,h},back?:{w,h}} is the product's print area in mm (default 300×400); it keeps the box's top centre and mm scale.
 const surfaceOf=(draft,side)=>draft?.surface?.[side]??{w:300,h:400};
 /** Tiles that a calibrated photo can replace: 0 front, 4 back. */
-export const photoTiles = {0:{name:'Front · Photo', side:'front'}, 4:{name:'Back · Photo', side:'back'}};
+export const photoTiles = {0:{name:'Front · Flat', side:'front'}, 4:{name:'Back · Flat', side:'back'}};
 const photos = new Map();
 /** @param {any} draft @param {number} index */
 export function photoView(draft,index){
@@ -45,12 +45,27 @@ export function photoView(draft,index){
   const s=surfaceOf(draft,t.side),uw=p.frame.u[0]*s.w/300,vh=p.frame.v[1]*s.h/400;
   return {...t,tile:index,url:p.url,origin:[p.frame.origin[0]+(p.frame.u[0]-uw)/2,p.frame.origin[1]],u:[uw,0],v:[0,vh]};
 }
+// The calibrated photo with the chosen fabric's texture laid over the garment (not the background), at a given size.
+const textured=new Map();
+function fabricPhoto(draft,view,size){
+  const key=view.url+'|'+(draft.material??'')+'|'+size;if(textured.has(key))return textured.get(key);
+  const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(photos.get(view.url),0,0,size,size);
+  if(draft.material){
+    const d=x.getImageData(0,0,size,size),p=d.data,bg=[p[(6*size+6)*4],p[(6*size+6)*4+1],p[(6*size+6)*4+2]];
+    const mm=surfaceOf(draft,view.side).w/(view.u[0]*size); // millimetres per pixel
+    for(let y=0;y<size;y++)for(let i=0;i<size;i++){const q=(y*size+i)*4;
+      const diff=Math.abs(p[q]-bg[0])+Math.abs(p[q+1]-bg[1])+Math.abs(p[q+2]-bg[2]),on=Math.max(0,Math.min(1,(diff-18)/30));if(!on)continue;
+      const f=1+(garmentFeel(draft.material,i*mm,y*mm)-1)*on;for(let k=0;k<3;k++)p[q+k]=Math.min(255,p[q+k]*f);}
+    x.putImageData(d,0,0);
+  }
+  textured.set(key,c);return c;
+}
 const geometry = (index,draft) => photoView(draft,index) ?? views[index];
 let poloSheet, peopleSheet;
 const baseCache = new Map();
 const lightCache = new Map();
 function fabricLight(index,draft){
-  const p=photoView(draft,index),key=p?p.url:index;
+  const p=photoView(draft,index),key=p?p.url+'|'+(draft?.material??''):index;
   if(!lightCache.has(key))lightCache.set(key,base('polo',index,'#eee9dc',draft).getContext('2d').getImageData(0,0,512,512).data);
   return lightCache.get(key);
 }
@@ -69,7 +84,7 @@ export function imageFrom(src) {
   });
 }
 export async function decodeArtwork(blob){
-  const original=await createImageBitmap(blob),scale=Math.min(1,512/original.width,512/original.height);
+  const original=await createImageBitmap(blob),scale=Math.min(1,1024/original.width,1024/original.height);
   if(scale===1)return original;
   try{return await createImageBitmap(original,{resizeWidth:Math.max(1,Math.round(original.width*scale)),resizeHeight:Math.max(1,Math.round(original.height*scale)),resizeQuality:'high'});}
   finally{original.close();}
@@ -87,6 +102,32 @@ export function loadTemplates(includePeople=false,set={}){
   return Promise.all([loading,...own,...(includePeople?[peopleLoading]:[])]);
 }
 /** @param {string} side @param {string} colour @param {any} draft */
+/** The artwork as the chosen print method shows it on flat, evenly lit fabric (design canvas). Cached per image and method. */
+const lookCache=new Map();
+// Real limits used for the artwork palette: screen print up to 8 spot inks, vinyl up to 5 film colours, embroidery up to 12 threads shown.
+const inkLimit={screen_print:8,vinyl:5,embroidery:12};
+export function printLookUrl(url,method,gradient=false,widthMm=100,colors){
+  const key=url+'|'+method+'|'+gradient+'|'+widthMm+'|'+(colors??'');
+  if(!lookCache.has(key))lookCache.set(key,imageFrom(url).then(img=>{
+    const scale=Math.min(1,1024/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
+    const mmPx=widthMm/w,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});
+    // Detail a method cannot hold is softened first: thread is about 0.4 mm thick; DTG and dye bleed slightly into the fibres.
+    const soften={embroidery:.45,dtg:.15,sublimation:.2}[method];if(soften)x.filter=`blur(${Math.max(.3,soften/mmPx)}px)`;
+    x.drawImage(img,0,0,w,h);x.filter='none';
+    const d=x.getImageData(0,0,w,h),p=d.data;
+    const k=widthMm*2.5/w,limit=inkLimit[method],pal=limit?inkPalette(p,Math.min(limit,colors||limit)):undefined;
+    for(let y=0;y<h;y++)for(let i=0;i<w;i++){const q=(y*w+i)*4;if(!p[q+3])continue;
+      const v=methodLook(method,p[q],p[q+1],p[q+2],p[q+3],1,i*k,y*k,gradient,pal);p[q]=Math.min(255,v[0]);p[q+1]=Math.min(255,v[1]);p[q+2]=Math.min(255,v[2]);p[q+3]=v[3];}
+    x.putImageData(d,0,0);
+    // Plastisol ink, vinyl film and thread sit on top of the fabric: a faint shadow under the edge shows the raised layer.
+    const lift={screen_print:.25,vinyl:.35,embroidery:.6}[method];
+    if(!lift)return c.toDataURL('image/png');
+    const o=document.createElement('canvas');o.width=w;o.height=h;const ox=o.getContext('2d');const off=Math.max(1,lift/mmPx);
+    ox.filter=`brightness(0) blur(${off*.6}px)`;ox.globalAlpha=.28;ox.drawImage(c,off*.6,off);ox.filter='none';ox.globalAlpha=1;ox.drawImage(c,0,0);
+    return o.toDataURL('image/png');
+  }).catch(e=>{lookCache.delete(key);throw e;}));
+  return lookCache.get(key);
+}
 export function editorBackground(side,colour,draft){
   const tile=side==='Front'?0:4,view=geometry(tile,draft),s=surfaceOf(draft,side.toLowerCase());
   return {url:base('polo',tile,colour,draft).toDataURL('image/png'),x:-view.origin[0]*s.w/view.u[0],y:-view.origin[1]*s.h/view.v[1],width:s.w/view.u[0],height:s.h/view.v[1]};
@@ -94,12 +135,12 @@ export function editorBackground(side,colour,draft){
 function rgb(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));}
 function base(kind,index,colour,draft){
   const photo=kind==='polo'?photoView(draft,index):null;
-  const key=photo?photo.url:`${kind}-${index}-${colour}`; if(baseCache.has(key))return baseCache.get(key);
+  const key=photo?photo.url+'|'+(draft?.material??''):`${kind}-${index}-${colour}`; if(baseCache.has(key))return baseCache.get(key);
   const canvas=document.createElement('canvas');const c=canvas.getContext('2d',{willReadFrequently:true});
   canvas.width=512;canvas.height=kind==='polo'?512:1024;
   if(photo){
     // The photo already shows the chosen colour; it is also its own lighting reference.
-    c.drawImage(photos.get(photo.url),0,0,512,512);
+    c.drawImage(fabricPhoto(draft,photo,512),0,0,512,512);
     baseCache.set(key,canvas);return canvas;
   }
   const source=kind==='polo'?poloSheet:peopleSheet;
@@ -149,13 +190,20 @@ function drawArt(ctx,assets,area,side,w,h,s={w:300,h:400}){
 }
 export function renderPolo(canvas,draft,viewIndex=0,editor=false){
   const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,view={...views[viewIndex],...photoView(draft,viewIndex)};
-  ctx.clearRect(0,0,w,h);ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.drawImage(base('polo',view.tile,draft.colour,draft),0,0,w,h);
+  ctx.clearRect(0,0,w,h);ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.drawImage(view.url&&photos.get(view.url)?fabricPhoto(draft,view,w):base('polo',view.tile,draft.colour,draft),0,0,w,h);
   if(!editor){
     const overlay=document.createElement('canvas');overlay.width=w;overlay.height=h;
     const oc=overlay.getContext('2d',{willReadFrequently:true});
     drawArt(oc,draft.assets,view,view.side,w,h,surfaceOf(draft,view.side));
     // Retain artwork alpha while transferring the blank garment's light/texture.
     const art=oc.getImageData(0,0,w,h),shade=fabricLight(view.tile,draft);
+    let sum=0,count=0;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      if(!art.data[(y*w+x)*4+3])continue;
+      const q=(Math.min(511,Math.floor(y*512/h))*512+Math.min(511,Math.floor(x*512/w)))*4;
+      sum+=(shade[q]+shade[q+1]+shade[q+2])/3;count++;
+    }
+    const fabric=sum/(count||1),mm=surfaceOf(draft,view.side).w/(view.u[0]*w)*2.5; // pattern units per canvas pixel
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       const p=(y*w+x)*4;if(!art.data[p+3])continue;
       const q=(Math.min(511,Math.floor(y*512/h))*512+Math.min(511,Math.floor(x*512/w)))*4;
@@ -165,8 +213,10 @@ export function renderPolo(canvas,draft,viewIndex=0,editor=false){
         const n=(Math.max(0,Math.min(511,sy+dy))*512+Math.max(0,Math.min(511,sx+dx)))*4;
         mean+=(shade[n]+shade[n+1]+shade[n+2])/12;
       }
-      const light=inkLight((shade[q]+shade[q+1]+shade[q+2])/3,mean);
-      for(let k=0;k<3;k++)art.data[p+k]*=light;
+      const light=inkLight((shade[q]+shade[q+1]+shade[q+2])/3,mean,fabric);
+      // The artwork already carries its print-method look; here it only takes the garment's light and the fabric.
+      const f=methodLight(draft.method,fabricFeel(draft.material,light,x*512/w,y*512/h));
+      for(let k=0;k<3;k++)art.data[p+k]=Math.min(255,art.data[p+k]*f);
     }
     oc.putImageData(art,0,0);
     if(view.occlusion){oc.globalCompositeOperation='destination-out';oc.beginPath();view.occlusion.forEach(([x,y],i)=>i?oc.lineTo(x*w,y*h):oc.moveTo(x*w,y*h));oc.closePath();oc.fill();}

@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {UnsavedGuard,leaveTo} from "@weavelink/auth/unsaved-guard";
 import {TEMPLATE_BODY_MAX,TEMPLATE_NAME_MAX,TEMPLATE_PLACEHOLDERS,templatePlaceholders,validateTemplate} from "../../../../../../../packages/domain/orders/contract-template";
 
 // S44 (create) and S45 (edit): plain text with allowlisted placeholders; every save is a new immutable version.
@@ -17,14 +18,15 @@ export function TemplateEditor({templateId}:{templateId?:string}){
  async function renderPreview(){if(!orderId||Object.keys(local).length){setPreview("");return;}const r=await fetch("/api/admin/contracts/templates",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"preview",name,template_body:body,order_id:orderId})}),b=await r.json();setPreview(r.ok?b.text:`${b.error.code}: ${b.error.message}`);}
  useEffect(()=>{const t=setTimeout(()=>{void renderPreview();},400);return()=>clearTimeout(t);},[body,name,orderId]);// eslint-disable-line react-hooks/exhaustive-deps
  function insert(p:string){const el=area.current,token=`{{${p}}}`;if(!el){setBody(b=>b+token);return;}const s=el.selectionStart,e=el.selectionEnd;setBody(b=>b.slice(0,s)+token+b.slice(e));requestAnimationFrame(()=>{el.focus();el.setSelectionRange(s+token.length,s+token.length);});}
- async function send(action:string,extra:Record<string,unknown>){
+ async function send(action:string,extra:Record<string,unknown>,then?:string){
   const payload=JSON.stringify({action,...extra});if(key.current?.payload!==payload)key.current={payload,key:crypto.randomUUID()};// retries reuse the key only for the identical payload
-  setBusy(true);setError("");setFields({});try{const r=await fetch("/api/admin/contracts/templates",{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":key.current.key},body:payload}),b=await r.json();if(!r.ok){setFields(b.error.field_errors??{});throw Error(`${b.error.code}: ${b.error.message} · ${b.error.request_id}`);}location.assign("/admin/contracts?tab=templates");}
+  setBusy(true);setError("");setFields({});try{const r=await fetch("/api/admin/contracts/templates",{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":key.current.key},body:payload}),b=await r.json();if(!r.ok){setFields(b.error.field_errors??{});throw Error(`${b.error.code}: ${b.error.message} · ${b.error.request_id}`);}if(then){leaveTo(then);return;}location.assign("/admin/contracts?tab=templates");}
   catch(e){setError(e instanceof Error?e.message:"Saving failed.");}finally{setBusy(false);}}
- const save=(publish:boolean)=>template?send(publish?"publish":"save_version",publish?{template_id:template.template_id,expected_version:template.version}:{template_id:template.template_id,expected_version:template.version,name,template_body:body}):send("create",{name,template_body:body,publish});
+ const save=(publish:boolean,then?:string)=>template?send(publish?"publish":"save_version",publish?{template_id:template.template_id,expected_version:template.version}:{template_id:template.template_id,expected_version:template.version,name,template_body:body},then):send("create",{name,template_body:body,publish},then);
  if(!loaded)return <p role="status">Loading template…</p>;
  const err=(k:string)=>fields[k]??(k==="name"&&name?local.name:k==="template_body"&&body?local.template_body:undefined);
  return <>
+  <UnsavedGuard dirty={template?dirty:!!(name||body)} canSave={!busy&&!archived&&!Object.keys(local).length} onSave={to=>save(false,to)}/>
   <div className="staff-order-head"><div><h1>{template?"Edit contract template":"New contract template"}</h1><p>Plain text with allowlisted placeholders only. Scripts and HTML are rejected.{template&&` Saving creates version ${template.latest_version+1}; contracts keep the version they used.`}</p></div>{template&&<span className={`staff-order-pill is-${template.status.toLowerCase()}`}>{template.status} · v{template.latest_version}{template.active_version&&template.active_version!==template.latest_version?` (active v${template.active_version})`:""}</span>}</div>
   {error&&<p role="alert" className="staff-order-alert">{error}</p>}
   <div className="staff-template-layout">

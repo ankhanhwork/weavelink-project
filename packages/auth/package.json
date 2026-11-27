@@ -27,7 +27,8 @@
     "./order-parts": "./src/order-parts.tsx",
     "./table-footer": "./src/table-footer.tsx",
     "./row-menu": "./src/row-menu.tsx",
-    "./password-input": "./src/password-input.tsx"
+    "./password-input": "./src/password-input.tsx",
+    "./unsaved-guard": "./src/unsaved-guard.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

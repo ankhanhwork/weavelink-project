@@ -146,10 +146,15 @@ body:has(.info-page){background:#fff;color:var(--navy);}.info-page h1,.info-page
 .design-photo-main{max-width:580px;margin:auto}
 .design-photo{display:block;width:100%;height:auto;background:#fff}
 .design-photo-main .design-photo{max-height:65vh;object-fit:contain}
+/* 2x close-up of the print area: the full-resolution canvas is cropped around the chest/back. */
+.design-photo-zoom{overflow:hidden;aspect-ratio:1;cursor:grab;touch-action:none}
+.design-photo-zoom:active{cursor:grabbing}
+.design-photo-main .design-photo-zoom .design-photo{width:calc(var(--zoom)*100%);max-width:none;max-height:none}
+.design-photo-zoom-control{margin-top:.7rem}
 .design-photo-choices{display:flex;gap:.6rem;overflow-x:auto;padding:.8rem 0}
 .design-page .design-photo-choices button{flex:0 0 140px;white-space:normal;border:2px solid #d5dbe5;border-radius:8px;padding:.35rem;color:#19334f;background:#f5f6f8}
 .design-page .design-photo-choices button:hover{background:#e9edf3}
-.design-page .design-photo-choices button[aria-pressed=true]{border-color:#19334f;background:#fff5d8}
+.design-page .design-photo-choices button[aria-pressed=true]{border-color:#19334f;background:#fff5d8;color:#19334f}
 .design-photo-choices button:focus-visible{outline:3px solid #a77822;outline-offset:2px}
 
 @media(min-width:720px){.design-photo-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:1rem;align-items:start}.design-photo-main{grid-column:2;grid-row:1;width:100%}.design-photo-choices{grid-column:1;grid-row:1;display:grid;grid-template-columns:1fr 1fr;overflow:visible;padding:0}.design-photo-choices button{min-width:0}.design-photo-choices .design-photo{max-height:160px;object-fit:contain}}
@@ -961,7 +966,7 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
 .dt-workspace { display: grid; grid-template-columns: 5.2rem 19rem minmax(0,1fr) 17rem; min-height: calc(100vh - 140px); }
 .dt-rail { display: flex; flex-direction: column; gap: .3rem; padding: .8rem .45rem; border-right: 1px solid #e6eaf1; background: #fff; }
 .dt-rail button { display: grid; justify-items: center; gap: .2rem; padding: .6rem .2rem !important; min-height: 0 !important; border: 0 !important; border-radius: .6rem !important; background: transparent !important; color: #52627a !important; font-size: .72rem; font-weight: 700; box-shadow: none !important; }
-.dt-rail button span { font-size: 1.15rem; }
+.dt-rail button span { display: grid; place-items: center; height: 1.4rem; }
 .dt-rail button[aria-pressed=true] { background: #eef2f7 !important; color: var(--navy) !important; }
 .dt-panel, .dt-props { padding: 1.1rem 1.1rem 2rem; background: #fff; overflow-y: auto; }
 .dt-panel { border-right: 1px solid #e6eaf1; }
@@ -1010,6 +1015,12 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
 .dt-area { color: var(--muted); font-size: .82rem; }
 .dt-stage { position: relative; display: grid; place-items: center; min-height: 26rem; border-radius: .9rem; background: #fff; box-shadow: inset 0 0 0 1px #e1e6ee; overflow: auto; }
 .dt-stage .design-physical-canvas { max-width: 100%; max-height: 70vh; }
+.dt-stage.is-zoomed { place-items: start; height: 70vh; cursor: grab; }
+.dt-stage.is-zoomed:active { cursor: grabbing; }
+.dt-stage.is-zoomed .design-physical-canvas { max-width: none; max-height: none; }
+.dt-library-title { margin: 1rem 0 .4rem; font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.dt-thumbs button[draggable] { cursor: grab; }
+.dt-thumbs small { color: var(--muted); font-size: .7rem; }
 .dt-stage-cta { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); padding: .8rem 1.3rem !important; border-radius: 999px !important; background: var(--navy) !important; color: #fff !important; font-weight: 800; box-shadow: 0 8px 20px #10234a33 !important; }
 .dt-canvas-bottom { display: flex; align-items: center; gap: 1rem; margin-top: .7rem; }
 .dt-zoom { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem; border: 1px solid #d6dde8; border-radius: .6rem; background: #fff; }
@@ -1101,3 +1112,65 @@ tr.dg-click:hover td { background: #f8fafc; }
 .dt-size-row input[type=range] { flex: 1; accent-color: #125ac1; }
 .dt-size-row button { width: 2rem; height: 2rem; padding: 0; border: 1px solid #d5dbe5; border-radius: .5rem; background: #fff; color: var(--navy); font-size: 1.1rem; font-weight: 700; line-height: 1; cursor: pointer; }
 .dt-check { display: flex; gap: .4rem; align-items: center; font-size: .8rem; color: var(--muted); }
+
+/* 360° spin view */
+.spin-view{display:grid;gap:.5rem}
+.spin-canvas{cursor:grab;touch-action:pan-y;background:#fff}
+.spin-canvas:active{cursor:grabbing}
+.spin-controls{display:flex;gap:.5rem;align-items:center;justify-content:center;width:max-content;margin:0 auto}
+.spin-controls input{width:12rem;margin:0;padding:0}
+.design-page .spin-controls button{min-height:2rem!important;padding:0 .7rem!important}
+.spin-tile{color:#19334f;display:grid;place-items:center;aspect-ratio:1;font-weight:800;font-size:1.4rem;background:#eef2f7;border-radius:6px;margin-bottom:.3rem}
+
+/* Uploads library: delete button on each image */
+.dt-thumb{position:relative}
+.dt-thumb>button:first-child{width:100%}
+.design-page .dt-thumb-x{position:absolute;top:.25rem;right:.25rem;width:1.5rem;height:1.5rem;min-height:0!important;padding:0!important;border:0!important;border-radius:999px!important;background:#ffffffe6!important;color:#9b2c2c!important;font-size:1rem;line-height:1;box-shadow:0 1px 3px #0003!important}
+.design-page .dt-thumb-x:hover{background:#9b2c2c!important;color:#fff!important}
+
+/* Try on with your photo: one consistent text scale (heading, note, field label, consent) */
+.design-tryon h3{font-size:1.05rem;margin:0 0 .4rem}
+.design-tryon>p,.design-tryon [role=status],.design-tryon [role=alert]{font-size:.88rem;line-height:1.5;color:var(--muted);margin:0 0 .8rem}
+.design-tryon>label{display:grid;gap:.35rem;font-size:.88rem;font-weight:600}
+.design-tryon .design-tryon-consent{font-size:.85rem;font-weight:400}
+.design-tryon .design-actions{border:0;padding:0;margin-top:.8rem;justify-content:flex-end}
+
+/* 360° turn dial: − / slider with view ticks / + / typed degrees */
+.spin-dial{display:flex;align-items:center;gap:.6rem;width:max-content;max-width:100%;margin:.4rem auto 0;padding:.45rem .7rem;border:1px solid #dfe5ee;border-radius:999px;background:#fff;box-shadow:0 2px 10px #10234a12}
+.design-page .spin-step{display:grid;place-items:center;width:2rem;height:2rem;min-height:0!important;padding:0 0 .1rem!important;border:0!important;border-radius:999px!important;background:#eef2f7!important;color:var(--navy)!important;font-size:1.15rem;line-height:1;font-weight:700;box-shadow:none!important}
+.design-page .spin-step:hover{background:#dfe6f0!important}
+.spin-track{display:grid;gap:.45rem;width:16rem}
+.design-page .spin-track input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px!important;min-height:0!important;margin:0;padding:0!important;border:0!important;box-shadow:none!important;border-radius:999px;background:linear-gradient(90deg,var(--navy) var(--pct),#e3e8ef var(--pct));cursor:pointer}
+.spin-track input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--navy);box-shadow:0 1px 4px #10234a40}
+.spin-track input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--navy);box-shadow:0 1px 4px #10234a40}
+.spin-ticks{display:flex;justify-content:space-between;margin:0 -.4rem}
+.design-page .spin-ticks button{min-height:0!important;padding:.1rem .35rem!important;border:0!important;border-radius:.4rem!important;background:transparent!important;color:var(--muted)!important;font-size:.68rem;font-weight:600;box-shadow:none!important;cursor:pointer}
+.design-page .spin-ticks button:hover,.design-page .spin-ticks button[aria-pressed=true]{background:#eef2f7!important;color:var(--navy)!important}
+.spin-deg{display:flex;align-items:center;gap:.15rem;font-weight:700;color:var(--navy)}
+.design-page .spin-deg{font-size:.85rem}
+.design-page .spin-deg input{width:2.9rem!important;height:1.8rem;min-height:0!important;padding:0 .3rem!important;border:1px solid #dfe5ee;border-radius:.45rem;text-align:right;font-size:.85rem;font-weight:700;-moz-appearance:textfield}
+.design-page .spin-deg input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+/* Unsaved-changes dialog in the design tool */
+.dt-modal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:1rem;background:#0b183080}
+.dt-modal-card{width:max-content;min-width:min(28rem,100%);max-width:calc(100vw - 2rem);padding:1.3rem 1.4rem;border-radius:1rem;background:#fff;box-shadow:0 20px 50px #0b183040}
+.dt-modal-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.5rem}
+.dt-modal-card h2{margin:0;font-size:1.15rem}
+.design-page .dt-modal-x{width:2rem;height:2rem;min-height:0!important;padding:0!important;border:0!important;border-radius:999px!important;background:transparent!important;color:var(--muted)!important;font-size:1.3rem;line-height:1;box-shadow:none!important}
+.design-page .dt-modal-x:hover{background:#eef2f7!important}
+.dt-modal-card p{max-width:30rem;margin:0 0 1.2rem;color:var(--muted);font-size:.92rem;line-height:1.5}
+/* one row, never wrapping: destructive on the left, the safe primary action on the right */
+.dt-modal-actions{display:flex;align-items:center;gap:.6rem;flex-wrap:nowrap}
+.dt-modal-gap{flex:1;min-width:1rem}
+.design-page .dt-modal-actions button{white-space:nowrap;min-height:2.4rem!important;padding:0 1rem!important;border-radius:.6rem!important;font-weight:700;box-shadow:none!important}
+.design-page .dt-modal-discard{border:1px solid #e3b4b4!important;background:#fff!important;color:#9b2c2c!important}
+.design-page .dt-modal-discard:hover{background:#fdf1f1!important}
+.design-page .dt-modal-secondary{border:1px solid #d6dde8!important;background:#fff!important;color:var(--navy)!important}
+.design-page .dt-modal-primary{border:1px solid var(--navy)!important;background:var(--navy)!important;color:#fff!important}
+
+/* Mockup views: the 360° spin on its own row (a slim button), then flat, shaped front/back and shaped sides in pairs */
+@media(min-width:720px){.design-page .design-photo-choices .spin-choice{grid-column:1/-1}}
+.design-page .design-photo-choices .spin-choice{display:flex;align-items:center;justify-content:center;gap:.6rem;flex:0 0 auto;padding:.55rem .8rem;font-weight:700}
+.design-photo-choices .spin-choice .spin-tile{width:2.4rem;aspect-ratio:1;margin:0;font-size:.8rem;border-radius:999px}
+/* S14/S15: the lowest price a larger order reaches, under the "From" price. */
+.product-price-best,.detail-price-best{display:block;font-size:.8em;font-weight:400;color:var(--muted,#5b6470)}

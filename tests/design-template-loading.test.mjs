@@ -35,7 +35,7 @@ test("preview bitmap resizing bounds memory, preserves aspect ratio and closes f
   const original={width:4000,height:2000,close(){closed++;}},small={width:512,height:256};
   globalThis.createImageBitmap=async(input,resize)=>{if(!resize)return original;options=resize;if(fail)throw new Error("Decoder unavailable");return small;};
   assert.equal(await decodeArtwork(new Blob()),small);
-  assert.deepEqual(options,{resizeWidth:512,resizeHeight:256,resizeQuality:"high"});assert.equal(closed,1);
+  assert.deepEqual(options,{resizeWidth:1024,resizeHeight:512,resizeQuality:"high"});assert.equal(closed,1);
   fail=true;await assert.rejects(decodeArtwork(new Blob()),/Decoder unavailable/);assert.equal(closed,2);
   original.width=256;original.height=128;
   assert.equal(await decodeArtwork(new Blob()),original);assert.equal(closed,2);

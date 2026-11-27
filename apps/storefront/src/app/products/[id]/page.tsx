@@ -6,6 +6,7 @@ import {DesignEntryLink} from './design-link';
 import {MaterialPricing} from "./material-pricing";
 import {ModelPhotos,StickySummary,VariantGallery} from "./variant-view";
 import {printMethodLabel} from "../../../../../../packages/domain/catalog/print-rules";
+import {priceSummary} from "../../../../../../packages/domain/catalog/pricing";
 export const metadata = { title: "WeaveLink | Product" };
 
 export const dynamic = "force-dynamic";
@@ -20,14 +21,14 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   for (const key of ["category", "scope", "sort", "page", "page_size", "q", "size", "color", "material", "min_price", "max_price"]) if (typeof search[key] === "string") back.set(key, search[key]);
   const catalogHref = `/catalog${back.size ? `?${back}` : ""}`;
   const price = (amount: number) => `${new Intl.NumberFormat("vi-VN").format(amount)} ₫`;
-  // MFG-04 5.6.2: "From" is the cheapest tier plus the cheapest material surcharge.
-  const tierPrices = product.tiers.map((t: {unit_price_vnd: number}) => t.unit_price_vnd), surcharges = product.materials.map((m: {surcharge_vnd: number}) => m.surcharge_vnd);
+  // MFG-04 5.6.2 / S14: same "From" as the catalog card (MOQ tier + cheapest material) and the lowest price a larger order reaches.
+  const surcharges = product.materials.map((m: {surcharge_vnd: number}) => m.surcharge_vnd);
   const baseImage = product.catalog_image_url ?? (product.safe_image_ids[0] ? `/api/catalog/images/${product.safe_image_ids[0]}` : null);
   const customizeHref = `/designs/new?${new URLSearchParams({product_id:product.product_id,return_to:`/products/${product.product_id}${back.size?`?${back}`:""}`})}`;
   type Mat={label:string;cotton_pct:number|null;polyester_pct:number|null;gsm:number|null;weave:string|null;pros:string[]|null;cons:string[]|null;scores:Record<string,number|null>};
   const materials = product.materials as Mat[];
   const criteria:[string,string][] = [["breathability","Breathability"],["wash_durability","Wash durability"],["wrinkle_resistance","Wrinkle resistance"],["abrasion_resistance","Abrasion resistance"]];
-  const lowest = tierPrices.length ? Math.min(...tierPrices) + (surcharges.length ? Math.min(...surcharges) : 0) : null;
+  const summary = priceSummary(product.tiers, surcharges, product.min_order_quantity);
 
   return <main className="catalog-page detail-page">
     {process.env.ANALYTICS_ENTRY_TRACKING_ENABLED==='true'&&<ProductEntry productId={product.product_id}/>}
@@ -42,7 +43,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       <section className="detail-summary" aria-labelledby="product-name">
         <p className="detail-meta">{product.subcategory??product.category}</p>
         <h1 id="product-name">{shownName}</h1>
-        {lowest!==null&&<p className="detail-price"><span>From</span> {price(lowest)} <small>per garment · reference price</small></p>}
+        {summary&&<p className="detail-price"><span>From</span> {price(summary.from)} <small>per garment · reference price</small>{summary.best<summary.from&&<small className="detail-price-best"><span>{price(summary.best)}</span> <span>from</span> <span>{summary.best_qty}</span> <span>garments · excluding printing</span></small>}</p>}
         {product.description && <p className="detail-description">{product.description}</p>}
         <MaterialPricing materials={product.materials} tiers={product.tiers} moq={product.min_order_quantity} maxUnits={product.max_units_per_order} rules={product.print_rules} fallbackColors={product.colors}/>
         <p className="detail-notice"><strong>Made to order</strong><br />This is a configurable garment base. Pricing can vary by quantity and options.</p>
@@ -90,6 +91,6 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       </details>
     </div>
     <ModelPhotos name={shownName} images={product.model_images}/>
-    <StickySummary name={shownName} thumb={baseImage} price={lowest!==null?price(lowest):null} sizes={product.sizes} customizeHref={customizeHref}/>
+    <StickySummary name={shownName} thumb={baseImage} price={summary?price(summary.from):null} sizes={product.sizes} customizeHref={customizeHref}/>
   </main>;
 }

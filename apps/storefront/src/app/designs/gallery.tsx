@@ -6,7 +6,7 @@ import type {Photo} from "../../../../../packages/domain/design/model";
 import type {Placement} from "../../../../../packages/domain/design/model";
 import {requestStates} from "../../../../../packages/domain/design/request";
 import {PhotoPreview} from "./new/photo-preview";
-type Card={orderable?:boolean;design_id:string;product_id:string;product_version_id:string;source:string;placements:Placement[];name:string;status:string;current_version:number;updated_at:string;print_method_name:string|null;configuration_json:{color:string;material:string;print_method:string};photos?:Photo[];areas?:{side:"Front"|"Back";width_mm:number;height_mm:number}[]};
+type Card={orderable?:boolean;design_id:string;product_id:string;product_version_id:string;source:string;placements:Placement[];name:string;status:string;current_version:number;updated_at:string;print_method_name:string|null;print_method_code?:string|null;configuration_json:{color:string;material:string;print_method:string};photos?:Photo[];areas?:{side:"Front"|"Back";width_mm:number;height_mm:number}[]};
 type RequestCard={request_id:string;product_id:string;name:string;state:string;version:number;created_at:string};
 export function DesignGallery(){
   const [items,setItems]=useState<Card[]>([]),[total,setTotal]=useState(0),[page,setPage]=useState(1),[busy,setBusy]=useState(true),[error,setError]=useState(""),[attempt,setAttempt]=useState(0);
@@ -71,5 +71,5 @@ function SavedPreview({design:d}:{design:Card}){
     observer.observe(target.current);return()=>observer.disconnect();
   },[]);
   const support=previewSupport(d.photos,d.configuration_json);
-  return <div ref={target} className="dg-preview">{support.colour?visible?<PhotoPreview compact configuration={{...d.configuration_json,placements:d.placements}} artworks={d.placements.map(p=>({id:p.asset_id,url:`/api/designs/images/${p.asset_id}`}))} colour={support.colour} photos={support.photos} surface={surfaceFor(d.areas??[])} revision={d.current_version}/>:<p role="status">Preview loads when this card is visible.</p>:<p className="dg-no-preview"><span aria-hidden="true">👕</span>Preview coming soon</p>}</div>;
+  return <div ref={target} className="dg-preview">{support.colour?visible?<PhotoPreview compact method={d.print_method_code} configuration={{...d.configuration_json,placements:d.placements}} artworks={d.placements.map(p=>({id:p.asset_id,url:`/api/designs/images/${p.asset_id}`}))} colour={support.colour} photos={support.photos} surface={surfaceFor(d.areas??[])} revision={d.current_version}/>:<p role="status">Preview loads when this card is visible.</p>:<p className="dg-no-preview"><span aria-hidden="true">👕</span>Preview coming soon</p>}</div>;
 }

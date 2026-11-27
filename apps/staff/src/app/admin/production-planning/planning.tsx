@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import {UnsavedGuard} from "@weavelink/auth/unsaved-guard";
 type Risk={reason:"FinishAfterDue"|"StartMissed";earliest_finish:string;due_date:string}|null;
 type Econ={avoided_setups:number;gross_vnd:number;coordination_vnd:number;incentives_vnd:number;net_vnd:number;avoided_labor_hours:number};
 type Order={order_id:string;order_number:string;version:number;status:string;flexible:boolean;incentive_vnd:number;quantity:number;product:string;buyer:string;production_type_key:string|null;material:string|null;daily_output_capacity:number|null;due_date:string|null;readiness_day_1:string|null;last_waiting_date:string|null;wait_end_exclusive_at:string|null;active_batch:string|null;individual_plan_id:string|null;plan_status:string|null;warning_date:string|null;risk:Risk;notices:{kind:string;sent_at:string}[]};
@@ -73,6 +74,7 @@ export function ProductionPlanning(){
      <div className="staff-planning-actions">{panel.actions}</div></>:<section className="staff-order-card"><h2>Select a recommendation or run</h2><p className="staff-order-muted">The estimate, economics and the allowed Approve, Lock and Start actions appear here.</p></section>}
     <p className="staff-planning-note">Admin approval required. Orders remain Confirmed until a human starts production.</p>
     <section className="staff-order-card"><h2>Advance warning</h2><p className="staff-order-muted">Working days before the last waiting date to warn Sales Admin about a flexible order without an approved plan. The expiry notice is sent separately. Notices never approve or start production.</p>
+     <UnsavedGuard dirty={!!lead&&Number(lead)!==data.notice_setting?.warning_lead_workdays}/>
      <form className="staff-planning-lead" onSubmit={e=>{e.preventDefault();act({action:"save_warning_lead",warning_lead_workdays:Number(lead),expected_version:data.notice_setting?.version??0});setLead("");}}>
       <label>Warning lead (working days)<input type="number" min={1} max={6} step={1} required value={lead} placeholder={data.notice_setting?String(data.notice_setting.warning_lead_workdays):"1–6"} onChange={e=>setLead(e.target.value)}/></label>
       <button className="staff-planning-secondary" disabled={busy||!lead}>Save</button>

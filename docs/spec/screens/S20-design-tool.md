@@ -132,6 +132,7 @@ Where this differs from the text above, this section applies.
 - Layout follows a Printify-style editor: a top bar (breadcrumb, Design / Mockups / Try on, save state, Save, Save & order), a left tool rail (Product, Upload, Layers, Versions), the canvas, and a properties panel for the selected artwork.
 - Version history is a **Versions** tab inside the editor, not a separate button or screen. It lists every saved version with its time; the current one is marked and earlier ones can be restored (unsaved changes ask for confirmation first). Each save creates a new immutable version.
 - Logo colour count and the gradient flag are asked because they decide which print methods are allowed (MFG-04 5.6.4). The default print method is the first one that passes every print rule.
+- Photo mockups show the chosen print method (appearance only): DTG soft ink that follows the fabric; screen print flat matte inks; heat-transfer vinyl flat film with crisp edges and a slight sheen; embroidery thread colours with stitch texture; sublimation dye inside the fibres (owner request 2026-11-25).
 - When a saved design uses an older product version, the editor shows "Reload current rules"; saving it again moves the design onto the current Published version so it can be ordered.
 - Mockups without a calibrated photo show: "Mockup photos for this product are not ready yet. Your design is saved and can still be ordered."
 

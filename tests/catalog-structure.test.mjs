@@ -40,7 +40,7 @@ test("MFG-04 5.6.3–5.6.4: a saved design needs a colour of its fabric and a pr
 const tree=[{code:"cat01",parent_code:null,name_vi:"Áo thun & Polo",name_en:"T-shirts & Polos",sort_order:1},{code:"polo",parent_code:"cat01",name_vi:"Áo polo",name_en:"Polo",sort_order:4},
   {code:"cat06",parent_code:null,name_vi:"Đồng phục bảo hộ",name_en:"Protective",sort_order:4},{code:"ppe_top",parent_code:"cat06",name_vi:"Áo bảo hộ",name_en:"Protective top",sort_order:1}];
 const industries=[{code:"restaurant",name_vi:"Đồng phục nhà hàng",name_en:"Restaurant"},{code:"worker",name_vi:"Đồng phục công nhân",name_en:"Factory worker"}];
-const row=(id,extra)=>({product_id:id,sku:`SKU-${id}`,name:"Áo polo",image_id:null,category:"Polo",keywords:"",base_unit_price_vnd:"100000",min_surcharge_vnd:"15000",sizes:["M","XL"],colors:["White"],materials:["65/35 cotton-polyester"],
+const row=(id,extra)=>({product_id:id,sku:`SKU-${id}`,name:"Áo polo",image_id:null,category:"Polo",keywords:"",base_unit_price_vnd:"100000",surcharges:["15000"],sizes:["M","XL"],colors:["White"],materials:["65/35 cotton-polyester"],
   subcategory_code:"polo",subcategory:"Áo polo",category_code:"cat01",audience:"unisex",styles:["Cổ bẻ"],industries:["Đồng phục nhà hàng"],industry_codes:["restaurant"],print_codes:["dtg"],...extra});
 function database(t,rows){t.mock.method(Pool.prototype,"connect",async()=>({async query(sql){return {rows:sql.includes("select p.product_id")?rows:sql.includes("catalog_categories c")?tree:sql.includes("from app_private.industries")?industries:[]};},release(){}}));}
 
