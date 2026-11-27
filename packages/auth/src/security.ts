@@ -35,6 +35,16 @@ export function safeReturnTo(value: unknown, portal: Portal): string {
     const url=new URL(value,"https://return.example.invalid"),back=url.searchParams.get("return_to");
     if(url.pathname==="/notifications"&&!url.hash&&[...url.searchParams.keys()].length===1&&back&&!back.startsWith("/notifications")&&(back==="/"||safeReturnTo(back,portal)===back))return url.pathname+url.search;
   }
+  // Staff plan 1.6: an expired session returns to the same pipeline lead or design workspace (allowlisted keys, UUID values).
+  if(portal==="Staff"&&typeof value==="string"&&value.length<=2000&&!/[\\\r\n]/.test(value)&&value.startsWith("/")&&!value.startsWith("//")){
+    const url=new URL(value,"https://return.example.invalid"),q=url.searchParams,keys=[...q.keys()],uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+    const once=(allowed:string[])=>keys.every(k=>allowed.includes(k)&&q.getAll(k).length===1);
+    const back=q.get("return"),backOk=!q.has("return")||(!!back&&/^\/(admin|consultant)\/pipeline(\?|$)/.test(back)&&safeReturnTo(back,portal)===back);
+    if(url.origin==="https://return.example.invalid"&&!url.hash&&(
+      (/^\/(admin|consultant)\/pipeline$/.test(url.pathname)&&once(["model","view","lead"])&&(!q.has("model")||["b2b","b2b2c","unclassified"].includes(q.get("model")??""))&&(!q.has("view")||["board","list"].includes(q.get("view")??""))&&(!q.has("lead")||uuid.test(q.get("lead")??"")))||
+      (/^\/consultant\/design-workspace\/[a-f0-9-]{36}$/i.test(url.pathname)&&uuid.test(url.pathname.slice("/consultant/design-workspace/".length))&&once(["return"])&&backOk)||
+      (url.pathname==="/consultant/design-workspace/new"&&once(["lead","request_id","return"])&&uuid.test(q.get("lead")??"")&&(!q.has("request_id")||uuid.test(q.get("request_id")??""))&&backOk)))return url.pathname+url.search;
+  }
   const paths = portal === "Customer" ? ["/", "/catalog", "/orders", "/designs"] : ["/admin/orders", "/admin/products", "/admin/pipeline", "/consultant/pipeline", "/system/configuration", "/system/staff"];
   // S05 #5: the order screens send guests to sign in with these exact shapes; each key once, UUID values only.
   if(portal==="Customer"&&typeof value==="string"&&value.length<=2000&&/^\/orders\//.test(value)&&!/[\\\r\n#]/.test(value)){
