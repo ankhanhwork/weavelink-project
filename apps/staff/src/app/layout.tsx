@@ -6,6 +6,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { cookies } from "next/headers";
 import { LANG_COOKIE, toLang } from "@weavelink/auth/language";
 import { AutoTranslate } from "@weavelink/auth/auto-translate";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { staffViMessages } from "./staff-vi-messages";
 import "./globals.css";
 import "../../../../packages/auth/src/notification-panel.css";
@@ -23,7 +24,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const lang = toLang((await cookies()).get(LANG_COOKIE)?.value);
   return (
     <html lang={lang} className={font.variable}>
-      <body><AutoTranslate lang={lang} messages={staffViMessages} /><header className="staff-header"><Link className="staff-brand" href="/"><span className="staff-brand-mark">D</span><span>DONY<small>STAFF PORTAL</small></span></Link><nav className="staff-nav"><Link href="/admin/orders">Orders</Link><Link href="/admin/design-requests">Design requests</Link><Link href="/admin/products">Products</Link></nav><AccountMenu portal="Staff" /></header>{children}</body>
+      <body><AutoTranslate lang={lang} messages={staffViMessages} /><header className="staff-header"><Link className="staff-brand" href="/"><span className="staff-brand-mark">D</span><span>DONY<small>STAFF PORTAL</small></span></Link><nav className="staff-nav"><Link href="/admin/orders">Orders</Link><Link href="/admin/design-requests">Design requests</Link><Link href="/admin/products">Products</Link></nav><AccountMenu portal="Staff" /></header>{children}<SpeedInsights /></body>
     </html>
   );
 }
