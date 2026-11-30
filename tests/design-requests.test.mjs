@@ -93,3 +93,18 @@ test("S26 revision attachments are limited to three distinct images and rejected
  assert.equal((await reviewSharedDesign(req(revision,`/api/design-requests/${id}/review`),id)).status,200);
  assert.ok(!calls.some(c=>c.sql.includes("update app_private.design_feedback")),"no attachments means no attachment write");
 });
+
+test("Staff plan 1.2 / S27: committed due shows Missing, Overdue or Set only for eligible requests", async () => {
+  const { committedDueState, awaitingAssessment } = await import("../packages/domain/design/request.ts");
+  const now = new Date("2026-11-27T10:00:00Z");
+  assert.equal(committedDueState({ state: "Submitted", committed_due_at: null }, now), "NotYet");
+  assert.equal(committedDueState({ state: "FeeProposed", committed_due_at: null }, now), "NotYet");
+  // Approved without a lead owner is not eligible yet, so it is neither Missing nor Overdue.
+  assert.equal(committedDueState({ state: "Approved", committed_due_at: null }, now), "NotYet");
+  assert.equal(committedDueState({ state: "Assigned", committed_due_at: null }, now), "Missing");
+  assert.equal(committedDueState({ state: "InProgress", committed_due_at: "2026-11-27T09:59:59Z" }, now), "Overdue");
+  assert.equal(committedDueState({ state: "Assigned", committed_due_at: "2026-11-20T00:00:00Z" }, now), "Overdue");
+  assert.equal(committedDueState({ state: "Assigned", committed_due_at: "2026-12-01T00:00:00Z" }, now), "Set");
+  for (const state of ["Delivered", "Cancelled", "Rejected"]) assert.equal(committedDueState({ state, committed_due_at: null }, now), "Closed");
+  assert.deepEqual(["Submitted", "UnderReview", "FeeProposed", "Approved"].map(awaitingAssessment), [true, true, false, false]);
+});

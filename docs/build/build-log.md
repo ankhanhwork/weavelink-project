@@ -4702,6 +4702,227 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Changed files: apps/staff/package.json and apps/storefront/package.json declare the SDKs for each workspace. Their respective src/app/layout.tsx files mount the integrations. package-lock.json records the resolutions. docs/build/development-plan.md records the pending check, and this log records integration and verification.
 - Local verification used no Vercel dashboard changes, database writes or workflow runs. Deployment telemetry delivery remains unverified.
 
+### 2026-11-28 — Nguyễn Hải Minh — dev-nhm-polo-spin — polo 360° spin
+
+- Task: add the turn-down-collar polo (`polo`) to the 360° view in White, Black and Navy.
+- Source: the owner's white turntable video (1280x720, 24 fps, 240 frames, one turn). Black and navy videos were made from it by recolouring the garment locally (isnet-general-use segmentation, downloaded with the owner's approval; script not committed), so all three share the same geometry.
+- Changed: `apps/storefront/public/design-templates/polo-spin-v1/{white,black,navy}/00–71.webp` + `frames.json` (exact 5° steps, 720x720 crop at x=280; anchors 0/77/135/187 for 0/90/180/270°; navy garment matched to #263442, white left as filmed); `apps/storefront/src/app/designs/new/spin-view.tsx` (`polo` spin set); `docs/build/p1-spin-videos.csv` (rows 10–12 done).
+- Checks: `npm ci`, `npm run typecheck`, `npm test` 380/380; localhost serves all 216 frames; frames at 8 angles per colour reviewed by eye; offline print render with `spinLogoStrips` follows the turn and hides at the opposite side. Not checked: the signed-in Mockups screen (localhost session was signed out).
+- Service usage: none. Remaining: signed-in browser check; nothing committed.
+- 2026-11-28 follow-up: signed-in localhost check (demo Customer, nothing saved) on "Polo shirt, turn-down collar": White, Black and Navy Mockups open Spin view with the new polo frames and the four shaped tiles; Right (90°, Black) and Back (180°, White) turn correctly. No artwork placed, so print position on the polo was checked only by the offline render above.
+
+### 2026-11-28 — Nguyễn Hải Minh — dev-nhm-polo-spin — band-collar polo 360° spin and shading fix
+
+- Task: add the band-collar polo (`polo_band`) White/Black/Navy to the 360° view; owner reported that the recoloured black/navy shirts lost their shading and looked like one flat block.
+- Fix: black/navy now follow tone curves measured from the owner's black and navy polo start photos (hue from the catalogue colour), so folds, seams and buttons stay visible. Front average is a little lighter than the catalogue: black `#262626`/`#212121` (collar/band) vs `#1C1C1C`, navy `#2A3A4A`/`#263542` vs `#263442`. This replaces the flat catalogue match recorded above for polo.
+- Changed: `polo-spin-v1/{black,navy}` frames re-cut; new `apps/storefront/public/design-templates/polo-band-spin-v1/{white,black,navy}/` (the source video turns anticlockwise, so frames are saved reversed; video anchors 0/81/135/182 for 0/270/180/90°); `spin-view.tsx` (`polo_band` spin set). Videos in the owner's Downloads: polo black/navy re-exported, polo band black/navy new.
+- Checks: `npm run typecheck` (no errors), `npm test` 380/380; localhost serves all 432 polo and band polo frames; signed-in band polo Mockups checked in Black, Navy (180° area and 90°) and White (nothing saved). Not checked: print placement with artwork on the band polo; re-cut turn-down polo not reopened in the design screen.
+- Remaining: `p1-spin-videos.csv` rows 16–18 (band polo videos) still `to do` because the file was locked by another program; nothing committed.
+
+### 2026-11-28 — Nguyễn Hải Minh — dev-nhm-polo-spin — fabric textures, long-sleeve shirt 360°
+
+- Fabric look (owner: mockups did not show the materials apart): `garmentFeel` textures were true-to-scale and averaged away at 1.5–3 mm per screen pixel. Now enlarged and added in levels via new `garmentShade` (works on black and white): cotton matte speckle, 65/35 vertical heather, polyester smooth with stronger gloss, khaki twill ribs. Used by `spin-view.tsx` and flat photos in `render.js`; new test checks the four fabrics differ at screen size on dark and light garments. Localhost: band polo cotton (black) and 65/35 (white) checked.
+- Long-sleeve shirt: owner's white video recoloured to black/navy with the shading-preserving curves (inner hem patched); frames in `apps/storefront/public/design-templates/shirt-office-spin-v1/` (anchors 0/83/133/183, saved reversed; torso width scaled ×0.49 of height because the sleeves hang beside the body). Registered for `shirt_office` and `shirt_long`; localhost Long-sleeve shirt Mockups shows Spin view.
+- Short-sleeve shirt video (owner Downloads) did not turn a full circle; rebuilt as `short sleeve shirt white spin.mp4` (front→back as filmed, then mirrored). Not used on the web.
+- Checks: `npm test` all pass. Not checked: print placement on the long-sleeve shirt.
+- 2026-11-28 follow-up (owner decision: no-print zones): artwork may not cover buttons, zips or pockets. New `packages/domain/design/no-print.ts` lists front zones per catalogue style in print-area millimetres (polo/band polo placket top 70 mm; shirts full placket; jackets/windbreaker/vest zip; jacket lower pockets; PPE top placket and two chest pockets). `validateConfiguration` rejects overlaps with `NO_PRINT_ZONE` (client and save/order server path); the design tool draws the zones in red, keeps an overlapping logo visible so it can be dragged off, and lists them under the canvas. Print areas stay 406 × 508 mm (vest 300 × 400 front, cap/apron unchanged): already the largest platen size. Test added; `npm test` 382/382. Localhost: long-sleeve shirt shows the placket zone over the buttons. Zones are approximate (from product photos), not per size; docs/spec not updated.
+- 2026-11-28 follow-up: uniform jacket (`jacket_single`) owner white video recoloured to black/navy (shading-preserving curves; videos in owner Downloads) and cut into `apps/storefront/public/design-templates/jacket-single-spin-v1/` (anchors 0/83/140/189, saved reversed, torso ×0.49 of height); `spin-view.tsx` set added. Localhost Uniform jacket Mockups shows the Black spin view.
+- 2026-11-28 follow-up (owner decision: print areas follow the garment body): each style's white front/back photo was segmented (isnet) and measured in mm through its calibrated frame; maximum area = narrowest body width below the print top − 70 mm (side seams) × print top to hem − 40 mm. New Published versions created in one DB transaction (children copied as `insertVersion` does; version guard respected; old versions untouched): apron 400×800; jacket F 490×580 / B 510×640; windbreaker 520×620 / 520×590; polo and band polo 440×580 / 440×640 (polo photo failed to segment, band polo values used); PPE top 500×700 / 530×740; vest back 410×590 (front 300×400 kept); office shirt 480×750 / 490×790; short-sleeve shirt 460×690 / 460×720; sport top 406×570 / 430×600; tee 430×570 / 430×590; cap unchanged. Mockup template surfaces set to the same sizes (Staff editor requires the area inside the template). Same size for S–XL (measured on one photo). No-print zones now follow the area's centre line and full-length plackets/zips run to its bottom. `npm test` 383/383; localhost long-sleeve shirt shows "Print area 480 × 750 mm" with the placket zone. `data/` seed not changed.
+- 2026-11-28 follow-up (owner request): Polyester chống nhăn added to the windbreaker (DEMO-P1-JACKET_WINDBREAKER v6) and sport top (DEMO-P1-SPORT_TOP v6) as new Published versions (children copied; polyester +0 ₫, colours as on DEMO-TEE-001). No polyester photos exist for these styles yet, so their cotton flat photos (with frames) are linked to polyester as stand-ins until real ones are generated. Localhost: windbreaker design tool lists and defaults to the polyester fabric; sublimation becomes available on it.
+- 2026-11-28 follow-up (owner: flat photos already show each material): flat Front/Back photos are no longer textured (`render.js` `fabricPhoto` draws the photo as is); the simulated fabric stays on Shaped and 360° views. The 360° garment outline now comes from per-frame mattes (`mNN.png`, isnet, generated offline) instead of a colour difference to the corner pixel, which leaked texture/prints onto the backdrop (tee black, jackets, sport top, cap edges) and missed shaded white cloth.
+- 2026-11-28 follow-up: mattes generated for all 1,656 spin frames (vest without hole filling so armholes stay open); offline overlay check of every set at 0° and 90°: no texture/print area on the backdrop. Browser check pending (localhost session expired).
+- 2026-11-29 follow-up: signed-in localhost, crew-neck tee Black 65/35: Front/Back · Flat show the plain photo; Spin view shows the 65/35 texture on the shirt only (backdrop pixels below the hem unchanged, e.g. (196,206,212)).
+- 2026-11-29 follow-up: short-sleeve shirt (`shirt_short`) 360°: owner's new full-turn white video (s.mp4) recoloured to black/navy (videos in owner Downloads), cut into `shirt-short-spin-v1/{white,black,navy}` (anchors 0/69/116/158, loop ends at video frame 208, saved reversed) with per-frame mattes; spin set added. Localhost Short-sleeve shirt Mockups shows the Black spin view.
+- 2026-11-29 follow-up: uniform jacket 360° replaced by the owner's new full-turn video (gemini_generated_video_7277af24.mp4): recoloured black/navy, re-cut (anchors 0/69/119/160, loop ends at video frame 193, saved reversed) with new mattes. Local `asset-library/` (git-excluded) collects flat, spin, model photos and the owner's source videos.
+- 2026-11-30 follow-up (owner's "Ảnh, vid 3d" zip): 360° completed for every catalog style in White/Black/Navy. From the white videos: windbreaker +White/Black, vest +White, sport top +Navy and White re-cut (the old White set turned the opposite way to every other set), cap all three re-cut from a full-frame matte with a 1040 px crop (visor was clipped and unrecoloured; Gemini star painted out), apron new (`apron-spin-v1`). Recolouring uses the shading-preserving curves; vest and apron mattes keep armholes/neck loop open. `spin-view.tsx` sets updated. Typecheck clean; offline matte overlay of every set at 0°/90° clean.
+- 2026-11-30 follow-up: 12 real polyester flat photos (windbreaker and sport top, 3 colours × front/back) replace the cotton stand-ins: Gemini star painted out, each scaled/placed to the cotton photo's garment width, top and centre so the existing print frames stay valid (sport top white front uses its black sibling's placement: white-on-light segmentation failed), 1200×1200 WebP uploaded as new Storage objects + `assets` rows, polyester `product_variant_images` relinked. Served on localhost; not viewed in the Mockups screen.
+- 2026-11-30 follow-up (owner: fabric and print looks not realistic, esp. polyester): polyester now gets its look from a sheen on the lit side of each fold (fold map = garment blurred ~2 cm inside the matte only, so the backdrop no longer haloes the edges) instead of a flat stripe; cotton is matte (highlights pulled down) with a finer, softer grain; 65/35 heather softened. Embroidery shows rounded satin-stitch ridges with a crest highlight. Offline renders on polo white/black/navy and a test logo per method; DTG, screen print (halftone), vinyl (flat bands, no gradients) and sublimation unchanged. `npm test` 383/383; not viewed in the browser.
+- 2026-11-30 follow-up (owner: 360° slider stutters): fabric texture for the other 71 frames is prepared while the browser is idle (nearest angles first), and the print/light pass is skipped when no artwork is placed. Typecheck clean; not timed in the browser.
+### 2026-11-27 13:50 UTC — Dev (Quốc Anh, anhquoc1330-stack) — dev-qa-crm-design-request — Staff plan 1.1 link each design request to the right lead
+
+- Sources: "Kế hoạch hoàn thiện web Staff WeaveLink" item 1.1; MFG-08 BR-001 (one open lead per Customer; Unclassified until Sales Admin classifies), FR-001, §6 Consultation; MFG-05 S24 submission and BR-003; S24 (unknown-model submissions stay in Admin-only Unclassified triage); `data/04-data-model.md` consultations (unique open Customer lead).
+- Audit before migrating: 6 design requests, all from one Customer (`demo.user07`), who has exactly one lead (open, ASSIGNED, BusinessBuyer, created 08/11). Every request maps to that lead without ambiguity. Two requests (cancelled `77dc2761`, UnderReview `70f6fc46`) were submitted on 31/10, before that lead existed. They were linked to it because it is the Customer's only and still-open lead. No request needed manual review.
+- Built (database only; the S24 app code is unchanged and still idempotent):
+  - Migration `20261127134106_mfg08_design_request_lead_link`.
+  - `design_requests.consultation_id` with a foreign key and an index.
+  - A BEFORE INSERT trigger `link_design_request_lead` (security definer, per-Customer advisory lock). It links a new request to the Customer's open lead, or creates a `LEAD_IN` lead with no owner and `customer_model` null (Unclassified); an explicit lead of another Customer → `REQUEST_LEAD_MISMATCH`.
+  - A guard trigger makes the link set-once (`IMMUTABLE_REQUEST_LEAD`), so a closed lead's requests can never move to a new lead.
+  - Backfill linked all 6 existing requests; 0 remain unlinked.
+  - Customer APIs return no lead data.
+- Checks:
+  - Test-first: `supabase/tests/design_request_lead_link.sql` failed before the migration ("New Customer must get exactly one lead, got 0"). After it, it passes in a rollback-only run on the live schema, covering:
+    - new Customer → one Unclassified Lead In lead, and a second request reuses it;
+    - Customer with an open lead → joins it, with no extra lead;
+    - closed-only Customer → a new lead, while the old request stays on the old lead;
+    - the link cannot be changed; a foreign lead is rejected;
+    - every request is linked to its own Customer's lead.
+  - Localhost via API (demo Customer): submit, then resubmit with the same Idempotency-Key → same request; a second request → both on the existing open lead and the Customer still has 1 lead. Both synthetic requests (`9fcf966e`, `9a2205c4`) were then cancelled by the Customer.
+  - `npm test` 380/380 on the second run. The first run reported 2 failures that did not reproduce; no TypeScript changed in this slice. Typecheck and both builds passed.
+  - Security Advisor: no finding from this slice. The existing items include Auth OTP expiry from the Auth work.
+- Not covered on localhost: the new-Customer and closed-lead cases. No second demo Customer exists, and closing the shared demo lead would disturb team data, so the rollback-only SQL test against the real trigger covers both. Simultaneous submissions are serialized by the advisory lock plus the existing unique open-lead index; they are not exercised by a parallel test.
+- Next: 1.2 show all request states and details in the S27 lead detail (`sales_pipeline`, `sales_lead_detail`); the request notification still targets `/admin/design-requests` until 3.5.
+- Changed files: `supabase/migrations/20261127134106_mfg08_design_request_lead_link.sql` (new), `supabase/tests/design_request_lead_link.sql` (new), `docs/build/development-plan.md`, this log.
+
+### 2026-11-27 14:05 UTC — Dev (Quốc Anh, anhquoc1330-stack) — dev-qa-crm-design-request — Staff plan 1.2 show design requests in the lead detail
+
+- Sources: plan item 1.2; S27 §3.11 Design Consultation Summary (committed due "Missing" vs red when overdue; filter "design request awaiting assessment" = Submitted/UnderReview), §3.3 badge rule 1 (Overdue only for Assigned/InProgress past `committed_due_at`); MFG-08 FR-002/FR-006; MFG-05 remains the source of truth.
+- Before:
+  - `sales_lead_detail` selected requests by Customer, not by lead, and only in Assigned/InProgress, showing only the state and a link.
+  - The pipeline list had no request signal, so a newly submitted request could not be found in S27.
+- Built:
+  - Migration `20261127134931_mfg08_lead_request_projection` (`create or replace`, same signatures and authorization):
+    - `sales_lead_detail` now returns every request linked by `consultation_id` (1.1), newest first. Each has state, version, submitted time, product name, requirements, the Customer's requested deadline, complexity/rationale or rejection reason, proposed fee and proposal version, accepted fee/version/time, `committed_due_at`, the assignee name and the designs it produced (`designs.source_design_request_id`).
+    - `sales_pipeline_search` adds `request_count`, `requests_awaiting_assessment` and `last_request_at` per lead.
+  - Shared rule `committedDueState` / `awaitingAssessment` in `packages/domain/design/request.ts`:
+    - NotYet before approval;
+    - Missing for an eligible request without a date (never overdue);
+    - Overdue only for Assigned/InProgress past the date;
+    - Closed for terminal states.
+  - S27/S28 (same component): the lead detail renders each request as its own card (`lead-requests.tsx`), with a link to each design or "Start design for this request" for active requests without a design. The List has a "Design requests" column, and Board cards show "N awaiting assessment" or "N requests".
+- Checks:
+  - Test-first: the committed-due test failed before the rule existed and passes after.
+  - `npm test` 381/381; typecheck and both builds passed; `git diff --check` passed. The migration was dry-run in a rollback-only transaction (8 linked requests on the demo lead; execute grant to `weavelink_auth` kept) before applying.
+  - Localhost via API: the demo Customer submitted request `0a422b67` (deadline 20/12) and Sales Admin then checked S27.
+    - List: the demo lead shows 9 requests, 2 awaiting assessment (the new one plus the older UnderReview `70f6fc46`).
+    - Detail: 9 requests across Submitted, UnderReview, Delivered and Cancelled; the newest first with its product and deadline. A Delivered request shows Complex, 300,000 VND accepted, the assignee and 1 design.
+    - The Customer session gets 401 on the staff detail.
+- Synthetic data: request `0a422b67` was cancelled by the demo Customer after the API check.
+- Not checked: the S27 screen in a browser (visual check skipped at the owner's request); only API and automated checks cover 1.2.
+- Not done here: assessment actions in S27 (1.3); request filters and Missing/Overdue board filters (1.5).
+- Changed files: `supabase/migrations/20261127134931_mfg08_lead_request_projection.sql` (new), `packages/domain/design/request.ts`, `tests/design-requests.test.mjs`, `apps/staff/src/app/admin/pipeline/lead-requests.tsx` (new), `apps/staff/src/app/admin/pipeline/pipeline.tsx`, `apps/staff/src/app/globals.css`, `docs/build/development-plan.md`, this log.
+
+### 2026-11-27 14:25 UTC — Dev (Quốc Anh, anhquoc1330-stack) — dev-qa-crm-design-request — Staff plan 1.3 assess design requests inside S27
+
+- Sources: plan item 1.3; S27 §3.11 Design service assessment (Start review Submitted→UnderReview; Complete assessment only from UnderReview; Reject UnderReview→Rejected with a 1–500 character customer-visible reason; Simple → fee 0; Complex → FeeProposed until the Customer accepts at S26), D-03/D-04; MFG-05 S24 (Unclassified leads are classified before assessment); MFG-08 BR-001.
+- Server fixes (`apps/staff/src/lib/design-request-triage.ts`):
+  - Reject used to be allowed from Submitted, UnderReview and FeeProposed; it is now allowed only from UnderReview.
+  - Review, assess and reject are blocked with 409 LEAD_UNCLASSIFIED while the request's lead has no customer model, and with 409 LEAD_CLOSED when the lead is closed.
+  - A Simple approval now goes to the owner of the request's own lead (`consultation_id` from 1.1), not to any open lead found by Customer.
+  - The rule lives in shared `assessmentBlocked` (`packages/domain/design/assessment.ts`).
+  - Role (Sales Admin only, 403 for Sales), expected-version 409, idempotency and the customer notice are unchanged.
+- UI: the S27 lead detail request card shows a Sales-Admin-only assessment panel (mockup S27-05):
+  - Submitted → Start review.
+  - UnderReview → Simple/Complex, rationale, a Complex fee prefilled from the configured suggestion, Complete assessment, or Reject with a reason.
+  - Unclassified → a note to classify first.
+  - After an action the detail and the Board/List counts refresh.
+- Checks:
+  - Test-first: the transition-guard test failed before `assessmentBlocked` existed and passes after.
+  - `npm test` 382/382; typecheck and both builds passed; `git diff --check` passed.
+  - Localhost via API (demo Customer + Sales Admin), request A `89f634bc`: reject and assess while Submitted → 409; Start review → UnderReview, and a second review → 409; Complex 250,000 VND → FeeProposed with proposal v1; a second admin sending the old version → 409 VERSION_CONFLICT. The Customer then accepted proposal v1 at S26 and the request became Assigned to the lead owner. S27 shows Complex, 250,000 proposed and accepted, and the assignee.
+  - Request B `7f501f77`: review, then reject with a reason → Rejected, with the reason shown in S27.
+  - A Customer session posting to the assessment API is refused (422 before any data is read).
+- Not exercised live: the Unclassified block. The only demo lead is classified, and creating a second Customer was avoided; the unit test covers the rule and the server applies it.
+- Handoff data for Long (plan 1.x → 2.4): request `89f634bc` has an accepted Complex fee of 250,000 VND (proposal v1) and is Assigned on the demo lead.
+- Not checked: the S27 assessment panel in a browser.
+- Changed files: `packages/domain/design/assessment.ts`, `tests/design-assessment.test.mjs`, `apps/staff/src/lib/design-request-triage.ts`, `apps/staff/src/app/admin/pipeline/lead-requests.tsx`, `apps/staff/src/app/admin/pipeline/pipeline.tsx`, `apps/staff/src/app/globals.css`, `docs/build/development-plan.md`, this log.
+
+### 2026-11-27 17:20 UTC — Dev (Quốc Anh, anhquoc1330-stack) — dev-qa-crm-design-request — Staff plan 1.4 assignment and committed due date
+
+- Sources: plan item 1.4; S27 D-04, §3.11 (Set / Change committed due date: absolute, later than now, Sales Admin only), TR-08, acceptance 4, 12, 19–21; S28 (Sales requests a due change through an Admin Review of type Committed due date change); MFG-05 BR-003 and §5.4; MFG-08 BR-002.
+- Already in place and kept: an Approved request is assigned to the lead owner when the Simple assessment or the S26 fee acceptance happens on an owned lead, or when the lead is assigned; a missing due date never blocks this.
+- Fixes and additions:
+  - Lead assign/reassign (`app_private.sales_pipeline`) moved every active request of the Customer; it now moves only requests linked to that lead (1.1). `committed_due_at` and state are untouched (TR-08).
+  - New Sales Admin action `set_due` on `/api/admin/design-requests`: only for Assigned/InProgress, absolute date-time with offset later than now, version and idempotency checked; the Customer gets a notice. A Simple assessment on an owned lead may carry an optional due date (409 LEAD_UNOWNED otherwise).
+  - DB trigger `guard_committed_due` refuses a due date that is past, cleared, or set before assignment, whatever the caller.
+  - `committedDueState`: Approved without an owner now reads "Not yet (waiting for a lead owner)" instead of Missing (the spec counts Missing only for eligible requests).
+  - Board/List: `sales_pipeline_search` adds `requests_due_missing` and `requests_overdue`; cards and rows show "N overdue" (red) and "N due date missing" (amber) separately.
+  - S27 lead detail: Sales Admin sees Set/Change committed due date on Assigned/InProgress requests; a Sales sees "Request due date change" (proposed date + reason), which files an Admin Review of type CommittedDueDateChange. Approving the review changes nothing by itself.
+- Migrations applied to `weavelink-database`: `20261127171100_mfg05_committed_due` (grant, trigger, two functions), `20261127171629_mfg05_committed_due_events` and `20261127171755_mfg05_committed_due_event_read` (outbox/notification policies for the new event). The first API run returned 503 because the event read policy was missing; the third migration fixed it.
+- Checks:
+  - Rollback-only `supabase/tests/design_request_committed_due.sql` PASS (no due before assignment; past and cleared due rejected; future due kept through InProgress and changeable).
+  - `npm test` 383/383; typecheck and staff build passed. Security Advisor: no new findings.
+  - Localhost API on request `89f634bc` (demo lead): past due and date-only → 422; set due → v7; replay with the same key → same result; old version → 409; change due → v8; Sales → 403; due on a Submitted request → 409 (that test request `733bb35a` was cancelled). Board: missing 1 → 0.
+  - Reassigning the demo lead to the UAT Sales and back: the request followed each owner, state and due unchanged; the UAT Sales filed a due-change review, the Sales Admin saw and approved it, and the due date stayed unchanged. The demo lead is back with its original owner.
+- Not exercised: Simple assessment with a due date, LEAD_UNOWNED, and the Overdue badge with live data (covered by unit test and the trigger refuses past dates); the S27 panels in a browser.
+- Handoff data: request `89f634bc` now also has a committed due date (02/12/2026 00:18 Vietnam time).
+- Changed files: `supabase/migrations/20261127171100_mfg05_committed_due.sql`, `supabase/migrations/20261127171629_mfg05_committed_due_events.sql`, `supabase/migrations/20261127171755_mfg05_committed_due_event_read.sql`, `supabase/tests/design_request_committed_due.sql`, `packages/domain/design/assessment.ts`, `packages/domain/design/request.ts`, `tests/design-assessment.test.mjs`, `tests/design-requests.test.mjs`, `apps/staff/src/lib/design-request-triage.ts`, `apps/staff/src/app/admin/pipeline/lead-requests.tsx`, `apps/staff/src/app/admin/pipeline/pipeline.tsx`, `apps/staff/src/app/globals.css`, `docs/build/development-plan.md`, this log.
+
+### 2026-11-27 17:50 UTC — Dev (Quốc Anh, anhquoc1330-stack) — dev-qa-crm-design-request — Staff plan 1.5 Board/List and lead profile
+
+- Sources: plan item 1.5; S27 §3.2–3.13, §4, acceptance 1–3, 5, 7, 11, 22–28, confirmed integration decisions (Unclassified triage); S28; MFG-08 F-SALES-005..008, BR-010.
+- Database (`20261127173110_mfg08_pipeline_board_profile`, applied to `weavelink-database`):
+  - Closed Lost needs a reason from the S27 list; Other needs a note (≤500). The table enforces it. Lost is refused while the lead has an active (not cancelled/completed) order created after the lead.
+  - Closed Won is system-only: a trigger moves the customer's open lead to Closed Won when a linked order goes AwaitingDeposit → Confirmed, from any open stage, and classifies an Unclassified lead from the order's buyer type. Later cancellation or refund does not move it back; contract signing never moves it. A manual move to Closed Won is refused.
+  - Reopen (Sales Admin only) to Qualified, Design & Spec Alignment or Proposal / Quotation, each with its entry gate, an active Sales owner, and no other open lead for the customer.
+  - New `sales_stage_history` (who moved, from/to, lost reason) feeds Activity; `stage_entered_at` on the lead. A Lead In lead may now be closed Lost without an owner (Sales Admin triage).
+  - `sales_update_lead` (Edit lead, owner or Sales Admin, open leads, version-checked; from Qualified on, the qualification fields stay filled).
+  - `sales_notes_reviews`: Sales Admins are notified of a new Admin Review, the requester of the decision; a Sales cannot act on a Lead In lead with no owner (previous null-owner gap); decision note ≤1000.
+  - `sales_lead_detail` adds owner name, author/requester/decider names and an Activity timeline (System, Customer interactions, Design, Admin reviews).
+  - New `sales_pipeline_board` (the old `sales_pipeline_search` stays unchanged for deployed apps): model tabs incl. Admin-only Unclassified, owner, awaiting-assessment and due-missing filters, page size up to 100, open-lead counts per tab, owner names (the list used to show "Assigned" because it compared a user id with a staff id).
+- App: `apps/staff/src/lib/sales-pipeline.ts` accepts the new filters and an `edit` command and returns the gate code with a readable reason. `pipeline.tsx` was rewritten:
+  - Tabs B2B / B2B2C / Unclassified (Admin) with counts. Board: Admin 8 columns, Sales 7 (from Assigned), "Design & Spec Alignment" label, Admin lock on Lead In, Auto chip on Closed Won.
+  - Drag and drop and a keyboard Stage menu on every card use the same move path (Lead In → assign popup, Closed Lost → reason popup, Closed Won refused).
+  - List: Lead In checkboxes and bulk assign (one Sales, each lead committed on its own with per-lead results), row actions (View details, Assign/Reassign, Move, Mark as lost, Reopen).
+  - Slide-over lead panel (`?lead=`): stage path with the blocking reason, stage actions, lead fields, Edit lead, Log interaction (type, channel, time, summary), tabs Activity (filters), Design requests, Internal Notes (pin ≤3) and Admin Reviews (Sales request: type, requested value, reason; Admin approve/reject with note).
+- Checks:
+  - Rollback-only `supabase/tests/sales_pipeline_stage_rules.sql` PASS (Lost needs reason / Other needs note; deposit Confirmed → Closed Won once as a system move, classified; cancellation keeps Won). `design_request_lead_link.sql` fixture now gives its Lost lead a reason; rerun PASS.
+  - `npm test` 385/385 (sales-pipeline tests updated for the new RPC plus two new tests); typecheck and staff build passed. Security Advisor: only an INFO for `sales_stage_history` having RLS without policies, the same intended pattern as `sales_commands` (read only through security-definer functions).
+  - Localhost API: Admin B2B tab counts and owner names; Unclassified tab 200 for Admin, 403 for Sales; filters work and bad values → 422. The UAT Sales sees 0 leads and gets 404 on the demo lead (not its own). Closed Won drop, backward move and stage skip → 422; Lost without reason / Other without note → 422; Lost on the demo lead → 422 ACTIVE_ORDER (26 active orders); Edit lead invalid → 422, valid → 200, stale → 409, then restored to empty fields. Detail returns Activity (System, Design, Review) and named reviews.
+  - Browser (Sales Admin, localhost): Board, card Stage menu, lead panel, Lost and Reassign dialogs (cancelled), List view and Activity/Admin Reviews tabs render. Fixed during the check: Escape in a dialog also closed the panel; List view reverted to Board on reload in dev. Demo session signed out.
+- Not done / follow-ups: Mark ready for quotation (design readiness and checklist) does not exist yet, so no lead can reach Proposal / Quotation through the UI; contact fields, labels, source, chat channel and manual prospective leads (Add lead without a Customer) are not in the data model; Board below 1024px scrolls horizontally instead of one column with a stage selector; stage skipping (TR-03) stays one step at a time.
+- Shared-data note: the demo Customer has 3 AwaitingDeposit orders; confirming one now closes the demo lead as Won, and the Customer's next design request opens a new Lead In lead.
+- Changed files: `supabase/migrations/20261127173110_mfg08_pipeline_board_profile.sql`, `supabase/tests/sales_pipeline_stage_rules.sql`, `supabase/tests/design_request_lead_link.sql`, `apps/staff/src/lib/sales-pipeline.ts`, `apps/staff/src/app/admin/pipeline/pipeline.tsx`, `apps/staff/src/app/globals.css`, `tests/sales-pipeline.test.mjs`, `docs/build/development-plan.md`, this log.
+
+### 2026-11-27 19:20 UTC — Dev (Quốc Anh, anhquoc1330-stack) — dev-qa-crm-design-request — Staff plan 1.6 Pipeline ↔ S29/S26, design scope and readiness
+
+- Sources: plan item 1.6; S27 §3.1 (Linked designs), §3.10–3.11 (Design Consultation Summary, Design Discussion, Opening S29 before a Design exists, readiness gate), D-01, D-06, D-07, D-08, §5 (back preserves the open lead), acceptance 14–16, 18; S29; S26.
+- Owner decisions (2026-11-28, in chat):
+  - Designs from a lead's DesignRequest and staff imports (S29) link automatically. A customer's own S20 design joins a lead only through "Link design".
+  - Mark ready for quotation is built in this slice.
+- Database: `20261127175025_mfg08_lead_designs_readiness`, applied.
+  - `sales_lead_designs`: lead ↔ design, In scope / Dropped. A trigger on new non-S20 versions links the design to its request's lead, or for an import to the customer's open lead. Backfill: 5 designs on the demo lead.
+  - New lead columns `design_checklist`, `technical_adjustment_reason`, `ready_marked_by`/`_at`.
+  - `design_orderable` reuses the S30 rule.
+  - `sales_design_consultation` (owner or Sales Admin, open leads, version-checked) handles link / drop / restore a design, set the checklist per model, set the technical adjustment flag, and Mark ready. Mark ready requires the lead in Design & Spec Alignment or Proposal, at least one In scope design, every In scope current version orderable, no open technical adjustment and every checklist item confirmed.
+  - Sharing a new version of an In scope design resets readiness to not ready, without moving the stage.
+  - `sales_lead_detail` adds designs grouped by design then version (source, state, change note, channel, customer feedback, staff replies), the linkable S20 designs, and design events in Activity (versions, customer feedback, scope changes, ready marked).
+- App:
+  - `lead-designs.tsx` (new) adds the Design Consultation Summary: readiness, checklist, technical flag, Mark ready with the missing reasons named, and per design In scope / Dropped, Orderable, versions with feedback and replies, Open workspace, Mark as dropped / Restore, and Link design.
+  - Every workspace link (designs, requests, Start new) carries `return=` to the exact lead.
+  - The pipeline, panel and commands send an expired session to `/staff/login?return_to=` the same board/lead. A lead that is no longer in scope shows a clear message.
+  - S29: "← Back to lead" uses the validated return (pipeline routes only). 401 → sign in and come back; 403/404 → "no longer in your scope" plus a back link.
+  - `sales-pipeline.ts`: new commands with payload validation before any database access.
+  - `packages/auth/src/security.ts` `safeReturnTo`: Staff may return to `/admin|consultant/pipeline` with model/view/lead and to the S29 design/new routes with a nested safe return. Before this, sign-in dropped the `lead` parameter.
+- Checks:
+  - Rollback-only `supabase/tests/lead_design_readiness.sql` PASS:
+    - link S20 design (In scope); foreign design → not found; another Sales → not found;
+    - all dropped → NO_DESIGN_IN_SCOPE; double drop → conflict; real data → DESIGN_NOT_ELIGIBLE (no linked design is orderable today);
+    - with the orderable rule stubbed inside the rollback: technical flag → TECHNICAL_ADJUSTMENT_OPEN; partial checklist → CHECKLIST_INCOMPLETE; wrong-model key refused; stale version refused; gate met → Ready; new share → NotReady with the stage unchanged.
+    - Verified afterwards that the real rule is in place and no test session is left.
+  - `npm test` 387/387 (new API and return-path tests); typecheck and both builds passed. Security Advisor: only the same INFO pattern for `sales_lead_designs` (read through security-definer functions only).
+  - Localhost API (demo lead):
+    - 5 designs; design `a7591fb1` shows V1 import, V2 adjustment with the customer's feedback and the staff reply, and V3.
+    - Mark ready in Assigned → 422 READY_STAGE.
+    - Drop → restore works (scope back to 5/5), stale drop → 409, wrong checklist key → 422, foreign design → 404, UAT Sales on another Sales' lead → 404.
+    - S29 by `design_id` returns that design and its lead for two designs. Another Sales and an unknown design → 404; no session → 401.
+  - Browser (Sales Admin):
+    - Expired session → login with `return_to` → back on the board.
+    - Design tab shows the summary and per-version feedback.
+    - Open workspace on `a7591fb1` → S29 of that design; "← Back to lead" reopens the same lead panel.
+    - An unknown design shows the no-scope message and a back link.
+    - Fixed during the check: the panel sat under the staff sidebar. Demo session signed out.
+- Not done:
+  - The full acceptance loop (Sales uploads and shares a new version in S29 → the customer gives feedback in S26) was not run live. It writes new versions and storage files on the shared demo; the projection was checked on existing feedback (`a7591fb1` V2).
+  - Activity keeps only the latest scope change per design (drop then restore shows one entry).
+  - Readiness stays binary (NotReady / ReadyForQuotation); the board does not derive In review / Revision needed badges.
+- Handoff:
+  - Person 3: the Pipeline opens the exact lead (`?lead=`), request and design (`/consultant/design-workspace/{design_id}`) directly, and handles an expired session and lost access.
+  - Person 2: request `89f634bc` (Complex 250,000 VND, proposal v1 accepted, Assigned, committed due set) remains the fee dataset.
+- Changed files:
+  - `supabase/migrations/20261127175025_mfg08_lead_designs_readiness.sql`, `supabase/tests/lead_design_readiness.sql`
+  - `apps/staff/src/app/admin/pipeline/lead-designs.tsx`, `apps/staff/src/app/admin/pipeline/pipeline.tsx`, `apps/staff/src/app/admin/pipeline/lead-requests.tsx`, `apps/staff/src/app/globals.css`
+  - `apps/staff/src/app/consultant/design-workspace/workspace.tsx`, `apps/staff/src/app/consultant/design-workspace/[design_id]/page.tsx`, `apps/staff/src/app/consultant/design-workspace/new/page.tsx`
+  - `apps/staff/src/lib/sales-pipeline.ts`, `packages/auth/src/security.ts`, `tests/sales-pipeline.test.mjs`, `tests/auth.test.mjs`
+  - `docs/build/development-plan.md`, this log.
+### 2026-11-30 10:22 ICT · Thành · dev-thanh-s47-filter-spacing · S47 filter alignment
+
+- apps/staff/src/app/admin/analytics/overview.module.css aligns the Product width across Overview and Journey and sizes the Buyer segment column to its control. The Overview selects can shrink below the global desktop minimum in a narrow toolbar. This log records verification.
+- Staff production build passed. Measured the rendered controls in Edge on localhost with synthetic option text at viewport widths 1920, 1700, 1440, 1280, 1024, 800 and 360px. Product widths matched on both tabs at every width. At 1920px each measured 400px. At all four desktop widths with a single row, the gaps on both sides of Buyer segment measured 12px. All seven viewports fit horizontally. No report data, remote services or deployments were used for the layout check.
+
+### 2026-11-30 10:47 ICT · Thành · dev-thanh-restore-filter-spacing · Restore S47 toolbar layout
+
+- Restored apps/staff/src/app/admin/analytics/overview.module.css from dc47c16 after the merge of #74 left both branches on the reverted layout. This log records the release check.
+- Staff production build passed with a Turbopack warning in product-images.ts. Edge on localhost measured identical Product widths on Overview and Journey at seven viewport widths from 360px through 1920px. The four single-row desktop layouts had 12px gaps on both sides of Buyer segment. Both controls were 400px wide at 1920px. No external service calls in the layout test.
 ### 2026-11-29 — Nguyễn Hải Minh — dev-nhm-storefront-ui-polish — Storefront UI polish from owner review
 
 - Breadcrumbs: one shared `Breadcrumbs` component (`apps/storefront/src/app/breadcrumbs.tsx`) on every customer page that had one (catalog, product, design request new/detail, My designs, design review, orders list/new/merge/terms/summary/detail/payment, forgot/reset password, new My info pages). Home first, every ancestor a link (product crumb keeps the catalog filters). Rule: no separate "← Back" arrows; the product page "← Back to results" was removed. The design tool's own `←` in `designs/new/workspace.tsx` was left untouched (another session owns that file) and is the one remaining exception.

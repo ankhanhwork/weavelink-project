@@ -18,3 +18,14 @@ export function requestInput(value:unknown,today:string){
   return {product_id:b.product_id,requirements:b.requirements.trim(),attachment_ids:ids as string[],requested_deadline:deadline as string|null,upload_tickets:tickets};
 }
 export function canCancelRequest(state:string,assignee:string|null){return assignee===null&&["Submitted","UnderReview","FeeProposed","Approved"].includes(state);}
+
+// S27 Design Consultation Summary: a committed due date is only expected once a request is eligible (Approved or
+// active); "Missing" is never overdue, and only Assigned/InProgress requests can be Overdue (S27 §3.11, badge rule 1).
+export function committedDueState(r:{state:string;committed_due_at:string|Date|null},now:Date=new Date()){
+  if(["Delivered","Cancelled","Rejected"].includes(r.state))return "Closed" as const;
+  if(!["Assigned","InProgress"].includes(r.state))return "NotYet" as const; // Approved without a lead owner is not eligible yet
+  if(!r.committed_due_at)return "Missing" as const;
+  return new Date(r.committed_due_at).getTime()<now.getTime()?"Overdue" as const:"Set" as const;
+}
+/** S27 filter "Design request awaiting assessment": Submitted or UnderReview. */
+export const awaitingAssessment=(state:string)=>state==="Submitted"||state==="UnderReview";

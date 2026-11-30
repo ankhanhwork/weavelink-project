@@ -1,4 +1,5 @@
 import {printProblem,type Fabric,type Override,type PrintRule} from "../catalog/print-rules.ts";
+import {blockedBy} from "./no-print.ts";
 // MFG-05 physical coordinates are relative to the printable area's top-left.
 export const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 export type Side = "Front" | "Back";
@@ -49,6 +50,8 @@ export function validateConfiguration(c:Configuration,r:Rules,sizes?:string[]) {
     const areas=r.areas.filter(a=>a.side===p.side);
     // A design has no size. S30 must validate every selected size separately.
     if(sizes ? sizes.some(s=>!areas.some(a=>a.size===s&&fits(p,a))) : !areas.some(a=>fits(p,a)))throw new DesignError(422,"OUTSIDE_PRINT_AREA","Artwork must fit inside the printable area for every selected order size.",{placements:"Adjust the artwork or choose compatible sizes."});
+    const zone=blockedBy(p,r.style,Math.max(...areas.map(a=>Number(a.width_mm))),Math.max(...areas.map(a=>Number(a.height_mm))));
+    if(zone)throw new DesignError(422,"NO_PRINT_ZONE",`Artwork cannot cover the ${zone.label.toLowerCase()}. Move or resize it off the red area.`,{placements:zone.label});
   }
 }
 export function shortcut(p:Placement,a:Area,position:"Left chest"|"Right chest"|"Centre"):Placement {
