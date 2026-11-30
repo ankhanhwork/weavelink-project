@@ -1,6 +1,6 @@
 // Photographic templates are synthetic; current artwork is rendered deterministically.
 import {surfacePoint} from '../../../../../packages/domain/design/geometry.js';
-import {rasterPrint,inkLight,methodLook,inkPalette,methodLight,fabricFeel,garmentFeel} from '../../../../../packages/domain/design/print-surface.js';
+import {rasterPrint,inkLight,methodLook,inkPalette,methodLight,fabricFeel} from '../../../../../packages/domain/design/print-surface.js';
 export const views = [
   {name:'Front · Flat lay', side:'front', tile:0, origin:[.255,.235], u:[.49,0], v:[0,.65]},
   {name:'Front · Shaped', side:'front', tile:1, origin:[.29,.23], u:[.42,0], v:[0,.67]},
@@ -45,19 +45,12 @@ export function photoView(draft,index){
   const s=surfaceOf(draft,t.side),uw=p.frame.u[0]*s.w/300,vh=p.frame.v[1]*s.h/400;
   return {...t,tile:index,url:p.url,origin:[p.frame.origin[0]+(p.frame.u[0]-uw)/2,p.frame.origin[1]],u:[uw,0],v:[0,vh]};
 }
-// The calibrated photo with the chosen fabric's texture laid over the garment (not the background), at a given size.
+// Owner decision 2026-11-28: flat photos are real photos of each material, so they are shown as photographed;
+// the simulated fabric texture is only laid over the shaped and 360° views, which share one photo per colour.
 const textured=new Map();
 function fabricPhoto(draft,view,size){
-  const key=view.url+'|'+(draft.material??'')+'|'+size;if(textured.has(key))return textured.get(key);
-  const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(photos.get(view.url),0,0,size,size);
-  if(draft.material){
-    const d=x.getImageData(0,0,size,size),p=d.data,bg=[p[(6*size+6)*4],p[(6*size+6)*4+1],p[(6*size+6)*4+2]];
-    const mm=surfaceOf(draft,view.side).w/(view.u[0]*size); // millimetres per pixel
-    for(let y=0;y<size;y++)for(let i=0;i<size;i++){const q=(y*size+i)*4;
-      const diff=Math.abs(p[q]-bg[0])+Math.abs(p[q+1]-bg[1])+Math.abs(p[q+2]-bg[2]),on=Math.max(0,Math.min(1,(diff-18)/30));if(!on)continue;
-      const f=1+(garmentFeel(draft.material,i*mm,y*mm)-1)*on;for(let k=0;k<3;k++)p[q+k]=Math.min(255,p[q+k]*f);}
-    x.putImageData(d,0,0);
-  }
+  const key=view.url+'|'+size;if(textured.has(key))return textured.get(key);
+  const c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(photos.get(view.url),0,0,size,size);
   textured.set(key,c);return c;
 }
 const geometry = (index,draft) => photoView(draft,index) ?? views[index];
