@@ -2,7 +2,7 @@ import "server-only";
 import {headers} from "@weavelink/auth/server";
 import {authorized,errorResponse} from "./product-admin.ts";
 import {ProductError,uuid} from "./product-input.ts";
-import {assessmentInput} from "../../../../packages/domain/design/assessment.ts";
+import {assessmentBlocked,assessmentInput} from "../../../../packages/domain/design/assessment.ts";
 import {sameOrigin} from "@weavelink/auth/security";
 import {originFor,readBody} from "@weavelink/auth/server";
 export async function triageRequests(request:Request){
@@ -33,24 +33,35 @@ export async function assessDesignRequest(request:Request){
    const row=(await client.query("select * from app_private.design_requests where design_request_id=$1 for update",[id])).rows[0];
    if(!row)throw new ProductError(404,"NOT_FOUND","Request not found.");
    if(row.version!==b.expected_version)throw new ProductError(409,"VERSION_CONFLICT","Reload the current request.");
+   if(b.action==="set_due"){
+    // Staff plan 1.4: Sales Admin sets/changes the commitment once the request is assigned; the lead may already be closed.
+    if(assessmentBlocked(row.state,"set_due",true))throw new ProductError(409,"REQUEST_CONFLICT","Set the committed due date after the request is assigned to the lead owner.");
+    await client.query("update app_private.design_requests set committed_due_at=$2,version=version+1,updated_at=now() where design_request_id=$1",[id,b.committed_due_at]);
+   }else{
+   // Staff plan 1.3: the request's own lead (1.1) decides classification and the owner that a Simple approval goes to.
+   const lead=(await client.query("select c.customer_model,s.staff_account_id owner from app_private.sales_consultations c left join app_private.staff_accounts s on s.staff_account_id=c.owner_staff_id and s.status='Active' where c.consultation_id=$1",[row.consultation_id])).rows[0];
+   if(!lead)throw new ProductError(409,"LEAD_CLOSED","This request belongs to a closed lead. Reopen the lead before assessing it.");
+   const blocked=assessmentBlocked(row.state,b.action,!!lead?.customer_model);
+   if(blocked==="LEAD_UNCLASSIFIED")throw new ProductError(409,"LEAD_UNCLASSIFIED","Classify the lead as Business Buyer or Reseller Shop before assessing its design request.");
+   if(blocked)throw new ProductError(409,"REQUEST_CONFLICT",b.action==="review"?"Only a submitted request can enter review.":b.action==="reject"?"Only a request under review can be rejected.":"Start review before assessment.");
    if(b.action==="review"){
-    if(row.state!=="Submitted")throw new ProductError(409,"REQUEST_CONFLICT","Only a submitted request can enter review.");
     await client.query("update app_private.design_requests set state='UnderReview',version=version+1,updated_at=now() where design_request_id=$1",[id]);
    }else if(b.action==="reject"){
-    if(!["Submitted","UnderReview","FeeProposed"].includes(row.state))throw new ProductError(409,"REQUEST_CONFLICT","This request cannot be rejected now.");
     await client.query("update app_private.design_requests set state='Rejected',rejection_reason=$2,version=version+1,updated_at=now() where design_request_id=$1",[id,b.rejection_reason]);
    }else{
-    if(row.state!=="UnderReview")throw new ProductError(409,"REQUEST_CONFLICT","Start review before assessment.");
-    const owner=(await client.query("select s.staff_account_id from app_private.sales_consultations c join app_private.staff_accounts s on s.staff_account_id=c.owner_staff_id where c.customer_id=$1 and c.customer_model is not null and c.pipeline_stage not in ('CLOSED_WON','CLOSED_LOST') and s.status='Active'",[row.customer_id])).rows[0];
+    const owner=lead?.owner?{staff_account_id:lead.owner as string}:null;
     const state=b.complexity==="Simple"?(owner?"Assigned":"Approved"):"FeeProposed";
-    await client.query("update app_private.design_requests set state=$2,complexity=$3,rationale=$4,fee_vnd=$5,proposal_version=coalesce(proposal_version,0)+1,assignee_staff_id=case when $2='Assigned' then $6::uuid else null end,version=version+1,updated_at=now() where design_request_id=$1",[id,state,b.complexity,b.rationale,b.fee_vnd,owner?.staff_account_id??null]);
+    if(b.committed_due_at&&state!=="Assigned")throw new ProductError(409,"LEAD_UNOWNED","Assign the lead to a Sales before setting a committed due date.");
+    await client.query("update app_private.design_requests set state=$2,complexity=$3,rationale=$4,fee_vnd=$5,proposal_version=coalesce(proposal_version,0)+1,assignee_staff_id=case when $2='Assigned' then $6::uuid else null end,committed_due_at=coalesce($7::timestamptz,committed_due_at),version=version+1,updated_at=now() where design_request_id=$1",[id,state,b.complexity,b.rationale,b.fee_vnd,owner?.staff_account_id??null,"committed_due_at" in b?b.committed_due_at:null]);
    }
-   const eventType=b.action==="reject"?"DesignRequestRejected":b.action==="review"?"DesignRequestReviewStarted":"DesignRequestAssessed";
-   const event=(await client.query("insert into app_private.outbox_events(source_module,source_entity_type,source_entity_id,event_type,payload_json) values('MFG-05','DesignRequest',$1,$2,jsonb_build_object('request_id',$1::uuid)) returning outbox_event_id",[id,eventType])).rows[0];
+   }
+   const eventType=b.action==="reject"?"DesignRequestRejected":b.action==="review"?"DesignRequestReviewStarted":b.action==="set_due"?"DesignRequestDueCommitted":"DesignRequestAssessed";
+   // The due date can change many times; the outbox is unique per entity and event type, so key it by the new version.
+   const event=(await client.query("insert into app_private.outbox_events(source_module,source_entity_type,source_entity_id,event_type,payload_json) values('MFG-05','DesignRequest',$1,$2,jsonb_build_object('request_id',$1::uuid)) returning outbox_event_id",[id,b.action==="set_due"?`${eventType}:${row.version+1}`:eventType])).rows[0];
    await client.query("insert into app_private.notifications(recipient_user_id,source_event_id,type,title,body,target_route) select customer_id,$1,$2,$3,$4,'/design-requests/'||$5::text from app_private.design_requests where design_request_id=$5::uuid",[event.outbox_event_id,eventType,eventType==="DesignRequestRejected"?"Design request update":"Design request review","Your design request status has been updated.",id]);
-   const result=(await client.query("select design_request_id as request_id,state,version,complexity,fee_vnd::text,proposal_version from app_private.design_requests where design_request_id=$1",[id])).rows[0];
+   const result=(await client.query("select design_request_id as request_id,state,version,complexity,fee_vnd::text,proposal_version,committed_due_at from app_private.design_requests where design_request_id=$1",[id])).rows[0];
    await client.query("insert into app_private.design_mutations(actor_id,key,payload,result) values($1,$2,$3,$4)",[actor,key,payload,JSON.stringify(result)]);
    return Response.json(result,{headers});
   });
- }catch(e){if(e instanceof ProductError)return errorResponse(e);const x=e as {status?:number;code?:string;message?:string};if(x.status&&x.code)return errorResponse(new ProductError(x.status,x.code,x.message??"Invalid assessment."));if(["40001","40P01"].includes(x.code??""))return errorResponse(new ProductError(409,"VERSION_CONFLICT","Reload the current request."));if(x.code==="23514")return errorResponse(new ProductError(409,"REQUEST_CONFLICT","The request changed or cannot be assessed."));return errorResponse(e);}
+ }catch(e){if(e instanceof ProductError)return errorResponse(e);const x=e as {status?:number;code?:string;message?:string};if(x.status&&x.code)return errorResponse(new ProductError(x.status,x.code,x.message??"Invalid assessment."));if(["40001","40P01"].includes(x.code??""))return errorResponse(new ProductError(409,"VERSION_CONFLICT","Reload the current request."));if(x.code==="23514")return errorResponse(new ProductError(409,"REQUEST_CONFLICT",x.message==="INVALID_COMMITTED_DUE"?"Choose a committed due date later than now on an assigned request.":"The request changed or cannot be assessed."));return errorResponse(e);}
 }

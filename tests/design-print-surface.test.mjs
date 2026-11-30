@@ -70,3 +70,28 @@ test('spot inks come from the artwork and gradients mix the two nearest inks',as
   const mid=[0,.2,.4,.6,.8,.99].map(t=>paletteInk(pal,242,135,40,t)[1]>130);
   assert.ok(mid.includes(true)&&mid.includes(false),'a mid colour is dithered between the two inks');
 });
+test('fabrics stay distinct at screen size, on dark and light garments with folds',async()=>{
+  const {garmentFeel,garmentShade}=await import('../packages/domain/design/print-surface.js');
+  const names=['100% cotton','65/35 cotton-polyester','Polyester chống nhăn','Vải kaki bảo hộ'];
+  // One screen pixel is about 2 mm: average over it, then compare two fabrics pixel by pixel.
+  const patch=(m,lum)=>{const out=[];for(let y=0;y<40;y++)for(let x=0;x<40;x++){let f=0;for(let sy=0;sy<3;sy++)for(let sx=0;sx<3;sx++)f+=garmentFeel(m,(x+(sx+.5)/3)*2,(y+(sy+.5)/3)*2);const fold=lum+18*Math.sin(x/6);out.push(garmentShade(m,fold,fold,lum,f/9,fold));}return out;};  // a soft fold across the patch
+  for(const lum of [30,230])for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){
+    const a=patch(names[i],lum),b=patch(names[j],lum),diff=a.reduce((s,v,k)=>s+Math.abs(v-b[k]),0)/a.length;
+    assert.ok(diff>2,`${names[i]} vs ${names[j]} at brightness ${lum}: ${diff.toFixed(2)} levels`);
+  }
+});
+test('artwork may not cover buttons, zips or pockets',async()=>{
+  const {blockedBy,noPrintZones}=await import('../packages/domain/design/no-print.ts');
+  const logo=(x,y,w=70,h=70)=>({side:'Front',x_mm:x,y_mm:y,width_mm:w,height_mm:h});
+  assert.equal(blockedBy(logo(270,60),'shirt_office'),null,'left chest beside the placket is fine');
+  assert.equal(blockedBy(logo(170,200),'shirt_office')?.label,'Button placket');
+  assert.equal(blockedBy(logo(170,100),'polo'),null,'below the short polo placket is fine');
+  assert.equal(blockedBy(logo(40,380),'jacket_single')?.label,'Pocket');
+  assert.equal(blockedBy({...logo(170,200),side:'Back'},'jacket_single'),null,'backs have no closures');
+  assert.equal(noPrintZones('tee_crew_short','Front').length,0);
+});
+test('no-print zones follow the centre line of a wider print area',async()=>{
+  const {noPrintZones}=await import('../packages/domain/design/no-print.ts');
+  const [z]=noPrintZones('shirt_office','Front',480);
+  assert.equal(z.x_mm+z.width_mm/2,240,'placket stays centred');
+});
