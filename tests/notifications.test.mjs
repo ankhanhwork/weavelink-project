@@ -49,3 +49,10 @@ test("Mark-read rejects foreign origin/client read_at, derives owner and preserv
  const second=await(await notificationMark(request("Customer",{notification_id:notice}),"Customer")).json();assert.deepEqual(first,second);
  const update=calls.find(c=>c.sql.startsWith("update app_private.notifications"));assert.ok(update.sql.includes("coalesce(read_at,now())"));assert.deepEqual(update.args,[notice,actor]);
 });
+test("Mark all read only updates the session owner's unread notices and rejects mixed bodies",async t=>{
+ const calls=db(t);
+ assert.equal((await notificationMark(request("Customer",{all:false}),"Customer")).status,422);
+ assert.equal((await notificationMark(request("Customer",{all:true,notification_id:notice}),"Customer")).status,422);
+ const response=await notificationMark(request("Customer",{all:true}),"Customer");assert.equal(response.status,200);
+ const update=calls.find(c=>c.sql.startsWith("update app_private.notifications"));assert.ok(update.sql.includes("read_at is null"));assert.deepEqual(update.args,[actor]);
+});

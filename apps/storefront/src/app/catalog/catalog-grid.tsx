@@ -40,12 +40,11 @@ export function CatalogGrid() {
       .then(async response=>{ const result=await response.json(); if(!response.ok) throw new Error(result.error?.message??"Catalog unavailable."); setData(result); })
       .catch(error=>{if(error.name!=="AbortError")setMessage(error.message);});
   }
-  // Search runs as the shopper types (debounced); there is no Search button.
-  const first=useRef(true);
-  useEffect(()=>{if(first.current){first.current=false;return;}const t=setTimeout(()=>{if(search.trim()!==(new URLSearchParams(query).get("q")??""))go({q:search.trim(),sort:sortChosen?sort:search.trim()?"relevance":"name"});},450);return()=>clearTimeout(t);},[search]);
+  // S14: typing only shows Product Finder suggestions; Enter, "View all results", a keyword chip or clear runs the grid search.
+  function runSearch(value:string){const q=value.trim();setSearch(q);go({q,sort:sortChosen?sort:q?"relevance":"name"});}
   // S14 (2026-11-23): every filter applies as soon as it changes; a price applies when the field is left or Enter is pressed.
   function go(over:Record<string,string>={}) {
-    const values:Record<string,string>={category,cat,sub,industry,audience,print,sort,q:search.trim(),size,color,material,min_price:minPrice,max_price:maxPrice,...over};
+    const values:Record<string,string>={category,cat,sub,industry,audience,print,sort,q:new URLSearchParams(query).get("q")??"",size,color,material,min_price:minPrice,max_price:maxPrice,...over};
     const params=new URLSearchParams(); for(const [key,value] of Object.entries(values)) if(value)params.set(key,value);
     window.history.replaceState(null,"",`/catalog${params.size?`?${params}`:""}${window.location.hash}`);
     setQuery(params.toString());load(params);
@@ -59,10 +58,10 @@ export function CatalogGrid() {
   const priceKey=(e:React.KeyboardEvent<HTMLInputElement>)=>{if(e.key==="Enter"){e.preventDefault();go();}};
   const priceBlur=(key:string,value:string)=>{if(value!==(new URLSearchParams(query).get(key)??""))go();};
   function without(key:string){const p=new URLSearchParams(query);p.delete(key);p.delete("page");return `/catalog${p.size?`?${p}`:""}`;}
-  function apply(event:FormEvent<HTMLFormElement>) { event.preventDefault(); go(); }
+  function apply(event:FormEvent<HTMLFormElement>) { event.preventDefault(); runSearch(search); }
   function pageHref(page:number) { const params=new URLSearchParams(query); params.set("page",String(page)); return `/catalog?${params}${window.location.hash}`; }
   return <section className={`catalog-layout${filtersHidden?" is-filters-hidden":""}`} aria-label="Product catalog">
-    <form className="catalog-search" role="search" onSubmit={apply}><ProductFinder value={search} onChange={value=>{setSearch(value);if(!sortChosen)setSort(value.trim()?"relevance":"name");}} filters={new URLSearchParams(Object.fromEntries(Object.entries({category}).filter(([,v])=>v))).toString()}/></form>
+    <form className="catalog-search" role="search" onSubmit={apply}><ProductFinder value={search} applied={new URLSearchParams(query).get("q")??""} onSubmit={runSearch} onChange={setSearch} filters={new URLSearchParams(Object.fromEntries(Object.entries({category}).filter(([,v])=>v))).toString()}/></form>
     <div className="catalog-toolbar"><p className="catalog-toolbar-title">{heading}{data&&<span> ({data.total})</span>}</p><div className="catalog-toolbar-actions"><label className="catalog-sort">Sort by<select value={sort} onChange={event=>{setSort(event.target.value);setSortChosen(true);go({sort:event.target.value});}}>{search.trim()&&<option value="relevance">Best match</option>}<option value="name">Default (A–Z)</option><option value="created_at">Newest</option><option value="unit_price_vnd">Price: low to high</option><option value="price_desc">Price: high to low</option></select></label><button type="button" className="catalog-hide-filters" aria-pressed={filtersHidden} onClick={()=>setFiltersHidden(v=>!v)}>{filtersHidden?"Show filters":"Hide filters"}</button></div></div>
     <form className={`catalog-filters${filtersOpen?" is-open":""}`} onSubmit={apply}>
       <div className="filter-heading"><strong>Filters{active.length>0&&<span className="filter-count">{active.length}</span>}</strong><button type="button" className="filters-toggle" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?"Hide":"Show"}</button><a href="/catalog">Clear filters</a></div>

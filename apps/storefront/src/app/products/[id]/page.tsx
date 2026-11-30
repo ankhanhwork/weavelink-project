@@ -1,3 +1,4 @@
+import {Breadcrumbs} from "../../breadcrumbs";
 import { notFound } from "next/navigation";
 import { readProduct, readStyleMaterials } from "../../../lib/catalog-query";
 import { displayName } from "../../../lib/catalog-styles";
@@ -32,10 +33,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
 
   return <main className="catalog-page detail-page">
     {process.env.ANALYTICS_ENTRY_TRACKING_ENABLED==='true'&&<ProductEntry productId={product.product_id}/>}
-    <nav className="catalog-breadcrumb detail-breadcrumb" aria-label="Breadcrumb">
-      <a href="/">Home</a><span aria-hidden="true">/</span><a href={catalogHref}>Catalog</a><span aria-hidden="true">/</span><span aria-current="page">{shownName}</span>
-    </nav>
-    <a className="detail-back" href={catalogHref}>← Back to results</a>
+    <Breadcrumbs trail={[["Catalog",catalogHref],[shownName]]}/>
     <div className="product-detail">
       <div className="detail-visual">
         <VariantGallery base={baseImage} alt={shownName} images={product.variant_images} materials={product.materials.map((m:{label:string})=>m.label)}/>
@@ -59,7 +57,9 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     {/* S15 (2026-11-23): Coolmate-style detail sections built only from stored catalogue data. */}
     <div className="detail-sections">
       <details className="detail-section" open><summary><h2>Highlights</h2></summary>
-        <ul className="detail-highlights">{materials.map(m=><li key={m.label}><strong>{m.label}</strong>{criteria.filter(([k])=>m.scores?.[k]).map(([k,l])=><span key={k}>{l} <b>{m.scores[k]}/5</b></span>)}{(m.pros??[]).map(x=><span key={x}>✓ {x}</span>)}</li>)}</ul>
+        <ul className="detail-highlights">{materials.map(m=><li key={m.label}><strong>{m.label}</strong>
+          <dl className="hl-scores">{criteria.filter(([k])=>m.scores?.[k]).map(([k,l])=><div key={k}><dt>{l}</dt><dd aria-label={`${m.scores[k]} out of 5`}><span aria-hidden="true">{[1,2,3,4,5].map(n=><i key={n} className={n<=Number(m.scores[k])?"on":undefined}/>)}</span><b aria-hidden="true">{m.scores[k]}/5</b></dd></div>)}</dl>
+          {(m.pros??[]).length>0&&<ul className="hl-pros">{(m.pros??[]).map(x=><li key={x}>{x}</li>)}</ul>}</li>)}</ul>
       </details>
       <details className="detail-section"><summary><h2>Style &amp; features</h2></summary>
         <dl className="detail-facts">
