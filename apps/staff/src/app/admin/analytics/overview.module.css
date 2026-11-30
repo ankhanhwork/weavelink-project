@@ -262,6 +262,7 @@ dialog.ai:not([open]){display:none}
 
 .filterActions{display:flex;align-items:stretch;gap:8px;white-space:nowrap}
 .filterActions .apply{width:auto}
+@media(max-width:1023px){.filterActions{grid-column:1/-1}}
 .stack:has(>.overviewFilters,>.journeyFilters){container-type:inline-size}
 .overviewFilters,.journeyFilters{--product-width:255px}
 @container (min-width:960px){
