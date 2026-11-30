@@ -80,7 +80,7 @@ export function StaffAccounts({ initialSearch = "" }: { initialSearch?: string }
     <form className="admin-filters" onSubmit={filter} aria-label="Filter staff accounts">
       <label>Search<input value={filters.q} maxLength={100} onChange={e => setFilters({ ...filters, q: e.target.value })} placeholder="Name or email" /></label>
       <label>Role<select value={filters.role} onChange={e => setFilters({ ...filters, role: e.target.value })}><option value="">All roles</option>{Object.entries(roleLabel).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-      <label>Status<select value={filters.status} onChange={e => setFilters({ ...filters, status: e.target.value })}><option value="">Current accounts</option>{["Invited", "Active", "Suspended", "Deleted"].map(v => <option key={v}>{v}</option>)}</select></label>
+      <label>Status<select value={filters.status} onChange={e => setFilters({ ...filters, status: e.target.value })}><option value="">Current accounts</option>{["Invited", "Active", "Suspended", "Deleted"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
       <button type="button" className="filter-clear" disabled={!filters.q && !filters.role && !filters.status} onClick={() => setFilters({ role: "", status: "", q: "" })}>Clear filters</button>
       <Link className="admin-primary-link" href="/system/staff/new">Add employee</Link>
     </form>

@@ -24,7 +24,7 @@ export default async function CustomerAccountsPage({ searchParams }: { searchPar
       <label>Search<input type="search" name="q" maxLength={100} defaultValue={search} placeholder="Name or email" /></label>
       <label>Status<select name="status" defaultValue={status}>
         <option value="">All statuses</option>
-        {customerStatuses.map(value => <option key={value}>{value}</option>)}
+        {customerStatuses.map(value => <option key={value} value={value}>{value}</option>)}
       </select></label>
       <button type="submit">Apply filters</button>
       {(search || status) && <Link href={path}>Clear filters</Link>}

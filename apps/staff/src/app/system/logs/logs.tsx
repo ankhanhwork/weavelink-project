@@ -40,7 +40,7 @@ export function SystemLogs() {
       <label>Target ID<input value={filters.target_id} onChange={set("target_id")} maxLength={36}/></label>
       <label>Buyer organization ID<input value={filters.buyer_organization_id} onChange={set("buyer_organization_id")} maxLength={36}/></label>
       <label>Level<select value={filters.severity} onChange={set("severity")}><option value="">All levels</option><option>INFO</option><option>WARN</option><option>ERROR</option></select></label>
-      <label>Action<select value={filters.action} onChange={set("action")}><option value="">All actions</option>{(data?.actions ?? []).map(a => <option key={a}>{a}</option>)}</select></label>
+      <label>Action<select value={filters.action} onChange={set("action")}><option value="">All actions</option>{(data?.actions ?? []).map(a => <option key={a} value={a}>{a}</option>)}</select></label>
       <label>Outcome<select value={filters.outcome} onChange={set("outcome")}><option value="">All outcomes</option><option>Succeeded</option><option>Rejected</option><option>Failed</option></select></label>
       <label>From<input type="date" value={filters.from} onChange={set("from")} /></label>
       <label>To<input type="date" value={filters.to} onChange={set("to")} /></label>

@@ -4977,3 +4977,10 @@ Verification on the integrated branch: workspace typecheck and production builds
   - Order detail badges read Delivered-awaiting-balance (teal), Signed and Succeeded (green) and Due (amber); the pipeline stage reads Assigned (blue).
   - S46 cards match Analytics; the Analytics placeholders render during a simulated slow load.
   - Typecheck passed and `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Status filters failed after translation
+
+- Problem (reported): Design requests listed an "Under review" request, but filtering by that status showed nothing.
+- Cause: the options had no `value`, so the browser used the option text, and the EN/VN auto-translator rewrites that text ("UnderReview" → "Under review" / "Đang xem xét"). The selected value then no longer matched the state code. Values whose label did not change (for example "Delivered") kept working, which hid the bug.
+- Fix: all 16 code-driven `<option>` lists in both apps now set `value` to the code, while the label is still translated. They cover Staff Design requests, Pipeline, Contracts, Products (list and editor), Analytics, Design workspace, System logs and Staff accounts, plus Storefront orders, catalog Copilot and design workspace.
+- Checked on localhost: Design requests "Under review" filter in EN and "Đang xem xét" in VN each showed the one under-review request; S36 status "Chờ duyệt thiết kế số" showed 8 orders, matching the API count. Typecheck passed and `npm test` passed.
