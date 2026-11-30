@@ -60,10 +60,15 @@ function fabricFrame(img:HTMLImageElement,matte:HTMLImageElement,s:number,key:st
   const d=x.getImageData(0,0,s,s),p=d.data,m=shirtMask(matte,s,key).getContext("2d")!.getImageData(0,0,s,s).data;
   let sum=0,n=0;for(let q=0;q<p.length;q+=4)if(m[q+3]>200){sum+=(p[q]+p[q+1]+p[q+2])/3;n++;}
   const mean=sum/(n||1);
+  // the folds without the weave (about 2 cm blur), for the polyester sheen
+  // blurred inside the garment only (blurred garment ÷ blurred matte), so the backdrop never bleeds into the edges
+  const blurred=(src:CanvasImageSource)=>{const c2=document.createElement("canvas");c2.width=c2.height=s;const x2=c2.getContext("2d",{willReadFrequently:true})!;x2.filter=`blur(${Math.max(2,Math.round(20/mmPerPx))}px)`;x2.drawImage(src,0,0,s,s);return x2.getImageData(0,0,s,s).data;};
+  const cut=document.createElement("canvas");cut.width=cut.height=s;const cx2=cut.getContext("2d")!;cx2.drawImage(img,0,0,s,s);cx2.globalCompositeOperation="destination-in";cx2.drawImage(shirtMask(matte,s,key),0,0);
+  const bi=blurred(cut),bm=blurred(shirtMask(matte,s,key)),bp=new Float32Array(s*s*4);for(let q=0;q<bp.length;q+=4){const w=Math.max(bm[q+3],1)/255;for(let k=0;k<3;k++)bp[q+k]=bi[q+k]/w;}
   for(let y=0;y<s;y++)for(let i=0;i<s;i++){const q=(y*s+i)*4,on=m[q+3]/255;if(!on)continue;
     // A pixel here is about 2 mm: average 3×3 samples so the pattern does not alias into moiré.
     let g=0;for(let sy=0;sy<3;sy++)for(let sx=0;sx<3;sx++)g+=garmentFeel(material,(i+(sx+.5)/3)*mmPerPx,(y+(sy+.5)/3)*mmPerPx);
-    const lum=(p[q]+p[q+1]+p[q+2])/3;for(let k=0;k<3;k++)p[q+k]+=(garmentShade(material,p[q+k],lum,mean,g/9)-p[q+k])*on;}
+    const lum=(p[q]+p[q+1]+p[q+2])/3;const broad=(bp[q]+bp[q+1]+bp[q+2])/3;for(let k=0;k<3;k++)p[q+k]+=(garmentShade(material,p[q+k],lum,mean,g/9,broad)-p[q+k])*on;}
   x.putImageData(d,0,0);fabricFrames.set(id,c);return c;
 }
 // fixed: show one shaped view (0 front, 90 left side, 180 back, 270 right side) without turning controls.
@@ -75,12 +80,23 @@ export function SpinView({colour="tee-spin-v1/white",assets,surface,material="",
   const setDeg=(d:number)=>setDegState(Math.min(360,Math.max(0,Math.round(d/5)*5)));
   const wrap=(d:number)=>{const w=((d%360)+360)%360;return w===0&&d>0?360:w;};
   useEffect(()=>{let on=true;loadSpin(colour).then(d=>{if(on)setData(d);}).catch(e=>{if(on)setError(e.message);});return()=>{on=false;};},[colour]);
+  // Dragging felt jerky because each new angle computed its fabric texture on the spot: prepare the other frames
+  // while the browser is idle, starting next to the current angle.
+  useEffect(()=>{
+    if(!data||!material||fixed!==undefined)return;
+    let k=0,stop=false;const idle=(cb:()=>void)=>"requestIdleCallback" in window?requestIdleCallback(cb,{timeout:400}):setTimeout(cb,30);
+    const next=()=>{if(stop||k>=72)return;const i=(frame+(k%2?1:-1)*Math.ceil(k/2)+72)%72;k++;
+      fabricFrame(data.images[i],data.mattes[i],data.size,colour+":"+i,material,520/data.frames[0].torso);idle(next);};
+    idle(next);return()=>{stop=true;};
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[data,material,colour,fixed]);
   useEffect(()=>{
     const c=canvas.current;if(!c||!data)return;
     const x=c.getContext("2d")!,f=data.frames[frame],s=data.size;
     x.clearRect(0,0,s,s);x.drawImage(material?fabricFrame(data.images[frame],data.mattes[frame],s,colour+":"+frame,material,520/data.frames[0].torso):data.images[frame],0,0,s,s);
     const ref=data.frames[0],profile=data.frames.reduce((m,y)=>y.torso<m.torso?y:m);
     // Prints are drawn on a layer that is then cut to the shirt's outline, so a print near the turning edge wraps out of view instead of floating past it.
+    if(!assets.length)return;  // nothing printed: the photo (with fabric) is the whole frame
     const layer=document.createElement("canvas");layer.width=layer.height=s;const l=layer.getContext("2d")!;
     for(const a of assets){
       const area=a.side==="back"?surface.back:surface.front;if(!area)continue;

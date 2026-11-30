@@ -81,7 +81,8 @@ export function methodLook(method,r,g,b,a,light,x,y,gradient=false,palette){
       const sheen=1+.10*Math.max(0,Math.sin((x+y)*.02));return [...(palette?.length?paletteInk(palette,r,g,b):inks(r,g,b,4)).map(v=>v*sheen),edge(a,128)];}
     case 'embroidery':{ // thread colours with diagonal stitch ridges
       // Fine diagonal stitches only (the extra horizontal wave showed as scan lines on photos).
-      const ridge=.93+.07*Math.abs(Math.sin((x-y)*.9));return [...(palette?.length?paletteInk(palette,r,g,b,gradient?threadMix(x,y):undefined):inks(r,g,b,5,gradient?threadMix(x,y):.5)).map(v=>v*ridge),edge(a,110)];}
+      // satin stitches: rounded thread ridges about 1.5 px apart with a highlight on each crest (raised, slightly glossy thread)
+      const t=Math.abs(Math.sin((x-y)*1.05)),ridge=.8+.22*t+.12*t**8;return [...(palette?.length?paletteInk(palette,r,g,b,gradient?threadMix(x,y):undefined):inks(r,g,b,5,gradient?threadMix(x,y):.5)).map(v=>v*ridge),edge(a,110)];}
     case 'sublimation':{ // dye inside the fibres: vivid, no ink layer, slightly translucent
       const t=1+(light-1)*1.6,l=(r+g+b)/3,v=1.1;return [(l+(r-l)*v)*t,(l+(g-l)*v)*t,(l+(b-l)*v)*t,a*.9];}
     default:{ // DTG: water-based ink soaks into the cotton: a little less contrast and saturation, soft edges
@@ -120,19 +121,27 @@ const fabricKind=material=>{const m=(material??'').toLowerCase();
 export function garmentFeel(material,x,y){
   switch(fabricKind(material)){
     case 'khaki':return 1+.13*Math.sin((x+y)*2*Math.PI/9)+.03*noise(x,y,4,4);
-    // one soft, wide sheen (narrower bands looked like painted stripes on the whole shirt)
-    case 'polyester':return 1+.06*Math.sin((x*.6+y)*2*Math.PI/420);
-    case 'blend':return 1+.075*noise(x,y,3.5,16);
-    case 'cotton':return 1+.13*noise(x,y,4,4);
+    case 'polyester':return 1;  // smooth: its look comes from the sheen in garmentShade
+    case 'blend':return 1+.06*noise(x,y,3.5,16);
+    // fine, soft knit grain (the stronger speckle read as sand or sensor noise)
+    case 'cotton':return 1+.035*noise(x,y,1.6,1.6)+.02*noise(x,y,6,6);
     default:return 1;
   }
 }
-// How much the fabric sharpens the light on the garment: polyester shines, cotton is matte.
-const GLOSS={polyester:.4,khaki:.12,blend:.12,cotton:-.1};
-/** One colour channel of a garment pixel. lum is the pixel's brightness, mean the garment's average brightness,
- * feel the garmentFeel factor there. Texture is added in levels so it also shows on black and does not burn out white. */
-export function garmentShade(material,value,lum,mean,feel){
-  return value+(GLOSS[fabricKind(material)]??0)*(lum-mean)+(feel-1)*Math.max(80,Math.min(105,lum));
+/** One colour channel of a garment pixel. lum: the pixel's brightness; mean: the garment's average brightness;
+ * broad: the brightness blurred over ~2 cm (the folds without the weave); feel: the garmentFeel factor there.
+ * Polyester: glossy, so fold contrast rises and the lit side of each fold gets a soft white highlight.
+ * Cotton: matte, so highlights are pulled down and shadows lifted a little. Texture is added in levels so it also
+ * shows on black and does not burn out white. */
+export function garmentShade(material,value,lum,mean,feel,broad=lum){
+  const kind=fabricKind(material),tex=(feel-1)*Math.max(80,Math.min(105,lum));
+  if(kind==='polyester'){
+    // lit: how far this fold rises above the garment's average, relative to the garment's own brightness
+    const fold=broad-mean,lit=Math.min(1,Math.max(0,fold/(.35*mean+18)));
+    return value+.35*fold+.25*(lum-broad)+55*lit**1.6*(1-value/300);
+  }
+  if(kind==='cotton')return value-.18*(lum-mean)+tex;
+  return value+.12*(lum-mean)+tex;
 }
 
 // Opaque ink retains its own colour; fabric contributes only folds and fine texture.

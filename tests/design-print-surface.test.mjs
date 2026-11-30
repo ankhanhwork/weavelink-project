@@ -70,11 +70,11 @@ test('spot inks come from the artwork and gradients mix the two nearest inks',as
   const mid=[0,.2,.4,.6,.8,.99].map(t=>paletteInk(pal,242,135,40,t)[1]>130);
   assert.ok(mid.includes(true)&&mid.includes(false),'a mid colour is dithered between the two inks');
 });
-test('fabrics stay distinct at screen size, on dark and light garments',async()=>{
+test('fabrics stay distinct at screen size, on dark and light garments with folds',async()=>{
   const {garmentFeel,garmentShade}=await import('../packages/domain/design/print-surface.js');
   const names=['100% cotton','65/35 cotton-polyester','Polyester chống nhăn','Vải kaki bảo hộ'];
   // One screen pixel is about 2 mm: average over it, then compare two fabrics pixel by pixel.
-  const patch=(m,lum)=>{const out=[];for(let y=0;y<40;y++)for(let x=0;x<40;x++){let f=0;for(let sy=0;sy<3;sy++)for(let sx=0;sx<3;sx++)f+=garmentFeel(m,(x+(sx+.5)/3)*2,(y+(sy+.5)/3)*2);out.push(garmentShade(m,lum,lum,lum,f/9));}return out;};
+  const patch=(m,lum)=>{const out=[];for(let y=0;y<40;y++)for(let x=0;x<40;x++){let f=0;for(let sy=0;sy<3;sy++)for(let sx=0;sx<3;sx++)f+=garmentFeel(m,(x+(sx+.5)/3)*2,(y+(sy+.5)/3)*2);const fold=lum+18*Math.sin(x/6);out.push(garmentShade(m,fold,fold,lum,f/9,fold));}return out;};  // a soft fold across the patch
   for(const lum of [30,230])for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){
     const a=patch(names[i],lum),b=patch(names[j],lum),diff=a.reduce((s,v,k)=>s+Math.abs(v-b[k]),0)/a.length;
     assert.ok(diff>2,`${names[i]} vs ${names[j]} at brightness ${lum}: ${diff.toFixed(2)} levels`);
