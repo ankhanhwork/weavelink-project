@@ -138,9 +138,10 @@ export function recommend(input: { today: string; now: string; candidates: Candi
 }
 
 /** BR-004: true when the quoted quantity could join a ScheduledOpen run on this profile without missing any existing member's date. */
-export function fitsOpenRun(dailyOutputCapacity: number, runs: { batch_id: string; status: string; start: string; quantity: number; min_due: string | null }[], quantity: number) {
+/** Same rule as recommend(): a ScheduledOpen run whose start (Asia/Ho_Chi_Minh date) has passed is not an open run, so S31 and S46 agree. */
+export function fitsOpenRun(dailyOutputCapacity: number, runs: { batch_id: string; status: string; start: string; quantity: number; min_due: string | null }[], quantity: number, today: string = localDate(new Date())) {
   // A run emptied by cancellations is no committed schedule, so it never suppresses flexible terms.
-  return runs.some(r => r.status === "ScheduledOpen" && r.quantity > 0 && (!r.min_due ||
+  return runs.some(r => r.status === "ScheduledOpen" && r.quantity > 0 && r.start >= today && (!r.min_due ||
     allocateRun(dailyOutputCapacity, runs.filter(o => o.batch_id !== r.batch_id && o.quantity > 0).map(o => ({ start: o.start, quantity: o.quantity })), r.start, r.quantity + quantity).finish_date <= r.min_due));
 }
 

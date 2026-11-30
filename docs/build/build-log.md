@@ -5106,3 +5106,12 @@ Verification on the integrated branch: workspace typecheck and production builds
   - Analytics Journey ended under its tab with the stored position updated.
   - The editor Preview tab shows the ink under it.
   - Typecheck passed and `npm test` passed.
+
+### 2026-11-30 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Merge review ("Kiểm tra merge đơn"): S31/S46 parity
+
+- Review item 1, confirmed and fixed:
+  - `fitsOpenRun` (S31 flexible eligibility, used by `flexible-offer.ts`) ignored the date. A `ScheduledOpen` run past its start still counted as open, so a Customer could lose the Flexible option and its incentive while S46 (fixed earlier in this PR) no longer offered that run.
+  - It now takes `today` (Asia/Ho_Chi_Minh, default `localDate(new Date())`) and skips runs that start before today, the same rule as `recommend()`.
+  - Tests pass `today` explicitly. A parity test reproduces the review case: a run of 10 garments starting 23/11 with a member due 27/11, and a new 10-garment order on 30/11. S31 and S46 both say no; on 23/11 both say yes. `npm test` passed 346/346 and typecheck passed.
+- Review item 2, confirmed but not changed: the capacity ledger (`feasibility`, `allocateRun` inputs) counts approved runs only. Approved individual plans have no schedule columns (`individual_production_plans` stores only status and incentive), so they reserve nothing. Fixing this needs a data-model change (planned start/quantity per approved individual plan) and a business decision, because S46 says "No speculative individual slot is reserved" while the review asks to hold capacity once Admin approves.
+- Review item 3, confirmed but not changed: feasibility compares the sewing finish with the committed date. There is no data for print, embroidery or QC durations, and the spec only requires a separate decoration review. A per-order finishing date needs new inputs and rules from the owner.
