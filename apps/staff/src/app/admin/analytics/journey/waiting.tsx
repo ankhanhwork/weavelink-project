@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import { TableFooter } from "@weavelink/auth/table-footer";
-import {StatusBadge} from '@weavelink/auth/status-badge';
+import {StatusBadge} from '../../../staff-status-badge';
 import styles from '../overview.module.css';
 export type WaitingSummary={unit:string;observed_until:string;total:number;approval_median_seconds?:number|null;approval_sample_size?:number;groups:{status:string;count:number;terminal:boolean;timed_count:number;unknown_wait_count:number;median_seconds:number|null;min_seconds:number|null;max_seconds:number|null}[]};
 type Row={order_id:string;status:string;entered_at:string|null;open_wait_seconds:number|null;coverage:string;source?:string;responsible?:string;cycle?:number;approval_seconds?:number|null;approved_cycle_seconds?:number|null;revisions?:{cycle:number|null;requested_at:string;cycle_seconds?:number|null}[]};

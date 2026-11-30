@@ -1,6 +1,8 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {UnsavedGuard,leaveTo} from "@weavelink/auth/unsaved-guard";
+import { StatusBadge } from "../../../staff-status-badge";
+import { useGlidingInk } from "../../../ink-tabs";
 import {TEMPLATE_BODY_MAX,TEMPLATE_NAME_MAX,TEMPLATE_PLACEHOLDERS,templatePlaceholders,validateTemplate} from "../../../../../../../packages/domain/orders/contract-template";
 
 // S44 (create) and S45 (edit): plain text with allowlisted placeholders; every save is a new immutable version.
@@ -11,6 +13,7 @@ type PreviewOrder={order_id:string;order_number:string;buyer_legal_name:string};
 export function TemplateEditor({templateId}:{templateId?:string}){
  const[template,setTemplate]=useState<Template|null>(null),[versions,setVersions]=useState<Version[]>([]),[name,setName]=useState(""),[body,setBody]=useState(""),[orders,setOrders]=useState<PreviewOrder[]>([]),[orderId,setOrderId]=useState("");
  const[preview,setPreview]=useState(""),[tab,setTab]=useState<"edit"|"preview">("edit"),[error,setError]=useState(""),[fields,setFields]=useState<Record<string,string>>({}),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(!templateId);
+ const tabsRef=useRef<HTMLDivElement>(null);useGlidingInk(tabsRef,[tab]);
  const area=useRef<HTMLTextAreaElement>(null),key=useRef<{payload:string;key:string}|null>(null);
  useEffect(()=>{fetch("/api/admin/contracts",{cache:"no-store"}).then(r=>r.json()).then(b=>{setOrders(b.preview_orders??[]);setOrderId(o=>o||b.preview_orders?.[0]?.order_id||"");}).catch(()=>{});
   if(templateId)fetch(`/api/admin/contracts/templates/${templateId}`,{cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(`${b.error.code}: ${b.error.message}`);setTemplate(b.template);setVersions(b.versions);setName(b.versions[0]?.name??b.template.name);setBody(b.versions[0]?.body??"");setLoaded(true);}).catch(e=>{setError(e.message);setLoaded(true);});},[templateId]);
@@ -27,13 +30,13 @@ export function TemplateEditor({templateId}:{templateId?:string}){
  const err=(k:string)=>fields[k]??(k==="name"&&name?local.name:k==="template_body"&&body?local.template_body:undefined);
  return <>
   <UnsavedGuard dirty={template?dirty:!!(name||body)} canSave={!busy&&!archived&&!Object.keys(local).length} onSave={to=>save(false,to)}/>
-  <div className="staff-order-head"><div><h1>{template?"Edit contract template":"New contract template"}</h1><p>Plain text with allowlisted placeholders only. Scripts and HTML are rejected.{template&&` Saving creates version ${template.latest_version+1}; contracts keep the version they used.`}</p></div>{template&&<span className={`staff-order-pill is-${template.status.toLowerCase()}`}>{template.status} · v{template.latest_version}{template.active_version&&template.active_version!==template.latest_version?` (active v${template.active_version})`:""}</span>}</div>
+  <div className="staff-order-head"><div><h1>{template?"Edit contract template":"New contract template"}</h1><p>Plain text with allowlisted placeholders only. Scripts and HTML are rejected.{template&&` Saving creates version ${template.latest_version+1}; contracts keep the version they used.`}</p></div>{template&&<p className="staff-order-muted"><StatusBadge status={template.status}/> <span>v{template.latest_version}{template.active_version&&template.active_version!==template.latest_version?` (active v${template.active_version})`:""}</span></p>}</div>
   {error&&<p role="alert" className="staff-order-alert">{error}</p>}
   <div className="staff-template-layout">
    <div className="staff-order-column">
     <section className="staff-order-card"><label className="staff-template-name"><b>Template name <i aria-hidden="true">*</i></b><span><input aria-label="Template name" value={name} maxLength={TEMPLATE_NAME_MAX} disabled={archived} aria-invalid={!!err("name")} aria-describedby="template-name-error" onChange={e=>setName(e.target.value)}/><small>{name.length} / {TEMPLATE_NAME_MAX}</small></span></label>{err("name")&&<p id="template-name-error" className="staff-template-error">{err("name")}</p>}</section>
     <section className="staff-order-card"><h2>Template body</h2><p className="staff-order-muted">Insert placeholders from the list. Unknown placeholders block saving.</p>
-     <div className="staff-template-tabs" role="tablist"><button role="tab" aria-selected={tab==="edit"} onClick={()=>setTab("edit")}>Edit</button><button role="tab" aria-selected={tab==="preview"} onClick={()=>setTab("preview")}>Preview</button><small>{template?(dirty?"Unsaved changes":`Saved · v${template.latest_version}`):"Draft · not saved"}</small></div>
+     <div ref={tabsRef} className="staff-template-tabs" role="tablist"><button role="tab" aria-selected={tab==="edit"} onClick={()=>setTab("edit")}>Edit</button><button role="tab" aria-selected={tab==="preview"} onClick={()=>setTab("preview")}>Preview</button><small>{template?(dirty?"Unsaved changes":`Saved · v${template.latest_version}`):"Draft · not saved"}</small></div>
      {tab==="edit"?<textarea ref={area} className="staff-template-body" value={body} maxLength={TEMPLATE_BODY_MAX} disabled={archived} aria-label="Template body" aria-invalid={!!err("template_body")} onChange={e=>setBody(e.target.value)} rows={16}/>:<pre className="staff-template-preview">{preview||"Choose an order and enter a valid body to preview."}</pre>}
      {err("template_body")?<p className="staff-template-error" role="alert">{err("template_body")}</p>:body&&<ul className="staff-template-checks"><li>✓ {used.length} placeholder{used.length===1?"":"s"}, all allowlisted</li><li>✓ No scripts or HTML</li></ul>}
     </section>

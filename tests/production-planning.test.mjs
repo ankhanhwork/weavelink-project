@@ -135,13 +135,14 @@ test("MFG-10 FR-004: existing open runs come first, then flexible groups of at l
 test("MFG-10 BR-004/US-1.2: a quote fits an open run only if the amended run still meets every existing member's date", async () => {
   const { fitsOpenRun } = await import("../packages/domain/production/planning.ts");
   const open = { batch_id: "B", status: "ScheduledOpen", start: "2026-11-11", quantity: 100, min_due: "2026-11-18" };
-  assert.equal(fitsOpenRun(50, [open], 100), true);   // 200 garments finish 2026-11-16
-  assert.equal(fitsOpenRun(50, [open], 300), false);  // 400 garments finish 2026-11-20, after 2026-11-18
-  assert.equal(fitsOpenRun(50, [{ ...open, status: "Locked" }], 10), false); // locked runs take no additions
+  const today = "2026-11-11";
+  assert.equal(fitsOpenRun(50, [open], 100, today), true);   // 200 garments finish 2026-11-16
+  assert.equal(fitsOpenRun(50, [open], 300, today), false);  // 400 garments finish 2026-11-20, after 2026-11-18
+  assert.equal(fitsOpenRun(50, [{ ...open, status: "Locked" }], 10, today), false); // locked runs take no additions
   // Another approved run on the profile is allocated first, so its slots are not reused.
-  assert.equal(fitsOpenRun(50, [open, { batch_id: "C", status: "InProduction", start: "2026-11-11", quantity: 250, min_due: "2026-12-31" }], 100), false);
-  assert.equal(fitsOpenRun(50, [], 100), false);
-  assert.equal(fitsOpenRun(50, [{ ...open, quantity: 0, min_due: null }], 10), false); // emptied by cancellations
+  assert.equal(fitsOpenRun(50, [open, { batch_id: "C", status: "InProduction", start: "2026-11-11", quantity: 250, min_due: "2026-12-31" }], 100, today), false);
+  assert.equal(fitsOpenRun(50, [], 100, today), false);
+  assert.equal(fitsOpenRun(50, [{ ...open, quantity: 0, min_due: null }], 10, today), false); // emptied by cancellations
 });
 
 test("S46 late risk: approved, unstarted plans warn on a missed start or a finish past a committed date", async () => {
@@ -162,4 +163,48 @@ test("S46 never offers a ScheduledOpen run whose start date has already passed",
   const input = { today: "2026-11-23", now: "2026-11-23T03:00:00Z", candidates };
   assert.deepEqual(recommend({ ...input, runs: [run("2026-11-10")] }).additions, []);
   assert.equal(recommend({ ...input, runs: [run("2026-11-24")] }).additions[0].finish_date, "2026-11-24");
+});
+
+test("MFG-10 S31/S46 parity: a ScheduledOpen run past its start neither hides Flexible on S31 nor is offered on S46", async () => {
+  const { fitsOpenRun, recommend } = await import("../packages/domain/production/planning.ts");
+  // Review case (30/11): open run of 10 garments, start 23/11, earliest member due 27/11; a new 10-garment order.
+  const stale = { batch_id: "S", status: "ScheduledOpen", start: "2026-11-23", quantity: 10, min_due: "2026-11-27" };
+  const today = "2026-11-30";
+  assert.equal(fitsOpenRun(45, [stale], 10, today), false);
+  const s46 = recommend({ today, now: "2026-11-30T03:00:00Z", runs: [{ batch_id: "S", profile_id: "p", kind: "BaseRun", status: "ScheduledOpen", start: stale.start, quantity: 10, members: [{ order_id: "m", due_date: "2026-11-27", flexible: false, incentive_vnd: 0 }] }],
+    candidates: [{ order_id: "n", quantity: 10, flexible: false, incentive_vnd: 0, profile_id: "p", capacity: 45, due_date: "2026-12-07", wait_end_exclusive_at: null }] });
+  assert.equal(s46.additions.length, 0);
+  // The same run still counts on and before its start date, on both screens.
+  assert.equal(fitsOpenRun(45, [stale], 10, "2026-11-23"), true);
+  assert.equal(recommend({ today: "2026-11-23", now: "2026-11-23T03:00:00Z", runs: [{ batch_id: "S", profile_id: "p", kind: "BaseRun", status: "ScheduledOpen", start: stale.start, quantity: 10, members: [{ order_id: "m", due_date: "2026-11-27", flexible: false, incentive_vnd: 0 }] }],
+    candidates: [{ order_id: "n", quantity: 10, flexible: false, incentive_vnd: 0, profile_id: "p", capacity: 45, due_date: "2026-12-07", wait_end_exclusive_at: null }] }).additions.length, 1);
+});
+
+test("MFG-10 review item 2: a booked individual plan takes capacity, so a new group cannot reuse those slots", async () => {
+  const { recommend } = await import("../packages/domain/production/planning.ts");
+  const cand = (id, quantity) => ({ order_id: id, quantity, flexible: true, incentive_vnd: 50000, profile_id: "p", capacity: 50, due_date: "2026-12-14", wait_end_exclusive_at: null });
+  const input = { today: "2026-11-30", now: "2026-11-30T03:00:00Z", candidates: [cand("A", 200), cand("B", 200)] };
+  // Without other bookings the 400 garments fit (8 working days from 1/12, finishing before 14/12).
+  assert.equal(recommend({ ...input, runs: [] }).groups.length, 1);
+  // An approved individual plan booked 500 garments on the same profile from 1/12: the group would now finish too late.
+  const individual = { batch_id: "individual:x", profile_id: "p", kind: "BaseRun", status: "Individual", start: "2026-12-01", quantity: 500, members: [] };
+  assert.equal(recommend({ ...input, runs: [individual] }).groups.length, 0);
+  // It is never offered as a run to join.
+  assert.equal(recommend({ ...input, runs: [individual] }).additions.length, 0);
+});
+
+test("MFG-10 review item 3: finishing days push the finished date past sewing and drive every due check", async () => {
+  const { finishedDate, recommend, fitsOpenRun, planRisk } = await import("../packages/domain/production/planning.ts");
+  assert.equal(finishedDate("2026-12-04", 0), "2026-12-04");
+  assert.equal(finishedDate("2026-12-04", 2), "2026-12-08"); // Fri + 2 working days → Tue
+  const cand = (id, f) => ({ order_id: id, quantity: 200, flexible: true, incentive_vnd: 50000, profile_id: "p", capacity: 50, due_date: "2026-12-10", wait_end_exclusive_at: null, finishing_workdays: f });
+  const base = { today: "2026-11-30", now: "2026-11-30T03:00:00Z", runs: [] };
+  // 400 garments sew 1/12–8/12; without finishing they meet 10/12, with 3 finishing days (→ 11/12) they do not.
+  assert.equal(recommend({ ...base, candidates: [cand("A", 0), cand("B", 0)] }).groups.length, 1);
+  assert.equal(recommend({ ...base, candidates: [cand("A", 3), cand("B", 3)] }).groups.length, 0);
+  const open = { batch_id: "R", status: "ScheduledOpen", start: "2026-12-01", quantity: 100, min_due: "2026-12-04" };
+  assert.equal(fitsOpenRun(50, [open], 50, "2026-11-30", 0), true);  // sewing ends 3/12
+  assert.equal(fitsOpenRun(50, [open], 50, "2026-11-30", 2), false); // finished 7/12, after 4/12
+  assert.equal(planRisk({ today: "2026-11-30", start: "2026-12-01", started: false, workdays: 3, dues: ["2026-12-04"], finishing: 0 }), null);
+  assert.equal(planRisk({ today: "2026-11-30", start: "2026-12-01", started: false, workdays: 3, dues: ["2026-12-04"], finishing: 2 })?.reason, "FinishAfterDue");
 });

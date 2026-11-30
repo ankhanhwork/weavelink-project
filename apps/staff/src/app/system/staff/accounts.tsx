@@ -77,10 +77,10 @@ export function StaffAccounts({ initialSearch = "" }: { initialSearch?: string }
   return <section aria-label="Dony staff accounts" className="staff-accounts">
     <div aria-live="polite">{notice && <p className="staff-accounts-notice" role="status">{notice}</p>}
       {error && !editing && !removing && <p className="staff-accounts-error" role="alert">{error.message} <small>{error.code}{error.request_id ? ` · ${error.request_id}` : ""}</small></p>}</div>
-    <form className="admin-filters" onSubmit={filter} aria-label="Filter staff accounts">
-      <label>Search<input value={filters.q} maxLength={100} onChange={e => setFilters({ ...filters, q: e.target.value })} placeholder="Name or email" /></label>
-      <label>Role<select value={filters.role} onChange={e => setFilters({ ...filters, role: e.target.value })}><option value="">All roles</option>{Object.entries(roleLabel).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-      <label>Status<select value={filters.status} onChange={e => setFilters({ ...filters, status: e.target.value })}><option value="">Current accounts</option>{["Invited", "Active", "Suspended", "Deleted"].map(v => <option key={v}>{v}</option>)}</select></label>
+    <form className="admin-filters tb-toolbar" onSubmit={filter} aria-label="Filter staff accounts">
+      <label className="tb-search"><span className="tb-label">Search</span><input type="search" value={filters.q} maxLength={100} onChange={e => setFilters({ ...filters, q: e.target.value })} placeholder="Name or email" /></label>
+      <label className="tb-chip tb-ico-users"><span className="tb-label">Role</span><select value={filters.role} onChange={e => setFilters({ ...filters, role: e.target.value })}><option value="">All roles</option>{Object.entries(roleLabel).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+      <label className="tb-chip tb-ico-flag"><span className="tb-label">Status</span><select value={filters.status} onChange={e => setFilters({ ...filters, status: e.target.value })}><option value="">Current accounts</option>{["Invited", "Active", "Suspended", "Deleted"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
       <button type="button" className="filter-clear" disabled={!filters.q && !filters.role && !filters.status} onClick={() => setFilters({ role: "", status: "", q: "" })}>Clear filters</button>
       <Link className="admin-primary-link" href="/system/staff/new">Add employee</Link>
     </form>

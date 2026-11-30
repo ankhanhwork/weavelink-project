@@ -7,6 +7,7 @@ import {AnalyticsFrame} from './frame';
 import {SupportingOrders} from './records';
 import {BarChart,Donut,LineChart} from './charts';
 import {Icon} from './icons';
+import {DateRangeChip} from '../../table-kit';
 type Day={date:string;orders:number;new_customers:number;revenue_vnd?:number;cash_vnd?:number;design_fee_revenue_vnd?:number};
 type Result={result_id:string;generated_at:string;expires_at:string;replayed:boolean;window:{start_date:string;end_date:string;available_start:string;available_end_exclusive:string};filters:{buyer_type:string|null;product_id?:string|null;organization_id?:string|null};products?:{product_id:string;name:string}[];organizations?:{organization_id:string;name:string}[];as_of:string;dataset:string;metrics:{orders:number;cancellations:number;new_customers:number;revenue_vnd?:number|null;cash_vnd?:number|null;design_fee_revenue_vnd?:number|null};series:Day[];limitations:string[];supported_datasets?:string[]};
 // Older saved results have no money fields: show Unavailable rather than zero.
@@ -84,21 +85,16 @@ export function AnalyticsOverview(){
   const share=money&&revenue>0&&fee>=0&&fee<=revenue;
   const productName=result?.products?.find(p=>p.product_id===result.filters.product_id)?.name??(result?.filters.product_id?'Historical product':'All products');
   const period=result?`${day(result.window.start_date,{day:'2-digit',month:'short',year:'numeric'})} – ${day(shift(result.window.end_date,-1),{day:'2-digit',month:'short',year:'numeric'})}`:'';
-  const select=(value:keyof typeof sizes,set:(v:keyof typeof sizes)=>void,label:string)=><select aria-label={label} value={value} onChange={e=>set(e.target.value as keyof typeof sizes)}>{Object.keys(sizes).map(s=><option key={s}>{s}</option>)}</select>;
+  const select=(value:keyof typeof sizes,set:(v:keyof typeof sizes)=>void,label:string)=><select aria-label={label} value={value} onChange={e=>set(e.target.value as keyof typeof sizes)}>{Object.keys(sizes).map(s=><option key={s} value={s}>{s}</option>)}</select>;
   return <AnalyticsFrame tab="overview" tabFilters={{draft:{start,end,product,buyer,organization},query:applied.current,path:'/admin/analytics'}} resultId={result?.result_id??null} datasets={result?.supported_datasets??[]} chips={result?['Overview',period,productName,buyerLabel(result.filters.buyer_type)]:[]} suggestions={['Why is cash collected different from revenue?','How much of revenue is design fees?','Which week had the most new customers?']}>
     <form className={styles.stack} onSubmit={e=>{e.preventDefault();if(start&&end)void load(`?${new URLSearchParams({start_date:start,end_date:shift(end,1),...(buyer?{buyer_type:buyer}:{}),...(product?{product_id:product}:{}),...(organization?{organization_id:organization}:{})})}`);}}>
-     <div className={`${styles.filters} ${styles.overviewFilters}`}>
-      <div className={styles.field}><span id="overview-range">Date range</span>
-       <details className={styles.rangePick}><summary className={styles.control} aria-describedby="overview-range"><Icon name="calendar"/><span>{start&&end?`${day(start,D)} – ${day(end,D)}`:'Choose dates'}</span><span className={styles.caret}><Icon name="chevron"/></span></summary>
-        <div className={styles.menuBody}><label>From<input type="date" required value={start} min={result?.window.available_start} max={result?shift(result.window.available_end_exclusive,-1):undefined} onChange={e=>setStart(e.target.value)}/></label><label>Through (inclusive)<input type="date" required value={end} min={start||result?.window.available_start} max={result?shift(result.window.available_end_exclusive,-1):undefined} onChange={e=>setEnd(e.target.value)}/></label></div>
-       </details></div>
-      <label>Product<span className={styles.control}><Icon name="box"/><select className={`${styles.product} ${styles.ovProduct}`} value={product} onChange={e=>setProduct(e.target.value)}><option value="">All products</option>{result?.products?.map(p=><option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></span></label>
-      <label>Buyer segment<span className={styles.control}><Icon name="users"/><select className={styles.segment} value={buyer} onChange={e=>setBuyer(e.target.value)}><option value="">All segments</option><option value="BusinessBuyer">Business buyers</option><option value="ResellerShop">Reseller shops</option></select></span></label>
-      <label className={styles.grow}>Organization<span className={styles.control}><Icon name="building"/><select className={styles.fill} value={organization} onChange={e=>setOrganization(e.target.value)}><option value="">All organizations</option>{result?.organizations?.map(o=><option key={o.organization_id} value={o.organization_id}>{o.name} · {o.organization_id.slice(0,8)}</option>)}</select></span></label>
-      <div className={styles.filterActions}>
-       <button type="submit" className={styles.apply} disabled={busy}>Apply</button>
-       <button className={styles.ghost} type="button" disabled={busy} onClick={clearFilters}>Clear filters</button>
-      </div>
+     <div className="tb-toolbar an-toolbar">
+      <DateRangeChip label="Choose dates" from={start} to={end} onFrom={setStart} onTo={setEnd} toLabel="Through (inclusive)" min={result?.window.available_start} max={result?shift(result.window.available_end_exclusive,-1):undefined}/>
+      <label className="tb-chip tb-ico-shirt"><span className="tb-label">Product</span><select value={product} onChange={e=>setProduct(e.target.value)}><option value="">All products</option>{result?.products?.map(p=><option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></label>
+      <label className="tb-chip tb-ico-users"><span className="tb-label">Buyer segment</span><select value={buyer} onChange={e=>setBuyer(e.target.value)}><option value="">All segments</option><option value="BusinessBuyer">Business buyers</option><option value="ResellerShop">Reseller shops</option></select></label>
+      <label className="tb-chip tb-ico-building"><span className="tb-label">Organization</span><select value={organization} onChange={e=>setOrganization(e.target.value)}><option value="">All organizations</option>{result?.organizations?.map(o=><option key={o.organization_id} value={o.organization_id}>{o.name} · {o.organization_id.slice(0,8)}</option>)}</select></label>
+      <button type="submit" className="tb-apply" disabled={busy||!start||!end}>Apply</button>
+      <button className="filter-clear" type="button" disabled={busy} onClick={clearFilters}>Clear filters</button>
      </div>
      {result&&<dl className={styles.infoStrip}>
       <div><dt><Icon name="calendar"/>Period</dt><dd><strong>{period}</strong></dd><dd>Asia/Ho_Chi_Minh · today is partial</dd></div>
@@ -108,6 +104,8 @@ export function AnalyticsOverview(){
      </dl>}
     </form>
     {busy&&<p role="status" className={styles.muted}>Loading authorized order history…</p>}
+    {/* First load can take several seconds: show the report's shape instead of a blank page. */}
+    {busy&&!result&&!error&&<div aria-hidden="true"><section className={styles.cards}>{[0,1,2,3].map(i=><article key={i} className={styles.skeletonCard}><div><i className={styles.skeleton} style={{width:'70%'}}/><i className={styles.skeleton} style={{width:'45%',height:22}}/></div><i className={styles.skeleton} style={{width:48,height:48,borderRadius:10}}/></article>)}</section><div className={styles.skeletonPanels}>{[0,1].map(i=><section key={i} className={styles.panel}><i className={styles.skeleton} style={{width:'35%'}}/><i className={styles.skeleton} style={{width:'25%',height:24}}/><i className={styles.skeleton} style={{height:180}}/></section>)}</div></div>}
     {error&&<p role="alert" className={styles.error}>{error} {result?'The previous result remains below; it has not been refreshed.':''}</p>}
     {result&&m&&<>
       <section className={styles.cards} aria-label="Key metrics">

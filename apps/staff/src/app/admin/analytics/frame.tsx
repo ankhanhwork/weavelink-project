@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {useGlidingInk} from '../../ink-tabs';
 import {createPortal} from 'react-dom';
 import Link from 'next/link';
 import {useContext} from 'react';
@@ -10,6 +11,7 @@ import {ExplainPanel} from './explain-panel';
 // Shared S47 header, tabs, Export menu and right-side AI panel for both tabs.
 export function AnalyticsFrame({tab,tabFilters,resultId,datasets,chips,suggestions,stage,waitingState,meta,children}:{tabFilters:TabFilters;stage?:string;waitingState?:string;tab:'overview'|'journey';resultId:string|null;datasets:string[];chips:string[];suggestions:string[];meta?:ReactNode;children:ReactNode}){
  const [ai,setAi]=useState(false),opener=useRef<HTMLButtonElement>(null);
+ const tabsRef=useRef<HTMLElement>(null);useGlidingInk(tabsRef,[tab],'analytics-tabs');
  const frame=useRef<HTMLElement>(null);
  useEffect(()=>{
   const dismissRange=(event:PointerEvent)=>{
@@ -51,7 +53,7 @@ export function AnalyticsFrame({tab,tabFilters,resultId,datasets,chips,suggestio
      </details>
     </div>
    </header>
-   <nav className={styles.tabs} aria-label="Analytics reports">{(['overview','journey'] as const).map(key=>{
+   <nav ref={tabsRef} className={styles.tabs} aria-label="Analytics reports">{(['overview','journey'] as const).map(key=>{
     const label=key==='overview'?'Overview':'Journey & conversion';
     return key===tab?<a key={key} aria-current="page">{label}</a>:<Link key={key} prefetch={false} href={href} onNavigate={remember}>{label}</Link>;
    })}</nav>
