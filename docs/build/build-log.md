@@ -4701,8 +4701,3 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks passed: npm ci, workspace typecheck, both production builds, 380/380 tests and git diff --check. Local production servers returned HTTP 200 for Staff /staff/login and Storefront /, with the Analytics and Speed Insights SDKs in the linked client bundles.
 - Changed files: apps/staff/package.json and apps/storefront/package.json declare the SDKs for each workspace. Their respective src/app/layout.tsx files mount the integrations. package-lock.json records the resolutions. docs/build/development-plan.md records the pending check, and this log records integration and verification.
 - Local verification used no Vercel dashboard changes, database writes or workflow runs. Deployment telemetry delivery remains unverified.
-
-### 2026-11-30 10:22 ICT · Thành · dev-thanh-s47-filter-spacing · S47 filter alignment
-
-- apps/staff/src/app/admin/analytics/overview.module.css aligns the Product width across Overview and Journey and sizes the Buyer segment column to its control. The Overview selects can shrink below the global desktop minimum in a narrow toolbar. This log records verification.
-- Staff production build passed. Measured the rendered controls in Edge on localhost with synthetic option text at viewport widths 1920, 1700, 1440, 1280, 1024, 800 and 360px. Product widths matched on both tabs at every width. At 1920px each measured 400px. At all four desktop widths with a single row, the gaps on both sides of Buyer segment measured 12px. All seven viewports fit horizontally. No report data, remote services or deployments were used for the layout check.
