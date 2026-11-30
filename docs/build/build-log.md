@@ -5196,3 +5196,9 @@ Verification on the integrated branch: workspace typecheck and production builds
   - System → Staff accounts: search, Role and Status pills, Clear filters, Add employee at the row end (full row on phone).
 - Checked layout on localhost by rebuilding the three toolbars with the same markup on the Payments page (the signed-in account is Sales Admin, so System pages show Access denied): desktop 1280 (Logs two rows, others one row), tablet 768 and phone 375 grids, no horizontal scroll. Not checked as a System Admin.
 - Files: `apps/staff/src/app/system/customers/page.tsx`, `system/logs/logs.tsx`, `system/staff/accounts.tsx`, `apps/staff/src/app/globals.css`, `packages/auth/src/vi-dictionary.ts`.
+
+## 2026-11-30 — Analytics filters on the shared toolbar (Long, dev-long-staff-polish-2)
+- Overview and Journey filters now use `tb-toolbar`: the shared Date range chip (popover; keeps the available-window min/max and "Through (inclusive)"), pill selects with icons (Product shirt, Buyer segment users, Organization building), prefix chips for Unit / Template / Observation / Follow-up days, navy Apply pill, Clear filters link. Apply flow unchanged (results reload only on Apply); Apply is disabled until both dates are set.
+- `DateRangeChip` (table-kit) gained optional `min`, `max` and `toLabel`; other pages unchanged. New icons: shirt, building, database, file.
+- Checked on localhost: Overview 1280px one row, dates fill to 01/11–30/11 after load, date change + Apply loads a new result; Journey desktop/tablet/phone grids with no horizontal scroll (phone hides the Unit/Observation prefix words and gives Follow-up days and Apply full rows). Minor: "Fixed follow-up" is slightly clipped at 375px.
+- Files: `apps/staff/src/app/admin/analytics/overview.tsx`, `admin/analytics/journey/report.tsx`, `apps/staff/src/app/table-kit.tsx`, `apps/staff/src/app/globals.css`.
