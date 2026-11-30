@@ -5212,3 +5212,8 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: one registration-rate reservation row on `weavelink-database` from the localhost duplicate test; no email sent, no Supabase/n8n settings changed.
 - 2026-11-30 follow-up: localhost briefly failed because this machine could not reach Supabase/GitHub (TCP timeouts; Google reachable). After the owner changed network, the owner tested both flows on localhost and approved them; committed and opened a PR to `dev`.
 - Remaining: a signed-in browser that opens a verification link lands on Home without the notice; PR review and merge.
+
+### 2026-11-30 22:13 ICT · Thành · dev-thanh-journey-observation · Journey observation and actions
+
+- apps/staff/src/app/admin/analytics/journey/report.tsx groups Apply and Clear filters after the conditional Follow-up days field. apps/staff/src/app/globals.css sizes the complete Observation chip to 290px on desktop (twice the 145px reference) and retains shared Apply styling. apps/staff/src/app/admin/analytics/overview.module.css gives the actions a row in the narrow toolbar grid. This log records verification.
+- Staff production build passed. Edge on localhost toggled As of → Fixed follow-up → As of at 1920, 1440, 1024 and 360px. At 1920 and 1440px Apply followed the last visible field by 9.6px in each state. At narrower widths the actions wrapped together as needed. Buttons stayed 8px apart at all sizes, with no horizontal page overflow. No deployment or external service tests.

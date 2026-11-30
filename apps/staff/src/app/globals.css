@@ -1635,7 +1635,7 @@ select::-ms-expand { display: none; }
 
 /* Shared toolbar extras for System pages: a compact Apply pill (server-filtered Customers), Clear as a link, the
    Add employee action at the end of the row, and short ID inputs inside prefix chips (Logs). */
-.staff-app-shell .tb-toolbar.tb-toolbar > .tb-apply { height: 2.5rem; min-height: 2.5rem !important; padding: 0 1.1rem !important; border: 1px solid var(--navy) !important; border-radius: 999px !important; background: var(--navy) !important; color: #fff !important; font-size: .85rem; font-weight: 700; }
+.staff-app-shell .tb-toolbar.tb-toolbar .tb-apply { height: 2.5rem; min-height: 2.5rem !important; padding: 0 1.1rem !important; border: 1px solid var(--navy) !important; border-radius: 999px !important; background: var(--navy) !important; color: #fff !important; font-size: .85rem; font-weight: 700; }
 .staff-app-shell .tb-toolbar.tb-toolbar > a.filter-clear { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 .4rem; color: var(--navy); font-size: .85rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .staff-app-shell .tb-toolbar.tb-toolbar > a.admin-primary-link { min-height: 2.5rem; margin-left: auto !important; padding: 0 1.1rem; border-radius: 999px; }
 .staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix > input.tb-id { width: 9.5rem !important; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: .82rem; }
@@ -1654,6 +1654,10 @@ select::-ms-expand { display: none; }
 .staff-app-shell .tb-toolbar.tb-toolbar > .tb-ico-file::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M5 2.5h6.5L15 6v11.5H5zM11.5 2.5V6H15'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M5 2.5h6.5L15 6v11.5H5zM11.5 2.5V6H15'/%3E%3C/svg%3E") center / contain no-repeat; }
 .staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix > input.tb-num { width: 4rem !important; }
 .staff-app-shell .an-toolbar.tb-toolbar.tb-toolbar { margin: 0 !important; }
+@media (min-width: 1024px) {
+  .staff-app-shell .an-toolbar.tb-toolbar > .tb-prefix:has(> .an-observation) { width: 290px !important; }
+  .an-observation { flex: 1; }
+}
 @media (max-width: 640px) {
   .staff-app-shell .an-toolbar.tb-toolbar.tb-toolbar > .tb-prefix:has(> select) > .tb-label { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .staff-app-shell .an-toolbar.tb-toolbar.tb-toolbar > .tb-prefix:has(> select) { padding-left: 2.1rem !important; }

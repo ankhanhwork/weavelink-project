@@ -104,10 +104,12 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
     <label className="tb-chip tb-ico-shirt"><span className="tb-label">Product</span><select value={product} onChange={e=>setProduct(e.target.value)}><option value="">All products</option>{result?.products?.map(p=><option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></label>
     <label className="tb-chip tb-prefix tb-ico-database"><span className="tb-label">Unit</span><select value={unit} onChange={e=>{setUnit(e.target.value);if(e.target.value==='product_entry')setTemplate('self_design');}}><option value="order">Order</option><option value="journey">Journey</option><option value="product_entry">Product-page entry</option></select></label>
     {isIntent&&<label className="tb-chip tb-prefix tb-ico-file"><span className="tb-label">Template</span><select value={template} onChange={e=>setTemplate(e.target.value)}><option value="self_design">Self-design</option><option value="existing_design_checkout" disabled={unit==='product_entry'}>Existing-design checkout</option><option value="design_service" disabled={unit==='product_entry'}>Design service</option></select></label>}
-    <label className="tb-chip tb-prefix tb-ico-calendar"><span className="tb-label">Observation</span><select value={mode} onChange={e=>setMode(e.target.value)}><option value="as_of">As of</option><option value="fixed_follow_up">Fixed follow-up</option></select></label>
+    <label className="tb-chip tb-prefix tb-ico-calendar"><span className="tb-label">Observation</span><select className="an-observation" value={mode} onChange={e=>setMode(e.target.value)}><option value="as_of">As of</option><option value="fixed_follow_up">Fixed follow-up</option></select></label>
     {mode==='fixed_follow_up'&&<label className="tb-chip tb-prefix tb-ico-sort"><span className="tb-label">Follow-up days</span><input className="tb-id tb-num" type="number" required min="1" max="366" value={days} onChange={e=>setDays(e.target.value)}/></label>}
-    <button type="submit" className="tb-apply" disabled={busy||!start||!end}>Apply</button>
-    <button className="filter-clear" type="button" disabled={busy} onClick={clearFilters}>Clear filters</button>
+    <div className={styles.filterActions}>
+     <button type="submit" className="tb-apply" disabled={busy||!start||!end}>Apply</button>
+     <button className="filter-clear" type="button" disabled={busy} onClick={clearFilters}>Clear filters</button>
+    </div>
    </div>
    {result&&<dl className={styles.infoStrip}>
     <div><dt><Icon name="users"/>Scope</dt><dd><strong>Authenticated customers only</strong></dd><dd>Guest browsing is not tracked</dd></div>
