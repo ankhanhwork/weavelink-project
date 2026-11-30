@@ -646,6 +646,10 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
 .products-v2.pe label.pe-tile.is-on { border: 2px solid #2b5dba; background: #f2f7ff; }
 .products-v2.pe .pe-card > button, .products-v2.pe .pe-card .editor-row button { width: auto; min-height: 2.4rem; margin-top: .6rem; padding: 0 1rem; border: 1px solid var(--border-strong); border-radius: .55rem; background: #fff; color: var(--navy); font-weight: 700; cursor: pointer; }
 .products-v2.pe .pe-card .editor-row { align-items: end; }
+/* Inputs and selects share one baseline: inputs carry a form margin selects do not, which lifted them 12px. */
+.products-v2.pe .pe-card .editor-row > label > input, .products-v2.pe .pe-card .editor-row > label > select { margin-bottom: 0; }
+.products-v2.pe .pe-card .editor-row > button { margin-top: 0; min-height: 0; height: 43px; }
+.products-v2.pe .pe-card .editor-row > label { flex-basis: 6.5rem; }
 
 .products-v2 .pe-status-line{display:flex;align-items:center;gap:.5rem;margin:.75rem 0 0;padding-top:.75rem;border-top:1px solid #e3e8f0;font-size:.85rem;color:#536179}
 
