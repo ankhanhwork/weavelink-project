@@ -1,10 +1,13 @@
 "use client";
+import {Breadcrumbs} from "../../breadcrumbs";
 import {useEffect,useRef,useState} from "react";
 import type {FormEvent} from "react";
 import {artworkMime} from "../../../../../../packages/domain/design/image-type";
 async function call(url:string,init?:RequestInit){const r=await fetch(url,{...init,cache:"no-store"}),b=await r.json();if(!r.ok)throw new Error(`${b.error.code}: ${b.error.message}${Object.entries(b.error.field_errors??{}).map(([field,message])=>` · ${field}: ${message}`).join("")} · ${b.error.request_id}`);return b;}
-export function RequestForm({productId}:{productId:string}){
-  const [name,setName]=useState(""),[requirements,setRequirements]=useState(""),[files,setFiles]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState("");
+type Card={name:string;detail:string;image:string|null};
+const MAX_FILES=5;
+export function RequestForm({productId,card}:{productId:string;card:Card|null}){
+  const [name,setName]=useState(""),[requirements,setRequirements]=useState(""),[files,setFiles]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[dragging,setDragging]=useState(false);
   const staged=useRef<{id:string;ticket:string}[]|null>(null),mutation=useRef<{payload:string;key:string}|null>(null);
   useEffect(()=>{const c=new AbortController();call(`/api/designs/workspace?product_id=${productId}`,{signal:c.signal}).then(b=>setName(b.rules.name)).catch(e=>{if(!c.signal.aborted)setError(e.message);});return()=>c.abort();},[productId]);
   async function submit(e:FormEvent<HTMLFormElement>){
@@ -23,14 +26,28 @@ export function RequestForm({productId}:{productId:string}){
       const b=await call("/api/design-requests",{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":mutation.current.key},body:payload});window.location.assign(b.target_route);
     }catch(e){const message=e instanceof Error?e.message:"Request could not be submitted.";setError(message);if(message.startsWith("INVALID_UPLOAD:")){staged.current=null;mutation.current=null;}}finally{setBusy(false);}
   }
-  return <main className="design-page"><nav className="catalog-breadcrumb" aria-label="Breadcrumb"><a href={`/products/${productId}`}>Back to product</a><span>/ Design service</span></nav><p className="detail-kicker">DESIGN SUPPORT</p><h1>Request a design</h1><p>Share requirements for a made-to-order Dony garment.</p>
-    <div className="design-request-layout"><form className="design-panel design-request-form" onSubmit={submit}>
-      <h2>1. Selected garment</h2><p aria-live="polite">{name||"Loading Published product…"}</p>
-      <label>2. Requirements<textarea required maxLength={10000} rows={7} disabled={busy} value={requirements} onChange={e=>setRequirements(e.target.value)} aria-describedby="requirements-count"/></label><small id="requirements-count">{[...requirements.trim()].length} / 5000 · minimum 20 characters</small>
-      <label>3. Requested deadline (optional)<input type="date" name="requested_deadline" disabled={busy}/></label><p className="design-note">At least three calendar days ahead in Vietnam. This is a request, not a commitment.</p>
-      <label>4. Reference images (optional)<input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const next=Array.from(e.target.files??[]);if(next.length>5){setError("Choose up to five reference images.");return;}setFiles(next);staged.current=null;mutation.current=null;}}/></label><p className="design-note">PNG, JPEG, WebP · up to five files, 10 MiB each. References are checked before submission and never become an approved design automatically.</p>
-      <ul>{files.map((f,i)=><li key={`${i}-${f.name}`}>{f.name}</li>)}</ul>
-      {error&&<p role="alert" className="design-alert">{error}</p>}<div className="design-actions"><a href={`/products/${productId}`} onClick={e=>{if(requirements&&!window.confirm("Discard this unsubmitted request?"))e.preventDefault();}}>Cancel</a><button disabled={busy||!name} type="submit">{busy?"Submitting…":"Submit request"}</button></div>
-    </form><aside className="design-panel"><h2>How it works</h2><ol><li>Submit your requirements and optional references.</li><li>Dony reviews the request after customer classification.</li><li>Simple work is free. A Complex fee requires your explicit acceptance and is collected only with an eventual eligible order.</li></ol><p>No payment or staff assignment is created at submission.</p><h3>Service boundaries</h3><p>Creative design is available for Business Buyers. Reseller Shops provide their own artwork for validation or substantial rework. Ordinary production adjustments do not need a service request.</p><p>Requests await Admin triage while the CRM classification and assignment module is unavailable.</p></aside></div>
+  function pick(list:FileList|null){const next=[...files,...Array.from(list??[])];if(next.length>MAX_FILES){setError(`Choose up to ${MAX_FILES} reference images.`);return;}setError("");setFiles(next);staged.current=null;mutation.current=null;}
+  function remove(i:number){setFiles(files.filter((_,n)=>n!==i));staged.current=null;mutation.current=null;}
+  const count=[...requirements.trim()].length;
+  return <main className="design-page dr-page"><Breadcrumbs trail={[["Catalog","/catalog"],[card?.name||name||"Product",`/products/${productId}`],["Request a design"]]}/>
+    <header className="dr-heading"><span/><h1>Request a design</h1><p>Share your ideas and let our design team turn them into a production-ready design.</p></header>
+    <div className="dr-layout"><form className="dr-card dr-form" onSubmit={submit}>
+      <div className="dr-field"><span className="dr-label">1. Selected garment <i>*</i></span>
+        <div className="dr-product">{card?.image?<img src={card.image} alt=""/>:<span className="dr-product-img"/>}<div><strong>{card?.name||name||"Loading product…"}</strong>{card?.detail&&<small>{card.detail}</small>}</div><a href={`/products/${productId}`}>Change</a></div></div>
+      <label className="dr-field"><span className="dr-label">2. Requirements <i>*</i></span><span className="dr-textarea"><textarea required maxLength={10000} rows={6} disabled={busy} value={requirements} onChange={e=>setRequirements(e.target.value)} placeholder="Describe your design idea, style, colours, logo placement or inspiration…" aria-describedby="requirements-count"/><small id="requirements-count" className={count>0&&(count<20||count>5000)?"is-off":""}>{count} / 5000</small></span><small className="dr-hint">At least 20 characters.</small></label>
+      <label className="dr-field"><span className="dr-label">3. Requested deadline (optional)</span><input type="date" name="requested_deadline" disabled={busy}/><small className="dr-hint">Must be at least 3 calendar days ahead. Not guaranteed.</small></label>
+      <div className="dr-field"><span className="dr-label">4. Reference images (optional)</span>
+        <label className={`dr-drop${dragging?" is-over":""}`} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);if(!busy)pick(e.dataTransfer.files);}}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
+          <b>Drag and drop up to {MAX_FILES} images here or click to upload</b><small>PNG, JPEG, WebP (max 10 MiB each, up to {MAX_FILES} files)</small>
+          <input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{pick(e.target.files);e.target.value="";}}/></label>
+        {files.length>0&&<ul className="dr-files">{files.map((f,i)=><li key={`${i}-${f.name}`}><span>{f.name}</span><small>{(f.size/1048576).toFixed(1)} MB</small><button type="button" aria-label={`Remove ${f.name}`} disabled={busy} onClick={()=>remove(i)}>×</button></li>)}</ul>}</div>
+      {error&&<p role="alert" className="design-alert">{error}</p>}
+      <div className="dr-actions"><a className="dr-btn" href={`/products/${productId}`} onClick={e=>{if((requirements||files.length)&&!window.confirm("Discard this unsubmitted request?"))e.preventDefault();}}>Cancel</a><button className="dr-btn dr-primary" disabled={busy||!name} type="submit">{busy?"Submitting…":"Submit request"}</button></div>
+    </form>
+    <aside className="dr-card dr-side"><h2>How it works</h2>
+      <ol className="dr-steps"><li><b>Submit your request</b><span>Tell us about your design idea and upload reference images if you have them.</span></li><li><b>Our team reviews</b><span>Dony assesses the request and gets back to you with the design and next steps.</span></li><li><b>Simple work is free</b><span>A Complex request has a separate fee that is proposed later and needs your acceptance. It is collected only with your first eligible production order.</span></li><li><b>Start production</b><span>After you approve the design, order it like any saved design. Nothing is paid at submission.</span></li></ol>
+      <div className="dr-note"><b>Important notes</b><ul><li>Creative design from scratch is for Business Buyers. Reseller Shops provide their own artwork for validation or rework.</li><li>Reference images stay references; they never become an approved design automatically.</li><li>After submitting, track the request in My designs → Requested.</li></ul></div>
+    </aside></div>
   </main>;
 }

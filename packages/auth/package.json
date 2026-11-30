@@ -28,7 +28,9 @@
     "./table-footer": "./src/table-footer.tsx",
     "./row-menu": "./src/row-menu.tsx",
     "./password-input": "./src/password-input.tsx",
-    "./unsaved-guard": "./src/unsaved-guard.tsx"
+    "./unsaved-guard": "./src/unsaved-guard.tsx",
+    "./profile": "./src/profile.ts",
+    "./session-change": "./src/session-change.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

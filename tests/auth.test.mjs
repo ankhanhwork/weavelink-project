@@ -57,3 +57,18 @@ test("MFG-04 comparison return preserves bounded discovery context without open 
  assert.equal(safeReturnTo(`/products/${id}#compare=${id}`,"Customer"),`/products/${id}#compare=${id}`);
  for(const bad of ["//evil.invalid/catalog","/catalog?redirect=https://evil.invalid","/catalog#compare=bad","/catalog?color=x&color=y","/catalog\\evil.invalid"])assert.equal(safeReturnTo(bad,"Customer"),"/catalog");
 });
+
+test("Staff plan 1.6: an expired Staff session returns to the same pipeline lead or design workspace only", async () => {
+  const { safeReturnTo } = await import("../packages/auth/src/security.ts");
+  const lead = "95467521-8cc4-4050-b8d1-3247817c75a5", design = "e05f99ba-0000-4000-8000-000000000001";
+  const ok = [
+    `/admin/pipeline?model=b2b&view=board&lead=${lead}`,
+    `/consultant/pipeline?lead=${lead}`,
+    `/consultant/design-workspace/${design}?return=${encodeURIComponent(`/admin/pipeline?lead=${lead}`)}`,
+    `/consultant/design-workspace/new?lead=${lead}&request_id=${design}`,
+  ];
+  for (const v of ok) assert.equal(safeReturnTo(v, "Staff"), v);
+  for (const v of [`/admin/pipeline?lead=x`, `/admin/pipeline?model=b2b&model=b2c`, `/admin/pipeline?next=https://evil.example`, `/consultant/design-workspace/${design}?return=https://evil.example`,
+    `/consultant/design-workspace/${design}?return=${encodeURIComponent("//evil.example/admin/pipeline")}`, `//evil.example/admin/pipeline`])
+    assert.notEqual(safeReturnTo(v, "Staff"), v, v);
+});

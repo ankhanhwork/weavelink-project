@@ -1326,3 +1326,76 @@ select::-ms-expand { display: none; }
 /* Products: how the catalog "From" price and each customer price are built. */
 .pl-price-parts,.pe-price-table td small{display:block;font-size:.75em;color:var(--muted,#5b6470);font-weight:400}
 .pe-price-from{margin:.25rem 0 .75rem}
+/* S27 lead detail · design requests (staff plan 1.2) */
+.lead-requests{display:grid;gap:.7rem;margin:.4rem 0 1rem;padding:0;list-style:none}
+.lead-requests>li{padding:.8rem .9rem;border:1px solid #e3e8f0;border-left:3px solid #8a96a8;border-radius:.5rem;background:#fff}
+.lead-requests>li.is-awaiting{border-left-color:#d97706;background:#fffaf0}
+.lead-requests header{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.5rem}.lead-requests header small{margin-left:auto;color:#5c6b82}
+.lead-requests dl{display:grid;gap:.3rem;margin:0}.lead-requests dl div{display:grid;grid-template-columns:minmax(7.5rem,9rem) minmax(0,1fr);gap:.6rem;font-size:.86rem}
+.lead-requests dt{color:#5c6b82}.lead-requests dd{margin:0;overflow-wrap:anywhere}.lead-requests dd a{display:block}
+.lead-request-text{white-space:pre-wrap;max-height:7.5em;overflow:auto}
+.lead-request-state,.lead-request-badge{display:inline-block;padding:.12rem .5rem;border-radius:999px;background:#eef1f5;color:#334155;font-size:.75rem;font-weight:700;white-space:nowrap}
+.lead-request-state.is-submitted,.lead-request-state.is-underreview,.lead-request-badge.is-awaiting{background:#fdf0dc;color:#8a5a00}
+.lead-request-state.is-feeproposed{background:#e8f1fd;color:#1d4f91}.lead-request-state.is-approved,.lead-request-state.is-assigned,.lead-request-state.is-inprogress,.lead-request-state.is-delivered{background:#e3f4ea;color:#17663a}
+.lead-request-state.is-rejected,.lead-request-due.is-overdue{background:#fde8e8;color:#9b1c1c}.lead-request-due{padding:.05rem .4rem;border-radius:.3rem}.lead-request-due.is-missing{background:#fdf0dc;color:#8a5a00}
+.pipeline-lead-card .lead-request-badge{margin:.2rem 0 .3rem}.lead-requests-empty{color:#5c6b82;font-size:.88rem}
+@media(max-width:480px){.lead-requests dl div{grid-template-columns:1fr;gap:.1rem}}
+/* S27 design service assessment (staff plan 1.3) */
+.lead-request-assess{display:grid;gap:.5rem;margin-top:.7rem;padding:.75rem .85rem;border:1px dashed #9db4d6;border-radius:.5rem;background:#f5f8fd}
+.lead-request-assess small{color:#5c6b82}.lead-request-assess form{display:grid;gap:.5rem}
+.lead-request-assess fieldset{display:flex;gap:1rem;margin:0;padding:0;border:0}.lead-request-assess legend{font-size:.8rem;color:#5c6b82;margin-bottom:.2rem}
+.lead-request-assess label{display:grid;gap:.25rem;font-size:.82rem;color:#334155}.lead-request-assess fieldset label{display:flex;align-items:center;gap:.35rem}
+.lead-request-assess textarea,.lead-request-assess input[type=number]{padding:.45rem .55rem;border:1px solid #cdd6e3;border-radius:.4rem;font:inherit}
+.lead-request-assess form>div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem}
+.lead-request-assess button{min-height:2.3rem;padding:0 .9rem;border:0;border-radius:.45rem;background:#0c2854;color:#fff;font-weight:700}
+.lead-request-assess button.is-secondary{background:#fff;color:#10234a;border:1px solid #cdd6e3}.lead-request-assess button.is-danger{background:#9b1c1c}
+.lead-request-assess button:disabled{opacity:.55}.lead-request-assess [role=alert]{margin:0;color:#9b1c1c;font-size:.85rem}
+.lead-request-assess-note{margin:.2rem 0 0;color:#5c6b82;font-size:.8rem}
+.lead-request-badge.is-overdue{background:#fde8e8;color:#9b1c1c}.lead-request-badge.is-missing{background:#fdf0dc;color:#8a5a00}
+.pipeline-lead-card .lead-request-badge+.lead-request-badge,td .lead-request-badge+.lead-request-badge{margin-left:.3rem}
+.lead-request-assess input[type=datetime-local]{padding:.45rem .55rem;border:1px solid #cdd6e3;border-radius:.4rem;font:inherit}
+.lead-request-due-form{grid-template-columns:1fr auto;align-items:end}.lead-request-due-form [role=alert]{grid-column:1/-1}
+.lead-request-link{margin-top:.6rem;padding:0;border:0;background:none;color:#0c4a9e;font-weight:700;text-decoration:underline;cursor:pointer}
+/* Staff plan 1.5: S27/S28 Board/List, dialogs and lead panel */
+.pipeline-tabs{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .9rem;border-bottom:1px solid #e1e6ee}
+.sales-pipeline .pipeline-tabs button{min-height:2.4rem;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:#475569;font-weight:700}
+.sales-pipeline .pipeline-tabs button[aria-selected=true]{border-bottom-color:#0c2854;color:#0c2854}.pipeline-tabs button span{margin-left:.3rem;padding:.05rem .45rem;border-radius:999px;background:#eef1f5;font-size:.72rem}
+.pipeline-check{display:flex!important;align-items:center;gap:.4rem;min-width:auto!important}.sales-pipeline .pipeline-check input[type=checkbox]{width:1.05rem!important;height:1.05rem!important;min-height:0!important;padding:0!important}
+.pipeline-notice{padding:.55rem .8rem;border-radius:.45rem;background:#e8f3ec;color:#14532d;font-size:.85rem}.pipeline-error{padding:.55rem .8rem;border-radius:.45rem;background:#fde8e8;color:#9b1c1c;font-size:.85rem}
+.sales-pipeline .pipeline-link{min-height:auto;padding:0;border:0;background:none;color:#0c4a9e;font-weight:700;text-align:left;text-decoration:underline;cursor:pointer}
+.pipeline-column>h2 small.pipeline-chip,.pipeline-badge{display:inline-block;margin-left:.35rem;padding:.08rem .45rem;border-radius:999px;background:#eef1f5;color:#334155;font-size:.68rem;font-weight:700;white-space:nowrap}
+.pipeline-badge.is-overdue{background:#fde8e8;color:#9b1c1c}.pipeline-column>h2>span:first-child{white-space:nowrap}
+.pipeline-lead-card{cursor:grab}.pipeline-lead-card h3{margin:0 0 .2rem;font-size:.95rem}.pipeline-card-meta,.pipeline-card-owner{margin:.15rem 0;color:#64748b;font-size:.75rem}
+.pipeline-card-tags{display:flex;flex-wrap:wrap;gap:.3rem;margin:.3rem 0}.pipeline-empty{color:#64748b;font-size:.8rem}
+.sales-pipeline form.pipeline-move{padding:.4rem 0 0;border:0;box-shadow:none;background:none;margin:0}.pipeline-move label{min-width:0!important;flex:1}
+.pipeline-bulk{display:flex;align-items:center;gap:.6rem;margin:0 0 .7rem;padding:.6rem .8rem;border-radius:.5rem;background:#eef3fb;font-weight:700;font-size:.85rem}
+.pipeline-table td small{display:block;color:#64748b;font-size:.75rem}
+.sales-pipeline button.is-secondary{background:#fff;color:#10234a;border-color:#cdd6e3}.sales-pipeline button.is-danger{background:#9b1c1c;border-color:#9b1c1c}
+.pipeline-dialog{width:min(32rem,calc(100vw - 2rem));padding:1.2rem;border:0;border-radius:.75rem;box-shadow:0 20px 60px #10234a40}.pipeline-dialog::backdrop{background:#10234a66}
+.pipeline-dialog h2{margin:0 0 .7rem;font-size:1.1rem}.pipeline-dialog fieldset{display:grid;gap:.4rem;max-height:16rem;overflow:auto;margin:.6rem 0;border:1px solid #e1e6ee;border-radius:.5rem}
+.pipeline-dialog fieldset label{display:flex;align-items:center;gap:.45rem}.pipeline-dialog small{display:block;color:#64748b}.pipeline-dialog-leads{margin:0;padding-left:1rem}
+.pipeline-dialog form,.pipeline-dialog label{display:grid;gap:.35rem}.pipeline-dialog select,.pipeline-dialog textarea,.pipeline-dialog input[type=search]{padding:.45rem .55rem;border:1px solid #cdd6e3;border-radius:.4rem;font:inherit}
+.pipeline-dialog-actions{display:flex;justify-content:flex-end;gap:.5rem;margin-top:.6rem}.pipeline-dialog button{min-height:2.4rem;padding:0 .9rem;border:1px solid #183a70;border-radius:.4rem;background:#0c2854;color:#fff;font-weight:700}
+.pipeline-dialog button.is-secondary{background:#fff;color:#10234a;border-color:#cdd6e3}.pipeline-dialog button.is-danger{background:#9b1c1c;border-color:#9b1c1c}.pipeline-dialog button:disabled{opacity:.55}
+.pipeline-panel{position:fixed;inset:0 0 0 auto;z-index:40;width:min(46rem,100vw);overflow-y:auto;padding:1.1rem 1.3rem 3rem;background:#fff;box-shadow:-12px 0 40px #10234a30}
+.pipeline-panel>header{display:flex;justify-content:space-between;align-items:center;gap:1rem}.pipeline-panel h2{margin:0}
+.pipeline-path{display:flex;flex-wrap:wrap;gap:.3rem;margin:.8rem 0;padding:0;list-style:none}.pipeline-path li{padding:.25rem .6rem;border-radius:999px;background:#eef1f5;color:#475569;font-size:.75rem;white-space:nowrap}
+.pipeline-path li[aria-current=step]{background:#0c2854;color:#fff}.pipeline-hint{margin:.3rem 0;color:#5c6b82;font-size:.82rem}
+.pipeline-actions{display:flex;flex-wrap:wrap;align-items:end;gap:.5rem;margin:.6rem 0}.sales-pipeline .pipeline-actions form,.sales-pipeline .pipeline-edit{margin:.5rem 0;padding:.7rem;box-shadow:none}
+.sales-pipeline .pipeline-edit{display:grid;gap:.5rem}.pipeline-edit textarea{padding:.45rem .55rem;border:1px solid #d0d9e6;border-radius:.4rem;font:inherit}
+.pipeline-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:.5rem .9rem;margin:.7rem 0}.pipeline-fields dt{color:#64748b;font-size:.72rem}.pipeline-fields dd{margin:0;font-size:.85rem}
+.pipeline-chips{display:flex;flex-wrap:wrap;gap:.3rem;margin:.4rem 0}.sales-pipeline .pipeline-chips button{min-height:2rem;padding:.2rem .6rem;border-color:#cdd6e3;background:#fff;color:#334155}
+.sales-pipeline .pipeline-chips button[aria-pressed=true]{background:#0c2854;color:#fff}
+.pipeline-timeline{margin:.4rem 0;padding-left:1rem;font-size:.84rem}.pipeline-timeline li{margin:.35rem 0}.pipeline-timeline time{color:#64748b;font-size:.75rem}.pipeline-pre{white-space:pre-wrap}
+@media (max-width:1023px){.pipeline-panel{width:100vw}}
+.sales-pipeline-content form.pipeline-filters label.pipeline-check{display:flex!important;flex-direction:row!important;align-items:center;grid-template-columns:none}
+/* Staff plan 1.6: lead designs and readiness */
+.lead-designs{margin:.6rem 0 1rem}.lead-designs h3{margin:.8rem 0 .4rem;font-size:.95rem}.pipeline-badge.is-ready{background:#e8f3ec;color:#14532d}
+.sales-pipeline .lead-designs-checklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.3rem .8rem;margin:.4rem 0;padding:.6rem .8rem;border:1px solid #e1e6ee;border-radius:.5rem}
+.sales-pipeline .lead-designs-checklist input[type=checkbox],.sales-pipeline .lead-designs-checklist label input{width:1.05rem!important;height:1.05rem!important;min-height:0!important;padding:0!important}
+.sales-pipeline form.lead-designs-technical{display:flex;flex-wrap:wrap;align-items:end;gap:.6rem;margin:.4rem 0;padding:.6rem .8rem;box-shadow:none}
+.lead-designs-list{margin:0;padding:0;list-style:none}.lead-designs-list>li{margin:.5rem 0;padding:.7rem .85rem;border:1px solid #e1e6ee;border-radius:.55rem}
+.lead-designs-list>li.is-dropped{opacity:.7;background:#f8fafc}.lead-designs-meta{margin:.3rem 0;font-size:.8rem;color:#475569}
+.lead-designs-feedback{margin:.25rem 0;padding:.35rem .55rem;border-left:3px solid #d97706;background:#fdf6ec;font-size:.8rem}.lead-designs-reply{margin:.25rem 0;padding:.35rem .55rem;border-left:3px solid #0c4a9e;background:#f2f6fc;font-size:.8rem}
+.design-workspace-back{display:inline-block;margin:.3rem 0 .6rem;font-weight:700}
+.pipeline-panel{z-index:200}

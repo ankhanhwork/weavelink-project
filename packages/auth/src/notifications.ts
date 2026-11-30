@@ -46,8 +46,11 @@ export async function notificationList(request:Request,portal:Portal){
 export async function notificationMark(request:Request,portal:Portal){
   try{if(!sameOrigin(request.headers.get("origin"),originFor(portal)))return failure(403,"ORIGIN_DENIED","This request is not allowed.");}catch{return failure(503,"NOTIFICATIONS_UNAVAILABLE","Notifications are temporarily unavailable.");}
   let body:Record<string,unknown>;try{body=await readBody(request,1024);}catch{return failure(400,"INVALID_REQUEST","Use a bounded JSON object.");}
-  if(Object.keys(body).length!==1||typeof body.notification_id!=="string"||!uuid.test(body.notification_id))return failure(422,"INVALID_NOTIFICATION","Choose a notification UUID.");
+  // {all:true} marks every own unread notice read (same idempotent read_at write, scoped to the session owner).
+  const all=Object.keys(body).length===1&&body.all===true;
+  if(!all&&(Object.keys(body).length!==1||typeof body.notification_id!=="string"||!uuid.test(body.notification_id)))return failure(422,"INVALID_NOTIFICATION","Choose a notification UUID.");
   return recipient(request,portal,async(client,actor)=>{
+    if(all){const {rowCount}=await client.query("update app_private.notifications set read_at=now() where recipient_user_id=$1 and read_at is null",[actor.user_id]);return Response.json({marked:rowCount??0},{headers});}
     const row=(await client.query("update app_private.notifications set read_at=coalesce(read_at,now()) where notification_id=$1 and recipient_user_id=$2 returning notification_id,read_at",[body.notification_id,actor.user_id])).rows[0];
     return row?Response.json(row,{headers}):failure(404,"NOT_FOUND","Notification not found.");
   });

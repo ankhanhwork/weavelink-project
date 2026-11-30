@@ -112,7 +112,7 @@ export async function readDesign(request:Request,id:string) {
       if(!d)throw new DesignError(404,"NOT_FOUND","Design not found.");
       const placements=(await client.query(`select asset_id,original_asset_id,side,x_mm::float8,y_mm::float8,width_mm::float8,height_mm::float8,processing_method from app_private.design_placements where design_version_id=$1 order by placement_id`,[d.design_version_id])).rows.map(({original_asset_id,...p})=>original_asset_id?{...p,original_asset_id}:p);
       const versions=(await client.query(`select v.design_version_id,v.version,v.product_version_id,v.source,v.review_state,v.change_note,v.created_at,
-        (select jsonb_build_object('decision',f.decision,'change_request_text',f.change_request_text,'preferred_colour',f.preferred_colour,'additional_notes',f.additional_notes,'created_at',f.created_at) from app_private.design_feedback f where f.design_version_id=v.design_version_id) as feedback,
+        (select jsonb_build_object('decision',f.decision,'change_request_text',f.change_request_text,'preferred_colour',f.preferred_colour,'additional_notes',f.additional_notes,'created_at',f.created_at,'attachment_ids',f.attachment_ids) from app_private.design_feedback f where f.design_version_id=v.design_version_id) as feedback,
         coalesce((select jsonb_agg(jsonb_build_object('staff_reply_id',s.staff_reply_id,'reply_text',s.reply_text,'created_at',s.created_at) order by s.created_at) from app_private.staff_replies s where s.design_version_id=v.design_version_id),'[]') as replies
         from app_private.design_versions v where v.design_id=$1 and ((v.source in ('CustomerUploaded','CustomerProvidedImport') and v.review_state='Approved') or (v.source='DonyTechnicalAdjustment' and v.review_state in ('SharedForReview','Approved','Superseded'))) order by v.version desc`,[id])).rows;
       return Response.json({design:{...d,configuration:{...d.configuration_json,placements}},versions},{headers});
@@ -135,10 +135,10 @@ export async function readDesignVersionImage(request:Request,id:string,versionId
 export async function gallery(request:Request) {
   try{
     const params=new URL(request.url).searchParams;
-    if([...params.keys()].some(k=>!["tab","page","product_id","status"].includes(k))||[...params.keys()].some(k=>params.getAll(k).length>1))throw new DesignError(422,"INVALID_FILTER","Unsupported gallery filters.");
+    if([...params.keys()].some(k=>!["tab","page","page_size","product_id","status"].includes(k))||[...params.keys()].some(k=>params.getAll(k).length>1))throw new DesignError(422,"INVALID_FILTER","Unsupported gallery filters.");
     if(params.has("tab")&&params.get("tab")!=="saved")throw new DesignError(404,"NOT_RELEASED","Requested designs are not available yet.");
-    const page=Number(params.get("page")??1),product=params.get("product_id"),status=params.get("status");
-    if(!Number.isInteger(page)||page<1||page>10000||(product&&!uuid.test(product))||(status&&status!=="Saved"))throw new DesignError(422,"INVALID_FILTER","Choose a valid page, product and Saved status.");
+    const page=Number(params.get("page")??1),size=Number(params.get("page_size")??20),product=params.get("product_id"),status=params.get("status");
+    if(!Number.isInteger(page)||page<1||page>10000||![10,20,50].includes(size)||(product&&!uuid.test(product))||(status&&status!=="Saved"))throw new DesignError(422,"INVALID_FILTER","Choose a valid page, product and Saved status.");
     return await designOwner(request,async(client,actor)=>{
       const filters=[actor,product,status];
       const visible="((v.source='CustomerUploaded' and v.review_state='Approved') or (v.source='CustomerProvidedImport' and v.review_state='Approved' and exists(select 1 from app_private.customer_provided_confirmations c where c.design_version_id=v.design_version_id)))";
@@ -155,13 +155,13 @@ export async function gallery(request:Request) {
         join app_private.product_versions p on p.product_version_id=v.product_version_id
         where d.customer_id=$1 and d.source_design_request_id is null and d.status='Saved' and ${visible}
         and ($2::uuid is null or d.product_id=$2) and ($3::text is null or d.status=$3)
-        order by d.updated_at desc,d.design_id limit 12 offset $4`,[...filters,(page-1)*12])).rows;
+        order by d.updated_at desc,d.design_id limit $5 offset $4`,[...filters,(page-1)*size,size])).rows;
       const products=(await client.query(`select distinct on (d.product_id) d.product_id,p.name from app_private.designs d
         join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version
         join app_private.product_versions p on p.product_version_id=v.product_version_id
         where d.customer_id=$1 and d.source_design_request_id is null and d.status='Saved' and ${visible}
         order by d.product_id,d.updated_at desc`,[actor])).rows;
-      return Response.json({designs:designs.map((d:{name:string})=>({...d,name:cleanName(d.name)})),total:count,page,page_size:12,products:products.map((x:{name:string})=>({...x,name:cleanName(x.name)}))},{headers});
+      return Response.json({designs:designs.map((d:{name:string})=>({...d,name:cleanName(d.name)})),total:count,page,page_size:size,products:products.map((x:{name:string})=>({...x,name:cleanName(x.name)}))},{headers});
     });
   }catch(error){return designFailure(error);}
 }

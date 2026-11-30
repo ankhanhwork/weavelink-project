@@ -1,4 +1,5 @@
 "use client";
+import {Breadcrumbs} from "../../breadcrumbs";
 import { StatusBadge } from "@weavelink/auth/status-badge";
 import { MoneySummary, NextActionCard, OrderStepper } from "@weavelink/auth/order-parts";
 import {useEffect,useState,type ReactNode} from "react";
@@ -51,7 +52,7 @@ export function OrderDetail({id}:{id:string}){
   default:return null;}})();
 
  return <main className="order-detail">
-  <nav className="catalog-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/orders">My orders</a><span>/ Order #{o.order_number}</span></nav>
+  <Breadcrumbs trail={[["My orders","/orders"],[`Order #${o.order_number}`]]}/>
   <div className="order-detail-head"><span/><h1>Order #{o.order_number} <StatusBadge status={o.status}/></h1><p>Placed on {day(o.created_at)} <i>|</i> {o.sku_snapshot} {o.product_name_snapshot} <i>|</i> {qty} pcs</p></div>
   <OrderStepper className="order-stepper" steps={steps} current={current} cancelled={o.status==="Cancelled"}/>
   {error&&<p role="alert" className="order-alert">{error}</p>}
