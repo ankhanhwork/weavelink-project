@@ -1,4 +1,5 @@
 "use client";
+import {Breadcrumbs} from "../breadcrumbs";
 import { TableFooter } from "@weavelink/auth/table-footer";
 import {useEffect,useRef,useState} from "react";
 import {previewSupport,surfaceFor} from "../../../../../packages/domain/design/calibration";
@@ -28,11 +29,14 @@ export function DesignGallery(){
     url.searchParams.set("page","1");window.history.replaceState(null,"",url);
     if(field==="product_id")setProduct(value);else setStatus(value);setPage(1);setAttempt(n=>n+1);
   }
+  const [size,setSize]=useState(20);
+  function resize(next:number){const url=new URL(window.location.href);url.searchParams.set("page_size",String(next));url.searchParams.set("page","1");window.history.replaceState(null,"",url);setSize(next);setPage(1);setAttempt(n=>n+1);}
+  function clearFilters(){const url=new URL(window.location.href);url.searchParams.delete("product_id");url.searchParams.delete("status");url.searchParams.set("page","1");window.history.replaceState(null,"",url);setProduct("");setStatus("");setPage(1);setAttempt(n=>n+1);}
   function go(next:number){const url=new URL(window.location.href);url.searchParams.set("page",String(next));window.history.replaceState(null,"",url);setPage(next);}
-  useEffect(()=>{const p=Number(new URLSearchParams(window.location.search).get("page")??1);if(Number.isInteger(p)&&p>0&&p<=10000)setPage(p);},[]);
+  useEffect(()=>{const q=new URLSearchParams(window.location.search),p=Number(q.get("page")??1),n=Number(q.get("page_size"));if(Number.isInteger(p)&&p>0&&p<=10000)setPage(p);if([10,20,50].includes(n))setSize(n);},[]);
   // S25 (Printify "My products" style): one record per design; each save is a version inside it (S20 Versions tab).
   // Clicking a row/card opens the one detail screen (editor for own uploads, review page otherwise); Order is the only button.
-  const back=(tab:string)=>`/designs?${new URLSearchParams({tab,page:String(page),...(product?{product_id:product}:{}),...(status?{status}:{})})}`;
+  const back=(tab:string)=>`/designs?${new URLSearchParams({tab,page:String(page),...(size!==20?{page_size:String(size)}:{}),...(product?{product_id:product}:{}),...(status?{status}:{})})}`;
   const open=(d:Card)=>d.source==="CustomerUploaded"?`/designs/new?${new URLSearchParams({product_id:d.product_id,design_id:d.design_id,return_to:back("saved")})}`:`/designs/${d.design_id}?tab=feedback`;
   const openRequest=(r:(typeof requests)[number])=>`/design-requests/${r.request_id}?${new URLSearchParams({return_to:back("requested")})}`;
   const when=(t:string)=>new Date(t).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",dateStyle:"short",timeStyle:"short"});
@@ -40,15 +44,16 @@ export function DesignGallery(){
   const nav=(href:string)=>()=>{window.location.href=href;};
   const key=(href:string)=>(e:React.KeyboardEvent)=>{if(e.key==="Enter"){e.preventDefault();window.location.href=href;}};
   return <main className="design-page dg-page">
-    <nav className="catalog-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">My designs</span></nav>
+    <Breadcrumbs trail={[["My designs"]]}/>
     <header className="dg-heading"><div><h1>My designs</h1><p>Each design keeps every saved version; orders keep the exact version they used.</p></div><a className="dg-btn dg-primary" href="/catalog">+ New design</a></header>
     <div className="dg-toolbar">
       <nav className="dg-tabs" aria-label="Design provenance"><a href="/designs?tab=saved" aria-current={!requested?"page":undefined}>Saved</a><a href="/designs?tab=requested" aria-current={requested?"page":undefined}>Requested</a></nav>
-      <div className="dg-filters">
-        <label>Product<select disabled={busy} value={product} onChange={e=>filter("product_id",e.target.value)}><option value="">All products</option>{products.map(p=><option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></label>
-        <label>Status<select aria-label="Status" disabled={busy} value={status} onChange={e=>filter("status",e.target.value)}><option value="">All statuses</option>{(requested?requestStates:["Saved"]).map(s=><option key={s} value={s}>{s}</option>)}</select></label>
-        <div className="dg-view" role="group" aria-label="Layout"><button type="button" aria-pressed={layout==="grid"} aria-label="Card view" title="Card view" onClick={()=>chooseLayout("grid")}>▦</button><button type="button" aria-pressed={layout==="table"} aria-label="Table view" title="Table view" onClick={()=>chooseLayout("table")}>☰</button></div>
-      </div>
+      <div className="dg-view" role="group" aria-label="Layout"><button type="button" aria-pressed={layout==="grid"} aria-label="Card view" title="Card view" onClick={()=>chooseLayout("grid")}>▦</button><button type="button" aria-pressed={layout==="table"} aria-label="Table view" title="Table view" onClick={()=>chooseLayout("table")}>☰</button></div>
+    </div>
+    <div className="list-filters">
+      <label className="list-filters-grow">Product<select disabled={busy} value={product} onChange={e=>filter("product_id",e.target.value)}><option value="">All products</option>{products.map(p=><option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></label>
+      <label>Status<select disabled={busy} value={status} onChange={e=>filter("status",e.target.value)}><option value="">All statuses</option>{(requested?requestStates:["Saved"]).map(s=><option key={s} value={s}>{s}</option>)}</select></label>
+      <button type="button" className="list-clear" disabled={busy||!(product||status)} onClick={clearFilters}>Clear filters</button>
     </div>
     {error?<div role="alert" className="design-alert"><p>{error}</p><button onClick={()=>setAttempt(attempt+1)}>Retry</button><a href="/login?return_to=%2Fdesigns">Sign in again</a></div>:busy?<p role="status" className="dg-empty">Loading your designs…</p>:<>
       {requested?(!requests.length?<section className="dg-empty"><h2>No matching requests</h2><p>Ask Dony to design for you from a product page.</p><a className="dg-btn" href="/catalog">Browse catalog</a></section>
@@ -57,7 +62,7 @@ export function DesignGallery(){
       :!items.length?<section className="dg-empty"><h2>No saved designs yet</h2><p>Pick a garment in the catalog and start your first design.</p><a className="dg-btn dg-primary" href="/catalog">Browse catalog</a></section>
       :layout==="grid"?<div className="dg-grid">{items.map(d=><article className="dg-card dg-click" key={d.design_id} tabIndex={0} onClick={nav(open(d))} onKeyDown={key(open(d))}><div className="dg-card-media"><SavedPreview design={d}/></div><div className="dg-card-body"><div className="dg-card-meta"><span className="dg-badge">{d.status}</span><span className="dg-version">v{d.current_version}</span></div><h2>{d.name}</h2><p>{d.configuration_json.material} · {d.configuration_json.color}{d.print_method_name?` · ${d.print_method_name}`:""}</p><small>Updated {when(d.updated_at)}</small></div><div className="dg-card-actions">{order(d)}</div></article>)}</div>
       :<div className="dg-table-wrap"><table className="dg-table"><thead><tr><th scope="col">Design</th><th scope="col">Fabric · colour</th><th scope="col">Print</th><th scope="col">Version</th><th scope="col">Status</th><th scope="col">Updated</th><th scope="col"><span className="visually-hidden">Order</span></th></tr></thead><tbody>{items.map(d=><tr key={d.design_id} className="dg-click" tabIndex={0} onClick={nav(open(d))} onKeyDown={key(open(d))}><td><strong>{d.name}</strong></td><td>{d.configuration_json.material} · {d.configuration_json.color}</td><td>{d.print_method_name??"—"}</td><td>v{d.current_version}</td><td><span className="dg-badge">{d.status}</span></td><td>{when(d.updated_at)}</td><td className="dg-row-actions">{order(d)}</td></tr>)}</tbody></table></div>}
-      {total>0&&<TableFooter page={page} pageSize={12} total={total} onPage={go}/>}
+      {total>0&&<TableFooter page={page} pageSize={size} total={total} onPage={go} sizes={[10,20,50]} onSize={resize} busy={busy}/>}
     </>}
   </main>;
 }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import { staffProfile } from "../apps/staff/src/lib/staff-profile.ts";
+import { customerProfile } from "../packages/auth/src/profile.ts";
 import { tokenHash } from "../packages/auth/src/security.ts";
 
 const require = createRequire(new URL("../packages/auth/package.json", import.meta.url));
@@ -100,4 +101,18 @@ test("A provider failure rolls back application session revocation", async t => 
   assert.equal((await staffProfile(request({ action: "password", current_password: current, password: next, confirmation: next }))).status, 422);
   assert.ok(queries.some(q => q.sql === "rollback"));
   assert.ok(!queries.some(q => q.sql === "commit"));
+});
+
+test("S11 Customer profile uses the Customer session and keeps email change off", async t => {
+  process.env.STOREFRONT_ORIGIN = "https://store.example.invalid";
+  const { queries } = setup(t);
+  const store = (body) => new Request("https://store.example.invalid/api/auth/profile", {
+    method: body ? "POST" : "GET",
+    headers: { Cookie: "__Host-weavelink_customer=" + token, Origin: "https://store.example.invalid", "Content-Type": "application/json" },
+    body: body && JSON.stringify({ expected_version: "3", ...body }),
+  });
+  assert.equal((await customerProfile(store())).status, 200);
+  assert.ok(queries.some(q => q.sql.includes("resolve_session($1, 'Customer')") && !q.sql.includes("staff_accounts")));
+  assert.equal((await customerProfile(store({ action: "email", email: "new@example.invalid", current_password: current }))).status, 422);
+  assert.equal((await customerProfile(store({ action: "name", full_name: "Synthetic Customer" }))).status, 200);
 });

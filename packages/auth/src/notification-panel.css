@@ -1,3 +1,41 @@
 .store-header nav[aria-label=Account],.staff-header nav[aria-label=Account]{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}.store-header,.staff-header{flex-wrap:wrap}.account-notifications{display:inline-block;margin-right:.8rem;min-height:1.5rem}.notification-page{max-width:none;padding:1.25rem;background:#eef2f8;min-height:calc(100vh - 5rem);color:#10234a}.notification-panel{width:100%;max-width:32rem;margin-left:auto;padding:1.5rem;background:#fff;border:1px solid #d6dfec;border-radius:.3rem;box-shadow:0 .4rem 1.5rem #10234a14}.notification-panel header,.notification-panel nav,.notification-panel article>div{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}.notification-panel header{justify-content:space-between}.notification-panel h1{font-size:1.5rem;line-height:1.2;margin:.3rem 0}.notification-panel h2{font-size:1rem;margin:.2rem 0}.notification-panel nav{padding:1rem 0}.notification-panel article{padding:1rem;margin:.75rem 0;border:1px solid #e0e6ef;border-radius:.4rem}.notification-panel .notification-unread{background:#edf3fc;border-left:3px solid #164e9c}.notification-panel p{overflow-wrap:anywhere}.notification-panel time,.notification-secondary{font-size:.8rem;color:#52627a}.notification-panel a{display:inline-flex;align-items:center;min-height:1.5rem;color:#154e91}.notification-panel button{min-height:2.5rem;padding:.4rem .75rem;border:1px solid #bac8dc;background:#fff;color:#15345f;border-radius:.2rem;cursor:pointer}.notification-panel button[aria-pressed=true]{background:#15345f;color:#fff}.notification-panel button:disabled{opacity:.55;cursor:default}.notification-panel :focus-visible{outline:3px solid #d59600;outline-offset:3px}@media(max-width:600px){.notification-page{max-width:none;padding:.75rem}.notification-panel{max-width:none;padding:1rem}.notification-panel header{gap:.5rem}}
  .account-notification-wrap{position:relative;display:inline-flex}.account-notifications{cursor:pointer}.notification-popover{position:fixed;z-index:1000;top:4.5rem;right:1.25rem;width:min(28rem,calc(100vw - 2rem));max-height:calc(100vh - 6rem);overflow:auto;filter:drop-shadow(0 12px 28px #10234a30)}.notification-popover .notification-panel{max-width:none;margin:0;padding:1.1rem}.notification-popover .notification-panel>header{position:sticky;top:-1.1rem;margin:-1.1rem -1.1rem .5rem;padding:1rem 1.1rem;background:#fff;border-bottom:1px solid #e0e6ef;z-index:1}.notification-popover .notification-panel>header h1{font-size:1.15rem}.notification-popover .notification-panel article{padding:.8rem;margin:.6rem 0}.notification-popover .notification-panel article>div{justify-content:flex-end}@media(max-width:600px){.notification-popover{top:4rem;right:.5rem;width:calc(100vw - 1rem);max-height:calc(100vh - 4.5rem)}}
 .account-menu-placeholder{display:inline-flex;align-items:center;justify-content:flex-end;gap:.45rem;min-width:4.8rem;height:2.7rem}.account-menu-placeholder i{display:block;background:#e8edf4;animation:account-placeholder-in 160ms ease-out both}.account-menu-placeholder-customer{min-width:6rem}.account-menu-placeholder-customer i{width:2.5rem;height:2.5rem;border-radius:50%}.account-menu-placeholder-staff i:first-child{width:4rem;height:2.15rem;border-radius:.3rem}.account-menu-placeholder-staff i:last-child{display:none}.account-menu-content{display:flex;align-items:center;gap:inherit;animation:account-menu-in 160ms ease-out both}@keyframes account-menu-in{from{opacity:.5}to{opacity:1}}@keyframes account-placeholder-in{from{opacity:.35}to{opacity:1}}@media(prefers-reduced-motion:reduce){.account-menu-content,.account-menu-placeholder i{animation:none}}
+
+/* 2026-11-29 compact inbox: dense rows, unread dot, icon close, one action column. */
+.notification-panel{padding:0;border-radius:.9rem;overflow:hidden}
+.notification-panel>header{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.85rem 1rem;border-bottom:1px solid #e6eaf1;background:#fff}
+.notification-panel>header h1,.notification-popover .notification-panel>header h1{display:flex;align-items:center;gap:.5rem;margin:0;font-size:1.05rem}
+.notification-count{display:inline-grid;place-items:center;min-width:1.5rem;height:1.35rem;padding:0 .4rem;border-radius:999px;background:#c2410c;color:#fff;font-size:.72rem;font-weight:800}
+.notification-panel .notification-close{display:grid;place-items:center;width:2rem;height:2rem;min-height:0;padding:0;border:0;border-radius:999px;background:transparent;color:#52627a;cursor:pointer}
+.notification-panel .notification-close:hover{background:#eef2f7;color:#10234a}
+.notification-close svg{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.notification-bar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.55rem 1rem;border-bottom:1px solid #eef1f6}
+.notification-panel .notification-bar nav{display:inline-flex;gap:.2rem;padding:.2rem;border-radius:999px;background:#f1f4f8}
+.notification-panel .notification-bar nav button{min-height:1.8rem;padding:0 .8rem;border:0;border-radius:999px;background:transparent;color:#52627a;font-size:.8rem;font-weight:700}
+.notification-panel .notification-bar nav button[aria-pressed=true]{background:#fff;color:#10234a;box-shadow:0 1px 3px #10234a26}
+.notification-panel .notification-link{min-height:1.8rem;padding:0 .5rem;border:0;border-radius:.4rem;background:transparent;color:#154e91;font-size:.78rem;font-weight:700;white-space:nowrap}
+.notification-panel .notification-link:hover:not(:disabled){background:#eaf1fb}
+.notification-list{margin:0;padding:0;list-style:none}
+.notification-list li{display:grid;grid-template-columns:.5rem minmax(0,1fr) auto;gap:.65rem;align-items:start;padding:.7rem 1rem;border-bottom:1px solid #eef1f6}
+.notification-list li:hover{background:#f8fafc}
+.notification-list li.notification-unread{background:#f3f7fd}
+.notification-dot{width:.5rem;height:.5rem;margin-top:.4rem;border-radius:50%}
+.notification-unread .notification-dot{background:#2563eb}
+.notification-list h2{margin:0;font-size:.88rem;line-height:1.3;color:#10234a}
+.notification-list li:not(.notification-unread) h2{font-weight:600;color:#3b4a61}
+.notification-list p{display:-webkit-box;margin:.15rem 0 .2rem;overflow:hidden;color:#3b4a61;font-size:.82rem;line-height:1.4;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.notification-list small{color:#7a879a;font-size:.72rem}
+.notification-actions{display:flex;align-items:center;gap:.25rem}
+.notification-actions a{font-size:.78rem;font-weight:700}
+.notification-empty{margin:0;padding:2rem 1rem;color:#52627a;text-align:center;font-size:.9rem}
+.notification-error{padding:1rem}
+.notification-panel .notification-pager{display:flex;align-items:center;justify-content:center;gap:.75rem;padding:.6rem 1rem;color:#52627a;font-size:.8rem}
+.notification-panel .notification-pager button{display:grid;place-items:center;width:2rem;min-height:2rem;padding:0;border-radius:.45rem}
+.notification-popover .notification-panel{padding:0}
+.notification-popover .notification-panel>header{position:sticky;top:0;margin:0;padding:.85rem 1rem}
+.notification-popover .notification-panel .notification-bar{position:sticky;top:3.7rem;z-index:1;background:#fff}
+.notification-popover{max-height:min(36rem,calc(100vh - 6rem));border-radius:.9rem}
+.notification-page .notification-panel{max-width:40rem;margin:0 auto}
+.account-notifications{position:relative}
+.account-unread-badge{position:absolute;top:-.3rem;right:-.45rem;display:grid;place-items:center;min-width:1.15rem;height:1.15rem;padding:0 .3rem;border:2px solid #fff;border-radius:999px;background:#c2410c;color:#fff;font-size:.62rem;font-weight:800;line-height:1;pointer-events:none}
