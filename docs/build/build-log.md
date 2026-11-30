@@ -4878,3 +4878,7 @@ Verification on the integrated branch: workspace typecheck and production builds
   - `apps/staff/src/app/consultant/design-workspace/workspace.tsx`, `apps/staff/src/app/consultant/design-workspace/[design_id]/page.tsx`, `apps/staff/src/app/consultant/design-workspace/new/page.tsx`
   - `apps/staff/src/lib/sales-pipeline.ts`, `packages/auth/src/security.ts`, `tests/sales-pipeline.test.mjs`, `tests/auth.test.mjs`
   - `docs/build/development-plan.md`, this log.
+### 2026-11-30 10:22 ICT · Thành · dev-thanh-s47-filter-spacing · S47 filter alignment
+
+- apps/staff/src/app/admin/analytics/overview.module.css aligns the Product width across Overview and Journey and sizes the Buyer segment column to its control. The Overview selects can shrink below the global desktop minimum in a narrow toolbar. This log records verification.
+- Staff production build passed. Measured the rendered controls in Edge on localhost with synthetic option text at viewport widths 1920, 1700, 1440, 1280, 1024, 800 and 360px. Product widths matched on both tabs at every width. At 1920px each measured 400px. At all four desktop widths with a single row, the gaps on both sides of Buyer segment measured 12px. All seven viewports fit horizontally. No report data, remote services or deployments were used for the layout check.
