@@ -1,15 +1,17 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 
 type Box = { x: number; w: number };
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const activeTab = (nav: HTMLElement) => nav.querySelector<HTMLElement>(':scope > [aria-current="page"], :scope > [aria-selected="true"]');
 const boxOf = (el: HTMLElement): Box => ({ x: el.offsetLeft, w: el.offsetWidth });
+const at = (x: number, w: number) => ({ transform: `translateX(${x}px)`, width: `${w}px` });
 
 /**
- * Shared underline for tab bars. The ink stretches like a drop of ink across the old and new tab, overshoots a little and
- * settles on the new one; a faint ghost follows the pointer as a preview. `storeKey` keeps the last position across page
- * loads, so tabs that are separate routes (Analytics) still glide from the previous tab.
+ * Shared underline for every Staff tab bar (Contracts, template editor, Products, Analytics, Sales pipeline).
+ * The ink moves like a caterpillar: the leading edge reaches the new tab first and the trailing edge follows, so the bar
+ * stretches briefly and lands without bounce. A faint ghost previews the tab under the pointer. `storeKey` keeps the last
+ * position across page loads, so tabs that are separate routes (Analytics) still glide from the previous tab.
  */
 export function useGlidingInk(ref: RefObject<HTMLElement | null>, deps: unknown[], storeKey?: string) {
   const prev = useRef<Box | null>(null);
@@ -22,23 +24,20 @@ export function useGlidingInk(ref: RefObject<HTMLElement | null>, deps: unknown[
       if (!el) { el = document.createElement("span"); el.className = cls; el.setAttribute("aria-hidden", "true"); nav.appendChild(el); }
       return el;
     };
-    const ink = part("ink-bar");
+    const ink = part("ink-bar"), ghost = part("ink-ghost");
     const place = (animate: boolean) => {
       const tab = activeTab(nav);
       if (!tab) { ink.style.opacity = "0"; return; }
       const to = boxOf(tab);
       let from = prev.current;
       if (!from && storeKey) { try { from = JSON.parse(sessionStorage.getItem(`ink:${storeKey}`) ?? "null"); } catch { from = null; } }
-      ink.style.opacity = "1"; ink.style.width = `${to.w}px`; ink.style.transform = `translateX(${to.x}px)`;
+      ink.style.opacity = "1"; Object.assign(ink.style, at(to.x, to.w));
       if (animate && from && (from.x !== to.x || from.w !== to.w) && !reduced()) {
-        const left = Math.min(from.x, to.x), right = Math.max(from.x + from.w, to.x + to.w), dir = Math.sign(to.x - from.x) || 1;
-        ink.animate([
-          { transform: `translateX(${from.x}px) scaleY(1)`, width: `${from.w}px` },
-          { transform: `translateX(${left}px) scaleY(.55)`, width: `${right - left}px`, offset: .42 },
-          { transform: `translateX(${to.x + dir * 5}px) scaleY(1.25)`, width: `${Math.max(8, to.w - 6)}px`, offset: .76 },
-          { transform: `translateX(${to.x}px) scaleY(1)`, width: `${to.w}px` },
-        ], { duration: 560, easing: "cubic-bezier(.55,0,.25,1)" });
-        tab.animate([{ transform: "translateY(3px)", opacity: .55 }, { transform: "translateY(-1px)", opacity: 1, offset: .7 }, { transform: "none", opacity: 1 }], { duration: 420, easing: "ease-out" });
+        const fromR = from.x + from.w, toR = to.x + to.w, right = to.x >= from.x;
+        // Leading edge arrives at 55% of the way; the trailing edge has only covered a quarter of the distance.
+        const midL = right ? from.x + (to.x - from.x) * .25 : to.x, midR = right ? toR : fromR + (toR - fromR) * .25;
+        ink.animate([at(from.x, from.w), { ...at(midL, midR - midL), offset: .55 }, at(to.x, to.w)],
+          { duration: 380, easing: "cubic-bezier(.45,0,.2,1)" });
       }
       // Keep the chosen tab in view when the bar scrolls sideways on small screens.
       if (nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: to.x - (nav.clientWidth - to.w) / 2, behavior: reduced() ? "auto" : "smooth" });
@@ -47,23 +46,16 @@ export function useGlidingInk(ref: RefObject<HTMLElement | null>, deps: unknown[
     };
     place(true);
     const resize = () => place(false);
-    window.addEventListener("resize", resize);
-    return () => window.removeEventListener("resize", resize);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  // Hover preview: a faint ghost slides under the tab the pointer is over.
-  useEffect(() => {
-    const nav = ref.current;
-    if (!nav) return;
-    let ghost = nav.querySelector<HTMLElement>(":scope > .ink-ghost");
-    if (!ghost) { ghost = document.createElement("span"); ghost.className = "ink-ghost"; ghost.setAttribute("aria-hidden", "true"); nav.appendChild(ghost); }
+    // Hover preview: a faint ghost slides under the tab the pointer is over.
     const over = (e: PointerEvent) => {
       const tab = (e.target as HTMLElement).closest<HTMLElement>("a, button");
-      if (!tab || tab.parentElement !== nav || tab === activeTab(nav)) { ghost!.classList.remove("is-on"); return; }
-      const b = boxOf(tab); ghost!.style.width = `${b.w}px`; ghost!.style.transform = `translateX(${b.x}px)`; ghost!.classList.add("is-on");
+      if (!tab || tab.parentElement !== nav || tab === activeTab(nav)) { ghost.classList.remove("is-on"); return; }
+      const b = boxOf(tab); Object.assign(ghost.style, at(b.x, b.w)); ghost.classList.add("is-on");
     };
-    const leave = () => ghost!.classList.remove("is-on");
+    const leave = () => ghost.classList.remove("is-on");
+    window.addEventListener("resize", resize);
     nav.addEventListener("pointerover", over); nav.addEventListener("pointerleave", leave);
-    return () => { nav.removeEventListener("pointerover", over); nav.removeEventListener("pointerleave", leave); };
-  }, [ref]);
+    return () => { window.removeEventListener("resize", resize); nav.removeEventListener("pointerover", over); nav.removeEventListener("pointerleave", leave); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
 }

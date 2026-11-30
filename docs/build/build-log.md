@@ -5166,3 +5166,9 @@ Verification on the integrated branch: workspace typecheck and production builds
 ## 2026-11-30 — S19 product rules: aligned option rows (Long, dev-long-staff-polish-2)
 - Print methods / sides / surcharges (and other `.editor-row` rows in the product editor): text inputs carried a 12px form margin that selects did not, so with bottom alignment inputs sat 12px higher; Remove buttons were 5px shorter. Fields and buttons now share one bottom edge and 43px height; field basis narrowed so the button stays on the row at desktop width.
 - Checked on localhost: 1280px all rows aligned (same top/bottom); 375px two-per-line pairs aligned. File: `apps/staff/src/app/globals.css`.
+
+## 2026-11-30 — Staff tab underline: one refined effect on every tab bar (Long, dev-long-staff-polish-2)
+- `useGlidingInk` (`apps/staff/src/app/ink-tabs.ts`) now moves like a caterpillar: the leading edge reaches the new tab first, the trailing edge follows, no vertical squash, overshoot or label bounce (380 ms, reduced-motion respected). Hover ghost merged into the same effect so bars that render after data loads also get it.
+- Style: 2px solid navy ink without glow; hover only changes text colour; count pill no longer scales; keyboard focus ring added.
+- Added to Sales pipeline: customer-model tabs (B2B / B2B2C / Unclassified) and lead-detail tabs (Activity / Design / Internal Notes / Admin Reviews). Contracts, template editor, Products and Analytics use the same hook.
+- Checked on localhost: per-frame trace in the lead panel — stretch to 397px at ~135 ms, settles at target ~370 ms; old 3px border hidden; typecheck clean.

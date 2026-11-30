@@ -1,6 +1,7 @@
 "use client";
 import {useCallback,useEffect,useRef,useState} from "react";
 import { ViewSwitch } from "../../view-switch";
+import { useGlidingInk } from "../../ink-tabs";
 import { RowMenu, TableFooter } from "../../table-kit";
 import { LeadRequests, RequestBadge, type LeadRequest } from "./lead-requests";
 import { LeadDesigns, workspaceHref, type LeadDesign } from "./lead-designs";
@@ -50,7 +51,9 @@ function blocked(l:Lead){
 
 export function SalesPipeline(){
  const[data,setData]=useState<Pipeline>(),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
+ const tabsRef=useRef<HTMLDivElement>(null);
  const[view,setView]=useState<"board"|"list">("board"),[tab,setTab]=useState<"b2b"|"b2b2c"|"unclassified">("b2b"),[search,setSearch]=useState(""),[stage,setStage]=useState(""),[owner,setOwner]=useState(""),[awaiting,setAwaiting]=useState(false),[dueMissing,setDueMissing]=useState(false),[page,setPage]=useState(1);
+ useGlidingInk(tabsRef,[tab,data?.model_counts]);
  const[openLead,setOpenLead]=useState<string|null>(null),[assignFor,setAssignFor]=useState<Lead[]|null>(null),[lostFor,setLostFor]=useState<Lead|null>(null),[selected,setSelected]=useState<string[]>([]),[customer,setCustomer]=useState("");
  const keys=useRef(new Map<string,string>()),dragged=useRef<Lead|null>(null),ready=useRef(false);
 
@@ -98,7 +101,7 @@ export function SalesPipeline(){
  return <div className="sales-pipeline-content">
   <div className="sales-pipeline-header"><div><p className="admin-eyebrow">CRM / Sales</p><h1>Sales pipeline</h1><p>{admin?"Assign, classify and move every lead. Design work stays in the Design Workspace.":"Your assigned leads from Assigned to Closed."}</p></div>
    <ViewSwitch value={view==="board"?"board":"table"} options={["table","board"]} onChange={v=>setView(v==="board"?"board":"list")}/></div>
-  <div className="pipeline-tabs" role="tablist" aria-label="Customer model">{tabs.map(t=><button key={t.key} role="tab" aria-selected={tab===t.key} onClick={()=>setTab(t.key)}>{t.label} <span>{data?.model_counts?.[t.model]??"…"}</span></button>)}</div>
+  <div ref={tabsRef} className="pipeline-tabs" role="tablist" aria-label="Customer model">{tabs.map(t=><button key={t.key} role="tab" aria-selected={tab===t.key} onClick={()=>setTab(t.key)}>{t.label} <span>{data?.model_counts?.[t.model]??"…"}</span></button>)}</div>
   <p className="visually-hidden" aria-live="polite">{notice}</p>
   {notice&&<p className="pipeline-notice" role="status">{notice} <button type="button" className="pipeline-link" onClick={()=>setNotice("")}>Dismiss</button></p>}
   {error&&<p className="pipeline-error" role="alert">{error}</p>}
@@ -192,6 +195,7 @@ function LostDialog({lead,command,onClose}:{lead:Lead;command:Command;onClose:()
 /** S27 §3.10–3.12 detail panel: header, stage path, lead fields, design requests and the Activity/Notes/Reviews tabs. */
 function LeadPanel({id,admin,command,busy,onMove,onAssign,onClose}:{id:string;admin:boolean;command:Command;busy:boolean;onMove:(l:Lead,t:string)=>Promise<void>;onAssign:(l:Lead)=>void;onClose:()=>void}){
  const[detail,setDetail]=useState<Detail>(),[error,setError]=useState(""),[tab,setTab]=useState<"activity"|"design"|"notes"|"reviews">("activity");
+ const tabsRef=useRef<HTMLDivElement>(null);useGlidingInk(tabsRef,[tab,detail]);
  const fetchDetail=useCallback(async()=>{const r=await fetch(`/api/sales/pipeline/${id}`,{cache:"no-store"}),b=await r.json();if(r.status===401){signIn();return;}if(!r.ok){setDetail(undefined);setError(r.status===404?"This lead is not in your scope (it may have been reassigned). Close this panel to continue.":`${b.error.message}`);return;}setDetail(b);setError("");},[id]);
  useEffect(()=>{void fetchDetail();const f=()=>void fetchDetail();window.addEventListener("lead:refresh",f);return()=>window.removeEventListener("lead:refresh",f);},[fetchDetail]);
  useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!document.querySelector("dialog[open]"))onClose();};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k);},[onClose]);
@@ -211,7 +215,7 @@ function LeadPanel({id,admin,command,busy,onMove,onAssign,onClose}:{id:string;ad
    </dl>
    {!closed(l.pipeline_stage)&&<EditLead lead={l} busy={busy} command={act}/>}
    {l.owner_staff_id&&!closed(l.pipeline_stage)&&<LogInteraction lead={l} busy={busy} command={act}/>}
-   <div className="pipeline-tabs" role="tablist" aria-label="Lead details">{([["activity","Activity"],["design",`Design (${detail.designs.length} designs · ${detail.design_requests.length} requests)`],["notes","Internal Notes"],["reviews",`Admin Reviews${pending?` (${pending} pending)`:""}`]] as const).map(([k,v])=><button key={k} role="tab" aria-selected={tab===k} onClick={()=>setTab(k)}>{v}</button>)}</div>
+   <div ref={tabsRef} className="pipeline-tabs" role="tablist" aria-label="Lead details">{([["activity","Activity"],["design",`Design (${detail.designs.length} designs · ${detail.design_requests.length} requests)`],["notes","Internal Notes"],["reviews",`Admin Reviews${pending?` (${pending} pending)`:""}`]] as const).map(([k,v])=><button key={k} role="tab" aria-selected={tab===k} onClick={()=>setTab(k)}>{v}</button>)}</div>
    {tab==="activity"&&<ActivityTab items={detail.activity}/>}
    {tab==="design"&&<><LeadDesigns lead={l} designs={detail.designs} linkable={detail.linkable_designs} busy={busy} command={act}/>
     <p><a href={workspaceHref(`/consultant/design-workspace/new?lead=${l.consultation_id}`)}>Start a new design for this lead</a></p>
