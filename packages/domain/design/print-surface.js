@@ -106,17 +106,33 @@ export function fabricFeel(material,light,x,y){
 }
 
 // The fabric over the whole garment (appearance only), as a brightness factor. x,y are millimetres on the garment.
-// Cotton: fine matte grain; 65/35: lighter grain; polyester: smooth with broad soft sheen; khaki: diagonal twill ribs.
-// Random grain per 0.3 mm cell (hashed cell index, so it never forms stripes), from -1 to 1.
-const grain=(x,y)=>{const i=Math.floor(x/.3),j=Math.floor(y/.3),v=Math.sin(i*127.1+j*311.7)*43758.5453;return (v-Math.floor(v))*2-1;};
+// Textures are drawn larger than the real yarn: a screen pixel is 1.5–3 mm, so true-to-scale weave vanished and every
+// fabric looked the same. Cotton: matte speckle; 65/35: vertical heather streaks; polyester: smooth; khaki: twill ribs.
+const hash=(i,j)=>{const v=Math.sin(i*127.1+j*311.7)*43758.5453;return v-Math.floor(v);};
+// Smooth random value from -1 to 1 on a grid of w×h mm cells (never forms stripes of its own).
+const noise=(x,y,w,h)=>{const u=x/w,v=y/h,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j;
+  return ((hash(i,j)*(1-a)+hash(i+1,j)*a)*(1-b)+(hash(i,j+1)*(1-a)+hash(i+1,j+1)*a)*b)*2-1;};
+const fabricKind=material=>{const m=(material??'').toLowerCase();
+  if(m.includes('kaki')||m.includes('khaki'))return 'khaki';
+  if(m.includes('polyester')&&!m.includes('cotton'))return 'polyester';
+  if(m.includes('65/35'))return 'blend';
+  return m.includes('cotton')?'cotton':null;};
 export function garmentFeel(material,x,y){
-  const m=(material??'').toLowerCase();
-  if(m.includes('kaki')||m.includes('khaki'))return 1+.07*Math.sin((x+y)*2*Math.PI/1.2)+.02*grain(x,y);
-  // one soft, wide sheen (narrower bands looked like painted stripes on the whole shirt)
-  if(m.includes('polyester')&&!m.includes('cotton'))return 1+.035*Math.sin((x*.6+y)*2*Math.PI/520)-.01;
-  if(m.includes('65/35'))return 1+.025*grain(x,y);
-  if(m.includes('cotton'))return .985+.045*grain(x,y);
-  return 1;
+  switch(fabricKind(material)){
+    case 'khaki':return 1+.13*Math.sin((x+y)*2*Math.PI/9)+.03*noise(x,y,4,4);
+    // one soft, wide sheen (narrower bands looked like painted stripes on the whole shirt)
+    case 'polyester':return 1+.06*Math.sin((x*.6+y)*2*Math.PI/420);
+    case 'blend':return 1+.075*noise(x,y,3.5,16);
+    case 'cotton':return 1+.13*noise(x,y,4,4);
+    default:return 1;
+  }
+}
+// How much the fabric sharpens the light on the garment: polyester shines, cotton is matte.
+const GLOSS={polyester:.4,khaki:.12,blend:.12,cotton:-.1};
+/** One colour channel of a garment pixel. lum is the pixel's brightness, mean the garment's average brightness,
+ * feel the garmentFeel factor there. Texture is added in levels so it also shows on black and does not burn out white. */
+export function garmentShade(material,value,lum,mean,feel){
+  return value+(GLOSS[fabricKind(material)]??0)*(lum-mean)+(feel-1)*Math.max(80,Math.min(105,lum));
 }
 
 // Opaque ink retains its own colour; fabric contributes only folds and fine texture.

@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import type {PointerEvent} from "react";
 import {spinLogoStrips} from "../../../../../../packages/domain/design/spin.js";
-import {garmentFeel,inkLight} from "../../../../../../packages/domain/design/print-surface.js";
+import {garmentFeel,garmentShade,inkLight} from "../../../../../../packages/domain/design/print-surface.js";
 
 // 360° turntable mockup (owner request 2026-11-25): 72 frames, 5° apart, cut from a turntable video.
 // The artwork is drawn on a cylinder fitted to the shirt in each frame; it turns away and hides with the garment.
@@ -11,27 +11,36 @@ type FrameInfo={top:number;bot:number;cx:number;torso:number;angle?:number};
 // One folder per product style and colour (frames cut from that colour's turntable video, with their own measurements and angles).
 const spinSets:Record<string,{folder:string;colours:string[]}>={
   tee_crew_short:{folder:"tee-spin-v1",colours:["white","black","navy"]},
-  jacket_windbreaker:{folder:"jacket-windbreaker-spin-v1",colours:["navy"]},
+  polo:{folder:"polo-spin-v1",colours:["white","black","navy"]},
+  polo_band:{folder:"polo-band-spin-v1",colours:["white","black","navy"]},
+  shirt_office:{folder:"shirt-office-spin-v1",colours:["white","black","navy"]},
+  shirt_long:{folder:"shirt-office-spin-v1",colours:["white","black","navy"]},
+  jacket_single:{folder:"jacket-single-spin-v1",colours:["white","black","navy"]},
+  shirt_short:{folder:"shirt-short-spin-v1",colours:["white","black","navy"]},
+  jacket_windbreaker:{folder:"jacket-windbreaker-spin-v1",colours:["white","black","navy"]},
   ppe_top:{folder:"ppe-top-spin-v1",colours:["white","black","navy"]},
-  ppe_vest:{folder:"ppe-vest-spin-v1",colours:["black","navy"]},
-  sport_top:{folder:"sport-top-spin-v1",colours:["white","black"]},
-  cap_baseball:{folder:"cap-baseball-spin-v1",colours:["white"]},
+  ppe_vest:{folder:"ppe-vest-spin-v1",colours:["white","black","navy"]},
+  sport_top:{folder:"sport-top-spin-v1",colours:["white","black","navy"]},
+  cap_baseball:{folder:"cap-baseball-spin-v1",colours:["white","black","navy"]},
+  apron:{folder:"apron-spin-v1",colours:["white","black","navy"]},
 };
 export function spinFor(style:string|null|undefined,colour:string){const set=spinSets[style??""],c=colour.toLowerCase();return set?.colours.includes(c)?`${set.folder}/${c}`:null;}
-const caches=new Map<string,Promise<{frames:FrameInfo[];size:number;images:HTMLImageElement[]}>>();
+const caches=new Map<string,Promise<{frames:FrameInfo[];size:number;images:HTMLImageElement[];mattes:HTMLImageElement[]}>>();
+const picture=(src:string)=>new Promise<HTMLImageElement>((ok,fail)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>fail(new Error("Spin photos failed to load."));i.src=src;});
 function loadSpin(colour:string){
   const base=`/design-templates/${colour}`;let cache=caches.get(colour);
-  if(!cache){cache=fetch(`${base}/frames.json`).then(r=>r.json()).then((meta:{size:number;frames:FrameInfo[];direction?:number})=>{const order=meta.frames.map((_,k)=>meta.direction===-1?(meta.frames.length-k)%meta.frames.length:k);return {...meta,frames:order.map(k=>meta.frames[k]),order};}).then(async(meta)=>({...meta,images:await Promise.all(meta.order.map(k=>new Promise<HTMLImageElement>((ok,fail)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>fail(new Error("Spin photos failed to load."));i.src=`${base}/${String(k).padStart(2,"0")}.webp`;})))}))
+  if(!cache){cache=fetch(`${base}/frames.json`).then(r=>r.json()).then((meta:{size:number;frames:FrameInfo[];direction?:number})=>{const order=meta.frames.map((_,k)=>meta.direction===-1?(meta.frames.length-k)%meta.frames.length:k);return {...meta,frames:order.map(k=>meta.frames[k]),order};}).then(async(meta)=>({...meta,images:await Promise.all(meta.order.map(k=>picture(`${base}/${String(k).padStart(2,"0")}.webp`))),mattes:await Promise.all(meta.order.map(k=>picture(`${base}/m${String(k).padStart(2,"0")}.png`)))}))
     .catch(e=>{caches.delete(colour);throw e;});caches.set(colour,cache);}
   return cache;
 }
-// The shirt's outline in a frame: pixels that differ from the plain studio background, with a soft edge.
+// The garment's outline in a frame, from the matte cut offline for every frame (m00.png…): a colour difference to the
+// backdrop leaked fabric and prints onto the background and missed white cloth in shadow (owner check 2026-11-28).
 const masks=new Map<string,HTMLCanvasElement>();
-function shirtMask(img:HTMLImageElement,s:number,key:string){
+function shirtMask(matte:HTMLImageElement,s:number,key:string){
   const hit=masks.get(key);if(hit)return hit;
-  const m=document.createElement("canvas");m.width=m.height=s;const x=m.getContext("2d",{willReadFrequently:true})!;x.drawImage(img,0,0,s,s);
-  const d=x.getImageData(0,0,s,s),p=d.data,bg=[p[0],p[1],p[2]];
-  for(let q=0;q<p.length;q+=4){const diff=Math.abs(p[q]-bg[0])+Math.abs(p[q+1]-bg[1])+Math.abs(p[q+2]-bg[2]);p[q+3]=Math.max(0,Math.min(255,(diff-14)*12));}
+  const m=document.createElement("canvas");m.width=m.height=s;const x=m.getContext("2d",{willReadFrequently:true})!;x.drawImage(matte,0,0,s,s);
+  const d=x.getImageData(0,0,s,s),p=d.data;
+  for(let q=0;q<p.length;q+=4)p[q+3]=p[q];
   x.putImageData(d,0,0);masks.set(key,m);return m;
 }
 // The chosen fabric laid over the shirt in a frame (owner request 2026-11-25), cached per frame and fabric.
@@ -45,14 +54,16 @@ function frameLight(img:HTMLImageElement,s:number,key:string){
   const p=x.getImageData(0,0,s,s).data,L=new Float32Array(s*s);for(let i=0;i<s*s;i++)L[i]=(p[i*4]+p[i*4+1]+p[i*4+2])/3;
   lights.set(key,L);return L;
 }
-function fabricFrame(img:HTMLImageElement,s:number,key:string,material:string,mmPerPx:number){
+function fabricFrame(img:HTMLImageElement,matte:HTMLImageElement,s:number,key:string,material:string,mmPerPx:number){
   const id=key+"|"+material,hit=fabricFrames.get(id);if(hit)return hit;
   const c=document.createElement("canvas");c.width=c.height=s;const x=c.getContext("2d",{willReadFrequently:true})!;x.drawImage(img,0,0,s,s);
-  const d=x.getImageData(0,0,s,s),p=d.data,m=shirtMask(img,s,key).getContext("2d")!.getImageData(0,0,s,s).data;
+  const d=x.getImageData(0,0,s,s),p=d.data,m=shirtMask(matte,s,key).getContext("2d")!.getImageData(0,0,s,s).data;
+  let sum=0,n=0;for(let q=0;q<p.length;q+=4)if(m[q+3]>200){sum+=(p[q]+p[q+1]+p[q+2])/3;n++;}
+  const mean=sum/(n||1);
   for(let y=0;y<s;y++)for(let i=0;i<s;i++){const q=(y*s+i)*4,on=m[q+3]/255;if(!on)continue;
-    // A pixel here is about 2 mm, coarser than the weave: average 3×3 samples so the pattern does not alias into moiré.
+    // A pixel here is about 2 mm: average 3×3 samples so the pattern does not alias into moiré.
     let g=0;for(let sy=0;sy<3;sy++)for(let sx=0;sx<3;sx++)g+=garmentFeel(material,(i+(sx+.5)/3)*mmPerPx,(y+(sy+.5)/3)*mmPerPx);
-    const f=1+(g/9-1)*on;p[q]=Math.min(255,p[q]*f);p[q+1]=Math.min(255,p[q+1]*f);p[q+2]=Math.min(255,p[q+2]*f);}
+    const lum=(p[q]+p[q+1]+p[q+2])/3;for(let k=0;k<3;k++)p[q+k]+=(garmentShade(material,p[q+k],lum,mean,g/9)-p[q+k])*on;}
   x.putImageData(d,0,0);fabricFrames.set(id,c);return c;
 }
 // fixed: show one shaped view (0 front, 90 left side, 180 back, 270 right side) without turning controls.
@@ -67,7 +78,7 @@ export function SpinView({colour="tee-spin-v1/white",assets,surface,material="",
   useEffect(()=>{
     const c=canvas.current;if(!c||!data)return;
     const x=c.getContext("2d")!,f=data.frames[frame],s=data.size;
-    x.clearRect(0,0,s,s);x.drawImage(material?fabricFrame(data.images[frame],s,colour+":"+frame,material,520/data.frames[0].torso):data.images[frame],0,0,s,s);
+    x.clearRect(0,0,s,s);x.drawImage(material?fabricFrame(data.images[frame],data.mattes[frame],s,colour+":"+frame,material,520/data.frames[0].torso):data.images[frame],0,0,s,s);
     const ref=data.frames[0],profile=data.frames.reduce((m,y)=>y.torso<m.torso?y:m);
     // Prints are drawn on a layer that is then cut to the shirt's outline, so a print near the turning edge wraps out of view instead of floating past it.
     const layer=document.createElement("canvas");layer.width=layer.height=s;const l=layer.getContext("2d")!;
@@ -77,7 +88,7 @@ export function SpinView({colour="tee-spin-v1/white",assets,surface,material="",
         l.globalAlpha=strip.alpha;l.drawImage(a.image,strip.sx*a.image.width,0,strip.sw*a.image.width,a.image.height,strip.dx,strip.dy,strip.dw,strip.dh);
       }
     }
-    l.globalAlpha=1;l.globalCompositeOperation="destination-in";l.drawImage(shirtMask(data.images[frame],s,colour+":"+frame),0,0);
+    l.globalAlpha=1;l.globalCompositeOperation="destination-in";l.drawImage(shirtMask(data.mattes[frame],s,colour+":"+frame),0,0);
     // Owner request 2026-11-26: the print takes the shirt's light and folds, as in Mockups (relative to the shirt's own brightness under the print).
     const L=frameLight(data.images[frame],s,colour+":"+frame),d=l.getImageData(0,0,s,s),p=d.data;let sum=0,n=0;
     for(let i=0;i<s*s;i++)if(p[i*4+3]>8){sum+=L[i];n++;}
