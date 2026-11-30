@@ -5146,3 +5146,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - **Checks:**
   - Typecheck passed and `npm test` passed 395/395; a new test checks that a booked individual plan blocks a group from reusing its slots.
   - On localhost, the S46 board API returned 200 with the migration unapplied (fallback path).
+
+## 2026-11-30 — MFG-10 merge review item 3: finishing days per capacity profile (Long)
+- Decision: "Days per profile". Each shared capacity profile (garment type + material, S19) has 0–15 finishing working days after sewing (print, embroidery, QC); 0 keeps the old behaviour.
+- Domain: `finishedDate`; `recommend`, `fitsOpenRun` (S31) and `planRisk` check committed dates against the finished date, not the sewing finish.
+- S46: `feasibility` rejects runs whose finished date misses a member's committed date; individual approvals flag `at_risk` on the finished date; run and order cards show Finished (red when after the committed date).
+- S19: "Finishing days after sewing" field per material; saved only once the column exists.
+- Migration `20261130110000_mfg10_profile_finishing_days.sql` (not applied — no Supabase MCP in this session): column plus `run_production_risk_notices` using finishing days, the booked individual schedule and `'SalesAdmin' = any(roles)`.
+- Checks: typecheck clean, `npm test` 396/396; localhost S46 API 200 and S19 editor render before the migration.

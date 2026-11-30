@@ -786,6 +786,8 @@ export const viMessages: Record<string, string> = {
   "Finding products…": "Đang tìm sản phẩm…",
   "Finding the subject. This can take up to a minute. No design is saved.": "Đang tìm chủ thể. Có thể mất tới một phút. Không có thiết kế nào được lưu.",
   "Finish the image upload.": "Hãy hoàn tất việc tải ảnh lên.",
+  "Finished": "Hoàn thiện",
+  "Finishing after sewing": "Hoàn thiện sau may",
   "Firm start": "Bắt đầu cố định",
   "First tier starts at 1. Use 1–10 increasing, nonoverlapping tiers. Leave the last upper bound empty for no limit.": "Bậc đầu tiên bắt đầu từ 1. Dùng 1–10 bậc tăng dần, không chồng lấn. Để trống cận trên của bậc cuối nếu không giới hạn.",
   "Fix the highlighted filters.": "Hãy sửa các bộ lọc được đánh dấu.",

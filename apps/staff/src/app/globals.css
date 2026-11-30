@@ -1063,6 +1063,7 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
 .plan-wait .plan-option-head a { color: #153b73; font-weight: 700; }
 .plan-wait.is-expired { border-color: #f1c6c3; border-left: 4px solid #c0362c; background: #fffafa; }
 .plan-wait.is-expired .plan-wait-end { color: #b42318; font-weight: 700; }
+.plan-run-facts .plan-late { color: #b42318; font-weight: 700; }
 .plan-notices { margin: 0 0 .85rem; padding: .6rem .75rem; border-radius: .45rem; background: #f5f7fa; color: #52627a; font-size: .75rem; list-style: none; }
 .plan-notices li + li { margin-top: .25rem; }
 .plan-wait > button { width: 100%; }

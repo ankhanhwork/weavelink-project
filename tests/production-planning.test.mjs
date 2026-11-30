@@ -192,3 +192,19 @@ test("MFG-10 review item 2: a booked individual plan takes capacity, so a new gr
   // It is never offered as a run to join.
   assert.equal(recommend({ ...input, runs: [individual] }).additions.length, 0);
 });
+
+test("MFG-10 review item 3: finishing days push the finished date past sewing and drive every due check", async () => {
+  const { finishedDate, recommend, fitsOpenRun, planRisk } = await import("../packages/domain/production/planning.ts");
+  assert.equal(finishedDate("2026-12-04", 0), "2026-12-04");
+  assert.equal(finishedDate("2026-12-04", 2), "2026-12-08"); // Fri + 2 working days → Tue
+  const cand = (id, f) => ({ order_id: id, quantity: 200, flexible: true, incentive_vnd: 50000, profile_id: "p", capacity: 50, due_date: "2026-12-10", wait_end_exclusive_at: null, finishing_workdays: f });
+  const base = { today: "2026-11-30", now: "2026-11-30T03:00:00Z", runs: [] };
+  // 400 garments sew 1/12–8/12; without finishing they meet 10/12, with 3 finishing days (→ 11/12) they do not.
+  assert.equal(recommend({ ...base, candidates: [cand("A", 0), cand("B", 0)] }).groups.length, 1);
+  assert.equal(recommend({ ...base, candidates: [cand("A", 3), cand("B", 3)] }).groups.length, 0);
+  const open = { batch_id: "R", status: "ScheduledOpen", start: "2026-12-01", quantity: 100, min_due: "2026-12-04" };
+  assert.equal(fitsOpenRun(50, [open], 50, "2026-11-30", 0), true);  // sewing ends 3/12
+  assert.equal(fitsOpenRun(50, [open], 50, "2026-11-30", 2), false); // finished 7/12, after 4/12
+  assert.equal(planRisk({ today: "2026-11-30", start: "2026-12-01", started: false, workdays: 3, dues: ["2026-12-04"], finishing: 0 }), null);
+  assert.equal(planRisk({ today: "2026-11-30", start: "2026-12-01", started: false, workdays: 3, dues: ["2026-12-04"], finishing: 2 })?.reason, "FinishAfterDue");
+});
