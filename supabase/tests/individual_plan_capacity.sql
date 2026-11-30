@@ -1,5 +1,5 @@
 -- Review item 2: approved individual plans book capacity and are released on cancellation. Rollback-only.
--- Needs one Confirmed flexible order without a plan or run, and one active Sales Admin.
+-- Needs one order without an active run or any individual plan, and one active Sales Admin.
 begin;
 do $$
 declare admin uuid; staff uuid; o uuid; plan uuid; r record;
@@ -7,10 +7,9 @@ begin
   select user_id, staff_account_id into admin, staff from app_private.staff_accounts where 'SalesAdmin' = any(roles) and status = 'Active' limit 1;
   if admin is null then raise exception 'Fixture missing: no active Sales Admin'; end if;
   select x.order_id into o from app_private.orders x
-   where x.status = 'Confirmed' and x.merge_opt_in
-     and not exists (select 1 from app_private.batch_memberships m where m.order_id = x.order_id and m.active)
-     and not exists (select 1 from app_private.individual_production_plans p where p.order_id = x.order_id and p.status in ('Approved','Started')) limit 1;
-  if o is null then raise exception 'Fixture missing: no plannable Confirmed flexible order'; end if;
+   where not exists (select 1 from app_private.batch_memberships m where m.order_id = x.order_id and m.active)
+     and not exists (select 1 from app_private.individual_production_plans p where p.order_id = x.order_id) limit 1;
+  if o is null then raise exception 'Fixture missing: no order without a run or plan'; end if;
 
   -- A booked plan stores its schedule.
   insert into app_private.individual_production_plans(order_id, approved_by_staff_id, retained_incentive_vnd, scheduled_start_at, planned_completion_at, total_quantity, required_workdays)
