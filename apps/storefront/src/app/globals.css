@@ -521,6 +521,17 @@ main.store-auth-page { display: grid; justify-items: center; align-content: star
 .signup-verify > p { margin: 0 0 1rem; color: var(--muted); font-size: .92rem; }
 .signup-verify .resend-form, .auth-resend-intro { margin-top: .5rem; }
 .auth-resend-intro { margin-bottom: 0; color: var(--muted); font-size: .9rem; }
+/* 2026-11-29: taken sign-up email and the post-verification notice on /login. */
+.store-auth-card input[aria-invalid=true] { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+.store-auth-card .auth-field-error { margin: -.4rem 0 .75rem; font-size: .85rem; }
+.store-auth-card .auth-field-error a { color: var(--danger); text-decoration: underline; }
+.auth-toast { position: fixed; top: 5.5rem; right: 1rem; z-index: 60; display: flex; align-items: center; gap: .75rem; max-width: calc(100vw - 2rem); padding: .8rem 1.1rem .8rem .8rem; border-radius: .75rem; background: #fff; box-shadow: 0 10px 30px rgba(16, 32, 64, .18); animation: auth-toast-in .25s ease-out; }
+.auth-toast-icon { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #d9ec8f; color: #3f6212; }
+.auth-toast strong, .auth-toast span span { display: block; }
+.auth-toast strong { color: var(--navy); font-size: .95rem; }
+.auth-toast span span { color: var(--muted); font-size: .85rem; }
+@keyframes auth-toast-in { from { opacity: 0; transform: translateY(-.5rem); } }
+@media (prefers-reduced-motion: reduce) { .auth-toast { animation: none; } }
 .orders-table .status-badge, .order-card .status-badge { width: fit-content; max-width: 100%; }
 .orders-table td:first-child, .orders-table th:first-child { white-space: nowrap; }
 .orders-table-head, .orders-row { grid-template-columns: minmax(8.5rem, 1fr) 2.5fr 1.7fr 1.8fr 1.4fr .65fr; }

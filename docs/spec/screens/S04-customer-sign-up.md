@@ -39,7 +39,7 @@ The mockup illustrates the defined workflow. Fictional sample values do not repl
 | 5 | password | Field / control | string, required, 12..128 characters, spaces allowed | As specified | password: string, required, 12..128 characters, spaces allowed; never echoed or logged. |
 | 6 | confirmation | Secret input | Required password confirmation | Yes | Must match password exactly; 12..128 characters; never echoed, persisted or logged. |
 | 7 | Verification link | Field / control | cryptographically random, hashed at rest, single-use, 24h expiry; the email also shows an equivalent 6-digit code. | As specified | Verification link: cryptographically random, hashed at rest, single-use, 24h expiry. The same email shows an equivalent 6-digit code that the Customer may enter instead of opening the link. |
-| 8 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 422 invalid fields/confirmation mismatch; 429 rate limit; 503 dependency failure; duplicate email uses the same generic 202 acknowledgement |
+| 8 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 422 invalid fields/confirmation mismatch; 429 rate limit; 503 dependency failure; 409 `EMAIL_IN_USE` for an email that is already registered |
 | 9 | Create account | Action | Validate fields, create Guest-registered Customer pending verification, queue 24h link; neutral success. | Available when authorized | Destination: S05 |
 | 10 | Resend verification | Action | Rate-limit; invalidate prior token; report generic queued state. | Available when authorized | Destination: S04 |
 | 11 | Sign in | Action | Navigate to login. | Available when authorized | Destination: S05 |
@@ -51,7 +51,8 @@ The mockup illustrates the defined workflow. Fictional sample values do not repl
 | State | What the user sees | Trigger |
 |---|---|---|
 | Initial | Show the four required registration fields and sign-in link. | Registration form opened |
-| Success | Display the same generic verification guidance for both new and existing email addresses; never disclose account existence. | HTTP 202 accepted |
+| Success | Display verification guidance (link or 6-digit code). After successful verification, go to S05 with the email filled in and a short "Email verified successfully. Your account is ready!" notice that disappears after about 4–5 seconds. | HTTP 202 accepted |
+| Email in use | Keep every entered value, scroll to and mark the Email field in red, and show below it: "This email is already in use. Enter a different email or Sign in." where Sign in links to S05. | HTTP 409 `EMAIL_IN_USE` |
 | Invalid input | Highlight malformed fields or mismatched confirmation; keep safe fields and clear secret inputs as required. | HTTP 422 validation failure |
 ## 5. Interactions and navigation
 
@@ -75,14 +76,14 @@ Portal: Guest. Route: /sign-up. Back preserves the originating route and filters
 ### Acceptance scenarios
 
 1. With valid fields and matching password confirmation, create only a Customer account and queue a single-use verification link, with an equivalent 6-digit code, expiring in 24h.
-2. With duplicate email or delivery failure, return a non-enumerating response and preserve safe form values.
+2. With a duplicate email, return 409 `EMAIL_IN_USE`, create nothing and keep the form values; with delivery failure, preserve safe form values (owner decision 2026-11-29).
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
 | MFG-01/F-USER-001 | **Register Account** — Render the registration form and verification guidance. |
-| MFG-01/F-USER-002 | **Register Account** — Validate fields and atomically create one pending Customer without disclosing whether an email already exists. |
+| MFG-01/F-USER-002 | **Register Account** — Validate fields and atomically create one pending Customer; report an email that is already registered. |
 | MFG-01/F-USER-003 | **Register Account** — Issue a hashed verification token and durable email event. |
 
 

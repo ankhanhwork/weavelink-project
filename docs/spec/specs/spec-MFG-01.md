@@ -38,7 +38,7 @@ This module provides Customer registration, verification, email/password authent
 ### US-1 (Must): Register account
 
 1. **Given** a new normalized email and valid fields, **when** submitted, **then** one pending Customer and verification event are created atomically.
-2. **Given** a duplicate email, **when** registration is retried, **then** return the same generic 202 acknowledgement as a new address; do not reveal whether the address is registered and do not create another account.
+2. **Given** a duplicate email, **when** registration is retried, **then** return 409 `EMAIL_IN_USE`, create no other account and send no email; the form keeps the entered values, marks the Email field and offers a sign-in link (owner decision 2026-11-29).
 3. **Given** a rate-limited resend verification request for a known or unknown email, **when** accepted, **then** return the same generic acknowledgement and queue mail only for an eligible pending account.
 4. **Given** a valid unconsumed verification link or its 6-digit email code, **when** used within 24 hours, **then** activate exactly once.
 
@@ -114,13 +114,15 @@ sequenceDiagram
     alt [email is new]
         UserAccountDatabase-->>AuthService: create Customer account
         AuthService->>AuthService: queue verification message
+        AuthService-->>AuthController: registration accepted
+        AuthController-->>AuthUI: HTTP 202 acknowledgement
+        AuthUI-->>Guest: display verification next step
     else [email already registered]
         UserAccountDatabase-->>AuthService: no mutation
+        AuthService-->>AuthController: email in use
+        AuthController-->>AuthUI: HTTP 409 EMAIL_IN_USE
+        AuthUI-->>Guest: keep entered values, mark Email field, offer sign-in link
     end
-    Note over AuthService,AuthUI: Both paths return the same 202 response and generic acknowledgement, never reveal whether the address exists.
-    AuthService-->>AuthController: registration accepted (same response shape)
-    AuthController-->>AuthUI: HTTP 202 generic acknowledgement
-    AuthUI-->>Guest: display generic next-step message
 ```
 
 # UC-M01: Log in — SD-03: Log In
@@ -186,7 +188,7 @@ sequenceDiagram
 | FR ID | Input field | Type | Required | Output field | Type | Notes / validation |
 | --- | --- | --- | --- | --- | --- | --- |
 | FR-001 | route/session context | Session context | Yes | registration form | View model | Name, email, password, confirmation |
-| FR-002 | full_name, email, password, confirmation | Strings | Yes | generic registration acknowledgement | Object | New normalized address: create pending Customer and queue verification. Existing address: no change. Both return same generic 202 response/body; no duplicate 409 or account-existence disclosure. |
+| FR-002 | full_name, email, password, confirmation | Strings | Yes | generic registration acknowledgement | Object | New normalized address: create pending Customer and queue verification. Existing address: no change; 409 `EMAIL_IN_USE` (owner decision 2026-11-29). |
 | FR-003 | server user; resend email | UUID / email | Yes | token and email event | Object | Hashed, single-use, 24 hours, rate-limited; the email shows the token as a link and as an equivalent 6-digit code |
 | FR-004 | route/session context | Session context | Yes | login model | View model | Includes recovery link |
 | FR-005 | email, password, redirect | Strings / URL | Yes | session and capabilities | Object | Generic 401; later limited attempts 429; redirect allowlisted |
@@ -244,7 +246,7 @@ sequenceDiagram
 | SC ID | Criterion | How it is measured |
 | --- | --- | --- |
 | SC-001 | All thirteen functions map one-to-one to FRs and retries/concurrency are deterministic. | Contract, idempotency and race tests. |
-| SC-002 | Registration, login and recovery do not disclose account existence. | Compare status, body and timing class for new/existing addresses and known/unknown credentials. |
+| SC-002 | Login, resend and recovery do not disclose account existence; registration reports an email already in use (owner decision 2026-11-29). | Compare status, body and timing class for new/existing addresses and known/unknown credentials. |
 | SC-003 | Passwords, raw tokens and session secrets never appear in responses/logs/demo data. | Security and log inspection. |
 
 ## 9. Assumptions
