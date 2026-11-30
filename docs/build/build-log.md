@@ -5154,3 +5154,10 @@ Verification on the integrated branch: workspace typecheck and production builds
 - S19: "Finishing days after sewing" field per material; saved only once the column exists.
 - Migration `20261130110000_mfg10_profile_finishing_days.sql` (not applied — no Supabase MCP in this session): column plus `run_production_risk_notices` using finishing days, the booked individual schedule and `'SalesAdmin' = any(roles)`.
 - Checks: typecheck clean, `npm test` 396/396; localhost S46 API 200 and S19 editor render before the migration.
+
+## 2026-11-30 — MFG-10 migrations applied to weavelink-database (Long, dev-long-staff-polish-2)
+- Supabase MCP connected; read-only check confirmed project `weavelink-database` (matches `.env`), none of the three migrations present, all dependencies (tables, columns, `weavelink_orders`, `pg_cron`) present, 2 existing individual plans (Started) compatible with the new checks.
+- Rolled-back dry run of all three applied cleanly (0 notices would be sent; 5 active Sales Admins); rollback verified.
+- Applied with user approval: `20261130092748_mfg10_s46_late_risk_notices`, `20261130092801_mfg10_individual_plan_capacity`, `20261130092818_mfg10_profile_finishing_days`. Repo files renamed from 20261123150000 / 20261130100000 / 20261130110000 to the recorded versions; code comments updated.
+- Verified: risk-notice table, cron job `*/5 * * * *` active, `finishing_workdays` and individual-plan schedule columns present; localhost S46 API 200, no server errors.
+- Not run yet: `supabase/tests/production_risk_notices.sql` and `supabase/tests/individual_plan_capacity.sql` (rollback-only; first run was declined at the approval prompt).

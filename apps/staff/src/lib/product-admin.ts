@@ -38,7 +38,7 @@ async function saveCapacities(client:PoolClient,actor:string,p:ProductInput) {
   if(!p.production_type_key)return;
   const staff=(await client.query("select staff_account_id from app_private.staff_accounts where user_id=$1 and 'SalesAdmin'=any(roles) and status='Active'",[actor])).rows[0]?.staff_account_id;
   if(!staff)throw new ProductError(403,"FORBIDDEN","Sales Admin access is required.");
-  // finishing_workdays arrives with migration 20261130110000; until it is applied, finishing days are not stored.
+  // finishing_workdays arrives with migration 20261130092818; until it is applied, finishing days are not stored.
   const hasFinishing=(await client.query("select 1 from information_schema.columns where table_schema='app_private' and table_name='production_capacity_profiles' and column_name='finishing_workdays'")).rowCount!==0;
   for(const c of p.capacities??[]){
     if(c.daily_output_capacity===null)continue;

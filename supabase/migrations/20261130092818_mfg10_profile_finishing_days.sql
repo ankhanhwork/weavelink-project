@@ -5,8 +5,8 @@
 alter table app_private.production_capacity_profiles
   add column finishing_workdays integer not null default 0 check (finishing_workdays between 0 and 15);
 
--- Late-risk notices (20261123150000) now count finishing days, use the booked schedule of individual plans
--- (20261130100000), and reach every active Sales Admin, including staff whose role set has more than one role.
+-- Late-risk notices (20261130092748) now count finishing days, use the booked schedule of individual plans
+-- (20261130092801), and reach every active Sales Admin, including staff whose role set has more than one role.
 create or replace function app_private.run_production_risk_notices(p_now timestamptz default now()) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare

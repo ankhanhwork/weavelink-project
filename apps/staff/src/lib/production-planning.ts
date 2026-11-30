@@ -30,7 +30,7 @@ async function candidates(client:PoolClient){
   where o.status in ('Confirmed','InProduction') order by o.created_at`)).rows;
 }
 // Review item 2 (owner decision 2026-11-30): an approved individual plan books slots on the shared capacity ledger.
-// Until migration 20261130100000 adds the schedule columns, approvals and the board behave as before.
+// Until migration 20261130092801 adds the schedule columns, approvals and the board behave as before.
 let planCapacityReady=false;
 async function planCapacity(client:PoolClient){
  if(!planCapacityReady)planCapacityReady=(await client.query("select exists(select 1 from information_schema.columns where table_schema='app_private' and table_name='individual_production_plans' and column_name='scheduled_start_at') ok")).rows[0]?.ok===true;
