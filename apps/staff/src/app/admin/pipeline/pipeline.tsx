@@ -105,12 +105,12 @@ export function SalesPipeline(){
   <p className="visually-hidden" aria-live="polite">{notice}</p>
   {notice&&<p className="pipeline-notice" role="status">{notice} <button type="button" className="pipeline-link" onClick={()=>setNotice("")}>Dismiss</button></p>}
   {error&&<p className="pipeline-error" role="alert">{error}</p>}
-  <form className="pipeline-filters" onSubmit={e=>{e.preventDefault();void load(1).catch(x=>setError(x.message));}}>
-   <label>Search<input type="search" maxLength={100} placeholder="Customer name or email" value={search} onChange={e=>setSearch(e.target.value)}/></label>
-   {view==="list"&&<label>Stage<select value={stage} onChange={e=>setStage(e.target.value)}><option value="">All stages</option>{columns.map(s=><option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></label>}
-   {admin&&<label>Owner<select value={owner} onChange={e=>setOwner(e.target.value)}><option value="">All owners</option>{data?.sales.map(s=><option key={s.user_id} value={s.user_id}>{s.full_name}</option>)}</select></label>}
-   <label className="pipeline-check"><input type="checkbox" checked={awaiting} onChange={e=>setAwaiting(e.target.checked)}/> Design request awaiting assessment</label>
-   <label className="pipeline-check"><input type="checkbox" checked={dueMissing} onChange={e=>setDueMissing(e.target.checked)}/> Committed due date missing</label>
+  <form className="pipeline-filters data-filters tb-toolbar" onSubmit={e=>{e.preventDefault();void load(1).catch(x=>setError(x.message));}}>
+   <label className="tb-search"><span className="tb-label">Search</span><input type="search" maxLength={100} placeholder="Customer name or email" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+   {view==="list"&&<label className="tb-chip tb-ico-flag"><span className="tb-label">Stage</span><select value={stage} onChange={e=>setStage(e.target.value)}><option value="">All stages</option>{columns.map(s=><option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></label>}
+   {admin&&<label className="tb-chip tb-ico-users"><span className="tb-label">Owner</span><select value={owner} onChange={e=>setOwner(e.target.value)}><option value="">All owners</option>{data?.sales.map(s=><option key={s.user_id} value={s.user_id}>{s.full_name}</option>)}</select></label>}
+   <label className="tb-toggle" title="Design request awaiting assessment"><input type="checkbox" checked={awaiting} onChange={e=>setAwaiting(e.target.checked)}/><span>Awaiting assessment</span></label>
+   <label className="tb-toggle" title="Committed due date missing"><input type="checkbox" checked={dueMissing} onChange={e=>setDueMissing(e.target.checked)}/><span>Due date missing</span></label>
    <button type="button" className="filter-clear" disabled={busy||!filtered} onClick={()=>{setSearch("");setStage("");setOwner("");setAwaiting(false);setDueMissing(false);}}>Clear filters</button>
   </form>
   {admin&&data&&data.customers.length>0&&<form className="pipeline-add" onSubmit={e=>{e.preventDefault();void command({action:"create",customer_id:customer}).then(ok=>{if(ok){setCustomer("");setNotice("Lead added to Lead In.");}});}}>

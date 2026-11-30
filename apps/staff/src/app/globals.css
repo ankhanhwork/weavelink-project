@@ -1613,3 +1613,22 @@ select::-ms-expand { display: none; }
 .staff-app-shell .sales-pipeline .pipeline-lead-card form.pipeline-move > button { height: 2.25rem; min-height: 2.25rem !important; margin: 0 !important; padding: 0 .9rem !important; border: 1px solid #0c2854 !important; border-radius: 0 .5rem .5rem 0 !important; background: #0c2854 !important; color: #fff !important; font-size: .8rem; font-weight: 700; white-space: nowrap; transition: background-color 160ms ease, opacity 160ms ease; }
 .staff-app-shell .sales-pipeline .pipeline-lead-card form.pipeline-move > button:disabled { border-color: #cfd8e5 !important; background: #eef2f7 !important; color: #8a97ab !important; opacity: 1; cursor: not-allowed; }
 .staff-app-shell .sales-pipeline .pipeline-lead-card form.pipeline-move select:focus-visible { position: relative; z-index: 1; outline: 2px solid #2f6fd0; outline-offset: -1px; }
+
+/* Toolbar on/off filter pill (Sales pipeline "Awaiting assessment", "Due date missing"): same height and shape as the
+   select chips, a check mark appears and the pill turns navy-tinted when on. */
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle { position: relative; display: inline-flex !important; flex: 0 0 auto !important; align-items: center; gap: .45rem; box-sizing: border-box; height: 2.5rem; padding: 0 .95rem 0 .8rem !important; border: 1px solid #d5deea; border-radius: 999px; background: #fff; color: #52627a; font-size: .85rem !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; white-space: nowrap; cursor: pointer; user-select: none; transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle:hover { border-color: #b9c4d4; color: var(--navy); }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle > input { position: absolute; inset: 0; width: 100% !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; opacity: 0; cursor: pointer; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle::before { content: ""; flex: 0 0 auto; width: 1rem; height: 1rem; box-sizing: border-box; border: 1.5px solid #9aa8bd; border-radius: .3rem; background: #fff center / .7rem no-repeat; transition: background-color 160ms ease, border-color 160ms ease; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle:has(> input:checked) { border-color: var(--navy); background: #eef3fb; color: var(--navy); }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle:has(> input:checked)::before { border-color: var(--navy); background-color: var(--navy); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.2 5 8.5 9.5 3.5'/%3E%3C/svg%3E"); }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle:has(> input:focus-visible) { box-shadow: 0 0 0 3px #2f6fd033; }
+@media (max-width: 1023px) {
+  .staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle { width: 100% !important; min-width: 0 !important; justify-content: flex-start; }
+  .staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle > span { overflow: hidden; text-overflow: ellipsis; }
+}
+/* Phone/tablet: toggles take one grid cell like the chips; on phone the Owner chip spans the row when it is the only
+   select (board view), so the two toggles share the next row instead of leaving half a row empty. */
+@media (max-width: 1023px) { .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar > .tb-toggle { grid-column: auto !important; } }
+@media (max-width: 640px) { .staff-app-shell .pipeline-filters.tb-toolbar.tb-toolbar:not(:has(> .tb-ico-flag)) > .tb-ico-users { grid-column: 1 / -1 !important; } }
+@media (max-width: 640px) { .staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle { height: auto; min-height: 2.5rem; padding-block: .35rem !important; border-radius: .9rem; white-space: normal; line-height: 1.15; } .staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle > span { overflow: visible; } }

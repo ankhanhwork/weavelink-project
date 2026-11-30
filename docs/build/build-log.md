@@ -5182,3 +5182,9 @@ Verification on the integrated branch: workspace typecheck and production builds
 - The global select min-width (176px) was wider than the card's space (119px), so "Move to…" ran under the Move button; the shared form styling also drew a box inside the card.
 - Now one joined control below a thin divider: small "STAGE" label, select fills the width (ellipsis), Move attached on the right (muted when nothing is chosen, navy when a stage is picked). CSS only (`apps/staff/src/app/globals.css`).
 - Checked on localhost: select 396–526px, button 526–592px, both inside the 378–607px card; stage picked without submitting.
+
+## 2026-11-30 — Sales pipeline filters on the shared toolbar (Long, dev-long-staff-polish-2)
+- Pipeline filters now use the same `tb-toolbar` as Design requests: search with icon, pill selects with icons (Stage flag in list view, Owner users), text-only Clear filters shown only when something is set.
+- The two checkboxes became on/off pills (`.tb-toggle`, new shared style): "Awaiting assessment" and "Due date missing" (full wording in the tooltip); check mark and navy tint when on. VN labels added.
+- Layout: desktop one row; tablet search row + Owner/toggle/toggle row; phone search, Owner, then both toggles side by side (text wraps to two lines). No horizontal scroll (scrollWidth = viewport).
+- Files: `apps/staff/src/app/admin/pipeline/pipeline.tsx`, `apps/staff/src/app/globals.css`, `packages/auth/src/vi-dictionary.ts`.
