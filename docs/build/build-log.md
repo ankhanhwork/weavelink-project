@@ -5115,3 +5115,34 @@ Verification on the integrated branch: workspace typecheck and production builds
   - Tests pass `today` explicitly. A parity test reproduces the review case: a run of 10 garments starting 23/11 with a member due 27/11, and a new 10-garment order on 30/11. S31 and S46 both say no; on 23/11 both say yes. `npm test` passed 346/346 and typecheck passed.
 - Review item 2, confirmed but not changed: the capacity ledger (`feasibility`, `allocateRun` inputs) counts approved runs only. Approved individual plans have no schedule columns (`individual_production_plans` stores only status and incentive), so they reserve nothing. Fixing this needs a data-model change (planned start/quantity per approved individual plan) and a business decision, because S46 says "No speculative individual slot is reserved" while the review asks to hold capacity once Admin approves.
 - Review item 3, confirmed but not changed: feasibility compares the sewing finish with the committed date. There is no data for print, embroidery or QC durations, and the spec only requires a separate decoration review. A per-order finishing date needs new inputs and rules from the owner.
+
+### 2026-11-30 ICT — Claude Code (for long) — `dev-long-staff-polish-2` — Re-applied unmerged Staff work; individual plans book capacity
+
+- **Branch:** PR #45 was closed on 23/11 after the owner cherry-picked its Staff part into `dev` (#49). The 14 later commits from `dev-long-ui-polish` never reached `dev`. They are re-applied on a new branch from the latest `dev` (`316ef42`):
+  - toolbar filters;
+  - date-range chip;
+  - phone/tablet filter grid;
+  - gliding tab ink;
+  - option values;
+  - card titles;
+  - planning link moved from the sidebar to Orders;
+  - S31/S46 parity.
+- **Conflicts were resolved in favour of newer team work:**
+  - Pipeline keeps Quốc Anh's rewrite (plan 1.1–1.6), so the toolbar change is not applied there.
+  - The staff shell keeps the grouped menu; Orders is still highlighted on S46.
+  - Analytics keeps the Apply flow and Link tabs, with the ink added.
+  - All Staff badges use `staff-status-badge` (7 tones); the shared package badge stays 4-tone for Storefront.
+- **Merge review item 2 (owner decision 30/11: "Reserve once approved"):**
+  - Approving an individual plan now books the next free slots on the shared capacity ledger from the next working day. Late plans stay approvable and are shown as at risk.
+  - The ledger (`feasibility`) and S46 recommendations count booked individual plans in approval order, so runs and individual plans no longer share the same remaining capacity.
+  - Cancellation releases an unstarted plan (`Released`) and frees its slots.
+  - S46 shows "Booked sewing" on the plan card.
+  - Migration `20261130100000_mfg10_individual_plan_capacity.sql` adds the schedule and `released_at` columns, the Released state with named checks, and releasing in `release_production_assignment`.
+  - The code detects the new columns and keeps the previous behaviour until the migration is applied.
+- **Not yet done:**
+  - The migration is **not applied** (no Supabase MCP in this session). After applying it, run `supabase/tests/individual_plan_capacity.sql`.
+  - S31 `open_run_ledger` still counts runs only, a small remaining gap for the Storefront eligibility check.
+  - Item 3 (decoration/finishing durations) needs owner inputs.
+- **Checks:**
+  - Typecheck passed and `npm test` passed 395/395; a new test checks that a booked individual plan blocks a group from reusing its slots.
+  - On localhost, the S46 board API returned 200 with the migration unapplied (fallback path).

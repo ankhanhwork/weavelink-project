@@ -29,6 +29,18 @@ async function candidates(client:PoolClient){
   left join app_private.individual_production_plans ip on ip.order_id=o.order_id and ip.status in ('Approved','Started')
   where o.status in ('Confirmed','InProduction') order by o.created_at`)).rows;
 }
+// Review item 2 (owner decision 2026-11-30): an approved individual plan books slots on the shared capacity ledger.
+// Until migration 20261130100000 adds the schedule columns, approvals and the board behave as before.
+let planCapacityReady=false;
+async function planCapacity(client:PoolClient){
+ if(!planCapacityReady)planCapacityReady=(await client.query("select exists(select 1 from information_schema.columns where table_schema='app_private' and table_name='individual_production_plans' and column_name='scheduled_start_at') ok")).rows[0]?.ok===true;
+ return planCapacityReady;
+}
+async function bookedIndividualPlans(client:PoolClient,profileId:string|null){
+ if(!await planCapacity(client))return [] as {individual_plan_id:string;order_id:string;capacity_profile_id:string;start:string;finish:string|null;quantity:number;required_workdays:number;approved_at:string}[];
+ return (await client.query("select individual_plan_id,order_id,capacity_profile_id,scheduled_start_at,planned_completion_at,total_quantity,required_workdays,approved_at from app_private.individual_production_plans where status in ('Approved','Started') and scheduled_start_at is not null and ($1::uuid is null or capacity_profile_id=$1) order by approved_at",[profileId])).rows
+  .map(r=>({individual_plan_id:r.individual_plan_id,order_id:r.order_id,capacity_profile_id:r.capacity_profile_id,start:localDate(r.scheduled_start_at),finish:r.planned_completion_at?localDate(r.planned_completion_at):null,quantity:Number(r.total_quantity),required_workdays:Number(r.required_workdays),approved_at:new Date(r.approved_at).toISOString()}));
+}
 const dueOf=(o:Record<string,any>)=>o.merge_opt_in&&o.flexible_due?o.flexible_due as string:standardDueDate(o.deposit_at);
 async function runs(client:PoolClient){
  const batches=(await client.query(`select b.*,c.production_type_key,c.daily_output_capacity current_capacity,(select pm.material_label_snapshot from app_private.product_materials pm where pm.material_profile_id=c.material_profile_id limit 1) material
@@ -41,10 +53,12 @@ async function runs(client:PoolClient){
 
 export async function planningBoard(request:Request){try{return await orderAuthorized(request,async(client,actor,role)=>{
  if(role!=="SalesAdmin")throw new ProductError(403,"FORBIDDEN","Sales Admin access is required.");
- const now=new Date(),today=localDate(now),orders=await candidates(client),all=await runs(client);
+ const now=new Date(),today=localDate(now),orders=await candidates(client),all=await runs(client),booked=await bookedIndividualPlans(client,null);
  const open=orders.filter(o=>o.status==="Confirmed"&&!o.active_batch&&!o.individual_plan_id);
  const rec=recommend({today,now:now.toISOString(),runs:all.map(b=>({batch_id:b.batch_id,profile_id:b.capacity_profile_id,kind:b.kind,status:b.status,start:b.start,quantity:Number(b.total_quantity),
-   members:b.members.filter((m:any)=>m.active).map((m:any)=>({order_id:m.order_id,due_date:m.due_date,flexible:m.merge_opt_in,incentive_vnd:Number(m.merge_discount_vnd)}))})),
+   members:b.members.filter((m:any)=>m.active).map((m:any)=>({order_id:m.order_id,due_date:m.due_date,flexible:m.merge_opt_in,incentive_vnd:Number(m.merge_discount_vnd)}))})).concat(
+   // Booked individual plans take capacity but never accept additions (not ScheduledOpen).
+   booked.map(p=>({batch_id:`individual:${p.individual_plan_id}`,profile_id:p.capacity_profile_id,kind:"BaseRun" as const,status:"Individual",start:p.start,quantity:p.quantity,members:[]}))),
   candidates:open.map(o=>({order_id:o.order_id,quantity:qty(o.size_quantities),flexible:o.merge_opt_in,incentive_vnd:Number(o.merge_discount_vnd),profile_id:o.capacity_profile_id,capacity:o.daily_output_capacity===null?null:Number(o.daily_output_capacity),due_date:dueOf(o),wait_end_exclusive_at:o.wait_end_exclusive_at?new Date(o.wait_end_exclusive_at).toISOString():null}))});
  // BR-009: programme net counts only runs and individual plans that actually reached production.
  const started=[...all.filter(b=>["InProduction","Completed"].includes(b.status)).map(b=>{const m=b.members.filter((x:any)=>x.started_at);return {kind:b.kind,members:Math.max(m.length,b.kind==="NewSewingGroup"?2:1),incentives:m.map((x:any)=>Number(x.merge_discount_vnd))};}),
@@ -56,7 +70,7 @@ export async function planningBoard(request:Request){try{return await orderAutho
  const warnings=setting?Object.fromEntries((await client.query("select order_id,app_private.warning_date(last_waiting_date,$1)::text d from app_private.production_readiness",[setting.warning_lead_workdays])).rows.map(r=>[r.order_id,r.d])):{};
  return Response.json({today,notice_setting:setting&&{version:setting.setting_version,warning_lead_workdays:setting.warning_lead_workdays,saved_at:setting.saved_at},orders:orders.map(o=>({order_id:o.order_id,order_number:o.order_number,version:o.version,status:o.status,flexible:o.merge_opt_in,incentive_vnd:Number(o.merge_discount_vnd),quantity:qty(o.size_quantities),
    product:o.product_name_snapshot,buyer:o.buyer_legal_name,production_type_key:o.production_type_key,material:o.material,daily_output_capacity:o.daily_output_capacity===null?null:Number(o.daily_output_capacity),
-   due_date:o.deposit_at||o.flexible_due?dueOf(o):null,readiness_day_1:o.readiness_day_1,last_waiting_date:o.last_waiting_date,wait_end_exclusive_at:o.wait_end_exclusive_at,active_batch:o.active_batch,individual_plan_id:o.individual_plan_id,plan_status:o.plan_status,warning_date:warnings[o.order_id]??null,risk:o.plan_status==="Approved"&&o.daily_output_capacity&&(o.deposit_at||o.flexible_due)?planRisk({today,start:null,started:false,workdays:Math.ceil(qty(o.size_quantities)/Number(o.daily_output_capacity)),dues:[dueOf(o)]}):null,notices:notices.filter(n=>n.order_id===o.order_id).map(n=>({kind:n.notice_kind,sent_at:n.created_at}))})),
+   due_date:o.deposit_at||o.flexible_due?dueOf(o):null,readiness_day_1:o.readiness_day_1,last_waiting_date:o.last_waiting_date,wait_end_exclusive_at:o.wait_end_exclusive_at,active_batch:o.active_batch,individual_plan_id:o.individual_plan_id,plan_status:o.plan_status,warning_date:warnings[o.order_id]??null,booked_start:booked.find(p=>p.order_id===o.order_id)?.start??null,booked_finish:booked.find(p=>p.order_id===o.order_id)?.finish??null,risk:o.plan_status==="Approved"&&o.daily_output_capacity&&(o.deposit_at||o.flexible_due)?(p=>planRisk({today,start:p?.start??null,started:false,workdays:p?.required_workdays??Math.ceil(qty(o.size_quantities)/Number(o.daily_output_capacity)),dues:[dueOf(o)]}))(booked.find(p=>p.order_id===o.order_id)):null,notices:notices.filter(n=>n.order_id===o.order_id).map(n=>({kind:n.notice_kind,sent_at:n.created_at}))})),
   runs:all.map(b=>({batch_id:b.batch_id,kind:b.kind,status:b.status,version:b.version,start:b.start,planned_completion:localDate(b.planned_completion_at),total_quantity:Number(b.total_quantity),required_workdays:b.required_workdays,daily_capacity:b.daily_capacity_snapshot,
    production_type_key:b.production_type_key,material:b.material,locked_at:b.locked_at,started_at:b.started_at,risk:["ScheduledOpen","Locked"].includes(b.status)?planRisk({today,start:b.start,started:false,workdays:b.required_workdays,dues:b.members.filter((m:any)=>m.active&&m.due_date).map((m:any)=>m.due_date)}):null,members:b.members.map((m:any)=>({order_id:m.order_id,order_number:m.order_number,active:m.active,quantity:m.quantity,flexible:m.merge_opt_in,incentive_vnd:Number(m.merge_discount_vnd),due_date:m.due_date,assigned_at:m.assigned_at,released_at:m.released_at,started_at:m.started_at})),
    economics:runEconomics({kind:b.kind,members:Math.max(b.members.filter((m:any)=>m.active).length,b.kind==="NewSewingGroup"?2:1),incentives:b.members.filter((m:any)=>m.active).map((m:any)=>Number(m.merge_discount_vnd))})})),
@@ -84,7 +98,8 @@ async function feasibility(client:PoolClient,profileId:string,batchId:string|nul
  await client.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`capacity:${profileId}`]);
  const profile=(await client.query("select daily_output_capacity from app_private.production_capacity_profiles where capacity_profile_id=$1 and active",[profileId])).rows[0];
  if(!profile)throw infeasible("The shared capacity profile is no longer active.");
- const others=(await client.query("select scheduled_start_at,total_quantity from app_private.production_batches where capacity_profile_id=$1 and status<>'Completed' and ($2::uuid is null or batch_id<>$2) order by approved_at",[profileId,batchId])).rows.map(r=>({start:localDate(r.scheduled_start_at),quantity:Number(r.total_quantity)})).filter(r=>r.quantity>0);
+ const runRows=(await client.query("select scheduled_start_at,total_quantity,approved_at from app_private.production_batches where capacity_profile_id=$1 and status<>'Completed' and ($2::uuid is null or batch_id<>$2) order by approved_at",[profileId,batchId])).rows.map(r=>({start:localDate(r.scheduled_start_at),quantity:Number(r.total_quantity),approved_at:new Date(r.approved_at).toISOString()}));
+ const others=[...runRows,...(await bookedIndividualPlans(client,profileId))].sort((a,b)=>a.approved_at.localeCompare(b.approved_at)).map(r=>({start:r.start,quantity:r.quantity})).filter(r=>r.quantity>0);
  const capacity=Number(profile.daily_output_capacity),a=allocateRun(capacity,others,start,quantity);
  if(dues.some(d=>a.finish_date>d))throw infeasible(`The sewing finish ${a.finish_date} misses a member's committed date. Choose another start or members.`);
  if(flexibleWindow&&Math.max(8,a.workday_span)>14)throw infeasible("The estimate exceeds the 14-working-day flexible production window.");
@@ -152,9 +167,14 @@ export async function planningAction(request:Request){try{
   }
   else if(b.action==="approve_individual"){
    const rows=await lockOrders(client,{[String(b.order_id)]:b.expected_order_version});const o=rows[0];if(!o.merge_opt_in)throw infeasible("Standard orders start individually from the order detail page.");
-   const plan=(await client.query("insert into app_private.individual_production_plans(order_id,approved_by_staff_id,retained_incentive_vnd) values($1,$2,$3) returning individual_plan_id",[o.order_id,staff,o.merge_discount_vnd])).rows[0];
-   await recordOrderEvent(client,actor,o.order_id,"IndividualPlanApproved",{individual_plan_id:plan.individual_plan_id,retained_incentive_vnd:Number(o.merge_discount_vnd)});
-   result={individual_plan_id:plan.individual_plan_id,status:"Approved",order_id:o.order_id};
+   // Approval books the next free slots from the next working day. A late plan is still approvable (S46 §4:
+   // late approval stays visible as risk and never moves the promise), so the committed date is not enforced here.
+   const booking=await planCapacity(client)&&o.capacity_profile_id?await (async()=>{const start=workingDate(localDate(new Date()),1),q=qty(o.size_quantities),f=await feasibility(client,o.capacity_profile_id,null,start,q,[],false);return {start,finish:f.finish_date,quantity:q,required_workdays:f.required_workdays};})():null;
+   const plan=(booking?await client.query("insert into app_private.individual_production_plans(order_id,approved_by_staff_id,retained_incentive_vnd,capacity_profile_id,scheduled_start_at,planned_completion_at,total_quantity,required_workdays) values($1,$2,$3,$4,$5,$6,$7,$8) returning individual_plan_id",[o.order_id,staff,o.merge_discount_vnd,o.capacity_profile_id,localMidnight(booking.start),localMidnight(booking.finish),booking.quantity,booking.required_workdays])
+    :await client.query("insert into app_private.individual_production_plans(order_id,approved_by_staff_id,retained_incentive_vnd) values($1,$2,$3) returning individual_plan_id",[o.order_id,staff,o.merge_discount_vnd])).rows[0];
+   await recordOrderEvent(client,actor,o.order_id,"IndividualPlanApproved",{individual_plan_id:plan.individual_plan_id,retained_incentive_vnd:Number(o.merge_discount_vnd),...(booking?{scheduled_start:booking.start,planned_sewing_finish:booking.finish}:{})});
+   const due=o.flexible_due||o.deposit_at?dueOf(o):null;
+   result={individual_plan_id:plan.individual_plan_id,status:"Approved",order_id:o.order_id,...(booking?{scheduled_start:booking.start,finish_date:booking.finish,at_risk:!!due&&booking.finish>due}:{})};
   }
   else if(b.action==="start_individual"){
    if(typeof b.order_id!=="string"||!uuid.test(b.order_id)||!Number.isSafeInteger(b.expected_order_version))throw new ProductError(422,"INVALID_INPUT","Choose an order and its current version.");

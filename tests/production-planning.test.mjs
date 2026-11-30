@@ -179,3 +179,16 @@ test("MFG-10 S31/S46 parity: a ScheduledOpen run past its start neither hides Fl
   assert.equal(recommend({ today: "2026-11-23", now: "2026-11-23T03:00:00Z", runs: [{ batch_id: "S", profile_id: "p", kind: "BaseRun", status: "ScheduledOpen", start: stale.start, quantity: 10, members: [{ order_id: "m", due_date: "2026-11-27", flexible: false, incentive_vnd: 0 }] }],
     candidates: [{ order_id: "n", quantity: 10, flexible: false, incentive_vnd: 0, profile_id: "p", capacity: 45, due_date: "2026-12-07", wait_end_exclusive_at: null }] }).additions.length, 1);
 });
+
+test("MFG-10 review item 2: a booked individual plan takes capacity, so a new group cannot reuse those slots", async () => {
+  const { recommend } = await import("../packages/domain/production/planning.ts");
+  const cand = (id, quantity) => ({ order_id: id, quantity, flexible: true, incentive_vnd: 50000, profile_id: "p", capacity: 50, due_date: "2026-12-14", wait_end_exclusive_at: null });
+  const input = { today: "2026-11-30", now: "2026-11-30T03:00:00Z", candidates: [cand("A", 200), cand("B", 200)] };
+  // Without other bookings the 400 garments fit (8 working days from 1/12, finishing before 14/12).
+  assert.equal(recommend({ ...input, runs: [] }).groups.length, 1);
+  // An approved individual plan booked 500 garments on the same profile from 1/12: the group would now finish too late.
+  const individual = { batch_id: "individual:x", profile_id: "p", kind: "BaseRun", status: "Individual", start: "2026-12-01", quantity: 500, members: [] };
+  assert.equal(recommend({ ...input, runs: [individual] }).groups.length, 0);
+  // It is never offered as a run to join.
+  assert.equal(recommend({ ...input, runs: [individual] }).additions.length, 0);
+});

@@ -276,6 +276,7 @@ export const viMessages: Record<string, string> = {
   "Blue": "Xanh dương",
   "Board": "Bảng",
   "Board view": "Dạng Kanban",
+  "Booked sewing": "Lịch may đã giữ",
   "Branch": "Nhánh",
   "Breadcrumb": "Đường dẫn",
   "BROWSE BY CATEGORY": "XEM THEO DANH MỤC",
