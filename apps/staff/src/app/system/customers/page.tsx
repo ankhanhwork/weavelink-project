@@ -20,14 +20,14 @@ export default async function CustomerAccountsPage({ searchParams }: { searchPar
 
   return <main className="admin-products">
     <div className="admin-intro"><p className="admin-eyebrow">System / <strong>Customer accounts</strong></p><h1>Customer accounts</h1></div>
-    <form className="admin-filters" action={path} aria-label="Filter customer accounts">
-      <label>Search<input type="search" name="q" maxLength={100} defaultValue={search} placeholder="Name or email" /></label>
-      <label>Status<select name="status" defaultValue={status}>
+    <form className="admin-filters tb-toolbar" action={path} aria-label="Filter customer accounts">
+      <label className="tb-search"><span className="tb-label">Search</span><input type="search" name="q" maxLength={100} defaultValue={search} placeholder="Name or email" /></label>
+      <label className="tb-chip tb-ico-flag"><span className="tb-label">Status</span><select name="status" defaultValue={status}>
         <option value="">All statuses</option>
-        {customerStatuses.map(value => <option key={value}>{value}</option>)}
+        {customerStatuses.map(value => <option key={value} value={value}>{value}</option>)}
       </select></label>
-      <button type="submit">Apply filters</button>
-      {(search || status) && <Link href={path}>Clear filters</Link>}
+      <button type="submit" className="tb-apply">Apply filters</button>
+      {(search || status) && <Link className="filter-clear" href={path}>Clear filters</Link>}
     </form>
     {result.accounts.length === 0 ? <p className="admin-empty">No customer accounts match these filters.</p> :
       <div className="admin-table-wrap" role="region" aria-label="Customer accounts table" tabIndex={0}>

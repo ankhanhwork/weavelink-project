@@ -646,6 +646,10 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
 .products-v2.pe label.pe-tile.is-on { border: 2px solid #2b5dba; background: #f2f7ff; }
 .products-v2.pe .pe-card > button, .products-v2.pe .pe-card .editor-row button { width: auto; min-height: 2.4rem; margin-top: .6rem; padding: 0 1rem; border: 1px solid var(--border-strong); border-radius: .55rem; background: #fff; color: var(--navy); font-weight: 700; cursor: pointer; }
 .products-v2.pe .pe-card .editor-row { align-items: end; }
+/* Inputs and selects share one baseline: inputs carry a form margin selects do not, which lifted them 12px. */
+.products-v2.pe .pe-card .editor-row > label > input, .products-v2.pe .pe-card .editor-row > label > select { margin-bottom: 0; }
+.products-v2.pe .pe-card .editor-row > button { margin-top: 0; min-height: 0; height: 43px; }
+.products-v2.pe .pe-card .editor-row > label { flex-basis: 6.5rem; }
 
 .products-v2 .pe-status-line{display:flex;align-items:center;gap:.5rem;margin:.75rem 0 0;padding-top:.75rem;border-top:1px solid #e3e8f0;font-size:.85rem;color:#536179}
 
@@ -1063,6 +1067,7 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
 .plan-wait .plan-option-head a { color: #153b73; font-weight: 700; }
 .plan-wait.is-expired { border-color: #f1c6c3; border-left: 4px solid #c0362c; background: #fffafa; }
 .plan-wait.is-expired .plan-wait-end { color: #b42318; font-weight: 700; }
+.plan-run-facts .plan-late { color: #b42318; font-weight: 700; }
 .plan-notices { margin: 0 0 .85rem; padding: .6rem .75rem; border-radius: .45rem; background: #f5f7fa; color: #52627a; font-size: .75rem; list-style: none; }
 .plan-notices li + li { margin-top: .25rem; }
 .plan-wait > button { width: 100%; }
@@ -1237,8 +1242,6 @@ select::-ms-expand { display: none; }
 .plan-risk > strong { padding: .1rem .5rem; border-radius: 999px; background: #d97706; color: #fff; font-size: .72rem; letter-spacing: .02em; }
 .plan-risk > span > span { color: #9a6a2a; font-weight: 600; }
 /* S36 §3 #9: Sales Admin opens S46; the list keeps its filters for the way back. */
-.staff-order-console { display: flex; justify-content: flex-end; margin: -.25rem 0 1rem; }
-.staff-order-console a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1rem; text-decoration: none; }
 /* S36 has seven columns: keep the order reference, date and total on one line. */
 @media (min-width: 1024px) { .staff-order-list .data-table .data-table-key, .staff-order-list .data-table td.num { white-space: nowrap !important; } }
 
@@ -1270,8 +1273,6 @@ select::-ms-expand { display: none; }
   /* This mode sizes a select to its current value, not its longest option: keep a steady minimum width. */
   :root body select:not([multiple]):not([size]) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-inline-size: min(6rem, 100%); align-items: center; }
   @media (min-width: 641px) { :root body select:not([multiple]):not([size]) { min-inline-size: 11rem; } :root body :is(.table-footer, [class*="panelHead"]) select:not([multiple]):not([size]) { min-inline-size: 6rem; } }
-  /* In this mode a select sizes to its current value, not its longest option; keep S36 filters a steady width. */
-  @media (min-width: 1024px) { .staff-order-filters > label:has(> select) { flex: 0 0 15rem; } .staff-order-filters > label > select { width: 100%; } }
   ::picker(select) {
     appearance: base-select; box-sizing: border-box;
     min-inline-size: anchor-size(self-inline); max-inline-size: min(30rem, calc(100vw - 1.5rem));
@@ -1379,6 +1380,11 @@ select::-ms-expand { display: none; }
 .pipeline-dialog button.is-secondary{background:#fff;color:#10234a;border-color:#cdd6e3}.pipeline-dialog button.is-danger{background:#9b1c1c;border-color:#9b1c1c}.pipeline-dialog button:disabled{opacity:.55}
 .pipeline-panel{position:fixed;inset:0 0 0 auto;z-index:40;width:min(46rem,100vw);overflow-y:auto;padding:1.1rem 1.3rem 3rem;background:#fff;box-shadow:-12px 0 40px #10234a30}
 .pipeline-panel>header{display:flex;justify-content:space-between;align-items:center;gap:1rem}.pipeline-panel h2{margin:0}
+/* The close button stays in view while the panel scrolls. */
+.pipeline-panel>header{position:sticky;top:-1.1rem;z-index:5;margin:-1.1rem -1.3rem .6rem;padding:.8rem 1.3rem;background:#fff;border-bottom:1px solid #eef1f5}
+.pipeline-panel .pipeline-panel-close{display:inline-grid;place-items:center;width:2.25rem;height:2.25rem;padding:0;border:1px solid #d6dde8;border-radius:50%;background:#fff;color:#10234a;font-size:1.35rem;line-height:1;cursor:pointer;transition:background-color 160ms ease,border-color 160ms ease}
+.pipeline-panel .pipeline-panel-close:hover{background:#f1f4f9;border-color:#b9c4d4}.pipeline-panel .pipeline-panel-close:focus-visible{outline:2px solid #2f6fd0;outline-offset:2px}
+.pipeline-leave{width:min(26rem,calc(100vw - 2rem));text-align:center}.pipeline-leave p{margin:0 0 .4rem;color:#475569}.pipeline-leave .pipeline-dialog-actions{justify-content:center;flex-wrap:wrap;margin-top:1rem}
 .pipeline-path{display:flex;flex-wrap:wrap;gap:.3rem;margin:.8rem 0;padding:0;list-style:none}.pipeline-path li{padding:.25rem .6rem;border-radius:999px;background:#eef1f5;color:#475569;font-size:.75rem;white-space:nowrap}
 .pipeline-path li[aria-current=step]{background:#0c2854;color:#fff}.pipeline-hint{margin:.3rem 0;color:#5c6b82;font-size:.82rem}
 .pipeline-actions{display:flex;flex-wrap:wrap;align-items:end;gap:.5rem;margin:.6rem 0}.sales-pipeline .pipeline-actions form,.sales-pipeline .pipeline-edit{margin:.5rem 0;padding:.7rem;box-shadow:none}
@@ -1399,3 +1405,258 @@ select::-ms-expand { display: none; }
 .lead-designs-feedback{margin:.25rem 0;padding:.35rem .55rem;border-left:3px solid #d97706;background:#fdf6ec;font-size:.8rem}.lead-designs-reply{margin:.25rem 0;padding:.35rem .55rem;border-left:3px solid #0c4a9e;background:#f2f6fc;font-size:.8rem}
 .design-workspace-back{display:inline-block;margin:.3rem 0 .6rem;font-weight:700}
 .pipeline-panel{z-index:200}
+/* Start below the sticky Staff toolbar (64px), which otherwise covers the panel header and its close button. */
+.staff-app-shell .pipeline-panel{top:var(--staff-toolbar-h,64px)}
+/* S36 filters: a 3-column grid. Row 1 search fields, row 2 product/status with Clear filters, row 3 the date range with
+   Open production planning under Clear filters. The two actions share the field height and sit in one action column. */
+.staff-app-shell .staff-order-console { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; box-sizing: border-box; min-height: 2.85rem; padding: .35rem .9rem; border: 1px solid var(--navy); border-radius: .55rem; background: #fff; color: var(--navy); font-size: .9rem; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; transition: background-color 160ms ease, color 160ms ease; }
+.staff-app-shell .staff-order-console:hover { background: var(--navy); color: #fff; }
+.staff-app-shell .staff-order-console:focus-visible { outline: 3px solid #2f6fd055; outline-offset: 2px; }
+.staff-app-shell .staff-orders .staff-order-filters .filter-clear { justify-content: center; }
+@media (min-width: 1024px) {
+  .staff-app-shell .staff-orders .staff-order-filters { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "q q cust" "prod status clear" "from to plan"; align-items: end; gap: 1rem 1.25rem !important; }
+  .staff-app-shell .staff-orders .staff-order-filters > * { min-width: 0 !important; width: auto; margin: 0 !important; }
+  .staff-app-shell .staff-orders .staff-order-filters > label > :is(input, select) { width: 100% !important; }
+  .staff-app-shell .staff-orders .staff-order-filters > :nth-child(1) { grid-area: q; }
+  .staff-app-shell .staff-orders .staff-order-filters > :nth-child(2) { grid-area: cust; }
+  .staff-app-shell .staff-orders .staff-order-filters > :nth-child(3) { grid-area: prod; }
+  .staff-app-shell .staff-orders .staff-order-filters > :nth-child(4) { grid-area: status; }
+  .staff-app-shell .staff-orders .staff-order-filters > :nth-child(5) { grid-area: from; }
+  .staff-app-shell .staff-orders .staff-order-filters > :nth-child(6) { grid-area: to; }
+  .staff-app-shell .staff-orders .staff-order-filters > .filter-clear { grid-area: clear; width: 100%; }
+  .staff-app-shell .staff-orders .staff-order-filters > .staff-order-console { grid-area: plan; width: 100%; }
+}
+/* Tablets and small laptops: an opened sidebar slides over the page instead of pushing it, so content keeps the
+   rail-width layout and never squeezes or scrolls sideways. */
+@media (min-width: 761px) and (max-width: 1199px) {
+  .staff-app-shell:not(.is-collapsed) .staff-main-column { margin-left: 4.75rem; }
+  .staff-app-shell:not(.is-collapsed) .staff-sidebar { z-index: 30; box-shadow: 0 0 40px #0c1b3a40; }
+}
+
+/* One metric-card style across Staff: S46 summary cards now match the S47 Analytics KPI cards
+   (plain white card, sentence-case label, large navy figure); the alert card keeps a red tint instead of a side bar. */
+.staff-app-shell .plan-stats > div { gap: .3rem; padding: 16px 18px; border: 1px solid #e3e8f0 !important; border-left-width: 1px !important; border-radius: 10px; background: #fff; box-shadow: none; }
+.staff-app-shell .plan-stats > div > span { color: #33476a; font-size: .85rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.staff-app-shell .plan-stats strong { font-size: 1.6rem; font-weight: 800; }
+.staff-app-shell .plan-stats > div.is-alert { border-color: #f3c4c0 !important; background: #fff8f7; }
+/* Clear filters reads the same on every filter bar. */
+.staff-app-shell .filter-clear { font-size: .9rem !important; }
+
+/* S36 toolbar: one search field plus compact filter chips (icon + value) instead of a grid of labelled boxes.
+   Active filters are tinted; Clear appears only when something is filtered; the count and the planning link sit below. */
+.staff-app-shell .s36-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: 0 0 .9rem; padding: .75rem; border: 1px solid #e3e8f0; border-radius: 1rem; background: #fff; box-shadow: 0 1px 2px #10234a0a; }
+.staff-app-shell .s36-search { position: relative; display: flex; align-items: center; flex: 1 1 18rem; min-width: 0; margin: 0; color: #687b99; }
+.staff-app-shell .s36-search > svg { position: absolute; left: .9rem; pointer-events: none; }
+.staff-app-shell .s36-search input { box-sizing: border-box; width: 100%; height: 2.75rem; margin: 0; padding: 0 1rem 0 2.6rem; border: 1px solid transparent; border-radius: .7rem; background: #f3f6fa; color: var(--navy); font-size: .92rem; }
+.staff-app-shell .s36-search input:focus { border-color: #2f6fd0; background: #fff; outline: none; box-shadow: 0 0 0 3px #2f6fd022; }
+.staff-app-shell .s36-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.staff-app-shell .s36-chip { position: relative; display: inline-flex; align-items: center; margin: 0; color: #52627a; }
+.staff-app-shell .s36-chip > svg, .staff-app-shell .s36-dates > summary > svg:first-child { position: absolute; left: .8rem; pointer-events: none; }
+.staff-app-shell .s36-chip select { box-sizing: border-box; width: auto !important; min-inline-size: 0 !important; max-width: 15rem; height: 2.5rem !important; min-height: 2.5rem !important; margin: 0 !important; padding: 0 2.2rem 0 2.3rem !important; border: 1px solid #d5deea !important; border-radius: 999px !important; background-color: #fff !important; color: #33476a !important; font-size: .85rem !important; font-weight: 600 !important; background-position: right .75rem center !important; background-size: .85rem .85rem !important; }
+.staff-app-shell .s36-chip.is-on, .staff-app-shell .s36-chip.is-on select { color: var(--navy) !important; }
+.staff-app-shell .s36-chip.is-on select, .staff-app-shell .s36-dates.is-on > summary { border-color: var(--navy) !important; background-color: #eef3fb !important; }
+.staff-app-shell .s36-dates > summary { display: inline-flex; align-items: center; gap: .45rem; height: 2.5rem; padding: 0 .8rem 0 2.3rem; border: 1px solid #d5deea; border-radius: 999px; background: #fff; color: #33476a; font-size: .85rem; font-weight: 600; white-space: nowrap; cursor: pointer; list-style: none; }
+.staff-app-shell .s36-dates > summary::-webkit-details-marker { display: none; }
+.staff-app-shell .s36-dates > summary > svg:last-child { width: 14px; height: 14px; }
+.staff-app-shell .s36-dates[open] > summary { border-color: #2f6fd0; box-shadow: 0 0 0 3px #2f6fd022; }
+.staff-app-shell .s36-pop { position: absolute; top: calc(100% + .4rem); left: 0; z-index: 20; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; width: max-content; padding: .8rem; border: 1px solid #dbe2ec; border-radius: .8rem; background: #fff; box-shadow: 0 16px 40px #10234a24; }
+.staff-app-shell .s36-pop label { display: grid; gap: .3rem; margin: 0; color: #52627a; font-size: .78rem; font-weight: 700; }
+.staff-app-shell .s36-pop input { height: 2.4rem; margin: 0; padding: 0 .6rem; border: 1px solid #c9d2df; border-radius: .55rem; font-size: .85rem; }
+.staff-app-shell .s36-clear { min-height: 2.5rem !important; height: auto !important; padding: 0 .4rem !important; border: 0 !important; background: none !important; color: #2f6fd0 !important; font-size: .85rem !important; font-weight: 700 !important; text-decoration: underline; text-underline-offset: 3px; }
+.staff-app-shell .s36-meta { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.5rem; margin: 0 0 .75rem; }
+.staff-app-shell .s36-meta p { margin: 0; color: #687b99; font-size: .88rem; }
+.staff-app-shell .s36-meta strong { color: var(--navy); }
+.staff-app-shell .s36-planning { display: inline-flex; align-items: center; gap: .45rem; height: 2.4rem; margin-left: auto; padding: 0 1rem; border: 1px solid var(--navy); border-radius: 999px; color: var(--navy); font-size: .85rem; font-weight: 700; text-decoration: none; white-space: nowrap; transition: background-color 160ms ease, color 160ms ease; }
+.staff-app-shell .s36-planning:hover { background: var(--navy); color: #fff; }
+@media (max-width: 640px) {
+  .staff-app-shell .s36-toolbar { padding: .6rem; }
+  .staff-app-shell .s36-search { flex-basis: 100%; }
+  /* Phones: chips stay on one swipeable row. */
+  .staff-app-shell .s36-chips { flex-wrap: nowrap; width: 100%; overflow-x: auto; padding-bottom: .15rem; scrollbar-width: none; }
+  .staff-app-shell .s36-chip { flex: none; }
+  .staff-app-shell .s36-dates { position: static; }
+  .staff-app-shell .s36-pop { left: .6rem; right: .6rem; width: auto; }
+  .staff-app-shell .s36-toolbar { position: relative; }
+}
+
+/* Shared filter toolbar (same look as the S36 toolbar): a grey search field with a magnifier, then pill "chips" with an
+   icon. Plain chips hide their label (the default option names the filter); prefix chips (dates, sort) keep a short label
+   inside the pill. Clear filters is a text link that disappears while nothing is filtered. */
+.staff-app-shell .tb-toolbar.tb-toolbar { display: flex !important; flex-wrap: wrap; align-items: center; gap: .6rem !important; margin: 0 0 1rem !important; padding: .75rem !important; border: 1px solid #e3e8f0 !important; border-radius: 1rem !important; background: #fff !important; box-shadow: 0 1px 2px #10234a0a !important; }
+.staff-app-shell .tb-toolbar.tb-toolbar > * { width: auto !important; min-width: 0 !important; margin: 0 !important; }
+.staff-app-shell .tb-toolbar.tb-toolbar > label { position: relative; display: inline-flex !important; align-items: center; gap: .4rem; color: #52627a; font-size: .85rem !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; }
+.staff-app-shell .tb-toolbar.tb-toolbar .tb-label { white-space: nowrap; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-search { flex: 1 1 16rem !important; color: #687b99; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-search > .tb-label, .staff-app-shell .tb-toolbar.tb-toolbar > .tb-chip:not(.tb-prefix) > .tb-label { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-search::before { content: ""; position: absolute; left: .9rem; width: 18px; height: 18px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 15a6 6 0 100-12 6 6 0 000 12zM18 18l-4.5-4.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 15a6 6 0 100-12 6 6 0 000 12zM18 18l-4.5-4.5'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-search > input { box-sizing: border-box; width: 100% !important; height: 2.75rem !important; min-height: 2.75rem !important; padding: 0 1rem 0 2.6rem !important; border: 1px solid transparent !important; border-radius: .7rem !important; background: #f3f6fa !important; color: var(--navy) !important; font-size: .92rem !important; font-weight: 500 !important; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-search > input:focus { border-color: #2f6fd0 !important; background: #fff !important; outline: none; box-shadow: 0 0 0 3px #2f6fd022; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-chip::before { content: ""; position: absolute; left: .8rem; z-index: 1; width: 16px; height: 16px; background: currentColor; pointer-events: none; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-ico-flag::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 18V3M4 4h10l-2 3.5L14 11H4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 18V3M4 4h10l-2 3.5L14 11H4'/%3E%3C/svg%3E") center / contain no-repeat; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-ico-box::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.5 3L17 4.6l-1.1 3.6H14V17H6V8.2H4.1L3 4.6 6.5 3a3.5 3.5 0 007 0z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.5 3L17 4.6l-1.1 3.6H14V17H6V8.2H4.1L3 4.6 6.5 3a3.5 3.5 0 007 0z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-ico-users::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 9a3 3 0 100-6 3 3 0 000 6zM1 17c0-3 3-5 6-5s6 2 6 5M14 9a2.5 2.5 0 100-5M15 12c2 .5 4 2 4 5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 9a3 3 0 100-6 3 3 0 000 6zM1 17c0-3 3-5 6-5s6 2 6 5M14 9a2.5 2.5 0 100-5M15 12c2 .5 4 2 4 5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-ico-calendar::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h14v12H3zM3 9h14M7 3v4M13 3v4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h14v12H3zM3 9h14M7 3v4M13 3v4'/%3E%3C/svg%3E") center / contain no-repeat; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-ico-sort::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4v12M3 13l3 3 3-3M14 16V4M11 7l3-3 3 3'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4v12M3 13l3 3 3-3M14 16V4M11 7l3-3 3 3'/%3E%3C/svg%3E") center / contain no-repeat; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-ico-tag::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3h7l7 7-7 7-7-7zM7 7h.01'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3h7l7 7-7 7-7-7zM7 7h.01'/%3E%3C/svg%3E") center / contain no-repeat; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-ico-refund::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h9a4 4 0 010 8H8M4 8l3-3M4 8l3 3'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h9a4 4 0 010 8H8M4 8l3-3M4 8l3 3'/%3E%3C/svg%3E") center / contain no-repeat; }
+:root body .staff-app-shell .tb-toolbar .tb-chip:not(.tb-prefix) > select:not([multiple]):not([size]) { box-sizing: border-box; width: auto !important; min-inline-size: 0 !important; max-width: 15rem !important; height: 2.5rem !important; min-height: 2.5rem !important; padding: 0 2.2rem 0 2.3rem !important; border: 1px solid #d5deea !important; border-radius: 999px !important; background-color: #fff !important; color: #33476a !important; font-size: .85rem !important; font-weight: 600 !important; background-position: right .75rem center !important; background-size: .85rem .85rem !important; }
+:root body .staff-app-shell .tb-toolbar .tb-chip:not(.tb-prefix):has(> select option:checked:not([value=""])) > select:not([multiple]):not([size]) { border-color: var(--navy) !important; background-color: #eef3fb !important; color: var(--navy) !important; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix { box-sizing: border-box; height: 2.5rem !important; padding: 0 .35rem 0 2.3rem !important; border: 1px solid #d5deea !important; border-radius: 999px !important; background: #fff !important; color: #687b99 !important; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix:focus-within { border-color: #2f6fd0 !important; box-shadow: 0 0 0 3px #2f6fd022; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix > input, :root body .staff-app-shell .tb-toolbar .tb-prefix > select:not([multiple]):not([size]) { width: auto !important; min-inline-size: 0 !important; height: 2.3rem !important; min-height: 2.3rem !important; padding: 0 .4rem !important; border: 0 !important; background-color: transparent !important; box-shadow: none !important; color: var(--navy) !important; font-size: .85rem !important; font-weight: 600 !important; }
+:root body .staff-app-shell .tb-toolbar .tb-prefix > select:not([multiple]):not([size]) { padding-right: 1.9rem !important; background-position: right .55rem center !important; background-size: .8rem .8rem !important; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix:has(> input:not([value=""])) { border-color: var(--navy) !important; background: #eef3fb !important; }
+.staff-app-shell .tb-toolbar.tb-toolbar .filter-clear { height: auto !important; min-height: 2.5rem !important; padding: 0 .4rem !important; border: 0 !important; background: none !important; box-shadow: none !important; color: #2f6fd0 !important; font-size: .85rem !important; font-weight: 700 !important; text-decoration: underline; text-underline-offset: 3px; }
+.staff-app-shell .tb-toolbar.tb-toolbar .filter-clear:disabled { display: none !important; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .staff-payments-buttons { display: contents !important; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .view-switch { margin-left: auto !important; }
+@media (max-width: 640px) {
+  .staff-app-shell .tb-toolbar.tb-toolbar { gap: .5rem !important; padding: .6rem !important; }
+  .staff-app-shell .tb-toolbar.tb-toolbar > .tb-search { flex-basis: 100% !important; }
+}
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-chip { flex: 0 0 auto !important; max-width: 100%; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix > input[type="date"] { width: 8.75rem !important; }
+
+/* Date chip: icons are positioned inside the summary itself, so they stay in the pill even when the popover is anchored
+   to the whole toolbar on phones. */
+.staff-app-shell .s36-dates > summary { position: relative; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .s36-dates > summary > svg:first-child { position: absolute; left: .8rem; }
+@media (max-width: 640px) {
+  .staff-app-shell .tb-toolbar.tb-toolbar { position: relative; }
+  .staff-app-shell .tb-toolbar.tb-toolbar > .s36-dates { position: static; }
+  .staff-app-shell .tb-toolbar.tb-toolbar .s36-pop { left: .6rem; right: .6rem; width: auto; }
+}
+
+/* Filter chips keep their icon gap in every state. The phone select reset (padding-left .55rem) also matched
+   :hover/:focus and outranked the chip rule, so text slid under the icon and the bar jumped on hover. */
+:root body .staff-app-shell :is(.s36-chip, .tb-chip:not(.tb-prefix)) > select:not([multiple]):not([size]),
+:root body .staff-app-shell :is(.s36-chip, .tb-chip:not(.tb-prefix)) > select:not([multiple]):not([size]):is(:hover, :focus, :focus-visible) {
+  padding-left: 2.3rem !important; padding-right: 2.2rem !important; background-position: right .75rem center !important; background-size: .85rem .85rem !important; font-size: .85rem !important;
+}
+
+/* Phones and tablets only (laptop/desktop unchanged): every filter bar uses the same grid. The search spans the row,
+   chips share equal columns (2 on phones, 3 on tablets) so nothing hides off-screen and no box is left half empty,
+   and Clear filters ends the block on the right. */
+@media (max-width: 1023px) {
+  .staff-app-shell .tb-toolbar.tb-toolbar { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; gap: .55rem !important; }
+  .staff-app-shell .s36-chips { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: .55rem; overflow: visible !important; padding: 0 !important; }
+  .staff-app-shell .tb-toolbar.tb-toolbar > .tb-search, .staff-app-shell .s36-search { grid-column: 1 / -1; flex-basis: 100% !important; }
+  .staff-app-shell .tb-toolbar.tb-toolbar > :is(.tb-chip, .s36-dates, .view-switch), .staff-app-shell .s36-chips > :not(.s36-clear) { width: 100% !important; min-width: 0 !important; max-width: none !important; }
+  .staff-app-shell :is(.tb-toolbar, .s36-chips) :is(.tb-chip, .s36-chip):not(.tb-prefix) > select:not([multiple]):not([size]) { width: 100% !important; max-width: none !important; text-overflow: ellipsis; }
+  .staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix { justify-content: flex-start; }
+  .staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix > select { flex: 1 1 auto; min-width: 0 !important; }
+  .staff-app-shell :is(.tb-toolbar, .s36-chips) .s36-dates > summary { width: 100%; box-sizing: border-box; }
+  .staff-app-shell :is(.tb-toolbar, .s36-chips) .s36-dates > summary > span { overflow: hidden; text-overflow: ellipsis; }
+  .staff-app-shell :is(.tb-toolbar, .s36-chips) .s36-dates > summary > svg:last-child { margin-left: auto; }
+  .staff-app-shell .tb-toolbar.tb-toolbar .filter-clear, .staff-app-shell .s36-chips > .s36-clear { grid-column: 1 / -1; justify-self: end; }
+  .staff-app-shell .tb-toolbar.tb-toolbar > .view-switch { justify-self: end; width: auto !important; }
+  /* The date popover spans the toolbar so both date fields fit. */
+  .staff-app-shell :is(.tb-toolbar, .s36-toolbar) { position: relative; }
+  .staff-app-shell :is(.tb-toolbar, .s36-chips) .s36-dates { position: static; }
+  .staff-app-shell :is(.tb-toolbar, .s36-toolbar) .s36-pop { left: .6rem; right: .6rem; width: auto; }
+}
+@media (max-width: 640px) {
+  .staff-app-shell .tb-toolbar.tb-toolbar, .staff-app-shell .s36-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Page-specific phone/tablet rules (Products full-width selects, Payments 2-column grid, view-switch rows) must not
+   break the shared grid. */
+@media (max-width: 1023px) {
+  .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar > :is(.tb-chip, .s36-dates, .view-switch) { grid-column: auto !important; grid-row: auto !important; order: 0 !important; }
+}
+@media (max-width: 640px) {
+  .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 1023px) { .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar > .view-switch.view-switch { grid-column: -2 / -1 !important; justify-self: end; } }
+/* The date chip's <details> sat on the text baseline, 4px lower than the other chips; centre it like them. */
+.staff-app-shell .s36-dates { display: inline-flex; align-items: center; align-self: center; vertical-align: middle; line-height: 1; }
+.staff-app-shell .s36-dates > summary { margin: 0; box-sizing: border-box; }
+
+/* Any select that sits after an icon (Analytics filters and the like) keeps room for the icon in every state.
+   The phone select reset also matched :hover/:focus, so the text slid under the icon when touched or hovered. */
+:root body svg ~ select:not([multiple]):not([size]),
+:root body svg ~ select:not([multiple]):not([size]):is(:hover, :focus, :focus-visible) { padding-left: 38px !important; }
+/* Card lists (phones/tablets): long titles wrap inside the card instead of running under the row menu and off the edge
+   (e.g. synthetic template names with timestamps). */
+@media (max-width: 1023px) {
+  .staff-app-shell table[data-cards] tbody td:first-child, .staff-app-shell table[data-cards] tbody td:first-child :is(a, strong, span, small) { min-width: 0; white-space: normal !important; overflow-wrap: anywhere; word-break: break-word; }
+  .staff-app-shell table[data-cards] tbody td:first-child .data-table-key { display: block; max-width: 100%; }
+}
+@media (max-width: 1023px) {
+  /* Outranks the badge/link nowrap rule (td > :is(span,b,em,a)[class]) for the card title only. */
+  .staff-app-shell table[data-cards] tbody tr > td:first-child > :is(a, span, strong)[class]:not(.visually-hidden):not(.status-badge) { white-space: normal !important; overflow-wrap: anywhere; word-break: break-word; }
+}
+
+/* Shared tab bars with the gliding ink (Products, Contracts, template editor, Analytics, Sales pipeline; see app/ink-tabs.ts).
+   One tidy row that scrolls sideways on small screens; the static underline is replaced by the animated ink. */
+.staff-app-shell .ink-tabs.ink-tabs { position: relative; display: flex !important; flex-wrap: nowrap !important; align-items: stretch; gap: .25rem !important; overflow-x: auto !important; overflow-y: hidden !important; margin: 0 0 1rem !important; padding: 0 !important; border: 0 !important; border-bottom: 1px solid #e1e6ee !important; background: transparent !important; scrollbar-width: none; }
+.staff-app-shell .ink-tabs.ink-tabs::-webkit-scrollbar { display: none; }
+.staff-app-shell .ink-tabs.ink-tabs > :is(a, button) { position: relative; z-index: 1; display: inline-flex; flex: 0 0 auto; align-items: center; gap: .45rem; min-height: 2.75rem !important; margin: 0 !important; padding: .55rem .85rem !important; border: 0 !important; border-radius: .55rem .55rem 0 0 !important; background: none !important; color: #687b99 !important; font-size: .9rem; font-weight: 700; text-decoration: none; white-space: nowrap; transition: color 220ms ease, background-color 220ms ease; }
+.staff-app-shell .ink-tabs.ink-tabs > :is(a, button):hover { background: none !important; color: var(--navy) !important; }
+.staff-app-shell .ink-tabs.ink-tabs > :is(a, button):focus-visible { outline: 2px solid #2f6fd0; outline-offset: -4px; }
+.staff-app-shell .ink-tabs.ink-tabs > :is([aria-current="page"], [aria-selected="true"]) { color: var(--navy) !important; border-bottom-color: transparent !important; }
+.staff-app-shell .ink-tabs.ink-tabs > :is(a, button) > span { min-width: 1.4rem; padding: .05rem .45rem; border-radius: 999px; background: #eef2f7; color: #52627a; font-size: .72rem; text-align: center; transition: background-color 220ms ease, color 220ms ease; }
+.staff-app-shell .ink-tabs.ink-tabs > :is([aria-current="page"], [aria-selected="true"]) > span { background: var(--navy); color: #fff; }
+.staff-app-shell .ink-tabs.ink-tabs > small { align-self: center; margin-left: auto; padding-left: 1rem; color: #687b99; white-space: nowrap; }
+.staff-app-shell .ink-tabs .ink-bar, .staff-app-shell .ink-tabs .ink-ghost { position: absolute; bottom: 0; left: 0; z-index: 2; height: 2px; border-radius: 2px; pointer-events: none; }
+.staff-app-shell .ink-tabs .ink-bar { background: var(--navy); opacity: 0; }
+.staff-app-shell .ink-tabs .ink-ghost { background: #2f6fd0; opacity: 0; transition: transform 240ms cubic-bezier(.4,0,.2,1), width 240ms cubic-bezier(.4,0,.2,1), opacity 180ms ease; }
+.staff-app-shell .ink-tabs .ink-ghost.is-on { opacity: .18; }
+@media (prefers-reduced-motion: reduce) { .staff-app-shell .ink-tabs .ink-ghost { transition: opacity 150ms ease; } }
+@media (max-width: 640px) { .staff-app-shell .ink-tabs.ink-tabs > :is(a, button) { padding: .5rem .7rem !important; font-size: .85rem; } }
+
+/* Board card stage control: one joined control (select + Move) that always fits the card. The global select min-width
+   (176px) used to push the select under the button, and the shared form box drew a card inside the card. */
+.staff-app-shell .sales-pipeline .pipeline-lead-card form.pipeline-move { display: grid !important; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 0 !important; margin: .6rem 0 0 !important; padding: .6rem 0 0 !important; border: 0 !important; border-top: 1px solid #eef1f5 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+.staff-app-shell .sales-pipeline .pipeline-lead-card form.pipeline-move > label { display: grid; gap: .3rem; min-width: 0 !important; margin: 0; color: #64748b; font-size: .68rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.staff-app-shell .sales-pipeline .pipeline-lead-card form.pipeline-move select { width: 100% !important; min-width: 0 !important; height: 2.25rem; min-height: 2.25rem !important; margin: 0 !important; padding: 0 2rem 0 .65rem !important; border: 1px solid #cfd8e5 !important; border-right: 0 !important; border-radius: .5rem 0 0 .5rem !important; background-color: #fff; color: #10234a; font-size: .82rem; font-weight: 600; letter-spacing: 0; text-transform: none; text-overflow: ellipsis; }
+.staff-app-shell .sales-pipeline .pipeline-lead-card form.pipeline-move > button { height: 2.25rem; min-height: 2.25rem !important; margin: 0 !important; padding: 0 .9rem !important; border: 1px solid #0c2854 !important; border-radius: 0 .5rem .5rem 0 !important; background: #0c2854 !important; color: #fff !important; font-size: .8rem; font-weight: 700; white-space: nowrap; transition: background-color 160ms ease, opacity 160ms ease; }
+.staff-app-shell .sales-pipeline .pipeline-lead-card form.pipeline-move > button:disabled { border-color: #cfd8e5 !important; background: #eef2f7 !important; color: #8a97ab !important; opacity: 1; cursor: not-allowed; }
+.staff-app-shell .sales-pipeline .pipeline-lead-card form.pipeline-move select:focus-visible { position: relative; z-index: 1; outline: 2px solid #2f6fd0; outline-offset: -1px; }
+
+/* Toolbar on/off filter pill (Sales pipeline "Awaiting assessment", "Due date missing"): same height and shape as the
+   select chips, a check mark appears and the pill turns navy-tinted when on. */
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle { position: relative; display: inline-flex !important; flex: 0 0 auto !important; align-items: center; gap: .45rem; box-sizing: border-box; height: 2.5rem; padding: 0 .95rem 0 .8rem !important; border: 1px solid #d5deea; border-radius: 999px; background: #fff; color: #52627a; font-size: .85rem !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; white-space: nowrap; cursor: pointer; user-select: none; transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle:hover { border-color: #b9c4d4; color: var(--navy); }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle > input { position: absolute; inset: 0; width: 100% !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; opacity: 0; cursor: pointer; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle::before { content: ""; flex: 0 0 auto; width: 1rem; height: 1rem; box-sizing: border-box; border: 1.5px solid #9aa8bd; border-radius: .3rem; background: #fff center / .7rem no-repeat; transition: background-color 160ms ease, border-color 160ms ease; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle:has(> input:checked) { border-color: var(--navy); background: #eef3fb; color: var(--navy); }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle:has(> input:checked)::before { border-color: var(--navy); background-color: var(--navy); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.2 5 8.5 9.5 3.5'/%3E%3C/svg%3E"); }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle:has(> input:focus-visible) { box-shadow: 0 0 0 3px #2f6fd033; }
+@media (max-width: 1023px) {
+  .staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle { width: 100% !important; min-width: 0 !important; justify-content: flex-start; }
+  .staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle > span { overflow: hidden; text-overflow: ellipsis; }
+}
+/* Phone/tablet: toggles take one grid cell like the chips; on phone the Owner chip spans the row when it is the only
+   select (board view), so the two toggles share the next row instead of leaving half a row empty. */
+@media (max-width: 1023px) { .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar > .tb-toggle { grid-column: auto !important; } }
+@media (max-width: 640px) { .staff-app-shell .pipeline-filters.tb-toolbar.tb-toolbar:not(:has(> .tb-ico-flag)) > .tb-ico-users { grid-column: 1 / -1 !important; } }
+@media (max-width: 640px) { .staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle { height: auto; min-height: 2.5rem; padding-block: .35rem !important; border-radius: .9rem; white-space: normal; line-height: 1.15; } .staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle > span { overflow: visible; } }
+
+/* Shared toolbar extras for System pages: a compact Apply pill (server-filtered Customers), Clear as a link, the
+   Add employee action at the end of the row, and short ID inputs inside prefix chips (Logs). */
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-apply { height: 2.5rem; min-height: 2.5rem !important; padding: 0 1.1rem !important; border: 1px solid var(--navy) !important; border-radius: 999px !important; background: var(--navy) !important; color: #fff !important; font-size: .85rem; font-weight: 700; }
+.staff-app-shell .tb-toolbar.tb-toolbar > a.filter-clear { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 .4rem; color: var(--navy); font-size: .85rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.staff-app-shell .tb-toolbar.tb-toolbar > a.admin-primary-link { min-height: 2.5rem; margin-left: auto !important; padding: 0 1.1rem; border-radius: 999px; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix > input.tb-id { width: 9.5rem !important; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: .82rem; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix > input.tb-id:focus { outline: none; }
+@media (max-width: 1023px) {
+  .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar > :is(.tb-apply, a.admin-primary-link, .tb-prefix) { width: 100% !important; min-width: 0 !important; justify-content: center; }
+  .staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix > input.tb-id { flex: 1 1 auto; width: auto !important; min-width: 0 !important; }
+}
+@media (max-width: 640px) { .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar > a.admin-primary-link { grid-column: 1 / -1 !important; } }
+
+/* Analytics filters on the shared toolbar (Overview, Journey). Extra icons and the short number field; Apply stays,
+   because Analytics only reloads when Apply is pressed. */
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-ico-shirt::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M7 3 3 5.5l1.6 3L6 8v9h8V8l1.4.5L17 5.5 13 3c-.5 1.3-1.6 2-3 2s-2.5-.7-3-2Z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M7 3 3 5.5l1.6 3L6 8v9h8V8l1.4.5L17 5.5 13 3c-.5 1.3-1.6 2-3 2s-2.5-.7-3-2Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-ico-building::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 17V3h8v14M12 8h4v9M2.5 17h15M7 6h2M7 9h2M7 12h2'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 17V3h8v14M12 8h4v9M2.5 17h15M7 6h2M7 9h2M7 12h2'/%3E%3C/svg%3E") center / contain no-repeat; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-ico-database::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6'%3E%3Cellipse cx='10' cy='5' rx='6' ry='2.5'/%3E%3Cpath d='M4 5v10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V5M4 10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6'%3E%3Cellipse cx='10' cy='5' rx='6' ry='2.5'/%3E%3Cpath d='M4 5v10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V5M4 10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-ico-file::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M5 2.5h6.5L15 6v11.5H5zM11.5 2.5V6H15'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M5 2.5h6.5L15 6v11.5H5zM11.5 2.5V6H15'/%3E%3C/svg%3E") center / contain no-repeat; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix > input.tb-num { width: 4rem !important; }
+.staff-app-shell .an-toolbar.tb-toolbar.tb-toolbar { margin: 0 !important; }
+@media (max-width: 640px) {
+  .staff-app-shell .an-toolbar.tb-toolbar.tb-toolbar > .tb-prefix:has(> select) > .tb-label { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .staff-app-shell .an-toolbar.tb-toolbar.tb-toolbar > .tb-prefix:has(> select) { padding-left: 2.1rem !important; }
+  .staff-app-shell .an-toolbar.tb-toolbar.tb-toolbar > :is(.tb-prefix:has(> input), .tb-apply) { grid-column: 1 / -1 !important; }
+  .staff-app-shell .an-toolbar.tb-toolbar.tb-toolbar > .tb-prefix > input.tb-num { flex: 0 0 4rem; width: 4rem !important; margin-left: auto; }
+}

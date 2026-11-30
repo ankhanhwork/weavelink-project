@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import { StatusBadge } from "../../../staff-status-badge";
 
 // S42: one transaction, its reconciliation and refund. Refund amounts are server-derived (full captured amount).
 type Detail={payment:{payment_attempt_id:string;order_id:string;purpose:string;amount_vnd:number;status:string;created_at:string;settled_at:string|null;reconciled_at:string|null;reconciled_by:string|null;reconciliation_note:string|null;provider_reference:string};
@@ -7,7 +8,7 @@ type Detail={payment:{payment_attempt_id:string;order_id:string;purpose:string;a
  events:{event_type:string;details:Record<string,unknown>;created_at:string}[];summary:{received_vnd:number;refunded_vnd:number;outstanding_refund_vnd:number};can_reconcile:boolean;can_request_refund:boolean};
 const vnd=(n:number)=>`${n.toLocaleString("vi-VN")} VND`;
 const when=(t:string|null)=>t?new Date(t).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
-const pill=(s:string)=><span className={`staff-order-pill is-${s.toLowerCase()}`}>{s}</span>;
+const pill=(s:string)=><StatusBadge status={s}/>;
 const label=(t:string)=>t.replace(/([a-z])([A-Z])/g,"$1 $2");
 
 export function PaymentDetail({id}:{id:string}){

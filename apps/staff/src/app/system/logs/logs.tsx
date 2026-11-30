@@ -2,6 +2,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { TableFooter } from "@weavelink/auth/table-footer";
+import { DateRangeChip } from "../../table-kit";
 
 type AuditEvent = { audit_event_id: string; occurred_at: string; severity: string; action: string; outcome: string; target_type: string; target_id: string; request_id: string;
   buyer_organization_context: string | null; actor_name: string | null; actor_email: string | null; details: Record<string, unknown> | null };
@@ -35,15 +36,14 @@ export function SystemLogs() {
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); }
   const set = (k: keyof typeof filters) => (e: { target: { value: string } }) => setFilters({ ...filters, [k]: e.target.value });
   return <section aria-label="System logs" className="staff-accounts">
-    <form className="admin-filters" onSubmit={submit} aria-label="Filter logs">
-      <label>Search<input value={filters.q} onChange={set("q")} maxLength={100} placeholder="Actor, action, target or request ID" /></label>
-      <label>Target ID<input value={filters.target_id} onChange={set("target_id")} maxLength={36}/></label>
-      <label>Buyer organization ID<input value={filters.buyer_organization_id} onChange={set("buyer_organization_id")} maxLength={36}/></label>
-      <label>Level<select value={filters.severity} onChange={set("severity")}><option value="">All levels</option><option>INFO</option><option>WARN</option><option>ERROR</option></select></label>
-      <label>Action<select value={filters.action} onChange={set("action")}><option value="">All actions</option>{(data?.actions ?? []).map(a => <option key={a}>{a}</option>)}</select></label>
-      <label>Outcome<select value={filters.outcome} onChange={set("outcome")}><option value="">All outcomes</option><option>Succeeded</option><option>Rejected</option><option>Failed</option></select></label>
-      <label>From<input type="date" value={filters.from} onChange={set("from")} /></label>
-      <label>To<input type="date" value={filters.to} onChange={set("to")} /></label>
+    <form className="admin-filters tb-toolbar" onSubmit={submit} aria-label="Filter logs">
+      <label className="tb-search"><span className="tb-label">Search</span><input type="search" value={filters.q} onChange={set("q")} maxLength={100} placeholder="Actor, action, target or request ID" /></label>
+      <label className="tb-chip tb-prefix tb-ico-tag"><span className="tb-label">Target ID</span><input className="tb-id" value={filters.target_id} onChange={set("target_id")} maxLength={36} placeholder="Any"/></label>
+      <label className="tb-chip tb-prefix tb-ico-users"><span className="tb-label">Buyer org ID</span><input className="tb-id" value={filters.buyer_organization_id} onChange={set("buyer_organization_id")} maxLength={36} placeholder="Any"/></label>
+      <label className="tb-chip tb-ico-flag"><span className="tb-label">Level</span><select value={filters.severity} onChange={set("severity")}><option value="">All levels</option><option>INFO</option><option>WARN</option><option>ERROR</option></select></label>
+      <label className="tb-chip tb-ico-box"><span className="tb-label">Action</span><select value={filters.action} onChange={set("action")}><option value="">All actions</option>{(data?.actions ?? []).map(a => <option key={a} value={a}>{a}</option>)}</select></label>
+      <label className="tb-chip tb-ico-sort"><span className="tb-label">Outcome</span><select value={filters.outcome} onChange={set("outcome")}><option value="">All outcomes</option><option>Succeeded</option><option>Rejected</option><option>Failed</option></select></label>
+      <DateRangeChip label="Date range" from={filters.from} to={filters.to} onFrom={v => setFilters(f => ({ ...f, from: v }))} onTo={v => setFilters(f => ({ ...f, to: v }))} />
       <button type="button" className="filter-clear" onClick={() => setFilters({ q: "", target_id:"", buyer_organization_id:"", severity: "", action: "", outcome: "", from: day(new Date(Date.now() - 30 * 86400000)), to: day(new Date()) })}>Clear filters</button>
       
     </form>

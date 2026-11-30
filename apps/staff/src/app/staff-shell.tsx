@@ -6,7 +6,7 @@ import { AccountMenu } from "@weavelink/auth/account-menu";
 import type { Lang } from "@weavelink/auth/language";
 import { LanguageToggle } from "@weavelink/auth/language-toggle";
 
-import { groupsFor, linksFor, type NavIconName, type StaffRole } from "../lib/staff-menu";
+import { groupsFor, linksFor, staffLinks, type NavIconName, type StaffRole } from "../lib/staff-menu";
 
 const vi: Record<string, string> = {
   "Sales pipeline": "Quy trình bán hàng", "My sales pipeline": "Khách hàng của tôi", "Design requests": "Yêu cầu thiết kế",
@@ -42,7 +42,7 @@ export function StaffShell({ children, consultant = false, lang = "en" }: { chil
   const [roles, setRoles] = useState<StaffRole[]>([]);
   const [groupOverrides, setGroupOverrides] = useState<{ path: string; open: Partial<Record<StaffRole, boolean>> } | null>(null);
   // Without a saved choice, tablets start with the icon rail so lists keep enough width.
-  useEffect(() => { try { const saved = window.localStorage.getItem("staff-sidebar"); setCollapsed(saved ? saved === "collapsed" : window.innerWidth < 1200); } catch { /* storage blocked */ } }, []);
+  useEffect(() => { try { const saved = window.localStorage.getItem("staff-sidebar"); setCollapsed(window.innerWidth < 1200 || saved === "collapsed"); /* tablets and small laptops always start on the icon rail; the saved choice applies on wide screens */ } catch { /* storage blocked */ } }, []);
   const toggleCollapsed = () => setCollapsed(v => { try { window.localStorage.setItem("staff-sidebar", v ? "open" : "collapsed"); } catch { /* storage blocked */ } return !v; });
   useEffect(() => {
     let active = true;
@@ -80,7 +80,9 @@ export function StaffShell({ children, consultant = false, lang = "en" }: { chil
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
   const groups = groupsFor(roles);
-  const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  // A link also counts as current on pages it opens without a menu entry of their own (Orders → Production planning).
+  const under = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
+  const isCurrent = (href: string) => under(href) || !!staffLinks.find(l => l.href === href)?.also?.some(under);
   const renderLink = ({ href, label, icon }: ReturnType<typeof linksFor>[number], showTitle = false) =>
     <Link key={href} href={href} title={showTitle ? t(label) : undefined} aria-current={isCurrent(href) ? "page" : undefined}>
       <span aria-hidden="true" className="staff-nav-icon"><NavIcon name={icon} /></span><span className="staff-nav-label">{t(label)}</span>

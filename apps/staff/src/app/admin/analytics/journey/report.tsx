@@ -5,6 +5,7 @@ import {reportingWindow} from '../../../../../../../packages/domain/analytics/re
 import styles from '../overview.module.css';
 import {AnalyticsFrame} from '../frame';
 import {Icon} from '../icons';
+import {DateRangeChip} from '../../../table-kit';
 import {WaitingInventory,duration,words} from './waiting';
 import type {WaitingSummary} from './waiting';
 const unitLabel:Record<string,string>={order:'Order',journey:'Journey intent',product_entry:'Product-page entry'},templateLabel:Record<string,string>={self_design:'Self-design',existing_design_checkout:'Existing-design checkout',design_service:'Design service'};
@@ -98,20 +99,15 @@ export function OrderConversion({intents=false}:{intents?:boolean}){
  const productName=result?.filters?.product_id?(result.products?.find(p=>p.product_id===result.filters?.product_id)?.name??'Historical product'):'All products';
  return <AnalyticsFrame tab="journey" stage={stage?.stage} waitingState={waitingState} tabFilters={{draft:{start,end,product,mode,days,unit,template},query:applied.current.split('?')[1]??'',path:result&&result.unit!=='order'?'/admin/analytics/intents':'/admin/analytics/journey'}} resultId={result?.result_id??null} datasets={result?.supported_datasets??[]} chips={result?['Journey & conversion',`${day(result.window.start_date)} – ${day(shift(result.window.end_date,-1))}`,productName,unitLabel[result.unit]??result.unit]:[]} suggestions={['Which stage has the lowest observed conversion?','Where are orders currently waiting?']}>
   <form className={styles.stack} onSubmit={e=>{e.preventDefault();const ep=endpoint(unit);void load(`${ep}?${new URLSearchParams({start_date:start,end_date:shift(end,1),observation_mode:mode,...(product?{product_id:product}:{}),...(ep==='intents'?{unit,template}:{}),...(mode==='fixed_follow_up'?{follow_up_days:days}:{})})}`);}}>
-   <div className={`${styles.filters} ${styles.journeyFilters}`}>
-    <div className={styles.field}><span id="journey-range">Date range</span>
-     <details className={styles.rangePick}><summary className={styles.control} aria-describedby="journey-range"><Icon name="calendar"/><span>{start&&end?`${day(start)} – ${day(end)}`:'Choose dates'}</span><span className={styles.caret}><Icon name="chevron"/></span></summary>
-      <div className={styles.menuBody}><label>From<input type="date" required value={start} onChange={e=>setStart(e.target.value)}/></label><label>Through (inclusive)<input type="date" required value={end} min={start} onChange={e=>setEnd(e.target.value)}/></label></div>
-     </details></div>
-    <label className={styles.journeyProduct}>Product<span className={styles.control}><Icon name="box"/><select className={styles.product} value={product} onChange={e=>setProduct(e.target.value)}><option value="">All products</option>{result?.products?.map(p=><option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></span></label>
-    <label>Unit<span className={styles.control}><Icon name="database"/><select value={unit} onChange={e=>{setUnit(e.target.value);if(e.target.value==='product_entry')setTemplate('self_design');}}><option value="order">Order</option><option value="journey">Journey</option><option value="product_entry">Product-page entry</option></select></span></label>
-    {isIntent&&<label>Template<span className={styles.control}><Icon name="file"/><select value={template} onChange={e=>setTemplate(e.target.value)}><option value="self_design">Self-design</option><option value="existing_design_checkout" disabled={unit==='product_entry'}>Existing-design checkout</option><option value="design_service" disabled={unit==='product_entry'}>Design service</option></select></span></label>}
-    <label>Observation<span className={styles.control}><Icon name="calendar"/><select value={mode} onChange={e=>setMode(e.target.value)}><option value="as_of">As of</option><option value="fixed_follow_up">Fixed follow-up</option></select></span></label>
-    {mode==='fixed_follow_up'&&<label>Follow-up days<input type="number" required min="1" max="366" value={days} onChange={e=>setDays(e.target.value)}/></label>}
-    <div className={styles.filterActions}>
-     <button type="submit" className={styles.apply} disabled={busy}>Apply</button>
-     <button className={styles.ghost} type="button" disabled={busy} onClick={clearFilters}>Clear filters</button>
-    </div>
+   <div className="tb-toolbar an-toolbar">
+    <DateRangeChip label="Choose dates" from={start} to={end} onFrom={setStart} onTo={setEnd} toLabel="Through (inclusive)"/>
+    <label className="tb-chip tb-ico-shirt"><span className="tb-label">Product</span><select value={product} onChange={e=>setProduct(e.target.value)}><option value="">All products</option>{result?.products?.map(p=><option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></label>
+    <label className="tb-chip tb-prefix tb-ico-database"><span className="tb-label">Unit</span><select value={unit} onChange={e=>{setUnit(e.target.value);if(e.target.value==='product_entry')setTemplate('self_design');}}><option value="order">Order</option><option value="journey">Journey</option><option value="product_entry">Product-page entry</option></select></label>
+    {isIntent&&<label className="tb-chip tb-prefix tb-ico-file"><span className="tb-label">Template</span><select value={template} onChange={e=>setTemplate(e.target.value)}><option value="self_design">Self-design</option><option value="existing_design_checkout" disabled={unit==='product_entry'}>Existing-design checkout</option><option value="design_service" disabled={unit==='product_entry'}>Design service</option></select></label>}
+    <label className="tb-chip tb-prefix tb-ico-calendar"><span className="tb-label">Observation</span><select value={mode} onChange={e=>setMode(e.target.value)}><option value="as_of">As of</option><option value="fixed_follow_up">Fixed follow-up</option></select></label>
+    {mode==='fixed_follow_up'&&<label className="tb-chip tb-prefix tb-ico-sort"><span className="tb-label">Follow-up days</span><input className="tb-id tb-num" type="number" required min="1" max="366" value={days} onChange={e=>setDays(e.target.value)}/></label>}
+    <button type="submit" className="tb-apply" disabled={busy||!start||!end}>Apply</button>
+    <button className="filter-clear" type="button" disabled={busy} onClick={clearFilters}>Clear filters</button>
    </div>
    {result&&<dl className={styles.infoStrip}>
     <div><dt><Icon name="users"/>Scope</dt><dd><strong>Authenticated customers only</strong></dd><dd>Guest browsing is not tracked</dd></div>
