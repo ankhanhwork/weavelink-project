@@ -1604,3 +1604,12 @@ select::-ms-expand { display: none; }
 .staff-app-shell .ink-tabs .ink-ghost.is-on { opacity: .18; }
 @media (prefers-reduced-motion: reduce) { .staff-app-shell .ink-tabs .ink-ghost { transition: opacity 150ms ease; } }
 @media (max-width: 640px) { .staff-app-shell .ink-tabs.ink-tabs > :is(a, button) { padding: .5rem .7rem !important; font-size: .85rem; } }
+
+/* Board card stage control: one joined control (select + Move) that always fits the card. The global select min-width
+   (176px) used to push the select under the button, and the shared form box drew a card inside the card. */
+.staff-app-shell .sales-pipeline .pipeline-lead-card form.pipeline-move { display: grid !important; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 0 !important; margin: .6rem 0 0 !important; padding: .6rem 0 0 !important; border: 0 !important; border-top: 1px solid #eef1f5 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+.staff-app-shell .sales-pipeline .pipeline-lead-card form.pipeline-move > label { display: grid; gap: .3rem; min-width: 0 !important; margin: 0; color: #64748b; font-size: .68rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.staff-app-shell .sales-pipeline .pipeline-lead-card form.pipeline-move select { width: 100% !important; min-width: 0 !important; height: 2.25rem; min-height: 2.25rem !important; margin: 0 !important; padding: 0 2rem 0 .65rem !important; border: 1px solid #cfd8e5 !important; border-right: 0 !important; border-radius: .5rem 0 0 .5rem !important; background-color: #fff; color: #10234a; font-size: .82rem; font-weight: 600; letter-spacing: 0; text-transform: none; text-overflow: ellipsis; }
+.staff-app-shell .sales-pipeline .pipeline-lead-card form.pipeline-move > button { height: 2.25rem; min-height: 2.25rem !important; margin: 0 !important; padding: 0 .9rem !important; border: 1px solid #0c2854 !important; border-radius: 0 .5rem .5rem 0 !important; background: #0c2854 !important; color: #fff !important; font-size: .8rem; font-weight: 700; white-space: nowrap; transition: background-color 160ms ease, opacity 160ms ease; }
+.staff-app-shell .sales-pipeline .pipeline-lead-card form.pipeline-move > button:disabled { border-color: #cfd8e5 !important; background: #eef2f7 !important; color: #8a97ab !important; opacity: 1; cursor: not-allowed; }
+.staff-app-shell .sales-pipeline .pipeline-lead-card form.pipeline-move select:focus-visible { position: relative; z-index: 1; outline: 2px solid #2f6fd0; outline-offset: -1px; }
