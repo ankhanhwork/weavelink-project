@@ -198,11 +198,35 @@ function LeadPanel({id,admin,command,busy,onMove,onAssign,onClose}:{id:string;ad
  const tabsRef=useRef<HTMLDivElement>(null);useGlidingInk(tabsRef,[tab,detail]);
  const fetchDetail=useCallback(async()=>{const r=await fetch(`/api/sales/pipeline/${id}`,{cache:"no-store"}),b=await r.json();if(r.status===401){signIn();return;}if(!r.ok){setDetail(undefined);setError(r.status===404?"This lead is not in your scope (it may have been reassigned). Close this panel to continue.":`${b.error.message}`);return;}setDetail(b);setError("");},[id]);
  useEffect(()=>{void fetchDetail();const f=()=>void fetchDetail();window.addEventListener("lead:refresh",f);return()=>window.removeEventListener("lead:refresh",f);},[fetchDetail]);
- useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!document.querySelector("dialog[open]"))onClose();};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k);},[onClose]);
- const act:Command=async b=>{const ok=await command(b);await fetchDetail();return ok;};
+ // Unsaved work: any form in the panel the user typed in and has not saved yet. Closing (X, Escape or a click outside)
+ // with unsaved work asks in a centred dialog: save and exit, or exit without saving.
+ const panelRef=useRef<HTMLElement>(null),confirmRef=useRef<HTMLDialogElement>(null),dirty=useRef(new Set<HTMLFormElement>()),submitting=useRef<HTMLFormElement|null>(null),inflight=useRef<Promise<boolean>[]>([]);
+ const[saving,setSaving]=useState(false),[saveError,setSaveError]=useState("");
+ const unsaved=()=>[...dirty.current].filter(f=>f.isConnected);
+ const requestClose=useCallback(()=>{if(!unsaved().length){onClose();return;}setSaveError("");confirmRef.current?.showModal();},[onClose]);
+ useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!document.querySelector("dialog[open]"))requestClose();};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k);},[requestClose]);
+ // Open below the sticky Staff toolbar, which would otherwise cover the header and its close button.
+ useEffect(()=>{const fit=()=>{const t=document.querySelector(".staff-toolbar"),p=panelRef.current;if(t&&p)p.style.top=`${Math.max(0,Math.round(t.getBoundingClientRect().bottom))}px`;};fit();window.addEventListener("resize",fit);return()=>window.removeEventListener("resize",fit);},[]);
+ useEffect(()=>{const down=(e:PointerEvent)=>{const t=e.target as Element;if(!panelRef.current||panelRef.current.contains(t)||t.closest("dialog"))return;requestClose();};document.addEventListener("pointerdown",down);return()=>document.removeEventListener("pointerdown",down);},[requestClose]);
+ const act:Command=async b=>{const form=submitting.current;submitting.current=null;const run=command(b);inflight.current.push(run);const ok=await run;if(ok&&form)dirty.current.delete(form);await fetchDetail();return ok;};
+ async function saveAndExit(){
+  const forms=unsaved(),invalid=forms.find(f=>!f.checkValidity());
+  if(invalid){confirmRef.current?.close();invalid.reportValidity();return;}
+  setSaving(true);setSaveError("");inflight.current=[];
+  for(const f of forms)f.requestSubmit();
+  const results=await Promise.all(inflight.current);setSaving(false);
+  if(results.every(Boolean)){confirmRef.current?.close();onClose();}else setSaveError("Some changes could not be saved. Check the message in the panel, or exit without saving.");
+ }
  const l=detail?.lead,pending=detail?.reviews.filter(r=>r.status==="Pending").length??0;
- return <aside className="pipeline-panel" role="dialog" aria-modal="false" aria-labelledby="lead-panel-title">
-  <header><h2 id="lead-panel-title">{l?.full_name??"Lead"}</h2><button type="button" className="is-secondary" onClick={onClose} aria-label="Close lead details">Close</button></header>
+ return <aside ref={panelRef} className="pipeline-panel" role="dialog" aria-modal="false" aria-labelledby="lead-panel-title"
+  onInput={e=>{const f=(e.target as HTMLInputElement).form;if(f)dirty.current.add(f);}} onChange={e=>{const f=(e.target as HTMLInputElement).form;if(f)dirty.current.add(f);}} onSubmitCapture={e=>{submitting.current=e.target as HTMLFormElement;}}>
+  <header><h2 id="lead-panel-title">{l?.full_name??"Lead"}</h2><button type="button" className="pipeline-panel-close" onClick={requestClose} aria-label="Close lead details" title="Close">×</button></header>
+  <dialog ref={confirmRef} className="pipeline-dialog pipeline-leave" aria-labelledby="lead-leave-title" onClick={e=>{if(e.target===e.currentTarget&&!saving)e.currentTarget.close();}}>
+   <h2 id="lead-leave-title">Save changes before closing?</h2>
+   <p>You have unsaved changes in this lead. Save them and close, or close without saving.</p>
+   {saveError&&<p className="pipeline-error" role="alert">{saveError}</p>}
+   <div className="pipeline-dialog-actions"><button type="button" className="is-secondary" disabled={saving} onClick={()=>{confirmRef.current?.close();onClose();}}>Exit without saving</button><button type="button" disabled={saving} onClick={()=>void saveAndExit()}>{saving?"Saving…":"Save and exit"}</button></div>
+  </dialog>
   {error&&<p className="pipeline-error" role="alert">{error}</p>}
   {!l?!error&&<p role="status">Loading lead…</p>:<>
    <ol className="pipeline-path" aria-label="Stage path">{STAGES.slice(1).map(s=><li key={s} aria-current={l.pipeline_stage===s?"step":undefined}>{STAGE_LABEL[s]}</li>)}</ol>
