@@ -5188,3 +5188,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - The two checkboxes became on/off pills (`.tb-toggle`, new shared style): "Awaiting assessment" and "Due date missing" (full wording in the tooltip); check mark and navy tint when on. VN labels added.
 - Layout: desktop one row; tablet search row + Owner/toggle/toggle row; phone search, Owner, then both toggles side by side (text wraps to two lines). No horizontal scroll (scrollWidth = viewport).
 - Files: `apps/staff/src/app/admin/pipeline/pipeline.tsx`, `apps/staff/src/app/globals.css`, `packages/auth/src/vi-dictionary.ts`.
+
+## 2026-11-30 — System pages on the shared toolbar (Long, dev-long-staff-polish-2)
+- Audit of Staff filter bars: Design requests, Sales pipeline, Contracts, Payments, Products already use `tb-toolbar`; Orders uses the S36 toolbar the shared one is based on; Analytics keeps its own filter panel with the Apply flow (teammate's design, unchanged). Remaining old `admin-filters` bars converted:
+  - System → Customers: search, Status pill, Apply filters as a navy pill, Clear filters as a link.
+  - System → Logs: search; Target ID and Buyer org ID as prefix chips; Level / Action / Outcome pills; From/To replaced by the shared Date range chip (popover); Clear filters.
+  - System → Staff accounts: search, Role and Status pills, Clear filters, Add employee at the row end (full row on phone).
+- Checked layout on localhost by rebuilding the three toolbars with the same markup on the Payments page (the signed-in account is Sales Admin, so System pages show Access denied): desktop 1280 (Logs two rows, others one row), tablet 768 and phone 375 grids, no horizontal scroll. Not checked as a System Admin.
+- Files: `apps/staff/src/app/system/customers/page.tsx`, `system/logs/logs.tsx`, `system/staff/accounts.tsx`, `apps/staff/src/app/globals.css`, `packages/auth/src/vi-dictionary.ts`.

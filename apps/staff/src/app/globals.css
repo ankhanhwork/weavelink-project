@@ -1632,3 +1632,16 @@ select::-ms-expand { display: none; }
 @media (max-width: 1023px) { .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar > .tb-toggle { grid-column: auto !important; } }
 @media (max-width: 640px) { .staff-app-shell .pipeline-filters.tb-toolbar.tb-toolbar:not(:has(> .tb-ico-flag)) > .tb-ico-users { grid-column: 1 / -1 !important; } }
 @media (max-width: 640px) { .staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle { height: auto; min-height: 2.5rem; padding-block: .35rem !important; border-radius: .9rem; white-space: normal; line-height: 1.15; } .staff-app-shell .tb-toolbar.tb-toolbar > .tb-toggle > span { overflow: visible; } }
+
+/* Shared toolbar extras for System pages: a compact Apply pill (server-filtered Customers), Clear as a link, the
+   Add employee action at the end of the row, and short ID inputs inside prefix chips (Logs). */
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-apply { height: 2.5rem; min-height: 2.5rem !important; padding: 0 1.1rem !important; border: 1px solid var(--navy) !important; border-radius: 999px !important; background: var(--navy) !important; color: #fff !important; font-size: .85rem; font-weight: 700; }
+.staff-app-shell .tb-toolbar.tb-toolbar > a.filter-clear { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 .4rem; color: var(--navy); font-size: .85rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.staff-app-shell .tb-toolbar.tb-toolbar > a.admin-primary-link { min-height: 2.5rem; margin-left: auto !important; padding: 0 1.1rem; border-radius: 999px; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix > input.tb-id { width: 9.5rem !important; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: .82rem; }
+.staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix > input.tb-id:focus { outline: none; }
+@media (max-width: 1023px) {
+  .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar > :is(.tb-apply, a.admin-primary-link, .tb-prefix) { width: 100% !important; min-width: 0 !important; justify-content: center; }
+  .staff-app-shell .tb-toolbar.tb-toolbar > .tb-prefix > input.tb-id { flex: 1 1 auto; width: auto !important; min-width: 0 !important; }
+}
+@media (max-width: 640px) { .staff-app-shell .tb-toolbar.tb-toolbar.tb-toolbar > a.admin-primary-link { grid-column: 1 / -1 !important; } }
