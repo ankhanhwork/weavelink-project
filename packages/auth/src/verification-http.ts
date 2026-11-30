@@ -10,6 +10,8 @@ const invalid = () => failure(422, "INVALID_INPUT", "Check the submitted details
 const unavailable = () => failure(503, "AUTH_UNAVAILABLE", "This service is temporarily unavailable. Please try again.");
 const denied = () => failure(403, "ORIGIN_DENIED", "This request is not allowed.");
 const malformed = () => failure(400, "MALFORMED_REQUEST", "Check the submitted request.");
+// Owner decision 2026-11-29 (supersedes the non-enumerating duplicate 202 in MFG-01/S04): say plainly that the email is taken.
+const inUse = () => failure(409, "EMAIL_IN_USE", "This email is already in use. Enter a different email or sign in.");
 const validEmail = (email: unknown): email is string => typeof email === "string" && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 const callbackUrl = () => new URL("/auth/callback", originFor("Customer")).toString();
 
@@ -33,13 +35,13 @@ export async function register(request: Request): Promise<Response> {
     if (!rateLimit) return failure(429, "RATE_LIMITED", "Too many requests. Try again later.");
     const pendingUnlinked = existing && existing.active && existing.customer_capability && !existing.verified_at
       && !existing.closed_at && !existing.anonymized_at && !existing.auth_user_id;
-    if (existing && !pendingUnlinked) { await ensureMinimumResponseTime(startedAt); return accepted(); }
+    if (existing && !pendingUnlinked) return inUse();
 
     const auth = await signUpSupabase(input.email, input.password, input.full_name, callbackUrl());
     if (!auth) return invalid();
     if (!auth.created && auth.user.email_confirmed_at) {
       const proof = await signInSupabase(input.email, input.password);
-      if (!proof) { await ensureMinimumResponseTime(startedAt); return accepted(); }
+      if (!proof) return inUse();
       await signOutSupabase(proof.accessToken);
     }
     await withAuthConnection(async client => {
@@ -103,7 +105,7 @@ export async function verifyEmail(request: Request): Promise<Response> {
        returning user_id`, [auth.id, auth.email],
     ));
     return result.rowCount
-      ? Response.json({ message: "Email verified. You can sign in." }, { headers })
+      ? Response.json({ message: "Email verified. You can sign in.", email: auth.email }, { headers })
       : failure(409, "INVALID_TOKEN", "This link is invalid or expired. Request another email.");
   } catch (error) {
     if (error instanceof SupabaseRateLimitError) return failure(429, "RATE_LIMITED", "Too many requests. Try again later.");

@@ -68,13 +68,26 @@ test("US-1: registration creates an Auth identity and returns no identity, passw
   assert.ok(auth.some(call=>call.url.includes("/signup?redirect_to=")));
   assert.ok(calls.some(call=>call.sql==="commit"));
 });
-test("US-1: ineligible existing WeaveLink emails get the same neutral response without Auth calls",async t=>{
-  database(t,{existing:{active:true,customer_capability:true,verified_at:"2026-11-09T00:00:00Z",closed_at:null,anonymized_at:null,auth_user_id:"auth-user-id"}});
+test("Owner 2026-11-29: an email that is already registered is rejected as in use without Auth calls",async t=>{
+  const calls=database(t,{existing:{active:true,customer_capability:true,verified_at:"2026-11-09T00:00:00Z",closed_at:null,anonymized_at:null,auth_user_id:"auth-user-id"}});
   const auth=mockAuth(t);
   const duplicate=await register(request(body));
-  assert.equal(duplicate.status,202);
-  assert.doesNotMatch(await duplicate.text(),/demo@example|synthetic password|token|user_id/i);
+  assert.equal(duplicate.status,409);
+  const payload=await duplicate.text();
+  assert.equal(JSON.parse(payload).error.code,"EMAIL_IN_USE");
+  assert.doesNotMatch(payload,/demo@example|synthetic password|token|user_id/i);
   assert.equal(auth.length,0);
+  assert.ok(!calls.some(call=>call.sql.includes("register_customer_auth")));
+});
+test("Owner 2026-11-29: a confirmed Supabase identity with a different password is reported as in use",async t=>{
+  const calls=database(t);
+  t.mock.method(globalThis,"fetch",async url=>{
+    if(String(url).includes("/signup?"))return Response.json({id:"00000000-0000-4000-8000-000000000009",email:"demo@example.invalid",email_confirmed_at:"2026-11-09T00:00:00Z",identities:[]});
+    if(String(url).includes("/token?grant_type=password"))return Response.json({error_code:"invalid_credentials"},{status:400});
+    throw new Error(`Unexpected Auth request: ${url}`);
+  });
+  assert.equal((await register(request(body))).status,409);
+  assert.ok(!calls.some(call=>call.sql.includes("register_customer_auth")));
 });
 test("US-1: eligible legacy pending Customer can be linked to Supabase Auth",async t=>{
   const calls=database(t,{existing:{active:true,customer_capability:true,verified_at:null,closed_at:null,anonymized_at:null,auth_user_id:null}});
@@ -118,7 +131,9 @@ test("US-1: resend is generic and account/IP limited; verification validates Sup
   database(t,{pending:{user_id:"synthetic-user-id",auth_user_id:"auth-user-id",full_name:"Synthetic User"}});
   const auth=mockAuth(t);
   assert.equal((await resendVerification(request({email:body.email}))).status,202);
-  assert.equal((await verifyEmail(request({access_token:"synthetic-access-token"}))).status,200);
+  const verified=await verifyEmail(request({access_token:"synthetic-access-token"}));
+  assert.equal(verified.status,200);
+  assert.equal((await verified.json()).email,"demo@example.invalid","sign-in is pre-filled with the verified address");
   assert.ok(auth.some(call=>call.url.endsWith("/user")&&call.method==="GET"));
   assert.equal((await verifyEmail(request({email:"demo@example.invalid",code:"000000"}))).status,409);
   assert.equal((await verifyEmail(request({email:"demo@example.invalid",code:"123456"}))).status,200,"the emailed 6-digit code is equivalent to the link");

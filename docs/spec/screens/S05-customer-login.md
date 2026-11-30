@@ -85,7 +85,7 @@
 |---|---|
 | MFG-01/FR-004 | Render the Customer sign-in mode and portal-specific recovery route. |
 | MFG-01/FR-005 | Authenticate, rate-limit, and establish a secure session only for verified accounts. |
-| MFG-01/US-1 | Register, verify email, and resend verification without revealing account existence. |
+| MFG-01/US-1 | Register, verify email, and resend verification; resend does not reveal account existence. |
 | MFG-01/US-2 | Sign in, handle unverified accounts, and establish a session only after successful verification. |
 
 ## 8. Responsive and accessibility notes

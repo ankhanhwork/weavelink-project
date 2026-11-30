@@ -35,13 +35,15 @@ sequenceDiagram
     alt [email is new]
         UserAccountDatabase-->>AuthService: create Customer account
         AuthService->>AuthService: queue verification message
+        AuthService-->>AuthController: registration accepted
+        AuthController-->>AuthUI: HTTP 202 acknowledgement
+        AuthUI-->>Guest: display verification next step
     else [email already registered]
         UserAccountDatabase-->>AuthService: no mutation
+        AuthService-->>AuthController: email in use
+        AuthController-->>AuthUI: HTTP 409 EMAIL_IN_USE
+        AuthUI-->>Guest: keep entered values, mark Email field, offer sign-in link
     end
-    Note over AuthService,AuthUI: Both paths return the same 202 response and generic acknowledgement, never reveal whether the address exists.
-    AuthService-->>AuthController: registration accepted (same response shape)
-    AuthController-->>AuthUI: HTTP 202 generic acknowledgement
-    AuthUI-->>Guest: display generic next-step message
 ```
 
 # UC-M01: Log in — SD-03: Log In
