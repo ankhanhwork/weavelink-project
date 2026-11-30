@@ -4918,3 +4918,8 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - apps/staff/src/app/admin/analytics/overview.module.css aligns the Product width across Overview and Journey and sizes the Buyer segment column to its control. The Overview selects can shrink below the global desktop minimum in a narrow toolbar. This log records verification.
 - Staff production build passed. Measured the rendered controls in Edge on localhost with synthetic option text at viewport widths 1920, 1700, 1440, 1280, 1024, 800 and 360px. Product widths matched on both tabs at every width. At 1920px each measured 400px. At all four desktop widths with a single row, the gaps on both sides of Buyer segment measured 12px. All seven viewports fit horizontally. No report data, remote services or deployments were used for the layout check.
+
+### 2026-11-30 10:47 ICT · Thành · dev-thanh-restore-filter-spacing · Restore S47 toolbar layout
+
+- Restored apps/staff/src/app/admin/analytics/overview.module.css from dc47c16 after the merge of #74 left both branches on the reverted layout. This log records the release check.
+- Staff production build passed with a Turbopack warning in product-images.ts. Edge on localhost measured identical Product widths on Overview and Journey at seven viewport widths from 360px through 1920px. The four single-row desktop layouts had 12px gaps on both sides of Buyer segment. Both controls were 400px wide at 1920px. No external service calls in the layout test.
