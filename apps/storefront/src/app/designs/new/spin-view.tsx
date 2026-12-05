@@ -2,7 +2,8 @@
 import {useEffect,useRef,useState} from "react";
 import type {PointerEvent} from "react";
 import {spinLogoStrips} from "../../../../../../packages/domain/design/spin.js";
-import {garmentFeel,garmentShade,inkLight} from "../../../../../../packages/domain/design/print-surface.js";
+import {fitted} from "../../../lib/design-preview/render.js";
+import {garmentFeel,garmentShade,inkLight,loadFabricTiles} from "../../../../../../packages/domain/design/print-surface.js";
 
 // 360° turntable mockup (owner request 2026-11-25): 72 frames, 5° apart, cut from a turntable video.
 // The artwork is drawn on a cylinder fitted to the shirt in each frame; it turns away and hides with the garment.
@@ -25,11 +26,11 @@ const spinSets:Record<string,{folder:string;colours:string[]}>={
   apron:{folder:"apron-spin-v1",colours:["white","black","navy"]},
 };
 export function spinFor(style:string|null|undefined,colour:string){const set=spinSets[style??""],c=colour.toLowerCase();return set?.colours.includes(c)?`${set.folder}/${c}`:null;}
-const caches=new Map<string,Promise<{frames:FrameInfo[];size:number;images:HTMLImageElement[];mattes:HTMLImageElement[]}>>();
+const caches=new Map<string,Promise<{frames:FrameInfo[];size:number;chest_mm?:number;box?:number;print_top_mm?:number;images:HTMLImageElement[];mattes:HTMLImageElement[]}>>();
 const picture=(src:string)=>new Promise<HTMLImageElement>((ok,fail)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>fail(new Error("Spin photos failed to load."));i.src=src;});
 function loadSpin(colour:string){
   const base=`/design-templates/${colour}`;let cache=caches.get(colour);
-  if(!cache){cache=fetch(`${base}/frames.json`).then(r=>r.json()).then((meta:{size:number;frames:FrameInfo[];direction?:number})=>{const order=meta.frames.map((_,k)=>meta.direction===-1?(meta.frames.length-k)%meta.frames.length:k);return {...meta,frames:order.map(k=>meta.frames[k]),order};}).then(async(meta)=>({...meta,images:await Promise.all(meta.order.map(k=>picture(`${base}/${String(k).padStart(2,"0")}.webp`))),mattes:await Promise.all(meta.order.map(k=>picture(`${base}/m${String(k).padStart(2,"0")}.png`)))}))
+  if(!cache){cache=loadFabricTiles().catch(()=>undefined).then(()=>fetch(`${base}/frames.json`)).then(r=>r.json()).then((meta:{size:number;frames:FrameInfo[];direction?:number;chest_mm?:number;box?:number;print_top_mm?:number})=>{const order=meta.frames.map((_,k)=>meta.direction===-1?(meta.frames.length-k)%meta.frames.length:k);return {...meta,frames:order.map(k=>meta.frames[k]),order};}).then(async(meta)=>({...meta,images:await Promise.all(meta.order.map(k=>picture(`${base}/${String(k).padStart(2,"0")}.webp`))),mattes:await Promise.all(meta.order.map(k=>picture(`${base}/m${String(k).padStart(2,"0")}.png`)))}))
     .catch(e=>{caches.delete(colour);throw e;});caches.set(colour,cache);}
   return cache;
 }
@@ -100,8 +101,12 @@ export function SpinView({colour="tee-spin-v1/white",assets,surface,material="",
     const layer=document.createElement("canvas");layer.width=layer.height=s;const l=layer.getContext("2d")!;
     for(const a of assets){
       const area=a.side==="back"?surface.back:surface.front;if(!area)continue;
-      for(const strip of spinLogoStrips({angle:f.angle??frame*5,side:a.side==="back"?"back":"front",placement:a,area,frame:f,front:ref,profile})){
-        l.globalAlpha=strip.alpha;l.drawImage(a.image,strip.sx*a.image.width,0,strip.sw*a.image.width,a.image.height,strip.dx,strip.dy,strip.dw,strip.dh);
+      const strips=spinLogoStrips({angle:f.angle??frame*5,side:a.side==="back"?"back":"front",placement:a,area,frame:f,front:ref,profile,chestMm:data.chest_mm,box:data.box,printTopMm:data.print_top_mm});
+      // Draw from a copy already reduced to about the on-screen size (high-quality halving), not the 1024 px look image.
+      const img=strips.length?fitted(a.image,strips.reduce((s:number,t:{dw:number})=>s+t.dw,0),strips[0].dh):a.image;
+      l.imageSmoothingEnabled=true;l.imageSmoothingQuality="high";
+      for(const strip of strips){
+        l.globalAlpha=strip.alpha;l.drawImage(img,strip.sx*img.width,0,strip.sw*img.width,img.height,strip.dx,strip.dy,strip.dw,strip.dh);
       }
     }
     l.globalAlpha=1;l.globalCompositeOperation="destination-in";l.drawImage(shirtMask(data.mattes[frame],s,colour+":"+frame),0,0);

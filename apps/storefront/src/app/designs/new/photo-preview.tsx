@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
 import type {Configuration} from "../../../../../../packages/domain/design/model";
-import {decodeArtwork,printLookUrl,loadTemplates,renderPolo,renderPerson,views,photoTiles,people} from "../../../lib/design-preview/render.js";
+import {decodeArtwork,printLookUrl,darkGarment,loadTemplates,renderPolo,renderPerson,views,photoTiles,people} from "../../../lib/design-preview/render.js";
 import {PersonalTryOn} from "./personal-tryon";
 import {SpinView} from "./spin-view";
 import type {PhotoSet} from "../../../../../../packages/domain/design/calibration";
@@ -49,7 +49,7 @@ export function PhotoPreview({models,spin,method,configuration,artworks,colour,p
     void (async()=>{
       try{
         const entries=await Promise.all((JSON.parse(sources) as (ImageSource&{method:string;gradient:boolean;mm:number;colors?:number})[]).map(async a=>{
-          const look=a.method?await printLookUrl(a.url,a.method,a.gradient,a.mm,a.colors):a.url;
+          const look=a.method?await printLookUrl(a.url,a.method,a.gradient,a.mm,a.colors,darkGarment(colour)):a.url;
           const response=await fetch(look,{cache:"no-store",signal:controller.signal});
           if(!response.ok)throw new Error("Artwork is unavailable. Sign in again or retry the read.");
           const image=await decodeArtwork(await response.blob());

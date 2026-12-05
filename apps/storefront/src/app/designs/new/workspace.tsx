@@ -7,7 +7,7 @@ import type {Configuration,Placement,Rules,Side} from "../../../../../../package
 import {artworkMime} from "../../../../../../packages/domain/design/image-type";
 import {calibratedRules,previewSupport,surfaceFor} from "../../../../../../packages/domain/design/calibration";
 import {gradientNote,printMethodLabel,printProblem,type PrintRule} from "../../../../../../packages/domain/catalog/print-rules";
-import {loadTemplates,editorBackground,printLookUrl} from "../../../lib/design-preview/render.js";
+import {loadTemplates,editorBackground,printLookUrl,darkGarment} from "../../../lib/design-preview/render.js";
 import {PhotoPreview} from "./photo-preview";
 import {spinFor} from "./spin-view";
 import {BackgroundDialog} from "./background-dialog";
@@ -245,9 +245,9 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
   const disabledSave=busy||!!invalid||needsReview,saveTitle=invalid||(needsReview?"Reload the current product rules first":undefined);
   const methodName=rules?.methods.find(m=>m.id===draft.print_method);
   // Owner request 2026-11-25: the design canvas shows each artwork as the chosen print method would.
-  const lookCode=(methodName?.code??"")+(draft.artwork_gradient?"|g":"")+"|"+(draft.artwork_colors??""),lookMm=(id:string)=>Math.max(5,Math.round((draft.placements.find(p=>p.asset_id===id)?.width_mm??100)/5)*5),lookKey=artworks.map(a=>a.url+lookMm(a.id)).join(",")+"|"+lookCode;
+  const lookCode=(methodName?.code??"")+(darkGarment(support.colour)?"|d":"")+(draft.artwork_gradient?"|g":"")+"|"+(draft.artwork_colors??""),lookMm=(id:string)=>Math.max(5,Math.round((draft.placements.find(p=>p.asset_id===id)?.width_mm??100)/5)*5),lookKey=artworks.map(a=>a.url+lookMm(a.id)).join(",")+"|"+lookCode;
   useEffect(()=>{let active=true;const code=methodName?.code??"",gradient=draft.artwork_gradient===true;
-    for(const a of artworks){const k=a.url+"|"+lookCode+"|"+lookMm(a.id);if(looks[k])continue;void printLookUrl(a.url,code,gradient,lookMm(a.id),draft.artwork_colors).then((u:string)=>{if(active)setLooks(m=>({...m,[k]:u}));}).catch(()=>{});}
+    for(const a of artworks){const k=a.url+"|"+lookCode+"|"+lookMm(a.id);if(looks[k])continue;void printLookUrl(a.url,code,gradient,lookMm(a.id),draft.artwork_colors,darkGarment(support.colour)).then((u:string)=>{if(active)setLooks(m=>({...m,[k]:u}));}).catch(()=>{});}
     return()=>{active=false;};
   },[lookKey]); // eslint-disable-line react-hooks/exhaustive-deps
   return <main className="design-page dt-page">
