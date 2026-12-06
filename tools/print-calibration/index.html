@@ -30,7 +30,7 @@ let cur=null,drag=null;
 const styleList=[...new Set(items.map(i=>i.style))];
 $("style").innerHTML=styleList.map(s=>`<option>${s}</option>`).join("");
 $("style").onchange=()=>{list();open(items.find(i=>i.style===$("style").value));};
-const name=it=>`${it.kind==="spin"?"360°":it.kind==="model"?"Người mẫu "+it.label:"Phẳng "+it.side+" · "+it.label} · ${it.color}`;
+const name=it=>`${it.kind==="spin"?"360°":it.kind==="model"?"Người mẫu "+it.label+(it.side==="Back"?" · sau":""):"Phẳng "+it.side+" · "+it.label} · ${it.color}`;
 // Flag a photo whose garment height/width differs from the size chart by over 25%: usually a misplaced mark.
 const odd=it=>{const m=get(it),st=styles[it.style],a=m.aspect??1,r=(m.bottom[1]-m.top[1])/((m.right[0]-m.left[0])*a);return Math.abs(r/(st.L/st.C)-1)>.25;};
 function list(){$("list").innerHTML="";for(const it of items.filter(i=>i.style===$("style").value)){const b=document.createElement("button");b.textContent=(marks[it.id]?.checked?"✓ ":odd(it)?"⚠ ":"○ ")+name(it);b.className=marks[it.id]?.checked?"ok":"todo";if(it===cur)b.setAttribute("aria-current","true");b.onclick=()=>open(it);$("list").append(b);}}

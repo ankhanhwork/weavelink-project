@@ -5056,3 +5056,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Assumptions: shirt_office uses shirt_short chart; cap crown 190×115 mm (no chart); apron 70×85 cm chart. Apron print area (400 mm) is wider than its bib, so a top-left logo leaves the bib on every view — product data issue for the owner.
 - Not checked: Design/Mockups/Try on on localhost after the tee change (session expired).
 - Remaining: owner reviews marks (machine marks wrong mainly on model aprons and some long-sleeve flats); then `apply.mjs`, run `apply.sql`, verify each style on localhost.
+
+### 2026-12-05 — Nguyễn Hải Minh — dev-nhm-polo-spin — Try on back photos
+
+- Owner request: Try on shows the back of the garment too.
+- DB: migration `20261205090000_mfg05_model_photo_back.sql` adds `subcategory_model_images.side` (Front/Back, default Front); applied via Supabase MCP.
+- Code: design rules return `side` (fronts first); Try on lists Man, Woman, Man · Back, Woman · Back and renders back photos with the back print (`photo-preview.tsx`); product page model gallery keeps Front only (`catalog-query.ts`); calibration tool lists back photos.
+- Data: 72 processed back photos (12 styles × 3 colours × 2 genders) uploaded as 900×1200 WebP to `product-images`, asset + model rows inserted; print frames from machine marks (71; 1 keeps its front frame).
+- Checks: typecheck clean; `npm test` pass; localhost tee Try on shows the back logo on Man · Back / Woman · Back and the front logo on fronts only; tee flat, 360° and Try on front show the logo at the same upper-left chest place.
+- Remaining: owner reviews marks (front and back) in the calibration tool; apply to the other 11 styles.

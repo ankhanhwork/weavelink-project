@@ -11,7 +11,7 @@ const sql = `select distinct on (vi.asset_id) 'flat' kind, vi.asset_id id, v.sub
   from app_private.product_variant_images vi join app_private.products p on p.product_id=vi.product_id
   join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version
   join app_private.product_materials pm on pm.material_profile_id=vi.material_profile_id and pm.product_version_id=v.product_version_id
-  union all select 'model', asset_id, subcategory_code, 'Front', color_name, label from app_private.subcategory_model_images`;
+  union all select 'model', asset_id, subcategory_code, side, color_name, label from app_private.subcategory_model_images`;
 export async function items() {
   const db = new pg.Client({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
   await db.connect();
