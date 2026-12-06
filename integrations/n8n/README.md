@@ -2,7 +2,19 @@
 
 Codex execution runbook: [Move to another n8n account](account-migration.vi.md). Read after the owner connects the destination MCP; discover current state, resume safely, migrate credentials/configuration, verify within the authorized budget and synchronize portable local JSON. Historical test evidence lives in development-plan section 47 and build-log entries 44–45.
 
-## Current account — 18 November 2026
+## Current account — 6 December 2026
+
+The owner reported that `group-b-2` expired. The following workflows were restored in the `group-b-3` Personal project from the repository backups. Four webhooks are published with Header Auth and have matching URL/secret pairs in the local `.env`. Gateway credentials were assigned. The existing Vercel pairs were switched for Copilot (Storefront Preview and Production) and Analytics (Staff Production). See the build log for deployment status. Full model checks are pending.
+
+| Workflow | Restored draft | App configuration |
+|---|---|---|
+| Catalogue Copilot | [Published](https://group-b-3.app.n8n.cloud/workflow/ornvL9lPYtqAIMcy) | `MFG04_AI_URL` / `MFG04_AI_SECRET` |
+| Subject segmentation | [Published](https://group-b-3.app.n8n.cloud/workflow/jiIdGg1V8xGlD9n1) | `MFG05_SEGMENT_URL` / `MFG05_SEGMENT_SECRET` |
+| Personal-photo try-on | [Published](https://group-b-3.app.n8n.cloud/workflow/fkY8eKEmtqKrS9N4) | `MFG05_TRYON_URL` / `MFG05_TRYON_SECRET` |
+| Synthetic try-on | [Draft](https://group-b-3.app.n8n.cloud/workflow/vdmBlhSFZ7i3n2nK) | No app webhook |
+| Analytics Explainer | [Published](https://group-b-3.app.n8n.cloud/workflow/mJOuY1gcEcWMbHn9) | `MFG11_AI_URL` / `MFG11_AI_SECRET` |
+
+## Previous account — 18 November 2026
 
 `group-b-1` has expired. The current MCP connection was verified as `group-b-2`. Before any execution, verify the connected account and trial allowance again. If the account expired or MCP points elsewhere, reconnect and verify the replacement first.
 
