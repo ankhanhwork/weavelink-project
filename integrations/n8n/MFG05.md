@@ -1,6 +1,6 @@
 # MFG-05 online image-edit draft
 
-Current inactive draft: https://group-b-2.app.n8n.cloud/workflow/S5GG6zxL3YPFbVkq
+Current inactive draft: https://group-b-3.app.n8n.cloud/workflow/vdmBlhSFZ7i3n2nK
 
 The 18 November 2026 restore used the repository backups. It has no app webhook and was never executed on the new account. The backup preserves `binaryMode: separate`, which the MCP settings operation did not persist explicitly on the restored draft.
 
