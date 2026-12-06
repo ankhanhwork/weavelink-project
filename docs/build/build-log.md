@@ -5065,3 +5065,10 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Data: 72 processed back photos (12 styles × 3 colours × 2 genders) uploaded as 900×1200 WebP to `product-images`, asset + model rows inserted; print frames from machine marks (71; 1 keeps its front frame).
 - Checks: typecheck clean; `npm test` pass; localhost tee Try on shows the back logo on Man · Back / Woman · Back and the front logo on fronts only; tee flat, 360° and Try on front show the logo at the same upper-left chest place.
 - Remaining: owner reviews marks (front and back) in the calibration tool; apply to the other 11 styles.
+
+### 2026-12-06 — Nguyễn Hải Minh — dev-nhm-polo-spin — Proportional print placement for all styles
+
+- Owner request: apply print placement to the remaining styles.
+- Ran `node tools/print-calibration/apply.mjs --all` (machine marks; none owner-reviewed yet): 299 photo frames (flat + model front/back, 738 DB rows by asset) written via pg transaction; 36 360° sets' `frames.json` updated (chest_mm, print_top_mm).
+- Checks: outlier scan (only cap flat, expected since the 300 mm box exceeds the 190 mm cap); visual check sheet of all 11 styles (flat, model front, model back, 360°) shows the print area on the chest/back for every style.
+- Known: apron print area wider than the bib; cap marks on model photos are rough; shirt_office uses the shirt_short chart. Owner review in the tool can refine any photo and re-run apply.
