@@ -10,7 +10,7 @@ export type ProductInput = {
   template_ids: string[];
   // MFG-10 BR-004/BR-005 (S19 production flexibility); optional so callers without these fields keep merge disabled.
   merge_enabled?: boolean; small_order_max_quantity?: number|null; production_type_key?: string;
-  capacities?: {material_profile_id:string;daily_output_capacity:number|null;version:number|null}[];
+  capacities?: {material_profile_id:string;daily_output_capacity:number|null;finishing_workdays?:number;version:number|null}[];
   // MFG-04 5.6 (S17/S18/S19): taxonomy, industries, style and colours per fabric; optional for older callers.
   subcategory_code?: string|null; audience?: string|null; collar_style?: string; sleeve_style?: string; industries?: string[];
   material_colors?: {material_profile_id:string;color_id:string}[];
@@ -85,11 +85,14 @@ export function productInput(value: unknown, allowed: {categories:string[];sizes
   const typeKey=b.production_type_key===undefined?"":text("production_type_key",40).toUpperCase();if(typeKey&&!/^[A-Z][A-Z0-9_]{1,39}$/.test(typeKey))bad("production_type_key","Use 2–40 capital letters, digits or underscores.");
   const threshold=b.small_order_max_quantity===undefined||b.small_order_max_quantity===null?null:money(b.small_order_max_quantity,"small_order_max_quantity");
   if(threshold!==null&&(threshold<moq||threshold>capacity))bad("small_order_max_quantity","Use a quantity from the minimum order quantity through the per-order capacity.");
-  const capacities=(b.capacities===undefined?[]:objects("capacities",["material_profile_id","daily_output_capacity","version"])).map(c=>{
+  const capacities=(b.capacities===undefined?[]:objects("capacities",["material_profile_id","daily_output_capacity","finishing_workdays","version"])).map(c=>{
     if(typeof c.material_profile_id!=="string"||!materials.some(m=>m.material_profile_id===c.material_profile_id))bad("capacities","Set capacity only for this product's materials.");
     const daily=c.daily_output_capacity===null?null:money(c.daily_output_capacity,"capacities"),version=c.version===null?null:money(c.version,"capacities");
     if((daily!==null&&(daily<1||daily>100000))||(version!==null&&version<1))bad("capacities","Use a positive whole number of garments per working day.");
-    return {material_profile_id:c.material_profile_id as string,daily_output_capacity:daily,version};
+    // Review item 3: finishing working days after sewing (print, embroidery, QC), 0–15 per shared profile.
+    const finishing=c.finishing_workdays===undefined||c.finishing_workdays===null?0:money(c.finishing_workdays,"capacities");
+    if(finishing>15)bad("capacities","Use 0–15 finishing working days after sewing.");
+    return {material_profile_id:c.material_profile_id as string,daily_output_capacity:daily,finishing_workdays:finishing,version};
   });
   if(new Set(capacities.map(c=>c.material_profile_id)).size!==capacities.length)bad("capacities","Duplicate material capacity.");
   if(merge){if(!typeKey)bad("production_type_key","Required when flexible production is enabled.");if(threshold===null)bad("small_order_max_quantity","Required when flexible production is enabled.");

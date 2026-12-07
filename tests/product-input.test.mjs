@@ -28,7 +28,8 @@ test("MFG-10 S19: flexible production needs a type key, a threshold within MOQ..
   const base={...draft(),materials:[{material_profile_id:"cotton",option_surcharge_vnd:0}]};
   assert.equal(productInput(base,withMaterial).merge_enabled,false);
   const ok=productInput({...base,merge_enabled:true,production_type_key:"polo",small_order_max_quantity:50,capacities:[{material_profile_id:"cotton",daily_output_capacity:45,version:null}]},withMaterial);
-  assert.equal(ok.production_type_key,"POLO");assert.equal(ok.small_order_max_quantity,50);
+  assert.equal(ok.production_type_key,"POLO");assert.equal(ok.small_order_max_quantity,50);assert.equal(ok.capacities[0].finishing_workdays,0);
+  assert.equal(productInput({...base,capacities:[{material_profile_id:"cotton",daily_output_capacity:45,finishing_workdays:3,version:null}]},withMaterial).capacities[0].finishing_workdays,3);
   for(const patch of [
     {merge_enabled:true,small_order_max_quantity:50,capacities:[{material_profile_id:"cotton",daily_output_capacity:45,version:null}]},
     {merge_enabled:true,production_type_key:"POLO",capacities:[{material_profile_id:"cotton",daily_output_capacity:45,version:null}]},
@@ -36,6 +37,8 @@ test("MFG-10 S19: flexible production needs a type key, a threshold within MOQ..
     {merge_enabled:true,production_type_key:"POLO",small_order_max_quantity:50,capacities:[{material_profile_id:"cotton",daily_output_capacity:0,version:null}]},
     {small_order_max_quantity:9},{small_order_max_quantity:101},
     {capacities:[{material_profile_id:"wool",daily_output_capacity:10,version:null}]},
+    {capacities:[{material_profile_id:"cotton",daily_output_capacity:10,finishing_workdays:16,version:null}]},
+    {capacities:[{material_profile_id:"cotton",daily_output_capacity:10,finishing_workdays:-1,version:null}]},
     {merge_enabled:"yes"},{production_type_key:"bad key!"}
   ])assert.throws(()=>productInput({...base,...patch},withMaterial),{status:422},JSON.stringify(patch));
 });

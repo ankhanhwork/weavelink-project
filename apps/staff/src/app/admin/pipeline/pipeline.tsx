@@ -1,6 +1,7 @@
 "use client";
 import {useCallback,useEffect,useRef,useState} from "react";
 import { ViewSwitch } from "../../view-switch";
+import { useGlidingInk } from "../../ink-tabs";
 import { RowMenu, TableFooter } from "../../table-kit";
 import { LeadRequests, RequestBadge, type LeadRequest } from "./lead-requests";
 import { LeadDesigns, workspaceHref, type LeadDesign } from "./lead-designs";
@@ -50,7 +51,9 @@ function blocked(l:Lead){
 
 export function SalesPipeline(){
  const[data,setData]=useState<Pipeline>(),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
+ const tabsRef=useRef<HTMLDivElement>(null);
  const[view,setView]=useState<"board"|"list">("board"),[tab,setTab]=useState<"b2b"|"b2b2c"|"unclassified">("b2b"),[search,setSearch]=useState(""),[stage,setStage]=useState(""),[owner,setOwner]=useState(""),[awaiting,setAwaiting]=useState(false),[dueMissing,setDueMissing]=useState(false),[page,setPage]=useState(1);
+ useGlidingInk(tabsRef,[tab,data?.model_counts]);
  const[openLead,setOpenLead]=useState<string|null>(null),[assignFor,setAssignFor]=useState<Lead[]|null>(null),[lostFor,setLostFor]=useState<Lead|null>(null),[selected,setSelected]=useState<string[]>([]),[customer,setCustomer]=useState("");
  const keys=useRef(new Map<string,string>()),dragged=useRef<Lead|null>(null),ready=useRef(false);
 
@@ -98,16 +101,16 @@ export function SalesPipeline(){
  return <div className="sales-pipeline-content">
   <div className="sales-pipeline-header"><div><p className="admin-eyebrow">CRM / Sales</p><h1>Sales pipeline</h1><p>{admin?"Assign, classify and move every lead. Design work stays in the Design Workspace.":"Your assigned leads from Assigned to Closed."}</p></div>
    <ViewSwitch value={view==="board"?"board":"table"} options={["table","board"]} onChange={v=>setView(v==="board"?"board":"list")}/></div>
-  <div className="pipeline-tabs" role="tablist" aria-label="Customer model">{tabs.map(t=><button key={t.key} role="tab" aria-selected={tab===t.key} onClick={()=>setTab(t.key)}>{t.label} <span>{data?.model_counts?.[t.model]??"…"}</span></button>)}</div>
+  <div ref={tabsRef} className="pipeline-tabs" role="tablist" aria-label="Customer model">{tabs.map(t=><button key={t.key} role="tab" aria-selected={tab===t.key} onClick={()=>setTab(t.key)}>{t.label} <span>{data?.model_counts?.[t.model]??"…"}</span></button>)}</div>
   <p className="visually-hidden" aria-live="polite">{notice}</p>
   {notice&&<p className="pipeline-notice" role="status">{notice} <button type="button" className="pipeline-link" onClick={()=>setNotice("")}>Dismiss</button></p>}
   {error&&<p className="pipeline-error" role="alert">{error}</p>}
-  <form className="pipeline-filters" onSubmit={e=>{e.preventDefault();void load(1).catch(x=>setError(x.message));}}>
-   <label>Search<input type="search" maxLength={100} placeholder="Customer name or email" value={search} onChange={e=>setSearch(e.target.value)}/></label>
-   {view==="list"&&<label>Stage<select value={stage} onChange={e=>setStage(e.target.value)}><option value="">All stages</option>{columns.map(s=><option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></label>}
-   {admin&&<label>Owner<select value={owner} onChange={e=>setOwner(e.target.value)}><option value="">All owners</option>{data?.sales.map(s=><option key={s.user_id} value={s.user_id}>{s.full_name}</option>)}</select></label>}
-   <label className="pipeline-check"><input type="checkbox" checked={awaiting} onChange={e=>setAwaiting(e.target.checked)}/> Design request awaiting assessment</label>
-   <label className="pipeline-check"><input type="checkbox" checked={dueMissing} onChange={e=>setDueMissing(e.target.checked)}/> Committed due date missing</label>
+  <form className="pipeline-filters data-filters tb-toolbar" onSubmit={e=>{e.preventDefault();void load(1).catch(x=>setError(x.message));}}>
+   <label className="tb-search"><span className="tb-label">Search</span><input type="search" maxLength={100} placeholder="Customer name or email" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+   {view==="list"&&<label className="tb-chip tb-ico-flag"><span className="tb-label">Stage</span><select value={stage} onChange={e=>setStage(e.target.value)}><option value="">All stages</option>{columns.map(s=><option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></label>}
+   {admin&&<label className="tb-chip tb-ico-users"><span className="tb-label">Owner</span><select value={owner} onChange={e=>setOwner(e.target.value)}><option value="">All owners</option>{data?.sales.map(s=><option key={s.user_id} value={s.user_id}>{s.full_name}</option>)}</select></label>}
+   <label className="tb-toggle" title="Design request awaiting assessment"><input type="checkbox" checked={awaiting} onChange={e=>setAwaiting(e.target.checked)}/><span>Awaiting assessment</span></label>
+   <label className="tb-toggle" title="Committed due date missing"><input type="checkbox" checked={dueMissing} onChange={e=>setDueMissing(e.target.checked)}/><span>Due date missing</span></label>
    <button type="button" className="filter-clear" disabled={busy||!filtered} onClick={()=>{setSearch("");setStage("");setOwner("");setAwaiting(false);setDueMissing(false);}}>Clear filters</button>
   </form>
   {admin&&data&&data.customers.length>0&&<form className="pipeline-add" onSubmit={e=>{e.preventDefault();void command({action:"create",customer_id:customer}).then(ok=>{if(ok){setCustomer("");setNotice("Lead added to Lead In.");}});}}>
@@ -192,13 +195,38 @@ function LostDialog({lead,command,onClose}:{lead:Lead;command:Command;onClose:()
 /** S27 §3.10–3.12 detail panel: header, stage path, lead fields, design requests and the Activity/Notes/Reviews tabs. */
 function LeadPanel({id,admin,command,busy,onMove,onAssign,onClose}:{id:string;admin:boolean;command:Command;busy:boolean;onMove:(l:Lead,t:string)=>Promise<void>;onAssign:(l:Lead)=>void;onClose:()=>void}){
  const[detail,setDetail]=useState<Detail>(),[error,setError]=useState(""),[tab,setTab]=useState<"activity"|"design"|"notes"|"reviews">("activity");
+ const tabsRef=useRef<HTMLDivElement>(null);useGlidingInk(tabsRef,[tab,detail]);
  const fetchDetail=useCallback(async()=>{const r=await fetch(`/api/sales/pipeline/${id}`,{cache:"no-store"}),b=await r.json();if(r.status===401){signIn();return;}if(!r.ok){setDetail(undefined);setError(r.status===404?"This lead is not in your scope (it may have been reassigned). Close this panel to continue.":`${b.error.message}`);return;}setDetail(b);setError("");},[id]);
  useEffect(()=>{void fetchDetail();const f=()=>void fetchDetail();window.addEventListener("lead:refresh",f);return()=>window.removeEventListener("lead:refresh",f);},[fetchDetail]);
- useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!document.querySelector("dialog[open]"))onClose();};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k);},[onClose]);
- const act:Command=async b=>{const ok=await command(b);await fetchDetail();return ok;};
+ // Unsaved work: any form in the panel the user typed in and has not saved yet. Closing (X, Escape or a click outside)
+ // with unsaved work asks in a centred dialog: save and exit, or exit without saving.
+ const panelRef=useRef<HTMLElement>(null),confirmRef=useRef<HTMLDialogElement>(null),dirty=useRef(new Set<HTMLFormElement>()),submitting=useRef<HTMLFormElement|null>(null),inflight=useRef<Promise<boolean>[]>([]);
+ const[saving,setSaving]=useState(false),[saveError,setSaveError]=useState("");
+ const unsaved=()=>[...dirty.current].filter(f=>f.isConnected);
+ const requestClose=useCallback(()=>{if(!unsaved().length){onClose();return;}setSaveError("");confirmRef.current?.showModal();},[onClose]);
+ useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!document.querySelector("dialog[open]"))requestClose();};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k);},[requestClose]);
+ // Open below the sticky Staff toolbar, which would otherwise cover the header and its close button.
+ useEffect(()=>{const fit=()=>{const t=document.querySelector(".staff-toolbar"),p=panelRef.current;if(t&&p)p.style.top=`${Math.max(0,Math.round(t.getBoundingClientRect().bottom))}px`;};fit();window.addEventListener("resize",fit);return()=>window.removeEventListener("resize",fit);},[]);
+ useEffect(()=>{const down=(e:PointerEvent)=>{const t=e.target as Element;if(!panelRef.current||panelRef.current.contains(t)||t.closest("dialog"))return;requestClose();};document.addEventListener("pointerdown",down);return()=>document.removeEventListener("pointerdown",down);},[requestClose]);
+ const act:Command=async b=>{const form=submitting.current;submitting.current=null;const run=command(b);inflight.current.push(run);const ok=await run;if(ok&&form)dirty.current.delete(form);await fetchDetail();return ok;};
+ async function saveAndExit(){
+  const forms=unsaved(),invalid=forms.find(f=>!f.checkValidity());
+  if(invalid){confirmRef.current?.close();invalid.reportValidity();return;}
+  setSaving(true);setSaveError("");inflight.current=[];
+  for(const f of forms)f.requestSubmit();
+  const results=await Promise.all(inflight.current);setSaving(false);
+  if(results.every(Boolean)){confirmRef.current?.close();onClose();}else setSaveError("Some changes could not be saved. Check the message in the panel, or exit without saving.");
+ }
  const l=detail?.lead,pending=detail?.reviews.filter(r=>r.status==="Pending").length??0;
- return <aside className="pipeline-panel" role="dialog" aria-modal="false" aria-labelledby="lead-panel-title">
-  <header><h2 id="lead-panel-title">{l?.full_name??"Lead"}</h2><button type="button" className="is-secondary" onClick={onClose} aria-label="Close lead details">Close</button></header>
+ return <aside ref={panelRef} className="pipeline-panel" role="dialog" aria-modal="false" aria-labelledby="lead-panel-title"
+  onInput={e=>{const f=(e.target as HTMLInputElement).form;if(f)dirty.current.add(f);}} onChange={e=>{const f=(e.target as HTMLInputElement).form;if(f)dirty.current.add(f);}} onSubmitCapture={e=>{submitting.current=e.target as HTMLFormElement;}}>
+  <header><h2 id="lead-panel-title">{l?.full_name??"Lead"}</h2><button type="button" className="pipeline-panel-close" onClick={requestClose} aria-label="Close lead details" title="Close">×</button></header>
+  <dialog ref={confirmRef} className="pipeline-dialog pipeline-leave" aria-labelledby="lead-leave-title" onClick={e=>{if(e.target===e.currentTarget&&!saving)e.currentTarget.close();}}>
+   <h2 id="lead-leave-title">Save changes before closing?</h2>
+   <p>You have unsaved changes in this lead. Save them and close, or close without saving.</p>
+   {saveError&&<p className="pipeline-error" role="alert">{saveError}</p>}
+   <div className="pipeline-dialog-actions"><button type="button" className="is-secondary" disabled={saving} onClick={()=>{confirmRef.current?.close();onClose();}}>Exit without saving</button><button type="button" disabled={saving} onClick={()=>void saveAndExit()}>{saving?"Saving…":"Save and exit"}</button></div>
+  </dialog>
   {error&&<p className="pipeline-error" role="alert">{error}</p>}
   {!l?!error&&<p role="status">Loading lead…</p>:<>
    <ol className="pipeline-path" aria-label="Stage path">{STAGES.slice(1).map(s=><li key={s} aria-current={l.pipeline_stage===s?"step":undefined}>{STAGE_LABEL[s]}</li>)}</ol>
@@ -211,7 +239,7 @@ function LeadPanel({id,admin,command,busy,onMove,onAssign,onClose}:{id:string;ad
    </dl>
    {!closed(l.pipeline_stage)&&<EditLead lead={l} busy={busy} command={act}/>}
    {l.owner_staff_id&&!closed(l.pipeline_stage)&&<LogInteraction lead={l} busy={busy} command={act}/>}
-   <div className="pipeline-tabs" role="tablist" aria-label="Lead details">{([["activity","Activity"],["design",`Design (${detail.designs.length} designs · ${detail.design_requests.length} requests)`],["notes","Internal Notes"],["reviews",`Admin Reviews${pending?` (${pending} pending)`:""}`]] as const).map(([k,v])=><button key={k} role="tab" aria-selected={tab===k} onClick={()=>setTab(k)}>{v}</button>)}</div>
+   <div ref={tabsRef} className="pipeline-tabs" role="tablist" aria-label="Lead details">{([["activity","Activity"],["design",`Design (${detail.designs.length} designs · ${detail.design_requests.length} requests)`],["notes","Internal Notes"],["reviews",`Admin Reviews${pending?` (${pending} pending)`:""}`]] as const).map(([k,v])=><button key={k} role="tab" aria-selected={tab===k} onClick={()=>setTab(k)}>{v}</button>)}</div>
    {tab==="activity"&&<ActivityTab items={detail.activity}/>}
    {tab==="design"&&<><LeadDesigns lead={l} designs={detail.designs} linkable={detail.linkable_designs} busy={busy} command={act}/>
     <p><a href={workspaceHref(`/consultant/design-workspace/new?lead=${l.consultation_id}`)}>Start a new design for this lead</a></p>
@@ -255,7 +283,7 @@ function LogInteraction({lead,busy,command}:{lead:Lead;busy:boolean;command:Comm
  return <form className="pipeline-edit" onSubmit={e=>{e.preventDefault();void command({action:"interaction",consultation_id:lead.consultation_id,interaction_type:type,channel,summary,occurred_at:`${at}:00+07:00`}).then(ok=>{if(ok){setSummary("");setAt(now());}});}}>
   <b>Log interaction</b>
   <label>Type<select value={type} onChange={e=>setType(e.target.value)}><option value="General">General</option><option value="DesignDiscussion">Design discussion</option></select></label>
-  <label>Channel<select value={channel} onChange={e=>setChannel(e.target.value)}>{["Phone","Email","Zalo","Messenger","Meeting","Other"].map(c=><option key={c}>{c}</option>)}</select></label>
+  <label>Channel<select value={channel} onChange={e=>setChannel(e.target.value)}>{["Phone","Email","Zalo","Messenger","Meeting","Other"].map(c=><option key={c} value={c}>{c}</option>)}</select></label>
   <label>When (Vietnam time)<input type="datetime-local" required max={now()} value={at} onChange={e=>setAt(e.target.value)}/></label>
   <label>Summary<textarea required minLength={1} maxLength={5000} rows={2} value={summary} onChange={e=>setSummary(e.target.value)}/></label>
   <div className="pipeline-dialog-actions"><button disabled={busy||!summary.trim()}>Save interaction</button></div></form>;

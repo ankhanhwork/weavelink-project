@@ -5072,3 +5072,315 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Ran `node tools/print-calibration/apply.mjs --all` (machine marks; none owner-reviewed yet): 299 photo frames (flat + model front/back, 738 DB rows by asset) written via pg transaction; 36 360° sets' `frames.json` updated (chest_mm, print_top_mm).
 - Checks: outlier scan (only cap flat, expected since the 300 mm box exceeds the 190 mm cap); visual check sheet of all 11 styles (flat, model front, model back, 360°) shows the print area on the chest/back for every style.
 - Known: apron print area wider than the bib; cap marks on model photos are rough; shirt_office uses the shirt_short chart. Owner review in the tool can refine any photo and re-run apply.
+
+### 2026-11-30 10:47 ICT · Thành · dev-thanh-restore-filter-spacing · Restore S47 toolbar layout
+
+- Restored apps/staff/src/app/admin/analytics/overview.module.css from dc47c16 after the merge of #74 left both branches on the reverted layout. This log records the release check.
+- Staff production build passed with a Turbopack warning in product-images.ts. Edge on localhost measured identical Product widths on Overview and Journey at seven viewport widths from 360px through 1920px. The four single-row desktop layouts had 12px gaps on both sides of Buyer segment. Both controls were 400px wide at 1920px. No external service calls in the layout test.
+### 2026-11-29 — Nguyễn Hải Minh — dev-nhm-storefront-ui-polish — Storefront UI polish from owner review
+
+- Breadcrumbs: one shared `Breadcrumbs` component (`apps/storefront/src/app/breadcrumbs.tsx`) on every customer page that had one (catalog, product, design request new/detail, My designs, design review, orders list/new/merge/terms/summary/detail/payment, forgot/reset password, new My info pages). Home first, every ancestor a link (product crumb keeps the catalog filters). Rule: no separate "← Back" arrows; the product page "← Back to results" was removed. The design tool's own `←` in `designs/new/workspace.tsx` was left untouched (another session owns that file) and is the one remaining exception.
+- Tighter page tops: catalog heading/search/toolbar spacing, orders/order-create/design headings.
+- Product Highlights: per-fabric cards with aligned score rows, 5-dot meters and a checked pros list; equal heights.
+- My orders rows: the "•••" menu was removed (the row opens the detail); Cancel (and Edit when a sample revision allows it) show as inline buttons only when the server allows them; Cancel first asks for confirmation in a browser dialog, then opens the detail cancel panel (reason + Confirm cancellation).
+- My designs and My orders share one layout (owner follow-up): white filter card (search or Product, Status, always-visible "Clear filters" greyed when nothing is set, all 2.6rem high), uppercase-grey table header, shared TableFooter (rows per page 10/20/50, "x–y of N", numbered pager with gaps, current page blue). Filters, page and rows per page are kept in the URL on both pages. Default 20 rows follows S34 (default 20). `GET /api/designs` accepts `page_size` 10/20/50; `GET /api/orders` accepts 1..100 (default unchanged).
+- Notifications (shared panel, both portals): unread badge on the bell (99+ cap; refreshed on sign-in and whenever the panel closes); compact rows with unread dot, 2-line body, time · email state, right-aligned Mark read, unread count badge, icon close, "Mark all read" (`POST /api/notifications {all:true}` — sets read_at only on the session owner's unread notices). Root cause of the overflowing Storefront buttons: the round header-icon style applied to every button inside the account menu; now scoped to the bell and avatar.
+- My info: S11/S12 are specified (Member actor) and the account menu already linked `/profile`, but Storefront had no page (404). Added `/profile` and `/profile/change-password` for Customers: name edit with expected_version, read-only email and account type, change password (other sessions revoked), sign out. The Staff S11 handler moved to `packages/auth/src/profile.ts` and serves both portals; Staff re-exports it unchanged. Customer email change is off: the provider email-sync trigger (migration 20261125054954) only covers Staff identities, so enabling it needs a reviewed migration.
+- Checks: workspace typecheck, both production builds and `npm test` 382/382 passed; new tests for Customer profile, mark-all-read and gallery page_size. Localhost (worktree server on :3005, signed-in demo Customer) checked catalog, product Highlights, My designs (page size 24 → `?page_size=24`, 13 of 13 shown), My orders footer, notification popover and page, order detail, My info and Change password. Not exercised live: Mark all read and password/name saves (would change shared demo data; POST also needs the :3000 origin). No DB migrations, n8n runs or Vercel changes.
+- S24/S26 rebuilt to the mockups (owner request): S24 has the product card with image, requirement counter, dashed drag-and-drop reference upload with removable file list, numbered "How it works" and an Important notes box (internal CRM wording removed). S26 request detail has a preview with thumbnails, status pill, Approve / Request revision, Order this design for the approved current version, tabs (Design versions / Original references / Request details with fee acceptance, cancel and Request new service), the revision form in the right column and one Conversation thread (your revision requests + Dony replies). `/designs/{id}` (technical adjustment review) uses the same layout. Submit and review logic unchanged. Not built: feedback attachments (0–3 files, S26 #6) need a new table and changes to `review_shared_design`, i.e. a reviewed migration. Localhost: S24 form and two S26 requests (Approved, UnderReview) viewed; the revision form was not seen live because no request is currently Shared for review.
+- S26 #6 feedback attachments (owner approved "build it"): migration `20261129163005_mfg05_feedback_attachments` applied to `weavelink-database` (read-only connection check first). Adds `design_feedback.attachment_ids uuid[]` (max 3); a trigger keeps feedback append-only (attachments set once, by the author, in the transaction that recorded the revision, only own Safe PNG/JPEG/WebP User images); `staff_customer_design_read` also serves those images to authorised Sales/Sales Admin. Storefront revision forms (S26 request detail and `/designs/{id}`) upload 0–3 images through the existing signed-upload + scan flow (`lib/feedback-upload.ts`), the API validates and stores them, and the conversation shows thumbnails; Staff S29 workspace shows them under "Customer revision request". Checked live: the guard rejects changing existing feedback (rolled-back test). Not exercised end to end: no request is currently Shared for review in the demo data. New unit test covers limits (max 3, distinct, not on approval).
+- 2026-11-30 owner follow-up: catalog top tightened again on desktop (breadcrumb 34 px tall, search directly under it, 8 px to the "All (N)" row; sticky offsets adjusted). Localhost :3005 at 1600 px: breadcrumb 68–102, search 102–155, toolbar 163–211 (was 68–112 / 112–176 / 192–245).
+- 2026-11-30 owner: catalog search reworked to S14 §5 (lines 57–68). Typing only opens Product Finder suggestions (the grid no longer re-filters every 450 ms); Enter with no active row, "View all results", a popular/recent/correction keyword chip, or clear runs the grid search and closes the panel; Enter on an active row opens that product. The clear × now sits inside the field, shows only when there is text, empties the input and, if a search was applied, removes it from the grid (it used to sit outside the field and only reopen the panel). Other filters now keep the applied query instead of picking up unsubmitted text; duplicate keyword chips removed. Localhost :3005: typing "polo" kept "All (12)" with suggestions; Enter → `?q=polo`, "All (2)", panel closed; × → query removed, "All (12)".
+- 2026-11-30 owner: Product Finder empty state. Chip display bug fixed (the round icon-button rule shrank keyword chips and the footer button to 2.5 rem). Panel now groups "Recent searches" (this browser session), "Popular keywords" (fixed list `popularKeywords` in `lib/search-config.ts`, shown only when they reach a Published product), "Recently viewed" (up to 3 products opened from the finder this session, sessionStorage only, listed first and removed from Featured) and "Featured products" (first 4 garment styles: `popularity` boost in `search-config.ts`, then A–Z). Localhost :3005: opened a suggestion, returned, the product showed under Recently viewed.
+- Phone pager: "1–1 of 1" sat alone, left-aligned, above a centred pager. The count and page buttons now share one row (count left, pages right); footers with a page-size select still wrap.
+- Phone Analytics filters: the global phone select rule (`padding-left: .55rem !important`) let text run under the leading icon ("All products"). Selects after an icon keep 38px.
+- Tablet Design requests grid: action buttons were stacked with no spacing and wrapped text. They are now full-width, 2.6rem tall, with .5rem between them and 1rem after the facts.
+- iPad Pro (1032px, sidebar open) Analytics KPI cards: the 170px minimum let the icon overlap the amount. The cards switch to 2×2 when their container is under 900px (container query); wide screens keep four across.
+- Scan on localhost (Analytics, Pipeline, Design requests, Orders, Products, Payments, Contracts, Production planning at 393, 768 and 1032px, plus Analytics at 1440px): no page overflow; KPI 2×2 up to 1032px and four across at 1440px; pager on one row except on phones with many pages or a page-size select.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — S36 filter layout and tablet sidebar
+
+- S36 filters (request with screenshots), `admin/orders/orders.tsx` and `globals.css`:
+  - Desktop (≥1024px) uses a 3-column grid: Order number (2 columns) and Customer; then Product, Status and Clear filters; then Created from, Created to and the production-planning link directly under Clear filters.
+  - The link moved inside the filter card. It is labelled "Production planning →" so it fits one line in EN/VN (same name as the sidebar item), as an outlined navy button the height of the fields.
+  - Tablet keeps the 2-column grid. Phone shows Clear filters on its own row (right-aligned, like other filter bars) and the planning button full width.
+- Sidebar on tablets and small laptops (761–1199px), `staff-shell.tsx`:
+  - A saved "expanded" choice used to push content into 430px at 768px (78px page overflow, squeezed cards). These widths now always start on the icon rail; the saved choice applies on wide screens.
+  - Opening the sidebar there overlays the page with a shadow instead of pushing it.
+- Checked on localhost:
+  - 1027px: grid placement as requested; both actions 46px tall.
+  - 768px: starts collapsed, no page overflow; the opened sidebar overlays without moving content.
+  - 393px: no overflow; full-width planning button.
+  - Sales Admin session; `npm test` passed 345/345 and typecheck passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Design-critique fixes (top 3)
+
+- Following the Staff design critique (requested by the user):
+  1. **One status-badge style:**
+     - The remaining old pills now use the shared `StatusBadge` (seven colour groups): S27 pipeline stage; S37 transition from/to, contract, deposit/balance and refund status; S46 run status; S41 payment detail; S39 contract detail; S44 template editor (status plus version).
+     - "Approval required" uses the bad tone.
+     - Payment purpose ("Deposit/Balance") stays a neutral tag because it is a category, not a status.
+  2. **Analytics loading:** the first load now shows placeholders shaped like the four KPI cards and two charts (shimmer, off under reduced motion), and the date field reads "Loading…" instead of "Choose dates". Previously the page was almost blank for 10–15 seconds on a slow network.
+  3. **Consistency:**
+     - S46 summary cards use the Analytics KPI card style (white card, sentence-case label, large navy figure, red-tinted alert card instead of a coloured side bar).
+     - Every "Clear filters" uses the same .9rem text (Products was 13.6px, others 16px).
+     - The button-colour rule already holds and was not changed: gold for create/export page actions, navy for workflow actions.
+- Files: `admin/orders/[id]/detail.tsx`, `admin/production-planning/planning.tsx`, `admin/payments/[id]/payment.tsx`, `admin/contracts/[contractId]/contract.tsx`, `admin/contracts/templates/editor.tsx`, `admin/pipeline/pipeline.tsx`, `admin/analytics/{overview.tsx,overview.module.css}`, `globals.css`.
+- Checked on localhost:
+  - No `staff-order-pill` usage remains.
+  - Order detail badges read Delivered-awaiting-balance (teal), Signed and Succeeded (green) and Due (amber); the pipeline stage reads Assigned (blue).
+  - S46 cards match Analytics; the Analytics placeholders render during a simulated slow load.
+  - Typecheck passed and `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Status filters failed after translation
+
+- Problem (reported): Design requests listed an "Under review" request, but filtering by that status showed nothing.
+- Cause: the options had no `value`, so the browser used the option text, and the EN/VN auto-translator rewrites that text ("UnderReview" → "Under review" / "Đang xem xét"). The selected value then no longer matched the state code. Values whose label did not change (for example "Delivered") kept working, which hid the bug.
+- Fix: all 16 code-driven `<option>` lists in both apps now set `value` to the code, while the label is still translated. They cover Staff Design requests, Pipeline, Contracts, Products (list and editor), Analytics, Design workspace, System logs and Staff accounts, plus Storefront orders, catalog Copilot and design workspace.
+- Checked on localhost: Design requests "Under review" filter in EN and "Đang xem xét" in VN each showed the one under-review request; S36 status "Chờ duyệt thiết kế số" showed 8 orders, matching the API count. Typecheck passed and `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — S36 filters redesigned as a toolbar
+
+- Request: the S36 filters had too many boxes; the user asked for a cleaner, more distinctive design with icons.
+- New toolbar (`admin/orders/orders.tsx`, `globals.css`):
+  - **One search field** with a magnifier icon. An `SO-…` entry searches the exact order number (`q`, as before) and anything else matches the customer name (`customer`). The API, URL and session keys are unchanged, so back-navigation from S37/S46 still restores the list.
+  - **Filter chips:** pill-shaped Product and Status selects with icons (box, flag), and a "Created date" chip that opens a small From/To popover. The popover closes on outside click or Escape.
+  - Active chips are tinted navy and show their value (for example "01/11 – 11/11").
+  - "Clear filters" is a text link shown only when something is filtered.
+  - Below the toolbar, the result count sits on the left and "Production planning →" on the right as a pill button.
+  - Phones: the search spans the row and the chips sit in one swipeable row; the date popover spans the toolbar.
+- Removed the previous S36 grid/console CSS. Added the `search` and `flag` icons to the shared analytics `Icon` set, and VN entries ("Tìm mã đơn hoặc khách hàng", "Tìm đơn hàng", "Ngày tạo", "Đến").
+- Checked on localhost:
+  - "SO-2026-0009" gave exactly that order; "R6" gave 17 orders by customer; dates 01/11–11/11 set the chip and the URL.
+  - The popover opens and closes and stays inside the screen at 393px.
+  - At 393px the icons clear the text (icon ends 31px, text starts 38px) and there is no page overflow; at laptop width there is no overflow either.
+  - Typecheck passed and `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Toolbar filters on every Staff list
+
+- Request: apply the S36 toolbar style to the other list pages.
+- Pipeline, Design requests, Contracts, Payments and Products filter bars now use shared `tb-*` toolbar classes (`globals.css`):
+  - a grey search field with a magnifier;
+  - icon chips for dropdowns (flag, users, box, tag, refund), with the label kept for screen readers only;
+  - "prefix" chips that keep a short visible label for date and sort fields ("From/To", "Sort");
+  - selected chips tinted navy;
+  - "Clear filters" as a text link, hidden while disabled.
+- Markup changes:
+  - Labels are wrapped in `.tb-label` spans.
+  - Pipeline's customer-name search moved first with a placeholder.
+  - Payments' order/transaction search moved first.
+  - Contracts status "All" and Products category "All" now read "All statuses" and "All categories".
+  - Filtering logic, values and API keys are unchanged.
+- Selectors are scoped to the shared toolbar and outrank the older filter-bar rules (several use `!important`); the old rules remain for other forms.
+- Checked on localhost at laptop width: all five pages show the toolbar, the Payments chips sit at natural width with full date fields, and the Products sort chip keeps its pill. At 393px, Payments wraps with no page overflow and nothing off-screen. Typecheck passed and `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Chip icon, date-range chip, Products tabs
+
+- **Icon (phone, reported):** the cube "box" icon read as two overlapping shapes at 16–18px. Product (S36) and Category (Products) chips now use a simple shirt icon, matching the sidebar's Products item (`shirt` added to the shared `Icon` set and to the toolbar mask).
+- **One date-range chip (request):** new shared `DateRangeChip` in `table-kit.tsx`. It is a pill that shows "dd/mm – dd/mm" once set, opens a From/To popover and closes on outside click or Escape. S36 uses it ("Created date") instead of its inline copy, and Payments uses it ("Date range") instead of two separate From/To chips. Its icons are anchored to the summary, so they stay in the pill when the popover spans the toolbar on phones.
+- **Products status tabs (request):**
+  - Redesigned as one row with count chips and a 3px navy underline that glides (280ms; off under reduced motion).
+  - Tabs switch in place (`pushState`, no reload; Back restores the tab), and modifier-clicks still open a new tab.
+  - On phones the row scrolls inside itself and centres the chosen tab; it no longer wraps to two lines.
+- Checked on localhost:
+  - Phone 393px: no page overflow; Payments dates sent `date_from/date_to=2026-11-11` and the chip read "11/11 – 11/11"; the popover sat inside the screen (27–366px).
+  - Products tabs: Hidden gave 28 products and Archived gave 3; Back returned to All; the ink was mid-glide at 120ms (108px on the way to 195px).
+  - Laptop showed no overflow. Typecheck passed and `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Phone/tablet filter grid and hover jump
+
+- Scope (requested): phones and tablets only, below 1024px; laptop/desktop unchanged.
+- **Hover jump (reported):** the phone select reset (`padding-left: .55rem !important`) also matched `:hover`/`:focus` and outranked the chip rule. On hover the text slid under the icon and the bar jumped. A stronger rule now keeps the chip padding (2.3rem left, 2.2rem right) in every state; hover kept 36.8px.
+- **One filter layout (reported):**
+  - S36 used a sideways-scrolling chip row that hid filters, while the other pages had full-width stacked chips with empty space.
+  - All toolbars (`.tb-toolbar` and S36) now use one grid: the search spans the row and chips fill equal columns (2 on phones, 3 on tablets), so every filter is visible and no box is half empty.
+  - Clear filters ends the block on the right, the view switch sits in the last column, and the date popover spans the toolbar.
+  - Page rules (Products full-width selects, Payments' 2-column grid) are overridden inside toolbars.
+- Checked on localhost, comparing filter rows at 393, 768 and 1280px for Orders, Pipeline, Design requests, Contracts, Payments and Products:
+  - 393px: two equal columns (164px), Clear on the right.
+  - 768px: three columns (188–200px).
+  - 1280px: unchanged single row.
+  - No page overflow and no hidden filter. `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Toolbar chips align
+
+- Reported: in the Payments toolbar the Sort/Date chips were misaligned. Measured: the date-range chip's `<details>` sat on the text baseline, 4px below the other chips (top 235 against 231). `.s36-dates` is now an inline-flex box centred like the other chips, which also fixes the S36 "Created date" chip.
+- Checked on localhost: Purpose, Status, Refund, Date range and Sort chips all start at top 229 with a height of 40px. Inside the Sort chip, the label and value share one weight and spacing.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Date popover stays on the page
+
+- Reported: on S36 the "Created date" popover ran off the right edge. `DateRangeChip` (`table-kit.tsx`) now measures the popover when it opens and, if it would pass the viewport edge, aligns it to the chip's right edge instead of its left.
+- Checked on localhost at 1205px:
+  - Orders, chip at 1000–1160px: popover 821–1160px, no page overflow.
+  - Payments, chip mid-toolbar: popover still opens rightwards (285–638px).
+  - Phones and tablets keep the toolbar-wide popover.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Analytics icon fields on hover
+
+- Reported: on phones the Analytics Product field showed its text over the icon. Same cause as the toolbar chips: the phone select reset (`padding-left: .55rem !important`, also matching `:hover`/`:focus`) outranked the icon-field rule. Any select that follows an icon now keeps 38px of left padding in every state (`globals.css`). The Analytics Product icon is now the shirt icon, as on the other pages.
+- Checked on localhost with real hover:
+  - Phone 393px: Analytics Overview (Product, Buyer segment), Journey (Product), Payments chips (Purpose) and the Sort prefix chip all keep their text after the icon (text 36.8–38px, icon ends 28.8–29px).
+  - Tablet 768px: Analytics Product also correct, with no page overflow.
+  - Other icon fields: only Analytics uses icon + select; the toolbar chips share the rule fixed earlier.
+  - `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Long card titles wrap on phones/tablets
+
+- Reported: on Contracts (phone) the template name "UAT 2.3 synthetic template 2026-11-23T08:26" ran under the ⋯ menu and off the card. Cause: in card mode a nowrap rule for badges and links (`td > :is(span,b,em,a)[class]`) also hit the card-title link. Below 1024px the first-cell title now wraps (`overflow-wrap: anywhere`) and keeps the right padding reserved for the menu; status badges keep nowrap.
+- Checked on localhost by measuring the text box of each card title against its ⋯ menu and card edge at 393 and 768px. Contracts (templates and contracts), Orders, Design requests, Payments, Products and Pipeline are all clean: the long template title ends at 316px with the menu at 329px, and there is no page overflow. `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Production planning leaves the sidebar
+
+- Request: S46 is reached from the "Production planning →" button on S36, so its sidebar entry was removed (`lib/staff-menu.ts`). Orders gains `also: ["/admin/production-planning"]` and `staff-shell.tsx` marks Orders as current on S46, so the sidebar still shows where the user is.
+- The route, server authorization, notification links and the S37 links to S46 are unchanged. `tests/staff-menu.test.mjs` was updated for the new Sales Admin menu.
+- Checked on localhost: the Sales Admin sidebar shows Sales pipeline, Design requests, Orders, Contracts, Payments, Products and Analytics; on S46, Orders is highlighted; the S36 planning button is present. Typecheck passed and `npm test` passed.
+
+### 2026-11-25 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Gliding ink on every tab bar
+
+- Request: a more distinctive tab-underline motion, applied wherever an underline tab bar is used.
+- New shared hook `apps/staff/src/app/ink-tabs.ts` (`useGlidingInk`), with this "ink drop" motion (Web Animations, 560ms, off under reduced motion):
+  1. The ink stretches across the old and new tab while thinning (scaleY .55).
+  2. It overshoots the new tab slightly while thickening (scaleY 1.25).
+  3. It settles on the new tab.
+- Extras:
+  - The chosen tab lifts in, and its count chip pops.
+  - A faint ghost ink follows the hovered tab as a preview.
+  - The ink has a navy-to-blue gradient.
+  - Bars scroll sideways on small screens and centre the active tab.
+  - With `storeKey`, the last position survives page loads, so the Analytics Overview/Journey tabs (separate routes) still glide from the previous tab.
+- Applied to:
+  - Products status tabs (replacing the earlier one-off ink);
+  - Contracts Templates/Contracts;
+  - the contract template editor (Edit/Preview);
+  - Analytics Overview/Journey.
+- Shared `.ink-tabs` CSS replaces the static underlines and the Products-only rules.
+- Checked on localhost:
+  - Products All→Hidden sampled at 180ms: width 296, scaleY .75 (stretch). At 260–380ms: x 279→338, scaleY 1.12–1.07 (overshoot). At 460ms it settled at x 337, width 120.
+  - Contracts stretched to 240px and settled on Contracts (139/140).
+  - Analytics Journey ended under its tab with the stored position updated.
+  - The editor Preview tab shows the ink under it.
+  - Typecheck passed and `npm test` passed.
+
+### 2026-11-30 ICT — Claude Code (for long) — `dev-long-ui-polish` (PR #45) — Merge review ("Kiểm tra merge đơn"): S31/S46 parity
+
+- Review item 1, confirmed and fixed:
+  - `fitsOpenRun` (S31 flexible eligibility, used by `flexible-offer.ts`) ignored the date. A `ScheduledOpen` run past its start still counted as open, so a Customer could lose the Flexible option and its incentive while S46 (fixed earlier in this PR) no longer offered that run.
+  - It now takes `today` (Asia/Ho_Chi_Minh, default `localDate(new Date())`) and skips runs that start before today, the same rule as `recommend()`.
+  - Tests pass `today` explicitly. A parity test reproduces the review case: a run of 10 garments starting 23/11 with a member due 27/11, and a new 10-garment order on 30/11. S31 and S46 both say no; on 23/11 both say yes. `npm test` passed 346/346 and typecheck passed.
+- Review item 2, confirmed but not changed: the capacity ledger (`feasibility`, `allocateRun` inputs) counts approved runs only. Approved individual plans have no schedule columns (`individual_production_plans` stores only status and incentive), so they reserve nothing. Fixing this needs a data-model change (planned start/quantity per approved individual plan) and a business decision, because S46 says "No speculative individual slot is reserved" while the review asks to hold capacity once Admin approves.
+- Review item 3, confirmed but not changed: feasibility compares the sewing finish with the committed date. There is no data for print, embroidery or QC durations, and the spec only requires a separate decoration review. A per-order finishing date needs new inputs and rules from the owner.
+
+### 2026-11-30 ICT — Claude Code (for long) — `dev-long-staff-polish-2` — Re-applied unmerged Staff work; individual plans book capacity
+
+- **Branch:** PR #45 was closed on 23/11 after the owner cherry-picked its Staff part into `dev` (#49). The 14 later commits from `dev-long-ui-polish` never reached `dev`. They are re-applied on a new branch from the latest `dev` (`316ef42`):
+  - toolbar filters;
+  - date-range chip;
+  - phone/tablet filter grid;
+  - gliding tab ink;
+  - option values;
+  - card titles;
+  - planning link moved from the sidebar to Orders;
+  - S31/S46 parity.
+- **Conflicts were resolved in favour of newer team work:**
+  - Pipeline keeps Quốc Anh's rewrite (plan 1.1–1.6), so the toolbar change is not applied there.
+  - The staff shell keeps the grouped menu; Orders is still highlighted on S46.
+  - Analytics keeps the Apply flow and Link tabs, with the ink added.
+  - All Staff badges use `staff-status-badge` (7 tones); the shared package badge stays 4-tone for Storefront.
+- **Merge review item 2 (owner decision 30/11: "Reserve once approved"):**
+  - Approving an individual plan now books the next free slots on the shared capacity ledger from the next working day. Late plans stay approvable and are shown as at risk.
+  - The ledger (`feasibility`) and S46 recommendations count booked individual plans in approval order, so runs and individual plans no longer share the same remaining capacity.
+  - Cancellation releases an unstarted plan (`Released`) and frees its slots.
+  - S46 shows "Booked sewing" on the plan card.
+  - Migration `20261130100000_mfg10_individual_plan_capacity.sql` adds the schedule and `released_at` columns, the Released state with named checks, and releasing in `release_production_assignment`.
+  - The code detects the new columns and keeps the previous behaviour until the migration is applied.
+- **Not yet done:**
+  - The migration is **not applied** (no Supabase MCP in this session). After applying it, run `supabase/tests/individual_plan_capacity.sql`.
+  - S31 `open_run_ledger` still counts runs only, a small remaining gap for the Storefront eligibility check.
+  - Item 3 (decoration/finishing durations) needs owner inputs.
+- **Checks:**
+  - Typecheck passed and `npm test` passed 395/395; a new test checks that a booked individual plan blocks a group from reusing its slots.
+  - On localhost, the S46 board API returned 200 with the migration unapplied (fallback path).
+
+## 2026-11-30 — MFG-10 merge review item 3: finishing days per capacity profile (Long)
+- Decision: "Days per profile". Each shared capacity profile (garment type + material, S19) has 0–15 finishing working days after sewing (print, embroidery, QC); 0 keeps the old behaviour.
+- Domain: `finishedDate`; `recommend`, `fitsOpenRun` (S31) and `planRisk` check committed dates against the finished date, not the sewing finish.
+- S46: `feasibility` rejects runs whose finished date misses a member's committed date; individual approvals flag `at_risk` on the finished date; run and order cards show Finished (red when after the committed date).
+- S19: "Finishing days after sewing" field per material; saved only once the column exists.
+- Migration `20261130110000_mfg10_profile_finishing_days.sql` (not applied — no Supabase MCP in this session): column plus `run_production_risk_notices` using finishing days, the booked individual schedule and `'SalesAdmin' = any(roles)`.
+- Checks: typecheck clean, `npm test` 396/396; localhost S46 API 200 and S19 editor render before the migration.
+
+## 2026-11-30 — MFG-10 migrations applied to weavelink-database (Long, dev-long-staff-polish-2)
+- Supabase MCP connected; read-only check confirmed project `weavelink-database` (matches `.env`), none of the three migrations present, all dependencies (tables, columns, `weavelink_orders`, `pg_cron`) present, 2 existing individual plans (Started) compatible with the new checks.
+- Rolled-back dry run of all three applied cleanly (0 notices would be sent; 5 active Sales Admins); rollback verified.
+- Applied with user approval: `20261130092748_mfg10_s46_late_risk_notices`, `20261130092801_mfg10_individual_plan_capacity`, `20261130092818_mfg10_profile_finishing_days`. Repo files renamed from 20261123150000 / 20261130100000 / 20261130110000 to the recorded versions; code comments updated.
+- Verified: risk-notice table, cron job `*/5 * * * *` active, `finishing_workdays` and individual-plan schedule columns present; localhost S46 API 200, no server errors.
+- Not run yet: `supabase/tests/production_risk_notices.sql` and `supabase/tests/individual_plan_capacity.sql` (rollback-only; first run was declined at the approval prompt).
+- Follow-up (same day): both rollback-only SQL tests passed on weavelink-database — `individual_plan_capacity.sql` (Released needs released_at; cancellation releases the booked plan) and `production_risk_notices.sql` (working_date, one notice per plan/date, every active Sales Admin incl. role sets notified, notices never start production, Sales Admin-only read). Fixtures relaxed because no Confirmed flexible order exists in current data; the late-risk test no longer deletes rows. Post-check: 0 notices, 2 plans, 0 non-zero finishing days, 0 risk notifications — nothing persisted.
+
+## 2026-11-30 — S19 product rules: aligned option rows (Long, dev-long-staff-polish-2)
+- Print methods / sides / surcharges (and other `.editor-row` rows in the product editor): text inputs carried a 12px form margin that selects did not, so with bottom alignment inputs sat 12px higher; Remove buttons were 5px shorter. Fields and buttons now share one bottom edge and 43px height; field basis narrowed so the button stays on the row at desktop width.
+- Checked on localhost: 1280px all rows aligned (same top/bottom); 375px two-per-line pairs aligned. File: `apps/staff/src/app/globals.css`.
+
+## 2026-11-30 — Staff tab underline: one refined effect on every tab bar (Long, dev-long-staff-polish-2)
+- `useGlidingInk` (`apps/staff/src/app/ink-tabs.ts`) now moves like a caterpillar: the leading edge reaches the new tab first, the trailing edge follows, no vertical squash, overshoot or label bounce (380 ms, reduced-motion respected). Hover ghost merged into the same effect so bars that render after data loads also get it.
+- Style: 2px solid navy ink without glow; hover only changes text colour; count pill no longer scales; keyboard focus ring added.
+- Added to Sales pipeline: customer-model tabs (B2B / B2B2C / Unclassified) and lead-detail tabs (Activity / Design / Internal Notes / Admin Reviews). Contracts, template editor, Products and Analytics use the same hook.
+- Checked on localhost: per-frame trace in the lead panel — stretch to 397px at ~135 ms, settles at target ~370 ms; old 3px border hidden; typecheck clean.
+
+## 2026-11-30 — Sales pipeline lead panel: close button and unsaved-changes dialog (Long, dev-long-staff-polish-2)
+- Root cause of "no close button": the panel started at the top of the window under the sticky Staff toolbar, which covered its header and Close button. The panel now opens below the toolbar (measured, 64–66px), and the header (lead name + round × button) stays pinned while the panel scrolls.
+- Closing by ×, Escape or a click outside the panel: with no unsaved input it closes at once; with typed-but-unsaved input (edit lead, log interaction, note, classify, …) a centred dialog offers "Save and exit" (submits those forms, closes only if all saves succeed, otherwise explains) or "Exit without saving". Clicking the dialog backdrop or Escape returns to the panel. Clicks in other dialogs (assign, lost) never close the panel. VN text added.
+- Checked on localhost (desktop 1033px and phone 375px): × visible and clickable after scrolling; clean outside click closes; typed summary → centred dialog → "Exit without saving" closes. "Save and exit" not exercised against the shared database to avoid writing a test interaction. Files: `apps/staff/src/app/admin/pipeline/pipeline.tsx`, `apps/staff/src/app/globals.css`, `packages/auth/src/vi-dictionary.ts`.
+
+## 2026-11-30 — Sales pipeline board card: stage control redesign (Long, dev-long-staff-polish-2)
+- The global select min-width (176px) was wider than the card's space (119px), so "Move to…" ran under the Move button; the shared form styling also drew a box inside the card.
+- Now one joined control below a thin divider: small "STAGE" label, select fills the width (ellipsis), Move attached on the right (muted when nothing is chosen, navy when a stage is picked). CSS only (`apps/staff/src/app/globals.css`).
+- Checked on localhost: select 396–526px, button 526–592px, both inside the 378–607px card; stage picked without submitting.
+
+## 2026-11-30 — Sales pipeline filters on the shared toolbar (Long, dev-long-staff-polish-2)
+- Pipeline filters now use the same `tb-toolbar` as Design requests: search with icon, pill selects with icons (Stage flag in list view, Owner users), text-only Clear filters shown only when something is set.
+- The two checkboxes became on/off pills (`.tb-toggle`, new shared style): "Awaiting assessment" and "Due date missing" (full wording in the tooltip); check mark and navy tint when on. VN labels added.
+- Layout: desktop one row; tablet search row + Owner/toggle/toggle row; phone search, Owner, then both toggles side by side (text wraps to two lines). No horizontal scroll (scrollWidth = viewport).
+- Files: `apps/staff/src/app/admin/pipeline/pipeline.tsx`, `apps/staff/src/app/globals.css`, `packages/auth/src/vi-dictionary.ts`.
+
+## 2026-11-30 — System pages on the shared toolbar (Long, dev-long-staff-polish-2)
+- Audit of Staff filter bars: Design requests, Sales pipeline, Contracts, Payments, Products already use `tb-toolbar`; Orders uses the S36 toolbar the shared one is based on; Analytics keeps its own filter panel with the Apply flow (teammate's design, unchanged). Remaining old `admin-filters` bars converted:
+  - System → Customers: search, Status pill, Apply filters as a navy pill, Clear filters as a link.
+  - System → Logs: search; Target ID and Buyer org ID as prefix chips; Level / Action / Outcome pills; From/To replaced by the shared Date range chip (popover); Clear filters.
+  - System → Staff accounts: search, Role and Status pills, Clear filters, Add employee at the row end (full row on phone).
+- Checked layout on localhost by rebuilding the three toolbars with the same markup on the Payments page (the signed-in account is Sales Admin, so System pages show Access denied): desktop 1280 (Logs two rows, others one row), tablet 768 and phone 375 grids, no horizontal scroll. Not checked as a System Admin.
+- Files: `apps/staff/src/app/system/customers/page.tsx`, `system/logs/logs.tsx`, `system/staff/accounts.tsx`, `apps/staff/src/app/globals.css`, `packages/auth/src/vi-dictionary.ts`.
+
+## 2026-11-30 — Analytics filters on the shared toolbar (Long, dev-long-staff-polish-2)
+- Overview and Journey filters now use `tb-toolbar`: the shared Date range chip (popover; keeps the available-window min/max and "Through (inclusive)"), pill selects with icons (Product shirt, Buyer segment users, Organization building), prefix chips for Unit / Template / Observation / Follow-up days, navy Apply pill, Clear filters link. Apply flow unchanged (results reload only on Apply); Apply is disabled until both dates are set.
+- `DateRangeChip` (table-kit) gained optional `min`, `max` and `toLabel`; other pages unchanged. New icons: shirt, building, database, file.
+- Checked on localhost: Overview 1280px one row, dates fill to 01/11–30/11 after load, date change + Apply loads a new result; Journey desktop/tablet/phone grids with no horizontal scroll (phone hides the Unit/Observation prefix words and gives Follow-up days and Apply full rows). Minor: "Fixed follow-up" is slightly clipped at 375px.
+- Files: `apps/staff/src/app/admin/analytics/overview.tsx`, `admin/analytics/journey/report.tsx`, `apps/staff/src/app/table-kit.tsx`, `apps/staff/src/app/globals.css`.
+
+### 2026-11-29 · na (Claude Code) · dev-na-signup-verified-flow · Sign-up: email in use and post-verification sign-in
+
+- Owner decisions in chat (2026-11-29): (1) keep MFG-01 FR-005 (a session needs email + password), so after verification by link or 6-digit code the Customer goes straight to S05 with the email filled in and a 4.5-second "Email verified successfully / Your account is ready!" notice; no auto sign-in. (2) Change the spec: a duplicate sign-up email is reported (409 `EMAIL_IN_USE`) instead of the generic 202; the owner explicitly approved the matching spec edit. Accepted trade-off: anyone can test whether an address is registered (still limited by the existing registration IP limit).
+- Code: `packages/auth/src/verification-http.ts` (409 for an existing WeaveLink email or a confirmed Supabase identity whose password does not match; verify response returns the verified email); `packages/auth/src/auth-callback.tsx` (link and code success redirect to `/login?verified=1`, email passed via sessionStorage); `packages/auth/src/login-form.tsx` (fills email, focuses password, shows the notice); `apps/storefront/src/app/sign-up/signup-form.tsx` (keeps all values, scrolls to and marks Email red, error with Sign in link); `apps/storefront/src/app/globals.css` (field error and notice styles); `packages/auth/src/vi-dictionary.ts` (Vietnamese wording); `tests/registration-http.test.mjs` (409 cases, verify returns email).
+- Spec (owner-approved): `docs/spec/specs/spec-MFG-01.md` (US-1 #2, sequence, FR-002 table, SC-002), `docs/spec/screens/S04-customer-sign-up.md` (API errors, Success/Email in use states, acceptance #2, F-USER-002), `docs/spec/screens/S05-customer-login.md` (US-1 link text), `docs/spec/docs/function-list.md` (F-USER-002), `docs/spec/docs/architecture/sequence.md` (registration sequence).
+- Checks: typecheck (staff, storefront, auth) passed; `npm test` 381/381. Localhost: sign-up with an already-verified address showed the red Email field, the Vietnamese error with the Đăng nhập link and kept the name/passwords; no Supabase call or email for that path. The login notice could not be seen in the browser pane because it holds a signed-in session (S05 redirects signed-in users home) and 127.0.0.1 does not hydrate in dev; not visually verified.
+- Service usage: one registration-rate reservation row on `weavelink-database` from the localhost duplicate test; no email sent, no Supabase/n8n settings changed.
+- 2026-11-30 follow-up: localhost briefly failed because this machine could not reach Supabase/GitHub (TCP timeouts; Google reachable). After the owner changed network, the owner tested both flows on localhost and approved them; committed and opened a PR to `dev`.
+- Remaining: a signed-in browser that opens a verification link lands on Home without the notice; PR review and merge.
+
+### 2026-11-30 22:13 ICT · Thành · dev-thanh-journey-observation · Journey observation and actions
+
+- apps/staff/src/app/admin/analytics/journey/report.tsx groups Apply and Clear filters after the conditional Follow-up days field. apps/staff/src/app/globals.css sizes the complete Observation chip to 290px on desktop (twice the 145px reference) and retains shared Apply styling. apps/staff/src/app/admin/analytics/overview.module.css gives the actions a row in the narrow toolbar grid. This log records verification.
+- Staff production build passed. Edge on localhost toggled As of → Fixed follow-up → As of at 1920, 1440, 1024 and 360px. At 1920 and 1440px Apply followed the last visible field by 9.6px in each state. At narrower widths the actions wrapped together as needed. Buttons stayed 8px apart at all sizes, with no horizontal page overflow. No deployment or external service tests.
+
+### 2026-12-06 21:44 ICT · Codex · dev · n8n account restore checkpoint
+
+- Owner reported that group-b-2 expired. MCP confirmed the group-b-3 Personal project. Validated all five SDK files, restored 6/5/5/4/6 nodes and read back the five inactive drafts. Target links are in integrations/n8n/README.md. The historical trial export was excluded.
+- Read-back matched portable graph, connections, node parameters and execution flags apart from generated webhook IDs. Restored timeout, caller restrictions where specified and disabled execution retention. The draft service defaults to MCP visibility and did not expose the legacy binaryMode setting through its settings tool. Existing inactive JSON and SDK backups were retained. Verify binary handling before completing image acceptance.
+- Gateway credentials were assigned automatically. Header Auth creation requires an n8n UI session and manual credential entry. The browser opened the sign-in screen. Four webhook publications, app URL/secret changes and hosting verification remain pending. Synthetic Try-on stays inactive. Zero workflow executions and zero AI calls. Remaining trial time and credit balance are unknown.
+- Updated integrations/n8n/README.md, integrations/n8n/MFG05.md, docs/build/development-plan.md and this log with the destination and pending steps.
+
+- 2026-12-06 follow-up · Codex · dev: The owner created the Header Auth credential directly in n8n. All four app webhooks were published with activated triggers and read back; Synthetic Try-on remained inactive. Four missing-header requests returned 403. Four authenticated empty requests returned 500 from the existing input guards before model nodes. Trial UI before testing showed 14 days left and 0/1,000 executions; four authenticated attempts and zero model calls. Remaining credit balance was not verified.
+- Updated all four local URL/secret pairs in the ignored .env and removed the staging key. Updated the Copilot live-check origin. Focused tests passed 9/9; script syntax and git diff checks passed. Vercel metadata showed an existing Copilot pair in Storefront Preview/Production and an Analytics pair in Staff Production. The Vercel pairs and deployments were not switched because no local Vercel authorization was available for secure CLI secret transfer. Model outputs and hosted flow remain unverified.
+
+- 2026-12-06 Vercel follow-up · Codex · dev: Vercel MCP upserted and re-read existing Copilot URL/secret for Storefront Preview and Production and Analytics URL/secret for Staff Production. Secret variables stayed sensitive. No new environment scope was configured. Storefront Preview dpl_DDA7qBgusGcZo7kDgkc6vpvaFYHh reached Ready on cb0690d. Started Storefront Production dpl_HL23HMsAEkCdKuTamCDT16XRg5PL and Staff Production dpl_8tTn6xUvCTfLaRccYCMtnpuEeY4P from the existing main commit 227236e. No workflow executions or model calls in this follow-up.
+- Vercel MCP read-back confirmed both Production redeployments reached Ready on 227236e and had their production aliases. Hosted AI requests were not executed.

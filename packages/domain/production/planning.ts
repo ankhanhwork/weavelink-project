@@ -102,7 +102,10 @@ export function allocateRun(dailyOutputCapacity: number, others: { start: string
 /** Owner decision 2026-11-10 (MFG-06 BR-011 MVP): standard production is committed 7 calendar days after the verified deposit. */
 export const standardDueDate = (depositSettledAt: string | Date) => plusDays(localDate(depositSettledAt), 7);
 
-type Candidate = { order_id: string; quantity: number; flexible: boolean; incentive_vnd: number; profile_id: string | null; capacity: number | null; due_date: string; wait_end_exclusive_at: string | null };
+/** Review item 3 (owner decision 2026-11-30): each capacity profile has N finishing working days (print, embroidery,
+ *  QC) after sewing. The order is finished N working days after the sewing finish; N = 0 keeps the sewing finish. */
+export const finishedDate = (sewingFinish: string, finishingWorkdays = 0) => finishingWorkdays > 0 ? workingDate(sewingFinish, finishingWorkdays + 1) : sewingFinish;
+type Candidate = { order_id: string; quantity: number; flexible: boolean; incentive_vnd: number; profile_id: string | null; capacity: number | null; due_date: string; wait_end_exclusive_at: string | null; finishing_workdays?: number };
 type RunInput = { batch_id: string; profile_id: string; kind?: "BaseRun" | "NewSewingGroup"; status: string; start: string; quantity: number; members: { order_id: string; due_date: string; flexible: boolean; incentive_vnd: number }[] };
 /** FR-004 / BR-004…006: nonbinding recommendations. Existing ScheduledOpen runs first; then new flexible groups (≥2);
  *  standard orders without a fitting run keep their own committed schedule; flexible orders past the wait need Admin approval. */
@@ -113,7 +116,7 @@ export function recommend(input: { today: string; now: string; candidates: Candi
   // A ScheduledOpen run whose start has passed would place new sewing in the past, so it is never offered.
   const additions = ready.flatMap(c => active.filter(r => r.status === "ScheduledOpen" && r.profile_id === c.profile_id && r.start >= input.today).flatMap(r => {
     const a = allocateRun(c.capacity!, active.filter(o => o.profile_id === r.profile_id && o.batch_id !== r.batch_id).map(o => ({ start: o.start, quantity: o.quantity })), r.start, r.quantity + c.quantity);
-    if ([...r.members.map(m => m.due_date), c.due_date].some(d => a.finish_date > d)) return [];
+    if ([...r.members.map(m => m.due_date), c.due_date].some(d => finishedDate(a.finish_date, c.finishing_workdays) > d)) return [];
     return [{ batch_id: r.batch_id, order_id: c.order_id, finish_date: a.finish_date, workday_span: a.workday_span,
       economics: runEconomics({ kind: r.kind ?? "BaseRun", members: r.members.length + 1, incentives: [...r.members.map(m => m.incentive_vnd), c.incentive_vnd] }) }];
   }));
@@ -124,7 +127,7 @@ export function recommend(input: { today: string; now: string; candidates: Candi
     const members: Candidate[] = []; let best: ReturnType<typeof allocateRun> | null = null;
     for (const c of pool) {
       const trial = [...members, c], a = allocateRun(c.capacity!, others, start, trial.reduce((n, m) => n + m.quantity, 0));
-      if (Math.max(8, a.workday_span) <= 14 && trial.every(m => a.finish_date <= m.due_date)) { members.push(c); best = a; }
+      if (Math.max(8, a.workday_span) <= 14 && trial.every(m => finishedDate(a.finish_date, c.finishing_workdays) <= m.due_date)) { members.push(c); best = a; }
     }
     if (members.length < 2 || !best) return [];
     const q = members.reduce((n, m) => n + m.quantity, 0);
@@ -138,18 +141,19 @@ export function recommend(input: { today: string; now: string; candidates: Candi
 }
 
 /** BR-004: true when the quoted quantity could join a ScheduledOpen run on this profile without missing any existing member's date. */
-export function fitsOpenRun(dailyOutputCapacity: number, runs: { batch_id: string; status: string; start: string; quantity: number; min_due: string | null }[], quantity: number) {
+/** Same rule as recommend(): a ScheduledOpen run whose start (Asia/Ho_Chi_Minh date) has passed is not an open run, so S31 and S46 agree. */
+export function fitsOpenRun(dailyOutputCapacity: number, runs: { batch_id: string; status: string; start: string; quantity: number; min_due: string | null }[], quantity: number, today: string = localDate(new Date()), finishingWorkdays = 0) {
   // A run emptied by cancellations is no committed schedule, so it never suppresses flexible terms.
-  return runs.some(r => r.status === "ScheduledOpen" && r.quantity > 0 && (!r.min_due ||
-    allocateRun(dailyOutputCapacity, runs.filter(o => o.batch_id !== r.batch_id && o.quantity > 0).map(o => ({ start: o.start, quantity: o.quantity })), r.start, r.quantity + quantity).finish_date <= r.min_due));
+  return runs.some(r => r.status === "ScheduledOpen" && r.quantity > 0 && r.start >= today && (!r.min_due ||
+    finishedDate(allocateRun(dailyOutputCapacity, runs.filter(o => o.batch_id !== r.batch_id && o.quantity > 0).map(o => ({ start: o.start, quantity: o.quantity })), r.start, r.quantity + quantity).finish_date, finishingWorkdays) <= r.min_due));
 }
 
 /** S46 §4 "Approval overdue / missed schedule": an approved plan that has not started is at risk when its
  *  scheduled start has passed, or when starting no earlier than today it would finish after a member's committed date.
  *  Read-only: the warning never moves dates, members or the promise. */
-export function planRisk(p: { today: string; start: string | null; started: boolean; workdays: number; dues: string[] }) {
+export function planRisk(p: { today: string; start: string | null; started: boolean; workdays: number; dues: string[]; finishing?: number }) {
   if (p.started || !p.dues.length || !Number.isSafeInteger(p.workdays) || p.workdays < 1) return null;
-  const from = p.start && p.start > p.today ? p.start : p.today, finish = workingDate(from, p.workdays), due = [...p.dues].sort()[0];
+  const from = p.start && p.start > p.today ? p.start : p.today, finish = workingDate(from, p.workdays + (p.finishing ?? 0)), due = [...p.dues].sort()[0];
   if (finish > due) return { reason: "FinishAfterDue" as const, earliest_finish: finish, due_date: due };
   if (p.start && p.start < p.today) return { reason: "StartMissed" as const, earliest_finish: finish, due_date: due };
   return null;

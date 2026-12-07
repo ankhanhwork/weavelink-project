@@ -1,8 +1,9 @@
 "use client";
 import { useViewMode, ViewSwitch } from "../../view-switch";
+import { useGlidingInk } from "../../ink-tabs";
 import { RowMenu, TableFooter } from "../../table-kit";
-import {useEffect,useState} from "react";
-import { StatusBadge } from "@weavelink/auth/status-badge";
+import {useEffect,useRef,useState} from "react";
+import { StatusBadge } from "../../staff-status-badge";
 
 // S43: versioned templates and generated contracts in one routed screen (?tab=templates|contracts).
 type Template={template_id:string;name:string;status:string;latest_version:number;active_version:number|null;version:number;updated_at:string;published_at:string|null;archived_at:string|null;used_by:number};
@@ -13,6 +14,7 @@ const pill=(s:string)=><StatusBadge status={s}/>;
 
 export function ContractsBoard({initialTab}:{initialTab:"templates"|"contracts"}){
  const[tab,setTab]=useState(initialTab),[status,setStatus]=useState(""),[q,setQ]=useState(""),[page,setPage]=useState(1),[data,setData]=useState<Board|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0);
+ const tabsRef=useRef<HTMLDivElement>(null);useGlidingInk(tabsRef,[tab,data?.counts]);
  useEffect(()=>{const c=new AbortController(),p=new URLSearchParams({page:String(page),...(status?{status}:{}),...(q.trim()?{q:q.trim()}:{})});setError("");
   fetch(`/api/admin/contracts?${p}`,{cache:"no-store",signal:c.signal}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(`${b.error.code}: ${b.error.message} · ${b.error.request_id}`);setData(b);}).catch(e=>{if(!c.signal.aborted)setError(e.message);});return()=>c.abort();},[status,q,page,refresh]);
  function switchTab(next:"templates"|"contracts"){setTab(next);setStatus("");setPage(1);history.replaceState(null,"",`/admin/contracts?tab=${next}`);}
@@ -24,9 +26,9 @@ export function ContractsBoard({initialTab}:{initialTab:"templates"|"contracts"}
  const statuses=tab==="templates"?["Draft","Active","Archived"]:["Ready","Signed","Superseded","Voided"];
  return <>
   <div className="staff-order-head"><div><h1>Contracts</h1><p>Manage contract templates and generated contracts. Published template versions and signed contracts cannot be edited.</p></div><a className="staff-planning-primary staff-contract-create" href="/admin/contracts/templates/new">+ Create template</a></div>
-  <div className="staff-contract-tabs" role="tablist">{(["templates","contracts"] as const).map(t=><button key={t} role="tab" aria-selected={tab===t} onClick={()=>switchTab(t)}>{t==="templates"?"Templates":"Contracts"} <span>{data?.counts[t]??"…"}</span></button>)}</div>
-  <div className="staff-contract-filters"><label>Search<input type="search" placeholder={tab==="templates"?"Search template name":"Search order number or contract ID"} value={q} onChange={e=>{setQ(e.target.value);setPage(1);}}/></label>
-   <label>Status<select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="">All</option>{statuses.map(s=><option key={s}>{s}</option>)}</select></label><button type="button" className="filter-clear" disabled={!q&&!status} onClick={()=>{setQ("");setStatus("");setPage(1);}}>Clear filters</button>{tab==="templates"&&<ViewSwitch value={mode} onChange={setMode}/>}</div>
+  <div ref={tabsRef} className="staff-contract-tabs" role="tablist">{(["templates","contracts"] as const).map(t=><button key={t} role="tab" aria-selected={tab===t} onClick={()=>switchTab(t)}>{t==="templates"?"Templates":"Contracts"} <span>{data?.counts[t]??"…"}</span></button>)}</div>
+  <div className="staff-contract-filters tb-toolbar"><label className="tb-search"><span className="tb-label">Search</span><input type="search" placeholder={tab==="templates"?"Search template name":"Search order number or contract ID"} value={q} onChange={e=>{setQ(e.target.value);setPage(1);}}/></label>
+   <label className="tb-chip tb-ico-flag"><span className="tb-label">Status</span><select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="">All statuses</option>{statuses.map(s=><option key={s} value={s}>{s}</option>)}</select></label><button type="button" className="filter-clear" disabled={!q&&!status} onClick={()=>{setQ("");setStatus("");setPage(1);}}>Clear filters</button>{tab==="templates"&&<ViewSwitch value={mode} onChange={setMode}/>}</div>
   {error&&<p role="alert" className="staff-order-alert">{error}</p>}
   {!data?<p role="status">Loading contracts…</p>:tab==="templates"&&mode==="table"?(data.templates.length?<div className="data-table-wrap"><table className="data-table" data-cards><thead><tr><th scope="col">Template</th><th scope="col">Status</th><th scope="col">Version</th><th scope="col">Used by</th><th scope="col">Updated</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead><tbody>{data.templates.map(t=><tr key={t.template_id}><td><a className="data-table-key" href={`/admin/contracts/templates/${t.template_id}/edit`}>{t.name}</a></td><td>{pill(t.status)}</td><td>v{t.latest_version}{t.active_version&&t.active_version!==t.latest_version?` · active v${t.active_version}`:""}</td><td>{t.used_by?`Used by ${t.used_by} contract${t.used_by>1?"s":""}`:"Not used yet"}</td><td>{t.status==="Archived"?`Archived ${day(t.archived_at)}`:t.published_at?`Published ${day(t.published_at)}`:`Updated ${day(t.updated_at)}`}</td><td className="data-table-menu"><RowMenu>{t.status!=="Archived"&&t.active_version!==t.latest_version&&<button className="staff-planning-primary" disabled={busy} onClick={()=>act("publish",t)}>Publish</button>}<a href={`/admin/contracts/templates/${t.template_id}/edit`}>{t.status==="Archived"?"View":"Edit"}</a>{t.status!=="Archived"&&<button className="staff-order-outline" disabled={busy} onClick={()=>act("archive",t)}>Archive</button>}</RowMenu></td></tr>)}</tbody></table></div>:<section className="staff-order-card"><p role="status">No contract templates match. <a href="/admin/contracts/templates/new">Create a template</a>.</p></section>):tab==="templates"?<div className="staff-contract-cards">
    {data.templates.map(t=><article key={t.template_id} className="staff-order-card staff-contract-card">
