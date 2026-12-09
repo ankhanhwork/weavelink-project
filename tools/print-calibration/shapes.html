@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Vẽ vùng in</title>
+<style>
+body{margin:0;font:14px system-ui;display:flex;height:100vh;color:#1b2430}
+aside{width:250px;overflow:auto;border-right:1px solid #ddd;padding:8px;box-sizing:border-box}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+.bar{display:flex;gap:6px;align-items:center;padding:6px 8px;flex-wrap:wrap;border-bottom:1px solid #eee}
+button{cursor:pointer;padding:4px 8px}button[aria-pressed=true]{background:#1b2430;color:#fff}
+aside button{display:block;width:100%;text-align:left;border:0;background:none;font-size:12px}
+aside button[aria-current]{background:#ffe8a3}.ok{color:#2e7d32}.todo{color:#c62828}
+canvas{flex:1;min-height:0;width:100%;background:#eee;touch-action:none}
+small{color:#5b6573}
+</style></head><body>
+<aside><a href="/">← Canh 4 điểm</a><h3>Vẽ vùng in</h3><div id="list"></div>
+<p><small><b>Xanh</b> = được in, <b>đỏ</b> = cấm in, <b>khung cam</b> = khung vùng in (mm).<br>Phần in được = trong khung cam, trong hình xanh, trừ hình đỏ.<br><br>
+Lăn chuột: phóng to/thu nhỏ. Kéo chỗ trống: di chuyển ảnh.<br>Bấm vào hình để chọn; kéo chấm để sửa; bấm đúp vào cạnh để thêm chấm; chuột phải vào chấm để xoá chấm; phím Delete xoá hình.<br>Đa giác: bấm từng điểm, bấm đúp để kết thúc.</small></p></aside>
+<main>
+<div class="bar"><b>Công cụ:</b><span id="tools"></span>
+ <b>Vẽ mới là:</b><label><input type="radio" name="mode" value="allow" checked> được in</label><label><input type="radio" name="mode" value="block"> cấm in</label>
+ <label>Bề dày đường kẻ <input id="thick" type="number" value="30" min="5" style="width:50px"> mm</label></div>
+<div class="bar"><label>Ảnh <select id="img"></select></label><button id="fit">Vừa khung</button>
+ <span id="sel"></span><span style="flex:1"></span><span id="info"></span>
+ <button id="reset">Đặt lại theo máy</button><button id="ok">Đạt ✓</button></div>
+<canvas id="c"></canvas></main>
+<script type="module">
+import {place} from "./calc.mjs";
+const [{items,styles,auto:autoMarks,marks},{auto,saved,zones}]=await Promise.all(["/api/items","/api/shapes"].map(async u=>(await fetch(u)).json()));
+const $=id=>document.getElementById(id),cv=$("c"),g=cv.getContext("2d");
+const TOOLS={edit:"Chọn / sửa",rect:"Chữ nhật",ellipse:"Tròn / elip",poly:"Đa giác",free:"Kẻ tay",line:"Đường kẻ"};
+let key=null,doc=null,img=null,P=null,view={k:1,ox:0,oy:0},tool="edit",sel=null,drag=null,draft=null;
+// sel: null | "area" | index of a shape.  All geometry is in mm from the print area's top centre (x right, y down).
+const rectPts=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+const inside=(p,pts)=>{let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [xi,yi]=pts[i],[xj,yj]=pts[j];if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)c=!c;}return c;};
+const segDist=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);};
+// Ramer–Douglas–Peucker: thin a hand-drawn line to its corners.
+const rdp=(pts,eps)=>{if(pts.length<3)return pts;let m=0,k=0;for(let i=1;i<pts.length-1;i++){const d=segDist(pts[i],pts[0],pts.at(-1));if(d>m){m=d;k=i;}}return m>eps?[...rdp(pts.slice(0,k+1),eps).slice(0,-1),...rdp(pts.slice(k),eps)]:[pts[0],pts.at(-1)];};
+console.assert(inside([1,1],rectPts(0,0,2,2))&&!inside([3,1],rectPts(0,0,2,2))&&rdp([[0,0],[1,.01],[2,0],[2,2]],.5).length===3,"geometry self-check");
+const round=pts=>pts.map(p=>[Math.round(p[0]),Math.round(p[1])]);
+function proposal(k){const [style,side]=k.split("/"),[w,h]=styles[style].area;
+  return {area:{x:-w/2,y:0,w,h},checked:false,shapes:[...(auto[k]?[{mode:"allow",label:"Thân áo",pts:auto[k].outline}]:[]),...(zones[k]??[]).map(z=>({mode:"block",label:z.label,pts:rectPts(z.x,z.y,z.w,z.h)}))]};}
+const keys=Object.keys(styles).filter(k=>k[0]!=="_").flatMap(s=>["Front","Back"].map(d=>s+"/"+d)).filter(k=>auto[k]);
+function list(){$("list").innerHTML="";for(const k of keys){const b=document.createElement("button"),ok=saved[k]?.checked;b.textContent=(ok?"✓ ":"○ ")+k.replace("/Front"," · trước").replace("/Back"," · sau");b.className=ok?"ok":"todo";if(k===key)b.setAttribute("aria-current","true");b.onclick=()=>open(k);$("list").append(b);}}
+const toMm=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-view.ox)/view.k,y=(e.clientY-r.top-view.oy)/view.k;return [(x-P.cx)/P.s,(y-P.top)/P.s];};
+const px=p=>[P.cx+p[0]*P.s,P.top+p[1]*P.s];
+const path=pts=>{g.beginPath();pts.forEach((p,i)=>g[i?"lineTo":"moveTo"](...px(p)));g.closePath();};
+const areaPts=()=>rectPts(doc.area.x,doc.area.y,doc.area.w,doc.area.h);
+function draw(){if(!img)return;const r=cv.getBoundingClientRect();if(cv.width!==r.width|0||cv.height!==r.height|0){cv.width=r.width;cv.height=r.height;}
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(view.k,0,0,view.k,view.ox,view.oy);g.drawImage(img,0,0);
+  const lw=n=>n/view.k,allow=doc.shapes.filter(s=>s.mode==="allow");
+  g.save();path(areaPts());g.clip();  // printable = inside the frame, inside the green shapes (whole frame when none), minus the red ones
+  g.fillStyle="rgba(46,160,67,.28)";if(allow.length)for(const s of allow){path(s.pts);g.fill();}else{path(areaPts());g.fill();}
+  g.restore();
+  for(const s of doc.shapes.filter(s=>s.mode==="block")){path(s.pts);g.fillStyle="rgba(229,57,53,.4)";g.fill();}
+  doc.shapes.forEach((s,i)=>{path(s.pts);g.lineWidth=lw(i===sel?3:1.5);g.strokeStyle=s.mode==="allow"?"#1b7f37":"#c62828";g.stroke();});
+  path(areaPts());g.setLineDash([lw(8),lw(5)]);g.lineWidth=lw(sel==="area"?3:2);g.strokeStyle="#ff9800";g.stroke();g.setLineDash([]);
+  const hs=sel==="area"?areaPts():sel!==null?doc.shapes[sel].pts:[];
+  for(const p of hs){g.beginPath();g.arc(...px(p),lw(7),0,7);g.fillStyle="#fff";g.fill();g.lineWidth=lw(2);g.strokeStyle="#1b2430";g.stroke();}
+  if(draft){g.beginPath();draft.forEach((p,i)=>g[i?"lineTo":"moveTo"](...px(p)));g.lineWidth=lw(2);g.strokeStyle="#1565c0";g.stroke();}
+  const a=doc.area;$("info").textContent=`Khung ${Math.round(a.w)} × ${Math.round(a.h)} mm · ${Math.round(view.k/fitK*100)}%`;
+  $("sel").innerHTML=sel===null?"":sel==="area"?"<b>Khung vùng in</b> (kéo 4 góc)":`<b>Hình ${sel+1}</b> <input id="lab" value="${doc.shapes[sel].label??""}" placeholder="tên" style="width:110px"> <button id="flip">${doc.shapes[sel].mode==="allow"?"được in → đổi thành cấm in":"cấm in → đổi thành được in"}</button> <button id="del">Xoá hình</button>`;
+  if($("lab")){$("lab").onchange=e=>{doc.shapes[sel].label=e.target.value;save();};$("flip").onclick=()=>{const s=doc.shapes[sel];s.mode=s.mode==="allow"?"block":"allow";save();draw();};$("del").onclick=remove;}
+}
+let fitK=1;
+function fit(){const r=cv.getBoundingClientRect();fitK=Math.min(r.width/img.width,r.height/img.height);view={k:fitK,ox:(r.width-img.width*fitK)/2,oy:(r.height-img.height*fitK)/2};draw();}
+async function save(checked=false){doc.checked=checked;doc.shapes.forEach(s=>s.pts=round(s.pts));for(const f of "xywh")doc.area[f]=Math.round(doc.area[f]);saved[key]=doc;await fetch("/api/shapes",{method:"POST",body:JSON.stringify({key,value:doc})});list();}
+function remove(){if(typeof sel==="number"){doc.shapes.splice(sel,1);sel=null;save();draw();}}
+async function show(id){const it=items.find(i=>i.id===id),m=marks[id]??autoMarks[id];img=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.src=it.url;});P=place(m,styles[it.style],img.width,img.height);fit();}
+async function open(k){key=k;sel=null;draft=null;doc=structuredClone(saved[k]??proposal(k));const [style,side]=k.split("/");
+  const opts=items.filter(i=>i.style===style&&i.side===side&&(marks[i.id]??autoMarks[i.id]));
+  $("img").innerHTML=opts.map(i=>`<option value="${i.id}">${i.kind==="flat"?"Phẳng":i.kind==="model"?"Người mẫu "+i.label:"360°"} · ${i.color}${i.kind==="flat"?" · "+i.label:""}</option>`).join("");
+  $("img").value=auto[k].image;list();await show($("img").value);}
+$("img").onchange=e=>show(e.target.value);$("fit").onclick=fit;
+$("reset").onclick=async()=>{doc=proposal(key);sel=null;await save();draw();};
+$("ok").onclick=async()=>{await save(true);const n=keys.find(k=>!saved[k]?.checked);if(n)open(n);};
+for(const [t,n] of Object.entries(TOOLS)){const b=document.createElement("button");b.textContent=n;b.onclick=()=>{tool=t;draft=null;for(const x of $("tools").children)x.setAttribute("aria-pressed",x===b);cv.style.cursor=t==="edit"?"default":"crosshair";draw();};b.setAttribute("aria-pressed",t==="edit");$("tools").append(b);}
+const mode=()=>document.querySelector("input[name=mode]:checked").value;
+const add=pts=>{if(pts.length<3)return;doc.shapes.push({mode:mode(),label:"",pts:round(pts)});sel=doc.shapes.length-1;save();};
+const shapeOf=(t,a,b)=>{const x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]),w=Math.abs(b[0]-a[0]),h=Math.abs(b[1]-a[1]);
+  if(t==="rect")return rectPts(x,y,w,h);
+  if(t==="ellipse")return Array.from({length:32},(_,i)=>[x+w/2+w/2*Math.cos(i/16*Math.PI),y+h/2+h/2*Math.sin(i/16*Math.PI)]);
+  const d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,n=[-(b[1]-a[1])/d*$("thick").value/2,(b[0]-a[0])/d*$("thick").value/2];  // line: a band of the given thickness
+  return [[a[0]+n[0],a[1]+n[1]],[b[0]+n[0],b[1]+n[1]],[b[0]-n[0],b[1]-n[1]],[a[0]-n[0],a[1]-n[1]]];};
+const near=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])*P.s*view.k<10;
+cv.onpointerdown=e=>{const p=toMm(e);cv.setPointerCapture(e.pointerId);
+  if(e.button===1||e.button===2&&tool!=="edit"){drag={pan:[e.clientX-view.ox,e.clientY-view.oy]};return;}
+  if(tool==="poly"){draft=[...(draft??[]),p];draw();return;}
+  if(tool!=="edit"){drag={make:p};draft=[p];return;}
+  const hs=sel==="area"?areaPts():typeof sel==="number"?doc.shapes[sel].pts:[],v=hs.findIndex(q=>near(p,q));
+  if(v>=0){if(e.button===2){if(typeof sel==="number"&&hs.length>3){hs.splice(v,1);save();draw();}return;}drag={v};return;}
+  let hit=areaPts().some((a,i,all)=>segDist(p,a,all[(i+1)%4])*P.s*view.k<8)?"area":null;  // the frame edge wins over a shape under it
+  if(hit===null)for(let i=doc.shapes.length-1;i>=0;i--)if(inside(p,doc.shapes[i].pts)){hit=i;break;}
+  sel=hit;drag=hit===null?{pan:[e.clientX-view.ox,e.clientY-view.oy]}:{move:p};draw();};
+cv.onpointermove=e=>{if(!drag)return;const p=toMm(e);
+  if(drag.pan){view.ox=e.clientX-drag.pan[0];view.oy=e.clientY-drag.pan[1];}
+  else if(drag.make){draft=tool==="free"?[...draft,p]:[...shapeOf(tool,drag.make,p),shapeOf(tool,drag.make,p)[0]];}
+  else if(drag.v!==undefined){if(sel==="area"){const a=doc.area,x2=a.x+a.w,y2=a.y+a.h,L=drag.v===0||drag.v===3,T=drag.v<2,nx=L?Math.min(p[0],x2-20):a.x,ny=T?Math.min(p[1],y2-20):a.y;doc.area={x:nx,y:ny,w:L?x2-nx:Math.max(20,p[0]-a.x),h:T?y2-ny:Math.max(20,p[1]-a.y)};}else doc.shapes[sel].pts[drag.v]=p;}
+  else if(drag.move){const dx=p[0]-drag.move[0],dy=p[1]-drag.move[1];drag.move=p;if(sel==="area"){doc.area.x+=dx;doc.area.y+=dy;}else doc.shapes[sel].pts=doc.shapes[sel].pts.map(q=>[q[0]+dx,q[1]+dy]);}
+  draw();};
+cv.onpointerup=()=>{if(!drag)return;const d=drag;drag=null;
+  if(d.make){const pts=tool==="free"?rdp(draft,3):draft.slice(0,-1);draft=null;add(pts);}
+  else if(!d.pan)save();
+  draw();};
+cv.ondblclick=e=>{const p=toMm(e);
+  if(tool==="poly"&&draft){const pts=draft.slice(0,-1);draft=null;add(pts);draw();return;}
+  if(tool==="edit"&&typeof sel==="number"){const pts=doc.shapes[sel].pts,i=pts.findIndex((a,j)=>segDist(p,a,pts[(j+1)%pts.length])*P.s*view.k<8);if(i>=0){pts.splice(i+1,0,p);save();draw();}}};
+cv.oncontextmenu=e=>e.preventDefault();
+cv.onwheel=e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,k=Math.max(fitK*.5,Math.min(fitK*12,view.k*(e.deltaY<0?1.2:1/1.2)));view.ox=mx-(mx-view.ox)*k/view.k;view.oy=my-(my-view.oy)*k/view.k;view.k=k;draw();};
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(e.key==="Delete"||e.key==="Backspace")remove();if(e.key==="Escape"){draft=null;draw();}});
+addEventListener("resize",draw);
+open(keys.find(k=>!saved[k]?.checked)??keys[0]);
+</script></body></html>

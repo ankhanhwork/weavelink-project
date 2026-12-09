@@ -1,3 +1,4 @@
+import type {Shape} from "../../../../packages/domain/design/shapes.ts";
 export const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 export type ProductInput = {
   name: string; sku: string; category: string; branch: string; sub_type: string; description: string; keywords: string;
@@ -14,6 +15,8 @@ export type ProductInput = {
   // MFG-04 5.6 (S17/S18/S19): taxonomy, industries, style and colours per fabric; optional for older callers.
   subcategory_code?: string|null; audience?: string|null; collar_style?: string; sleeve_style?: string; industries?: string[];
   material_colors?: {material_profile_id:string;color_id:string}[];
+  // S19 (owner decision 2026-12-07): drawn printable ("allow") and no-print ("block") shapes, mm from the print area's top centre.
+  shapes?: Shape[];
 };
 export class ProductError extends Error {
   status:number; code:string; fields:Record<string,string>;
@@ -23,7 +26,7 @@ export function productInput(value: unknown, allowed: {categories:string[];sizes
   const bad=(field:string,message="Check this field."):never=>{throw new ProductError(422,"INVALID_PRODUCT","Check product fields.",{[field]:message});};
   if(!value||typeof value!=="object"||Array.isArray(value))bad("product");
   const b=value as Record<string,unknown>;
-  const keys=["name","sku","category","branch","sub_type","description","keywords","base_unit_price_vnd","min_order_quantity","max_units_per_order","sizes","colors","materials","tiers","options","areas","image_asset_ids","template_ids","subcategory_code","audience","collar_style","sleeve_style","industries","material_colors","merge_enabled","small_order_max_quantity","production_type_key","capacities"];
+  const keys=["name","sku","category","branch","sub_type","description","keywords","base_unit_price_vnd","min_order_quantity","max_units_per_order","sizes","colors","materials","tiers","options","areas","image_asset_ids","template_ids","subcategory_code","audience","collar_style","sleeve_style","industries","material_colors","merge_enabled","small_order_max_quantity","production_type_key","capacities","shapes"];
   for(const key of Object.keys(b))if(!keys.includes(key))bad(key,"Unsupported field.");
   const text=(key:string,max:number,required=false)=>{const v=b[key];if(typeof v!=="string"||v.includes("\0")||Array.from(v.trim()).length>max||(required&&!v.trim()))bad(key,required?`Enter 1 to ${max} characters.`:`Use at most ${max} characters.`);return (v as string).trim();};
   const money=(v:unknown,field:string)=>{if(typeof v!=="number"||!Number.isSafeInteger(v)||v<0)bad(field,"Use a nonnegative integer.");return v as number;};
@@ -81,6 +84,12 @@ export function productInput(value: unknown, allowed: {categories:string[];sizes
   });
   if(new Set(fabricColors.map(x=>x.color_id)).size!==fabricColors.length)bad("material_colors","Duplicate colour.");
   if(new Set(areas.map(a=>`${a.size_label}:${a.side}`)).size!==areas.length)bad("areas","Duplicate size/side print area.");
+  const shapes=(b.shapes===undefined?[]:objects("shapes",["side","mode","label","points"],40)).map(s=>{
+    if(!["Front","Back"].includes(String(s.side))||!["allow","block"].includes(String(s.mode))||typeof s.label!=="string"||Array.from(s.label).length>60||!Array.isArray(s.points)||s.points.length<3||s.points.length>200||
+      s.points.some(p=>!Array.isArray(p)||p.length!==2||p.some(v=>typeof v!=="number"||!Number.isFinite(v)||Math.abs(v)>3000)))bad("shapes","Each shape needs 3–200 points in millimetres.");
+    if(!areas.some(a=>a.side===s.side))bad("shapes","Add a print area for this side before drawing shapes.");
+    return {side:s.side,mode:s.mode,label:(s.label as string).trim(),points:(s.points as number[][]).map(p=>[Math.round(p[0]),Math.round(p[1])])} as Shape;
+  });
   const merge=b.merge_enabled===undefined?false:b.merge_enabled;if(typeof merge!=="boolean")bad("merge_enabled");
   const typeKey=b.production_type_key===undefined?"":text("production_type_key",40).toUpperCase();if(typeKey&&!/^[A-Z][A-Z0-9_]{1,39}$/.test(typeKey))bad("production_type_key","Use 2–40 capital letters, digits or underscores.");
   const threshold=b.small_order_max_quantity===undefined||b.small_order_max_quantity===null?null:money(b.small_order_max_quantity,"small_order_max_quantity");
@@ -97,5 +106,5 @@ export function productInput(value: unknown, allowed: {categories:string[];sizes
   if(new Set(capacities.map(c=>c.material_profile_id)).size!==capacities.length)bad("capacities","Duplicate material capacity.");
   if(merge){if(!typeKey)bad("production_type_key","Required when flexible production is enabled.");if(threshold===null)bad("small_order_max_quantity","Required when flexible production is enabled.");
     if(!materials.length||materials.some(m=>!capacities.some(c=>c.material_profile_id===m.material_profile_id&&c.daily_output_capacity!==null)))bad("capacities","Enter daily capacity for every material before enabling flexible production.");}
-  return {subcategory_code:sub as string|null,audience:audience as string|null,collar_style:b.collar_style===undefined?"":text("collar_style",60),sleeve_style:b.sleeve_style===undefined?"":text("sleeve_style",60),industries,material_colors:fabricColors,name:text("name",120,true),sku:text("sku",120,true),category,branch,sub_type:text("sub_type",120),description:text("description",10000),keywords:text("keywords",2000),base_unit_price_vnd:money(b.base_unit_price_vnd,"base_unit_price_vnd"),min_order_quantity:moq,max_units_per_order:capacity,sizes,colors,materials,tiers,options,areas,image_asset_ids:images as string[],template_ids:templateIds as string[],merge_enabled:merge as boolean,small_order_max_quantity:threshold,production_type_key:typeKey,capacities};
+  return {subcategory_code:sub as string|null,audience:audience as string|null,collar_style:b.collar_style===undefined?"":text("collar_style",60),sleeve_style:b.sleeve_style===undefined?"":text("sleeve_style",60),industries,material_colors:fabricColors,name:text("name",120,true),sku:text("sku",120,true),category,branch,sub_type:text("sub_type",120),description:text("description",10000),keywords:text("keywords",2000),base_unit_price_vnd:money(b.base_unit_price_vnd,"base_unit_price_vnd"),min_order_quantity:moq,max_units_per_order:capacity,sizes,colors,materials,tiers,options,areas,image_asset_ids:images as string[],template_ids:templateIds as string[],merge_enabled:merge as boolean,small_order_max_quantity:threshold,production_type_key:typeKey,capacities,shapes};
 }

@@ -44,9 +44,24 @@ test('screen print and embroidery mix two inks for gradients instead of hard ban
 test('each fabric gives the whole garment its own surface',async()=>{
   const {garmentFeel}=await import('../packages/domain/design/print-surface.js');
   const spread=m=>{let lo=9,hi=0;for(let x=0;x<40;x+=.37){const v=garmentFeel(m,x,x*.5);lo=Math.min(lo,v);hi=Math.max(hi,v);}return hi-lo;};
-  assert.ok(spread('Vải kaki bảo hộ')>spread('65/35 cotton-polyester'));
+  assert.ok(spread('Vải kaki bảo hộ')>spread('Polyester chống nhăn'),'khaki twill shows, polyester is smooth');
   assert.ok(spread('100% cotton')>spread('Polyester chống nhăn'),'polyester is smoother than cotton up close');
   assert.equal(garmentFeel('',3,4),1);
+});
+test('print methods follow the reference photos: round halftone dots, satin vs tatami, DTG underbase, vinyl sheen',async()=>{
+  const {methodLook,methodLight,dtgUnderbase,stitchRidge}=await import('../packages/domain/design/print-surface.js');
+  const pal=[[255,0,0],[0,0,255]],mid=[127,0,128];
+  // 50/50 tone: over a 20×20 unit patch the halftone covers both inks in roughly equal parts, as round dots
+  let red=0;for(let y=0;y<20;y+=.25)for(let x=0;x<20;x+=.25)if(methodLook('screen_print',...mid,255,1,x,y,true,pal)[0]>200)red++;
+  const share=red/6400;assert.ok(share>.3&&share<.7,`two inks mixed, got ${share.toFixed(2)}`);
+  // satin follows the stroke: along a horizontal stroke the relief changes with x, not with y
+  assert.equal(stitchRidge(3,0,0),stitchRidge(3,5,0));assert.notEqual(stitchRidge(1,0,0),stitchRidge(2,0,0));
+  // tatami fill differs from satin and has needle breaks somewhere along a row
+  const row=[...Array(200).keys()].map(i=>stitchRidge(i*.1,-i*.1,null));assert.ok(Math.min(...row)<.86);
+  // DTG on a dark garment: a little lighter and less saturated; texture shows half as much
+  const [r,g,b]=dtgUnderbase(200,40,40);assert.ok(r<200&&g>40);assert.ok(methodLight('dtg',1.2,true)<methodLight('dtg',1.2));
+  // vinyl: lit folds get a highlight, shadows stay weak
+  assert.ok(methodLight('vinyl',1.2)>1.2&&methodLight('vinyl',.8)>.9);
 });
 test('ink takes the garment light by method: dye most, vinyl film least',async()=>{
   const {methodLight}=await import('../packages/domain/design/print-surface.js');
@@ -60,6 +75,13 @@ test('360° view: the front print turns away and hides behind the shirt',async()
   const s=at(30);for(let i=1;i<s.length;i++)assert.ok(Math.abs(s[i].dx-(s[i-1].dx+s[i-1].dw))<=0||s[i].dx===s[i-1].dx+s[i-1].dw||s[i].dx+s[i].dw===s[i-1].dx,'strips touch without overlap');
   const width=a=>at(a).reduce((s,x)=>s+x.dw,0);assert.ok(width(45)<width(0),'turned print looks narrower');
   assert.equal(spinLogoStrips({...o,side:'back',angle:180}).length,full,'back print faces the camera at 180°');
+});
+test('360° view on a flat-fronted (box) garment keeps a chest print near the side square at the front',async()=>{
+  const {spinLogoStrips}=await import('../packages/domain/design/spin.js');
+  const frame={top:50,bot:650,cx:360,torso:294},o={side:'front',placement:{x:0,y:0,w:70,h:70},area:{w:490,h:580},frame,front:frame,chestMm:490};
+  const ratio=x=>{const s=spinLogoStrips({...o,...x});return s.reduce((a,v)=>a+v.dw,0)/s[0].dh;};
+  assert.ok(ratio({angle:0})<.7,'round section squeezes it');assert.ok(ratio({angle:0,box:6,chestMm:520})>.9,'box section keeps it square');
+  const b=a=>spinLogoStrips({...o,box:6,angle:a}).length;assert.ok(b(0)>0);assert.equal(b(180),0,'still hides behind the garment');
 });
 test('spot inks come from the artwork and gradients mix the two nearest inks',async()=>{
   const {inkPalette,paletteInk}=await import('../packages/domain/design/print-surface.js');
@@ -77,7 +99,8 @@ test('fabrics stay distinct at screen size, on dark and light garments with fold
   const patch=(m,lum)=>{const out=[];for(let y=0;y<40;y++)for(let x=0;x<40;x++){let f=0;for(let sy=0;sy<3;sy++)for(let sx=0;sx<3;sx++)f+=garmentFeel(m,(x+(sx+.5)/3)*2,(y+(sy+.5)/3)*2);const fold=lum+18*Math.sin(x/6);out.push(garmentShade(m,fold,fold,lum,f/9,fold));}return out;};  // a soft fold across the patch
   for(const lum of [30,230])for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){
     const a=patch(names[i],lum),b=patch(names[j],lum),diff=a.reduce((s,v,k)=>s+Math.abs(v-b[k]),0)/a.length;
-    assert.ok(diff>2,`${names[i]} vs ${names[j]} at brightness ${lum}: ${diff.toFixed(2)} levels`);
+    // 1.5 (was 2): the owner halved the khaki twill on 2026-12-03; it still differs from 65/35 by direction (diagonal vs vertical).
+    assert.ok(diff>1.5,`${names[i]} vs ${names[j]} at brightness ${lum}: ${diff.toFixed(2)} levels`);
   }
 });
 test('artwork may not cover buttons, zips or pockets',async()=>{

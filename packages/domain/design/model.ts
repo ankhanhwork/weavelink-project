@@ -1,5 +1,5 @@
 import {printProblem,type Fabric,type Override,type PrintRule} from "../catalog/print-rules.ts";
-import {blockedBy} from "./no-print.ts";
+import {region,regionProblem,type Shape} from "./shapes.ts";
 // MFG-05 physical coordinates are relative to the printable area's top-left.
 export const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 export type Side = "Front" | "Back";
@@ -9,7 +9,7 @@ export type Template = {id:string;side:Side;asset_id:string;surface:{width_mm:nu
 export type Method = {id:string;name:string;compatible_materials:string[]|null;incompatible_materials:string[]|null;sides:Side[]}&Partial<Omit<PrintRule,"id"|"name">>;
 // S22 (P1 step 3): a calibrated garment photo; frame is where the 300×400 mm print surface sits, as image fractions.
 export type Photo = {material:string;color:string;side:"Front"|"Back";asset_id:string;frame:{origin:number[];u:number[];v:number[]}};
-export type Rules = {product_id:string;product_version_id:string;version:number;name:string;style?:string|null;models?:{label:string;color:string;asset_id:string;frame:{origin:number[];u:number[];v:number[]}}[];colors:string[];materials:string[];methods:Method[];sizes:string[];areas:Area[];templates:Template[];fabrics?:Fabric[];material_colors?:Record<string,string[]>;light_colors?:string[];overrides?:Override[];photos?:Photo[]};
+export type Rules = {product_id:string;product_version_id:string;version:number;name:string;style?:string|null;models?:{label:string;color:string;side?:string;asset_id:string;frame:{origin:number[];u:number[];v:number[]}}[];colors:string[];materials:string[];methods:Method[];sizes:string[];areas:Area[];templates:Template[];fabrics?:Fabric[];material_colors?:Record<string,string[]>;light_colors?:string[];overrides?:Override[];photos?:Photo[];shapes?:Shape[]};
 export type Configuration = {color:string;material:string;print_method:string;placements:Placement[];artwork_colors?:number;artwork_gradient?:boolean};
 export class DesignError extends Error {
   status:number;code:string;fields:Record<string,string>;
@@ -50,8 +50,9 @@ export function validateConfiguration(c:Configuration,r:Rules,sizes?:string[]) {
     const areas=r.areas.filter(a=>a.side===p.side);
     // A design has no size. S30 must validate every selected size separately.
     if(sizes ? sizes.some(s=>!areas.some(a=>a.size===s&&fits(p,a))) : !areas.some(a=>fits(p,a)))throw new DesignError(422,"OUTSIDE_PRINT_AREA","Artwork must fit inside the printable area for every selected order size.",{placements:"Adjust the artwork or choose compatible sizes."});
-    const zone=blockedBy(p,r.style,Math.max(...areas.map(a=>Number(a.width_mm))),Math.max(...areas.map(a=>Number(a.height_mm))));
-    if(zone)throw new DesignError(422,"NO_PRINT_ZONE",`Artwork cannot cover the ${zone.label.toLowerCase()}. Move or resize it off the red area.`,{placements:zone.label});
+    const shape=regionProblem(p,region(r.shapes,r.style,p.side,Math.max(...areas.map(a=>Number(a.width_mm))),Math.max(...areas.map(a=>Number(a.height_mm)))));
+    if(shape&&"blocked" in shape)throw new DesignError(422,"NO_PRINT_ZONE",`Artwork cannot cover the ${shape.blocked.toLowerCase()}. Move or resize it off the red area.`,{placements:shape.blocked});
+    if(shape)throw new DesignError(422,"OUTSIDE_PRINT_SHAPE","Artwork must stay inside the printable shape (green outline). Move or resize it.",{placements:"Outside the printable shape"});
   }
 }
 export function shortcut(p:Placement,a:Area,position:"Left chest"|"Right chest"|"Centre"):Placement {

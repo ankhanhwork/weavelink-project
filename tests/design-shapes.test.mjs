@@ -1,0 +1,38 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {region,regionProblem} from "../packages/domain/design/shapes.ts";
+import {validateConfiguration} from "../packages/domain/design/model.ts";
+import {productInput} from "../apps/staff/src/lib/product-input.ts";
+const logo=(x,y,w=60,h=60)=>({x_mm:x,y_mm:y,width_mm:w,height_mm:h});
+// A 200 mm wide body (centre-relative -100..100) with a 20 mm placket down the middle, in a 300×400 mm area.
+const shapes=[{side:"Front",mode:"allow",label:"Body",points:[[-100,0],[100,0],[100,400],[-100,400]]},{side:"Front",mode:"block",label:"Placket",points:[[-10,0],[10,0],[10,100],[-10,100]]}];
+test("S19 drawn shapes: artwork stays in a printable shape and off every no-print shape",()=>{
+  const r=region(shapes,"polo","Front",300,400);
+  assert.equal(regionProblem(logo(60,150),r),null,"inside the body");
+  assert.deepEqual(regionProblem(logo(0,150),r),{outside:true},"left of the body, though inside the rectangle");
+  assert.deepEqual(regionProblem(logo(120,20),r),{blocked:"Placket"});
+  assert.equal(regionProblem(logo(160,20,60,60),r),null,"touching the placket edge is fine");
+  assert.deepEqual(regionProblem(logo(60,20,180,10),r),{blocked:"Placket"},"a wide thin logo cannot straddle a narrow zone");
+});
+test("a side without drawn shapes keeps the style's built-in zones; drawn shapes replace them",()=>{
+  assert.equal(region(shapes,"shirt_office","Back",300,400).block.length,0);
+  assert.equal(region([],"shirt_office","Front",406,508).block[0].label,"Button placket");
+  assert.equal(region(shapes,"shirt_office","Front",300,400).block[0].label,"Placket");
+});
+test("design validation reports the drawn shape rules",()=>{
+  const method=crypto.randomUUID(),p={asset_id:crypto.randomUUID(),side:"Front",processing_method:"Original",...logo(0,150)};
+  const rules={product_id:crypto.randomUUID(),product_version_id:crypto.randomUUID(),version:1,name:"Synthetic",colors:["Black"],materials:["Cotton"],methods:[{id:method,name:"Direct print",compatible_materials:["Cotton"],incompatible_materials:[],sides:["Front"]}],sizes:["M"],areas:[{size:"M",side:"Front",width_mm:300,height_mm:400,origin_x_mm:0,origin_y_mm:0}],templates:[],shapes};
+  const c={color:"Black",material:"Cotton",print_method:method,placements:[p]};
+  assert.throws(()=>validateConfiguration(c,rules),{code:"OUTSIDE_PRINT_SHAPE"});
+  assert.throws(()=>validateConfiguration({...c,placements:[{...p,x_mm:120,y_mm:20}]},rules),{code:"NO_PRINT_ZONE"});
+  validateConfiguration({...c,placements:[{...p,x_mm:60}]},rules);
+});
+test("Staff input accepts drawn shapes only for a side with a print area and rejects malformed points",()=>{
+  const template={id:crypto.randomUUID(),side:"Front",width:300,height:400};
+  const base={name:"Synthetic",sku:"SYN-1",category:"",branch:"",sub_type:"",description:"",keywords:"",base_unit_price_vnd:0,min_order_quantity:10,max_units_per_order:100,sizes:["M"],colors:[],materials:[],tiers:[],options:[],image_asset_ids:[],template_ids:[template.id],areas:[{size_label:"M",side:"Front",width_mm:300,height_mm:400,origin_x_mm:0,origin_y_mm:0}]};
+  const allowed={categories:[],sizes:["M"],colors:[],materials:[],methods:[],templates:[template]};
+  assert.deepEqual(productInput({...base,shapes:[{...shapes[0],points:[[-100.4,0],[100,0],[100,400]]}]},allowed).shapes[0].points[0],[-100,0]);
+  assert.deepEqual(productInput(base,allowed).shapes,[]);
+  for(const bad of [{...shapes[0],side:"Back"},{...shapes[0],points:[[0,0],[1,1]]},{...shapes[0],points:[[0,0],[1,1],[2,"x"]]},{...shapes[0],mode:"maybe"},{...shapes[0],extra:1}])
+    assert.throws(()=>productInput({...base,shapes:[bad]},allowed),{code:"INVALID_PRODUCT"});
+});

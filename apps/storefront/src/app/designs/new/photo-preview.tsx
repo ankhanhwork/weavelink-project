@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
 import type {Configuration} from "../../../../../../packages/domain/design/model";
-import {decodeArtwork,printLookUrl,loadTemplates,renderPolo,renderPerson,views,photoTiles,people} from "../../../lib/design-preview/render.js";
+import {decodeArtwork,printLookUrl,darkGarment,loadTemplates,renderPolo,renderPerson,views,photoTiles,people} from "../../../lib/design-preview/render.js";
 import {PersonalTryOn} from "./personal-tryon";
 import {SpinView} from "./spin-view";
 import type {PhotoSet} from "../../../../../../packages/domain/design/calibration";
@@ -10,12 +10,12 @@ type ImageSource={id:string;url:string};
 type Frame={origin:number[];u:number[];v:number[]};
 type Surface={front?:{w:number;h:number};back?:{w:number;h:number}};
 type RenderDraft={colour:string;method?:string|null;material?:string;gradient?:boolean;surface:Surface;photos:{front?:{url:string;frame:Frame};back?:{url:string;frame:Frame}};assets:{image:ImageBitmap;x:number;y:number;w:number;h:number;side:string}[]};
-type Model={name:string;url:string;frame:Frame};
+type Model={name:string;url:string;frame:Frame;side:string};
 function Photo({draft,index,person=false,small=false,big=false,model}:{draft:RenderDraft;index:number;person?:boolean;small?:boolean;big?:boolean;model?:Model}){
   const canvas=useRef<HTMLCanvasElement>(null);
   const [error,setError]=useState("");
   useEffect(()=>{
-    try{if(canvas.current){if(model)renderPolo(canvas.current,{...draft,photos:{front:model}},0);else (person?renderPerson:renderPolo)(canvas.current,draft,index);setError("");}}
+    try{if(canvas.current){if(model)renderPolo(canvas.current,{...draft,photos:model.side==="Back"?{back:model}:{front:model}},model.side==="Back"?4:0);else (person?renderPerson:renderPolo)(canvas.current,draft,index);setError("");}}
     catch{setError("Unable to render this view. Reopen the preview to retry; your draft is retained.");}
     return()=>{const c=canvas.current;c?.getContext("2d")?.clearRect(0,0,c.width,c.height);};
   },[draft,index,person,big,model]);
@@ -27,7 +27,7 @@ function frontGarment(draft:RenderDraft,configuration:Configuration){
   renderPolo(canvas,draft,configuration.placements.some(p=>p.side==="Front")||!configuration.placements.length?0:4);
   return new Promise<Blob>((ok,fail)=>canvas.toBlob(b=>b?ok(b):fail(new Error("Garment rendering failed.")),"image/png"));
 }
-export function PhotoPreview({models,spin,method,configuration,artworks,colour,photos,surface,person=false,tryOnEnabled=false,revision,compact=false,previewId,validating=false}:{models?:{label:string;asset_id:string;frame:Frame}[];spin?:string|null;method?:string|null;configuration:Configuration;artworks:ImageSource[];colour:string;photos?:PhotoSet;surface?:Surface;person?:boolean;tryOnEnabled?:boolean;revision:number;compact?:boolean;previewId?:string;validating?:boolean}){
+export function PhotoPreview({models,spin,method,configuration,artworks,colour,photos,surface,person=false,tryOnEnabled=false,revision,compact=false,previewId,validating=false}:{models?:{label:string;asset_id:string;frame:Frame;side?:string}[];spin?:string|null;method?:string|null;configuration:Configuration;artworks:ImageSource[];colour:string;photos?:PhotoSet;surface?:Surface;person?:boolean;tryOnEnabled?:boolean;revision:number;compact?:boolean;previewId?:string;validating?:boolean}){
   const [images,setImages]=useState<{key:string;values:Map<string,ImageBitmap>}|null>(null),[error,setError]=useState(""),[attempt,setAttempt]=useState(0),[angle,setAngle]=useState(spin?-1:0),[preset,setPreset]=useState(0);
   const [templateMode,setTemplateMode]=useState<boolean|null>(null),[scale,setScale]=useState(1),zoomBox=useRef<HTMLDivElement>(null),pan=useRef<{x:number;y:number;left:number;top:number}|null>(null);
   const sources=JSON.stringify(artworks.map(a=>({id:a.id,url:a.url,method:method??"",gradient:configuration.artwork_gradient===true,colors:configuration.artwork_colors,mm:Math.max(5,Math.round((configuration.placements.find(p=>p.asset_id===a.id)?.width_mm??100)/5)*5)})));
@@ -36,7 +36,7 @@ export function PhotoPreview({models,spin,method,configuration,artworks,colour,p
   const photoSet=useMemo(()=>{const p=JSON.parse(photoKey) as PhotoSet,one=(x?:PhotoSet["front"])=>x?{url:`/api/catalog/images/${x.asset_id}`,frame:x.frame}:undefined;return {front:one(p.front),back:one(p.back)};},[photoKey]);
   // Try on uses the style's own model photos (owner decision 2026-11-26) instead of recolouring one beige polo photo.
   const modelKey=JSON.stringify(models??null);
-  const modelSet=useMemo<Model[]|null>(()=>{const m=JSON.parse(modelKey) as {label:string;asset_id:string;frame:Frame}[]|null;return m?m.map(x=>({name:x.label==="male"?"Man":"Woman",url:`/api/catalog/images/${x.asset_id}`,frame:x.frame})):null;},[modelKey]);
+  const modelSet=useMemo<Model[]|null>(()=>{const m=JSON.parse(modelKey) as {label:string;asset_id:string;frame:Frame;side?:string}[]|null;return m?m.map(x=>({name:(x.label==="male"?"Man":"Woman")+(x.side==="Back"?" · Back":""),side:x.side??"Front",url:`/api/catalog/images/${x.asset_id}`,frame:x.frame})):null;},[modelKey]);
   useEffect(()=>{
     let active=true;setTemplateMode(null);
     void (person&&modelSet?Promise.all([loadTemplates(false,photoSet),...modelSet.map(m=>loadTemplates(false,{front:m}))]):loadTemplates(person,photoSet)).then(()=>{if(active)setTemplateMode(person);}).catch(()=>{if(active)setError("Template read failed. Retry; your draft is retained.");});
@@ -49,7 +49,7 @@ export function PhotoPreview({models,spin,method,configuration,artworks,colour,p
     void (async()=>{
       try{
         const entries=await Promise.all((JSON.parse(sources) as (ImageSource&{method:string;gradient:boolean;mm:number;colors?:number})[]).map(async a=>{
-          const look=a.method?await printLookUrl(a.url,a.method,a.gradient,a.mm,a.colors):a.url;
+          const look=a.method?await printLookUrl(a.url,a.method,a.gradient,a.mm,a.colors,darkGarment(colour)):a.url;
           const response=await fetch(look,{cache:"no-store",signal:controller.signal});
           if(!response.ok)throw new Error("Artwork is unavailable. Sign in again or retry the read.");
           const image=await decodeArtwork(await response.blob());

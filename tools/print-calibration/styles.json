@@ -1,0 +1,15 @@
+{
+  "_note": "Proportional print placement per style (size M, mm). C = width between the left/right marks (chest flat width = size-chart chest / 2), L = top mark to bottom mark (size-chart length), T = print area top below the top mark. area = largest Front print area. shirt_office has no size chart: shirt_short values. apron/cap have no chest/length chart: apron width 70 x length 85 cm from its chart, cap crown 190 x 115 mm assumed.",
+  "tee_crew_short": {"C": 500, "L": 680, "T": 58, "area": [430, 570]},
+  "polo": {"C": 510, "L": 680, "T": 58, "area": [440, 580]},
+  "polo_band": {"C": 510, "L": 680, "T": 58, "area": [440, 580]},
+  "shirt_office": {"C": 520, "L": 720, "T": 58, "area": [480, 750]},
+  "shirt_short": {"C": 520, "L": 720, "T": 58, "area": [460, 690]},
+  "jacket_single": {"C": 560, "L": 700, "T": 58, "area": [490, 580]},
+  "jacket_windbreaker": {"C": 560, "L": 700, "T": 58, "area": [520, 620]},
+  "ppe_top": {"C": 560, "L": 720, "T": 58, "area": [500, 700]},
+  "ppe_vest": {"C": 570, "L": 640, "T": 58, "area": [300, 400]},
+  "sport_top": {"C": 500, "L": 670, "T": 58, "area": [406, 570]},
+  "apron": {"C": 700, "L": 850, "T": 25, "area": [400, 800]},
+  "cap_baseball": {"C": 190, "L": 115, "T": 28, "area": [120, 60]}
+}
