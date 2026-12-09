@@ -1664,3 +1664,33 @@ select::-ms-expand { display: none; }
   .staff-app-shell .an-toolbar.tb-toolbar.tb-toolbar > :is(.tb-prefix:has(> input), .tb-apply) { grid-column: 1 / -1 !important; }
   .staff-app-shell .an-toolbar.tb-toolbar.tb-toolbar > .tb-prefix > input.tb-num { flex: 0 0 4rem; width: 4rem !important; margin-left: auto; }
 }
+/* S19 print shapes (owner decision 2026-12-07) */
+.print-shapes { margin-top:1.5rem; padding-top:1rem; border-top:1px solid #e6eaf1; }
+.print-shapes-bar { display:flex; flex-wrap:wrap; gap:.4rem .6rem; align-items:center; margin-bottom:.5rem; font-size:.85rem; }
+.products-v2.pe .pe-card .print-shapes-bar button { width:auto; min-height:2rem; margin:0; padding:0 .7rem; border:1px solid var(--border-strong); border-radius:.45rem; background:#fff; color:var(--navy); font-weight:600; cursor:pointer; }
+.products-v2.pe .pe-card .print-shapes-bar button[aria-pressed=true] { background:var(--navy); color:#fff; }
+.print-shapes-bar label { display:inline-flex; align-items:center; gap:.3rem; }
+.print-shapes-bar input[type=number] { width:4.5rem; } .print-shapes-bar input:not([type]) { width:9rem; }
+.print-shapes-canvas { display:block; width:100%; height:34rem; border:1px solid #d8e0ec; border-radius:.4rem; background:#eef1f6; touch-action:none; }
+.products-v2.pe .pe-card .print-shapes-bar input[type=radio] { width:1rem; height:1rem; min-height:0; margin:0; padding:0; flex:none; }
+.products-v2.pe .pe-card .print-shapes-bar label { flex-direction:row; width:auto; margin:0; white-space:nowrap; }
+.products-v2.pe .pe-card .print-shapes-bar input:not([type=radio]) { min-height:2rem; }
+/* Products: clickable rows and one tabbed product page (owner request 2026-12-07) */
+.products-v2 .pl-row { cursor:pointer; } .products-v2 .pl-row:hover { background:#f6f9ff; }
+.products-v2 .pl-open { color:inherit; text-decoration:none; } .products-v2 .pl-open:hover strong { text-decoration:underline; }
+.pe-tabs { position:sticky; top:64px; z-index:3; display:flex; gap:.25rem; margin:1rem 0; padding:.35rem; overflow-x:auto; border:1px solid #e2e8f2; border-radius:.7rem; background:#fff; }
+.pe-tabs button { flex:none; display:inline-flex; align-items:center; gap:.4rem; min-height:2.4rem; padding:0 1rem; border:0; border-radius:.5rem; background:none; color:var(--muted); font-weight:700; cursor:pointer; white-space:nowrap; }
+.pe-tabs button:hover { background:#f3f6fb; } .pe-tabs button[aria-selected=true] { background:var(--navy); color:#fff; }
+.pe-tab-error { display:inline-grid; place-items:center; min-width:1.2rem; height:1.2rem; padding:0 .25rem; border-radius:999px; background:#c0392b; color:#fff; font-size:.72rem; }
+/* Categories page (owner request 2026-12-09) */
+.cat-page .cat-card { margin-top:1rem; }
+.cat-head { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; }
+.cat-head h2 { margin:0; font-size:1.15rem; } .cat-head p { margin:.2rem 0 0; color:var(--muted); font-size:.85rem; }
+.cat-page button:not(.pe-primary):not(.admin-primary-link) { min-height:2rem; margin-left:.4rem; padding:0 .8rem; border:1px solid var(--border-strong); border-radius:.45rem; background:#fff; color:var(--navy); font-weight:600; cursor:pointer; }
+.cat-page button.admin-primary-link { border:0; cursor:pointer; }
+.cat-table { width:100%; margin-top:.8rem; } .cat-table td small { display:block; color:var(--muted); }
+.cat-form { display:grid; grid-template-columns:repeat(auto-fill,minmax(13rem,1fr)); gap:.7rem 1rem; align-items:start; margin:.8rem 0; padding:1rem; border:1px solid #d8e0ec; border-radius:.6rem; background:#f8faff; }
+.cat-form label { display:grid; gap:.3rem; font-size:.85rem; font-weight:600; } .cat-form small { color:var(--muted); font-weight:400; }
+.cat-form-actions { grid-column:1/-1; display:flex; justify-content:flex-end; gap:.5rem; }
+.cat-form .pe-primary { min-height:2.3rem; padding:0 1.2rem; border:0; border-radius:.5rem; background:var(--navy); color:#fff; font-weight:700; cursor:pointer; }
+.pl-head-actions { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; }

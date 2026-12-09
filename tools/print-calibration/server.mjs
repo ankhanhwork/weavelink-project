@@ -31,7 +31,9 @@ export async function items() {
   return rows.sort((a, b) => (a.style + a.kind + a.color + a.side + a.label).localeCompare(b.style + b.kind + b.color + b.side + b.label));
 }
 if (process.argv[1] && new URL(`file:///${process.argv[1].replace(/\\/g, "/")}`).href === import.meta.url) {
-  const list = await items();
+  const list = await items(), { noPrintZones } = await import(new URL("packages/domain/design/no-print.ts", root));
+  // Current hard-coded no-print zones per style and side, as rectangles in mm from the print area top centre.
+  const zones = () => Object.fromEntries(Object.entries(readJson(file("styles.json"))).filter(([k]) => k[0] !== "_").flatMap(([k, st]) => ["Front", "Back"].map((side) => [k + "/" + side, noPrintZones(k, side, ...st.area).map((z) => ({ label: z.label, x: z.x_mm - st.area[0] / 2, y: z.y_mm, w: z.width_mm, h: z.height_mm }))])));
   http.createServer(async (q, s) => {
     try {
       if (q.method === "POST" && q.url === "/api/landmarks") {
@@ -42,6 +44,19 @@ if (process.argv[1] && new URL(`file:///${process.argv[1].replace(/\\/g, "/")}`)
         fs.writeFileSync(file("landmarks.json"), JSON.stringify(all, null, 1));
         return s.end("{}");
       }
+      if (q.method === "POST" && q.url === "/api/shapes") {
+        let b = "";
+        for await (const c of q) b += c;
+        const { key, value } = JSON.parse(b), all = readJson(file("shapes.json"), {});
+        if (!/^\w+\/(Front|Back)$/.test(key)) return (s.statusCode = 400), s.end();
+        all[key] = value;
+        fs.writeFileSync(file("shapes.json"), JSON.stringify(all, null, 1));
+        return s.end("{}");
+      }
+      if (q.url === "/api/shapes") {
+        s.setHeader("content-type", "application/json");
+        return s.end(JSON.stringify({ auto: readJson(new URL("packages/domain/design/shape-outlines.json", root), {}), saved: readJson(file("shapes.json"), {}), zones: zones() }));
+      }
       if (q.url === "/api/items") {
         s.setHeader("content-type", "application/json");
         return s.end(JSON.stringify({ items: list, styles: readJson(file("styles.json")), auto: readJson(file("landmarks.auto.json"), {}), marks: readJson(file("landmarks.json"), {}) }));
@@ -51,7 +66,7 @@ if (process.argv[1] && new URL(`file:///${process.argv[1].replace(/\\/g, "/")}`)
         s.setHeader("content-type", r.headers.get("content-type") ?? "image/webp");
         return s.end(Buffer.from(await r.arrayBuffer()));
       }
-      const name = q.url === "/" ? "index.html" : q.url.slice(1);
+      const name = q.url === "/" ? "index.html" : q.url === "/shapes" ? "shapes.html" : q.url.slice(1);
       const u = name.startsWith("design-templates/") ? new URL(name.slice(17), tpl) : file(name);
       if (!/^[\w./-]+$/.test(name) || name.includes("..") || !fs.existsSync(u)) return (s.statusCode = 404), s.end();
       s.setHeader("content-type", { html: "text/html", mjs: "text/javascript", json: "application/json", webp: "image/webp" }[name.split(".").pop()] ?? "application/octet-stream");

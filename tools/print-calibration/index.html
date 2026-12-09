@@ -10,19 +10,19 @@ aside button[aria-current]{background:#ffe8a3}
 .bar{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,180px);gap:8px;width:100%}
 .grid figure{margin:0;font-size:11px;cursor:pointer}
-canvas{background:#eee;touch-action:none}
+canvas{background:#eee;touch-action:none}#c{cursor:grab}#c:active{cursor:grabbing}
 </style></head><body>
-<aside><label>Mẫu <select id="style"></select></label>
+<aside><a href="/shapes">Vẽ vùng in / vùng cấm in →</a><br><label>Mẫu <select id="style"></select></label>
 <div class="bar"><button id="grid" style="width:auto">Xem cả mẫu</button></div><div id="list"></div></aside>
 <main><div class="bar" id="info"></div>
-<div class="bar"><b>Kéo 4 điểm:</b> <span style="color:#e53935">● Cổ</span> (chỗ đường vai gặp cổ áo; mũ: đỉnh mũ; tạp dề: mép trên yếm)
+<div class="bar"><b>Kéo 4 điểm (bấm ở đâu thì điểm gần nhất nhảy tới đó):</b> <span style="color:#e53935">● Cổ</span> (chỗ đường vai gặp cổ áo; mũ: đỉnh mũ; tạp dề: mép trên yếm)
 <span style="color:#1e88e5">● Gấu</span> (mép dưới giữa áo; mũ: chân lưỡi trai) <span style="color:#43a047">● Trái ● Phải</span> (hai mép ngực ngay dưới nách; mũ: hai mép mũ; tạp dề: hai mép thân)</div>
 <div class="bar"><button id="ok">Đạt → ảnh tiếp (Enter)</button><button id="reset">Đặt lại theo máy</button><span id="saved"></span></div>
 <canvas id="c"></canvas><div class="grid" id="sheet"></div></main>
 <script type="module">
 import {place} from "./calc.mjs";
 const {items,styles,auto,marks}=await (await fetch("/api/items")).json();
-const $=id=>document.getElementById(id),cv=$("c"),ctx=cv.getContext("2d"),COL={top:"#e53935",bottom:"#1e88e5",left:"#43a047",right:"#43a047"};
+const $=id=>document.getElementById(id),cv=$("c"),ctx=cv.getContext("2d"),NAME={top:"C",bottom:"G",left:"T",right:"P"},COL={top:"#e53935",bottom:"#1e88e5",left:"#43a047",right:"#43a047"};
 const imgs=new Map(),load=u=>imgs.get(u)??(imgs.set(u,new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.src=u;})),imgs.get(u));
 const guess=it=>auto[it.id]??{top:[.5,.15],bottom:[.5,.85],left:[.3,.4],right:[.7,.4]};
 const get=it=>marks[it.id]??{...structuredClone(guess(it)),checked:false};
@@ -41,16 +41,16 @@ function draw(c,img,it,m,big){
   g.lineWidth=big?2:1;g.strokeStyle="#ff9800";g.setLineDash([6,4]);g.strokeRect(cx-aw/2*s,top,aw*s,ah*s);g.setLineDash([]);
   g.fillStyle="rgba(229,57,53,.75)";const L=Math.min(70,aw/3,ah)*s;g.fillRect(cx-aw/2*s,top,L,L);g.fillRect(cx-L/2,top,L,L);
   if(!big)return;
-  for(const [p,v] of Object.entries(m))if(Array.isArray(v)){g.fillStyle=COL[p];g.beginPath();g.arc(v[0]*W,v[1]*H,7,0,7);g.fill();g.strokeStyle="#fff";g.stroke();}
+  for(const [p,v] of Object.entries(m))if(Array.isArray(v)){g.fillStyle=COL[p];g.beginPath();g.arc(v[0]*W,v[1]*H,12,0,7);g.fill();g.lineWidth=3;g.strokeStyle="#fff";g.stroke();g.fillStyle="#fff";g.font="bold 11px system-ui";g.textAlign="center";g.fillText(NAME[p],v[0]*W,v[1]*H+4);}g.lineWidth=2;
   g.strokeStyle="rgba(67,160,71,.7)";g.beginPath();g.moveTo(m.left[0]*W,m.left[1]*H);g.lineTo(m.right[0]*W,m.right[1]*H);g.stroke();
 }
 async function open(it){if(!it)return;cur=it;$("sheet").innerHTML="";cv.hidden=false;$("style").value=it.style;list();
-  const img=await load(it.url),h=Math.min(innerHeight-150,900);cv.height=h;cv.width=Math.round(h*img.width/img.height);
+  const img=await load(it.url),h=Math.max(300,Math.min(innerHeight-150,900,(cv.parentElement.clientWidth-24)*img.height/img.width));cv.height=h;cv.width=Math.round(h*img.width/img.height);
   $("info").textContent=`${it.style} · ${name(it)} · ${items.indexOf(it)+1}/${items.length} · đã duyệt ${items.filter(i=>marks[i.id]?.checked).length}`;redraw();}
 async function redraw(){if(cur)draw(cv,await load(cur.url),cur,get(cur),true);}
 async function save(it,m){m.aspect=(await load(it.url)).width/(await load(it.url)).height;marks[it.id]=m;await fetch("/api/landmarks",{method:"POST",body:JSON.stringify({id:it.id,marks:m})});$("saved").textContent="đã lưu";list();}
 const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];};
-cv.onpointerdown=e=>{const p=pos(e),m=get(cur);let best=null,d=.03;for(const k of ["top","bottom","left","right"]){const q=Math.hypot((m[k][0]-p[0])*cv.width/cv.height,m[k][1]-p[1]);if(q<d){d=q;best=k;}}if(best){drag={k:best,m};cv.setPointerCapture(e.pointerId);}};
+cv.onpointerdown=e=>{const p=pos(e),m=get(cur);let best=null,d=9;for(const k of ["top","bottom","left","right"]){const q=Math.hypot((m[k][0]-p[0])*cv.width/cv.height,m[k][1]-p[1]);if(q<d){d=q;best=k;}}if(best){drag={k:best,m};cv.setPointerCapture(e.pointerId);cv.onpointermove(e);}};
 cv.onpointermove=e=>{if(!drag)return;const p=pos(e);drag.m[drag.k]=drag.k==="left"||drag.k==="right"?[p[0],p[1]]:p;if(drag.k==="left")drag.m.right[1]=p[1];if(drag.k==="right")drag.m.left[1]=p[1];marks[cur.id]=drag.m;$("saved").textContent="";redraw();};
 cv.onpointerup=()=>{if(drag){save(cur,{...drag.m,checked:false});drag=null;}};
 const next=()=>{const i=items.indexOf(cur),n=items.slice(i+1).find(x=>!marks[x.id]?.checked)??items.find(x=>!marks[x.id]?.checked);open(n);};

@@ -34,10 +34,11 @@ export function ProductList() {
   useEffect(()=>{
     if(search===null)return;const t=setTimeout(()=>{const next=new URL(link(),window.location.origin).search;if(next!==search){history.replaceState(null,"",`/admin/products${next}`);setSearch(next);}},400);return()=>clearTimeout(t);
   },[query,category,sort]);
+  // Same cover as the storefront: the front white variant photo first, else the first selected image.
   // shortcut: the read-only list role cannot read product_images, so cover images load per row from the detail API (3 at a time); grant it read access and return the cover id in the list when the owner approves a migration.
   useEffect(()=>{
     if(!data)return;const c=new AbortController(),queue=data.products.map(p=>p.product_id);
-    const worker=async()=>{for(let id=queue.shift();id;id=queue.shift()){try{const r=await fetch(`/api/admin/products/${id}`,{signal:c.signal,cache:"no-store"});const b=await r.json();const asset=b.product?.image_asset_ids?.[0]??null;setThumbs(t=>({...t,[id!]:asset}));}catch{}}};
+    const worker=async()=>{for(let id=queue.shift();id;id=queue.shift()){try{const r=await fetch(`/api/admin/products/${id}`,{signal:c.signal,cache:"no-store"});const b=await r.json();const asset=b.photos?.[0]?.asset_id??b.product?.image_asset_ids?.[0]??null;setThumbs(t=>({...t,[id!]:asset}));}catch{}}};
     void Promise.all([worker(),worker(),worker()]);return()=>c.abort();
   },[data]);
   // Close an open row menu when the user clicks elsewhere.
@@ -60,7 +61,7 @@ export function ProductList() {
   const createHref=`/admin/products/new?from=${encodeURIComponent(origin)}`;
   const pages=data?Math.max(1,Math.ceil(data.total/data.pageSize)):1;
   return <section className="products-v2" aria-label="Product list">
-    <div className="pl-heading"><div className="admin-intro"><p className="admin-eyebrow">Catalog / <strong>Products</strong></p><h1>Products</h1><p>Manage your configurable garment bases.</p></div><a className="admin-primary-link" href={createHref}><span aria-hidden="true">+</span> Create product</a></div>
+    <div className="pl-heading"><div className="admin-intro"><p className="admin-eyebrow">Catalog / <strong>Products</strong></p><h1>Products</h1><p>Manage your configurable garment bases.</p></div><div className="pl-head-actions"><a className="pe-secondary-link" href="/admin/products/categories">Categories</a><a className="admin-primary-link" href={createHref}><span aria-hidden="true">+</span> Create product</a></div></div>
     <nav ref={tabsRef} className="admin-tabs" aria-label="Filter by product status">{["", "Draft", "Published", "Hidden", "Archived"].map(value=><a key={value||"all"} href={statusHref(value)} aria-current={status===value?"page":undefined} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.button!==0)return;e.preventDefault();pickStatus(value);}}>{value||"All"}{data&&<span className="admin-tab-count">{value?data.status_counts[value]??0:Object.values(data.status_counts).reduce((a,b)=>a+b,0)}</span>}</a>)}</nav>
     <form className="pl-filters tb-toolbar" onSubmit={submit}>
       <label className="pl-search tb-search"><span className="tb-label">Search</span><input type="search" value={query} maxLength={100} onChange={event=>setQuery(event.target.value)} placeholder="Search by name or SKU" /></label>
@@ -72,11 +73,13 @@ export function ProductList() {
     {data&&<><div className="admin-results-heading"><p className="admin-count" aria-live="polite">{data.total} {data.total===1?"product":"products"}</p><span>{status || "All statuses"}</span></div>
     <div className="admin-table-wrap" role="region" aria-label="Products table" tabIndex={0}><table className="admin-table" data-cards><thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col" className="num">From price · catalog (VND)</th><th scope="col" className="num">Per order capacity</th><th scope="col" className="num">MOQ</th><th scope="col">Status</th><th scope="col" className="num">Version</th><th scope="col">Last updated</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
     {data.products.map(product=>{const label=product.name??product.sku;const items=product.status==="Published"?["hide","archive"]:product.status==="Hidden"?["publish","archive"]:product.status==="Draft"?["publish","delete"]:[];
-      return <tr key={product.product_id}><td><div className="admin-product">{thumbs[product.product_id]?<img className="admin-product-thumb" src={`/api/admin/products/images/${thumbs[product.product_id]}`} alt="" loading="lazy"/>:<span className="admin-product-icon" aria-hidden="true">◇</span>}<span><strong>{product.name??"Unnamed draft"}</strong><small>{product.sku}</small></span></div></td>
+      const edit=`/admin/products/${product.product_id}/edit?from=${encodeURIComponent(origin)}`;
+      // The whole row (card on small screens) opens the product; the name link keeps it reachable by keyboard.
+      return <tr key={product.product_id} className="pl-row" onClick={e=>{if(!(e.target as Element).closest("a,button,details"))window.location.assign(edit);}}><td><div className="admin-product">{thumbs[product.product_id]?<img className="admin-product-thumb" src={`/api/admin/products/images/${thumbs[product.product_id]}`} alt="" loading="lazy"/>:<span className="admin-product-icon" aria-hidden="true">◇</span>}<span><a className="pl-open" href={edit}><strong>{product.name??"Unnamed draft"}</strong></a><small>{product.sku}</small></span></div></td>
       <td>{product.category??"—"}</td><td className="num">{product.price_from==null?(product.base_unit_price_vnd===null?"—":number.format(product.base_unit_price_vnd)):<>{number.format(product.price_from)}<small className="pl-price-parts"><span>tier</span> {number.format(product.price_tier??0)} + <span>fabric</span> {number.format(product.price_material??0)}</small></>}</td><td className="num">{product.max_units_per_order===null?"—":number.format(product.max_units_per_order)}</td><td className="num">{product.min_order_quantity??"—"}</td>
       <td><span className={`admin-badge status-${product.status.toLowerCase()}`}><i aria-hidden="true"/>{product.status}</span></td><td className="num">{product.current_version}</td><td>{stamp(product.updated_at)}</td>
       <td className="pl-actions"><details className="pl-menu"><summary aria-label={`Actions for ${label}`}><span aria-hidden="true">•••</span></summary><div className="pl-menu-panel">
-        <a href={`/admin/products/${product.product_id}/edit?from=${encodeURIComponent(origin)}`}>Edit content</a><a href={`/admin/products/${product.product_id}/design-rules?from=${encodeURIComponent(origin)}`}>Edit design rules</a>
+        <a href={edit}>Open product</a>
         {items.length>0&&<hr/>}{items.map(value=><button key={value} type="button" disabled={busy} onClick={()=>void action(product,value)}>{({publish:"Publish",hide:"Hide",archive:"Archive",delete:"Delete"})[value]}</button>)}
         {product.status!=="Draft"&&<><hr/><button type="button" className="pl-delete" disabled aria-describedby={`delete-note-${product.product_id}`}>Delete</button><small id={`delete-note-${product.product_id}`}>Only unused, never published draft products can be permanently deleted.</small></>}
       </div></details></td></tr>;})}

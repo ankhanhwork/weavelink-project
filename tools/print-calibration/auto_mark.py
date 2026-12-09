@@ -58,6 +58,24 @@ def marks(m, style):
     # a hood rises well above the shoulders there: use the shoulder tips instead, lifted by the usual shoulder slope
     sh = tops(.25) if tops(.25) > tops(.42) - .12 * h else tops(.42) - .065 * h
     return dict(top=[cx / W, sh / H], bottom=[cx / W, bot / H], left=[l / W, y / H], right=[r / W, y / H])
+def outline(m, mk, st, back):  # printable body: between the chest marks, 15 mm inside the cloth edge, in mm from the print area top centre
+    H, W = m.shape; s = (mk["right"][0] - mk["left"][0]) * W / st["C"]; cx = (mk["left"][0] + mk["right"][0]) / 2 * W
+    ty, by = mk["top"][1] * H, mk["bottom"][1] * H; o = ty + st["T"] / st["L"] * (by - ty); ins = 15 * s
+    lo = o if not back else ty + 25 * s  # the back may be printed up to just under the collar
+    top, bot = [], []
+    for x in np.linspace(mk["left"][0] * W + ins, mk["right"][0] * W - ins, 17):
+        ys = np.where(m[:, int(x)])[0]
+        if not len(ys): continue
+        top.append([round((x - cx) / s), round((max(ys.min() + ins, lo) - o) / s)]); bot.append([round((x - cx) / s), round((min(ys.max(), by) - ins - o) / s)])
+    return top + bot[::-1]
+if "--shapes" in sys.argv:  # one white flat photo per style and side -> packages/domain/design/shape-outlines.json (machine proposal for shapes.html and the Staff editor)
+    res = {}
+    for it in data["items"]:
+        k = it["style"] + "/" + it["side"]; mk = data["marks"].get(it["id"]) or data["auto"].get(it["id"])
+        if it["kind"] != "flat" or it["color"] != "White" or k in res or not mk: continue
+        a = np.array(Image.open(io.BytesIO(get(it["url"]))).convert("RGB"))
+        res[k] = {"image": it["id"], "outline": outline(biggest(backdrop(a)), mk, data["styles"][it["style"]], it["side"] == "Back")}; print(k, flush=True)
+    json.dump(res, open(os.path.join(os.path.dirname(__file__), "../../packages/domain/design/shape-outlines.json"), "w"), indent=1); sys.exit()
 out = {}
 for it in data["items"]:
     a = np.array(Image.open(io.BytesIO(get(it["url"]))).convert("RGB"))
