@@ -2,12 +2,12 @@
 import {useEffect,useRef,useState,useMemo} from "react";
 import type {PointerEvent} from "react";
 import {configuration,shortcut,validateConfiguration} from "../../../../../../packages/domain/design/model";
-import {blockedBy,noPrintZones} from "../../../../../../packages/domain/design/no-print";
+import {region,regionProblem} from "../../../../../../packages/domain/design/shapes";
 import type {Configuration,Placement,Rules,Side} from "../../../../../../packages/domain/design/model";
 import {artworkMime} from "../../../../../../packages/domain/design/image-type";
 import {calibratedRules,previewSupport,surfaceFor} from "../../../../../../packages/domain/design/calibration";
 import {gradientNote,printMethodLabel,printProblem,type PrintRule} from "../../../../../../packages/domain/catalog/print-rules";
-import {loadTemplates,editorBackground,printLookUrl} from "../../../lib/design-preview/render.js";
+import {loadTemplates,editorBackground,printLookUrl,darkGarment} from "../../../lib/design-preview/render.js";
 import {PhotoPreview} from "./photo-preview";
 import {spinFor} from "./spin-view";
 import {BackgroundDialog} from "./background-dialog";
@@ -117,6 +117,8 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
   const placement=draft.placements.find(p=>p.asset_id===selected),artwork=artworks.find(a=>a.id===selected);
   // The largest supported area is only the editing surface; checkout checks each chosen size.
   const area=rules?.areas.filter(a=>a.side===side).sort((a,b)=>b.width_mm*b.height_mm-a.width_mm*a.height_mm)[0];
+  // What this side allows: the shapes drawn by Sales Admin for this product, else the style's built-in no-print zones.
+  const zones=rules&&area?region(rules.shapes,rules.style,side,area.width_mm,area.height_mm):{allow:[],block:[]};
   // Keyboard placement: arrows move the selected artwork 1 mm (Shift: 10 mm) and never past the print area.
   function removePlacement(id:string){change({...draft,placements:draft.placements.filter(p=>p.asset_id!==id)});setSelected(null);}
   // Owner request 2026-11-25: remove an image from the library; it also leaves the garment if it was placed.
@@ -137,7 +139,7 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
   }
   let invalid="";if(rules)try{validateConfiguration(draft,rules);}catch(e){invalid=e instanceof Error?e.message:"Invalid draft";}
   // A logo on a no-print zone stays visible so the customer can drag it off; other problems hide the artwork.
-  const onZone=!!rules&&draft.placements.some(p=>blockedBy(p,rules.style,Math.max(...rules.areas.filter(a=>a.side===p.side).map(a=>Number(a.width_mm))),Math.max(...rules.areas.filter(a=>a.side===p.side).map(a=>Number(a.height_mm)))));
+  const onZone=!!rules&&draft.placements.some(p=>regionProblem(p,region(rules.shapes,rules.style,p.side,Math.max(...rules.areas.filter(a=>a.side===p.side).map(a=>Number(a.width_mm))),Math.max(...rules.areas.filter(a=>a.side===p.side).map(a=>Number(a.height_mm))))));
   function replace(p:Placement){change({...draft,placements:draft.placements.map(x=>x.asset_id===p.asset_id?p:x)});}
   function remember(blob:Blob){const url=URL.createObjectURL(blob);urls.current.add(url);return url;}
   function release(url:string){if(urls.current.delete(url))URL.revokeObjectURL(url);}
@@ -245,9 +247,9 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
   const disabledSave=busy||!!invalid||needsReview,saveTitle=invalid||(needsReview?"Reload the current product rules first":undefined);
   const methodName=rules?.methods.find(m=>m.id===draft.print_method);
   // Owner request 2026-11-25: the design canvas shows each artwork as the chosen print method would.
-  const lookCode=(methodName?.code??"")+(draft.artwork_gradient?"|g":"")+"|"+(draft.artwork_colors??""),lookMm=(id:string)=>Math.max(5,Math.round((draft.placements.find(p=>p.asset_id===id)?.width_mm??100)/5)*5),lookKey=artworks.map(a=>a.url+lookMm(a.id)).join(",")+"|"+lookCode;
+  const lookCode=(methodName?.code??"")+(darkGarment(support.colour)?"|d":"")+(draft.artwork_gradient?"|g":"")+"|"+(draft.artwork_colors??""),lookMm=(id:string)=>Math.max(5,Math.round((draft.placements.find(p=>p.asset_id===id)?.width_mm??100)/5)*5),lookKey=artworks.map(a=>a.url+lookMm(a.id)).join(",")+"|"+lookCode;
   useEffect(()=>{let active=true;const code=methodName?.code??"",gradient=draft.artwork_gradient===true;
-    for(const a of artworks){const k=a.url+"|"+lookCode+"|"+lookMm(a.id);if(looks[k])continue;void printLookUrl(a.url,code,gradient,lookMm(a.id),draft.artwork_colors).then((u:string)=>{if(active)setLooks(m=>({...m,[k]:u}));}).catch(()=>{});}
+    for(const a of artworks){const k=a.url+"|"+lookCode+"|"+lookMm(a.id);if(looks[k])continue;void printLookUrl(a.url,code,gradient,lookMm(a.id),draft.artwork_colors,darkGarment(support.colour)).then((u:string)=>{if(active)setLooks(m=>({...m,[k]:u}));}).catch(()=>{});}
     return()=>{active=false;};
   },[lookKey]); // eslint-disable-line react-hooks/exhaustive-deps
   return <main className="design-page dt-page">
@@ -291,11 +293,12 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
             onPointerUp={()=>{pan.current=null;}} onPointerLeave={()=>{pan.current=null;}}><svg ref={canvas} className="design-physical-canvas" viewBox={background?`${background.x} ${background.y} ${background.width} ${background.height}`:`0 0 ${area.width_mm} ${area.height_mm}`} style={{width:`${zoom}%`,aspectRatio:background?`${background.width}/${background.height}`:`${area.width_mm}/${area.height_mm}`}} onPointerMove={pointerMove} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}} role="img" aria-label={`${side} print area, ${area.width_mm} by ${area.height_mm} millimetres`}>
             {background&&<image href={background.url} x={background.x} y={background.y} width={background.width} height={background.height}/>}
             <rect width={area.width_mm} height={area.height_mm} fill={background?"transparent":"white"} stroke="#5b6f8f" strokeDasharray="3 2"/>
-            {noPrintZones(rules.style,side,area.width_mm,area.height_mm).map((z,i)=><g key={i} pointerEvents="none"><rect x={z.x_mm} y={z.y_mm} width={z.width_mm} height={z.height_mm} fill="rgba(214,40,40,.18)" stroke="#d62828" strokeWidth="1" strokeDasharray="4 2"/><title>{z.label}: no printing</title></g>)}
+            {zones.allow.map((a,i)=><polygon key={"a"+i} points={a.map(q=>q.join(",")).join(" ")} fill="none" stroke="#1b7f37" strokeWidth="1.5" strokeDasharray="6 3" pointerEvents="none"/>)}
+            {zones.block.map((z,i)=><g key={i} pointerEvents="none"><polygon points={z.points.map(q=>q.join(",")).join(" ")} fill="rgba(214,40,40,.18)" stroke="#d62828" strokeWidth="1" strokeDasharray="4 2"/><title>{z.label}: no printing</title></g>)}
             {draft.placements.filter(p=>p.side===side&&(!invalid||onZone)).map(p=>{const a=artworks.find(a=>a.id===p.asset_id);return <g key={p.asset_id}><image href={(a&&looks[a.url+"|"+lookCode+"|"+lookMm(a.id)])??a?.url} x={p.x_mm} y={p.y_mm} width={p.width_mm} height={p.height_mm} preserveAspectRatio="none" onPointerDown={e=>pointerStart(e,p)}/>{selected===p.asset_id&&<><rect x={p.x_mm} y={p.y_mm} width={p.width_mm} height={p.height_mm} fill="none" stroke="#125ac1" strokeWidth="1" pointerEvents="none"/><rect x={p.x_mm+p.width_mm-6} y={p.y_mm+p.height_mm-6} width="12" height="12" rx="2" fill="#125ac1" stroke="#fff" strokeWidth="1.5" onPointerDown={e=>pointerStart(e,p,true)} style={{cursor:"nwse-resize"}}/><g role="button" aria-label="Remove from garment" style={{cursor:"pointer"}} onPointerDown={e=>{e.stopPropagation();e.preventDefault();removePlacement(p.asset_id);}}><title>Remove from garment (Delete key)</title><circle cx={p.x_mm+p.width_mm} cy={p.y_mm} r="8" fill="#c0392b" stroke="#fff" strokeWidth="1.5"/><path d={`M${p.x_mm+p.width_mm-3} ${p.y_mm-3}l6 6m0-6l-6 6`} stroke="#fff" strokeWidth="1.8" strokeLinecap="round"/></g></>}</g>;})}
           </svg>{!draft.placements.some(p=>p.side===side)&&<label className="dt-stage-cta" onClick={()=>setPanel("upload")}>⇪ Add artwork<input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden disabled={busy} onChange={e=>{void addFiles(e.target.files);e.target.value="";}}/></label>}</div>
           <div className="dt-canvas-bottom"><div className="dt-zoom" aria-label="Zoom"><button type="button" aria-label="Zoom out" onClick={()=>setZoom(z=>Math.max(50,z-25))}>−</button><span>{zoom}%</span><button type="button" aria-label="Zoom in" onClick={()=>setZoom(z=>Math.min(400,z+25))}>+</button></div><p className="design-note">{zoom>100?"Drag an empty area to move around. ":""}{placement?"Arrow keys move 1 mm (Shift 10 mm); Delete removes it. ":""}{background?"":templateError||previewReason||""}</p></div>
-          {noPrintZones(rules.style,side,area.width_mm,area.height_mm).length>0&&<p className="design-note">Red areas ({[...new Set(noPrintZones(rules.style,side,area.width_mm,area.height_mm).map(z=>z.label.toLowerCase()))].join(", ")}) cannot be printed over.</p>}
+          {zones.block.length>0&&<p className="design-note">Red areas ({[...new Set(zones.block.map(z=>z.label.toLowerCase()))].join(", ")}) cannot be printed over.</p>}{zones.allow.length>0&&<p className="design-note">Keep artwork inside the green dashed outline.</p>}
           <details className="dt-sizes"><summary>Print area by order size</summary><ul>{rules.areas.filter(a=>a.side===side).map(a=><li key={a.size}>{a.size}: {a.width_mm} × {a.height_mm} mm</li>)}</ul></details></>:<p className="dt-empty">This side has no printable area.</p>}
       </section>
       <aside className="dt-props" aria-label="Selected artwork">{placement&&artwork?<><h2>Artwork</h2><div className="dt-props-thumb"><img src={artwork.url} alt=""/><span>{artwork.name}</span></div>

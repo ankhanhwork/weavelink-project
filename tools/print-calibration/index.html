@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Canh vị trí in</title>
+<style>
+body{margin:0;font:14px system-ui;display:flex;height:100vh;color:#1b2430}
+aside{width:260px;overflow:auto;border-right:1px solid #ddd;padding:8px;box-sizing:border-box}
+main{flex:1;display:flex;flex-direction:column;align-items:center;overflow:auto;padding:8px}
+aside button{display:block;width:100%;text-align:left;border:0;background:none;padding:3px 4px;cursor:pointer;font-size:12px}
+aside button[aria-current]{background:#ffe8a3}
+.ok{color:#2e7d32}.todo{color:#c62828}
+.bar{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,180px);gap:8px;width:100%}
+.grid figure{margin:0;font-size:11px;cursor:pointer}
+canvas{background:#eee;touch-action:none}#c{cursor:grab}#c:active{cursor:grabbing}
+</style></head><body>
+<aside><a href="/shapes">Vẽ vùng in / vùng cấm in →</a><br><label>Mẫu <select id="style"></select></label>
+<div class="bar"><button id="grid" style="width:auto">Xem cả mẫu</button></div><div id="list"></div></aside>
+<main><div class="bar" id="info"></div>
+<div class="bar"><b>Kéo 4 điểm (bấm ở đâu thì điểm gần nhất nhảy tới đó):</b> <span style="color:#e53935">● Cổ</span> (chỗ đường vai gặp cổ áo; mũ: đỉnh mũ; tạp dề: mép trên yếm)
+<span style="color:#1e88e5">● Gấu</span> (mép dưới giữa áo; mũ: chân lưỡi trai) <span style="color:#43a047">● Trái ● Phải</span> (hai mép ngực ngay dưới nách; mũ: hai mép mũ; tạp dề: hai mép thân)</div>
+<div class="bar"><button id="ok">Đạt → ảnh tiếp (Enter)</button><button id="reset">Đặt lại theo máy</button><span id="saved"></span></div>
+<canvas id="c"></canvas><div class="grid" id="sheet"></div></main>
+<script type="module">
+import {place} from "./calc.mjs";
+const {items,styles,auto,marks}=await (await fetch("/api/items")).json();
+const $=id=>document.getElementById(id),cv=$("c"),ctx=cv.getContext("2d"),NAME={top:"C",bottom:"G",left:"T",right:"P"},COL={top:"#e53935",bottom:"#1e88e5",left:"#43a047",right:"#43a047"};
+const imgs=new Map(),load=u=>imgs.get(u)??(imgs.set(u,new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.src=u;})),imgs.get(u));
+const guess=it=>auto[it.id]??{top:[.5,.15],bottom:[.5,.85],left:[.3,.4],right:[.7,.4]};
+const get=it=>marks[it.id]??{...structuredClone(guess(it)),checked:false};
+let cur=null,drag=null;
+const styleList=[...new Set(items.map(i=>i.style))];
+$("style").innerHTML=styleList.map(s=>`<option>${s}</option>`).join("");
+$("style").onchange=()=>{list();open(items.find(i=>i.style===$("style").value));};
+const name=it=>`${it.kind==="spin"?"360°":it.kind==="model"?"Người mẫu "+it.label+(it.side==="Back"?" · sau":""):"Phẳng "+it.side+" · "+it.label} · ${it.color}`;
+// Flag a photo whose garment height/width differs from the size chart by over 25%: usually a misplaced mark.
+const odd=it=>{const m=get(it),st=styles[it.style],a=m.aspect??1,r=(m.bottom[1]-m.top[1])/((m.right[0]-m.left[0])*a);return Math.abs(r/(st.L/st.C)-1)>.25;};
+function list(){$("list").innerHTML="";for(const it of items.filter(i=>i.style===$("style").value)){const b=document.createElement("button");b.textContent=(marks[it.id]?.checked?"✓ ":odd(it)?"⚠ ":"○ ")+name(it);b.className=marks[it.id]?.checked?"ok":"todo";if(it===cur)b.setAttribute("aria-current","true");b.onclick=()=>open(it);$("list").append(b);}}
+// Draw the photo with the print area and two 70 mm logos (left chest corner, top centre) as they would be placed.
+function draw(c,img,it,m,big){
+  const k=c.width/img.width,W=c.width,H=c.height,g=c.getContext("2d");g.drawImage(img,0,0,W,H);
+  const st=styles[it.style],{s,cx,top}=place(m,st,W,H),[aw,ah]=st.area;
+  g.lineWidth=big?2:1;g.strokeStyle="#ff9800";g.setLineDash([6,4]);g.strokeRect(cx-aw/2*s,top,aw*s,ah*s);g.setLineDash([]);
+  g.fillStyle="rgba(229,57,53,.75)";const L=Math.min(70,aw/3,ah)*s;g.fillRect(cx-aw/2*s,top,L,L);g.fillRect(cx-L/2,top,L,L);
+  if(!big)return;
+  for(const [p,v] of Object.entries(m))if(Array.isArray(v)){g.fillStyle=COL[p];g.beginPath();g.arc(v[0]*W,v[1]*H,12,0,7);g.fill();g.lineWidth=3;g.strokeStyle="#fff";g.stroke();g.fillStyle="#fff";g.font="bold 11px system-ui";g.textAlign="center";g.fillText(NAME[p],v[0]*W,v[1]*H+4);}g.lineWidth=2;
+  g.strokeStyle="rgba(67,160,71,.7)";g.beginPath();g.moveTo(m.left[0]*W,m.left[1]*H);g.lineTo(m.right[0]*W,m.right[1]*H);g.stroke();
+}
+async function open(it){if(!it)return;cur=it;$("sheet").innerHTML="";cv.hidden=false;$("style").value=it.style;list();
+  const img=await load(it.url),h=Math.max(300,Math.min(innerHeight-150,900,(cv.parentElement.clientWidth-24)*img.height/img.width));cv.height=h;cv.width=Math.round(h*img.width/img.height);
+  $("info").textContent=`${it.style} · ${name(it)} · ${items.indexOf(it)+1}/${items.length} · đã duyệt ${items.filter(i=>marks[i.id]?.checked).length}`;redraw();}
+async function redraw(){if(cur)draw(cv,await load(cur.url),cur,get(cur),true);}
+async function save(it,m){m.aspect=(await load(it.url)).width/(await load(it.url)).height;marks[it.id]=m;await fetch("/api/landmarks",{method:"POST",body:JSON.stringify({id:it.id,marks:m})});$("saved").textContent="đã lưu";list();}
+const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];};
+cv.onpointerdown=e=>{const p=pos(e),m=get(cur);let best=null,d=9;for(const k of ["top","bottom","left","right"]){const q=Math.hypot((m[k][0]-p[0])*cv.width/cv.height,m[k][1]-p[1]);if(q<d){d=q;best=k;}}if(best){drag={k:best,m};cv.setPointerCapture(e.pointerId);cv.onpointermove(e);}};
+cv.onpointermove=e=>{if(!drag)return;const p=pos(e);drag.m[drag.k]=drag.k==="left"||drag.k==="right"?[p[0],p[1]]:p;if(drag.k==="left")drag.m.right[1]=p[1];if(drag.k==="right")drag.m.left[1]=p[1];marks[cur.id]=drag.m;$("saved").textContent="";redraw();};
+cv.onpointerup=()=>{if(drag){save(cur,{...drag.m,checked:false});drag=null;}};
+const next=()=>{const i=items.indexOf(cur),n=items.slice(i+1).find(x=>!marks[x.id]?.checked)??items.find(x=>!marks[x.id]?.checked);open(n);};
+$("ok").onclick=async()=>{await save(cur,{...get(cur),checked:true});next();};
+$("reset").onclick=async()=>{await save(cur,{...structuredClone(guess(cur)),checked:false});redraw();};
+addEventListener("keydown",e=>{if(e.key==="Enter")$("ok").click();});
+// Check sheet: every photo of the style with the same placement drawn, to compare views at a glance.
+$("grid").onclick=async()=>{cv.hidden=true;cur=null;const box=$("sheet");box.innerHTML="";
+  for(const it of items.filter(i=>i.style===$("style").value)){const f=document.createElement("figure"),c=document.createElement("canvas"),img=await load(it.url);c.width=180;c.height=Math.round(180*img.height/img.width);draw(c,img,it,get(it),false);f.append(c,(marks[it.id]?.checked?"✓ ":"○ ")+name(it));f.onclick=()=>open(it);box.append(f);}};
+open(items.find(i=>!marks[i.id]?.checked)??items[0]);
+</script></body></html>
