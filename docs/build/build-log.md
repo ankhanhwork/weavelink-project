@@ -5467,3 +5467,8 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Added read-only merge status to the Pipeline cards, table and case details from order consent and started shared-run membership. Applied the migration on the class database.
 - Localhost showed Not Registered and Merging. Database verification found 54 Not Registered, 5 Merging and 3 Merged. Staff typecheck and whitespace checks passed.
 - Pending business decision: whether a choice at Lead In records interest or replaces the S31 consent gate. Production Planning changes are deferred.
+
+### 2026-12-13 — ak — dev-ak-staff-pipeline — PR #90 verification
+
+- Updated the production smoke test to check that the legacy Staff Orders URL redirects signed-out visitors to Staff login. The original CI run passed typecheck and build, then failed on the retired Orders page assertion.
+- The replacement check runs in App checks on PR #90. No database or workflow changes in this follow-up.
