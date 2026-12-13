@@ -34,7 +34,7 @@ export function RequestDetail({id,back}:{id:string;back:string}){
             <p className="dr-meta">Request {label(value.state)}{current?` · Design v${current.version}`:""}</p>
             {current&&<p className="dr-meta">Shared {when(current.created_at)}{current.approval?` · Approved ${when(current.approval.approved_at)}`:""}</p>}
             {undecided&&<><button className="dr-btn dr-primary" disabled={busy} onClick={()=>void decide(current,"approve")}>✓ Approve this version</button><a className="dr-btn" href="#revision">Request revision</a></>}
-            {approved&&<a className="dr-btn dr-primary" href={`/orders/new?design_id=${approved.design_id}`}>Order this design</a>}
+            {approved&&<a className="dr-btn dr-primary" href={`/orders/new?design_id=${approved.design_id}`}>Place order from this design</a>}
             <p className="dr-info">{undecided?"After you approve, this exact version becomes your delivered design. If Dony shares a new proof later, you review and approve it again.":approved?"This version is approved. Ordering re-checks the current product rules.":value.state==="Cancelled"?"This request is cancelled.":"No action is needed from you right now. You will be notified when Dony shares a proof."}</p>
           </div>
         </section>

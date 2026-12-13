@@ -39,9 +39,20 @@ export function safeReturnTo(value: unknown, portal: Portal): string {
   if(portal==="Staff"&&typeof value==="string"&&value.length<=2000&&!/[\\\r\n]/.test(value)&&value.startsWith("/")&&!value.startsWith("//")){
     const url=new URL(value,"https://return.example.invalid"),q=url.searchParams,keys=[...q.keys()],uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
     const once=(allowed:string[])=>keys.every(k=>allowed.includes(k)&&q.getAll(k).length===1);
-    const back=q.get("return"),backOk=!q.has("return")||(!!back&&/^\/(admin|consultant)\/pipeline(\?|$)/.test(back)&&safeReturnTo(back,portal)===back);
+    const back=q.get("return"),backOk=!q.has("return")||(!!back&&/^\/(admin|consultant)\/pipeline(?:\/case\/[^/?#]+)?(\?|$)/.test(back)&&safeReturnTo(back,portal)===back);
+    const caseRoute=url.pathname.match(/^\/(admin|consultant)\/pipeline(?:\/case\/([^/]+))?$/);
+    const caseParams=["model","view","lead","case","order","page","q","order_status","product","from","to","stage","period"];
+    const pipelineOk=!!caseRoute&&(!caseRoute[2]||uuid.test(caseRoute[2]))&&once(caseParams)
+      &&["lead","case","order"].every(key=>!q.has(key)||uuid.test(q.get(key)??""))
+      &&(!q.has("model")||["b2b","b2b2c","unclassified","BusinessBuyer","ResellerShop","Unclassified"].includes(q.get("model")??""))
+      &&(!q.has("view")||["board","list"].includes(q.get("view")??""))
+      &&(!q.has("page")||/^[1-9]\d{0,4}$/.test(q.get("page")??""))
+      &&["from","to"].every(key=>!q.has(key)||/^\d{4}-\d{2}-\d{2}$/.test(q.get(key)??""))
+      &&(!q.has("period")||["today","all","custom"].includes(q.get("period")??""))
+      &&["q","product","stage"].every(key=>(q.get(key)?.length??0)<=200)
+      &&(q.get("order_status")?.length??0)<=400;
     if(url.origin==="https://return.example.invalid"&&!url.hash&&(
-      (/^\/(admin|consultant)\/pipeline$/.test(url.pathname)&&once(["model","view","lead"])&&(!q.has("model")||["b2b","b2b2c","unclassified"].includes(q.get("model")??""))&&(!q.has("view")||["board","list"].includes(q.get("view")??""))&&(!q.has("lead")||uuid.test(q.get("lead")??"")))||
+      pipelineOk||
       (/^\/consultant\/design-workspace\/[a-f0-9-]{36}$/i.test(url.pathname)&&uuid.test(url.pathname.slice("/consultant/design-workspace/".length))&&once(["return"])&&backOk)||
       (url.pathname==="/consultant/design-workspace/new"&&once(["lead","request_id","return"])&&uuid.test(q.get("lead")??"")&&(!q.has("request_id")||uuid.test(q.get("request_id")??""))&&backOk)))return url.pathname+url.search;
   }
