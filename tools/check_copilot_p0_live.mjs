@@ -1,4 +1,4 @@
-// P0 cases from docs/build/copilot-test-cases.xlsx against local Storefront (synthetic catalogue).
+// P0 cases from docs/testing/test_evidence/storefront/test_cases.md#ai-history against local Storefront (synthetic catalogue).
 // Provider cases cost one n8n execution each. Optional argv[2] regex reruns only matching case ids.
 import assert from 'node:assert/strict';
 import {validateAnswer,fallback} from '../apps/storefront/src/lib/copilot-contract.ts';

@@ -4123,7 +4123,7 @@ Verification: live RLS query as Sales returned one assigned order and zero unrel
 - Started at origin/dev cb0f4cd. Localhost with the classroom Supabase project. Workspace typecheck, both production builds, 343/343 tests and git diff --check passed. Verified the completion SQL against a synthetic cross-month pair in PostgreSQL. Sales Admin browser at 1440/360 had no horizontal overflow on S47, retained selected stage and saved result across order navigation, and preserved dates and product between tabs.
 - Overview live check passed on the final Staff build, including authenticated download, guest denial, revoked-cookie denial, spreadsheet metadata, revenue/cash reconciliation and an out-of-period AI response bound to the original report. Funnel CSV/XLSX live check passed again on the final Staff build for as-of and fixed follow-up. Signed Storage URLs previously remained usable after sign-out. Staff now streams authorized bytes. Already issued Storage URLs can remain valid for their original lifetime.
 - Service usage: Supabase read-only MCP project discovery, synthetic cross-month SELECT and pg_cron inventory. Localhost created synthetic report results and export files; session logins and logouts used the existing demo account. Owner confirmed sufficient n8n capacity; exact remaining quota unknown. No n8n executions or provider calls. Direct MCP initialization on the matching host returned 401 without OAuth; no connected n8n tools were exposed. The deterministic AI check did not use the workflow.
-- System Admin live sign-in returned 422 with the missing local credential before any configuration mutation. Owner then excluded this role. No configuration save or restoration exercise. No Vercel request. Remaining deployment, operations and review gates are in [the acceptance matrix](thanh-acceptance.md).
+- System Admin live sign-in returned 422 with the missing local credential before any configuration mutation. Owner then excluded this role. No configuration save or restoration exercise. No Vercel request. Remaining deployment, operations and review gates are in [the acceptance matrix](../testing/test_report.md).
 
 | Changed file | Reason |
 | --- | --- |
@@ -5472,3 +5472,17 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Updated the production smoke test to check that the legacy Staff Orders URL redirects signed-out visitors to Staff login. The original CI run passed typecheck and build, then failed on the retired Orders page assertion.
 - The replacement check runs in App checks on PR #90. No database or workflow changes in this follow-up.
+
+### 2026-12-13 15:52 +07:00 — AK — dev-ak-test-plan — QA handoff
+
+- Started from dev 2d4ebd7d. Added [English test plan](../testing/test_plan.md), [system report](../testing/test_report.md), app reports, case and defect registers, and tracked method directories under docs/testing. Historical BUG-07 and BUG-12 illustrate the distinction between a recorded pass and confirmed closure.
+- Kept only development-plan.md and build-log.md in docs/build, updated handoff and links. Archived 47 evidence artifacts, four acceptance and tester records, the R6-1 procedure and Copilot workbook under test_evidence. Adjusted relative links in thanh-acceptance.md and the workbook comment in tools/check_copilot_p0_live.mjs. Moved catalog-style-demo-products.sql to tools/fixtures without execution.
+- Removed working-plan.md, frontend-design-plan.md, catalog-pricing-proposal.md, demo-presentation.md, demo-script.md and five p1 CSV manifests as requested. Historical references can be resolved at 2d4ebd7d. Removal does not approve any pricing change.
+- Verified all 54 relocations, matching Git blobs for 53 unchanged files and repaired links in the remaining acceptance document. Checked local Markdown file targets, JSON parsing, both method trees, node --check on the Copilot script and git diff --check. No app runs, SQL execution, provider calls or monitoring setup.
+- Next is phase A of the test plan, reconcile historical cases and defect transitions before pinning the first local baseline. Application acceptance remains open.
+
+### 2026-12-13 16:28 +07:00 — AK — dev-ak-test-plan — Historical test import
+
+- Folded the three Tester 1 records, Thanh acceptance matrix, R6-1 procedures and Copilot workbook into the system and app reports, case registers and defect histories. Removed the six standalone copies. Updated the plan, handoff, links and runner comment. Original sources remain available in Git at 2d4ebd7d.
+- Verified 112 distinct workbook definitions, 24 R6-1 outcomes, 16 defect acceptance rows and all 50 screen links. Preserved mixed outcomes, missing results and ST-07's correction. All 47 image and JSON blobs match the original revision. Local Markdown file targets resolve.
+- No new test executions or service calls. Continue phase A by checking later build-log records and matching raw artifacts to runs before accepting any current results.

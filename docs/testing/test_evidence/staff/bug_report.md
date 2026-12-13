@@ -1,0 +1,123 @@
+# Staff defect register
+
+[Plan](../../test_plan.md) · [System report](../../test_report.md) · [Cases](test_cases.md) · [Defects](bug_report.md) · [App report](test_report.md)
+
+## Current defects
+
+No current-cycle triage yet. The historical import below is partial. Do not count it as a current open or closed issue.
+
+| ID | Case and failed run | Impact and severity | Owner and priority | Latest status | Fix SHA | Retest and regression | Reviewer |
+|---|---|---|---|---|---|---|---|
+
+## Append-only transition history
+
+| Timestamp | Bug | From → to | Actor | Action, cause or reason | Run, change and evidence |
+|---|---|---|---|---|---|
+
+For each new issue add a section with steps, expected and actual outcomes, affected role and build, reproducibility, scope, root cause, fix, subsequent attempts and closure decision. Keep all failed retests visible.
+
+## Tester 1 history
+
+2026-11-10 · NA · dev-na-tester1-uat · base 0298cd5 · localhost with synthetic data. Initial observations, developer updates and branch acceptance are distinct. The pre-PR check still required independent confirmation. Mixed results remain mixed.
+
+[Other app and shared issues](../storefront/bug_report.md#tester-1-history) · [System history](../../test_report.md#tester-1-baseline) · [Integration matrix](../../test_report.md#integration-review)
+
+### BUG-03 · TB — Tạo sản phẩm (S17) lưu được Draft không có tên
+- **Spec:** S17 mục 3: `name` bắt buộc, 1..120 ký tự.
+- **Tái hiện:** Staff → `/admin/products/new` → bỏ trống "Product name", nhập SKU mới + Category + Branch + giá/MOQ/capacity hợp lệ → "Save draft".
+- **Thực tế:** Draft được tạo (version 1) và chuyển sang trang Edit với tên rỗng. Cùng dữ liệu trên trang Edit bị từ chối (`INVALID_PRODUCT … name`) nên hai màn hình không nhất quán.
+- **Mong đợi:** Create cũng từ chối tên rỗng với lỗi theo trường.
+- **Dọn dẹp:** Bản ghi test `UAT-T1-NONAME` đã xóa qua API `action=delete` (Draft chưa Publish); tổng sản phẩm về lại 54.
+
+| Issue | Developer update | Details |
+|---|---|---|
+| BUG-03 | Đã sửa trong code, chưa tái kiểm độc lập | Tên rỗng, toàn khoảng trắng hoặc dài 121 ký tự bị từ chối với thông báo theo trường |
+
+| Issue | Pre-PR result | Observation | Reference |
+|---|---|---|---|
+| BUG-03 | PASS | Tên rỗng, toàn khoảng trắng, 121 ký tự → 422 `Enter 1 to 120 characters.`, không lưu bản ghi; tên hợp lệ được cắt khoảng trắng | `product-input.ts`, `product-editor.tsx`, `tests/product-input.test.mjs` |
+
+### BUG-05 · Thấp — Giao diện lệch mockup (S14, S16)
+- **S14:** thẻ sản phẩm chỉ có ảnh/tên/giá/MOQ + "View product" (mockup: mã SKU, Material, Sizes, Print, "From", nút Customize, nhãn Bestseller/New); bộ lọc dạng dropdown không có số đếm theo danh mục; dòng gợi ý Finder không có SKU (spec §3 "Row content" yêu cầu SKU).
+- **S16:** thiếu số đếm trên tab trạng thái, bộ lọc Category, ảnh thumbnail thật (đang dùng ký hiệu ◇), menu "…" theo dòng (Publish/Hide/Archive/Delete), chọn số dòng/trang, thanh thông báo "Archiving preserves history…"; "Create product" là link chữ thay vì nút nổi bật.
+- **Ghi chú:** Spec ưu tiên chữ hơn hình, nhưng yêu cầu "so mockup" của tiêu chuẩn 1 và 2 chưa đạt đầy đủ. Mockup S01/S02/S03/S15/S17–S19 chưa được đối chiếu hình ảnh đợt này.
+
+| Issue | Developer update | Details |
+|---|---|---|
+| BUG-05 | Đã sửa một phần | S14: thẻ có SKU/Material/Sizes, dropdown có số đếm, Finder có SKU. S16: tab có số đếm, lọc Category, thumbnail, nút Create nổi bật. Còn lại: menu "…" theo dòng, chọn số dòng/trang, thanh thông báo, ảnh mockup S15/S17–S19 chưa đối chiếu |
+
+| Issue | Pre-PR result | Observation | Reference |
+|---|---|---|---|
+| BUG-05 | PASS (phần được giao) / FAIL (phần còn lại) | Đạt: SKU/Material/Sizes, số đếm dropdown, SKU ở Finder, tab đếm, lọc Category, thumbnail, nút Create. Chưa làm: menu "…" theo dòng, chọn số dòng/trang, thanh thông báo ở S16; mockup S15/S17–S19 chưa so | `catalog-grid.tsx`, `product-finder.tsx`, `product-list.tsx`, hai `globals.css` |
+
+### BUG-10 · Thấp — Thông báo lỗi chưa đủ chi tiết
+- Catalog với bộ lọc sai (`/catalog?category=bogus`) chỉ hiện "Check the catalog filters. Clear filters and retry", không có code/request_id (spec §4 yêu cầu hiện code, message, field_errors, request_id).
+- API 4xx (`/api/catalog`, `/api/admin/products`) trả `field_errors: {}` rỗng; form Staff báo "name: Check this field." chung chung, không chỉ ra giới hạn (ví dụ tối đa 120 ký tự) và hiện ở đầu form chứ không cạnh trường; lỗi cũ không tự xóa khi người dùng sửa tiếp.
+- Mã lỗi `page=0`/`page_size=101` là 400 (còn lọc sai là 422) — cần chốt quy ước 400/422 theo spec.
+
+| Issue | Developer update | Details |
+|---|---|---|
+| BUG-10 | Đã sửa một phần | Catalog hiện code + request id; form Staff hiện lỗi dưới từng trường và tự xóa khi sửa. API vẫn trả `field_errors` rỗng ở một số lỗi (ví dụ SKU trùng) |
+
+| Issue | Pre-PR result | Observation | Reference |
+|---|---|---|---|
+| BUG-10 | PASS (giao diện) / FAIL (API) | Catalog hiện code + request id; form Staff hiện lỗi theo trường và tự xóa. API vẫn trả `field_errors` rỗng với một số lỗi (SKU trùng, xung đột phiên bản) | `catalog-grid.tsx`, `product-editor.tsx`, `product-input.ts` |
+
+### BUG-12 · Thấp — Mobile 360px
+- Staff: menu ngang chỉ thấy "Sales pipeline", "Design requests"; "Orders" và "Products" phải cuộn ngang mới thấy, trang hiện tại không nằm trong tầm nhìn.
+- Storefront: bộ lọc Catalog chiếm gần hết màn hình đầu, người dùng phải cuộn nhiều mới thấy sản phẩm.
+- **Đã đạt:** không có cuộn ngang trang ở mọi trang đã kiểm tra; header mobile Storefront hiển thị đủ (gate "header mobile" của log: đạt ở 360px).
+
+| Issue | Developer update | Details |
+|---|---|---|
+| BUG-12 | Chưa sửa | Menu ngang Staff nằm trong `staff-shell.tsx` dùng chung; chờ xác nhận |
+
+| Issue | Pre-PR result | Observation | Reference |
+|---|---|---|---|
+| BUG-12 | PASS | 360px: Staff Products, Orders, Design requests, Sales pipeline hiện đủ 4 link, trang hiện tại được đánh dấu, không cuộn ngang. Header mobile Storefront vừa khít ở 320–414px cả khi đã đăng nhập | `apps/staff/src/app/globals.css` |
+
+### BUG-13 · Thấp — Tiêu đề tab giống nhau
+- Mọi trang Storefront có `<title>` là "WeaveLink | Storefront" (Staff: "WeaveLink | Staff CRM"). Khó phân biệt tab, kém cho truy cập/SEO.
+
+| Issue | Developer update | Details |
+|---|---|---|
+| BUG-13 | Đã sửa | Tiêu đề riêng cho Catalog, About, Contact, Product và các trang sản phẩm Staff; trang chủ giữ tiêu đề mặc định |
+
+| Issue | Pre-PR result | Observation | Reference |
+|---|---|---|---|
+| BUG-13 | PASS | Tiêu đề trang đúng như bảng mục 2 | các `page.tsx` |
+
+### BUG-14 · Thấp — Test scaffold cần build trước (tài liệu)
+- Xem mục 1. README mục Verification nên ghi chạy `npm run build` trước `npm test`.
+
+| Issue | Developer update | Details |
+|---|---|---|
+| BUG-14 | Đã sửa tài liệu | README ghi chạy `npm run build` trước `npm test` |
+
+| Issue | Pre-PR result | Observation | Reference |
+|---|---|---|---|
+| BUG-14 | PASS | README ghi chạy `npm run build` trước `npm test`; lỗi `ECONNRESET` đã tái hiện và biến mất sau build | `README.md` |
+
+### BUG-15 · Thấp — Chi tiết nhỏ
+- Dropdown "Front/Back template" ở S17/S18/S19 liệt kê trùng các mục "Áo polo doanh nghiệp · Demo N · Front".
+- Mỗi thẻ sản phẩm ở Catalog có 3 link trùng đích (ảnh, tên, nút) — người dùng bàn phím/trình đọc màn hình phải tab 3 lần.
+- Mô tả sản phẩm hiển thị nguyên văn "Mẫu dữ liệu giả lập phục vụ học tập…" cho khách (chấp nhận được với dữ liệu demo; cần thay khi có nội dung thật).
+- Bảng giá bậc hiển thị "1–49" trong khi MOQ là 10 (nên làm rõ).
+
+No separate fix entry in this source.
+
+| Issue | Pre-PR result | Observation | Reference |
+|---|---|---|---|
+| BUG-15 | FAIL | Chưa xử lý: mục template trùng trong dropdown, 3 link trùng trên thẻ sản phẩm, mô tả demo, bậc giá "1–49" | — |
+
+### BUG-16 · First recorded in acceptance
+
+No separate fix entry in this source.
+
+| Issue | Pre-PR result | Observation | Reference |
+|---|---|---|---|
+| BUG-16 | BLOCKED | `return_to` khi chưa đăng nhập luôn về `/admin/products` do lớp kiểm tra quyền; gần phần Auth nên không thuộc quyền sửa của Tester 1 — chuyển chủ dự án | `apps/staff/src/app/admin/products/layout.tsx` (không đổi) |
+
+## R6-1 shipping date correction
+
+[ST-07](test_cases.md#r6-1-history) · 2026-11-10 · S35 and S37 showed raw UTC dates one day early. The developer changed rendering to Vietnam time. The same scenario then showed 12–14 November correctly on both sites. Retest passed. Independent closure was not documented.
