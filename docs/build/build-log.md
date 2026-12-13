@@ -5423,3 +5423,47 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Rules kept: codes fixed after creation; nothing is deleted (products, model photos and print rules refer to codes); a sub-category needs a compare group, a top-level category has none.
 - Checks: typecheck; `npm test` 404/404 with new `tests/category-input.test.mjs`. Browser check pending a Staff sign-in (session expired).
 - Not done: a new sub-category has no Try on model photos, no machine print-area proposal and no product until one is assigned; storefront menu shows it only once it has Published products (existing catalog behaviour, not re-verified).
+
+### 2026-12-12 — ak — dev-ak-staff-pipeline — Staff CRM navigation and order workspace
+
+- Task: role-specific Sales Admin and Sales navigation, with order list and details inside Sales Pipeline.
+- Changed: Staff menu, shell and global navigation; Pipeline views and lead-linked orders; legacy order deep links; Sales and Admin customer directories; Active contract template and Published product reads; customer directory migration; menu regression checks and development handoff.
+- Checks: workspace typecheck and 404/404 tests passed. On localhost with an existing Sales Admin session, verified six menu links, loaded the order table, opened and closed synthetic order SO-2026-0062 inside Pipeline, loaded related orders from a lead, and opened Customer, Contracts and Product routes. No order or payment commands were executed. A Sales-only demo password was unavailable on this machine, so a separate Sales session was not exercised.
+- Service usage: Supabase MCP verified the class project and schema, applied one read-only directory migration, and confirmed app-role execute access, denial for the public API roles and rejection of an invalid Staff session. No Vercel or n8n use.
+- Remaining: check historical customer projection, order scope and read-only pages with a Sales-only browser session before merging into dev.
+
+### 2026-12-12 — ak — dev-ak-staff-pipeline — Unified lead and order Kanban
+
+- Task: remove the separate order browse/detail surfaces, replace Qualified with Sample & Contract after Proposal / Quotation, and keep the deposit-confirmed Closed Won event.
+- Changed: shared Pipeline pages, stage controls, order filters and summaries, compact linked/unlinked order drawers, legacy redirects, Sales-scoped reads, Vietnamese interface messages, API/translation tests and the unified Pipeline migration.
+- Localhost: used the open multi-role account as requested. Sales Admin searched an exact order number, opened the linked order in the lead, switched EN/VN while keeping the order open, opened a legacy URL and opened an unlinked order from the table filter. Sales rendered its narrower board in EN/VN and refused the Admin-visible order. The account has no active Sales customer assignment, so a permitted order could not be opened through that Sales view.
+- Checks: workspace typecheck, 406/406 tests, and diff whitespace check passed. Supabase confirmed the new constraint and the enabled deposit trigger. The class data had one Assigned lead and zero eligible Qualified/Quotation rows at migration time.
+- Service usage: Supabase MCP applied one migration and ran read-only checks. No order updates, payments, n8n or Vercel activity for verification.
+- Remaining: verify a permitted Sales order with an assigned Sales test account and exercise stage migration/Closed Won with data prepared for those cases.
+
+### 2026-12-12 — ak — dev-ak-staff-pipeline — Design request to first order case
+
+- Task: keep one case from a design request to its first order, display each later order separately, and open a right-hand summary with a dedicated details page.
+- Changed: case list/detail endpoints, case board and page routes, request-scoped CRM history, legacy link and workspace return handling, Storefront order CTA, locale messages, two database migrations and scoped API regression checks.
+- Data verification: 62 distinct orders, 8 requests without an order and 4 linked first orders appeared as 70 cases with no duplicate case IDs. First-order links are backfilled once and claimed during order insertion. For the same design request, SO-2026-0030 kept the request case ID and SO-2026-0031 had a different case ID.
+- Localhost EN, Sales Admin: opened a pending design request, confirmed the right-hand summary and request-specific full page, found SO-2026-0030 by its prior DR reference, confirmed its order and design history, returned with search preserved, and opened SO-2026-0031 in a separate case. Sales: verified the limited board and denial of the Admin-visible case. The open multi-role account had no assigned Sales cases for a positive browser check.
+- Checks: workspace typecheck, 408/408 tests and diff whitespace check passed. Test flow used existing synthetic data, with no new order submitted.
+- Service usage: Supabase MCP applied two migrations to the class database and ran read-only verification. No n8n or Vercel activity.
+
+### 2026-12-12 — ak — dev-ak-staff-pipeline — Pipeline filters and Today view
+
+- Changed: case toolbar, selected customer tab styling, grouped order-status checkboxes, date selector, API/return URL validation, Vietnamese labels, regression tests and the Today query migration.
+- Today uses Vietnam calendar boundaries and the actual closure evidence. Verified deposit time is used for Won orders, cancellation time for Lost orders and the recorded terminal timestamp for other cases. A deposit received after cancellation does not convert the order to Won.
+- Localhost EN: All customers and Today selected on entry; one search field; B2C could be selected; two Sample & Contract statuses returned 5 matching cards. Today showed 17 open and 0 closed cases. All dates restored 26 Won and 27 Lost cases.
+- Checks: workspace typecheck and 409/409 tests passed. Applied one migration to the class database through Supabase MCP. No order or payment writes, Vercel or n8n activity.
+
+### 2026-12-12 — ak — dev-ak-staff-pipeline — Restore Order date picker
+
+- Changed: the Pipeline toolbar reuses the Order date range popover and displays a separate Today shortcut at its right. Picking dates activates the range, while Today clears the range and restores the daily board.
+- Localhost EN: verified Today selected on entry, the Order date popover renders both date fields, and Today restores the daily board from an active range. Staff typecheck and diff whitespace check passed. No service changes.
+
+### 2026-12-13 — dev-ak-staff-pipeline — Merge status
+
+- Added read-only merge status to the Pipeline cards, table and case details from order consent and started shared-run membership. Applied the migration on the class database.
+- Localhost showed Not Registered and Merging. Database verification found 54 Not Registered, 5 Merging and 3 Merged. Staff typecheck and whitespace checks passed.
+- Pending business decision: whether a choice at Lead In records interest or replaces the S31 consent gate. Production Planning changes are deferred.

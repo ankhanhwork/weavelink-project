@@ -4,14 +4,22 @@ import { readSessionToken, tokenHash } from "@weavelink/auth/security";
 import { failure, headers } from "@weavelink/auth/server";
 import {priceSummary} from "../../../../packages/domain/catalog/pricing.ts";
 
-export async function staffCatalog(request: Request): Promise<Response> {
+export function staffCatalog(request: Request) {
+  return readStaffCatalog(request, false);
+}
+
+export function publishedStaffCatalog(request: Request) {
+  return readStaffCatalog(request, true);
+}
+
+async function readStaffCatalog(request: Request, publishedOnly: boolean): Promise<Response> {
   const token = readSessionToken(request.headers.get("cookie"), "Staff");
   if (!token) return failure(401, "AUTHENTICATION_REQUIRED", "Please sign in.");
   try {
     return await withAuthConnection(async client => {
       const identity = await client.query("select user_id, capability from app_private.resolve_session($1,$2)", [tokenHash(token), "Staff"]);
       if (!identity.rows[0]) return failure(401, "AUTHENTICATION_REQUIRED", "Please sign in.");
-      if (identity.rows[0].capability !== "SalesAdmin") return failure(403, "FORBIDDEN", "You cannot access products.");
+      if (identity.rows[0].capability !== "SalesAdmin" && !(publishedOnly && identity.rows[0].capability === "Sales")) return failure(403, "FORBIDDEN", "You cannot access products.");
       const params = new URL(request.url).searchParams;
       for (const key of params.keys()) if (!["q", "status", "category", "page", "page_size", "sort"].includes(key) || params.getAll(key).length !== 1) return failure(400, "INVALID_REQUEST", "Check the filters.");
       const sort=params.get("sort");
@@ -25,18 +33,18 @@ export async function staffCatalog(request: Request): Promise<Response> {
       const pageSize = parsePage("page_size",20,100);
       const page = parsePage("page",1,Math.floor(Number.MAX_SAFE_INTEGER/(pageSize ?? 1)));
       if (page === null || pageSize === null) return failure(400, "INVALID_REQUEST", "Check the pagination.");
-      const status = params.get("status"), q = params.get("q")?.trim() || null, category = params.get("category")?.trim() || null;
+      const status = publishedOnly ? "Published" : params.get("status"), q = params.get("q")?.trim() || null, category = params.get("category")?.trim() || null;
       if ((status !== null && !["Draft","Published","Hidden","Archived"].includes(status)) || (q && (Array.from(q).length>100 || q.includes("\0"))) || (category && (Array.from(category).length>120 || category.includes("\0")))) return failure(422,"INVALID_FILTER","Check the filters.");
       // The role is read-only and is entered only after the active Staff session is verified.
       await client.query("reset role");
       await client.query("set local role weavelink_catalog_admin");
       const source = `from app_private.products p join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version
-        where ($1::text is null or p.status=$1) and ($2::text is null or position(lower($2) in lower(coalesce(v.name,'')))>0 or position(lower($2) in lower(p.sku))>0) and ($3::text is null or v.category=$3)`;
+        where ($1::text is null or p.status=$1) ${publishedOnly ? "and p.status='Published'" : ""} and ($2::text is null or position(lower($2) in lower(coalesce(v.name,'')))>0 or position(lower($2) in lower(p.sku))>0) and ($3::text is null or v.category=$3)`;
       const count=await client.query<{total:string}>(`select count(*)::text as total ${source}`,[status,q,category]);
       // Tab counts follow the search and category but ignore the selected status.
       const tabs=await client.query<{status:string;total:string}>(`select p.status, count(*)::text as total ${source} group by p.status`,[null,q,category]);
       const statusCounts=Object.fromEntries(tabs.rows.filter(r=>r.status).map(r=>[r.status,Number(r.total)]));
-      const categories=(await client.query<{category:string}>(`select distinct v.category from app_private.product_versions v join app_private.products p on p.product_id=v.product_id and v.version=p.current_version where v.category is not null order by v.category`)).rows.map(r=>r.category);
+      const categories=(await client.query<{category:string}>(`select distinct v.category from app_private.product_versions v join app_private.products p on p.product_id=v.product_id and v.version=p.current_version where v.category is not null ${publishedOnly ? "and p.status='Published'" : ""} order by v.category`)).rows.map(r=>r.category);
       const rows=await client.query(`select p.product_id,p.sku,p.status,p.updated_at,p.current_version,v.name,v.category,v.base_unit_price_vnd,v.min_order_quantity,v.max_units_per_order,
         coalesce((select jsonb_agg(m.option_surcharge_vnd) from app_private.product_materials m where m.product_version_id=v.product_version_id),'[]') as surcharges,
         coalesce((select jsonb_agg(jsonb_build_object('from',t.quantity_from,'to',t.quantity_to,'unit_price_vnd',t.unit_price_vnd)) from app_private.volume_pricing_tiers t where t.product_version_id=v.product_version_id),'[]') as tiers ${source} order by ${sort?orders[sort]:"p.updated_at desc"},p.product_id limit $4 offset $5`,[status,q,category,pageSize,(page-1)*pageSize]);

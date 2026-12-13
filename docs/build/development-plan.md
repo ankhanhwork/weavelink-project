@@ -14,6 +14,12 @@ Storefront và Staff CRM là hai website có domain, application root và Vercel
 
 **n8n · 06/12/2026.** Chủ dự án báo `group-b-2` đã hết hạn. MCP xác nhận `group-b-3` và đã khôi phục năm workflow từ repo. Bốn webhook đã publish với Header Auth và cặp biến local đã chuyển sang đích. Synthetic Try-on tiếp tục inactive. Trên Vercel, đã chuyển cặp Copilot ở Storefront Preview/Production và cặp Analytics ở Staff Production. Xem build log để biết trạng thái redeploy. Nghiệm thu AI còn mở. Xem [bảng workflow đích](../../integrations/n8n/README.md#current-account--6-december-2026).
 
+**Staff CRM · 12/12/2026.** Chủ dự án duyệt một Sales Pipeline cho cả hồ sơ khách và tiến độ đơn. Kanban bỏ Qualified, thêm Sample & Contract sau Proposal / Quotation và tự chuyển Closed Won khi xác nhận cọc. Chi tiết đơn mở trong khung Pipeline. Đơn chưa liên kết tìm được bằng mã đơn và bộ lọc của dạng bảng. Sales Admin vào Production Planning trực tiếp. Sales xem đơn hiện được phân công, danh sách khách từng phụ trách, mẫu hợp đồng Active và sản phẩm Published theo quyền tương ứng. Migration đã áp dụng trên cơ sở dữ liệu lớp. Hai chế độ Sales Admin và Sales đã được kiểm tra Anh–Việt trên localhost qua cùng tài khoản đa vai trò. Tài khoản này không có đơn được phân công trong chế độ Sales, nên kiểm tra mở đơn được phép bằng Sales vẫn còn mở.
+
+**Hồ sơ bán hàng · 12/12/2026.** Pipeline hiển thị một thẻ cho mỗi yêu cầu thiết kế chưa ra đơn và một thẻ cho mỗi đơn. Đơn đầu tiên đặt từ bản thiết kế của yêu cầu tiếp tục dùng hồ sơ của yêu cầu, với mã SO là nhãn chính. Đơn phát sinh có thẻ riêng. Cả mã DR cũ và mã SO đều tra được hồ sơ đầu tiên. Khách vẫn đặt đơn từ bản thiết kế đã duyệt theo luồng hiện tại. Sales Admin và Sales đã được kiểm tra trên localhost bằng tiếng Anh. Tài khoản đa vai trò dùng kiểm tra chưa có hồ sơ trong phạm vi Sales.
+
+**Bộ lọc Sales Pipeline · 12/12/2026.** Mặc định All customers và Today theo giờ Việt Nam. Order date dùng nút chọn khoảng ngày, với nút tắt Today riêng bên phải. Today giữ hồ sơ đang mở tại stage hiện tại và chỉ hiện Won/Lost có mốc đóng trong ngày. Order status cho chọn nhiều trạng thái theo nhóm stage. Nhãn B2C – Individual Buyer thay cho Unclassified ở thanh lọc và tiếp tục dùng nhóm dữ liệu chưa phân loại hiện có.
+
 ## 1. Mục tiêu và căn cứ
 
 Phát triển toàn bộ hành vi đã định nghĩa của MFG-01 đến MFG-11, qua hai giao diện Storefront và Staff CRM. Must/Should/Could/Won't tiếp tục là nhãn ưu tiên của bài nộp MVP. **MFG-12 S49/S50 được mở lại một phần** theo yêu cầu merge PR #29 ngày 2026-11-12; xem trạng thái và các phần chưa xây dựng ở bảng S49/S50 bên dưới. Quyết định trước đó ở §50 được giữ làm lịch sử; spec MFG-12 không đổi.
@@ -668,3 +674,5 @@ Các số §11–63 là số cũ, không phải thứ tự task mới. Hai mục
 **Tích hợp dev · 23/11/2026.** #46, #48 và #47 đã vào dev theo thứ tự. Lát cắt tiếp theo lấy các thay đổi Staff của #45 trong PR riêng, gồm S36/S37, S46, bảng responsive, thông báo, sidebar và phần hiển thị Analytics. Migration thông báo S46 mang mã riêng và chưa chạy trên cơ sở dữ liệu dùng chung. Các điểm chưa kiểm chứng được ghi trong build log.
 
 **Vercel telemetry · 27/11/2026.** PR tích hợp vào dev gộp Staff Web Analytics (#63), Storefront Speed Insights (#64) và Staff Speed Insights (#65). Cần xác nhận dữ liệu đến đúng project sau khi triển khai.
+
+**Merge status · 13/12/2026.** Sales Pipeline displays registration and actual shared production status. Lead In customer selection awaits a decision on how it relates to the S31 quote consent and eligibility requirements.

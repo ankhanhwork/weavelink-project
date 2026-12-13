@@ -2,11 +2,13 @@ import "server-only";
 import {withAuthConnection} from "@weavelink/auth/catalog-db";
 import {readSessionToken,tokenHash,sameOrigin} from "@weavelink/auth/security";
 import {headers,originFor,readBody,failure} from "@weavelink/auth/server";
+import { orderStates } from "../../../../packages/domain/orders/model.ts";
 import {uuid} from "./product-input.ts";
 
 // S27 §4 "Move rejected": the server gate names what is missing; the board shows this text and reloads.
 const ruleMessages:Record<string,string>={
   INTERACTION_REQUIRED:"Log an interaction with the customer after the assignment before moving to Contacted.",
+  QUOTE_CONFIRMATION_REQUIRED:"Confirm that the customer agreed to proceed with the quotation.",
   QUALIFICATION_REQUIRED:"Fill requirement summary (10–200 characters), product interest, estimated quantity and requested deadline first.",
   DESIGN_SOURCE_REQUIRED:"Set the design source before moving to Design & Spec Alignment.",
   DESIGN_NOT_READY:"Design readiness must be Ready for quotation before Proposal / Quotation.",
@@ -38,10 +40,21 @@ export async function salesPipeline(request:Request){
     if(!token)return failure(401,"AUTHENTICATION_REQUIRED","Please sign in.");
     let action="list",body:Record<string,unknown>={},key:string|null=null;
     const filters=new URL(request.url).searchParams;
-    if(request.method==="GET"&&([...filters.keys()].some(k=>!["stage","model","q","page","page_size","owner","awaiting","due_missing"].includes(k)||filters.getAll(k).length!==1))){return failure(422,"INVALID_FILTER","Choose supported pipeline filters.");}
+    const salesView=filters.get("scope")==="sales";
+    const orderStatus=filters.get("order_status"),product=filters.get("product"),from=filters.get("from"),to=filters.get("to");
+    const caseList=filters.get("cases")==="1",period=filters.get("period");
+    const statuses=orderStatus?.split(",")??[];
+    const dateOnly=(value:string)=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value));
+    if ((filters.has("scope")&&!salesView)||(period&&(!caseList||!["today","all","custom"].includes(period)))
+      ||(orderStatus&&((!caseList&&statuses.length!==1)||statuses.length>orderStates.length
+        ||new Set(statuses).size!==statuses.length||statuses.some(status=>!(orderStates as readonly string[]).includes(status))))
+      ||(product&&product.length>200)||(from&&!dateOnly(from))||(to&&!dateOnly(to))||(from&&to&&from>to)
+      ||(filters.has("unlinked")&&filters.get("unlinked")!=="1")) return failure(422,"INVALID_FILTER","Choose supported pipeline filters.");
+    if(request.method==="GET"&&([...filters.keys()].some(k=>!["stage","model","q","page","page_size","owner","awaiting","due_missing","scope","order_status","product","from","to","unlinked","cases","period"].includes(k)||filters.getAll(k).length!==1)
+      || (filters.has("cases")&&filters.get("cases")!=="1"))){return failure(422,"INVALID_FILTER","Choose supported pipeline filters.");}
     if(request.method==="GET"){
       const stage=filters.get("stage"),model=filters.get("model"),search=filters.get("q"),page=Number(filters.get("page")??1),size=Number(filters.get("page_size")??20),owner=filters.get("owner");
-      if(!Number.isInteger(page)||page<1||page>10000||!Number.isInteger(size)||size<1||size>100||(stage&&!['LEAD_IN','ASSIGNED','CONTACTED','QUALIFIED','DESIGN_CONSULTATION','PROPOSAL_QUOTATION','CLOSED_WON','CLOSED_LOST'].includes(stage))||(model&&!['BusinessBuyer','ResellerShop','Unclassified'].includes(model))||(search&&search.length>100)||(owner&&!uuid.test(owner))||["awaiting","due_missing"].some(k=>filters.has(k)&&filters.get(k)!=="1"))return failure(422,"INVALID_FILTER","Choose a supported stage, customer type, owner, search and page.");
+      if(!Number.isInteger(page)||page<1||page>10000||!Number.isInteger(size)||size<1||size>100||(stage&&!['LEAD_IN','ASSIGNED','CONTACTED','DESIGN_CONSULTATION','PROPOSAL_QUOTATION','SAMPLE_CONTRACT','CLOSED_WON','CLOSED_LOST'].includes(stage))||(model&&!['BusinessBuyer','ResellerShop','Unclassified'].includes(model))||(search&&search.length>100)||(owner&&!uuid.test(owner))||["awaiting","due_missing"].some(k=>filters.has(k)&&filters.get(k)!=="1"))return failure(422,"INVALID_FILTER","Choose a supported stage, customer type, owner, search and page.");
     }
     if(request.method==="POST"){
       if(!sameOrigin(request.headers.get("origin"),originFor("Staff")))return failure(403,"ORIGIN_DENIED","This request is not allowed.");
@@ -56,7 +69,21 @@ export async function salesPipeline(request:Request){
     }
     return await withAuthConnection(async client=>{
       if(action==="list"){
-        const result=await client.query("select app_private.sales_pipeline_board($1,$2,$3,$4,$5,$6::uuid,$7,$8,$9) as result",[tokenHash(token),filters.get("stage"),filters.get("model"),filters.get("q"),Number(filters.get("page")??1),filters.get("owner"),filters.get("awaiting")==="1",filters.get("due_missing")==="1",Number(filters.get("page_size")??20)]);return Response.json(result.rows[0].result,{headers});
+        if(filters.get("cases")==="1"){
+          const projection=Object.fromEntries(["stage","q","owner","awaiting","due_missing","order_status","product","from","to","period"]
+            .flatMap(key=>{const value=filters.get(key)?.trim();return value?[[key,value]]:[];}));
+          const result=await client.query("select app_private.sales_cases($1,$2,$3,$4,$5,$6::jsonb) as result",[
+            tokenHash(token),salesView,filters.get("model"),Number(filters.get("page")??1),Number(filters.get("page_size")??20),JSON.stringify(projection),
+          ]);
+          return Response.json(result.rows[0].result,{headers});
+        }
+        const result=await client.query("select app_private.sales_pipeline_workspace($1,$2,$3,$4,$5,$6::uuid,$7,$8,$9,$10,$11,$12,$13::date,$14::date,$15) as result",[tokenHash(token),filters.get("stage"),filters.get("model"),filters.get("q")?.trim()||null,Number(filters.get("page")??1),filters.get("owner"),filters.get("awaiting")==="1",filters.get("due_missing")==="1",Number(filters.get("page_size")??20),salesView,orderStatus,product?.trim()||null,from,to,filters.get("unlinked")==="1"]);return Response.json(result.rows[0].result,{headers});
+      }
+      if(salesView){
+        if(["create","classify","assign","review_decide"].includes(action))return failure(403,"FORBIDDEN","You cannot perform this Sales operation.");
+        const projection=await client.query("select app_private.sales_pipeline_lead($1,true,$2::uuid) as result",[tokenHash(token),body.consultation_id]);
+        const lead=projection.rows[0].result.lead;
+        if(action==="stage"&&["CLOSED_WON","CLOSED_LOST"].includes(lead.pipeline_stage))return failure(403,"FORBIDDEN","You cannot perform this Sales operation.");
       }
       if(action==="stage"){
         const result=await client.query("select app_private.sales_advance($1,$2::uuid,$3::bigint,$4,$5::jsonb) as result",[tokenHash(token),body.consultation_id,body.expected_version,body.target_stage,JSON.stringify(body.fields??{})]);
@@ -99,7 +126,52 @@ export async function salesPipeline(request:Request){
   }
 }
 
-export async function salesLeadDetail(request:Request,id:string){
- try{const token=readSessionToken(request.headers.get("cookie"),"Staff");if(!token)return failure(401,"AUTHENTICATION_REQUIRED","Please sign in.");if(!uuid.test(id))return failure(404,"NOT_FOUND","Lead not found.");return await withAuthConnection(async client=>{const result=await client.query("select app_private.sales_lead_detail($1,$2::uuid) as result",[tokenHash(token),id]);return Response.json(result.rows[0].result,{headers});});}
- catch(error){const code=(error as {code?:string}).code;if(code==="28000")return failure(401,"AUTHENTICATION_REQUIRED","Please sign in.");if(code==="P0002")return failure(404,"NOT_FOUND","Lead not found.");return failure(503,"SALES_UNAVAILABLE","Lead details are temporarily unavailable.");}
+async function scopedPipelineRecord(request: Request, id: string, kind: "lead" | "order") {
+  const token = readSessionToken(request.headers.get("cookie"), "Staff");
+  if (!token) return failure(401, "AUTHENTICATION_REQUIRED", "Please sign in.");
+  if (!uuid.test(id)) return failure(404, "NOT_FOUND", "This record is not available in your scope.");
+  const salesView = new URL(request.url).searchParams.get("scope") === "sales";
+  try {
+    return await withAuthConnection(async client => {
+      const query = kind === "lead"
+        ? "select app_private.sales_pipeline_lead($1,$2,$3::uuid) as result"
+        : "select app_private.sales_pipeline_focus($1,$2,$3::uuid) as result";
+      const result = await client.query(query, [tokenHash(token), salesView, id]);
+      return Response.json(result.rows[0].result, { headers });
+    });
+  } catch (error) {
+    const code = (error as { code?: string }).code;
+    if (code === "28000") return failure(401, "AUTHENTICATION_REQUIRED", "Please sign in.");
+    if (code === "42501" || code === "P0002") return failure(404, "NOT_FOUND", "This record is not available in your scope.");
+    return failure(503, "SALES_UNAVAILABLE", "Sales Pipeline is temporarily unavailable.");
+  }
+}
+
+export const salesLeadDetail = (request: Request, id: string) => scopedPipelineRecord(request, id, "lead");
+export const salesPipelineFocus = (request: Request, id: string) => scopedPipelineRecord(request, id, "order");
+
+export async function salesCaseDetail(request: Request, id: string) {
+  const token=readSessionToken(request.headers.get("cookie"),"Staff");
+  if(!token)return failure(401,"AUTHENTICATION_REQUIRED","Please sign in.");
+  if(!uuid.test(id))return failure(404,"NOT_FOUND","This case is not available in your scope.");
+  const query=new URL(request.url).searchParams;
+  try {
+    const result=await withAuthConnection(async client=>client.query(
+      "select app_private.sales_case_detail($1,$2,$3::uuid,$4) as result",
+      [tokenHash(token),query.get("scope")==="sales",id,query.get("by")==="order"],
+    ));
+    return Response.json(result.rows[0].result,{headers});
+  } catch (error) {
+    const code=(error as {code?:string}).code;
+    if(code==="28000")return failure(401,"AUTHENTICATION_REQUIRED","Please sign in.");
+    if(code==="P0002"||code==="42501")return failure(404,"NOT_FOUND","This case is not available in your scope.");
+    return failure(503,"SALES_UNAVAILABLE","Sales Pipeline is temporarily unavailable.");
+  }
+}
+
+export async function salesLeadOrders(request: Request, id: string) {
+  const result = await salesLeadDetail(request, id);
+  if (!result.ok) return result;
+  const { orders } = await result.json();
+  return Response.json({ orders }, { headers });
 }

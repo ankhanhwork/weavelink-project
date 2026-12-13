@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {salesPipeline} from '../apps/staff/src/lib/sales-pipeline.ts';
+import {salesCaseDetail,salesPipeline,salesPipelineFocus} from '../apps/staff/src/lib/sales-pipeline.ts';
 const require=createRequire(new URL('../packages/auth/package.json',import.meta.url));
 const {Pool}=require('pg');
 process.env.DATABASE_URL='postgresql://weavelink_web:synthetic@db.example.invalid/postgres';
@@ -29,18 +29,73 @@ test('Sales API passes only a hashed session and validated command; database rej
 
 test('CRM filters call the scoped paginated read RPC',async t=>{
  const calls=[];t.mock.method(Pool.prototype,'connect',async()=>({query:async(sql,args)=>{calls.push({sql,args});return {rows:[{result:{leads:[],page:2}}]};},release(){}}));
- const r=await salesPipeline(new Request('https://staff.example.invalid/api/sales/pipeline?stage=QUALIFIED&model=BusinessBuyer&page=2',{headers:{cookie}}));assert.equal(r.status,200);
- const call=calls.find(c=>c.sql.includes('sales_pipeline_board'));assert.deepEqual(call.args.slice(1),['QUALIFIED','BusinessBuyer',null,2,null,false,false,20]);assert.match(call.args[0],/^[a-f0-9]{64}$/);
+ const r=await salesPipeline(new Request('https://staff.example.invalid/api/sales/pipeline?stage=SAMPLE_CONTRACT&model=BusinessBuyer&page=2&scope=sales&q=SO-2026-0060&order_status=SampleShipped&product=Polo&from=2026-11-01&to=2026-11-30',{headers:{cookie}}));assert.equal(r.status,200);
+ const call=calls.find(c=>c.sql.includes('sales_pipeline_workspace'));
+ assert.deepEqual(call.args.slice(1),['SAMPLE_CONTRACT','BusinessBuyer','SO-2026-0060',2,null,false,false,20,true,'SampleShipped','Polo','2026-11-01','2026-11-30',false]);
+ assert.match(call.args[0],/^[a-f0-9]{64}$/);
 });
 
 test('Staff plan 1.5: Board filters (Unclassified tab, owner, awaiting, due missing, page size) are allowlisted',async t=>{
  const calls=[];t.mock.method(Pool.prototype,'connect',async()=>({query:async(sql,args)=>{calls.push({sql,args});return {rows:[{result:{leads:[]}}]};},release(){}}));
  const owner=crypto.randomUUID(),get=q=>salesPipeline(new Request(`https://staff.example.invalid/api/sales/pipeline?${q}`,{headers:{cookie}}));
  assert.equal((await get(`model=Unclassified&owner=${owner}&awaiting=1&due_missing=1&page_size=100`)).status,200);
- assert.deepEqual(calls.find(c=>c.sql.includes('sales_pipeline_board')).args.slice(1),[null,'Unclassified',null,1,owner,true,true,100]);
+ assert.deepEqual(calls.find(c=>c.sql.includes('sales_pipeline_workspace')).args.slice(1,9),[null,'Unclassified',null,1,owner,true,true,100]);
  const before=calls.length;
- for(const q of ['awaiting=yes','owner=not-a-uuid','page_size=101','model=Other','due_missing=0'])assert.equal((await get(q)).status,422,q);
+ for(const q of ['awaiting=yes','owner=not-a-uuid','page_size=101','model=Other','due_missing=0','stage=QUALIFIED','unlinked=0','order_status=Other','from=2026-12-10&to=2026-12-01'])assert.equal((await get(q)).status,422,q);
  assert.equal(calls.length,before);
+});
+
+test('a direct order link uses the Sales scope and hides rejected records',async t=>{
+ const calls=[];
+ t.mock.method(Pool.prototype,'connect',async()=>({query:async(sql,args)=>{
+  calls.push({sql,args});
+  if(sql.includes('sales_pipeline_focus'))throw Object.assign(new Error('NOT_FOUND'),{code:'P0002'});
+  return {rows:[]};
+ },release(){}}));
+ const order=crypto.randomUUID();
+ const response=await salesPipelineFocus(new Request(`https://staff.example.invalid/api/sales/pipeline/order/${order}?scope=sales`,{headers:{cookie}}),order);
+ assert.equal(response.status,404);
+ assert.deepEqual(calls.find(call=>call.sql.includes('sales_pipeline_focus')).args.slice(1),[true,order]);
+});
+
+test('case board sends search and model filters to the scoped case query',async t=>{
+ const calls=[];
+ t.mock.method(Pool.prototype,'connect',async()=>({query:async(sql,args)=>{
+  calls.push({sql,args});return {rows:[{result:{cases:[],total:0}}]};
+ },release(){}}));
+ const response=await salesPipeline(new Request('https://staff.example.invalid/api/sales/pipeline?cases=1&scope=sales&model=BusinessBuyer&q=SO-2026-0062&page=2',{headers:{cookie}}));
+ assert.equal(response.status,200);
+ const call=calls.find(row=>row.sql.includes('app_private.sales_cases'));
+ assert.deepEqual(call.args.slice(1,5),[true,'BusinessBuyer',2,20]);
+ assert.deepEqual(JSON.parse(call.args[5]),{q:'SO-2026-0062'});
+});
+
+test('case board accepts multiple order statuses and the Today period together',async t=>{
+ const calls=[];
+ t.mock.method(Pool.prototype,'connect',async()=>({query:async(sql,args)=>{
+  calls.push({sql,args});return {rows:[{result:{cases:[],total:0}}]};
+ },release(){}}));
+ const get=q=>salesPipeline(new Request(`https://staff.example.invalid/api/sales/pipeline?${q}`,{headers:{cookie}}));
+ assert.equal((await get('cases=1&period=today&order_status=PendingContract,SampleShipped,AwaitingDeposit')).status,200);
+ const call=calls.find(row=>row.sql.includes('app_private.sales_cases'));
+ assert.deepEqual(JSON.parse(call.args[5]),{order_status:'PendingContract,SampleShipped,AwaitingDeposit',period:'today'});
+ for(const q of [
+  'cases=1&period=tomorrow',
+  'cases=1&order_status=PendingContract,Unknown',
+  'cases=1&order_status=PendingContract,PendingContract',
+  'order_status=PendingContract,SampleShipped',
+ ])assert.equal((await get(q)).status,422,q);
+});
+
+test('a legacy order link resolves to its stable case reference',async t=>{
+ const order=crypto.randomUUID(),caseId=crypto.randomUUID(),calls=[];
+ t.mock.method(Pool.prototype,'connect',async()=>({query:async(sql,args)=>{
+  calls.push({sql,args});return {rows:[{result:{order_id:order,case_id:caseId,reference:'SO-2026-0062'}}]};
+ },release(){}}));
+ const request=new Request(`https://staff.example.invalid/api/sales/pipeline/case/${order}?scope=sales&by=order`,{headers:{cookie}});
+ const response=await salesCaseDetail(request,order);
+ assert.equal((await response.json()).case_id,caseId);
+ assert.deepEqual(calls.find(row=>row.sql.includes('sales_case_detail')).args.slice(1),[true,order,true]);
 });
 
 test('Staff plan 1.5: a failed stage gate returns its code and a readable reason',async t=>{

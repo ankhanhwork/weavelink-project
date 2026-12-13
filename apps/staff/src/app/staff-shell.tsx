@@ -9,9 +9,9 @@ import { LanguageToggle } from "@weavelink/auth/language-toggle";
 import { groupsFor, linksFor, staffLinks, type NavIconName, type StaffRole } from "../lib/staff-menu";
 
 const vi: Record<string, string> = {
-  "Sales pipeline": "Quy trình bán hàng", "My sales pipeline": "Khách hàng của tôi", "Design requests": "Yêu cầu thiết kế",
+  "Sales Pipeline": "Quy trình bán hàng", "My sales pipeline": "Khách hàng của tôi", "Design requests": "Yêu cầu thiết kế",
   "Design workspace": "Không gian thiết kế", Orders: "Đơn hàng", Contracts: "Hợp đồng", Payments: "Thanh toán",
-  "Production planning": "Kế hoạch sản xuất", Products: "Sản phẩm", Analytics: "Phân tích", "Staff accounts": "Tài khoản nhân viên", "Customer accounts": "Tài khoản khách hàng",
+  "Production Planning": "Kế hoạch sản xuất", Product: "Sản phẩm", Customer: "Khách hàng", Customers: "Khách hàng", Contract: "Hợp đồng", Analytics: "Phân tích", "Staff accounts": "Tài khoản nhân viên", "Customer accounts": "Tài khoản khách hàng",
   Configuration: "Cấu hình", "System logs": "Nhật ký hệ thống", "Collapse menu": "Thu gọn menu", "Expand menu": "Mở rộng menu", "Sales workspace": "Không gian Sales",
   "System administration": "Quản trị hệ thống", "Dony operations": "Vận hành Dony", Menu: "Menu", "Close menu": "Đóng menu",
 };
@@ -80,7 +80,7 @@ export function StaffShell({ children, consultant = false, lang = "en" }: { chil
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
   const groups = groupsFor(roles);
-  // A link also counts as current on pages it opens without a menu entry of their own (Orders → Production planning).
+  // A link also counts as current on pages it opens without a menu entry of their own (Sales Pipeline → payment transactions).
   const under = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
   const isCurrent = (href: string) => under(href) || !!staffLinks.find(l => l.href === href)?.also?.some(under);
   const renderLink = ({ href, label, icon }: ReturnType<typeof linksFor>[number], showTitle = false) =>
