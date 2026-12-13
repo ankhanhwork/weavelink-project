@@ -1,6 +1,7 @@
 // Vietnamese interface wording keyed by the exact English text. Generated from the UI sources, then hand-reviewed.
 // Data from the database (names, addresses, notes) is never translated.
 export const viMessages: Record<string, string> = {
+  "Place order from this design": "Đặt hàng từ thiết kế này",
   "fabric": "vải",
   "tier": "mức SL",
   "lowest": "thấp nhất",

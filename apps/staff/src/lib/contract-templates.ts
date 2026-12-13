@@ -34,6 +34,23 @@ export async function contractTemplate(request:Request,id:string){try{if(!uuid.t
  return Response.json({template:t,versions},{headers});
 });}catch(e){return errorResponse(e);}}
 
+export async function activeContractTemplates(request: Request) {
+  try {
+    return await orderAuthorized(request, async client => {
+      const { rows } = await client.query(
+        `select t.template_id, t.name, t.active_version, v.body
+         from app_private.contract_templates t
+         join app_private.contract_template_versions v
+           on v.template_id = t.template_id and v.version = t.active_version
+         where t.status = 'Active' order by t.name, t.template_id`,
+      );
+      return Response.json({ templates: rows }, { headers });
+    });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
 // S39: one contract with its order terms, approved sample and the template version it was rendered from.
 export async function contractDetail(request:Request,id:string){try{if(!uuid.test(id))throw new ProductError(404,"NOT_FOUND","Contract not found.");return await orderAuthorized(request,async(client,_actor,role)=>{admin(role);
  const c=(await client.query(`select c.contract_id,c.order_id,c.version,c.status,c.content_sha256,c.generated_at,c.signed_at,c.voided_at,c.template_version,c.template_id,c.contract_total_vnd,c.deposit_percent,c.design_fee_vnd,c.approved_sample_id,c.sample_cycle,c.pdf_storage_key is not null has_pdf,t.name template_name

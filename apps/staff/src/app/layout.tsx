@@ -25,7 +25,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const lang = toLang((await cookies()).get(LANG_COOKIE)?.value);
   return (
     <html lang={lang} className={font.variable}>
-      <body><AutoTranslate lang={lang} messages={staffViMessages} /><header className="staff-header"><Link className="staff-brand" href="/"><span className="staff-brand-mark">D</span><span>DONY<small>STAFF PORTAL</small></span></Link><nav className="staff-nav"><Link href="/admin/orders">Orders</Link><Link href="/admin/design-requests">Design requests</Link><Link href="/admin/products">Products</Link></nav><AccountMenu portal="Staff" /></header>{children}<Analytics /><SpeedInsights /></body>
+      <body><AutoTranslate lang={lang} messages={staffViMessages} /><header className="staff-header"><Link className="staff-brand" href="/"><span className="staff-brand-mark">D</span><span>DONY<small>STAFF PORTAL</small></span></Link><AccountMenu portal="Staff" /></header>{children}<Analytics /><SpeedInsights /></body>
     </html>
   );
 }
