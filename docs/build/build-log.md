@@ -5502,3 +5502,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: Grafana 12.1.0 and Prometheus 3.5.0 started, datasource health OK, dashboard provisioned. Run `dashboard-check` (2 virtual users, 40 s, 84 requests) targeted Prometheus itself, including a deliberate 404 route. All 7 panels showed data and the error panel turned red as expected.
 - Service usage: local containers only. No WeaveLink app, Supabase, n8n or Vercel traffic.
 - Remaining: measure the apps on an isolated target per test plan §7. Server CPU, RAM and connection signals are not collected.
+
+### 2026-12-15 14:45 +07:00 — Thanh — dev-thanh-isolated-load — Isolated Storefront load run
+
+- Task: measure Storefront without loading the shared class Supabase.
+- Correction: the earlier monitoring README implied that only `/catalog` and `/api/*` read Supabase. Every Storefront page does, through the shared footer. The old k6 default could have sent load to the class database through a localhost app. It was never run that way, and the default has been removed.
+- Changed: `monitoring/docker-compose.load.yml` and `monitoring/load-target/` (disposable PostgreSQL, production Storefront image, throwaway secrets in `.local/`), k6 moved to that file with a fixed isolated target, staggered users and stop points, two dashboard panel fixes, README, case SF-PERF-002 and its evidence.
+- Checks: the app container could not reach Supabase or the internet. Catalog returned 50 products. 1, 5, 10 and 20 staggered users completed with no failures; at 20 users 1,716 requests had response p95 126 ms. Two earlier lockstep runs stopped at the 200 ms limit and are recorded. Typecheck and the test suite were not run because application code is unchanged.
+- Migration findings: from an empty database, several migrations need objects from later files, `20261108143000` repeats a policy from `20261108140000`, and `20261123100126` needs products that exist only in the class project. The load target works around these without editing migrations.
+- Service usage: local containers only. No Supabase, n8n or Vercel calls.
+- Remaining: Staff, write flows, stress, spike, endurance, browser timings and the SC-006 staging gate.

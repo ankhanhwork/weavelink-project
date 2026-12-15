@@ -1,0 +1,7 @@
+*
+!supabase/migrations
+!monitoring/load-target/init.sh
+!monitoring/load-target/catalog-50.sql
+!.local/load/seed.sql
+!.local/load/db.crt
+!.local/load/db.key

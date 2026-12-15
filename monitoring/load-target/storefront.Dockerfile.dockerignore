@@ -1,0 +1,10 @@
+*
+!package.json
+!package-lock.json
+!apps/storefront
+!apps/staff/package.json
+!packages
+!.local/load/ca.crt
+**/node_modules
+**/.next
+**/.env*

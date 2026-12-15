@@ -1,0 +1,38 @@
+# Isolated load target: use together with docker-compose.yml (see README).
+# `isolated` has no route out, so Storefront cannot reach Supabase, n8n or any hosted service.
+name: weavelink-monitoring
+
+services:
+  db:
+    build: { context: .., dockerfile: monitoring/load-target/db.Dockerfile }
+    env_file: ../.local/load/db.env
+    networks: [isolated]
+    healthcheck:
+      # TCP only: the server used during initialization listens on a socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 3s
+      retries: 60
+
+  storefront:
+    build: { context: .., dockerfile: monitoring/load-target/storefront.Dockerfile }
+    env_file: ../.local/load/storefront.env
+    depends_on: { db: { condition: service_healthy } }
+    networks: [isolated]
+
+  k6:
+    image: grafana/k6:1.1.0
+    profiles: [load]
+    environment:
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      K6_PROMETHEUS_RW_TREND_STATS: "p(50),p(95),p(99),avg,max"
+      VUS: ${VUS:-1}
+      DURATION: ${DURATION:-30s}
+      P95_LIMIT_MS: ${P95_LIMIT_MS:-}
+    networks: [isolated, default]
+    volumes:
+      - ./k6:/scripts:ro
+    command: run --out experimental-prometheus-rw --tag testid=${TESTID:-local} /scripts/load.js
+
+networks:
+  isolated:
+    internal: true

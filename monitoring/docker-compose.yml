@@ -33,24 +33,6 @@ services:
       - grafana-data:/var/lib/grafana
     restart: unless-stopped
 
-  # Load generator; only starts with `--profile load` (see README).
-  k6:
-    image: grafana/k6:1.1.0
-    profiles: [load]
-    depends_on: [prometheus]
-    environment:
-      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
-      K6_PROMETHEUS_RW_TREND_STATS: "p(50),p(95),p(99),avg,max"
-      BASE_URL: ${BASE_URL:-http://host.docker.internal:3000}
-      ROUTES: ${ROUTES:-/,/about}
-      VUS: ${VUS:-1}
-      DURATION: ${DURATION:-30s}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    volumes:
-      - ./k6:/scripts:ro
-    command: run --out experimental-prometheus-rw --tag testid=${TESTID:-local} /scripts/load.js
-
 volumes:
   prometheus-data:
   grafana-data:
