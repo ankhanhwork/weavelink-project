@@ -5521,3 +5521,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Likely causes: all database connections busy, the footer contacts read twice on every page, and a product list query of about 20 ms. No application code was changed and no fix was tested.
 - Service usage: local containers only. Supabase was unreachable from the app container. No n8n or Vercel calls.
 - Remaining: decide on the footer fix and retest; Staff, write flows, spike, endurance and SC-006.
+
+### 2026-12-15 15:45 +07:00 — Thanh — dev-thanh-footer-contacts — Footer reads and corrected stress limit
+
+- Task: stop Storefront reading the footer contacts more than once per page, then measure again.
+- Changed: `companyContacts` is wrapped in React `cache()`, which shares one read within a request. Added run-002 to SF-PERF-003 and corrected the register, report and plan.
+- Checks: contact reads per page fell from 2 to 1, and from 3 to 1 on `/contact`. Typecheck, both builds and 409/409 tests passed in a container.
+- Result: no measurable latency gain. Median p95 went from 278 to 241 ms at 35 users and from 261 to 312 ms at 40, within run-to-run variation.
+- Correction: the earlier limit of 35 users was not reproduced. 40 users passed in all six runs and 50 exceeded 500 ms in both, so the local degradation point is between 40 and 50. The footer reads are not the bottleneck.
+- Service usage: local containers only. No Supabase, n8n or Vercel calls.
+- Remaining: identify the bottleneck if needed; Staff, write flows, spike, endurance and SC-006.

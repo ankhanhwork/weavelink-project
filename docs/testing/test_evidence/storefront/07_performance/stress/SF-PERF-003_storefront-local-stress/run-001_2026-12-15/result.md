@@ -49,3 +49,7 @@ Suggested first step: read the footer contacts once per page, then repeat the 35
 - Users pause about 1 s between pages. Real visitors pause longer, so more of them could be served.
 - Guest read pages only. Staff, sign-in, writes, spike and endurance were not covered. Server response only, no browser rendering.
 - Service usage: none.
+
+## Correction, 2026-12-15
+
+The limit of 30 to 35 users above was not reproduced. In [run-002](../run-002_2026-12-15/result.md) the same application version stayed below 500 ms at 35 and 40 users in three runs each. Use the 40 to 50 user range from run-002. The footer reads were also tested and did not measurably affect latency. The original observations are kept unchanged.
