@@ -9,6 +9,7 @@ Proposed starter cases only. Expand with exact requirements and approved fixture
 | SF-UAT-001 | P0 | [S05](../../../spec/screens/S05-customer-login.md) | Verified synthetic Customer, signed out. Submit valid credentials, reload account area, sign out | Authorized session survives reload and ends on sign-out | NOT RUN | 0 |
 | SF-PERF-001 | P1 | [SC-006](../../../spec/specs/spec-MFG-04.md) | Use controlled catalog and workload in plan §7. Measure API, visible panel and zero results separately | Compare each specified threshold and distinguish local observations from staging acceptance | NOT RUN | 0 |
 | SF-PERF-002 | P1 | Test plan §7, local comparison only | Isolated local target from monitoring/README.md, 50 synthetic products, Guest. Run 1, 5, 10 and 20 users | Valid responses on every route and no stop point reached. Does not close SC-006 | PASS | 1 |
+| SF-PERF-003 | P1 | Test plan §7, stress profile | Same isolated target as SF-PERF-002. Raise users one step at a time until p95 exceeds 500 ms or errors reach 1%, then return to one user | Degradation point or highest stable step recorded, and latency recovers | PASS | 1 |
 | SF-UI-001 | P1 | [S02](../../../spec/screens/S02-about-dony.md) | Verify approved current business-area card semantics with keyboard and pointer | Compare to current screen contract and record differences from BUG-07 | NOT RUN | 0 |
 
 ## Execution history
@@ -16,6 +17,7 @@ Proposed starter cases only. Expand with exact requirements and approved fixture
 | ID | Run and timestamp | Target SHA | Type | Result | Tester | Bug or fix | Evidence |
 |---|---|---|---|---|---|---|---|
 | SF-PERF-002 | run-001 · 2026-12-15 14:22 +07:00 | c5dc734 | Initial | PASS at 20 staggered users. Two lockstep runs stopped early | Thanh | — | [Result](07_performance/load/SF-PERF-002_storefront-local-load/run-001_2026-12-15/result.md) |
+| SF-PERF-003 | run-001 · 2026-12-15 14:42 +07:00 | 62da038 | Initial | PASS. Degradation from 35 users, no failures, recovered | Thanh | — | [Result](07_performance/stress/SF-PERF-003_storefront-local-stress/run-001_2026-12-15/result.md) |
 
 [System history](../../test_report.md#tester-1-baseline) · [Integration matrix](../../test_report.md#integration-review)
 

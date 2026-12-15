@@ -5512,3 +5512,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Migration findings: from an empty database, several migrations need objects from later files, `20261108143000` repeats a policy from `20261108140000`, and `20261123100126` needs products that exist only in the class project. The load target works around these without editing migrations.
 - Service usage: local containers only. No Supabase, n8n or Vercel calls.
 - Remaining: Staff, write flows, stress, spike, endurance, browser timings and the SC-006 staging gate.
+
+### 2026-12-15 15:00 +07:00 — Thanh — dev-thanh-stress-test — Storefront local stress run
+
+- Task: find where Storefront starts to degrade on the isolated local target.
+- Changed: k6 now also checks that the home page shows products, because it answers 200 when the database is unavailable. The dashboard reports the maximum number of users instead of adding overlapping runs. Added case SF-PERF-003 and its evidence.
+- Result: stable to 30 users, p95 547 ms at 35 and 1.3 to 2.2 s at 40, with no failed requests. Throughput levelled off near 28 requests per second. Latency recovered afterwards.
+- Likely causes: all database connections busy, the footer contacts read twice on every page, and a product list query of about 20 ms. No application code was changed and no fix was tested.
+- Service usage: local containers only. Supabase was unreachable from the app container. No n8n or Vercel calls.
+- Remaining: decide on the footer fix and retest; Staff, write flows, spike, endurance and SC-006.

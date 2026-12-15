@@ -58,7 +58,7 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "none", "color": { "mode": "fixed", "fixedColor": "green" } } },
       "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["max"] } },
-      "targets": [{ "refId": "A", "expr": "sum(k6_vus{testid=~\"$testid\"})" }]
+      "targets": [{ "refId": "A", "expr": "max(k6_vus{testid=~\"$testid\"})" }]
     },
     {
       "id": 5, "type": "timeseries", "title": "p95 latency by route",
@@ -91,7 +91,7 @@
       },
       "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
       "targets": [
-        { "refId": "A", "expr": "sum(k6_vus{testid=~\"$testid\"})", "legendFormat": "virtual users" },
+        { "refId": "A", "expr": "max(k6_vus{testid=~\"$testid\"})", "legendFormat": "virtual users" },
         { "refId": "B", "expr": "(sum(rate(k6_http_reqs_total{testid=~\"$testid\", expected_response=\"false\"}[30s])) or vector(0)) / sum(rate(k6_http_reqs_total{testid=~\"$testid\"}[30s]))", "legendFormat": "error rate" }
       ]
     }
