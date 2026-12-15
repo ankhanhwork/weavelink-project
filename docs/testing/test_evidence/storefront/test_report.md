@@ -1,0 +1,53 @@
+# Storefront test report
+
+[Plan](../../test_plan.md) · [System report](../../test_report.md) · [Cases](test_cases.md) · [Defects](bug_report.md)
+
+**Draft.** Owner, cycle, application SHA, dataset, role set and browser matrix pending. No current runs. Review the historical sources before freezing coverage.
+
+## Evidence index
+
+[System history](../../test_report.md#tester-1-baseline) · [Integration matrix](../../test_report.md#integration-review) · [Historical cases](test_cases.md#tester-1-procedures) · [R6-1 results](test_cases.md#r6-1-history)
+
+- [Historical UI images](05_ui_accessibility/legacy/) require classification by screen and role. Keep fixture images separate from actual UAT claims.
+- [Discovery and design integration](02_integration/legacy/) and [Copilot history](test_cases.md#ai-history) supply prior artifacts and case definitions.
+- [Finder run, 31 October 2026](07_performance/load/legacy/mfg04-finder-staging-20261031.json) at 199e8c4d used 50 Published products and concurrency 20. All 1,000 requests returned HTTP 200. API p95 was 245.20 ms. Response-to-panel p95 remains unverified. See [runner](../../../../tools/check_finder_staging.mjs) before planning a local equivalent.
+
+## Tester 1 results
+
+2026-11-10 · localhost · [Shared baseline and limits](../../test_report.md#tester-1-baseline) · [Defect history](bug_report.md#tester-1-history)
+
+| Screen | Status | Actual result | Reference |
+|---|---|---|---|
+| S01 Home | PASS (chức năng, 360px) / BLOCKED (so mockup) | Link, ảnh, quy trình 6 bước, empty/error state có sẵn; không tràn ngang và không link dưới 24px ở 360px; chưa so mockup S01 bằng mắt | `apps/storefront/src/app/page.tsx` |
+| S02 About | PASS / BLOCKED (so mockup) | Thẻ lĩnh vực không còn là link; tiêu đề trang đúng; số liệu nguồn chưa xác nhận lại | `about/page.tsx` |
+| S03 Contact | BLOCKED | Chạy đúng, nhưng thiếu link website, nút "Request Design Service" dẫn `/catalog` và có thêm khối "Prepare your inquiry" so với spec; chờ chủ dự án quyết định | `contact/page.tsx` |
+| S14 Catalog | PASS | 50/50 sản phẩm, phân trang 20/20/10, bộ lọc có số đếm, thẻ có SKU/Material/Sizes, Finder có SKU, tên từ DB | `catalog-grid.tsx`, `product-finder.tsx`, `catalog-query.ts` |
+| S15 Product Detail | PASS (chức năng) / BLOCKED (BUG-08) | Tên và dữ liệu đúng DB; Draft/Hidden/Archived và ID sai → 404 với trang "không có sẵn" và link về catalog; Customize vào đúng công cụ thiết kế; nút "Request design service" còn hiển thị chờ quyết định | `products/[id]/page.tsx`, `not-found.tsx`, `error.tsx` |
+
+## Other historical results
+
+R6-1 · 11 Storefront checks passed. See [shared defects](../staff/bug_report.md#tester-1-history) for cross-site issues. [Copilot](test_cases.md#ai-history) had 6 passes, 27 blocked and one explicitly unexecuted P0. Compare cases had no recorded outcome.
+
+## Current method coverage
+
+| Method | Applicable | Pass | Fail | Blocked | Not run | Evidence and open risks |
+|---|---|---|---|---|---|---|
+| Automated | Pending | — | — | — | — | Awaiting baseline |
+| Integration | Pending | — | — | — | — | Awaiting baseline |
+| E2E | Pending | — | — | — | — | Awaiting baseline |
+| UAT | Pending | — | — | — | — | Awaiting baseline |
+| UI and accessibility | Pending | — | — | — | — | Awaiting baseline |
+| Authorization | Pending | — | — | — | — | Awaiting baseline |
+| Performance | Pending | — | — | — | — | Awaiting baseline |
+| Reliability | Pending | — | — | — | — | Awaiting baseline |
+| AI | Pending | — | — | — | — | Awaiting baseline |
+| Monitoring | Pending | — | — | — | — | Awaiting baseline |
+
+## Cycle snapshots
+
+| Cycle, date and SHA | Scope and environment | Attempts and unique outcomes | Changes after fixes | Outstanding defects and limitations | Reviewer and evidence |
+|---|---|---|---|---|---|
+
+## Next review
+
+Verify sign-in, catalog visibility, Finder rendering, draft persistence and customer order state. Report p50, p95, p99, throughput, errors, recovery and monitoring gaps only after comparable measurements. Link the reviewed cycle and unresolved issues to the system report.

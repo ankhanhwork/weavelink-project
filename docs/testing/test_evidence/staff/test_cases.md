@@ -1,0 +1,268 @@
+# Staff case register
+
+[Plan](../../test_plan.md) · [System report](../../test_report.md) · [Cases](test_cases.md) · [Defects](bug_report.md) · [App report](test_report.md)
+
+Proposed starter cases only. Expand with exact requirements and approved fixtures before the first execution. Record versioned changes to steps and expectations under each ID. Keep historical source IDs intact.
+
+| ID | Priority | Requirement or source | Preconditions and actions | Expected checks | Current | Runs |
+|---|---|---|---|---|---|---|
+| ST-UAT-001 | P0 | [S08](../../../spec/screens/S08-staff-login.md) | Signed out, visit the retired Staff Orders address and follow redirect | Staff login appears before protected content | NOT RUN | 0 |
+| ST-SEC-001 | P0 | [S28](../../../spec/screens/S28-sales-pipeline.md) | Two synthetic Sales users with distinct assigned cases. Compare visible records under each session | Each sees only authorized data according to role and assignment | NOT RUN | 0 |
+| ST-INT-001 | P1 | [S47](../../../spec/screens/S47-analytics.md) | Pin period, product and known orders. Apply, compare totals and reopen snapshot | Results match independently computed eligible lines and applied filters | NOT RUN | 0 |
+| SYS-E2E-001 | P0 | [R6-1](#r6-1-history) | Use eligible synthetic order, repeat documented cancellation and simulated refund steps across both sites | State, amount and transaction count match each applicable rule on both sites | NOT RUN | 0 |
+
+## Execution history
+
+| ID | Run and timestamp | Target SHA | Type | Result | Tester | Bug or fix | Evidence |
+|---|---|---|---|---|---|---|---|
+
+[System history](../../test_report.md#tester-1-baseline) · [Integration matrix](../../test_report.md#integration-review)
+
+## Tester 1 procedures
+
+Definition only. See the [app report](test_report.md#tester-1-results) for observed screen outcomes.
+
+[Shared setup and common rules](../storefront/test_cases.md#tester-1-procedures)
+
+## Staff CRM (role Sales Admin)
+
+### S16 Danh sách sản phẩm `/admin/products` (S)
+
+| # | Test case | Tiêu chuẩn |
+|---|---|---|
+| S16-1 | **Quyền:** Sales Admin vào được; Sales thường, Customer, Guest, System Admin bị 401/403, không lộ dữ liệu. Thử cả bằng URL trực tiếp và gọi API | 🅰🅲 |
+| S16-2 | Không có ô chọn công ty/tenant; phạm vi Dony lấy từ session | 🅰 |
+| S16-3 | Mỗi dòng có UUID, SKU, tên, trạng thái, giá VND nguyên, `updated_at`, `version`, khớp DB | 🅰🅲 |
+| S16-4 | Tìm `q` (trim), lọc trạng thái Draft/Published/Hidden/Archived; `page_size` 1..100; sort/filter lạ thì bị từ chối | 🅰🅲 |
+| S16-5 | Không có kết quả thì thông báo rỗng, giữ nguyên bộ lọc | 🅰 |
+| S16-6 | Nút "Create product" dẫn tới S17; "Edit content" tới S18; "Edit design rules" tới S19 đúng sản phẩm | 🅲 |
+| S16-7 | Chuyển trạng thái hợp lệ: Draft→Published, Published↔Hidden, →Archived. Có hộp xác nhận, và khi hoàn tất danh sách làm mới | 🅰🅲 |
+| S16-8 | Chuyển trạng thái **không** hợp lệ (ví dụ Archived→Published, Draft→Hidden) bị từ chối; Archived là trạng thái cuối | 🅰🅲 |
+| S16-9 | Publish thất bại nếu thiếu tên/SKU/bảng giá bậc/category/ảnh an toàn/size/màu/chất liệu/công suất | 🅰🅲 |
+| S16-10 | Archive sản phẩm đã dùng thì soft-archive (giữ tham chiếu lịch sử); hard-delete chỉ cho Draft chưa từng Published sau khi xác nhận | 🅰🅲 |
+| S16-11 | Lặp thao tác (bấm 2 lần, gửi lại cùng idempotency key) cho cùng kết quả, không tạo bản ghi hai lần; phiên bản cũ thì 409 | 🅰🅲 |
+| S16-12 | Thay đổi trên Staff hiện đúng trên Storefront: Publish thì xuất hiện ở S14/S01; Hidden/Archive thì biến mất ngay (kể cả tìm kiếm) | 🅲 |
+| S16-13 | Bảng ở 360px cuộn ngang có nhãn; nút hành động bấm được; sidebar Staff gọn trên mobile | 🅱 |
+
+### S17 Tạo sản phẩm `/admin/products/new` (S)
+
+| # | Test case | Tiêu chuẩn |
+|---|---|---|
+| S17-1 | Form trống ban đầu, có đánh dấu trường bắt buộc, không có giá trị mẫu bịa | 🅰 |
+| S17-2 | `name`: 1..120 ký tự sau trim; rỗng/toàn khoảng trắng/121 ký tự bị lỗi theo trường | 🅰🅲 |
+| S17-3 | `sku` duy nhất toàn catalog Dony: SKU trùng thì lỗi 409 và **không** lưu dở dang | 🅰🅲 |
+| S17-4 | `category` chỉ chọn trong danh sách cho phép | 🅰🅲 |
+| S17-5 | `unit_price_vnd`: số nguyên ≥ 0; số âm, số thập phân, chữ bị từ chối | 🅰🅲 |
+| S17-6 | Size/màu/chất liệu: từ danh sách cấu hình, bắt buộc ít nhất 1 mỗi loại **để Publish** (Draft thì được thiếu) | 🅰🅲 |
+| S17-7 | `max_units_per_order` 1..10000 (0 và 10001 bị lỗi); MOQ ≤ công suất; bảng giá bậc 1..10 bậc, bậc đầu từ SL 1, các mốc tăng dần | 🅰🅲 |
+| S17-8 | Ảnh: PNG/JPEG/WebP, ≤ 10 MiB mỗi ảnh, tối đa 5 ảnh. Sai định dạng, đuôi giả (MIME thật khác), 10 MiB + 1 byte, 6 ảnh thì bị từ chối trước khi lưu tham chiếu | 🅰🅲 |
+| S17-9 | "Save draft" tạo Draft rồi chuyển sang S18; "Save and publish" yêu cầu đủ trường và ảnh rồi về S16 với trạng thái Published | 🅰🅲 |
+| S17-10 | "Cancel" hủy form và về S16, không tạo bản ghi | 🅲 |
+| S17-11 | Lỗi thì giữ nguyên dữ liệu đã nhập; nút gửi bị khóa khi đang xử lý (chống bấm đúp); gửi lại cùng idempotency key không tạo bản trùng | 🅰🅲 |
+| S17-12 | Sản phẩm vừa Publish xuất hiện trên Storefront với đúng tên, giá, ảnh | 🅲 |
+| S17-13 | Form dùng 1 cột ở 360px; thông báo lỗi gắn với đúng trường | 🅱 |
+
+### S18 Sửa sản phẩm `/admin/products/{id}/edit` (S)
+
+| # | Test case | Tiêu chuẩn |
+|---|---|---|
+| S18-1 | Form nạp đúng dữ liệu hiện tại và `expected_version`; ID không tồn tại/không phải của Dony thì 404 | 🅰🅲 |
+| S18-2 | Lưu với version đúng thì dữ liệu cập nhật và version tăng 1; về S16 | 🅰🅲 |
+| S18-3 | Lưu với version cũ (mở 2 tab, sửa ở tab 1 rồi lưu ở tab 2) thì 409, hiện thông báo xung đột, tải lại dữ liệu mới, **không** ghi đè | 🅰🅲 |
+| S18-4 | Ràng buộc giống S17 (tên, SKU duy nhất — được giữ SKU của chính nó, giá, công suất 1..10000) | 🅰🅲 |
+| S18-5 | Đổi quy tắc thì báo hệ quả: báo giá chưa nộp bị vô hiệu để duyệt lại. Đơn/hợp đồng đã nộp hoặc đã ký **giữ nguyên snapshot** (đổi giá/tên rồi mở lại đơn cũ phải thấy giá cũ) | 🅰🅲 |
+| S18-6 | "Edit design rules" tới S19; "Cancel" về S16 và bỏ thay đổi | 🅲 |
+| S18-7 | Sản phẩm Archived không sửa được (hoặc bị chặn rõ ràng) | 🅰🅲 |
+| S18-8 | Quản lý ảnh khi sửa: thêm/xóa ảnh, ràng buộc như S17; Published thì không được xóa hết ảnh | 🅰🅲 |
+| S18-9 | Sửa tên/giá ở Staff thì Storefront cập nhật đúng (S14, S15, tìm kiếm — chỉ mục tìm kiếm phải làm mới khi version tăng) | 🅲 |
+| S18-10 | Layout 360px; chặn nhấn đúp khi lưu | 🅱🅲 |
+
+### S19 Quy tắc thiết kế `/admin/products/{id}/design-rules` (C)
+
+| # | Test case | Tiêu chuẩn |
+|---|---|---|
+| S19-1 | Nạp đúng size/màu/chất liệu/phương pháp in, vùng in 2D và phụ phí hiện tại + `expected_version` | 🅰🅲 |
+| S19-2 | Danh sách tùy chọn không rỗng, từ danh sách cho phép; tùy chọn lạ bị từ chối | 🅰🅲 |
+| S19-3 | `print_area`: tọa độ 2D trong giới hạn; kích thước ≤ 0 hoặc ngoài vùng bị từ chối | 🅰🅲 |
+| S19-4 | `option_surcharge_vnd` nguyên ≥ 0 cho từng tùy chọn; âm hoặc thập phân bị từ chối | 🅰🅲 |
+| S19-5 | Lưu hợp lệ thì version tăng, báo giá cũ phải duyệt lại, về S16; lưu với version cũ thì 409 | 🅰🅲 |
+| S19-6 | Báo giá đã chấp nhận/đơn đã nộp **không đổi** theo quy tắc mới | 🅰🅲 |
+| S19-7 | Phụ phí thực sự đi vào giá: phụ phí × số lượng (mỗi sản phẩm) cộng vào tạm tính | 🅰🅲 |
+| S19-8 | Chỉ 2D, không có 3D; "Cancel" bỏ thay đổi | 🅰 |
+| S19-9 | **Sau MFG-10 (R7):** các trường `merge_enabled`, `small_order_max_quantity`, loại sản xuất/chất liệu, hồ sơ công suất ngày. Hiện chưa thuộc R1–R5; chỉ ghi nhận "chưa có" thay vì test | 🅰 |
+| S19-10 | Mobile 360px; trường nhiều lựa chọn dùng được trên màn hình cảm ứng | 🅱 |
+
+## Ca xuyên màn hình (bàn giao cho Tester 2/3)
+
+| # | Test case |
+|---|---|
+| X1 | Tạo sản phẩm ở S17 → Publish → xuất hiện ở S14/S15/S01 đúng dữ liệu → Customize vào S20 gắn đúng phiên bản (sang Tester 2) |
+| X2 | Sửa giá/quy tắc ở S18/S19 → tạo báo giá/đơn mới dùng giá mới; đơn/hợp đồng cũ vẫn giữ giá cũ (cùng Tester 3) |
+| X3 | Hidden/Archive → sản phẩm biến khỏi Storefront ngay, kể cả tìm theo SKU; URL S15 trực tiếp trả 404; giỏ/thiết kế đang dở không còn đặt hàng được |
+| X4 | Phân quyền âm: Guest, Customer, Sales, System Admin truy cập `/admin/products*` bằng URL và API đều bị chặn, không lộ dữ liệu |
+| X5 | Hai Sales Admin sửa cùng sản phẩm đồng thời thì 409, không mất dữ liệu |
+
+## Điểm cần chủ dự án quyết định trước khi test
+
+1. **Catalog cắt còn 20 sản phẩm có ảnh** và dùng tên/ảnh trình bày riêng (`catalog-presentation.ts`) thay cho tên trong DB. Spec không nêu việc này; cần xác nhận đây là quyết định dự án.
+2. **Trang Contact:** đã bỏ link website và đổi nút CTA, lệch spec S03.
+3. **AI Compare, Product Finder:** các ca S14-19/20 và S15-8 thuộc R8 (Dev 2 sửa). Tester 1 chỉ test chính thức ở Giai đoạn C; bây giờ chỉ ghi nhận hiện trạng.
+4. **S19-9** thuộc R7, chưa tới lượt.
+
+## R6-1 history
+
+[Execution context and outstanding observations](../../test_report.md#r6-1-execution-context) · [Other app](../storefront/test_cases.md#r6-1-history)
+
+| Case | Scenario | Recorded result | Order | Observation |
+|---|---|---|---|---|
+| ST-01 | Bố cục S37 theo mockup | ✅ Pass | 0007 | Nhãn `Confirmed`, "· version 8", nút "Cancel order"; 6 ✓, bước 7 "Deposit verified"; Items có size `S 10` và 6 dòng giá (Total 1.780.000 ₫); `Confirmed → InProduction` + "Start production"; Contract `Signed` + "Open contract PDF"; Deposit `Succeeded`, Balance `Locked`; Activity không có JSON. |
+| ST-02 | Nút hủy mở bảng xác nhận | ✅ Pass | 0007 | Hiện "Cancel this order?", nút xác nhận mờ khi trống; "Keep order" đóng khung, đơn vẫn `Confirmed`. |
+| ST-03 | Sales Admin hủy đơn chưa cọc | ✅ Pass | 0008 | Câu "No payment has been captured; no refund is needed."; về `/admin/orders`, `Cancelled`; khung "Cancelled … from AwaitingDeposit · Reason: Đơn tạo trùng"; không còn nút hủy; Contract `Voided`; chưa có refund. Lưu ý: request hủy mất hơn 6 giây mới chuyển trang. |
+| ST-04 | Ghi hoàn tiền thất bại cần lý do | ✅ Pass | 0007 | Trống lý do: "Record refund failure" mờ; sau khi ghi: `Failed` kèm lý do, hiện "Retry failed refund", Activity "Refund Failed". |
+| ST-05 | Thử lại rồi ghi thành công | ✅ Pass | 0007 | Thêm 1 dòng `Pending`, nút thử lại biến mất; ghi thành công → `Succeeded`, hết nút ghi; Activity "Refund Requested" → "Refund Succeeded". |
+| ST-06 | Không hủy khi đã sản xuất | ✅ Pass | 0009 | Sau "Start production": `InProduction`, `InProduction → Shipped`, nút "Cancel order · not available" bị mờ. |
+| ST-07 | Form giao hàng cần đủ thông tin | ✅ Pass (sau khi sửa) | 0009 | Thiếu carrier/tracking: nút mờ; đủ: `Shipped`. **Lỗi tìm thấy:** ngày dự kiến 12–14/11 hiện thành `2026-11-11T17:00:00.000Z – 2026-11-13T17:00:00.000Z` (sai 1 ngày, dạng thô) ở cả S35 và S37. Đã sửa hiển thị theo giờ Việt Nam; chạy lại: "12/11/2026 – 14/11/2026" ở cả hai trang. |
+| ST-08 | Hai thao tác cùng lúc | ✅ Pass | 0009 | Tab 2 báo `VERSION_CONFLICT: Reload the current order before continuing.`; đơn vẫn `InProduction`, DB 0 sự kiện hủy. |
+| ST-09 | Thông báo cho Sales Admin | ✅ Pass | — | Tiêu đề "Đơn hàng cần theo dõi"; có đủ 4 nội dung hủy, yêu cầu hoàn, cọc muộn, hoàn thành công. |
+| ST-10 | Sales thường chỉ được xem | ⏸ Not run | — | Tài khoản Sales được gán khách demo là `demo.user02`, nhưng mật khẩu không có trong `.env` và chủ dự án chỉ cho phép dùng 2 tài khoản demo. Cần chủ dự án cấp quyền để chạy. |
+| ST-11 | Hiển thị điện thoại và tablet | ✅ Pass | 0009 | 375px và 768px: không cuộn ngang; 375px thanh bước 2 cột; các thẻ 1 cột. |
+| X-01 | Số liệu khớp giữa hai portal | ✅ Pass | 0007 | Cả hai: `Cancelled`, cùng lý do, `Voided`, deposit 890.000, refund `Failed` + `Succeeded`; đã hoàn 890.000 = đã thu 890.000. |
+| X-02 | Sau khi hủy không thể tiếp tục | ✅ Pass | 0008 | Staff: "No staff fulfillment step in Cancelled."; khách: không có nút ký, hủy hay thanh toán ở khung chính, chỉ còn link lượt cọc đang dở (dùng cho SF-06). |
+
+### Historical procedure
+
+[Original setup](../storefront/test_cases.md#historical-procedure)
+
+## B. Staff — trang Sales Admin (S37, S36)
+
+### ST-01 — Trang chi tiết đơn hiển thị đúng bố cục mockup
+**Reproduce**
+1. Đăng nhập Sales Admin.
+2. Mở chi tiết **Đơn A**.
+
+**Expected**
+- Tiêu đề `Order #SO-…` kèm nhãn `Confirmed`; dòng dưới ghi tên người mua, thời điểm tạo, `version`.
+- Nút "Cancel order" ở góc trên bên phải.
+- Thanh tiến trình: 6 bước ✓, bước 7 "Deposit verified" tô vàng.
+- Thẻ "Items": tên sản phẩm, SKU, phiên bản thiết kế, size `S 10`; các dòng Subtotal, Design fee, Discount, Shipping, Tax (demo), Total 1.780.000 ₫.
+- Thẻ "Update fulfillment": `Confirmed → InProduction` và nút "Start production".
+- Cột phải: CUSTOMER, CONTRACT (`Signed`, nút "Open contract PDF"), PAYMENT (Deposit `Succeeded` 890.000 ₫; Balance `Locked` 890.000 ₫), ACTIVITY (tên sự kiện dễ đọc, không có chuỗi JSON).
+
+### ST-02 — Nút hủy mở bảng xác nhận, không hủy ngay
+**Reproduce**
+1. Trên chi tiết **Đơn A**, bấm "Cancel order" ở góc trên.
+2. Quan sát nút "Confirm cancellation" khi ô lý do còn trống.
+3. Bấm "Keep order".
+
+**Expected**
+- Bước 1: hiện khung "Cancel this order?" với câu "Captured payments will be refunded in full (simulated) without a cancellation fee." Đơn **chưa** bị hủy.
+- Bước 2: "Confirm cancellation" bị mờ.
+- Bước 3: khung đóng lại, đơn vẫn `Confirmed`.
+
+### ST-03 — Sales Admin hủy đơn chưa đặt cọc
+**Reproduce**
+1. Mở chi tiết **Đơn B**, bấm "Cancel order".
+2. Nhập lý do `Đơn tạo trùng`, bấm "Confirm cancellation".
+3. Mở lại **Đơn B** từ danh sách.
+
+**Expected**
+- Khung xác nhận ghi "No payment has been captured; no refund is needed."
+- Sau bước 2, trang về danh sách đơn (`/admin/orders`); Đơn B hiện `Cancelled`.
+- Chi tiết có khung đỏ "Cancelled … from AwaitingDeposit · Reason: Đơn tạo trùng".
+- Không còn nút "Cancel order". Thẻ Contract `Voided`. Chưa có dòng hoàn tiền (cho tới khi làm SF-06).
+
+### ST-04 — Ghi nhận hoàn tiền thất bại phải có lý do
+**Reproduce**
+1. Mở chi tiết đơn vừa hủy ở SF-04 (có refund `Pending`).
+2. Ở thẻ PAYMENT → "Refunds (simulated, no bank contacted)", để trống "Failure reason" và quan sát nút "Record refund failure".
+3. Nhập `Ngân hàng mô phỏng từ chối`, bấm "Record refund failure".
+
+**Expected**
+- Bước 2: "Record refund failure" bị mờ.
+- Bước 3: dòng hoàn tiền chuyển `Failed` và hiện lý do; xuất hiện nút "Retry failed refund"; Activity có "Refund Failed".
+
+### ST-05 — Thử lại hoàn tiền rồi ghi nhận thành công
+**Reproduce**
+1. Tiếp ST-04, bấm "Retry failed refund".
+2. Bấm "Record refund success" ở dòng `Pending` mới.
+
+**Expected**
+- Bước 1: có thêm một dòng `Pending` 890.000 ₫; nút "Retry failed refund" biến mất (không tạo được yêu cầu trùng).
+- Bước 2: dòng đó chuyển `Succeeded`; không còn nút ghi kết quả; Activity có "Refund Requested" rồi "Refund Succeeded".
+
+### ST-06 — Không hủy được khi đã bắt đầu sản xuất
+**Reproduce**
+1. Mở chi tiết một **Đơn A** mới, bấm "Start production".
+2. Quan sát nút ở góc trên.
+
+**Expected**
+- Đơn chuyển `InProduction`; "Update fulfillment" hiện `InProduction → Shipped`.
+- Nút góc trên đổi thành "Cancel order · not available" và bị mờ.
+
+### ST-07 — Form giao hàng chỉ mở khi đủ thông tin bắt buộc
+**Reproduce**
+1. Tiếp ST-06 (đơn đang `InProduction`).
+2. Để trống "Carrier" và "Tracking number", quan sát nút "Mark as shipped".
+3. Nhập Carrier `Synthetic Carrier`, Tracking number `TEST-001`; có thể chọn ngày ở 2 ô "Estimated delivery" (không bắt buộc). Bấm "Mark as shipped".
+
+**Expected**
+- Bước 2: "Mark as shipped" bị mờ.
+- Bước 3: đơn chuyển `Shipped`; dòng "Goods shipment" hiện carrier/tracking và "Estimated by Dony" nếu đã chọn ngày.
+
+### ST-08 — Hai thao tác cùng lúc: chỉ một thao tác thành công
+**Reproduce**
+1. Mở chi tiết một **Đơn A** mới ở 2 tab Staff.
+2. Tab 1: bấm "Start production".
+3. Tab 2 (chưa tải lại): bấm "Cancel order", nhập lý do, bấm "Confirm cancellation".
+
+**Expected**
+- Tab 2 báo lỗi `VERSION_CONFLICT: Reload the current order before continuing.`
+- Đơn vẫn `InProduction`, không có sự kiện "Order Cancelled".
+
+### ST-09 — Thông báo cho Sales Admin
+**Reproduce**
+1. Sau SF-04 / ST-03 / SF-06, bấm "Notifications" trên thanh trên cùng.
+
+**Expected**
+- Có thông báo "Đơn hàng cần theo dõi" với nội dung tương ứng: "Đơn hàng đã được hủy.", "Yêu cầu hoàn tiền mô phỏng đã được tạo.", "Đã nhận tiền đặt cọc sau khi đơn bị hủy; khoản này sẽ được hoàn lại.", "Hoàn tiền mô phỏng đã thành công.".
+
+### ST-10 — Tài khoản Sales thường chỉ được xem (nếu có tài khoản Sales được gán khách demo)
+**Reproduce**
+1. Đăng nhập bằng tài khoản vai trò Sales (không phải Sales Admin) đang được gán khách demo.
+2. Mở chi tiết một đơn của khách đó.
+
+**Expected**
+- Không có nút "Cancel order", không có nút ghi kết quả hoàn tiền.
+- "Update fulfillment" ghi "Read-only: Sales Admin performs fulfillment updates."
+- Nếu không có tài khoản Sales phù hợp: ghi **Not run**, không ghi Pass.
+
+### ST-11 — Hiển thị trên điện thoại và tablet
+**Reproduce**
+1. Mở chi tiết một đơn ở 375px, rồi ở 768px.
+
+**Expected**
+- Không có thanh cuộn ngang cho cả trang.
+- 375px: thanh tiến trình chia 2 cột; các thẻ xếp một cột.
+- 768px: các thẻ xếp một cột, đọc được đầy đủ.
+
+---
+
+## C. Liên thông hai portal
+
+### X-01 — Số tiền và trạng thái khớp giữa Storefront và Staff
+**Reproduce**
+1. Sau SF-04 → ST-04 → ST-05, mở cùng một đơn ở cả hai trang.
+
+**Expected**
+- Cả hai trang: `Cancelled`, cùng lý do hủy, hợp đồng `Voided`, deposit 890.000, hai dòng hoàn tiền `Failed` + `Succeeded` cùng số tiền.
+- Tổng tiền đã hoàn thành công không vượt quá số tiền đã thu (890.000).
+
+### X-02 — Sau khi hủy, không thể tiếp tục quy trình
+**Reproduce**
+1. Trên một đơn đã hủy, Staff tìm các nút sản xuất/giao hàng; khách tìm nút thanh toán hoặc ký hợp đồng.
+
+**Expected**
+- Staff: "Update fulfillment" ghi "No staff fulfillment step in Cancelled."
+- Khách: không có nút thanh toán, ký hợp đồng hay hủy (trừ trường hợp SF-06, nơi lượt đặt cọc đang dở vẫn có thể mô phỏng để kiểm tra tiền đến muộn).
+
+---

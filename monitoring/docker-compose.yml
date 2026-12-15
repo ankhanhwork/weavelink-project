@@ -1,0 +1,56 @@
+# Local-only monitoring stack. All ports bind to loopback (test plan §8).
+name: weavelink-monitoring
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+      - --web.enable-remote-write-receiver
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    depends_on: [prometheus]
+    environment:
+      # No credentials to manage: loopback-only, anonymous admin.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports:
+      - "127.0.0.1:3002:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    restart: unless-stopped
+
+  # Load generator; only starts with `--profile load` (see README).
+  k6:
+    image: grafana/k6:1.1.0
+    profiles: [load]
+    depends_on: [prometheus]
+    environment:
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      K6_PROMETHEUS_RW_TREND_STATS: "p(50),p(95),p(99),avg,max"
+      BASE_URL: ${BASE_URL:-http://host.docker.internal:3000}
+      ROUTES: ${ROUTES:-/,/about}
+      VUS: ${VUS:-1}
+      DURATION: ${DURATION:-30s}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./k6:/scripts:ro
+    command: run --out experimental-prometheus-rw --tag testid=${TESTID:-local} /scripts/load.js
+
+volumes:
+  prometheus-data:
+  grafana-data:
