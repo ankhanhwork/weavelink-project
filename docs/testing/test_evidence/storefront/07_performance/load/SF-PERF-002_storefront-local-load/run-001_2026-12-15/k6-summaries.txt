@@ -1,0 +1,405 @@
+## latency-001-user
+  █ THRESHOLDS
+
+    http_req_duration{name:/}
+    ✓ 'max>=0' max=125.01ms
+
+    http_req_duration{name:/api/catalog}
+    ✓ 'max>=0' max=102.69ms
+
+    http_req_duration{name:/catalog}
+    ✓ 'max>=0' max=12.29ms
+
+    http_req_duration{name:/products/[id]}
+    ✓ 'max>=0' max=31.9ms
+
+    http_req_failed
+    ✓ 'rate<0.05' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......................: 145     1.208084/s
+    checks_succeeded...................: 100.00% 145 out of 145
+    checks_failed......................: 0.00%   0 out of 145
+
+    ✓ status 200
+    ✓ catalog has results
+
+    HTTP
+    http_req_duration.......................................................: avg=33.58ms med=33.44ms p(95)=67.47ms p(99)=101.21ms max=125.01ms count=116
+      { expected_response:true }............................................: avg=33.58ms med=33.44ms p(95)=67.47ms p(99)=101.21ms max=125.01ms count=116
+      { name:/ }............................................................: avg=48.75ms med=42.47ms p(95)=76.25ms p(99)=114.99ms max=125.01ms count=29
+      { name:/api/catalog }.................................................: avg=50.67ms med=40.55ms p(95)=87.66ms p(99)=99.92ms  max=102.69ms count=29
+      { name:/catalog }.....................................................: avg=8.99ms  med=8.89ms  p(95)=11.48ms p(99)=12.16ms  max=12.29ms  count=29
+      { name:/products/[id] }...............................................: avg=25.9ms  med=25.23ms p(95)=31.16ms p(99)=31.74ms  max=31.9ms   count=29
+    http_req_failed.........................................................: 0.00%  0 out of 116
+    http_reqs...............................................................: 116    0.966467/s
+
+    EXECUTION
+    iteration_duration......................................................: avg=4.13s   med=4.13s   p(95)=4.18s   p(99)=4.22s    max=4.23s    count=29
+    iterations..............................................................: 29     0.241617/s
+    vus.....................................................................: 1      min=1        max=1
+    vus_max.................................................................: 1      min=1        max=1
+
+## load-005-users
+  █ THRESHOLDS
+
+    http_req_duration
+    ✓ 'p(95)<200' p(95)=97.4ms
+
+      {name:/}
+      ✓ 'max>=0' max=222.37ms
+
+      {name:/api/catalog}
+      ✓ 'max>=0' max=140.47ms
+
+      {name:/catalog}
+      ✓ 'max>=0' max=21.86ms
+
+      {name:/products/[id]}
+      ✓ 'max>=0' max=66.02ms
+
+    http_req_failed
+    ✓ 'rate<0.05' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......................: 550     5.991504/s
+    checks_succeeded...................: 100.00% 550 out of 550
+    checks_failed......................: 0.00%   0 out of 550
+
+    ✓ status 200
+    ✓ catalog has results
+
+    HTTP
+    http_req_duration.......................................................: avg=38.25ms med=34.65ms p(95)=97.4ms   p(99)=155.24ms max=222.37ms count=440
+      { expected_response:true }............................................: avg=38.25ms med=34.65ms p(95)=97.4ms   p(99)=155.24ms max=222.37ms count=440
+      { name:/ }............................................................: avg=62.72ms med=51.47ms p(95)=135.69ms p(99)=215.98ms max=222.37ms count=110
+      { name:/api/catalog }.................................................: avg=52.43ms med=40.16ms p(95)=113.23ms p(99)=135.59ms max=140.47ms count=110
+      { name:/catalog }.....................................................: avg=9.75ms  med=8.93ms  p(95)=16.9ms   p(99)=21.56ms  max=21.86ms  count=110
+      { name:/products/[id] }...............................................: avg=28.1ms  med=24.65ms p(95)=43.7ms   p(99)=62.57ms  max=66.02ms  count=110
+    http_req_failed.........................................................: 0.00% 0 out of 440
+    http_reqs...............................................................: 440   4.793203/s
+
+    EXECUTION
+    iteration_duration......................................................: avg=4.15s   med=4.14s   p(95)=4.28s    p(99)=4.38s    max=4.39s    count=110
+    iterations..............................................................: 110   1.198301/s
+    vus.....................................................................: 5     min=5        max=5
+    vus_max.................................................................: 5     min=5        max=5
+
+## load-010-users
+  █ THRESHOLDS
+
+    http_req_duration
+    ✗ 'p(95)<200' p(95)=241.44ms
+
+      {name:/}
+      ✓ 'max>=0' max=501.49ms
+
+      {name:/api/catalog}
+      ✓ 'max>=0' max=323.26ms
+
+      {name:/catalog}
+      ✓ 'max>=0' max=72.58ms
+
+      {name:/products/[id]}
+      ✓ 'max>=0' max=151.45ms
+
+    http_req_failed
+    ✓ 'rate<0.05' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......................: 374     11.687973/s
+    checks_succeeded...................: 100.00% 374 out of 374
+    checks_failed......................: 0.00%   0 out of 374
+
+    ✓ status 200
+    ✓ catalog has results
+
+    HTTP
+    http_req_duration.......................................................: avg=78.76ms  med=50.36ms p(95)=241.44ms p(99)=463.31ms max=501.49ms count=302
+      { expected_response:true }............................................: avg=78.76ms  med=50.36ms p(95)=241.44ms p(99)=463.31ms max=501.49ms count=302
+      { name:/ }............................................................: avg=146.11ms med=95.55ms p(95)=382.29ms p(99)=476.84ms max=501.49ms count=80
+      { name:/api/catalog }.................................................: avg=103.35ms med=73.69ms p(95)=240.75ms p(99)=309.13ms max=323.26ms count=72
+      { name:/catalog }.....................................................: avg=20.3ms   med=11.75ms p(95)=64.24ms  p(99)=71.23ms  max=72.58ms  count=80
+      { name:/products/[id] }...............................................: avg=43.3ms   med=34.83ms p(95)=97.53ms  p(99)=128.4ms  max=151.45ms count=70
+    http_req_failed.........................................................: 0.00% 0 out of 302
+    http_reqs...............................................................: 302   9.437882/s
+
+    EXECUTION
+    iteration_duration......................................................: avg=4.33s    med=4.29s   p(95)=4.62s    p(99)=4.65s    max=4.66s    count=70
+    iterations..............................................................: 70    2.187589/s
+    vus.....................................................................: 10    min=10       max=10
+    vus_max.................................................................: 10    min=10       max=10
+
+## load-020-users
+  █ THRESHOLDS
+
+    http_req_duration
+    ✗ 'p(95)<200' p(95)=207.85ms
+
+      {name:/}
+      ✓ 'max>=0' max=897.63ms
+
+      {name:/api/catalog}
+      ✓ 'max>=0' max=415.01ms
+
+      {name:/catalog}
+      ✓ 'max>=0' max=90.18ms
+
+      {name:/products/[id]}
+      ✓ 'max>=0' max=121.82ms
+
+    http_req_failed
+    ✓ 'rate<0.05' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......................: 750     23.437377/s
+    checks_succeeded...................: 100.00% 750 out of 750
+    checks_failed......................: 0.00%   0 out of 750
+
+    ✓ status 200
+    ✓ catalog has results
+
+    HTTP
+    http_req_duration.......................................................: avg=69.96ms med=38.34ms p(95)=207.85ms p(99)=711.89ms max=897.63ms count=605
+      { expected_response:true }............................................: avg=69.96ms med=38.34ms p(95)=207.85ms p(99)=711.89ms max=897.63ms count=605
+      { name:/ }............................................................: avg=149.9ms med=82.61ms p(95)=637.05ms p(99)=868.5ms  max=897.63ms count=160
+      { name:/api/catalog }.................................................: avg=83.67ms med=63.04ms p(95)=296.42ms p(99)=352.91ms max=415.01ms count=145
+      { name:/catalog }.....................................................: avg=12.67ms med=9.61ms  p(95)=23.74ms  p(99)=70.67ms  max=90.18ms  count=160
+      { name:/products/[id] }...............................................: avg=29.86ms med=25.87ms p(95)=45.83ms  p(99)=88.39ms  max=121.82ms count=140
+    http_req_failed.........................................................: 0.00% 0 out of 605
+    http_reqs...............................................................: 605   18.906151/s
+
+    EXECUTION
+    iteration_duration......................................................: avg=4.29s   med=4.21s   p(95)=4.79s    p(99)=5.05s    max=5.07s    count=140
+    iterations..............................................................: 140   4.374977/s
+    vus.....................................................................: 20    min=20       max=20
+    vus_max.................................................................: 20    min=20       max=20
+
+## recovery-001-user
+  █ THRESHOLDS
+
+    http_req_duration{name:/}
+    ✓ 'max>=0' max=125.73ms
+
+    http_req_duration{name:/api/catalog}
+    ✓ 'max>=0' max=104.52ms
+
+    http_req_duration{name:/catalog}
+    ✓ 'max>=0' max=11ms
+
+    http_req_duration{name:/products/[id]}
+    ✓ 'max>=0' max=53.95ms
+
+    http_req_failed
+    ✓ 'rate<0.05' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......................: 75      1.204556/s
+    checks_succeeded...................: 100.00% 75 out of 75
+    checks_failed......................: 0.00%   0 out of 75
+
+    ✓ status 200
+    ✓ catalog has results
+
+    HTTP
+    http_req_duration.......................................................: avg=36.63ms med=38.6ms  p(95)=68.25ms  p(99)=113.22ms max=125.73ms count=60
+      { expected_response:true }............................................: avg=36.63ms med=38.6ms  p(95)=68.25ms  p(99)=113.22ms max=125.73ms count=60
+      { name:/ }............................................................: avg=56.52ms med=46.18ms p(95)=102.27ms p(99)=121.04ms max=125.73ms count=15
+      { name:/api/catalog }.................................................: avg=50.1ms  med=42.25ms p(95)=78.25ms  p(99)=99.27ms  max=104.52ms count=15
+      { name:/catalog }.....................................................: avg=8.8ms   med=8.7ms   p(95)=10.65ms  p(99)=10.93ms  max=11ms     count=15
+      { name:/products/[id] }...............................................: avg=31.1ms  med=26.65ms p(95)=45.36ms  p(99)=52.23ms  max=53.95ms  count=15
+    http_req_failed.........................................................: 0.00%  0 out of 60
+    http_reqs...............................................................: 60     0.963644/s
+
+    EXECUTION
+    iteration_duration......................................................: avg=4.15s   med=4.14s   p(95)=4.21s    p(99)=4.23s    max=4.24s    count=15
+    iterations..............................................................: 15     0.240911/s
+    vus.....................................................................: 1      min=1       max=1
+    vus_max.................................................................: 1      min=1       max=1
+
+## latency-002-user
+  █ THRESHOLDS
+
+    http_req_duration{name:/}
+    ✓ 'max>=0' max=213.95ms
+
+    http_req_duration{name:/api/catalog}
+    ✓ 'max>=0' max=89.18ms
+
+    http_req_duration{name:/catalog}
+    ✓ 'max>=0' max=10.41ms
+
+    http_req_duration{name:/products/[id]}
+    ✓ 'max>=0' max=55.62ms
+
+    http_req_failed
+    ✓ 'rate<0.05' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......................: 110     1.172258/s
+    checks_succeeded...................: 100.00% 110 out of 110
+    checks_failed......................: 0.00%   0 out of 110
+
+    ✓ status 200
+    ✓ catalog has results
+
+    HTTP
+    http_req_duration.......................................................: avg=34.72ms med=36.95ms p(95)=61.25ms  p(99)=127.08ms max=213.95ms count=88
+      { expected_response:true }............................................: avg=34.72ms med=36.95ms p(95)=61.25ms  p(99)=127.08ms max=213.95ms count=88
+      { name:/ }............................................................: avg=58.17ms med=43.55ms p(95)=113.89ms p(99)=192.98ms max=213.95ms count=22
+      { name:/api/catalog }.................................................: avg=44.06ms med=40.13ms p(95)=58.53ms  p(99)=82.74ms  max=89.18ms  count=22
+      { name:/catalog }.....................................................: avg=8.21ms  med=8.02ms  p(95)=10.02ms  p(99)=10.33ms  max=10.41ms  count=22
+      { name:/products/[id] }...............................................: avg=28.42ms med=25.06ms p(95)=46.43ms  p(99)=53.79ms  max=55.62ms  count=22
+    http_req_failed.........................................................: 0.00%  0 out of 88
+    http_reqs...............................................................: 88     0.937806/s
+
+    EXECUTION
+    iteration_duration......................................................: avg=4.26s   med=4.2s    p(95)=5.25s    p(99)=5.39s    max=5.42s    count=22
+    iterations..............................................................: 22     0.234452/s
+    vus.....................................................................: 1      min=1       max=1
+    vus_max.................................................................: 1      min=1       max=1
+
+## load2-005-users
+  █ THRESHOLDS
+
+    http_req_duration
+    ✓ 'p(95)<200' p(95)=73.38ms
+
+      {name:/}
+      ✓ 'max>=0' max=99.56ms
+
+      {name:/api/catalog}
+      ✓ 'max>=0' max=77.73ms
+
+      {name:/catalog}
+      ✓ 'max>=0' max=54.21ms
+
+      {name:/products/[id]}
+      ✓ 'max>=0' max=89.48ms
+
+    http_req_failed
+    ✓ 'rate<0.05' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......................: 545     5.783027/s
+    checks_succeeded...................: 100.00% 545 out of 545
+    checks_failed......................: 0.00%   0 out of 545
+
+    ✓ status 200
+    ✓ catalog has results
+
+    HTTP
+    http_req_duration.......................................................: avg=33.29ms med=34.61ms p(95)=73.38ms p(99)=89.45ms max=99.56ms count=436
+      { expected_response:true }............................................: avg=33.29ms med=34.61ms p(95)=73.38ms p(99)=89.45ms max=99.56ms count=436
+      { name:/ }............................................................: avg=51.74ms med=42.99ms p(95)=86.25ms p(99)=94.33ms max=99.56ms count=109
+      { name:/api/catalog }.................................................: avg=42.41ms med=37.67ms p(95)=68.79ms p(99)=76.71ms max=77.73ms count=109
+      { name:/catalog }.....................................................: avg=9.5ms   med=7.96ms  p(95)=21.18ms p(99)=29.35ms max=54.21ms count=109
+      { name:/products/[id] }...............................................: avg=29.52ms med=24.04ms p(95)=57.8ms  p(99)=88.45ms max=89.48ms count=109
+    http_req_failed.........................................................: 0.00% 0 out of 436
+    http_reqs...............................................................: 436   4.626422/s
+
+    EXECUTION
+    iteration_duration......................................................: avg=4.2s    med=4.14s   p(95)=5.09s   p(99)=8.33s   max=8.45s   count=109
+    iterations..............................................................: 109   1.156605/s
+    vus.....................................................................: 1     min=1        max=5
+    vus_max.................................................................: 5     min=5        max=5
+
+## load2-010-users
+  █ THRESHOLDS
+
+    http_req_duration
+    ✓ 'p(95)<200' p(95)=92.77ms
+
+      {name:/}
+      ✓ 'max>=0' max=241.91ms
+
+      {name:/api/catalog}
+      ✓ 'max>=0' max=210.44ms
+
+      {name:/catalog}
+      ✓ 'max>=0' max=91.99ms
+
+      {name:/products/[id]}
+      ✓ 'max>=0' max=182.09ms
+
+    http_req_failed
+    ✓ 'rate<0.05' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......................: 1075    11.516298/s
+    checks_succeeded...................: 100.00% 1075 out of 1075
+    checks_failed......................: 0.00%   0 out of 1075
+
+    ✓ status 200
+    ✓ catalog has results
+
+    HTTP
+    http_req_duration.......................................................: avg=38.79ms med=35.51ms p(95)=92.77ms  p(99)=182.44ms max=241.91ms count=860
+      { expected_response:true }............................................: avg=38.79ms med=35.51ms p(95)=92.77ms  p(99)=182.44ms max=241.91ms count=860
+      { name:/ }............................................................: avg=62.61ms med=45.37ms p(95)=164.32ms p(99)=222.48ms max=241.91ms count=215
+      { name:/api/catalog }.................................................: avg=50.5ms  med=41.59ms p(95)=93.57ms  p(99)=128.96ms max=210.44ms count=215
+      { name:/catalog }.....................................................: avg=9.77ms  med=7.37ms  p(95)=23.47ms  p(99)=48.41ms  max=91.99ms  count=215
+      { name:/products/[id] }...............................................: avg=32.3ms  med=25.56ms p(95)=64.05ms  p(99)=130.71ms max=182.09ms count=215
+    http_req_failed.........................................................: 0.00% 0 out of 860
+    http_reqs...............................................................: 860   9.213039/s
+
+    EXECUTION
+    iteration_duration......................................................: avg=4.27s   med=4.24s   p(95)=5.36s    p(99)=7.33s    max=8.16s    count=215
+    iterations..............................................................: 215   2.30326/s
+    vus.....................................................................: 3     min=3        max=10
+    vus_max.................................................................: 10    min=10       max=10
+
+## load2-020-users
+  █ THRESHOLDS
+
+    http_req_duration
+    ✓ 'p(95)<200' p(95)=125.54ms
+
+      {name:/}
+      ✓ 'max>=0' max=297.03ms
+
+      {name:/api/catalog}
+      ✓ 'max>=0' max=356.48ms
+
+      {name:/catalog}
+      ✓ 'max>=0' max=182.43ms
+
+      {name:/products/[id]}
+      ✓ 'max>=0' max=333.27ms
+
+    http_req_failed
+    ✓ 'rate<0.05' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    checks_total.......................: 2145    22.768566/s
+    checks_succeeded...................: 100.00% 2145 out of 2145
+    checks_failed......................: 0.00%   0 out of 2145
+
+    ✓ status 200
+    ✓ catalog has results
+
+    HTTP
+    http_req_duration.......................................................: avg=46.8ms  med=38ms    p(95)=125.54ms p(99)=205.42ms max=356.48ms count=1716
+      { expected_response:true }............................................: avg=46.8ms  med=38ms    p(95)=125.54ms p(99)=205.42ms max=356.48ms count=1716
+      { name:/ }............................................................: avg=71.53ms med=56.93ms p(95)=168.61ms p(99)=241.64ms max=297.03ms count=429
+      { name:/api/catalog }.................................................: avg=57.35ms med=46.62ms p(95)=118.89ms p(99)=192.88ms max=356.48ms count=429
+      { name:/catalog }.....................................................: avg=16.86ms med=8.36ms  p(95)=54.4ms   p(99)=128.15ms max=182.43ms count=429
+      { name:/products/[id] }...............................................: avg=41.46ms med=28.6ms  p(95)=94.22ms  p(99)=208.02ms max=333.27ms count=429
+    http_req_failed.........................................................: 0.00%  0 out of 1716
+    http_reqs...............................................................: 1716   18.214853/s
+
+    EXECUTION
+    iteration_duration......................................................: avg=4.29s   med=4.2s    p(95)=5.42s    p(99)=6.58s    max=9.48s    count=429
+    iterations..............................................................: 429    4.553713/s
+    vus.....................................................................: 1      min=1         max=20
+    vus_max.................................................................: 20     min=20        max=20
+

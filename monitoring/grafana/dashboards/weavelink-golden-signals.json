@@ -52,12 +52,12 @@
       "targets": [{ "refId": "A", "expr": "max(k6_http_req_duration_p95{testid=~\"$testid\"})" }]
     },
     {
-      "id": 4, "type": "stat", "title": "Virtual users",
-      "description": "Concurrent simulated users.",
+      "id": 4, "type": "stat", "title": "Peak virtual users",
+      "description": "Highest number of concurrent simulated users in the selected time range.",
       "gridPos": { "x": 18, "y": 0, "w": 6, "h": 5 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "none", "color": { "mode": "fixed", "fixedColor": "green" } } },
-      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["max"] } },
       "targets": [{ "refId": "A", "expr": "sum(k6_vus{testid=~\"$testid\"})" }]
     },
     {
@@ -86,7 +86,7 @@
         "defaults": { "custom": { "fillOpacity": 10 } },
         "overrides": [
           { "matcher": { "id": "byName", "options": "error rate" },
-            "properties": [ { "id": "unit", "value": "percentunit" }, { "id": "custom.axisPlacement", "value": "right" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } } ] }
+            "properties": [ { "id": "unit", "value": "percentunit" }, { "id": "min", "value": 0 }, { "id": "max", "value": 1 }, { "id": "custom.axisPlacement", "value": "right" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } } ] }
         ]
       },
       "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
