@@ -34,7 +34,7 @@ R6-1 · 11 Storefront checks passed. See [shared defects](../staff/bug_report.md
 
 | Method | Applicable | Pass | Fail | Blocked | Not run | Evidence and open risks |
 |---|---|---|---|---|---|---|
-| Automated | Pending | — | — | — | — | Awaiting baseline |
+| Automated | 6 | 6 | 0 | 0 | 0 | SF-AUT-001 (typecheck, build) and SF-AUT-002–006 (136 tests mapped by [tools/aut_cases.mjs](../../../../tools/aut_cases.mjs)) at 07b9a1b. Shared suites counted under SYS-AUT |
 | Integration | Pending | — | — | — | — | Awaiting baseline |
 | E2E | Pending | — | — | — | — | Awaiting baseline |
 | UAT | Pending | — | — | — | — | Awaiting baseline |

@@ -5531,3 +5531,45 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Correction: the earlier limit of 35 users was not reproduced. 40 users passed in all six runs and 50 exceeded 500 ms in both, so the local degradation point is between 40 and 50. The footer reads are not the bottleneck.
 - Service usage: local containers only. No Supabase, n8n or Vercel calls.
 - Remaining: identify the bottleneck if needed; Staff, write flows, spike, endurance and SC-006.
+
+### 2026-12-15 22:45 +07:00 — QA (Quốc Anh) — dev-qa-test-automation — Cycle 1 automated baseline
+
+- Sources: [test plan](../testing/test_plan.md) §2 row C, §4 steps 1–3, §5 per-case checklist and `result.md` template.
+- Owner decisions (2026-12-15, in chat):
+  - Quốc Anh is the only tester and edits `test_cases.md` and the reports.
+  - The cycle targets the latest `dev`.
+  - Quốc Anh issues AUT/INT/E2E IDs; Thanh keeps `PERF`.
+- Cycle 1 pinned to `07b9a1b`. Local macOS (Apple M2, 16 GB), Node 24.21.0, npm 11.19.0, TypeScript 5.9.3, Next.js 16.4.6, locked dependencies.
+- Isolation check before running: the suite reads no `.env`, and `DATABASE_URL`, `SUPABASE_URL` and `RESEND_API_KEY` were not set in the shell. Database tests mock the pool or use `example.invalid`.
+- Results:
+  - `SF-AUT-001` PASS: Storefront typecheck and build, 35/35 pages.
+  - `ST-AUT-001` PASS: Staff typecheck, all-workspace typecheck and build, 49/49 pages.
+  - `SYS-AUT-001` run-001 FAIL: 408/409. `tests/scaffold.test.mjs` started a stale Staff build from `a4e1845`, without the `/admin/orders` redirect added in `457b2be`. Classified as a test fixture error; no defect opened.
+  - `SYS-AUT-001` run-002 Retest PASS: 409/409 after building both apps on the same SHA. Precondition recorded: build before `npm test`.
+- Changed files:
+  - three case folders under `docs/testing/test_evidence/*/01_automated/`;
+  - `docs/testing/test_evidence/storefront/test_cases.md`, `docs/testing/test_evidence/staff/test_cases.md`;
+  - both app `test_report.md` files and `docs/testing/test_report.md` (cycle manifest, current results);
+  - `docs/build/development-plan.md`, this log.
+- Service usage: none (no Supabase, n8n, Vercel or paid calls).
+- Remaining: map the 80 test files to requirement AUT cases (row C), then integration (`ST-INT-002+`, `SF-INT-001+`) and E2E (`SYS-E2E-002+`) cases.
+
+### 2026-12-15 22:55 +07:00 — QA (Quốc Anh) — dev-qa-test-automation — Map automated tests to requirement cases (test plan row C)
+
+- New `tools/aut_cases.mjs`:
+  - maps every `tests/*.test.mjs` file to exactly one automated case;
+  - `--check` fails on unmapped, missing or duplicated files;
+  - without flags it runs each case's files on their own and prints the exit code and test counts.
+- 16 cases at `07b9a1b`, all PASS (run 22:48:12–22:48:23 +07:00, after fresh builds). 80 files, 409 tests in total, the same as the whole-suite run:
+  - Storefront: `SF-AUT-002` catalog/Finder/pricing (37 tests), `SF-AUT-003` Copilot (11), `SF-AUT-004` design tool (65), `SF-AUT-005` analytics capture (22), `SF-AUT-006` customer order display (1).
+  - Staff: `ST-AUT-002` product admin (20), `ST-AUT-003` sales pipeline and design workspace (15), `ST-AUT-004` staff orders and contract PDF (8), `ST-AUT-005` production planning (19, current implementation only; changes stay deferred), `ST-AUT-006` S47 analytics (105), `ST-AUT-007` staff accounts/profile/menu (18), `ST-AUT-008` system operations (6).
+  - Shared: `SYS-AUT-002` identity/sessions/notifications (54), `SYS-AUT-003` app shells (2), `SYS-AUT-004` design requests and assessment (13), `SYS-AUT-005` order/contract/payment domain (13).
+  - `SYS-AUT-001` stays as the whole-suite gate.
+- Coverage: 12/12 modules have a passing automated case. This is unit and boundary coverage, not screen acceptance.
+- Registers, both app reports and the system report are updated. Current results: Storefront 6/6, Staff 8/8, SYS 5/5. Test plan row C is checked with links.
+- Changed files:
+  - `tools/aut_cases.mjs` and 16 case folders under `docs/testing/test_evidence/*/01_automated/`;
+  - both `test_cases.md` files, both app `test_report.md` files, `docs/testing/test_report.md` and `docs/testing/test_plan.md`;
+  - `docs/build/development-plan.md`, this log.
+- Service usage: none.
+- Remaining: integration and E2E cases (rows D/E). Rerun the map on each new target: `npm run build`, then `node tools/aut_cases.mjs`.
