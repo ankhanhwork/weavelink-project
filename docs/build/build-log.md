@@ -5486,3 +5486,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Folded the three Tester 1 records, Thanh acceptance matrix, R6-1 procedures and Copilot workbook into the system and app reports, case registers and defect histories. Removed the six standalone copies. Updated the plan, handoff, links and runner comment. Original sources remain available in Git at 2d4ebd7d.
 - Verified 112 distinct workbook definitions, 24 R6-1 outcomes, 16 defect acceptance rows and all 50 screen links. Preserved mixed outcomes, missing results and ST-07's correction. All 47 image and JSON blobs match the original revision. Local Markdown file targets resolve.
 - No new test executions or service calls. Continue phase A by checking later build-log records and matching raw artifacts to runs before accepting any current results.
+
+### 2026-12-15 — Thanh — dev-thanh-grafana-monitoring — Local Grafana dashboard
+
+- Task: build the local monitoring dashboard from test plan §8 (Grafana, Prometheus, k6). Load and UAT runs are out of scope for this slice.
+- Changed: added `monitoring/` with a loopback-only Docker Compose stack, provisioned Prometheus datasource, the "WeaveLink - Golden Signals" dashboard (traffic, error share, p95, virtual users, latency by route, req/s by status, users vs errors, Run ID filter), an opt-in k6 script (`--profile load`) and README.
+- Checks: dashboard JSON parses (7 unique panels), k6 script passes `node --check`, `git diff --check` clean. Docker Desktop is not installed on this machine yet, so the stack has not been started and no panel has been seen with data.
+- Service usage: none. No load generated, no Supabase, n8n or Vercel calls. App code unchanged.
+- Remaining: install Docker Desktop, run `docker compose up`, confirm the dashboard loads and verify with one small labeled k6 run on an isolated target per §7. Server-side CPU/RAM/connection signals are not collected yet.

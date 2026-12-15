@@ -2,6 +2,8 @@
 
 **Testing handoff · 2026-12-13.** Follow the [test plan](../testing/test_plan.md) and [system report](../testing/test_report.md). The original case sheets and acceptance notes are now incorporated into the reports. Next, cross-check remaining build-log entries and raw evidence, then pin the local baseline. Existing acceptance gates, the S31 decision and deferred features remain open. Keep independent retests and the R6–R8 cross-check before R10 rehearsal. Historical file paths in the log refer to the revision at execution.
 
+**Monitoring · 2026-12-15.** Branch `dev-thanh-grafana-monitoring` adds the local Grafana/Prometheus/k6 dashboard in [monitoring/](../../monitoring/README.md). It has not been started yet because the machine needs Docker Desktop. Load runs still follow test plan §7.
+
 Cập nhật: 2026-11-09. Trạng thái: stack, hai deployment và roadmap đã được chủ dự án duyệt; scaffold được cho phép. Supabase Auth cho đăng nhập, đăng ký/xác minh và khôi phục mật khẩu đã được chủ dự án chọn. Chủ dự án cho phép dùng project Production-marked hiện tại làm môi trường test của bài môn học; không coi đây là phê duyệt phát hành cho người dùng thật.
 
 Storefront và Staff CRM là hai website có domain, application root và Vercel project riêng trong cùng repository. Chốt Next.js, React, TypeScript, HTML/CSS, npm workspaces, Supabase, n8n và Vercel. Supabase Auth được chọn cho mật khẩu/email token theo quyết định 2026-11-09; kiểm chứng tích hợp trên development vẫn còn mở.
