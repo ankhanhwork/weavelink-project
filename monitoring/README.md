@@ -32,4 +32,4 @@ docker compose -f monitoring/docker-compose.yml down
 
 Data survives `down`. `down -v` erases the stored metrics and Grafana state.
 
-Limits: these signals are client-side and measured by k6. The server's CPU, RAM and connection pool are not collected yet. p95 is computed in each k6 flush window, so it is not an exact percentile over the whole run.
+Limits: these signals are client-side and measured by k6. The server's CPU, RAM and connection pool are not collected yet. p95 is cumulative from the start of a run, so it reacts slowly to late changes; use a new `TESTID` for each load stage you want to compare.

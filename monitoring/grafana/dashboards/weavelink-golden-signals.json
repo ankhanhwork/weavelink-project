@@ -43,7 +43,7 @@
     },
     {
       "id": 3, "type": "stat", "title": "Latency p95",
-      "description": "Highest p95 across routes in the latest k6 flush window.",
+      "description": "Highest route p95, cumulative since the k6 run started.",
       "gridPos": { "x": 12, "y": 0, "w": 6, "h": 5 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "s", "decimals": 1,
@@ -61,15 +61,13 @@
       "targets": [{ "refId": "A", "expr": "sum(k6_vus{testid=~\"$testid\"})" }]
     },
     {
-      "id": 5, "type": "timeseries", "title": "Latency by route (p50 / p95 / p99)",
+      "id": 5, "type": "timeseries", "title": "p95 latency by route",
       "gridPos": { "x": 0, "y": 5, "w": 24, "h": 9 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": { "defaults": { "unit": "s", "custom": { "fillOpacity": 10 } } },
       "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max", "lastNotNull"] } },
       "targets": [
-        { "refId": "A", "expr": "max by (name) (k6_http_req_duration_p95{testid=~\"$testid\"})", "legendFormat": "{{name}} p95" },
-        { "refId": "B", "expr": "max by (name) (k6_http_req_duration_p50{testid=~\"$testid\"})", "legendFormat": "{{name}} p50", "hide": true },
-        { "refId": "C", "expr": "max by (name) (k6_http_req_duration_p99{testid=~\"$testid\"})", "legendFormat": "{{name}} p99", "hide": true }
+        { "refId": "A", "expr": "max by (name) (k6_http_req_duration_p95{testid=~\"$testid\"})", "legendFormat": "{{name}} p95" }
       ]
     },
     {

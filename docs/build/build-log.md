@@ -5494,3 +5494,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: dashboard JSON parses (7 unique panels), k6 script passes `node --check`, `git diff --check` clean. Docker Desktop is not installed on this machine yet, so the stack has not been started and no panel has been seen with data.
 - Service usage: none. No load generated, no Supabase, n8n or Vercel calls. App code unchanged.
 - Remaining: install Docker Desktop, run `docker compose up`, confirm the dashboard loads and verify with one small labeled k6 run on an isolated target per §7. Server-side CPU/RAM/connection signals are not collected yet.
+
+### 2026-12-15 — Thanh — dev-thanh-grafana-monitoring — Dashboard first start
+
+- Task: start the local monitoring stack after Docker Desktop was installed and confirm the dashboard renders data.
+- Changed: corrected the p95 description (k6 reports it cumulatively per run), reduced the route latency panel to the p95 series it displays, and updated the monitoring README and handoff.
+- Checks: Grafana 12.1.0 and Prometheus 3.5.0 started, datasource health OK, dashboard provisioned. Run `dashboard-check` (2 virtual users, 40 s, 84 requests) targeted Prometheus itself, including a deliberate 404 route. All 7 panels showed data and the error panel turned red as expected.
+- Service usage: local containers only. No WeaveLink app, Supabase, n8n or Vercel traffic.
+- Remaining: measure the apps on an isolated target per test plan §7. Server CPU, RAM and connection signals are not collected.
