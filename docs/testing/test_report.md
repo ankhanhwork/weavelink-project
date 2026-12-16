@@ -9,16 +9,17 @@
 | Cycle | Lead and app owners | Target SHA and environment | Scope and fixtures | Dates and exclusions |
 |---|---|---|---|---|
 | Cycle 1 · local baseline | QA (Quốc Anh): sole tester and editor of the registers and reports. AI agent executes on request | `07b9a1b` (latest `dev` on 2026-12-15), local macOS, Node 24.21.0; no shared database or provider reachable | Automated baseline (typecheck, unit/boundary suite, builds) for both apps. No data fixtures | Started 2026-12-15. Excludes UI, UAT, performance (Thanh's `SF-PERF` runs stay on their own SHAs), Production Planning changes, real email and payment |
+| Cycle 2 · local regression | QA (Quốc Anh); AI agent executes on request | `7294951` (`dev` on 2026-12-16), local macOS, Node 24.21.0; automated only, no database | Automated cases SF-AUT, ST-AUT, SYS-AUT (ST-AUT-009 new). Integration cases are not rerun yet | Started 2026-12-16. UAT on hold at the lead's request; integration paused where it depends on the drifted shared database |
 
 ## Current results
 
 | Scope | Applicable | Pass | Fail | Blocked | Not run | Attempts | Pass rate | Execution coverage |
 |---|---|---|---|---|---|---|---|---|
-| Storefront | 7 | 7 | 0 | 0 | 0 | 7 | 7/7 = 100% | 7/7 = 100% |
-| Staff | 11 | 11 | 0 | 0 | 0 | 12 | 11/11 = 100% | 11/11 = 100% |
-| Shared SYS | 6 | 6 | 0 | 0 | 0 | 8 | 6/6 = 100% | 6/6 = 100% |
+| Storefront | 7 | 6 | 0 | 0 | 1 | 6 | 6/6 = 100% | 6/7 = 86% |
+| Staff | 12 | 9 | 0 | 0 | 3 | 9 | 9/9 = 100% | 9/12 = 75% |
+| Shared SYS | 6 | 5 | 0 | 0 | 1 | 5 | 5/5 = 100% | 5/6 = 83% |
 
-Cycle 1 counts only the automated cases at `07b9a1b`: the typecheck/build gates SF-AUT-001 and ST-AUT-001, the whole-suite gate SYS-AUT-001, and 16 requirement cases mapping all 80 test files (409 tests) through [tools/aut_cases.mjs](../../tools/aut_cases.mjs). Integration cases (02_integration) joined the cycle on 2026-12-15: SF-INT-001, ST-INT-001–003 and SYS-INT-001, scripts in [tests/integration/](../../tests/integration/). They run on local apps backed by the shared class Supabase and record what they write. ST-INT-002 was BLOCKED on 2026-12-15 (UAT Sales password out of date) and passed on retest 2026-12-16; ST-INT-001 passed on 2026-12-16 against an independent read-only SQL oracle. Other starter cases stay outside this cycle until scoped. SYS-AUT-001 run-001 failed on a stale build artifact (test fixture error) and passed on retest; both runs are kept. Automated requirement coverage, module level: 12/12 modules (MFG-01 to MFG-12) have at least one passing automated case. This is unit and boundary coverage, not acceptance: screens still need integration, E2E and UAT cases. Exclude SYS from individual totals. Report requirement coverage separately. Refresh this table for each target. Append a snapshot below before switching builds.
+The table above is Cycle 2 at `7294951`: only automated cases ran there, so the integration cases show NOT RUN for this target (their Cycle 1 results are in the history below). The next paragraph describes Cycle 1. Cycle 1 counts only the automated cases at `07b9a1b`: the typecheck/build gates SF-AUT-001 and ST-AUT-001, the whole-suite gate SYS-AUT-001, and 16 requirement cases mapping all 80 test files (409 tests) through [tools/aut_cases.mjs](../../tools/aut_cases.mjs). Integration cases (02_integration) joined the cycle on 2026-12-15: SF-INT-001, ST-INT-001–003 and SYS-INT-001, scripts in [tests/integration/](../../tests/integration/). They run on local apps backed by the shared class Supabase and record what they write. ST-INT-002 was BLOCKED on 2026-12-15 (UAT Sales password out of date) and passed on retest 2026-12-16; ST-INT-001 passed on 2026-12-16 against an independent read-only SQL oracle. Other starter cases stay outside this cycle until scoped. SYS-AUT-001 run-001 failed on a stale build artifact (test fixture error) and passed on retest; both runs are kept. Automated requirement coverage, module level: 12/12 modules (MFG-01 to MFG-12) have at least one passing automated case. This is unit and boundary coverage, not acceptance: screens still need integration, E2E and UAT cases. Exclude SYS from individual totals. Report requirement coverage separately. Refresh this table for each target. Append a snapshot below before switching builds.
 
 ## Historical evidence and methods
 
@@ -30,6 +31,7 @@ The 47 migrated image and JSON artifacts are grouped provisionally by filename a
 
 | Cycle and SHA | Scope change | Executed / applicable | Pass / fail | Blocked / not run | Defects opened / verified / reopened | Evidence and reviewer |
 |---|---|---|---|---|---|---|
+| Cycle 1 · `07b9a1b` (integration at `dev` up to `e773c5e`), closed 2026-12-16 | Automated baseline and five integration cases | 24 / 24 (Storefront 7, Staff 11, SYS 6) | 24 / 0 | 0 / 0 | 0 / 0 / 0. Two FAIL attempts were test errors (stale build; repeated cancel) | Registers and run folders; merged by the lead in PRs #96, #104 |
 
 ## Release review
 

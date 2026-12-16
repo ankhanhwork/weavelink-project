@@ -28,3 +28,7 @@ No data written. The build output stays in `apps/staff/.next` (git-ignored); lat
 
 - Raw logs are not committed (they contain local absolute paths); the observed lines are summarized above.
 - No Supabase, n8n, Vercel or paid service used.
+
+## Correction · 2026-12-16 (QA)
+
+Step 2 recorded "no warnings or errors in the output". That is wrong: the saved build log of this run contains one Turbopack warning for `apps/staff/src/lib/product-images.ts:65` (a dynamic `../storefront` file pattern matching about 21,600 files). The log had been filtered for only its first lines when the record was written. Outcome stays PASS (exit 0, build completed). The same warning is recorded in [run-002](../run-002_2026-12-16/result.md).

@@ -5800,3 +5800,11 @@ Verification on the integrated branch: workspace typecheck and production builds
   - confirm which migrations belong to unmerged work and when they merge;
   - decide whether the Mark ready gate should follow the new orderable rule or S30's.
 - Service usage: read-only MCP queries; local Storefront and Staff reads (no writes).
+
+### 2026-12-16 22:50 +07:00 — QA (Quốc Anh) — dev-qa-aut-rerun — Cycle 2 automated regression
+
+- Target `7294951` (`dev` after PRs #104 and #105). `npm ci`, then typecheck, both builds, `npm test` and `node tools/aut_cases.mjs` (22:48:08–22:48:38 +07:00). The dev servers were stopped first because builds overwrite `.next`.
+- All PASS: SF-AUT-001 to 006, ST-AUT-001 to 009 (009 is new), SYS-AUT-001 to 005. Suite 437/437 in 82 files.
+- Correction: ST-AUT-001 run-001 had recorded "no warnings". Its saved log holds one Turbopack warning (`apps/staff/src/lib/product-images.ts:65`, a dynamic `../storefront` pattern tracing about 21,600 files; from `fb967d1`, 2026-10-30). A dated correction was appended to that run; the warning does not fail the case. To raise with the lead as a build-size concern.
+- Registers, app reports, system report (Cycle 2 table, Cycle 1 snapshot in history) and QA tracker (steps 5 and 16 done) updated. Integration cases are NOT RUN on this target.
+- Service usage: none. No application code changed.

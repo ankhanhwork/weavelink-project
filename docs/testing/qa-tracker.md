@@ -12,7 +12,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ⏸ waiting on someon
 | 2 | Baseline: typecheck, build, full suite (SF-AUT-001, ST-AUT-001, SYS-AUT-001) | ✅ 2026-12-15 | SYS-AUT-001 run-001 FAIL kept (stale build), run-002 PASS |
 | 3 | Map test files to requirement cases ([tools/aut_cases.mjs](../../tools/aut_cases.mjs)) | ✅ 2026-12-15 | 80 files → 16 cases, all PASS |
 | 4 | Merge PR #96 into `dev` | ✅ 2026-12-16 | Merge commit `e773c5e`; mapping now 82 files → 17 cases |
-| 5 | Rerun the automated cases on the new `dev` (ST-AUT-009 new, SF-AUT-003 extended) | ⬜ | |
+| 5 | Rerun the automated cases on the new `dev` (ST-AUT-009 new, SF-AUT-003 extended) | ✅ 2026-12-16 | Cycle 2 at `7294951`: all automated cases PASS, 437/437 |
 
 ## Phase 2 · Integration (`02_integration`)
 
@@ -33,7 +33,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ⏸ waiting on someon
 | # | Step | Status | Notes |
 |---|---|---|---|
 | 15 | Install Playwright and run a smoke check | ✅ 2026-12-16 | 1.65.2, Chromium only, smoke 2/2 |
-| 16 | Commit and open a PR for Playwright | 🔄 2026-12-16 | Committed on `dev-qa-tracker` with the tracker; PR open |
+| 16 | Commit and open a PR for Playwright | ✅ 2026-12-16 | PR #105 merged by the lead |
 | 17 | SYS-E2E-002 design request journey (Customer → Staff → Customer) | ⬜ | |
 | 18 | SYS-E2E-001 cancellation and refund across both sites | ⬜ | Existing case in the Staff register |
 
