@@ -59,7 +59,7 @@ async function model(client:PoolClient,id:string) {
   const options=await children("product_options","option_type,option_value,print_method_id,option_surcharge_vnd");
   return {id:row.product_id,version:row.current_version,status:row.status,ever_published:row.ever_published,product:{
     name:row.name??"",sku:row.sku,category:row.category??"",branch:row.branch??"",sub_type:row.sub_type??"",description:row.description??"",keywords:row.keywords??"",
-    base_unit_price_vnd:money(row.base_unit_price_vnd??0),min_order_quantity:row.min_order_quantity??10,max_units_per_order:row.max_units_per_order??10000,
+    base_unit_price_vnd:money(row.base_unit_price_vnd??0),min_order_quantity:row.min_order_quantity??10,max_units_per_order:row.max_units_per_order??499,unit_cost_vnd:row.unit_cost_vnd===null||row.unit_cost_vnd===undefined?null:money(row.unit_cost_vnd),
     sizes:(await children("product_sizes","size_label,display_order")).sort((a,b)=>a.display_order-b.display_order).map(r=>r.size_label),
     colors:(await children("product_colors","color_label,display_order")).sort((a,b)=>a.display_order-b.display_order).map(r=>r.color_label),
     materials:materials.map(m=>({...m,option_surcharge_vnd:money(m.option_surcharge_vnd)})),
@@ -93,8 +93,8 @@ export function errorResponse(error:unknown) {
   return failure(503,"CATALOG_UNAVAILABLE","Products are temporarily unavailable.");
 }
 async function insertVersion(client:PoolClient,id:string,version:number,p:ProductInput) {
-  const {rows}=await client.query(`insert into app_private.product_versions(product_id,version,name,description,category,branch,base_unit_price_vnd,min_order_quantity,max_units_per_order,keywords,sub_type,merge_enabled,small_order_max_quantity,production_type_key,subcategory_code,audience,collar_style,sleeve_style)
-    values($1,$2,nullif($3,''),$4,nullif($5,''),nullif($6,''),$7,$8,$9,$10,$11,$12,$13,nullif($14,''),$15,$16,nullif($17,''),nullif($18,'')) returning product_version_id`,[id,version,p.name,p.description,p.category,p.branch,p.base_unit_price_vnd,p.min_order_quantity,p.max_units_per_order,p.keywords,p.sub_type,p.merge_enabled??false,p.small_order_max_quantity??null,p.production_type_key??"",p.subcategory_code??null,p.audience??null,p.collar_style??"",p.sleeve_style??""]);
+  const {rows}=await client.query(`insert into app_private.product_versions(product_id,version,name,description,category,branch,base_unit_price_vnd,min_order_quantity,max_units_per_order,keywords,sub_type,merge_enabled,small_order_max_quantity,production_type_key,subcategory_code,audience,collar_style,sleeve_style,unit_cost_vnd)
+    values($1,$2,nullif($3,''),$4,nullif($5,''),nullif($6,''),$7,$8,$9,$10,$11,$12,$13,nullif($14,''),$15,$16,nullif($17,''),nullif($18,''),$19) returning product_version_id`,[id,version,p.name,p.description,p.category,p.branch,p.base_unit_price_vnd,p.min_order_quantity,p.max_units_per_order,p.keywords,p.sub_type,p.merge_enabled??false,p.small_order_max_quantity??null,p.production_type_key??"",p.subcategory_code??null,p.audience??null,p.collar_style??"",p.sleeve_style??"",p.unit_cost_vnd??null]);
   const vid=rows[0].product_version_id;
   const insert=async(table:string,cols:string[],values:unknown[])=>client.query(`insert into app_private.${table}(product_version_id,${cols.join(",")}) values($1,${values.map((_,i)=>`$${i+2}`).join(",")})`,[vid,...values]);
   for(const [i,label] of p.sizes.entries())await insert("product_sizes",["size_label","display_order"],[label,i]);

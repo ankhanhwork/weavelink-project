@@ -10,7 +10,7 @@ const actor=crypto.randomUUID(),product=crypto.randomUUID(),pv=crypto.randomUUID
 process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
 process.env.STOREFRONT_ORIGIN="https://store.example.invalid";
 const cookie="__Host-weavelink_customer="+"a".repeat(64),staffCookie="__Host-weavelink_staff="+"b".repeat(64);
-const input={product_id:product,requirements:"Synthetic garment design request",requested_deadline:"2026-11-03",attachment_ids:[asset]};
+const input={product_id:product,buyer_type:"Individual",requirements:"Synthetic garment design request",requested_deadline:"2026-11-03",attachment_ids:[asset]};
 const req=(body,path="/api/design-requests",session=cookie,key=crypto.randomUUID())=>new Request("https://store.example.invalid"+path,{method:body?"POST":"GET",headers:{Origin:"https://store.example.invalid",Cookie:session,"Content-Type":"application/json","Idempotency-Key":key},...(body?{body:JSON.stringify(body)}:{})});
 function db(t,override=()=>undefined){const calls=[];t.mock.method(Pool.prototype,"connect",async()=>({async query(sql,args){calls.push({sql,args});const custom=override(sql,args);if(custom!==undefined)return {rows:custom};if(sql.includes("resolve_session"))return {rows:[{user_id:actor,capability:"Customer"}]};if(sql.includes("as today"))return {rows:[{today:"2026-10-31"}]};if(sql.includes("for share of p"))return {rows:[{product_id:product,product_version_id:pv}]};if(sql.includes("as colors"))return {rows:[{}]};if(sql.startsWith("select asset_id"))return {rows:[{asset_id:asset}]};if(sql.startsWith("insert into app_private.outbox_events"))return {rows:[{outbox_event_id:crypto.randomUUID()}]};if(sql.startsWith("select state,version"))return {rows:[{state:"Submitted",version:1,assignee_staff_id:null}]};if(sql.includes("count(*)::integer as total"))return {rows:[{total:0}]};return {rows:[]};},release(){}}));return calls;}
 test("Request fields use calendar dates, Unicode character bounds, distinct owned references and no client fee/actor",()=>{
@@ -107,4 +107,9 @@ test("Staff plan 1.2 / S27: committed due shows Missing, Overdue or Set only for
   assert.equal(committedDueState({ state: "Assigned", committed_due_at: "2026-12-01T00:00:00Z" }, now), "Set");
   for (const state of ["Delivered", "Cancelled", "Rejected"]) assert.equal(committedDueState({ state, committed_due_at: null }, now), "Closed");
   assert.deepEqual(["Submitted", "UnderReview", "FeeProposed", "Approved"].map(awaitingAssessment), [true, true, false, false]);
+});
+
+test("retired Reseller Shop is not accepted on new design requests", ()=>{
+  assert.equal(requestInput({...input,buyer_type:"BusinessBuyer"}).buyer_type,"BusinessBuyer");
+  assert.throws(()=>requestInput({...input,buyer_type:"ResellerShop"}),{status:422});
 });

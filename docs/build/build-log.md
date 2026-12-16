@@ -5531,3 +5531,47 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Correction: the earlier limit of 35 users was not reproduced. 40 users passed in all six runs and 50 exceeded 500 ms in both, so the local degradation point is between 40 and 50. The footer reads are not the bottleneck.
 - Service usage: local containers only. No Supabase, n8n or Vercel calls.
 - Remaining: identify the bottleneck if needed; Staff, write flows, spike, endurance and SC-006.
+
+### 2026-12-16 21:30 +07:00 — Nguyễn Hải Minh — dev-nhm-order-flow-merge — B2C Individual buyer, MOQ 10, max 499 and new price tiers
+
+- Task (owner decision 2026-12-16): add B2C Individual buyers ordering from 10 garments; MOQ 10 for every product; 499 per online order with "Contact Dony for a quote" above; tiers 10–49 / 50–99 / 100–299 / 300–499 with 10–49 = former first-tier price +15% (rounded to 1,000 VND). Staff keep per-product MOQ, capacity and tier editing.
+- Found: `weavelink-database` already had two migrations applied earlier today by a teammate whose branch was abandoned (`b2c_individual_buyer`, `individual_dony_design_service`: `Individual` buyer type/lead model and `individual_min_quantity`). Their SQL is now recorded in `supabase/migrations/`. Five other migrations applied today (catalog chat threads/conversations, staff design options, fabric colour choice, Dony design orderable) still have no repo file or code.
+- Changed: migration `20261216120000_moq10_max499_price_tiers.sql` (applied as `20261216141335`) publishes a new version of all 81 non-archived products and changes the publication guard so the first tier starts at the MOQ. Storefront order form/API accept `Individual` (tax ID optional, stored empty). Staff tier validation and editor start tiers at the MOQ; new products default to 499 max. Pipeline, Design workspace and Analytics show and filter `Individual (B2C)`; leads classified Individual may choose Dony design support. Spec MFG-04 (FR-006, BR-002, 5.6.2, 5.6.7), MFG-06 and S30 updated at the owner's request.
+- Checks: typecheck, both builds, 409/409 tests. DB dry run in a rolled-back transaction, then applied; read-back shows MOQ 10, max 499 and the four tiers on all 81 products. Localhost Storefront product page shows 10–49 115.000 ₫ … 300–499 65.000 ₫ and 500+ "Contact Dony for a quote" (WL-POLO-002).
+- Not verified: signed-in order placement as an Individual and the Staff product editor on localhost.
+- Impact: saved designs tied to the previous product version must be re-saved before ordering (same as earlier bulk version bumps). Headwear lost its 800–999 tier. Older deployed builds (Preview) reject Staff tier edits until this branch is deployed.
+- Service usage: Supabase MCP (read queries, one dry run, one migration). No n8n or Vercel calls.
+- Remaining: verify the Individual order flow end to end; decide on the five unrecorded migrations; `individual_min_quantity` is now redundant (always 10).
+
+### 2026-12-16 23:30 +07:00 — Nguyễn Hải Minh — dev-nhm-order-flow-merge — Buyer declaration, Individual >99 flag, Individual contract and sample rules
+
+- Owner decisions 2026-12-16: (1) the Customer declares the buyer type; (2) Individual orders above 99 garments are flagged, not blocked; (3) a separate contract template for Individuals; (4) physical sample required and free from 50 garments, optional below 50 for a fee of one garment at the smallest-tier price (with the order's material and print surcharges), first revision free and each later revision one more fee.
+- Changed:
+  - S24 form and API require "Ordering for" (`design_requests.buyer_type`). A trigger copies it to an unclassified lead. Sales Admin may reclassify while the lead is in Lead In (DB rule and S27 form).
+  - S30 prefills order type from the latest order, else the latest request, and offers "Make a physical sample first" below 50 pieces. Quotes and orders store `sample_choice` and `sample_fee_vnd`, and the fee is included in `total_vnd`. Revision quotes add the fee from cycle 3, and the production-terms replacement quote keeps it.
+  - A Skipped-sample order moves from digital approval straight to `PendingContract`. The contract then binds no sample, and the PDF shows "Phí áo mẫu" when the fee is above 0.
+  - Staff order detail flags Individual orders over 99 pcs and defaults the contract template by buyer type: the new Active template "Điều khoản đặt may cho khách cá nhân" for Individuals.
+- Migrations: `20261216150000_buyer_declaration_sample_rules.sql` (applied as `buyer_declaration_sample_rules`) and `20261216151000_lead_reclassify_in_lead_in.sql` (applied as `lead_reclassify_in_lead_in`). Existing orders default to `sample_choice='Required'`, fee 0.
+- Specs: MFG-06 "Owner decisions 2026-12-16", S24 §9a, S27 and S30 notes.
+- Checks: typecheck, both builds and 411/411 tests (new `tests/sample-terms.test.mjs`; the design-request test input now declares a buyer type).
+- Not verified: the signed-in flow on localhost (design request with a declaration, quote with and without a sample, skipped-sample contract, revision fee). The synthetic demo customer has no orderable saved design after the product version bump.
+- Limitations: the >99 flag shows only on the Staff order detail, not on pipeline cards. The default contract template is chosen by a name containing "cá nhân".
+- Service usage: Supabase MCP (read queries and two migrations). No n8n or Vercel calls.
+- Remaining: the end-to-end check above, and the five unrecorded 2026-12-16 migrations from the earlier entry.
+
+### 2026-12-16 23:59 +07:00 — Nguyễn Hải Minh — dev-nhm-order-flow-merge — Even price tiers and unit-cost margin guard
+
+- Owner decision 2026-12-16: the old 300–499 tier (~63% of the 10–49 price, near cost) made volume and merge discounts unprofitable. Every product now keeps its 10–49 price, with 50–99 = 95%, 100–299 = 90% and 300–499 = 85% (rounded to 1,000 VND).
+- New optional `product_versions.unit_cost_vnd`. When it is set, the Staff product editor shows the lowest allowed tier price and rejects any tier below a 30% margin on price (`minTierPrice = ceil(cost / 0.7)`, rounded up to 1,000 VND).
+- Migration `20261216160000_tier_ratios_unit_cost.sql` (applied as `tier_ratios_unit_cost`) creates a new version for all 81 non-archived products. Verified average ratios 0.95 / 0.90 / 0.85; WL-POLO-002 is now 115,000 / 109,000 / 104,000 / 98,000.
+- Code: `apps/staff/src/lib/product-input.ts`, `product-admin.ts`, `app/admin/products/product-editor.tsx`, `tests/product-input.test.mjs`.
+- Checks: typecheck, both builds and 412/412 tests.
+- Impact: saved designs must be re-saved on the new product version before ordering; existing orders keep their prices. Unit costs are empty until Staff enter them.
+- Next: redesign of order merging as tiered batches (Batch 50/100/300), still to be written into MFG-10.
+
+### 2026-12-17 00:30 +07:00 — Nguyễn Hải Minh — dev-nhm-order-flow-merge — Retire Reseller Shop
+
+- Owner decision 2026-12-17: Reseller Shop is retired. Customers are Business Buyer (B2B) or Individual (B2C).
+- Changed: the S24 "Ordering for" form, the S30 order type, the S27 classify form and the storefront and design-request validators no longer offer or accept `ResellerShop`. Stored records, display labels and analytics filters for historic data are kept; the DB check constraints are unchanged.
+- Code: `packages/domain/design/request.ts`, `apps/storefront/src/lib/orders.ts`, `apps/storefront/src/app/orders/new/form.tsx`, `apps/storefront/src/app/design-requests/new/request-form.tsx`, `apps/staff/src/app/admin/pipeline/pipeline.tsx`, `tests/design-requests.test.mjs`; spec note in MFG-06.
+- Not included: the Batch merge redesign (policy agreed in chat, spec and code pending). The sample rules shipped in this branch (required and free from 50 pcs, fee = one 10–49 garment) will change with that slice.

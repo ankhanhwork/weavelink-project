@@ -19,7 +19,7 @@ const NEXT:Record<string,string>={ASSIGNED:"CONTACTED",CONTACTED:"DESIGN_CONSULT
 const REOPEN=["CONTACTED","DESIGN_CONSULTATION","PROPOSAL_QUOTATION"];
 const LOST:Record<string,string>={PriceNotAccepted:"Price not accepted",BelowMOQ:"Below MOQ",DeadlineNotFeasible:"Deadline not feasible",ChoseAnotherSupplier:"Chose another supplier",NoResponse:"No response",RequirementsChanged:"Requirements changed",Duplicate:"Duplicate",Other:"Other"};
 const closed=(s:string)=>s==="CLOSED_WON"||s==="CLOSED_LOST";
-const modelLabel=(v:string|null|undefined)=>v==="BusinessBuyer"?"Business Buyer":v==="ResellerShop"?"Reseller Shop":"Unclassified";
+const modelLabel=(v:string|null|undefined)=>v==="BusinessBuyer"?"Business Buyer":v==="ResellerShop"?"Reseller Shop":v==="Individual"?"Individual (B2C)":"Unclassified";
 const when=(t?:string|null)=>t?new Date(t).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
 const day=(t?:string|null)=>t?new Date(`${t.slice(0,10)}T00:00:00+07:00`).toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
 /** Expired session: sign in again and return to this exact board/lead (the login API validates return_to). */
@@ -161,7 +161,7 @@ function StageActions({lead,admin,busy,command,onMove,onAssign}:{lead:Lead;admin
  const[model,setModel]=useState(""),[source,setSource]=useState(lead.customer_model==="ResellerShop"?"CustomerProvided":"");
  const base={consultation_id:lead.consultation_id,expected_version:Number(lead.version)},next=NEXT[lead.pipeline_stage];
  return <div className="pipeline-actions">
-  {admin&&!lead.customer_model&&!closed(lead.pipeline_stage)&&<form onSubmit={e=>{e.preventDefault();void command({...base,action:"classify",customer_model:model});}}><label>Classify customer model<select required value={model} onChange={e=>setModel(e.target.value)}><option value="">Choose model</option><option value="BusinessBuyer">Business Buyer</option><option value="ResellerShop">Reseller Shop</option></select></label><button disabled={busy||!model}>Classify</button></form>}
+  {admin&&lead.pipeline_stage==="LEAD_IN"&&<form onSubmit={e=>{e.preventDefault();void command({...base,action:"classify",customer_model:model});}}><label>{lead.customer_model?"Reclassify customer model (customer declared)":"Classify customer model"}<select required value={model} onChange={e=>setModel(e.target.value)}><option value="">Choose model</option><option value="BusinessBuyer">Business Buyer</option><option value="Individual">Individual (B2C)</option></select></label><button disabled={busy||!model}>Classify</button></form>}
   {admin&&lead.customer_model&&!closed(lead.pipeline_stage)&&<button type="button" disabled={busy} onClick={onAssign}>{lead.owner_staff_id?"Reassign":"Assign & move"}</button>}
   {next&&next!=="DESIGN_CONSULTATION"&&next!=="SAMPLE_CONTRACT"&&<button type="button" disabled={busy} onClick={()=>onMove(next)}><span>Move to</span>{" "}<span>{STAGE_LABEL[next]}</span></button>}
   {next==="SAMPLE_CONTRACT"&&<form onSubmit={e=>{e.preventDefault();void command({...base,action:"stage",target_stage:next,fields:{customer_confirmed:true}});}}>
@@ -169,7 +169,7 @@ function StageActions({lead,admin,busy,command,onMove,onAssign}:{lead:Lead;admin
    <button disabled={busy}>Move to Sample & Contract</button>
   </form>}
   {next==="DESIGN_CONSULTATION"&&<form onSubmit={e=>{e.preventDefault();void command({...base,action:"stage",target_stage:"DESIGN_CONSULTATION",fields:{design_source:source}});}}>
-   <label>Design source<select value={source} disabled={lead.customer_model==="ResellerShop"} onChange={e=>setSource(e.target.value)}><option value="">Choose source</option><option value="CustomerProvided">Customer provided</option>{lead.customer_model==="BusinessBuyer"&&<option value="DonySupportRequired">Dony support required</option>}</select></label><button disabled={busy||!source}>Move to Design & Spec Alignment</button></form>}
+   <label>Design source<select value={source} disabled={lead.customer_model==="ResellerShop"} onChange={e=>setSource(e.target.value)}><option value="">Choose source</option><option value="CustomerProvided">Customer provided</option>{lead.customer_model!=="ResellerShop"&&<option value="DonySupportRequired">Dony support required</option>}</select></label><button disabled={busy||!source}>Move to Design & Spec Alignment</button></form>}
   {!closed(lead.pipeline_stage)&&(admin||lead.pipeline_stage!=="LEAD_IN")&&<button type="button" className="is-danger" disabled={busy} onClick={()=>onMove("CLOSED_LOST")}>Mark as lost</button>}
   {admin&&closed(lead.pipeline_stage)&&REOPEN.map(t=><button key={t} type="button" className="is-secondary" disabled={busy} onClick={()=>onMove(t)}><span>Reopen to</span>{" "}<span>{STAGE_LABEL[t]}</span></button>)}
  </div>;

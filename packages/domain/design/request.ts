@@ -3,7 +3,10 @@ import {DesignError,object,uuid} from "./model.ts";
 export const requestStates:readonly string[]=["Submitted","UnderReview","FeeProposed","Approved","Assigned","InProgress","Delivered","Cancelled","Rejected"];
 
 export function requestInput(value:unknown,today:string){
-  const b=object(value,["product_id","requirements","attachment_ids","requested_deadline","upload_tickets"]);
+  const b=object(value,["product_id","requirements","attachment_ids","requested_deadline","upload_tickets","buyer_type"]);
+  // Owner decision 2026-12-16: the Customer declares who the garments are for; Sales Admin may reclassify the lead.
+  // Owner decision 2026-12-17: Reseller Shop is retired; existing records keep their stored type.
+  if(!["BusinessBuyer","Individual"].includes(b.buyer_type as string))throw new DesignError(422,"INVALID_BUYER_TYPE","Choose who the garments are for.",{buyer_type:"Choose company or individual."});
   if(typeof b.product_id!=="string"||!uuid.test(b.product_id))throw new DesignError(422,"INVALID_PRODUCT","Choose a Published product.");
   if(typeof b.requirements!=="string"||[...b.requirements.trim()].length<20||[...b.requirements.trim()].length>5000)throw new DesignError(422,"INVALID_REQUIREMENTS","Requirements must contain 20–5000 characters.",{requirements:"Use 20–5000 trimmed characters."});
   const ids=b.attachment_ids??[];
@@ -15,7 +18,7 @@ export function requestInput(value:unknown,today:string){
   }
   const tickets=b.upload_tickets??[];
   if(!Array.isArray(tickets)||tickets.length>5)throw new DesignError(422,"INVALID_ATTACHMENTS","Submit at most five reference uploads.");
-  return {product_id:b.product_id,requirements:b.requirements.trim(),attachment_ids:ids as string[],requested_deadline:deadline as string|null,upload_tickets:tickets};
+  return {buyer_type:b.buyer_type as string,product_id:b.product_id,requirements:b.requirements.trim(),attachment_ids:ids as string[],requested_deadline:deadline as string|null,upload_tickets:tickets};
 }
 export function canCancelRequest(state:string,assignee:string|null){return assignee===null&&["Submitted","UnderReview","FeeProposed","Approved"].includes(state);}
 

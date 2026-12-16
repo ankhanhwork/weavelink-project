@@ -24,6 +24,12 @@ Storefront và Staff CRM là hai website có domain, application root và Vercel
 
 **Bộ lọc Sales Pipeline · 12/12/2026.** Mặc định All customers và Today theo giờ Việt Nam. Order date dùng nút chọn khoảng ngày, với nút tắt Today riêng bên phải. Today giữ hồ sơ đang mở tại stage hiện tại và chỉ hiện Won/Lost có mốc đóng trong ngày. Order status cho chọn nhiều trạng thái theo nhóm stage. Nhãn B2C – Individual Buyer thay cho Unclassified ở thanh lọc và tiếp tục dùng nhóm dữ liệu chưa phân loại hiện có.
 
+**Khách B2C và MOQ · 16/12/2026.** Chủ dự án duyệt loại khách Individual (B2C), MOQ 10 cho mọi sản phẩm, tối đa 499 mỗi đơn online (từ 500 hiện "Contact Dony for a quote") và bậc giá 10–49 / 50–99 / 100–299 / 300–499; bậc 10–49 bằng giá bậc đầu cũ +15%. Staff vẫn chỉnh MOQ, tối đa và bậc giá từng sản phẩm; bậc đầu phải bắt đầu bằng MOQ. Đã áp dụng lên `weavelink-database` cho 81 sản phẩm. Còn mở: kiểm thử đặt đơn Individual khi đăng nhập, và năm migration ngày 16/12 chưa có file trong repo.
+
+**Loại khách, áo mẫu và hợp đồng cá nhân · 16/12/2026.** Khách tự khai loại khách ở yêu cầu thiết kế; lead chưa phân loại nhận theo khai báo, Sales Admin vẫn sửa được khi lead ở Lead In. Form đặt đơn tự điền loại khách. Đơn cá nhân trên 99 sản phẩm được gắn cờ cho Sales, không bị chặn. Đơn cá nhân dùng mẫu điều khoản riêng. Áo mẫu bắt buộc và miễn phí từ 50 sản phẩm; dưới 50 là tùy chọn, phí bằng giá một áo ở bậc nhỏ nhất. Sửa áo mẫu lần đầu miễn phí, từ lần hai tính thêm một phí. Còn mở: kiểm thử luồng khi đăng nhập trên localhost.
+
+**Chốt loại khách · 17/12/2026.** Bỏ Reseller Shop; hệ thống chỉ còn khách doanh nghiệp (B2B) và khách cá nhân (B2C). Dữ liệu cũ giữ nguyên nhãn Reseller Shop. Bảng giá đổi sang 100/95/90/85% giá bậc 10–49, có giá vốn và chặn bậc lời dưới 30%. Thiết kế ghép đơn mới (Batch) đã chốt policy nhưng chưa viết spec và chưa làm code.
+
 ## 1. Mục tiêu và căn cứ
 
 Phát triển toàn bộ hành vi đã định nghĩa của MFG-01 đến MFG-11, qua hai giao diện Storefront và Staff CRM. Must/Should/Could/Won't tiếp tục là nhãn ưu tiên của bài nộp MVP. **MFG-12 S49/S50 được mở lại một phần** theo yêu cầu merge PR #29 ngày 2026-11-12; xem trạng thái và các phần chưa xây dựng ở bảng S49/S50 bên dưới. Quyết định trước đó ở §50 được giữ làm lịch sử; spec MFG-12 không đổi.

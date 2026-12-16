@@ -17,7 +17,7 @@ const stages=[
   ["SAMPLE_CONTRACT","Sample & Contract"],["CLOSED_WON","Closed Won"],["CLOSED_LOST","Closed Lost"],
 ] as const;
 const stageLabel:Record<string,string>=Object.fromEntries(stages);
-const models=[["","All customers"],["BusinessBuyer","B2B – Business Buyer"],["ResellerShop","B2B2C – Reseller Shop"],["Unclassified","B2C – Individual Buyer"]] as const;
+const models=[["","All customers"],["BusinessBuyer","B2B – Business Buyer"],["ResellerShop","B2B2C – Reseller Shop"],["Individual","B2C – Individual Buyer"],["Unclassified","Unclassified"]] as const;
 const orderStatusGroups:readonly [string,readonly OrderState[]][]=[
   ["PROPOSAL_QUOTATION",["AwaitingDigitalApproval","DigitalDesignApproved"]],
   ["SAMPLE_CONTRACT",["PendingContract","SampleInPreparation","SampleShipped","AwaitingDeposit"]],
@@ -80,6 +80,7 @@ export function SalesPipeline({salesView=false}:{salesView?:boolean}){
     const value=initial.current.get("model")??"";
     if(value==="b2b")return "BusinessBuyer";
     if(value==="b2b2c")return "ResellerShop";
+    if(value==="b2c")return "Individual";
     if(value==="unclassified")return "Unclassified";
     return models.some(([key])=>key===value)?value:"";
   });
