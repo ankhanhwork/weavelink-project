@@ -44,12 +44,12 @@ Written requirements take precedence over illustrative mockup content. Product n
 | 8 | Customize | Action | Customer opens a design bound to current product_version; Guest/non-Customer authenticates with safe return_to. | Available when authorized | Destination: S20 or S05 |
 | 9 | Request design service | Action | Customer opens DesignRequest form; Guest/non-Customer authenticates with safe return_to. | Available when authorized | Destination: S24 or S05 |
 | 10 | Back to results | Action | Preserve catalog filters. | Available when authorized | Destination: S14 |
-| 11 | Compare with AI | Action | Pin the current product as the starting context and open AI Copilot in compare mode; allow selecting up to 3 additional Published products from the same `branch` only. | Available when authorized | Destination: AI Copilot compare panel |
-| 12 | AI Copilot compare panel | Component | Side-drawer or popup with AI-generated comparison table, material and print insights, and a verdict grounded in Product/MaterialProfile/PrintMethod. | Available when authorized | Must keep the current product as the context anchor |
+| 11 | Compare with AI | Action | Pin the current product as the starting context and open AI Copilot in compare mode; allow selecting up to 2 additional Published products of the same garment type. | Available when authorized | Destination: AI Copilot compare panel |
+| 12 | AI Copilot compare panel | Component | Side-drawer or popup with AI-generated comparison table, material and print insights, and a verdict grounded in Product/MaterialProfile/PrintMethod. | Available when authorized | Starts with the current product selected |
 
 ### Pinned AI Compare extension (Should)
 
-Compare with AI pins the current Published product as the comparison anchor and opens AI Copilot. Add 1-3 additional Published products from the same `branch` to reach the 2-4-product comparison set; keep the anchor pinned while this S15 comparison is active. Other branches are disabled. Product/MaterialProfile/PrintMethod supply the comparison table, technical follow-ups, print warnings and grounded verdict under [MFG-04 section 5.5](../specs/spec-MFG-04.md#55-ai-compare-and-advisory-f-prod-013--f-prod-014).
+Compare with AI pins the current Published product as the comparison anchor and opens AI Copilot. The current product starts selected. Search within the chat for up to two additional Published products of the same garment type. Clear the selection to compare another type. Product/MaterialProfile/PrintMethod supply the comparison table, technical follow-ups, print warnings and grounded verdict under [MFG-04 section 5.5](../specs/spec-MFG-04.md#55-ai-compare-and-advisory-f-prod-013--f-prod-014).
 
 Guests may read results but must sign in through S05 before sending questions, using a safe `return_to` that restores the product/compare context. Keep only the latest five Q&A exchanges; do not treat the conversation as MFG-11 guest analytics. All colours of one product use the same MVP price table; other material/print surcharges retain BR-008. Missing evidence shows "Chưa đủ dữ liệu, Dony sẽ liên hệ trực tiếp." If a product becomes nonpublic, do not serve its stale facts as a current comparison.
 
@@ -73,7 +73,7 @@ Guests may read results but must sign in through S05 before sending questions, u
 | 1 | Customize | Activate | Customer opens a design bound to current product_version; Guest/non-Customer authenticates with safe return_to. | S20 or S05 |
 | 2 | Request design service | Activate | Customer opens DesignRequest form; Guest/non-Customer authenticates with safe return_to. | S24 or S05 |
 | 3 | Back to results | Activate | Preserve catalog filters. | S14 |
-| 4 | Compare with AI | Activate | Pin the current product as the comparison anchor and open AI Copilot compare mode; the user may add 1-3 more Published products from the same `branch`, while other branch items remain disabled. | AI Copilot compare panel |
+| 4 | Compare with AI | Activate | Pin the current product as the comparison anchor and open AI Copilot compare mode; the user may add up to two Published products of the same garment type. | AI Copilot compare panel |
 | 5 | AI Copilot follow-up | Activate | When the comparison panel is open, guests may read the comparison but must login before free-form questions. Chat stays scoped to the active compare set and the last 5 Q&A exchanges. | S15 or login flow |
 
 Portal: Guest and authenticated user. Route: /products/{product_id}. Back preserves the originating route and filters. 
@@ -92,7 +92,7 @@ Portal: Guest and authenticated user. Route: /products/{product_id}. Back preser
 1. Published product detail shows supported options and integer VND price from server.
 2. Hidden/Archived/inaccessible product id returns 404; no checkout action is offered.
 
-3. S15 remains pinned when adding 1-3 same-branch products; cross-branch/fifth selections are blocked and Published state is rechecked.
+3. S15 starts with the current product selected. The chat excludes other garment types and a fourth product. Published state is rechecked.
 4. Guests can read results; questions require login with restored context, and follow-ups stay grounded in the active products and latest five exchanges.
 5. Missing material/print evidence uses the fixed fallback; changing colour does not alter the MVP price table and a comparison does not create a quote or delivery commitment.
 
@@ -121,7 +121,7 @@ Applies MFG-04 section 5.6; where this differs from text above, this section app
 - Selection order: material → colour → print method → logo position → sizes and quantities (MFG-04 5.6.3–5.6.4). Changing the material clears a colour it does not offer, with a message; print methods that fail a condition are hidden and the reason is shown when a selected method becomes invalid.
 - The price table follows the selected material: tier base + material surcharge, MOQ and maximum per order; above the maximum the page shows "Contact Dony for a quote". The reference-price note is always shown. No lead time is displayed.
 - A size chart for the product (audience, unit, measurements) is shown when available.
-- Pinned AI Compare uses the product's compare group.
+- The picker uses the current product’s garment type.
 
 ## Owner decision 2026-11-23 — product page review 2
 
@@ -129,7 +129,7 @@ Where this differs from the text above, including the restructure section, this 
 
 - The image gallery follows the selected material and colour; each style × material × colour variant has its own image when available (product_variant_images), otherwise the product image is shown.
 - Below the purchase area the page shows product detail sections (description, material, size chart, printing, ordering notes). When the customer scrolls past the purchase area, a sticky summary bar shows the product, selected options, price and the main actions.
-- "Compare" opens the catalog in compare mode with this product already selected (/catalog#compare=<product_id>); the product stays pinned as the Copilot context on this page.
+- Compare opens the shared chat on the current product page with this product selected. Product and policy questions are available in the same chat.
 - The breadcrumb follows Home / Catalog / category / product; search applies as the customer types (no Search, Apply or View product buttons).
 
 ## Completion checklist

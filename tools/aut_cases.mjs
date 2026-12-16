@@ -8,7 +8,7 @@ export const cases = [
   { id: "SYS-AUT-002", title: "Identity, sessions, verification and notifications", req: "MFG-01, MFG-02 · S04–S13", files: ["auth", "auth-http", "auth-recovery-http", "auth-session-change", "registration-http", "verification", "notifications", "database", "storage"] },
   { id: "SYS-AUT-003", title: "App shells and route isolation", req: "Test plan §4 · S01, S08", files: ["scaffold"] },
   { id: "SF-AUT-002", title: "Catalog, product detail, Finder and pricing", req: "MFG-04 · S14–S15, SC-006", files: ["catalog-http", "catalog-input", "catalog-query", "catalog-structure", "catalog-pricing", "product-search", "product-entry-client", "finder-staging"] },
-  { id: "SF-AUT-003", title: "Product Copilot", req: "MFG-04 · S14–S15", files: ["copilot-budget", "copilot-contract", "copilot-http", "copilot-response"] },
+  { id: "SF-AUT-003", title: "Product Copilot", req: "MFG-04 · S14–S15", files: ["copilot-budget", "copilot-contract", "copilot-http", "copilot-response", "copilot-workflow"] },
   { id: "SF-AUT-004", title: "Design tool, mockups, try-on and background removal", req: "MFG-05 · S20–S23, S25", files: ["design-http", "design-images", "design-geometry", "design-template-loading", "design-journey-client", "design-model", "design-print-surface", "design-calibration", "design-segmentation", "design-segmentation-http", "design-tryon-http"] },
   { id: "SF-AUT-005", title: "Storefront analytics capture and attribution", req: "MFG-11 · S14, S30–S33", files: ["analytics-attribution", "analytics-checkout-attribution", "analytics-checkout", "analytics-entry", "analytics-journey", "storefront-web-analytics"] },
   { id: "SF-AUT-006", title: "Customer order display", req: "MFG-06 · S34–S35", files: ["order-format"] },
@@ -21,6 +21,7 @@ export const cases = [
   { id: "ST-AUT-006", title: "Analytics reports, exports and AI explanation", req: "MFG-11 · S47", files: ["analytics-explain", "analytics-export-http", "analytics-export-request", "analytics-export", "analytics-funnel-export", "analytics-funnel-http", "analytics-funnel", "analytics-http", "analytics-intents-http", "analytics-journey-funnel", "analytics-maintenance", "analytics-order-approval", "analytics-overview", "analytics-records", "analytics-reporting-window", "analytics-waiting-http", "analytics-waiting", "analytics-worker", "analytics-xlsx"] },
   { id: "ST-AUT-007", title: "Staff accounts, profile and menu", req: "MFG-02, MFG-03 · S11, S12, S48", files: ["staff-accounts", "staff-profile", "staff-menu"] },
   { id: "ST-AUT-008", title: "System operations", req: "MFG-12 · S49–S50", files: ["system-ops"] },
+  { id: "ST-AUT-009", title: "Customer CRM profile totals", req: "MFG-08 · Staff customer profile", files: ["customer-summary"] },
 ];
 
 const onDisk = readdirSync(new URL("../tests/", import.meta.url)).filter(f => f.endsWith(".test.mjs")).map(f => f.slice(0, -9)).sort();

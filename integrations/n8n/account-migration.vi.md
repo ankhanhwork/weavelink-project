@@ -20,7 +20,7 @@ Chủ dự án xác nhận `group-b-1` đã hết hạn. MCP của phiên chuy�
 
 | Thành phần | Bản sao local | Tài khoản đã chuyển lần trước | Chính sách cần giữ |
 |---|---|---|---|
-| Catalogue Copilot | [weavelink-mfg04-copilot.json](weavelink-mfg04-copilot.json) và [SDK](weavelink-mfg04-copilot.sdk.ts) | `group-b-1.app.n8n.cloud`, ID `H87g3ZAgJleI7mCd` | Được nối app; Header Auth; publish sau khi credential sẵn sàng |
+| Dony AI | [JSON chính](weavelink-mfg04-copilot-local.json) và [SDK](weavelink-mfg04-copilot-local.sdk.ts) | `group-b-3.app.n8n.cloud`, ID `InWn1NtPCeutDvSh` | Kết nối Header Auth, model và Pinecone trước khi publish. Bật `MFG04_POLICY_RAG_ENABLED=true` cho Storefront. |
 | Synthetic Try-on draft | [weavelink-mfg05-tryon.json](weavelink-mfg05-tryon.json) và [SDK](weavelink-mfg05-tryon.sdk.ts) | Cùng domain, ID `fDPZ0Vw7dzRLqciy` | Inactive; caller none; chưa có app webhook; không chạy tạo ảnh trong migration |
 | Email | `packages/auth/src/verification-worker.ts` | Backend Staff gọi Resend | Không tạo/chuyển workflow email nếu không có yêu cầu riêng |
 
@@ -106,7 +106,7 @@ Quota backend lưu bền vững theo hash URL endpoint, không reset khi restart
 Thực hiện sau mỗi lần tạo/sửa workflow, trước khi báo hoàn tất, kể cả workflow vẫn là draft:
 
 1. Đọc lại graph/settings đã lưu trên n8n, không chỉ tin dữ liệu đã gửi hoặc response create thành công. Lấy đúng draft/published version thuộc phần thay đổi được duyệt.
-2. Cập nhật file ổn định trong `integrations/n8n/`, ví dụ `weavelink-mfg04-copilot.json`. Với workflow mới khác, dùng tên mô tả chức năng; không tạo một backup khác cho mỗi tài khoản.
+2. Cập nhật file ổn định trong `integrations/n8n/`, ví dụ `weavelink-mfg04-copilot-local.json` cho Dony AI. Với workflow mới khác, dùng tên mô tả chức năng; không tạo một backup khác cho mỗi tài khoản.
 3. Giữ các trường để import: name, nodes (type/typeVersion/name/parameters/position và các execution flags), connections và workflow settings. Không làm mất prompt, subnode connections, response contract, timeout hoặc no-retry/retention settings.
 4. Portable copy đặt `active: false`; bỏ top-level live ID/version/ownership, node credential bindings, pinData, execution/history/binary data và secret/personal data. Credential được gắn lại trên tài khoản đích. Không chép metadata tài khoản vào backup; ID/link thuộc README/build log.
 5. Nếu phát hiện secret/PII nằm ngay trong parameters, xử lý cấu hình credential/reference hợp lệ trong phạm vi đã được duyệt; không xuất nguyên trạng. Nếu chưa thể tạo bản import an toàn tương đương, ghi rõ blocker thay vì gọi backup hoàn chỉnh.
