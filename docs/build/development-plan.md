@@ -22,6 +22,8 @@ Storefront và Staff CRM là hai website có domain, application root và Vercel
 
 **Hồ sơ bán hàng · 12/12/2026.** Pipeline hiển thị một thẻ cho mỗi yêu cầu thiết kế chưa ra đơn và một thẻ cho mỗi đơn. Đơn đầu tiên đặt từ bản thiết kế của yêu cầu tiếp tục dùng hồ sơ của yêu cầu, với mã SO là nhãn chính. Đơn phát sinh có thẻ riêng. Cả mã DR cũ và mã SO đều tra được hồ sơ đầu tiên. Khách vẫn đặt đơn từ bản thiết kế đã duyệt theo luồng hiện tại. Sales Admin và Sales đã được kiểm tra trên localhost bằng tiếng Anh. Tài khoản đa vai trò dùng kiểm tra chưa có hồ sơ trong phạm vi Sales.
 
+**Customer CRM · 16/12/2026.** Theo yêu cầu chủ dự án, tab Customer của Staff có trang chi tiết từng khách hàng: đơn đang xử lý, tổng đã thanh toán, giá trị đơn, còn phải thu, lịch sử đơn, thanh toán, yêu cầu thiết kế, Sales phụ trách và bộ sưu tập thiết kế xem được. Đây là phần bổ sung ngoài screen spec. Không có migration. Sales chỉ mở được khách hàng đang được phân công theo chính sách đơn hàng hiện có. Nhánh `dev-ak-customer-crm`. Còn mở: kiểm tra bằng phiên Sales riêng.
+
 **Bộ lọc Sales Pipeline · 12/12/2026.** Mặc định All customers và Today theo giờ Việt Nam. Order date dùng nút chọn khoảng ngày, với nút tắt Today riêng bên phải. Today giữ hồ sơ đang mở tại stage hiện tại và chỉ hiện Won/Lost có mốc đóng trong ngày. Order status cho chọn nhiều trạng thái theo nhóm stage. Nhãn B2C – Individual Buyer thay cho Unclassified ở thanh lọc và tiếp tục dùng nhóm dữ liệu chưa phân loại hiện có.
 
 ## 1. Mục tiêu và căn cứ
