@@ -58,7 +58,7 @@ export class Run {
     const rows = this.steps.map((s, i) => `| ${i + 1} | ${s.expected} | ${s.pass ? "" : "**Mismatch:** "}${s.observed} | This file |`).join("\n");
     writeFileSync(`${path}/result.md`, `# ${this.meta.id} · ${dir.split("/").pop().split("_")[0]} · ${this.meta.title}
 
-- Cycle / application / test type / method: Cycle 1 / ${this.meta.app} / ${this.meta.type ?? (this.meta.previous && this.meta.previous !== "none" ? "Retest" : "Initial")} / 02_integration
+- Cycle / application / test type / method: Cycle ${this.meta.cycle ?? 2} / ${this.meta.app} / ${this.meta.type ?? (this.meta.previous && this.meta.previous !== "none" ? "Retest" : "Initial")} / 02_integration
 - Requirement and case revision: ${this.meta.requirement}. Case revision 2026-12-15
 - Started / finished / time zone / tester: ${stamp(this.started)} to ${stamp(new Date())}. Tester QA (Quốc Anh), executed by an AI agent
 - Branch / app SHA / test script SHA / working tree: app \`${sha}\`${dirty ? " with local application changes" : ", no local application changes"}. Script [${this.meta.script}](${script}) at \`${sha}\` plus uncommitted changes when first run

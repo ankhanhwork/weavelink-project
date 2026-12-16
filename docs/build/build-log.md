@@ -5808,3 +5808,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Correction: ST-AUT-001 run-001 had recorded "no warnings". Its saved log holds one Turbopack warning (`apps/staff/src/lib/product-images.ts:65`, a dynamic `../storefront` pattern tracing about 21,600 files; from `fb967d1`, 2026-10-30). A dated correction was appended to that run; the warning does not fail the case. To raise with the lead as a build-size concern.
 - Registers, app reports, system report (Cycle 2 table, Cycle 1 snapshot in history) and QA tracker (steps 5 and 16 done) updated. Integration cases are NOT RUN on this target.
 - Service usage: none. No application code changed.
+
+### 2026-12-16 23:05 +07:00 — QA (Quốc Anh) — dev-qa-int-catalog-orders — SF-INT-002 catalog and ST-INT-004 order scope
+
+- App `4e90c08` (same application code as `7294951`); both cases read-only with independent SQL oracles (`*.expected.sql`). The shared database still has the 10 migrations after `dev`, so results describe `dev` code on that data.
+- `SF-INT-002` FAIL 9/10. Found **BUG-17**: `catalog-query.ts:58` mixes `??` and `?:` without parentheses, so `sort=unit_price_vnd|price_desc` without `view=styles` orders by creation date. The catalog page is unaffected. Logged in the Storefront bug register; no application code changed.
+- `ST-INT-004` PASS 10/10: Admin sees all 65 orders; the Sales sees none (no assigned customer), gets 404 on a foreign order, 403 on actions and contract PDF; 401/422 as expected. Own-order visibility not exercised.
+- Observation for the lead: S36 §1 mentions a Sales Admin filter by assigned Sales; the list API has none.
+- `tests/integration/lib.mjs` now records the cycle number (default 2) instead of a fixed "Cycle 1".
+- Service usage: read-only MCP queries; local app reads; no writes except sign-in/sign-out sessions.

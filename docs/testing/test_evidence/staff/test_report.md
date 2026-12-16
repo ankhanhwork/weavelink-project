@@ -32,7 +32,7 @@ R6-1 · 10 Staff checks passed including the [ST-07 correction](bug_report.md#r6
 | Method | Applicable | Pass | Fail | Blocked | Not run | Evidence and open risks |
 |---|---|---|---|---|---|---|
 | Automated | 9 | 9 | 0 | 0 | 0 | ST-AUT-001–009 PASS at `7294951` (Cycle 2); shared SYS-AUT-001–005 PASS. One Staff build warning, see ST-AUT-001 run-002. Map: [tools/aut_cases.mjs](../../../../tools/aut_cases.mjs) |
-| Integration | 3 | 3 | 0 | 0 | 0 | ST-INT-001 (S47 KPIs against an independent SQL oracle) PASS; ST-INT-003 PASS; ST-INT-002 PASS on retest 2026-12-16 (run-001 BLOCKED kept) and on regression run-003 (app = dev e773c5e), which also covers a Sales seeing its own lead. Shared SYS-INT-001 PASS on retest (run-001 FAIL kept: test error). Scripts in [tests/integration/](../../../../tests/integration/) |
+| Integration | 4 | 1 | 0 | 0 | 3 | ST-INT-004 PASS at `4e90c08`; ST-INT-001 to 003 PASS in Cycle 1, not rerun. Shared SYS-INT-001 PASS in Cycle 1. Scripts in [tests/integration/](../../../../tests/integration/) |
 | E2E | Pending | — | — | — | — | Awaiting baseline |
 | UAT | Pending | — | — | — | — | Awaiting baseline |
 | UI and accessibility | Pending | — | — | — | — | Awaiting baseline |

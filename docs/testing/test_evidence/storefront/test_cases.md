@@ -17,6 +17,7 @@ Proposed starter cases only. Expand with exact requirements and approved fixture
 | SF-AUT-005 | P2 | MFG-11 · S14, S30–S33 · map in [tools/aut_cases.mjs](../../../../tools/aut_cases.mjs) | Build both apps from the target SHA, then `node tools/aut_cases.mjs` (runs this case's 6 test file(s) only). | Exit 0 and every test in the mapped files passes | PASS | 2 |
 | SF-AUT-006 | P2 | MFG-06 · S34–S35 · map in [tools/aut_cases.mjs](../../../../tools/aut_cases.mjs) | Build both apps from the target SHA, then `node tools/aut_cases.mjs` (runs this case's 1 test file(s) only). | Exit 0 and every test in the mapped files passes | PASS | 2 |
 | SF-INT-001 | P0 | [MFG-01](../../../spec/specs/spec-MFG-01.md), [S05](../../../spec/screens/S05-customer-login.md) | Both local apps. Script [SF-INT-001.mjs](../../../../tests/integration/SF-INT-001.mjs): unregistered address, foreign Origin, valid sign-in, session read, Staff portal with the Customer cookie, no cookie, sign-out, old cookie | Generic 401 without cookie; CSRF refused; HttpOnly SameSite cookie; Customer session only on Storefront; sign-out revokes the session on the server | PASS | 1 |
+| SF-INT-002 | P0 | [MFG-04](../../../spec/specs/spec-MFG-04.md), [S14](../../../spec/screens/S14-product-catalog.md), [S15](../../../spec/screens/S15-product-detail.md) | Compute expected data with [SF-INT-002.expected.sql](../../../../tests/integration/SF-INT-002.expected.sql) (read-only), then run [SF-INT-002.mjs](../../../../tests/integration/SF-INT-002.mjs) | Published products only, From prices per BR-008, paging, filters, price sorting, 404 for unpublished, refused bad parameters | FAIL | 1 |
 | SF-UI-001 | P1 | [S02](../../../spec/screens/S02-about-dony.md) | Verify approved current business-area card semantics with keyboard and pointer | Compare to current screen contract and record differences from BUG-07 | NOT RUN | 0 |
 
 ## Execution history
@@ -39,6 +40,7 @@ Proposed starter cases only. Expand with exact requirements and approved fixture
 | SF-AUT-004 | run-002 · 2026-12-16 22:48 +07:00 | 7294951 | Regression | PASS. 65 tests, 65 pass | QA | — | [Result](01_automated/SF-AUT-004_design-tool-mockups-try-on-and-background-remova/run-002_2026-12-16/result.md) |
 | SF-AUT-005 | run-002 · 2026-12-16 22:48 +07:00 | 7294951 | Regression | PASS. 22 tests, 22 pass | QA | — | [Result](01_automated/SF-AUT-005_storefront-analytics-capture-and-attribution/run-002_2026-12-16/result.md) |
 | SF-AUT-006 | run-002 · 2026-12-16 22:48 +07:00 | 7294951 | Regression | PASS. 1 tests, 1 pass | QA | — | [Result](01_automated/SF-AUT-006_customer-order-display/run-002_2026-12-16/result.md) |
+| SF-INT-002 | run-001 · 2026-12-16 23:00 +07:00 | 4e90c08 | Initial | FAIL. 9/10: price sort orders by creation date (BUG-17) | QA | BUG-17 | [Result](02_integration/SF-INT-002_public-catalog/run-001_2026-12-16/result.md) |
 
 [System history](../../test_report.md#tester-1-baseline) · [Integration matrix](../../test_report.md#integration-review)
 

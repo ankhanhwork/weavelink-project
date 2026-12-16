@@ -4,17 +4,29 @@
 
 ## Current defects
 
-No current-cycle triage yet. The historical import below is partial. Do not count it as a current open or closed issue.
+One current-cycle defect (BUG-17). The historical import below is partial. Do not count it as a current open or closed issue.
 
 | ID | Case and failed run | Impact and severity | Owner and priority | Latest status | Fix SHA | Retest and regression | Reviewer |
 |---|---|---|---|---|---|---|---|
+| BUG-17 | SF-INT-002 run-001 | Price sort returns products in creation-date order for `/api/catalog` without `view=styles`. Medium; the catalog page is not affected | Unassigned · P2 | Open | — | Retest SF-INT-002 after a fix | — |
 
 ## Append-only transition history
 
 | Timestamp | Bug | From → to | Actor | Action, cause or reason | Run, change and evidence |
 |---|---|---|---|---|---|
+| 2026-12-16 23:00 +07:00 | BUG-17 | — → Open | QA (Quốc Anh) | Found by SF-INT-002 step 6 | [run-001](02_integration/SF-INT-002_public-catalog/run-001_2026-12-16/result.md) |
 
 For each new issue add a section with steps, expected and actual outcomes, affected role and build, reproducibility, scope, root cause, fix, subsequent attempts and closure decision. Keep all failed retests visible.
+
+### BUG-17 · Medium · Storefront · price sorting in the catalog API
+
+- Steps: `GET /api/catalog?page_size=100&sort=unit_price_vnd` (or `price_desc`), Guest.
+- Expected: products ordered by the From price (MFG-04, S14 sort).
+- Actual: ordered by creation date (equal prices by name). Observed ascending: 49000, 196000, 219000, 49000, …
+- Affected: `dev` `4e90c08` (code unchanged since `6ee3c60`, 2026-11-23). Always reproducible when the products differ in price and creation time.
+- Not affected: the catalog page (`view=styles` sorts again) and Finder (drops `sort`).
+- Root cause: operator precedence in `apps/storefront/src/lib/catalog-query.ts:58` (`a ?? b ? x : y`). Likely fix: parenthesise, `byPrice(a,b) ?? (input.sort==="created_at" ? … : …)`. Not applied here.
+- Why unit tests missed it: no case sorts by price without `view=styles`.
 
 ## Tester 1 history
 
