@@ -5685,3 +5685,87 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Verified Vercel Storefront Preview overrides for branch `dev`: `MFG04_AI_URL` points to the primary workflow and `MFG04_POLICY_RAG_ENABLED` is `true`. The existing header secret and request budget were reused. The overrides apply to the next deployment from `dev`. Production and the retired workflow's published version were left intact.
 - Synced the feature branch to `dev` at `7b1d3b5d`. Checks passed: 437 tests, workspace typecheck, both application builds, localhost catalog HTTP 200, and staged diff validation. The Staff build emitted a Turbopack warning for the dynamic image path in `apps/staff/src/lib/product-images.ts`. Both portable workflow exports are inactive and omit credential bindings and pinned data.
 - Service usage: read-only n8n metadata and Vercel project configuration. No additional workflow executions, AI model calls or database migrations were run during cutover. Remaining trial time, execution allowance and AI credit were unavailable through the n8n connection. Hosted acceptance remains pending the PR into `dev` and the next deployment.
+
+### 2026-12-15 23:15 +07:00 — QA (Quốc Anh) — dev-qa-integration-tests — First integration cases (test plan 02_integration)
+
+- Branch `dev-qa-integration-tests`, stacked on `dev-qa-test-automation` (PR #96, not yet merged) because it extends the same registers. App code at `fd0423b` = `dev` `07b9a1b` plus documentation.
+- Environment: no Docker on this machine, and Thanh's isolated target is Storefront-only without sign-in. The cases therefore run on local `next dev` apps that use the shared class Supabase through `.env`.
+- New `tests/integration/lib.mjs`:
+  - refuses non-local origins, never records cookies, passwords or tokens, and never overwrites a run folder;
+  - writes `result.md` in the test plan template;
+  - recorded runs are named `Retest` when a previous run is given.
+- Results:
+  - `SF-INT-001` PASS 8/8: unregistered address → generic 401 without cookie; foreign Origin → 403; HttpOnly SameSite cookie; the Customer cookie is refused by Staff; sign-out revokes the session on the server.
+  - `ST-INT-003` PASS 10/10: Closed Won, backward, skip, Lost without reason, Other without note, stale version, Mark ready outside Design & Spec Alignment and a forged field are all refused. LEAD-A stage and version unchanged.
+  - `ST-INT-002` BLOCKED: the UAT Sales account `sales@dony.com` is Active with no ban, but sign-in returns 401 AUTHENTICATION_FAILED (last successful sign-in 2026-11-30). No scope check ran and no retries were made, to avoid the login limiter.
+  - `SYS-INT-001` run-001 FAIL 12/13: a repeated cancel returned 200. Investigation: MFG-05 FR-013 and S26 #15 make a repeated cancel a no-op. A read-only database check showed version 4 and one cancel event, so this was a test error and no defect was opened. Expectation corrected.
+  - `SYS-INT-001` run-002 Retest PASS 14/14.
+- Data written to the shared database: two synthetic DesignRequests on the demo Customer's lead, `bcff2464` and `80eb4705`. Both ended Cancelled by the Customer; the awaiting-assessment count is back to its start. Customer sessions created by the scripts were signed out.
+- Evidence scanned: no email addresses or `.env` secret values in any result.
+- Changed files:
+  - `tests/integration/lib.mjs`, `SF-INT-001.mjs`, `ST-INT-002.mjs`, `ST-INT-003.mjs`, `SYS-INT-001.mjs`;
+  - five run folders under `docs/testing/test_evidence/*/02_integration/`;
+  - both `test_cases.md` files, both app reports and `docs/testing/test_report.md`;
+  - `docs/build/development-plan.md`, this log.
+- Service usage: Supabase only through the local apps, plus two read-only MCP queries (UAT Sales account state; REQ-1 version and events). No n8n, Vercel, email or paid calls.
+- Remaining: the owner checks the UAT Sales password, then rerun ST-INT-002 as run-002. ST-INT-001 (S47) is not run yet. E2E cases follow.
+
+### 2026-12-16 — QA (Quốc Anh) — dev-qa-integration-tests — ST-INT-002 retest
+
+- Cause of the 2026-12-15 BLOCKED: the UAT Sales password in `.env` was older than the one in `weavelink-guideline.md` (added 2026-11-30, the same day as the account's last successful sign-in). `.env` was updated from the guideline without printing the value; a backup is kept outside the repository. One sign-in check: 200, capability Sales, then signed out.
+- `ST-INT-002` run-002 Retest PASS 8/8 on app `07b9a1b`:
+  - Sales Admin sees the board; the Sales cannot assign;
+  - the Admin-only Unclassified tab and the Lead In stage return 403;
+  - another owner's lead returns 404 to the Sales, and the Sales' move attempt is refused with stage and version unchanged;
+  - no session returns 401; a bad filter returns 422.
+- Coverage limit: the UAT Sales owns no open lead, so "a Sales sees its own leads" is not exercised. Assigning a lead to it would change shared data and needs the owner's agreement.
+- Finding for the lead: `weavelink-guideline.md` contains plaintext passwords for the Customer, Sales, Sales Admin and System Admin test accounts and is committed to GitHub (AGENTS rule 4). Not changed here; recommend moving them out of the repository and rotating them.
+- The lead asked to hold UAT until the current fixes are merged; code-based tests continue.
+- Changed files:
+  - `tests/integration/ST-INT-002.mjs` (accepts a previous-run reference);
+  - the `run-002_2026-12-16` folder;
+  - the Staff register and report, `docs/testing/test_report.md`, `docs/build/development-plan.md`, this log.
+- Service usage: two Staff sign-ins through the local app (one check, one test run), both signed out. No writes accepted.
+
+### 2026-12-16 — QA (Quốc Anh) — dev-qa-integration-tests — ST-INT-001 S47 Overview totals
+
+- Oracle: [tests/integration/ST-INT-001.expected.sql](../../tests/integration/ST-INT-001.expected.sql) is written from MFG-11 BR-001/002 rather than from the app's query.
+  - Completion = the accepted BALANCE settlement, or receipt for zero balance.
+  - Accepted cash = the first success per order and purpose, not after cancellation, less refunds of accepted payments.
+  - New customers = the first order overall, filtered by that first order's product.
+  - Run read-only via the Supabase MCP for 2026-11-01 to 2026-12-01 (exclusive). The output is saved as `expected.json` in the run folder.
+- `ST-INT-001` run-001 PASS 8/8 on app `07b9a1b`:
+  - all products: 60 orders, 30 cancellations, 1 new customer, revenue 8,170,000 VND, cash 47,030,000 VND, design fee 0;
+  - product `35f37346`: 33 / 23 / 1 / 4,610,000 / 6,390,000 / 0;
+  - the result expires after 168 hours; reopening by `result_id` returns the identical snapshot marked replayed;
+  - `result_id` with a filter → 422; unknown result → 410; reversed, too-old, one-sided ranges and a product without orders → 422;
+  - a Sales gets 403 (also when reopening the snapshot); no session → 401.
+- Limits: no non-zero design fee or refund-after-completion in the period, and only one new customer. Buyer and organization filters, Journey, export and AI are not covered.
+- Data written: two 7-day result snapshots in `analytics_results`; no business data changed. Sessions signed out.
+- All five integration cases now pass: SF-INT-001, ST-INT-001–003, SYS-INT-001.
+- Changed files:
+  - `tests/integration/ST-INT-001.mjs`, `tests/integration/ST-INT-001.expected.sql`;
+  - the run folder;
+  - the Staff register and report, `docs/testing/test_report.md`, `docs/build/development-plan.md`, this log.
+- Service usage: four read-only MCP queries (data survey and oracle); Staff API through the local app.
+
+### 2026-12-16 22:15 +07:00 — QA (Quốc Anh) — dev-qa-test-automation, dev-qa-integration-tests — Merge PR #96 and close the ST-INT-002 gap
+
+- Owner instructions (2026-12-16, in chat):
+  - merge PR #96;
+  - test order flows by writing data and deleting it afterwards;
+  - install the E2E tool;
+  - assign a lead to the UAT Sales for testing.
+- PR #96:
+  - `dev` was merged into `dev-qa-test-automation`; the only conflict was the build log, and both entry sets were kept.
+  - The two new test files were mapped: `copilot-workflow` → SF-AUT-003, `customer-summary` → new ST-AUT-009. Mapping is now 82 files in 17 cases.
+  - Both builds and `npm test` 437/437 passed; GitHub `verify` passed. The Vercel checks are still blocked by team membership, not by code.
+  - Merged with a merge commit as `e773c5e`.
+- The integration branch was merged with the new `dev` (build-log entries from both sides kept).
+- `ST-INT-002` gained a `--own-lead` fixture mode. Run-003 (Regression, app `e773c5e`) PASS 12/12:
+  - the B2B lead was reassigned from Đinh An Khánh to the UAT Sales;
+  - the Sales saw exactly that lead and opened it, and its own reassign attempt was refused with 403;
+  - the lead was returned to Đinh An Khánh and the Sales detail then returned 404; stage stayed Assigned throughout.
+  - Side effects: two assignment records and the usual assignment notifications.
+- Note: running `npm run build` while `next dev` is running overwrites `.next`; restart the dev server afterwards.
+- Remaining: run the AUT map on the new `dev` (ST-AUT-009 and the updated SF-AUT-003 have no run yet); open the integration PR; install Playwright; agree the order-flow test data and its deletion.

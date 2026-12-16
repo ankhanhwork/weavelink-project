@@ -14,11 +14,11 @@
 
 | Scope | Applicable | Pass | Fail | Blocked | Not run | Attempts | Pass rate | Execution coverage |
 |---|---|---|---|---|---|---|---|---|
-| Storefront | 6 | 6 | 0 | 0 | 0 | 6 | 6/6 = 100% | 6/6 = 100% |
-| Staff | 8 | 8 | 0 | 0 | 0 | 8 | 8/8 = 100% | 8/8 = 100% |
-| Shared SYS | 5 | 5 | 0 | 0 | 0 | 6 | 5/5 = 100% | 5/5 = 100% |
+| Storefront | 7 | 7 | 0 | 0 | 0 | 7 | 7/7 = 100% | 7/7 = 100% |
+| Staff | 11 | 11 | 0 | 0 | 0 | 12 | 11/11 = 100% | 11/11 = 100% |
+| Shared SYS | 6 | 6 | 0 | 0 | 0 | 8 | 6/6 = 100% | 6/6 = 100% |
 
-Cycle 1 counts only the automated cases at `07b9a1b`: the typecheck/build gates SF-AUT-001 and ST-AUT-001, the whole-suite gate SYS-AUT-001, and 16 requirement cases mapping all 80 test files (409 tests) through [tools/aut_cases.mjs](../../tools/aut_cases.mjs). Other starter cases stay outside this cycle until scoped. SYS-AUT-001 run-001 failed on a stale build artifact (test fixture error) and passed on retest; both runs are kept. Automated requirement coverage, module level: 12/12 modules (MFG-01 to MFG-12) have at least one passing automated case. This is unit and boundary coverage, not acceptance: screens still need integration, E2E and UAT cases. Exclude SYS from individual totals. Report requirement coverage separately. Refresh this table for each target. Append a snapshot below before switching builds.
+Cycle 1 counts only the automated cases at `07b9a1b`: the typecheck/build gates SF-AUT-001 and ST-AUT-001, the whole-suite gate SYS-AUT-001, and 16 requirement cases mapping all 80 test files (409 tests) through [tools/aut_cases.mjs](../../tools/aut_cases.mjs). Integration cases (02_integration) joined the cycle on 2026-12-15: SF-INT-001, ST-INT-001–003 and SYS-INT-001, scripts in [tests/integration/](../../tests/integration/). They run on local apps backed by the shared class Supabase and record what they write. ST-INT-002 was BLOCKED on 2026-12-15 (UAT Sales password out of date) and passed on retest 2026-12-16; ST-INT-001 passed on 2026-12-16 against an independent read-only SQL oracle. Other starter cases stay outside this cycle until scoped. SYS-AUT-001 run-001 failed on a stale build artifact (test fixture error) and passed on retest; both runs are kept. Automated requirement coverage, module level: 12/12 modules (MFG-01 to MFG-12) have at least one passing automated case. This is unit and boundary coverage, not acceptance: screens still need integration, E2E and UAT cases. Exclude SYS from individual totals. Report requirement coverage separately. Refresh this table for each target. Append a snapshot below before switching builds.
 
 ## Historical evidence and methods
 
