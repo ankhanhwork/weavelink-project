@@ -10,7 +10,6 @@
 
 - [Historical UI images](05_ui_accessibility/legacy/) require classification by screen and role. Keep fixture images separate from actual UAT claims.
 - [Discovery and design integration](02_integration/legacy/) and [Copilot history](test_cases.md#ai-history) supply prior artifacts and case definitions.
-- [Local stress run, 15 December 2026](07_performance/stress/SF-PERF-003_storefront-local-stress/run-001_2026-12-15/result.md) at 62da038: first estimate of 30 to 35 users, not reproduced. The [repeat run](07_performance/stress/SF-PERF-003_storefront-local-stress/run-002_2026-12-15/result.md) places degradation between 40 and 50 users, with no failures and recovery confirmed on one laptop.
 - [Local load run, 15 December 2026](07_performance/load/SF-PERF-002_storefront-local-load/run-001_2026-12-15/result.md) at c5dc734: 20 staggered users, 1,716 requests, no failures, response p95 126 ms on one laptop. Comparison data only, outside SC-006.
 - [Finder run, 31 October 2026](07_performance/load/legacy/mfg04-finder-staging-20261031.json) at 199e8c4d used 50 Published products and concurrency 20. All 1,000 requests returned HTTP 200. API p95 was 245.20 ms. Response-to-panel p95 remains unverified. See [runner](../../../../tools/check_finder_staging.mjs) before planning a local equivalent.
 
