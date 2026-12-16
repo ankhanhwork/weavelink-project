@@ -5573,3 +5573,44 @@ Verification on the integrated branch: workspace typecheck and production builds
   - `docs/build/development-plan.md`, this log.
 - Service usage: none.
 - Remaining: integration and E2E cases (rows D/E). Rerun the map on each new target: `npm run build`, then `node tools/aut_cases.mjs`.
+
+### 2026-12-15 23:15 +07:00 — QA (Quốc Anh) — dev-qa-integration-tests — First integration cases (test plan 02_integration)
+
+- Branch `dev-qa-integration-tests`, stacked on `dev-qa-test-automation` (PR #96, not yet merged) because it extends the same registers. App code at `fd0423b` = `dev` `07b9a1b` plus documentation.
+- Environment: no Docker on this machine, and Thanh's isolated target is Storefront-only without sign-in. The cases therefore run on local `next dev` apps that use the shared class Supabase through `.env`.
+- New `tests/integration/lib.mjs`:
+  - refuses non-local origins, never records cookies, passwords or tokens, and never overwrites a run folder;
+  - writes `result.md` in the test plan template;
+  - recorded runs are named `Retest` when a previous run is given.
+- Results:
+  - `SF-INT-001` PASS 8/8: unregistered address → generic 401 without cookie; foreign Origin → 403; HttpOnly SameSite cookie; the Customer cookie is refused by Staff; sign-out revokes the session on the server.
+  - `ST-INT-003` PASS 10/10: Closed Won, backward, skip, Lost without reason, Other without note, stale version, Mark ready outside Design & Spec Alignment and a forged field are all refused. LEAD-A stage and version unchanged.
+  - `ST-INT-002` BLOCKED: the UAT Sales account `sales@dony.com` is Active with no ban, but sign-in returns 401 AUTHENTICATION_FAILED (last successful sign-in 2026-11-30). No scope check ran and no retries were made, to avoid the login limiter.
+  - `SYS-INT-001` run-001 FAIL 12/13: a repeated cancel returned 200. Investigation: MFG-05 FR-013 and S26 #15 make a repeated cancel a no-op. A read-only database check showed version 4 and one cancel event, so this was a test error and no defect was opened. Expectation corrected.
+  - `SYS-INT-001` run-002 Retest PASS 14/14.
+- Data written to the shared database: two synthetic DesignRequests on the demo Customer's lead, `bcff2464` and `80eb4705`. Both ended Cancelled by the Customer; the awaiting-assessment count is back to its start. Customer sessions created by the scripts were signed out.
+- Evidence scanned: no email addresses or `.env` secret values in any result.
+- Changed files:
+  - `tests/integration/lib.mjs`, `SF-INT-001.mjs`, `ST-INT-002.mjs`, `ST-INT-003.mjs`, `SYS-INT-001.mjs`;
+  - five run folders under `docs/testing/test_evidence/*/02_integration/`;
+  - both `test_cases.md` files, both app reports and `docs/testing/test_report.md`;
+  - `docs/build/development-plan.md`, this log.
+- Service usage: Supabase only through the local apps, plus two read-only MCP queries (UAT Sales account state; REQ-1 version and events). No n8n, Vercel, email or paid calls.
+- Remaining: the owner checks the UAT Sales password, then rerun ST-INT-002 as run-002. ST-INT-001 (S47) is not run yet. E2E cases follow.
+
+### 2026-12-16 — QA (Quốc Anh) — dev-qa-integration-tests — ST-INT-002 retest
+
+- Cause of the 2026-12-15 BLOCKED: the UAT Sales password in `.env` was older than the one in `weavelink-guideline.md` (added 2026-11-30, the same day as the account's last successful sign-in). `.env` was updated from the guideline without printing the value; a backup is kept outside the repository. One sign-in check: 200, capability Sales, then signed out.
+- `ST-INT-002` run-002 Retest PASS 8/8 on app `07b9a1b`:
+  - Sales Admin sees the board; the Sales cannot assign;
+  - the Admin-only Unclassified tab and the Lead In stage return 403;
+  - another owner's lead returns 404 to the Sales, and the Sales' move attempt is refused with stage and version unchanged;
+  - no session returns 401; a bad filter returns 422.
+- Coverage limit: the UAT Sales owns no open lead, so "a Sales sees its own leads" is not exercised. Assigning a lead to it would change shared data and needs the owner's agreement.
+- Finding for the lead: `weavelink-guideline.md` contains plaintext passwords for the Customer, Sales, Sales Admin and System Admin test accounts and is committed to GitHub (AGENTS rule 4). Not changed here; recommend moving them out of the repository and rotating them.
+- The lead asked to hold UAT until the current fixes are merged; code-based tests continue.
+- Changed files:
+  - `tests/integration/ST-INT-002.mjs` (accepts a previous-run reference);
+  - the `run-002_2026-12-16` folder;
+  - the Staff register and report, `docs/testing/test_report.md`, `docs/build/development-plan.md`, this log.
+- Service usage: two Staff sign-ins through the local app (one check, one test run), both signed out. No writes accepted.
