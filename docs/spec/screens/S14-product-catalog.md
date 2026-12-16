@@ -49,8 +49,8 @@ Written requirements take precedence over illustrative mockup content. Product n
 | 7 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 422 invalid fields; 409 stale/duplicate; 429 rate limit; 503 dependency failure |
 | 8 | Search/filter/sort | Action | Query published products using allowlisted filters and pagination. | Available when authorized | Destination: S14 |
 | 9 | Open product | Action | Load public detail after published-state check. | Available when authorized | Destination: S15 |
-| 10 | Compare with AI | Action | Toggle compare mode and enable checkbox selection for 2-4 Published products in the same `branch`; do not show Draft/Hidden/Archived products. | Available when authorized | Destination: AI Copilot compare panel |
-| 11 | AI Copilot compare panel | Component | Pop-up or side drawer that renders the grounded comparison table and verdict. | Available when authorized | Must keep the same `branch` and hide cross-branch items from selection |
+| 10 | Compare with AI | Action | Open the in-chat picker for 2–3 Published products of the same garment type; do not show Draft/Hidden/Archived products. | Available when authorized | Destination: AI Copilot compare panel |
+| 11 | AI Copilot compare panel | Component | Pop-up or side drawer that renders the grounded comparison table and verdict. | Available when authorized | Search is limited to the selected garment type |
 
 ### Product Finder extension on the existing catalogue (Should)
 
@@ -69,11 +69,11 @@ Debounce requests by 250 ms; use MFG-04 performance targets and load profile. Ar
 
 The optional service action references [S24](S24-design-service-request.md), preserving its login and availability rules. Product discovery stays public. Recent searches exist only for the current browser session; this extension adds no MFG-11 query tracking.
 
-### AI Compare and advisory extension (Should)
+### AI shopping assistant (Should)
 
-Compare with AI enters a selection mode while preserving the catalogue query, filters and pagination. Select 2-4 Published products from the same `branch`; disable cross-branch checkboxes and further additions at four products. Show the selected count/group with Clear, Exit compare mode and Compare actions. The AI Copilot drawer displays quantity-tier pricing, material facts, print compatibility, pros/cons and a grounded verdict. The first selected product defines the branch; same-branch products can be added or removed within the comparison limits.
+Open the right-hand chat to compare products, ask about products, or ask about shopping policies. Select products with the chat search. The first Published product sets the displayed garment type and limits later search to that type. Select 2–3 products, clear the selection to change type, and see product facts side by side above the grounded verdict. The catalogue search and filters stay in place.
 
-Guests may read the comparison but must sign in at S05 before sending questions; preserve a safe return route and the comparison context. Advisory opens independently of compare selection and accepts free-form needs after login, returning four candidates by default and eight maximum. Turning recommendations into a comparison still requires 2-4 same-branch products. Product Finder retains its existing keyword matching and suggestion behavior independently.
+Guests can compare and read results. Sign in at S05 before sending free text and return to the same chat selection. Product advisory works without preselection. Policy answers cite approved public Dony sources when available. Existing mockups illustrate the prior UI.
 
 Follow-ups on the five technical criteria use the active comparison set's Product/MaterialProfile/PrintMethod data. Keep only the latest five Q&A exchanges as context. Missing evidence shows "Chưa đủ dữ liệu, Dony sẽ liên hệ trực tiếp." Apply [MFG-04 section 5.5](../specs/spec-MFG-04.md#55-ai-compare-and-advisory-f-prod-013--f-prod-014), including current visibility checks and MVP colour-invariant prices. A suggested product opens its current Published detail on S15.
 
@@ -96,7 +96,7 @@ Follow-ups on the five technical criteria use the active comparison set's Produc
 |---|---|---|---|---|
 | 1 | Search/filter/sort | Activate | Query published products using allowlisted filters and pagination. | S14 |
 | 2 | Open product | Activate | Load public detail after published-state check. | S15 |
-| 3 | Compare with AI | Activate | Enter compare mode and let the user select 2-4 Published products in the same `branch`; products from other groups are disabled via checkbox state. | AI Copilot compare panel |
+| 3 | Compare with AI | Activate | Open the chat picker and filter by the first product’s garment type. | AI Copilot compare panel |
 | 4 | AI Copilot compare panel | Activate | Show grounded comparison facts and verdict; guests may view, but free-text chat requires login with a safe `return_to` back to this screen. | S14 or login flow |
 
 Portal: Guest/Member. Route: /catalog. Back preserves the originating route and filters. 
@@ -119,7 +119,7 @@ Portal: Guest/Member. Route: /catalog. Back preserves the originating route and 
 5. Unknown filters or a query longer than 100 characters are rejected without broadening; late responses cannot overwrite newer query/filter state.
 6. Keyboard navigation, Enter/Escape/clear, full-results navigation and optional S24 navigation preserve the specified route and release boundaries.
 
-7. Compare mode preserves search/filter state; 2-4 same-branch products can be compared, cross-branch items and a fifth addition are blocked, and invalid/stale selections are rechecked before use.
+7. The chat preserves catalogue filters, compares 2–3 products, excludes other garment types, and rechecks current product eligibility.
 8. Guest sees the grounded comparison but cannot send questions until login restores the comparison context; authenticated advisory works without preselection and observes the 4-default/8-maximum candidate cap.
 9. Technical follow-ups use the selected products and latest five exchanges; missing evidence returns the fixed fallback, and colour selection does not change a product's MVP price table.
 
@@ -152,7 +152,7 @@ Applies MFG-04 section 5.6; where this differs from text above, this section app
 - Category tree: six level-1 categories with sub-categories and counts (MFG-04 5.6.1); industry, material, colour group, style, audience and print-method filters. Filters apply automatically (typing after 0.4 s, selections at once); only "Clear filters" remains.
 - Cards show "From X ₫" = lowest tier base + cheapest material surcharge; the reference-price note appears on S15.
 - Search reports ignored words ("Ignored: nữ") and searches sub-category, industry, audience, style and size (MFG-04 5.6.6). Keyword chips stay on one line; the close control is an icon button in the panel header.
-- Compare uses compare groups (MFG-04 5.6.5) instead of `branch`; disabled cards state "Only compare within: <group>". The compare tray does not cover cards and keeps its button on one line.
+- Compare uses the garment type of the first selection. Search and selection are inside the chat.
 - AI Copilot compare panel: the comparison table is visible above the verdict; scores show as 1–5 dots with the better cell highlighted; labels follow the selected language; internal notes and placeholder data are never shown; chips have remove and "+ Add product (n left)"; follow-up suggestions and the grounding line follow S14-03.
 - Advisory follows S14-04: intent line ("Intent: … · Searched N → M candidates"), candidate cards with image, name, material and reason, "From X ₫", "Compare these" (one group only) and "View product"; product names never show the "· Demo n" suffix.
 
