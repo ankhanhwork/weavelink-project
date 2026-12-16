@@ -57,6 +57,7 @@ export async function readRequest(request:Request,id:string){
       if(!row)throw new DesignError(404,"NOT_FOUND","Request not found.");
       const assets=(await client.query("select asset_id from app_private.design_request_assets where design_request_id=$1 order by display_order",[id])).rows;
       const shared_versions=(await client.query(`select d.design_id,d.shared_version=v.version as is_current,v.design_version_id,v.version,v.source,v.review_state,v.change_note,v.created_at,
+        jsonb_build_object('material',v.configuration_json->>'material','color',v.configuration_json->>'color','print_method',(select m.name from app_private.print_methods m where m.print_method_id::text=v.configuration_json->>'print_method')) as configuration,
         coalesce((select jsonb_agg(jsonb_build_object('asset_id',pl.asset_id,'side',pl.side) order by pl.placement_id) from app_private.design_placements pl where pl.design_version_id=v.design_version_id),'[]') as assets,
         (select to_jsonb(f) from app_private.design_feedback f where f.design_version_id=v.design_version_id) as feedback,
         (select to_jsonb(a) from app_private.customer_approvals a where a.design_version_id=v.design_version_id) as approval,

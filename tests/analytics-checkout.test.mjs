@@ -12,7 +12,7 @@ test('checkout events reject client milestones, switched accounts and unverified
 });
 test('eligible checkout replays its original timestamp and requires current product rules',async t=>{
  const calls=db(t);const a=await recordCheckout(request()),b=await recordCheckout(request());assert.equal(a.status,200);assert.deepEqual(await a.json(),await b.json());
- const check=calls.find(c=>c.sql.startsWith('select j.journey_id'));assert.match(check.sql,/p.current_version=pv.version/);assert.match(check.sql,/v.review_state='Approved'/);assert.match(check.sql,/analytics_design_attribution/);
+ const check=calls.find(c=>c.sql.startsWith('select j.journey_id'));assert.match(check.sql,/pv.version=p.current_version/);assert.match(check.sql,/v.source<>'CustomerUploaded' or v.product_version_id=pv.product_version_id/);assert.match(check.sql,/v.review_state='Approved'/);assert.match(check.sql,/analytics_design_attribution/);
  assert.ok(calls.filter(c=>c.sql.startsWith('insert')).every(c=>c.sql.includes('on conflict(journey_id) do nothing')));
 });
 test('checkout tracking remains off until explicitly activated',async t=>{
