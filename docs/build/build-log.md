@@ -5769,3 +5769,18 @@ Verification on the integrated branch: workspace typecheck and production builds
   - Side effects: two assignment records and the usual assignment notifications.
 - Note: running `npm run build` while `next dev` is running overwrites `.next`; restart the dev server afterwards.
 - Remaining: run the AUT map on the new `dev` (ST-AUT-009 and the updated SF-AUT-003 have no run yet); open the integration PR; install Playwright; agree the order-flow test data and its deletion.
+
+### 2026-12-16 23:20 +07:00 — QA (Quốc Anh) — dev-qa-integration-tests — QA tracker and SYS-INT-002 paused
+
+- Added [docs/testing/qa-tracker.md](../testing/qa-tracker.md): the step-by-step plan for code-based testing with current status (owner request).
+- SYS-INT-002 (order flow up to, not including, the deposit; owner chose to stop before the deposit so the demo lead is not closed as Won) was prepared but not run.
+- Reason for the pause: read-only checks found the shared class database 8 migrations ahead of `dev`, all applied 2026-12-16 or earlier from branches that are not merged. Several change order rules:
+  - `moq10_max499_price_tiers`, `buyer_declaration_sample_rules`, `b2c_individual_buyer`, `individual_dony_design_service`;
+  - `dony_design_orderable_current_product`, from `dev-na-design-approval-fix`, unmerged. It replaced the 1.6 `design_orderable` (Mark ready gate): Dony and imported designs no longer need the product's current published version. S30 order options still require it, so the two now disagree; for example design `a7591fb1` is "orderable" for the gate but S30 returns 404.
+  - Some of these migration files are not on any pushed branch.
+  - A run now would test local `dev` code against a database from other work, and its result would not belong to any commit.
+- Fixture notes for the resumed case: the demo Customer's only S30-orderable designs come from design requests, so ordering one also claims a `sales_case_first_orders` row. Two contract templates are Active. Contract signing needs the Customer password re-confirmed and the exact profile name.
+- Needs the lead:
+  - confirm which migrations belong to unmerged work and when they merge;
+  - decide whether the Mark ready gate should follow the new orderable rule or S30's.
+- Service usage: read-only MCP queries; local Storefront and Staff reads (no writes).
