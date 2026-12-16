@@ -34,7 +34,7 @@ R6-1 · 11 Storefront checks passed. See [shared defects](../staff/bug_report.md
 
 | Method | Applicable | Pass | Fail | Blocked | Not run | Evidence and open risks |
 |---|---|---|---|---|---|---|
-| Automated | 6 | 6 | 0 | 0 | 0 | SF-AUT-001 (typecheck, build) and SF-AUT-002–006 (136 tests mapped by [tools/aut_cases.mjs](../../../../tools/aut_cases.mjs)) at 07b9a1b. Shared suites counted under SYS-AUT |
+| Automated | 6 | 6 | 0 | 0 | 0 | SF-AUT-001–006 PASS at `7294951` (Cycle 2). Cycle 1 runs at `07b9a1b` are in the history. Shared suites counted under SYS-AUT. Map: [tools/aut_cases.mjs](../../../../tools/aut_cases.mjs) |
 | Integration | 1 | 1 | 0 | 0 | 0 | [SF-INT-001](02_integration/SF-INT-001_customer-session-lifecycle/run-001_2026-12-15/result.md) customer session, scripts in [tests/integration/](../../../../tests/integration/). Runs on local apps backed by the shared class Supabase |
 | E2E | Pending | — | — | — | — | Awaiting baseline |
 | UAT | Pending | — | — | — | — | Awaiting baseline |
