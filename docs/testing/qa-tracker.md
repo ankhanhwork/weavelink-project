@@ -32,8 +32,8 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ⏸ waiting on someon
 
 | # | Step | Status | Notes |
 |---|---|---|---|
-| 15 | Install Playwright and run a smoke check | ✅ 2026-12-16 | 1.65.2, Chromium only, smoke 2/2; work on `dev-qa-e2e-playwright`, not committed yet |
-| 16 | Commit and open a PR for Playwright | ⬜ | |
+| 15 | Install Playwright and run a smoke check | ✅ 2026-12-16 | 1.65.2, Chromium only, smoke 2/2 |
+| 16 | Commit and open a PR for Playwright | 🔄 2026-12-16 | Committed on `dev-qa-tracker` with the tracker; PR open |
 | 17 | SYS-E2E-002 design request journey (Customer → Staff → Customer) | ⬜ | |
 | 18 | SYS-E2E-001 cancellation and refund across both sites | ⬜ | Existing case in the Staff register |
 

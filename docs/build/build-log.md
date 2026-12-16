@@ -5770,6 +5770,22 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Note: running `npm run build` while `next dev` is running overwrites `.next`; restart the dev server afterwards.
 - Remaining: run the AUT map on the new `dev` (ST-AUT-009 and the updated SF-AUT-003 have no run yet); open the integration PR; install Playwright; agree the order-flow test data and its deletion.
 
+### 2026-12-16 22:40 +07:00 — QA (Quốc Anh) — dev-qa-e2e-playwright — Install Playwright for E2E
+
+- Owner instruction (2026-12-16): install the E2E tool.
+- Added `@playwright/test` 1.65.2 as an exact devDependency.
+  - Version choice: the newest 1.66.0 was published 2026-12-10, under two weeks old, so 1.65.2 (2026-12-01) was used.
+  - `npm audit` was unchanged before and after: 6 moderate and 2 high, all pre-existing.
+  - npm's reformatting of the `overrides` line was reverted; the only `package.json` changes are the dependency and a new script.
+- Downloaded Playwright Chromium 159 and its headless shell to the user cache (`~/Library/Caches/ms-playwright`), not to the repository.
+- New files:
+  - `tests/e2e/playwright.config.mjs`: refuses non-local origins; one worker; no retries; trace and screenshot only on failure; output in the git-ignored `.local/e2e/`.
+  - `tests/e2e/smoke.e2e.mjs`.
+- `npm run test:e2e` runs the E2E tests. `tests/e2e/` is outside the `tests/*.test.mjs` glob, so `npm test` and `tools/aut_cases.mjs` are unaffected (437/437, mapping valid).
+- Smoke check: first run failed on an ambiguous selector in the new test (two "Browse catalog" links on the home page). After the fix, 2/2 pass: Storefront main navigation renders, and a signed-out Staff visitor reaches the sign-in form.
+- Service usage: npm registry and the Playwright CDN downloads; local apps only.
+- Remaining: E2E journey cases (`SYS-E2E-002+`). The work was later committed on `dev-qa-tracker` together with the QA tracker (one PR); smoke 2/2, `npm test` 437/437 and typecheck rechecked there after `npm ci`.
+
 ### 2026-12-16 23:20 +07:00 — QA (Quốc Anh) — dev-qa-integration-tests — QA tracker and SYS-INT-002 paused
 
 - Added [docs/testing/qa-tracker.md](../testing/qa-tracker.md): the step-by-step plan for code-based testing with current status (owner request).
