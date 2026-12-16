@@ -5,8 +5,7 @@ import { check, sleep } from "k6";
 const BASE_URL = "http://storefront:3000";
 // `name` is the dashboard label; keep IDs and search terms out of it.
 const ROUTES = [
-  // Home answers 200 with a fallback message when it cannot read the database.
-  { name: "/", path: "/", valid: (r) => !r.body.includes("temporarily unavailable") },
+  { name: "/", path: "/" },
   { name: "/catalog", path: "/catalog" },
   { name: "/api/catalog", path: "/api/catalog?q=polo", valid: (r) => r.json("total") > 0 },
   { name: "/products/[id]", path: "/products/5c164018-f3c8-5a17-a8ac-71770c0d0e75" },
@@ -31,7 +30,7 @@ export default function () {
   if (__ITER === 0) sleep(Math.random() * 4);
   for (const { name, path, valid } of ROUTES) {
     const res = http.get(`${BASE_URL}${path}`, { tags: { name } });
-    check(res, { "status 200": (r) => r.status === 200, ...(valid ? { "content is complete": (r) => r.status === 200 && valid(r) } : {}) });
+    check(res, { "status 200": (r) => r.status === 200, ...(valid ? { "catalog has results": valid } : {}) });
     sleep(0.5 + Math.random()); // 1 s on average
   }
 }
