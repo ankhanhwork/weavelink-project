@@ -5748,3 +5748,24 @@ Verification on the integrated branch: workspace typecheck and production builds
   - the run folder;
   - the Staff register and report, `docs/testing/test_report.md`, `docs/build/development-plan.md`, this log.
 - Service usage: four read-only MCP queries (data survey and oracle); Staff API through the local app.
+
+### 2026-12-16 22:15 +07:00 — QA (Quốc Anh) — dev-qa-test-automation, dev-qa-integration-tests — Merge PR #96 and close the ST-INT-002 gap
+
+- Owner instructions (2026-12-16, in chat):
+  - merge PR #96;
+  - test order flows by writing data and deleting it afterwards;
+  - install the E2E tool;
+  - assign a lead to the UAT Sales for testing.
+- PR #96:
+  - `dev` was merged into `dev-qa-test-automation`; the only conflict was the build log, and both entry sets were kept.
+  - The two new test files were mapped: `copilot-workflow` → SF-AUT-003, `customer-summary` → new ST-AUT-009. Mapping is now 82 files in 17 cases.
+  - Both builds and `npm test` 437/437 passed; GitHub `verify` passed. The Vercel checks are still blocked by team membership, not by code.
+  - Merged with a merge commit as `e773c5e`.
+- The integration branch was merged with the new `dev` (build-log entries from both sides kept).
+- `ST-INT-002` gained a `--own-lead` fixture mode. Run-003 (Regression, app `e773c5e`) PASS 12/12:
+  - the B2B lead was reassigned from Đinh An Khánh to the UAT Sales;
+  - the Sales saw exactly that lead and opened it, and its own reassign attempt was refused with 403;
+  - the lead was returned to Đinh An Khánh and the Sales detail then returned 404; stage stayed Assigned throughout.
+  - Side effects: two assignment records and the usual assignment notifications.
+- Note: running `npm run build` while `next dev` is running overwrites `.next`; restart the dev server afterwards.
+- Remaining: run the AUT map on the new `dev` (ST-AUT-009 and the updated SF-AUT-003 have no run yet); open the integration PR; install Playwright; agree the order-flow test data and its deletion.
