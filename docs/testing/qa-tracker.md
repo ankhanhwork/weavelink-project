@@ -24,8 +24,8 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ⏸ waiting on someon
 | 9 | ST-INT-003 pipeline stage gates | ✅ 2026-12-15 | PASS 10/10 |
 | 10 | SYS-INT-001 design request lifecycle | ✅ 2026-12-15 | run-002 PASS 14/14 |
 | 11 | Merge PR #104 (integration) into `dev` | ✅ 2026-12-16 | Merged by the lead as `d8d1f71` |
-| 12 | SF-INT-002 Storefront catalog (read-only) | ⬜ | |
-| 13 | ST-INT-004 Staff order scope (read-only) | ⬜ | |
+| 12 | SF-INT-002 Storefront catalog (read-only) | ✅ 2026-12-16 | Run done: FAIL 9/10, found BUG-17 (price sort) |
+| 13 | ST-INT-004 Staff order scope (read-only) | ✅ 2026-12-16 | PASS 10/10; own-order visibility not exercised |
 | 14 | SYS-INT-002 order flow up to, not including, the deposit | ⏸ | Owner decision 2026-12-16: stop before deposit; the order ends Cancelled and is kept. Paused 2026-12-16: the shared database has 8 migrations that are not in `dev` (order rules such as MOQ/price tiers, buyer declaration, B2C buyer), so results would not match any commit. Resume when those branches are merged or the team confirms the database state |
 
 ## Phase 3 · Browser E2E (`03_e2e`)
@@ -41,7 +41,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ⏸ waiting on someon
 
 | # | Step | Status | Notes |
 |---|---|---|---|
-| 19 | Log real failures as BUG, retest after the fix | ⬜ | No product defect found yet; both FAILs so far were test errors |
+| 19 | Log real failures as BUG, retest after the fix | 🔄 | BUG-17 open (catalog API price sort, SF-INT-002). Earlier FAILs were test errors |
 | 20 | When the team's fixes are merged, rerun all code-based cases on the new commit | ⬜ | |
 
 ## Phase 5 · Summary (row I)
