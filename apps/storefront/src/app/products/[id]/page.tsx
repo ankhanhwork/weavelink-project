@@ -1,3 +1,4 @@
+import {CopilotCompareButton} from "../../catalog/copilot";
 import {Breadcrumbs} from "../../breadcrumbs";
 import { notFound } from "next/navigation";
 import { readProduct, readStyleMaterials } from "../../../lib/catalog-query";
@@ -52,8 +53,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         </div>
       </section>
     </div>
-    {/* S15 compare: open the catalogue with this product already ticked; the floating Copilot answers questions about it. */}
-    <p className="detail-compare-link"><a href={`/catalog#compare=${product.product_id}`}><span aria-hidden="true">✦</span> Compare with other products</a></p>
+    <p className="detail-compare-link"><CopilotCompareButton productId={product.product_id} /></p>
     {/* S15 (2026-11-23): Coolmate-style detail sections built only from stored catalogue data. */}
     <div className="detail-sections">
       <details className="detail-section" open><summary><h2>Highlights</h2></summary>

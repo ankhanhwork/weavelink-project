@@ -1,13 +1,17 @@
 "use client";
+import {chatActions,type ChatAction} from "../../lib/copilot-actions";
 import {useEffect,useRef,useState} from "react";
-import type {ReactNode} from "react";
+import {catalogImageSrc} from "../../lib/catalog-presentation";
 import {displayName,styleName} from "../../lib/catalog-styles";
 import {printMethodLabel} from "../../../../../packages/domain/catalog/print-rules";
-type Candidate={product_id:string;name:string;branch:string;sku?:string;image_id?:string|null;catalog_image_url?:string};
+type Candidate={product_id:string;name:string;category:string;branch:string;sku?:string;image_id?:string|null;image_ids?:string[];catalog_image_url?:string;price_from?:number};
 type Profile=Record<string,unknown>|null;
-type Fact={product_id:string;product_version:number;branch:string;facts:{name:string;sku?:string;min_order_quantity:number;max_units_per_order:number;tiers:{from:number;to:number|null;unit_price_vnd:number}[];materials:{label:string;surcharge_vnd:number;profile:Profile}[];print_methods:{option:string;surcharge_vnd:number;method:Record<string,unknown>|null}[];industries?:string[]}};
+type Fact={product_id:string;product_version:number;branch:string;facts:{name:string;category:string;sku?:string;min_order_quantity:number;max_units_per_order:number;tiers:{from:number;to:number|null;unit_price_vnd:number}[];materials:{label:string;surcharge_vnd:number;profile:Profile}[];print_methods:{option:string;surcharge_vnd:number;method:Record<string,unknown>|null}[];industries?:string[]}};
 type Intent={industries:string[];criteria:string[];season:"hot"|"cold"|null;searched?:number;matched?:number};
-type Answer={answer:string;candidate_product_ids:string[];products:Fact[];intent?:Intent};
+type ChatSummary={conversation_id:string;title:string|null;updated_at?:string};
+type ChatHistory={conversation_id?:string;exchanges:Exchange[];selection:string[];conversations?:ChatSummary[]};
+type Exchange={question:string;answer:string;action?:ChatAction;comparison?:{products:Fact[];fromCurrentCatalog?:boolean}};
+type Answer={exchange?:Exchange;route?:"compare"|"policy"|"outside"|"product";answer:string;candidate_product_ids:string[];products:Fact[];intent?:Intent};
 const shown=(name:string)=>displayName(styleName(name));
 const money=(n:number)=>`${n.toLocaleString("vi-VN")} ₫`;
 // MFG-04 5.6.3: scores 1–5 per fabric criterion, shown as dots (S14-03).
@@ -16,93 +20,312 @@ const criterionLabel:Record<string,string>=Object.fromEntries(criteria);
 const score=(p:Profile,key:string)=>typeof p?.[`score_${key}`]==="number"?Number(p[`score_${key}`]):null;
 const Dots=({n}:{n:number})=><span className="copilot-dots" aria-label={`${n} of 5`}>{[1,2,3,4,5].map(i=><i key={i} className={i<=n?"is-on":""}/>)} <b>{n}/5</b></span>;
 const fromPrice=(f:Fact["facts"])=>f.tiers.length?Math.min(...f.tiers.map(t=>t.unit_price_vnd))+(f.materials.length?Math.min(...f.materials.map(m=>m.surcharge_vnd)):0):null;
-const followUps=["Which one is better for heavy sweat?","Which survives daily machine washing?","Best print for a 6-colour logo?"];
 
-export function Copilot({products,anchor,launcher=false,children}:{products:Candidate[];anchor?:Candidate;launcher?:boolean;children?:(state:{selecting:boolean;selected:string[];toggle:(p:Candidate)=>void;disabled:(p:Candidate)=>boolean;reason:(p:Candidate)=>string})=>ReactNode}) {
-  const [selecting,setSelecting]=useState(false),[selected,setSelected]=useState<string[]>(anchor?[anchor.product_id]:[]),[catalog,setCatalog]=useState<Candidate[]>(products),[mode,setMode]=useState<"compare"|"advisory">("compare"),[question,setQuestion]=useState(""),[answer,setAnswer]=useState<Answer>(),[error,setError]=useState(""),[busy,setBusy]=useState(false),[member,setMember]=useState(false),[name,setName]=useState(""),[opened,setOpened]=useState(false),[asked,setAsked]=useState(""),[wide,setWide]=useState(false),[past,setPast]=useState<{question:string;answer:string}[]>([]),[contextId,setContextId]=useState<string>();
+function ReplyText({text,language}:{text:string;language:"en"|"vi"}) {
+  const formatted=text.trim().replace(/[ \t]+(?=[•●▪]\s+|\d{1,2}\)\s+|[-*]\s+(?:\*\*|[A-ZÀ-Ỹ]))/gu,"\n");
+  if(formatted.length<=400)return <p className="copilot-answer">{formatted}</p>;
+  const boundary=formatted.lastIndexOf("\n",350);
+  const split=boundary>=160?boundary:formatted.lastIndexOf(" ",350);
+  const end=split>0?split:350;
+  return <>
+    <p className="copilot-answer">{formatted.slice(0,end)}</p>
+    <details className="copilot-reply-details">
+      <summary>{language==="vi"?"Xem thêm":"Read more"}</summary>
+      <p className="copilot-answer">{formatted.slice(end).trimStart()}</p>
+    </details>
+  </>;
+}
+
+function ComparisonTable({comparison,language}:{comparison:NonNullable<Exchange["comparison"]>;language:"en"|"vi"}) {
+  const {products,fromCurrentCatalog}=comparison;
+  const best=(key:string)=>Math.max(0,...products.map(p=>Math.max(0,...(p.facts.materials??[]).map(m=>score(m.profile,key)??0))));
+  return <>
+    {fromCurrentCatalog&&<p className="copilot-note">{language==="vi"?"Bảng được khôi phục từ catalog hiện tại. Nhận xét bên dưới là câu trả lời đã lưu.":"Table restored from the current catalog. The verdict below is the saved reply."}</p>}
+    <div className="copilot-table" role="region" aria-label="Product comparison facts" tabIndex={0}><table><thead><tr><th/>{products.map(p=><th key={p.product_id} scope="col"><small>{p.facts.sku}</small><a href={`/products/${p.product_id}`}>{shown(p.facts.name)}</a></th>)}</tr></thead><tbody>
+          <tr className="copilot-group"><th colSpan={products.length+1}>Price / piece by order quantity</th></tr>
+          <tr><th scope="row">Quantity tiers</th>{products.map(p=><td key={p.product_id}>
+            {(p.facts.tiers??[]).filter(t=>t.to===null||t.to>=p.facts.min_order_quantity).map(t=><p key={t.from}>
+              {Math.max(t.from,p.facts.min_order_quantity)}{t.to===null?"+":`–${t.to}`} pcs · {money(t.unit_price_vnd)}
+            </p>)}
+          </td>)}</tr>
+          <tr className="copilot-group"><th colSpan={products.length+1}>Fabric · material profile</th></tr>
+          <tr><th scope="row">Material</th>{products.map(p=><td key={p.product_id}>{(p.facts.materials??[]).map(m=><p key={m.label}>{m.label}{m.surcharge_vnd?` · +${money(m.surcharge_vnd)}`:""}</p>)}</td>)}</tr>
+          {criteria.map(([key,label])=>{const top=best(key);return <tr key={key}><th scope="row">{label}</th>{products.map(p=>{const scores=(p.facts.materials??[]).map(m=>({m,n:score(m.profile,key)}));const max=Math.max(0,...scores.map(s=>s.n??0));
+            return <td key={p.product_id} className={max&&max===top&&products.length>1?"is-best":""}>{scores.some(s=>s.n!==null)?scores.map(s=><p key={s.m.label}>{p.facts.materials.length>1&&<small>{s.m.label} </small>}{s.n!==null?<Dots n={s.n}/>:"—"}</p>):<span className="copilot-missing">No data yet</span>}</td>;})}</tr>;})}
+          <tr className="copilot-group"><th colSpan={products.length+1}>Print &amp; production</th></tr>
+          <tr><th scope="row">Print methods</th>{products.map(p=><td key={p.product_id}>{[...new Set((p.facts.print_methods??[]).filter(o=>o.method).map(o=>printMethodLabel({code:(o.method!.code as string)??null,name:String(o.method!.name)})))].join(" · ")||"—"}</td>)}</tr>
+          <tr><th scope="row">MOQ / max per order</th>{products.map(p=><td key={p.product_id}>{p.facts.min_order_quantity} / {p.facts.max_units_per_order} pcs</td>)}</tr>
+        </tbody></table></div>
+  </>;
+}
+
+function ComparisonProduct({product,language}:{product:Candidate;language:"en"|"vi"}) {
+  const source=catalogImageSrc(product)??(product.image_ids?.[0]?`/api/catalog/images/${product.image_ids[0]}`:undefined);
+  const [failedImage,setFailedImage]=useState<string>();
+  return <>
+    <span className="copilot-product-photo">
+      {source&&failedImage!==source
+        ? <img src={source} alt="" loading="lazy" onError={()=>setFailedImage(source)}/>
+        : <span>{language==="vi"?"Chưa có ảnh":"No image"}</span>}
+    </span>
+    <span className="copilot-product-label">
+      {product.sku&&<span className="copilot-product-sku">{product.sku}</span>}
+      <strong>{shown(product.name)}</strong>
+      <span className="copilot-product-price">{typeof product.price_from==="number"
+        ? <>{language==="vi"?"Từ":"From"} <b>{money(product.price_from)}</b> {language==="vi"?"/ sản phẩm":"/ garment"}</>
+        : language==="vi"?"Chưa có giá":"Price unavailable"}</span>
+    </span>
+  </>;
+}
+
+export function CopilotCompareButton({productId}:{productId?:string}) {
+  return <button type="button" className="copilot-entry" onClick={()=>window.dispatchEvent(new CustomEvent("dony-compare",{detail:productId}))}><span aria-hidden="true">✦</span>{productId?"Compare products":"Shop with Dony AI"}</button>;
+}
+
+export function Copilot({language}:{language:"en"|"vi"}) {
+  const [selected,setSelected]=useState<string[]>([]),[catalog,setCatalog]=useState<Candidate[]>([]),[mode,setMode]=useState<"compare"|"advisory">("advisory"),[question,setQuestion]=useState(""),[answer,setAnswer]=useState<Answer>(),[error,setError]=useState(""),[busy,setBusy]=useState(false),[member,setMember]=useState(false),[loading,setLoading]=useState(false),[historyError,setHistoryError]=useState(false),[opened,setOpened]=useState(false),[asked,setAsked]=useState(""),[wide,setWide]=useState(false),[past,setPast]=useState<Exchange[]>([]),[contextId,setContextId]=useState<string>();
+  const [search,setSearch]=useState(""),[pickerError,setPickerError]=useState(false),[topic,setTopic]=useState<"chat"|"advisory"|"policy">("chat");
+  const [chatId,setChatId]=useState<string>();
+  const [chats,setChats]=useState<ChatSummary[]>([]);
+  const [showHistory,setShowHistory]=useState(false);
+  const [chatError,setChatError]=useState("");
+  const [failedQuestion,setFailedQuestion]=useState("");
+  const [suggestions,setSuggestions]=useState<string[]>([]);
+  const [entryProduct,setEntryProduct]=useState<string>();
+  const transcriptBottom=useRef<HTMLDivElement>(null);
   const limit=4;
-  const dialog=useRef<HTMLDialogElement>(null),abort=useRef<AbortController|null>(null);
+  const dialog=useRef<HTMLDialogElement>(null),abort=useRef<AbortController|null>(null), composer=useRef<HTMLInputElement>(null);
   const [returnTo,setReturnTo]=useState("/catalog");
-  useEffect(()=>{setCatalog(c=>[...new Map([...c,...products].map(p=>[p.product_id,p])).values()]);},[products]);
   useEffect(()=>{
-    const c=new AbortController();fetch("/api/auth/session",{signal:c.signal,cache:"no-store"}).then(async r=>{setMember(r.ok);if(r.ok){const b=await r.json();setName(String(b.full_name??"").trim().split(/\s+/).pop()??"");}}).catch(()=>setMember(false));
+    const controller=new AbortController();
+    const hash=new URLSearchParams(window.location.hash.slice(1));
+    const ids=(hash.get("compare")??"").split(",").filter(id=>/^[a-f0-9-]{36}$/i.test(id));
+    if(ids.length&&ids.length<=3){
+      setSelected([...new Set(ids)]);setEntryProduct(ids[0]);
+      Promise.all(ids.map(id=>fetch(`/api/catalog/${id}`,{signal:controller.signal}).then(r=>r.ok?r.json():null)))
+        .then(items=>{setCatalog(old=>[...old,...items.filter(Boolean)]);setSelected(items.filter(Boolean).map(p=>p.product_id));}).catch(()=>{});
+    }
+    if(ids.length||hash.get("advisory")==="1"){setOpened(true);setContextId(window.location.pathname.match(/^\/products\/([0-9a-f-]{36})/i)?.[1]);}
     setReturnTo(window.location.pathname+window.location.search+window.location.hash);
-    const hash=new URLSearchParams(window.location.hash.slice(1)),ids=hash.get("compare")?.split(",").filter(x=>/^[a-f0-9-]{36}$/i.test(x))??[];
-    if(ids.length&&ids.length<=4&&(!anchor||ids.includes(anchor.product_id))){setSelected(ids);setSelecting(true);}
-    if(hash.get("advisory")==="1"){setMode("advisory");setOpened(true);}
-    if(anchor||ids.length)fetch("/api/catalog?page_size=100",{signal:c.signal,cache:"no-store"}).then(async r=>{if(!r.ok)throw new Error("Candidates unavailable.");return r.json();}).then(b=>setCatalog(b.products)).catch(()=>{});
-    return()=>{c.abort();abort.current?.abort();};
-  },[anchor?.product_id]);
+    return()=>{controller.abort();abort.current?.abort();};
+  },[]);
+  useEffect(()=>{
+    function compare(event:Event){
+      showChat((event as CustomEvent<string|undefined>).detail);
+    }
+    window.addEventListener("dony-compare",compare);
+    return()=>window.removeEventListener("dony-compare",compare);
+  },[]);
   useEffect(()=>{if(opened&&!dialog.current?.open)dialog.current?.showModal();if(!opened&&dialog.current?.open)dialog.current?.close();},[opened]);
-  const group=catalog.find(p=>p.product_id===selected[0])?.branch??anchor?.branch;
-  const disabled=(p:Candidate)=>p.product_id===anchor?.product_id||(!selected.includes(p.product_id)&&((!!group&&p.branch!==group)||selected.length>=4));
-  const reason=(p:Candidate)=>!!group&&p.branch!==group?`Only compare within: ${group}`:selected.length>=4&&!selected.includes(p.product_id)?"Up to 4 products":"";
-  function choose(ids:string[]){setSelected(ids);setAnswer(undefined);abort.current?.abort();setBusy(false);const url=new URL(window.location.href);url.hash=ids.length?new URLSearchParams({compare:ids.join(",")}).toString():"";window.history.replaceState(null,"",url);setReturnTo(url.pathname+url.search+url.hash);}
-  const toggle=(p:Candidate)=>{if(disabled(p))return;choose(selected.includes(p.product_id)?selected.filter(id=>id!==p.product_id):[...selected,p.product_id]);};
-  async function send(followup=false,text=question){
-    if(busy)return;abort.current?.abort();const c=new AbortController();abort.current=c;setBusy(true);setError("");setAnswer(undefined);
-    const q=followup||mode==="advisory"?text:"";setAsked(q);const language=document.documentElement.lang==="vi"?"vi":"en";
-    try{const r=await fetch("/api/catalog/copilot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode,...(mode==="compare"?{product_ids:selected}:{candidate_limit:limit,...(contextId?{context_product_id:contextId}:{})}),question:q,language}),signal:c.signal});const b=await r.json();if(r.status===401)setMember(false);
-      // Customers see a plain message; codes and request ids stay out of the UI.
-      if(!r.ok)throw new Error(b.error?.message??"AI Copilot is unavailable right now.");setAnswer(b);if(q)setPast(h=>[...h,{question:q,answer:b.answer}].slice(-5));setAsked("");if(followup)setQuestion("");}
-    catch(e){if((e as Error).name!=="AbortError")setError(e instanceof Error?e.message:"AI Copilot is unavailable right now.");}finally{if(abort.current===c)setBusy(false);}
+  async function restoreChat(history:ChatHistory,signal:AbortSignal){
+    setChatId(history.conversation_id);setPast(history.exchanges);
+    if(history.conversations)setChats(history.conversations);
+    const action=history.exchanges.findLast(turn=>turn.action)?.action;
+    setMode(action==="start_compare"?"compare":"advisory");
+    setTopic(action==="start_policy"?"policy":action==="start_product"?"advisory":"chat");
+    setSelected([]);
+    if(action!=="start_compare"||!history.selection.length)return;
+    const items=await Promise.all(history.selection.map(id=>fetch(`/api/catalog/${id}`,{signal}).then(r=>r.ok?r.json():null)));
+    if(signal.aborted)return;
+    setCatalog(old=>[...old,...items.filter(Boolean)]);
+    setSelected(items.filter(Boolean).map(p=>p.product_id));
   }
-  function open(next:"compare"|"advisory"){setMode(next);setAnswer(undefined);setError("");setAsked("");setOpened(true);
-    // Product pages pin their product as the advisory context; the last five exchanges for that context are restored.
-    const ctx=next==="advisory"?window.location.pathname.match(/^\/products\/([0-9a-f-]{36})/i)?.[1]:undefined;setContextId(ctx);
-    const expected=next==="compare"?selected:ctx?[ctx]:[];
-    fetch("/api/catalog/copilot",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(h=>setPast(h&&JSON.stringify(h.selection)===JSON.stringify(expected)?h.exchanges:[])).catch(()=>setPast([]));const url=new URL(window.location.href);const h=new URLSearchParams(url.hash.slice(1));if(next==="advisory")h.set("advisory","1");else h.delete("advisory");url.hash=h.toString();window.history.replaceState(null,"",url);setReturnTo(url.pathname+url.search+url.hash);}
-  const close=()=>{setOpened(false);abort.current?.abort();setBusy(false);};
-  const ask=(text:string)=>{if(!member){window.location.assign(`/login?return_to=${encodeURIComponent(returnTo)}`);return;}setQuestion(text);void send(true,text);};
+  useEffect(()=>{
+    if(!opened)return;
+    const controller=new AbortController();
+    setLoading(true);setHistoryError(false);setMember(false);setPast([]);setChats([]);setChatError("");setShowHistory(false);
+    fetch("/api/catalog/copilot",{signal:controller.signal,cache:"no-store"}).then(async response=>{
+      if(response.status===401)return;
+      if(!response.ok)throw new Error();
+      const history=await response.json();
+      if(controller.signal.aborted)return;
+      await restoreChat(history,controller.signal);
+      if(!controller.signal.aborted)setMember(true);
+    }).catch(()=>{if(!controller.signal.aborted)setHistoryError(true);})
+      .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+    return()=>controller.abort();
+  },[opened]);
+  async function switchChat(id?:string){
+    if(busy||!member)return;
+    const controller=new AbortController();
+    abort.current=controller;setBusy(true);setChatError("");
+    try {
+      const response=id
+        ? await fetch(`/api/catalog/copilot?conversation_id=${encodeURIComponent(id)}`,{signal:controller.signal,cache:"no-store"})
+        : await fetch("/api/catalog/copilot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"new_conversation",language}),signal:controller.signal});
+      if(response.status===401){setMember(false);setPast([]);setChats([]);}
+      if(!response.ok)throw new Error();
+      const history=await response.json() as ChatHistory;
+      if(controller.signal.aborted)return;
+      setQuestion("");setAnswer(undefined);setAsked("");setError("");setSearch("");setEntryProduct(undefined);
+      const url=new URL(window.location.href);url.hash="advisory=1";window.history.replaceState(null,"",url);setReturnTo(url.pathname+url.search+url.hash);
+      await restoreChat(history,controller.signal);
+      setShowHistory(false);
+    } catch {
+      if(!controller.signal.aborted)setChatError(language==="vi"?"Chưa mở được cuộc trò chuyện. Vui lòng thử lại.":"Could not open the chat. Please try again.");
+    } finally {
+      if(abort.current===controller)setBusy(false);
+    }
+  }
+  function recordChat(id:string|undefined,exchange:Exchange){
+    if(id){
+      setChatId(id);
+      setChats(old=>[{conversation_id:id,title:old.find(chat=>chat.conversation_id===id)?.title??(exchange.action?null:exchange.question),updated_at:new Date().toISOString()},...old.filter(chat=>chat.conversation_id!==id)]);
+    }
+    setPast(old=>[...old,exchange]);
+  }
+  useEffect(()=>{if(opened&&!loading)transcriptBottom.current?.scrollIntoView({block:"end"});},[opened,loading,past,asked,answer,mode]);
+  useEffect(()=>{
+    setSuggestions([]);
+    if(!opened||!member||!answer?.exchange||answer.route) return;
+    const controller=new AbortController();
+    fetch("/api/catalog/copilot",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({mode:"suggest",language,conversation_id:chatId}),
+      signal:controller.signal,
+    }).then(response=>response.ok?response.json():null)
+      .then(data=>{if(!controller.signal.aborted&&Array.isArray(data?.suggestions))setSuggestions(data.suggestions);})
+      .catch(()=>{});
+    return()=>controller.abort();
+  },[opened,member,answer,language,chatId]);
+  const group=catalog.find(p=>p.product_id===selected[0])?.category;
+  useEffect(()=>{
+    if(!opened||!member||mode!=="compare")return;
+    const controller=new AbortController();
+    const timer=setTimeout(async()=>{
+      setPickerError(false);
+      try {
+        const params=new URLSearchParams({page_size:"30",q:search,...(group?{category:group}:{})});
+        const response=await fetch(`/api/catalog?${params}`,{signal:controller.signal,cache:"no-store"});
+        if(!response.ok)throw new Error();
+        const result=await response.json();
+        setCatalog(old=>[...new Map([...old.filter(p=>selected.includes(p.product_id)),...result.products as Candidate[]].map(p=>[p.product_id,p])).values()]);
+      } catch {if(!controller.signal.aborted)setPickerError(true);}
+    },200);
+    return()=>{clearTimeout(timer);controller.abort();};
+  },[opened,member,mode,search,group,selected]);
+  function choose(ids:string[]){
+    setSelected(ids);setAnswer(undefined);setError("");abort.current?.abort();setBusy(false);
+    const url=new URL(window.location.href);
+    url.hash=ids.length?new URLSearchParams({compare:ids.join(",")}).toString():"advisory=1";
+    window.history.replaceState(null,"",url);setReturnTo(url.pathname+url.search+url.hash);
+  }
+  async function send(followup=false,text?:string){
+    const q=followup?(text??question).trim():"";
+    if(busy||!member||(followup&&!q))return;
+    if(followup&&text===undefined)setQuestion("");
+    setFailedQuestion("");
+    abort.current?.abort();const c=new AbortController();abort.current=c;setBusy(true);setError("");setAnswer(undefined);
+    setAsked(q|| (language==="vi"?"So sánh sản phẩm đã chọn":"Compare selected products"));
+    try{const r=await fetch("/api/catalog/copilot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:q?(mode==="compare"&&selected.length>=2?"compare":topic):"compare",...(mode==="compare"&&selected.length>=2&&topic!=="policy"?{product_ids:selected}:{candidate_limit:limit,...(contextId&&topic!=="policy"?{context_product_id:contextId}:{})}),question:q,language,conversation_id:chatId}),signal:c.signal});const b=await r.json();if(r.status===401){setMember(false);setPast([]);}
+      // Customers see a plain message; codes and request ids stay out of the UI.
+      if(!r.ok)throw new Error(b.error?.message??"AI Copilot is unavailable right now.");setAnswer(b);if(b.route==="compare")setMode("compare");if(b.exchange)recordChat(b.conversation_id,b.exchange);setAsked("");}
+    catch(e){if((e as Error).name!=="AbortError"){setError(e instanceof Error?e.message:"AI Copilot is unavailable right now.");setFailedQuestion(q);}}finally{if(abort.current===c)setBusy(false);}
+  }
+  function showChat(productId?:string){
+    const url=new URL(window.location.href);
+    url.hash=productId?new URLSearchParams({compare:productId}).toString():"advisory=1";
+    window.history.replaceState(null,"",url);setReturnTo(url.pathname+url.search+url.hash);
+    setContextId(url.pathname.match(/^\/products\/([0-9a-f-]{36})/i)?.[1]);
+    setEntryProduct(productId);setOpened(true);
+  }
+  async function start(action:ChatAction,ids:string[]=entryProduct?[entryProduct]:[]){
+    if(busy||!member)return;
+    const controller=new AbortController();
+    abort.current=controller;setBusy(true);setError("");setAnswer(undefined);
+    setAsked(chatActions[action][language][0]);
+    try {
+      const response=await fetch("/api/catalog/copilot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:action,language,conversation_id:chatId}),signal:controller.signal});
+      const exchange=await response.json();
+      if(response.status===401){setMember(false);setPast([]);}
+      if(!response.ok)throw new Error(exchange.error?.message??"Chat is temporarily unavailable.");
+      recordChat(exchange.conversation_id,{question:exchange.question,answer:exchange.answer,action});setAsked("");setSearch("");
+      setMode(action==="start_compare"?"compare":"advisory");
+      setTopic(action==="start_policy"?"policy":action==="start_product"?"advisory":"chat");
+      if(action==="start_compare"){
+        setSelected(ids);
+        const items=await Promise.all(ids.map(id=>fetch(`/api/catalog/${id}`,{signal:controller.signal}).then(r=>r.ok?r.json():null)));
+        setCatalog(old=>[...old,...items.filter(Boolean)]);
+        setSelected(items.filter(Boolean).map(p=>p.product_id));
+      }else composer.current?.focus();
+    }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Chat is temporarily unavailable.");}
+    finally{if(abort.current===controller)setBusy(false);}
+  }
+  const close=()=>{setOpened(false);abort.current?.abort();setBusy(false);setAsked("");setAnswer(undefined);setMode("advisory");setTopic("chat");};
+  const ask=(text:string)=>{if(!member){window.location.assign(`/login?return_to=${encodeURIComponent(returnTo)}`);return;}void send(true,text);};
   // Advisory candidates: "Compare these" accepts one compare group only (MFG-04 5.6.5).
   const candidates=answer?.candidate_product_ids.map(id=>answer.products.find(p=>p.product_id===id)).filter((p):p is Fact=>!!p)??[];
-  const groups=[...new Set(candidates.map(c=>c.branch))];
-  const compareThese=()=>{choose(candidates.slice(0,4).map(c=>c.product_id));setSelecting(true);open("compare");};
-  const best=(key:string)=>answer?Math.max(0,...answer.products.map(p=>Math.max(0,...p.facts.materials.map(m=>score(m.profile,key)??0)))):0;
+  const groups=[...new Set(candidates.map(c=>c.facts.category))];
+  const compareThese=()=>void start("start_compare",candidates.slice(0,3).map(c=>c.product_id));
   const image=(id:string)=>{const c=catalog.find(p=>p.product_id===id);return c?.catalog_image_url??(c?.image_id?`/api/catalog/images/${c.image_id}`:null);};
 
-  if(launcher)return <><Launcher onOpen={()=>open("advisory")}/>{dialogEl()}</>;
-  return <><div className="compare-toolbar"><button type="button" className={selecting?"is-active":""} onClick={()=>setSelecting(!selecting)}><span aria-hidden="true">✦</span> {selecting?"Exit compare mode":"Compare with AI"}</button></div>
-    {selecting&&<p className="compare-banner" role="status"><strong>Compare mode on.</strong> Tick 2–4 products from the same group to compare them with AI.{group?<> You&apos;re comparing <strong>{group}</strong>, so products from other groups are locked.</>:""}{anchor?" The current product is pinned.":""} Your filters stay applied.</p>}
-    {selecting&&<div className="compare-tray" role="region" aria-label="Compare selection"><div className="compare-tray-slots" aria-hidden="true">{[0,1,2,3].map(i=><span key={i} className={i<selected.length?"is-filled":""}>{i<selected.length?"✓":"+"}</span>)}</div><p aria-live="polite"><strong>{selected.length} of 4 selected</strong>{group?<span>Group: {group}</span>:null}</p><button type="button" className="compare-tray-clear" onClick={()=>choose(anchor?[anchor.product_id]:[])}>Clear</button><button type="button" className="compare-tray-go" disabled={selected.length<2||selected.length>4} onClick={()=>open("compare")}><span aria-hidden="true">✦</span> Compare</button></div>}
-    {children?.({selecting,selected,toggle,disabled,reason})}
-    {anchor&&selecting&&<fieldset className="detail-compare-options"><legend>Add 1–3 products in {anchor.branch}</legend>{catalog.filter(p=>p.product_id!==anchor.product_id).map(p=><label key={p.product_id} title={reason(p)||undefined}><input type="checkbox" checked={selected.includes(p.product_id)} disabled={disabled(p)} onChange={()=>toggle(p)}/>{shown(p.name)} · {p.branch}</label>)}</fieldset>}
-    {dialogEl()}</>;
+  return <><Launcher onOpen={()=>showChat()}/>{dialogEl()}</>;
   function dialogEl(){return <dialog ref={dialog} aria-label="AI Copilot" className={`copilot-dialog${wide?" is-wide":""}`} onCancel={close} onClose={()=>setOpened(false)}>
-      <header className="copilot-head"><span className="copilot-spark" aria-hidden="true">✦</span><div><h2>Dony AI Copilot</h2><p>{mode==="compare"?`Compare · ${group??"—"} · ${selected.length} products`:`Advisory${contextId?" · about this product":""}`}</p></div>
-        <button type="button" className="copilot-icon" aria-pressed={wide} aria-label={wide?"Restore panel size":"Expand panel"} title={wide?"Restore":"Expand"} onClick={()=>setWide(v=>!v)}>{wide?"⤡":"⤢"}</button>
+      <header className="copilot-head"><span className="copilot-spark" aria-hidden="true">✦</span><div><h2>Dony AI Copilot</h2><p>{mode==="compare"&&group?group:"Shopping assistant"}</p></div>
+        <button type="button" className="copilot-icon" aria-pressed={wide} aria-label={wide?(language==="vi"?"Thu hẹp khung chat":"Shrink chat"):(language==="vi"?"Mở rộng khung chat":"Expand chat")} title={wide?(language==="vi"?"Thu hẹp":"Shrink"):(language==="vi"?"Mở rộng":"Expand")} onClick={()=>setWide(v=>!v)}>{wide?"⤡":"⤢"}</button>
         <button type="button" className="copilot-icon" aria-label="Close" onClick={close}>×</button></header>
-      <div className="copilot-body">
-        {mode==="compare"?<><p className="copilot-scope">Comparison scope: <strong>{group??"—"}</strong> · only same-group products can be added</p>
-          <ul className="copilot-chips">{selected.map(id=>{const p=catalog.find(x=>x.product_id===id);return <li key={id}>{shown(p?.name??"Product")}{id!==anchor?.product_id&&<button type="button" aria-label={`Remove ${shown(p?.name??"product")}`} onClick={()=>choose(selected.filter(x=>x!==id))}>×</button>}</li>;})}
-            {selected.length<4&&<li className="copilot-add"><button type="button" onClick={()=>{close();setSelecting(true);}}>+ Add product ({4-selected.length} left)</button></li>}</ul>
-          {!answer&&!busy&&<button type="button" className="copilot-primary" disabled={busy||selected.length<2} onClick={()=>void send()}>Generate comparison</button>}</>
-        :<div className="copilot-bubble is-ai">{name?`Hi ${name}! `:"Hi! "}Ask me to suggest a garment for a role, season or budget, or how to print your logo. I only answer from Dony&apos;s catalog data.</div>}
-        {(answer&&past.length&&past[past.length-1].answer===answer.answer?past.slice(0,-1):past).map((x,i)=><div key={i} className="copilot-past"><div className="copilot-bubble is-user">{x.question}</div><div className="copilot-bubble is-ai">{x.answer}</div></div>)}
-        {(asked||(answer&&past.at(-1)?.answer===answer.answer&&past.at(-1)?.question))&&<div className="copilot-bubble is-user">{asked||past.at(-1)?.question}</div>}
-        {error&&<p role="alert" className="copilot-error">{error}</p>}{busy&&<p role="status" className="copilot-typing">AI Copilot is preparing a grounded answer…</p>}
-        {answer&&mode==="compare"&&<div className="copilot-table" role="region" aria-label="Product comparison facts" tabIndex={0}><table><thead><tr><th/>{answer.products.map(p=><th key={p.product_id} scope="col"><small>{p.facts.sku}</small><a href={`/products/${p.product_id}`}>{shown(p.facts.name)}</a></th>)}</tr></thead><tbody>
-          <tr className="copilot-group"><th colSpan={answer.products.length+1}>Price / piece by order quantity</th></tr>
-          {(answer.products[0]?.facts.tiers??[]).map((t,i)=>{const row=answer.products.map(p=>{const tier=p.facts.tiers[i];return tier?tier.unit_price_vnd+(p.facts.materials.length?Math.min(...p.facts.materials.map(m=>m.surcharge_vnd)):0):null;});const low=Math.min(...row.filter((n):n is number=>n!==null));
-            return <tr key={t.from}><th scope="row">{Math.max(t.from,answer.products[0].facts.min_order_quantity)}–{t.to??"+"} pcs</th>{row.map((n,j)=><td key={j} className={n===low&&row.length>1?"is-best":""}>{n===null?"—":money(n)}</td>)}</tr>;})}
-          <tr className="copilot-group"><th colSpan={answer.products.length+1}>Fabric · material profile</th></tr>
-          <tr><th scope="row">Material</th>{answer.products.map(p=><td key={p.product_id}>{p.facts.materials.map(m=><p key={m.label}>{m.label}{m.surcharge_vnd?` · +${money(m.surcharge_vnd)}`:""}</p>)}</td>)}</tr>
-          {criteria.map(([key,label])=>{const top=best(key);return <tr key={key}><th scope="row">{label}</th>{answer.products.map(p=>{const scores=p.facts.materials.map(m=>({m,n:score(m.profile,key)}));const max=Math.max(0,...scores.map(s=>s.n??0));
-            return <td key={p.product_id} className={max&&max===top&&answer.products.length>1?"is-best":""}>{scores.some(s=>s.n!==null)?scores.map(s=><p key={s.m.label}>{p.facts.materials.length>1&&<small>{s.m.label} </small>}{s.n!==null?<Dots n={s.n}/>:"—"}</p>):<span className="copilot-missing">No data yet</span>}</td>;})}</tr>;})}
-          <tr className="copilot-group"><th colSpan={answer.products.length+1}>Print &amp; production</th></tr>
-          <tr><th scope="row">Print methods</th>{answer.products.map(p=><td key={p.product_id}>{[...new Set(p.facts.print_methods.filter(o=>o.method).map(o=>printMethodLabel({code:(o.method!.code as string)??null,name:String(o.method!.name)})))].join(" · ")||"—"}</td>)}</tr>
-          <tr><th scope="row">MOQ / max per order</th>{answer.products.map(p=><td key={p.product_id}>{p.facts.min_order_quantity} / {p.facts.max_units_per_order} pcs</td>)}</tr>
-        </tbody></table></div>}
-        {answer&&<div className={mode==="compare"?"copilot-verdict":"copilot-bubble is-ai"}>{mode==="compare"&&<p className="copilot-verdict-title">✦ AI verdict</p>}<p className="copilot-answer" aria-live="polite">{answer.answer}</p>
+      {member&&<div className="copilot-chat-nav">
+        <div className="copilot-chat-nav-actions">
+          <button type="button" className="copilot-history-toggle" aria-expanded={showHistory} aria-controls="dony-chat-history" onClick={()=>setShowHistory(value=>!value)}>{showHistory?(language==="vi"?"← Về cuộc trò chuyện":"← Back to chat"):(language==="vi"?"Lịch sử":"Chat history")}</button>
+          <button type="button" className="copilot-new-chat" disabled={busy} onClick={()=>void switchChat()}><span aria-hidden="true">+</span>{language==="vi"?"Chat mới":"New chat"}</button>
+        </div>
+        {chatError&&<p role="alert">{chatError}</p>}
+      </div>}
+      <section id="dony-chat-history" className="copilot-history-view" hidden={!member||!showHistory} aria-labelledby="dony-chat-history-heading">
+        <h3 id="dony-chat-history-heading">{language==="vi"?"Cuộc trò chuyện đã lưu":"Saved conversations"}</h3>
+        {chats.length?<ul>{chats.map(chat=><li key={chat.conversation_id}>
+          <button type="button" disabled={busy} aria-current={chat.conversation_id===chatId?"true":undefined} onClick={()=>void switchChat(chat.conversation_id)}>
+            <span className="copilot-history-text"><strong>{chat.title||(language==="vi"?"Cuộc trò chuyện đã lưu":"Saved conversation")}</strong>
+              {chat.updated_at&&<time dateTime={chat.updated_at}>{new Intl.DateTimeFormat(language==="vi"?"vi-VN":"en",{dateStyle:"medium",timeStyle:"short"}).format(new Date(chat.updated_at))}</time>}</span>
+            <span aria-hidden="true">›</span>
+          </button>
+        </li>)}</ul>:<p>{language==="vi"?"Chưa có cuộc trò chuyện đã lưu.":"No saved conversations yet."}</p>}
+      </section>
+      <div className="copilot-body" hidden={member&&showHistory}>
+        {loading&&<p role="status">{language==="vi"?"Đang tải cuộc trò chuyện…":"Loading your chat…"}</p>}
+        {historyError&&<p role="alert">{language==="vi"?"Chưa tải được lịch sử trò chuyện. Hãy đóng và mở lại.":"Chat history could not be loaded. Close and reopen the chat to retry."}</p>}
+        {member&&<>
+        <div className="copilot-bubble is-ai">{language==="vi"?"Chào bạn, bạn cần hỗ trợ gì?":"Hello, how can I help you?"}</div>
+        <div className="copilot-actions copilot-starters">
+          {(Object.keys(chatActions) as ChatAction[]).map(action=><button key={action} type="button" disabled={busy} onClick={()=>void start(action)}>{chatActions[action][language][0]}</button>)}
+        </div>
+        {(answer?.exchange?past.slice(0,-1):past).map((x,i)=><div key={i} className="copilot-past"><div className="copilot-bubble is-user">{x.question}</div>{x.comparison&&<ComparisonTable comparison={x.comparison} language={language}/>}
+          {x.comparison?<div className="copilot-verdict"><p className="copilot-verdict-title">✦ AI verdict</p><ReplyText text={x.answer} language={language}/></div>:<div className="copilot-bubble is-ai"><ReplyText text={x.answer} language={language}/></div>}</div>)}
+        {mode==="compare"&&<fieldset className="detail-compare-options">
+          <legend>{group?`Comparing in ${group}`:"Choose a product to set the category"} · {selected.length}/3</legend>
+          <input type="search" aria-label="Find products to compare" placeholder="Find products to compare" value={search} maxLength={100} onChange={e=>setSearch(e.target.value)}/>
+          {selected.length>0&&<ul className="copilot-selected-products" aria-label={language==="vi"?"Sản phẩm đã chọn":"Selected products"}>
+            {selected.map(id=>{
+              const product=catalog.find(p=>p.product_id===id);
+              return <li key={id}>
+                {product?<ComparisonProduct product={product} language={language}/>:<span role="status">{language==="vi"?"Đang tải sản phẩm đã chọn…":"Loading selected product…"}</span>}
+                <button type="button" className="copilot-remove-product" aria-label={`${language==="vi"?"Bỏ chọn":"Remove"} ${product?.sku??product?.name??id}`} onClick={()=>choose(selected.filter(x=>x!==id))}>×</button>
+              </li>;
+            })}
+          </ul>}
+          {pickerError&&<p role="alert">Products are temporarily unavailable.</p>}
+          <div className="copilot-picker">{catalog.filter(p=>!selected.includes(p.product_id)&&(!group||p.category===group)).map(p=><button type="button" key={p.product_id} disabled={busy||selected.length>=3||Boolean(selected.length&&!group)} onClick={()=>choose([...selected,p.product_id])}>
+            <ComparisonProduct product={p} language={language}/><span className="copilot-product-add" aria-hidden="true">+</span>
+          </button>)}</div>
+          <button type="button" className="copilot-primary" disabled={busy||selected.length<2||!group} onClick={()=>void send()}>Compare selected products</button>
+          {selected.length>0&&<button type="button" onClick={()=>choose([])}>Clear selection</button>}
+        </fieldset>}
+        {(asked||answer?.exchange?.question)&&<div className="copilot-bubble is-user">{asked||answer?.exchange?.question}</div>}
+        {error&&<div className="copilot-error"><p role="alert">{error}</p>{failedQuestion&&question===""&&<button type="button" onClick={()=>{setQuestion(failedQuestion);setFailedQuestion("");setAsked("");setError("");composer.current?.focus();}}>{language==="vi"?"Sửa và gửi lại":"Edit and retry"}</button>}</div>}{busy&&<p role="status" className="copilot-typing">AI Copilot is preparing a grounded answer…</p>}
+        {answer?.exchange?.comparison&&<ComparisonTable comparison={answer.exchange.comparison} language={language}/>}
+        {answer&&<div className={answer.exchange?.comparison?"copilot-verdict":"copilot-bubble is-ai"}>{answer.exchange?.comparison&&<p className="copilot-verdict-title">✦ AI verdict</p>}<div aria-live="polite"><ReplyText text={answer.answer} language={language}/></div>
           {mode==="advisory"&&candidates.length>0&&<><ul className="copilot-cards">{candidates.map(c=>{const img=image(c.product_id),from=fromPrice(c.facts);return <li key={c.product_id}>{img?<img src={img} alt=""/>:<span className="copilot-card-empty" aria-hidden="true"/>}<div><a href={`/products/${c.product_id}`}><strong>{shown(c.facts.name)}</strong></a><small>{c.facts.materials.map(m=>m.label).join(" · ")}{answer.intent?.criteria.length?` · ${answer.intent.criteria.map(k=>{const n=Math.max(0,...c.facts.materials.map(m=>score(m.profile,k)??0));return n?`${(criterionLabel[k]??k).split(" ")[0].toLowerCase()} ${n}/5`:null;}).filter(Boolean).join(", ")}`:""}</small></div>{from!==null&&<b>from {money(from)}</b>}</li>;})}</ul>
-            <div className="copilot-actions">{candidates.length>1&&groups.length===1&&<button type="button" className="copilot-primary" onClick={compareThese}>Compare these {Math.min(4,candidates.length)}</button>}<a className="copilot-secondary" href={`/products/${candidates[0].product_id}`}>View {shown(candidates[0].facts.name)}</a></div>
+            <div className="copilot-actions">{candidates.length>1&&groups.length===1&&<button type="button" className="copilot-primary" onClick={compareThese}>Compare these {Math.min(3,candidates.length)}</button>}<a className="copilot-secondary" href={`/products/${candidates[0].product_id}`}>View {shown(candidates[0].facts.name)}</a></div>
             {groups.length>1&&<p className="copilot-note">These suggestions span {groups.join(", ")}. Comparison works within one group at a time.</p>}</>}
           {mode==="compare"&&answer.candidate_product_ids.length>0&&<ul className="copilot-candidates">{answer.candidate_product_ids.map(id=><li key={id}><a href={`/products/${id}`}>{shown(answer.products.find(p=>p.product_id===id)?.facts.name??"View product")}</a></li>)}</ul>}
 </div>}
-        {answer&&mode==="compare"&&<div className="copilot-followups"><p>Ask a follow-up</p>{followUps.map(f=><button type="button" key={f} onClick={()=>ask(f)}>{f}</button>)}</div>}
+        {answer&&suggestions.length>0&&<div className="copilot-followups"><p>{language==="vi"?"Bạn có thể hỏi tiếp":"Ask a follow-up"}</p>{suggestions.map(question=><button type="button" key={question} onClick={()=>ask(question)}>{question}</button>)}</div>}
+        <div ref={transcriptBottom} aria-hidden="true"/>
+        </>}
       </div>
-      <footer className="copilot-foot">{member?<form onSubmit={e=>{e.preventDefault();void send(true);}}><div className="copilot-input"><input aria-label={mode==="compare"?"Follow-up question":"Describe what you need"} placeholder={mode==="compare"?"Ask a follow-up about these products…":"Ask about fabric, fit or printing…"} value={question} maxLength={1000} required onChange={e=>setQuestion(e.target.value)}/><button disabled={busy||!question.trim()} type="submit" aria-label="Send question">➤</button></div><p>Answers use Dony&apos;s Published catalog data only · keeps your last 5 questions as context for 30 minutes.</p></form>
-        :<div className="copilot-guest"><p><strong>Sign in to ask follow-up questions.</strong> You can view this comparison without an account.</p><a href={`/login?return_to=${encodeURIComponent(returnTo)}`}>Sign in</a></div>}</footer>
+      <footer className="copilot-foot" hidden={member&&showHistory}>{member?<form onSubmit={e=>{e.preventDefault();void send(true);}}><div className="copilot-input"><input ref={composer} aria-label={mode==="compare"?"Follow-up question":"Describe what you need"} placeholder={topic==="policy"?"Ask about shopping policies…":mode==="compare"?"Ask a follow-up about these products…":"Ask about fabric, fit or printing…"} value={question} required onChange={e=>setQuestion(e.target.value)}/><button disabled={busy||!question.trim()} type="submit" aria-label="Send question">➤</button></div><p>Shopping answers use Dony’s catalog and verified policy sources.</p></form>
+        :!loading&&!historyError&&<div className="copilot-guest"><p><strong>{language==="vi"?"Đăng nhập để dùng Dony AI.":"Sign in to use Dony AI."}</strong></p><a href={`/login?return_to=${encodeURIComponent(returnTo)}`}>{language==="vi"?"Đăng nhập":"Sign in"}</a></div>}</footer>
     </dialog>;}
 }
 
@@ -115,7 +338,7 @@ function Launcher({onOpen}:{onOpen:()=>void}){
     setPos({right:Math.min(window.innerWidth-70,Math.max(8,d.r-dx)),bottom:Math.min(window.innerHeight-200,Math.max(8,d.b-dy))});};
   const up=()=>{const d=drag.current;drag.current=null;if(d?.moved){try{localStorage.setItem("copilot-launcher",JSON.stringify(pos));}catch{}}return d?.moved;};
   return <div className="copilot-launcher" style={{right:pos.right,bottom:pos.bottom}}>
-    <button type="button" className="copilot-launcher-ai" aria-label="Open AI Copilot" title="Open AI Copilot · Drag to move" onPointerDown={down} onPointerMove={move} onPointerUp={e=>{if(!up())onOpen();e.preventDefault();}}><span aria-hidden="true">✦</span></button>
+    <button type="button" className="copilot-launcher-ai" aria-label="Open AI Copilot" title="Open AI Copilot · Drag to move" onPointerDown={down} onPointerMove={move} onPointerUp={e=>{if(!up())onOpen();e.preventDefault();}} onClick={e=>{if(e.detail===0)onOpen();}}><span aria-hidden="true">✦</span></button>
     <a className="copilot-launcher-call" href="tel:0901893234" aria-label="Hotline 090 189 3234" title="Hotline 090 189 3234"><span aria-hidden="true">✆</span></a>
     <a className="copilot-launcher-zalo" href="https://zalo.me/0901893234" target="_blank" rel="noopener noreferrer" aria-label="Chat on Zalo" title="Chat on Zalo">Zalo</a>
   </div>;
