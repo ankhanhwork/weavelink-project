@@ -8,17 +8,17 @@
 
 | Cycle | Lead and app owners | Target SHA and environment | Scope and fixtures | Dates and exclusions |
 |---|---|---|---|---|
-| First local baseline, pending | Unassigned | To pin | Validate imported cases against PRD and current routes | Pending scope review |
+| Cycle 1 · local baseline | QA (Quốc Anh): sole tester and editor of the registers and reports. AI agent executes on request | `07b9a1b` (latest `dev` on 2026-12-15), local macOS, Node 24.21.0; no shared database or provider reachable | Automated baseline (typecheck, unit/boundary suite, builds) for both apps. No data fixtures | Started 2026-12-15. Excludes UI, UAT, performance (Thanh's `SF-PERF` runs stay on their own SHAs), Production Planning changes, real email and payment |
 
 ## Current results
 
 | Scope | Applicable | Pass | Fail | Blocked | Not run | Attempts | Pass rate | Execution coverage |
 |---|---|---|---|---|---|---|---|---|
-| Storefront | Pending | — | — | — | — | — | — | — |
-| Staff | Pending | — | — | — | — | — | — | — |
-| Shared SYS | Pending | — | — | — | — | — | — | — |
+| Storefront | 6 | 6 | 0 | 0 | 0 | 6 | 6/6 = 100% | 6/6 = 100% |
+| Staff | 8 | 8 | 0 | 0 | 0 | 8 | 8/8 = 100% | 8/8 = 100% |
+| Shared SYS | 5 | 5 | 0 | 0 | 0 | 6 | 5/5 = 100% | 5/5 = 100% |
 
-No denominator until scope is frozen. Exclude SYS from individual totals. Report requirement coverage separately. Refresh this table for each target. Append a snapshot below before switching builds.
+Cycle 1 counts only the automated cases at `07b9a1b`: the typecheck/build gates SF-AUT-001 and ST-AUT-001, the whole-suite gate SYS-AUT-001, and 16 requirement cases mapping all 80 test files (409 tests) through [tools/aut_cases.mjs](../../tools/aut_cases.mjs). Other starter cases stay outside this cycle until scoped. SYS-AUT-001 run-001 failed on a stale build artifact (test fixture error) and passed on retest; both runs are kept. Automated requirement coverage, module level: 12/12 modules (MFG-01 to MFG-12) have at least one passing automated case. This is unit and boundary coverage, not acceptance: screens still need integration, E2E and UAT cases. Exclude SYS from individual totals. Report requirement coverage separately. Refresh this table for each target. Append a snapshot below before switching builds.
 
 ## Historical evidence and methods
 
