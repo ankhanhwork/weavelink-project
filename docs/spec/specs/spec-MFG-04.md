@@ -19,7 +19,7 @@ Provide public discovery of Dony's Published configurable garment bases and Dony
 
 **In scope:** browse/search/detail; keyword search with a suggestion panel over Published products (Product Finder); AI Compare and product advisory over Published products; create/edit/archive; publish/hide; configure supported options, print areas and finite per-order capacity.
 
-**Out of scope:** design creation is MFG-05; checkout/order is MFG-06; capacity is a validation limit, not inventory reservation. Semantic/vector retrieval and standalone AI-written product copy remain outside this module; grounded AI comparison and advisory are the Should extension defined below.
+**Out of scope:** design creation is MFG-05; checkout/order is MFG-06; capacity is a validation limit, not inventory reservation. Standalone AI-written product copy remains outside this module. Policy retrieval applies to approved public Dony sources.
 
 ## 2. Actors (mandatory)
 
@@ -75,11 +75,13 @@ A buyer who does not know Dony's catalogue wording can still reach the right pro
 
 ### US-9 (Should): Compare product bases with AI
 
-On S14, Guest/Member enters compare mode and selects 2-4 Published products from the same compare group (section 5.6.5); checkboxes of other groups are disabled and existing search/filter state remains applied. On S15, the current product is pinned and 1-3 additional Published products from its compare group may be added. AI Copilot shows quantity-tier prices, material attributes, pros/cons, print compatibility and a grounded verdict. Guests can read the comparison; sending questions requires login with a safe `return_to` restoring the comparison context. Follow-ups on breathability/sweat management, wash durability, wrinkle resistance, abrasion resistance or printing use the selected products' stored fields. Context is limited to the latest five Q&A exchanges.
+On S14 and S15, guests and members select 2–3 current Published products inside the right-hand shopping chat. The first choice limits search to its garment type, such as T-shirts or polos. S15 starts with the current product selected. Show the type, selected products, and side-by-side price tiers, material facts, print options, and order limits. Ground the verdict in the customer's stated needs and available facts. Guests may compare and view results. Free text requires sign-in with a safe return to the current screen and selection.
 
 ### US-10 (Should): Ask for product advisory
 
-An authenticated user opens AI Copilot without entering compare mode or selecting products, describes their needs, and receives catalogue-grounded advice with four candidate suggestions by default and eight maximum. Guests must sign in before submitting free-form questions. A suggested comparison still requires 2-4 products in one compare group; suggestions from several groups are compared group by group. Missing evidence returns "Chưa đủ dữ liệu, Dony sẽ liên hệ trực tiếp." rather than an invented recommendation.
+The same panel offers Compare products, Ask about products, and Ask about shopping policies. Signed-in users can switch tasks in the conversation. Product advice is grounded in Published catalogue evidence and returns four candidates by default and eight maximum.
+
+Policy answers use approved Dony sources. Retrieve narrative policy passages from Pinecone and use an approved structured source such as Google Sheets when the policy is maintained as records. Cite the sources used and say when evidence is missing or contradictory. Validate message length before calling AI. Classify free text into product, comparison, policy, or outside scope. An unrelated message gets a short refusal. On the fourth consecutive unrelated turn, show Dony's verified public phone and email. A relevant turn resets the count. Keep the latest five exchanges as context.
 
 ### Edge cases
 
@@ -223,8 +225,8 @@ sequenceDiagram
 | FR-015 | F-PROD-012 | Return the product attributes recognised in the query (colour, category, material, feature) as match reasons, derived only from catalogue data and the versioned synonym set. | Guest/Member | Should |
 | FR-016 | F-PROD-012 | Restrict a query to one category when a scope is supplied, rejecting any scope value outside the allowlist. | Guest/Member | Should |
 | FR-017 | F-PROD-012 | Keep the search index consistent with product visibility and version: index on publish, refresh on version increase, remove on hide/archive. | System | Should |
-| FR-018 | F-PROD-013 | Allow a Guest/Member to pick 2-4 Published products in the same compare group (section 5.6.5) from S14 or S15 and open an AI Copilot comparison table with pricing by quantity tier, material attributes, pros/cons, and a consolidated verdict. | Guest/Member | Should |
-| FR-019 | F-PROD-013 | Prevent selection of products from a different compare group at the UI level by disabling the compare checkbox before the user can submit the comparison. | Guest/Member | Should |
+| FR-018 | F-PROD-013 | Allow a Guest/Member to pick 2-3 Published products of the same garment type in the S14/S15 chat and open an AI Copilot comparison table with pricing by quantity tier, material attributes, pros/cons, and a consolidated verdict. | Guest/Member | Should |
+| FR-019 | F-PROD-013 | Filter the in-chat picker to the first selected garment type and reject mixed types again on the server. | Guest/Member | Should |
 | FR-020 | F-PROD-013 / F-PROD-014 | Allow Guest users to view AI-generated comparison output without free-form chat, but require login before sending free-text questions with a safe `return_to` that returns to the comparison context. | Guest/Member | Should |
 | FR-021 | F-PROD-014 | Support free-form advisory mode without requiring product pre-selection or compare mode by extracting intent from the Published catalog and limiting candidate suggestions to 4 by default and 8 maximum before generating a response. | Guest/Member | Should |
 | FR-022 | F-PROD-013 / F-PROD-014 | When a follow-up question is asked during a comparison and matches one of five technical criteria (breathability / sweat management, wash durability, wrinkle resistance, abrasion resistance, or suitable print method), answer directly from the corresponding field on the products being compared, not from general knowledge. | Guest/Member | Should |
@@ -255,8 +257,8 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | FR-015 | q | String | Optional | match_reasons | Array of {type, label} | type ∈ colour, category, material, feature; label comes from catalogue values |
 | FR-016 | scope | Allowlisted category | Optional | filtered result set | Array | Unknown value 422; never falls back to all categories |
 | FR-017 | product_id, version, status | UUID / integer / enum | Yes | index entry state | Object | Search eligibility changes atomically with visibility/version; stale index entries must never be served |
-| FR-018 | compare_selection, compare_group, product_ids | Array of UUIDs / enum / strings | Yes (2-4 products) | comparison view model | Object | Products must all share the same compare group; no cross-group compare |
-| FR-019 | compare_group, compare_selection | Enum / array | Yes | UI state | Object | Other-group items disabled before submit; no invalid selection allowed |
+| FR-018 | compare_selection, compare_group, product_ids | Array of UUIDs / enum / strings | Yes (2-3 products) | comparison view model | Object | Products must share the same garment type |
+| FR-019 | compare_group, compare_selection | Enum / array | Yes | UI state | Object | Other garment types are excluded from the picker |
 | FR-020 | guest_session, compare_context, question, return_to | Session / object / string / string | Yes for chat question; optional for view-only comparison | comparison page / chat request | Object | Guest may view but cannot send free-form chat until login |
 | FR-021 | intent_query, catalog_context | String / object | Yes | advisory candidate list + response | Object | Candidate count defaults to 4 and caps at 8 |
 | FR-022 | follow_up_question, active_compare_set | String / array | Yes | direct answer | String | Must answer against selected products only; no generic answer |
@@ -282,7 +284,7 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | BR-012 | Search results and suggestions read current catalogue data; the index stores `product_version` so a stale entry can be detected and refreshed. | Prevent showing outdated names, materials or prices. |
 | BR-013 | Search never generates product wording; match reasons and highlighted text are derived from stored catalogue values and the synonym set only. | Avoid fabricated product claims in a made-to-order context. |
 | BR-014 | AI Copilot may read only Published products; it must not analyze or display Draft, Hidden, or Archived items. | Prevent AI from reasoning over non-public catalog data or stale product states. |
-| BR-015 | Comparison is only allowed among products in the same compare group (section 5.6.5); a single compare session supports at most 4 products. | Preserve meaningful comparison scope and align with product grouping rules. |
+| BR-015 | Comparison is only allowed among products of the same garment type; a single compare session supports at most 3 products. | Preserve meaningful comparison scope and align with product grouping rules. |
 | BR-016 | Colours are variants of one product, not separate Product records; all colours on one product share the same price table. Which colours are offered depends on the selected material (section 5.6.3). | Keep color variation simple and consistent with the price model. |
 | BR-017 | AI conversation context is limited to the most recent 5 Q&A exchanges in a sliding window to control token growth. | Bound conversational memory and keep the feature responsive. |
 
@@ -351,7 +353,7 @@ Each comma-separated item below is a named field. `Optional` means the field may
 
 Product Finder remains F-PROD-012 with FR-012..017. AI Compare uses F-PROD-013 and UC-G04; advisory uses F-PROD-014 and UC-G05. FR-018..025 add the new requirements without renumbering existing IDs; these are new DBIZ3 identifiers, not asserted DBIZ2 mappings. FR-025 is a mandatory grounding constraint when this Should extension is enabled, not an independent Must AI release target.
 
-Recheck current Published visibility and same-branch selection at the application boundary before serving comparison data; disabled UI controls alone are insufficient. Ground conclusions in Product, MaterialProfile and PrintMethod. A Product may offer multiple materials: use the relevant supported material and its matching profile, and do not apply one profile's claims to every option. Unavailable profiles use the fixed fallback. Colours are variants of one product and share the same price table in MVP; colour selection adds no surcharge. Other existing material/print surcharges and aggregate quantity tiers remain governed by BR-008. Display catalogue prices and assumptions, not a confirmed quote.
+Recheck current Published visibility and same-type selection at the application boundary before serving comparison data; disabled UI controls alone are insufficient. Ground conclusions in Product, MaterialProfile and PrintMethod. A Product may offer multiple materials: use the relevant supported material and its matching profile, and do not apply one profile's claims to every option. Unavailable profiles use the fixed fallback. Colours are variants of one product and share the same price table in MVP; colour selection adds no surcharge. Other existing material/print surcharges and aggregate quantity tiers remain governed by BR-008. Display catalogue prices and assumptions, not a confirmed quote.
 
 The five technical follow-up criteria are answered from the corresponding fields of the active comparison set. For multi-colour/fine-detail printing, check material compatibility and warn about an unsuitable method, suggesting a supported alternative only when evidenced. Existing MOQ/per-order capacity can establish quantity limits; they cannot establish factory availability or promise a delivery date without supporting product data. This feature does not change MFG-10 throughput/scheduling policy.
 
@@ -461,7 +463,7 @@ For the Should analytics extension, S15 contributes a validated `product_viewed`
 | SC-004 | Everyday keyword input reaches the right product base. | Run the agreed keyword test set (unaccented, shortened, joined, one-character typo, colour plus category, SKU) and record the expected product in the first five suggestions for each case. |
 | SC-005 | Search never exposes non-public products and never widens a rejected query. | Include Draft/Hidden/Archived products in the test catalogue and assert they are absent from every suggestion and result, including a full-SKU query; assert invalid scope/filter values return 422. |
 | SC-006 | Suggestions are fast enough to type against, and unproductive searches are visible. | With 50 Published products, run at least 1,000 requests at 20 concurrent users in the documented staging environment; measure p95 end-to-end and response-to-panel latency against section 9 targets. Measure zero-result share on the controlled discovery keyword test set, excluding intentional no-match/security cases. This does not authorize runtime query analytics. |
-| SC-007 | AI Compare/advisory honors scope, access and evidence boundaries. | Check 2-4 same-branch Published products, S15 pinning, guest chat gating/return context, candidate caps, five-exchange context, colour-invariant pricing, technical/print grounding and missing-data fallback. |
+| SC-007 | AI Compare/advisory honors scope, access and evidence boundaries. | Check 2–3 Published products of one garment type, S15 pinning, guest chat gating/return context, candidate caps, five-exchange context, colour-invariant pricing, technical/print grounding and missing-data fallback. |
 
 ## 9. Assumptions
 

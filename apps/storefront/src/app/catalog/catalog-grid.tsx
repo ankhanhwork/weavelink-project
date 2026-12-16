@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {ProductFinder} from "./product-finder";
-import {Copilot} from "./copilot";
+import {CopilotCompareButton} from "./copilot";
 
 type Product = {subcategory?:string|null;style_name?:string;variant_count?:number;price_from?:number;price_best?:number;best_qty?:number;style_materials?:string[];product_id:string; name:string; sku:string; category:string; branch:string; base_unit_price_vnd:number; min_order_quantity:number; sizes:string[]; materials:string[]; image_id:string|null;image_is_demo:boolean;catalog_image_url?:string};
 type Results = {products:Product[]; total:number; page:number; pageSize:number; categories:string[]; sizes:string[]; colors:string[];materials:string[];facets:Record<"categories"|"sizes"|"colors"|"materials"|"prints",Record<string,number>>;tree:{code:string;parent_code:string|null;name_vi:string;count:number}[];industries:{code:string;name_vi:string;count:number}[];ignored_terms:string[]};
@@ -75,8 +75,8 @@ export function CatalogGrid() {
       {message?<p className="catalog-message" role="alert">{message} <a href="/catalog">Clear filters and retry</a></p>:null}
       {!data&&!message?<p className="catalog-message" role="status">Loading products…</p>:null}
       {data&&<>{active.length>0&&<ul className="filter-chips" aria-label="Active filters">{active.map(([k,v])=><li key={k}><a href={without(k)} aria-label={`Remove ${chipLabels[k]} filter ${label(k,v)}`}>{chipLabels[k]}: {label(k,v)} <span aria-hidden="true">×</span></a></li>)}</ul>}{data.ignored_terms?.length>0&&<p className="catalog-ignored" role="status">Ignored: <strong>{data.ignored_terms.join(", ")}</strong> — no product mentions {data.ignored_terms.length>1?"these words":"this word"}.</p>}<p className="results-count" aria-live="polite">Showing <strong>{data.products.length}</strong> of <strong>{data.total}</strong> garment styles</p>
-        <Copilot products={data.products}>{({selecting,selected,toggle,disabled,reason})=>data.products.length===0?<p className="catalog-message">No matching products. <a href="/catalog">Clear filters</a></p>:<div className="product-grid">{data.products.map(product=><article className="product-card" key={product.product_id}>
-            {/* MFG-04 5.6.5: a group with a single product offers nothing to compare. */}{selecting&&data.products.filter(x=>x.branch===product.branch).length>1&&<label className="compare-check" title={reason(product)||undefined}><input type="checkbox" checked={selected.includes(product.product_id)} disabled={disabled(product)} onChange={()=>toggle(product)}/><span className="visually-hidden">Compare {product.style_name??product.name}</span>{reason(product)&&<small className="compare-reason">{reason(product)}</small>}</label>}
+        <CopilotCompareButton />
+        {data.products.length===0?<p className="catalog-message">No matching products. <a href="/catalog">Clear filters</a></p>:<div className="product-grid">{data.products.map(product=><article className="product-card" key={product.product_id}>
             <a className="product-image" href={`/products/${product.product_id}${query?`?${query}`:""}`}>
               {product.catalog_image_url?<img src={product.catalog_image_url} alt={product.name} />:product.image_id?<img src={`/api/catalog/images/${product.image_id}`} alt={product.name} />:<div className="image-placeholder">Image unavailable</div>}
             </a>
@@ -84,7 +84,7 @@ export function CatalogGrid() {
               <h2><a href={`/products/${product.product_id}${query?`?${query}`:""}`}>{product.style_name??product.name}</a></h2>
               <dl className="product-facts"><div><dt>Materials</dt><dd>{(product.style_materials??product.materials).join(" · ")||"—"}</dd></div><div><dt>Sizes</dt><dd>{product.sizes.join(" · ")||"—"}</dd></div><div><dt>From</dt><dd>{new Intl.NumberFormat("vi-VN").format(product.price_from??product.base_unit_price_vnd)} ₫ <small>per garment</small>{product.price_best!==undefined&&product.price_best<(product.price_from??product.base_unit_price_vnd)&&<small className="product-price-best"><span>{new Intl.NumberFormat("vi-VN").format(product.price_best)} ₫</span> <span>from</span> <span>{product.best_qty}</span> <span>garments · excluding printing</span></small>}</dd></div><div><dt>Minimum order</dt><dd>{product.min_order_quantity} garments</dd></div></dl>
             </div>
-          </article>)}</div>}</Copilot>
+          </article>)}</div>}
         <nav className="pagination" aria-label="Catalog pages">
           {data.page>1&&<a href={pageHref(data.page-1)}>Previous</a>}
           <span>Page {data.page} of {Math.max(1,Math.ceil(data.total/data.pageSize))}</span>

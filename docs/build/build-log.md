@@ -5573,3 +5573,115 @@ Verification on the integrated branch: workspace typecheck and production builds
   - `docs/build/development-plan.md`, this log.
 - Service usage: none.
 - Remaining: integration and E2E cases (rows D/E). Rerun the map on each new target: `npm run build`, then `node tools/aut_cases.mjs`.
+
+### 2026-12-16 — ak — dev-ak-customer-crm — Customer CRM profile
+
+- Task: owner request to rebuild the Staff Customer tab as a CRM view: open a customer and see current orders, total spend, designs (viewable) and other account facts. No spec screen covers this page; it is an owner-requested addition and `docs/spec/` was not edited.
+- Changed: `/admin/customers` and `/consultant/customers` now show summary tiles, search and per-customer orders, active orders, total paid and last order, with each row opening `/…/customers/[id]`. The profile shows account status, buyer type, Sales owner, total paid (settled payments minus settled refunds), lifetime order value, remaining to collect, average order, current orders with payment progress, full order history, contact and billing from the latest order, payments and refunds, design requests, Sales assignment history and a design gallery. Each design opens a viewer with front/back mockups (artwork placed on the calibrated garment photo, or on the print area when no photo exists), specifications and artwork files. New: `lib/customer-profile.ts`, `lib/customer-summary.ts`, `app/customer-profile.tsx`, `app/customer-designs.tsx`, two profile routes, image route `/api/customers/[id]/designs/[design_id]/images/[asset_id]`, styles, Vietnamese labels and `tests/customer-summary.test.mjs`.
+- Access: no migration. Orders, payments, refunds and assignments are read through `weavelink_orders` with the existing order policies, so Sales can open only customers currently assigned to them and Sales Admin can open every customer. Designs are read through the customer's own `weavelink_design` scope after that staff check, with the S25 visibility rule. Garment photos are read through the catalog role, as on the Storefront.
+- Checks: staff typecheck; build of both apps; `npm test` 411/411. On localhost:3011 with an existing Sales Admin session: list, profile of a customer with 62 orders, empty profile, all 25 design images loaded, design viewer opened, EN and VN labels. The image route answered 401 without a session and 404 for artwork requested under another customer. Read-only SQL checks were run through the app database login. No order, payment or design data was written.
+- Service usage: no Supabase migration, n8n or Vercel activity.
+- Remaining: a Sales-only browser session was not available, so the Sales view (assigned customers only) is checked through the database policies only. The staff design viewer uses a simple flat photo overlay; it does not reproduce the Storefront shaped, 360° or try-on views.
+
+### 2026-12-16 15:51 +07:00 — AK — dev-ak-storefront-ai — Unified Storefront shopping chat
+
+- Updated the MVP and MFG-04/S14/S15 specifications, then unified the Storefront launcher, entry buttons, in-chat product search, product comparison and policy entry.
+- Changed Storefront Copilot API/contract validation, both regression test files, and the n8n workflow draft and matching portable JSON/SDK. The app checks the message limit before the router and compares current Published products of one garment type. The draft routes product, comparison, policy and outside-scope questions.
+- Verified workspace typecheck, regression tests and localhost catalog. Browser evidence showed the three entries, the Polo category label at 1/3 selected and only the remaining Polo option. n8n SDK validation passed with six nodes. No live model, RAG or paid workflow test execution. The published workflow version was not changed.
+- Open: verify remaining n8n trial allowance before a live router smoke test and cutover, run the signed-in UI flows end to end, connect approved Dony policy content to Pinecone and configure the verified public support email.
+
+### 2026-12-16 16:03 +07:00 — AK — dev-ak-storefront-ai — Shopping chat transcript and account history
+
+- Changed the catalog entry, shared chat transcript, styling, localized starter messages and Copilot API. A starter adds a customer bubble and a fixed reply without running a model. The comparison picker follows that reply.
+- Applied migration 20261216090127 on the verified weavelink-database class project. Confirmed row-level security and no table read grant for anon/authenticated. History is keyed to the resolved Customer account. Legacy short-lived session rows were not imported.
+- Storefront typecheck and 416 tests passed, including unauthenticated compare/history denial and simulated same-account and cross-account session checks. On localhost the catalog button opened the chat sign-in gate and offered a return to the chat. Signed-in browser acceptance remains open. No n8n runs or workflow changes.
+
+### 2026-12-16 16:08 +07:00 — AK — dev-ak-storefront-ai — Contextual follow-up suggestions
+
+- Replaced three fixed follow-up buttons with an optional AI suggestion request. Browser code loads the suggestions separately after the answer. The API uses the current account's five latest exchanges, checks the response, and discards it if the account conversation has changed.
+- Confirmed the published n8n version predates the router draft. An English comparison follow-up can now use the existing technical facts when the router request fails. Added regression tests for the washing question and separate suggestion payload.
+- Saved and validated the updated n8n draft. Synchronized the inactive import and SDK source. No live workflow execution, publication, or AI credit use. Remaining trial allowance was not available through the connected tools. Live suggestions will require the draft cutover and acceptance.
+
+### 2026-12-16 16:12 +07:00 — AK — dev-ak-storefront-ai — Named product lookup from chat
+
+- Fixed the Ask about products choice to enter the existing advisory lane directly. Requests from the previous client also take the advisory lane immediately after the recorded product starter.
+- A name or SKU exactly matching a Published item returns a factual card directly. The English lookup recognises Workwear shirt from the Vietnamese catalogue name. Verified the current public localhost product endpoint and added a signed-in regression with zero provider calls.
+- Storefront typecheck and diff checks passed. No live n8n execution or workflow mutation. Signed-in browser replay was not performed.
+
+### 2026-12-16 16:20 +07:00 — AK — dev-ak-storefront-ai — Saved chats and resizable panel
+
+- Added History and New chat to the authenticated Storefront panel. Reads, appends and model context are scoped to the selected conversation and resolved account. Applied migration 20261216091907 to weavelink-database to retain the old transcript and allow additional chat IDs.
+- Fixed desktop expansion overriding the normal panel width. In the signed-in localhost browser, the panel changed from 576 px to 1024 px and back. Created one empty chat, then reopened the previous chat and saw all four saved exchanges.
+- Storefront typecheck, chat regressions and diff checks passed. No n8n calls or workflow changes. The browser check left one empty conversation in the signed-in test account.
+
+### 2026-12-16 16:24 +07:00 — AK — dev-ak-storefront-ai — Conversation history design
+
+- Made chat history a separate view. Existing messages are preserved; the list skips empty chats and uses the first actual customer message for the title. New chat remains a separate control. Updated the rounded AI controls and added reduced-motion behavior.
+- Verified in the signed-in localhost browser: history listed the saved conversation with its date, omitted the empty draft, and hid task suggestions. Opening the saved chat restored four exchanges. Storefront typecheck, scoped API tests and diff whitespace checks passed. No workflow or database mutations.
+
+### 2026-12-16 16:28 +07:00 — AK — dev-ak-storefront-ai — Comparison picker product previews
+
+- Added the published catalog thumbnail, SKU, product name, and full product ID to available and selected comparison rows. Missing or failed image URLs display an explicit placeholder. Existing search and same-type filtering still apply.
+- Storefront typecheck and diff whitespace checks passed. In the signed-in localhost browser, Workwear shirt showed SKU WL-WORK-104, its full product ID, and a loaded 56 px thumbnail. After selection, the row retained its identifiers and Reflective vest remained available in the same garment type.
+- No database or workflow changes and no model calls. Browser verification opened the compare starter and selected one item without submitting the comparison.
+
+### 2026-12-16 16:30 +07:00 — AK — dev-ak-storefront-ai — Comparison picker spacing and price
+
+- Replaced the visible UUID with the catalogue reference price per garment and kept the thumbnail, SKU, and product name. The product detail endpoint now uses the same price summary as the catalogue list, including when a selection is restored.
+- Changed the scrollable list to lay out non-shrinking rows. Verified on localhost that the first three rows measured 80 px with roughly 11 px between them. Workwear shirt displayed 170,000 VND per garment. Storefront typecheck and whitespace checks passed. No workflow or database changes.
+
+### 2026-12-16 16:37 +07:00 — AK — dev-ak-storefront-ai — Restore comparison tables and route print ordering
+
+- Saved comparison table facts with new verdicts. Both immediate results and reopened histories use the same table. Older text-only turns can reconstruct a labelled current-catalog table from uniquely matched Published products and retain the original verdict.
+- Recognised print-ordering questions before the technical comparison fallback. Explicit policy queries and recognised ordering queries use the missing-source reply until verified policy content is connected.
+- In the signed-in localhost browser, reopened the Polo comparison and verified both selected SKUs and the original verdict. Sent one policy test message in that conversation and confirmed the missing-source reply in the storefront's English locale. No model calls or workflow mutations. Read-only n8n check verified Catalogue Copilot in group-b-3 and that the saved draft differs from the published version.
+
+### 2026-12-16 16:49 +07:00 — AK — dev-ak-storefront-ai — Branched shopping workflow draft
+
+- Updated the draft of Catalogue Copilot on group-b-3 with a message gate, tool-free intent classifier and validated Switch, distinct product/compare/policy/outside/suggest lanes, and a bounded evidence check. The policy lane returns the missing-source response. Storefront continues to own identity, account history, Published data access, and the consecutive-refusal contact rule.
+- Verified the saved graph has 21 nodes, 28 connections and four groups. Input protection, intent, catalogue answers and follow-up generation are grouped. Distinct branch entries and the shared response stay visible because folding them into the catalogue group would cross its entry/exit boundary. The published workflow version remains 53e715ab-4645-4930-9d1c-42badf47b658.
+- SDK and node validation passed. Five local tests execute the portable graph's switches and Code nodes with synthetic model outputs. No n8n Cloud executions or AI credits spent. MCP confirmed Gateway availability but did not show remaining trial time, executions or AI credit. Live draft testing and cutover remain open.
+- Synced inactive JSON and SDK. Updated the integration README and development plan. No Storefront deployment or webhook change.
+
+### 2026-12-16 16:58 +07:00 — AK — dev-ak-storefront-ai — Local Copilot publication and RAG source draft
+
+- Published the authenticated Local test copy InWn1NtPCeutDvSh on group-b-3 with a separate webhook path and execution payload saving disabled. Verified the trigger is active and the existing Copilot's published version remains unchanged.
+- Updated only MFG04_AI_URL in the ignored local environment. Reused the existing Header Auth secret without printing it. Restarted Storefront and verified the local catalog returns 200 and the configured path points to the test copy.
+- Synced inactive JSON and SDK for the local test copy. No Cloud workflow/model execution was initiated because the remaining allowance was not verified.
+- Created the Vietnamese RAG source PDF from approved WeaveLink demo requirements. Verified three rendered pages and extracted Vietnamese text. The file distinguishes demo policies from commercial terms that need Dony confirmation. No Pinecone upload or wiring was performed.
+
+### 2026-12-16 17:11 +07:00 — AK — dev-ak-storefront-ai — Concise chat replies and immediate send
+
+- Preserved reply line breaks in live chat and history, separated inline list markers where recognised, and folded longer replies behind Read more. Technical print-side price questions now use per-side catalogue surcharge facts instead of reporting print compatibility.
+- Cleared manual input at submit, preserved draft text typed while awaiting a response, and provided an edit/retry action for a failed text send. Suggested questions no longer fill the composer.
+- Verified in the signed-in localhost browser using a policy fallback with no provider call: input empty immediately after sending, one new user bubble, and a previous long reply could expand. The test left one policy message in the conversation. Storefront typecheck, print surcharge regression and diff checks passed. No n8n workflow changes or executions.
+
+### 2026-12-16 17:27 +07:00 — AK — dev-ak-storefront-ai — English RAG source PDF
+
+- Created output/pdf/dony-shopping-guide-weavelink-en.pdf as an English translation of the Vietnamese demo guide. Preserved order steps, sources and unverified-policy disclosures.
+- Verified three rendered pages and text extraction with Poppler and pypdf. No service calls, Pinecone uploads or configuration changes.
+
+### 2026-12-16 21:12 +07:00 — AK — dev-ak-storefront-ai — Prepare Storefront policy retrieval
+
+- Verified the local n8n workflow and Pinecone credential can see the exact weavelink-policy-classic index. The connection's index picker did not expose the embedding model or namespace. The Pinecone browser dashboard required sign-in.
+- Added the opt-in Storefront policy request and source-bearing response contract. Questions are sent without catalogue or conversation history. Missing evidence and provider failures retain the prior response. Added a synthetic HTTP regression and documented the flag in .env.example.
+- Scoped API tests, Storefront typecheck, and diff check passed. No workflow updates, model runs, Pinecone reads beyond index discovery, or local flag changes. Remaining: verify embedding model and record namespace, connect and validate retrieval, then enable locally.
+
+### 2026-12-16 21:17 +07:00 — AK — dev-ak-storefront-ai — Publish local Pinecone policy retrieval
+
+- Verified the connected Pinecone credential can access weavelink-policy-classic and configured the owner-confirmed text-embedding-3-small model with its default dimension. Used the default namespace because none was supplied.
+- Added read-only retrieval and a grounded policy answer stage with checked excerpt citations and fallback on missing evidence. Published 29-node Local test workflow version a16c851a-a917-48d8-ac01-9bf0f60b2d63. Activated the same local-only webhook and synchronized inactive JSON and SDK.
+- Enabled policy RAG in ignored .env, restarted Storefront and verified local catalog HTTP 200. Scoped workflow tests and Storefront typecheck passed. No changes to the shared deployment workflow and no live provider executions because remaining Cloud allowances could not be verified.
+
+### 2026-12-16 21:21 +07:00 — AK — dev-ak-storefront-ai — Polo availability chat recovery
+
+- Reproduced the reported advisory failure in the local HTTP log as 503. The connected n8n workflow has execution recording off and supplied no execution details. The upstream error remains unknown.
+- Recognised the reported Polo availability question in the product lane and returned current Published Polo cards from the catalog. No model or policy retrieval is required for that lookup.
+- Signed-in localhost: replayed the exact Vietnamese question and verified both current Polo cards. The replay was saved to chat history. Added a no-provider regression. Scoped API tests, Storefront typecheck and diff checks passed. No n8n mutations or model calls.
+
+### 2026-12-16 21:30 +07:00 — AK — dev-ak-storefront-ai — Primary Dony AI cutover for dev
+
+- The owner accepted the localhost workflow. Verified n8n group-b-3 workflow `InWn1NtPCeutDvSh` has a published version and an active authenticated trigger. Kept the tested graph and webhook path. Updated the environment template, workflow runbook, migration runbook and active handoff to point to this workflow and its portable backup.
+- Verified Vercel Storefront Preview overrides for branch `dev`: `MFG04_AI_URL` points to the primary workflow and `MFG04_POLICY_RAG_ENABLED` is `true`. The existing header secret and request budget were reused. The overrides apply to the next deployment from `dev`. Production and the retired workflow's published version were left intact.
+- Synced the feature branch to `dev` at `7b1d3b5d`. Checks passed: 437 tests, workspace typecheck, both application builds, localhost catalog HTTP 200, and staged diff validation. The Staff build emitted a Turbopack warning for the dynamic image path in `apps/staff/src/lib/product-images.ts`. Both portable workflow exports are inactive and omit credential bindings and pinned data.
+- Service usage: read-only n8n metadata and Vercel project configuration. No additional workflow executions, AI model calls or database migrations were run during cutover. Remaining trial time, execution allowance and AI credit were unavailable through the n8n connection. Hosted acceptance remains pending the PR into `dev` and the next deployment.
