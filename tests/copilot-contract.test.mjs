@@ -1,9 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {compareSelection,validateAnswer,technicalAnswer,fallback} from "../apps/storefront/src/lib/copilot-contract.ts";
-const p=(id,branch="Đồng phục")=>({product_id:id,product_version:1,branch,facts:{name:id,materials:[{label:"Cotton",profile:{breathability:"High"}}]}});
-test("AI selection rejects cross-branch, duplicate and out-of-bounds products",()=>{
- assert.ok(compareSelection([p("a"),p("b")]));for(const v of [[p("a")],[p("a"),p("a")],[p("a"),p("b","Other")],Array.from({length:5},(_,i)=>p(String(i)))])assert.ok(!compareSelection(v));
+const p=(id,branch="Đồng phục")=>({product_id:id,product_version:1,branch,facts:{category:branch,name:id,materials:[{label:"Cotton",profile:{breathability:"High"}}]}});
+test("AI selection rejects cross-category, duplicate and out-of-bounds products",()=>{
+ assert.ok(compareSelection([p("a"),p("b")]));for(const v of [[p("a")],[p("a"),p("a")],[p("a"),p("b","Other")],Array.from({length:4},(_,i)=>p(String(i)))])assert.ok(!compareSelection(v));
 });
 test("Workflow evidence must reference current supplied nonnull facts and bounded candidate IDs",()=>{
  const valid={contract_version:1,answer:"Cotton: High",candidate_product_ids:["a"],evidence:[{product_id:"a",product_version:1,field:"materials"}]};
@@ -32,4 +32,18 @@ test("MFG-04 5.6.4: print answers apply fabric composition, colour limits and gr
  assert.match(poly,/DTG needs at least 80% cotton/);assert.match(poly,/Sublimation \(light colours only\)/);
  product.facts.print_methods=[{method:{name:"Legacy",compatible_materials_json:["Poly"]}}];
  assert.equal(technicalAnswer("Printing",[product]).answer,fallback);
+});
+
+test("Print surcharge questions report the front and back prices without listing compatibility rules",()=>{
+ const product=p("a");product.facts.name="Polo A";
+ product.facts.print_methods=[
+  {option_type:"PrintSide",option:"Front",surcharge_vnd:15000,method:null},
+  {option_type:"PrintSide",option:"Back",surcharge_vnd:25000,method:null},
+  {option_type:"PrintMethod",option:"Front",surcharge_vnd:99999,method:null},
+ ];
+ const answer=technicalAnswer("What are the print surcharge differences for front and back on each polo?",[product]);
+ assert.match(answer.answer,/Polo A[\s\S]*15[.,]000[\s\S]*25[.,]000/);
+ assert.doesNotMatch(answer.answer,/99[.,]999|compatible|suitable/i);
+ assert.ok(answer.answer.includes("\n"));
+ assert.equal(answer.evidence[0].field,"print_methods");
 });
