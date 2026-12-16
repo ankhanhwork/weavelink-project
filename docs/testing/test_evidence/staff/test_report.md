@@ -32,7 +32,7 @@ R6-1 · 10 Staff checks passed including the [ST-07 correction](bug_report.md#r6
 | Method | Applicable | Pass | Fail | Blocked | Not run | Evidence and open risks |
 |---|---|---|---|---|---|---|
 | Automated | 8 | 8 | 0 | 0 | 0 | ST-AUT-001 (typecheck, build) and ST-AUT-002–008 (191 tests) at 07b9a1b. Shared SYS-AUT-001 (whole suite) PASS on retest, run-001 FAIL kept (stale build); SYS-AUT-002–005 (82 tests) PASS. Map: [tools/aut_cases.mjs](../../../../tools/aut_cases.mjs) |
-| Integration | 3 | 2 | 0 | 0 | 1 | ST-INT-003 PASS; ST-INT-002 PASS on retest 2026-12-16 (run-001 BLOCKED kept; own-lead visibility not yet exercised); ST-INT-001 (S47) NOT RUN. Shared SYS-INT-001 PASS on retest (run-001 FAIL kept: test error). Scripts in [tests/integration/](../../../../tests/integration/) |
+| Integration | 3 | 3 | 0 | 0 | 0 | ST-INT-001 (S47 KPIs against an independent SQL oracle) PASS; ST-INT-003 PASS; ST-INT-002 PASS on retest 2026-12-16 (run-001 BLOCKED kept; own-lead visibility not yet exercised). Shared SYS-INT-001 PASS on retest (run-001 FAIL kept: test error). Scripts in [tests/integration/](../../../../tests/integration/) |
 | E2E | Pending | — | — | — | — | Awaiting baseline |
 | UAT | Pending | — | — | — | — | Awaiting baseline |
 | UI and accessibility | Pending | — | — | — | — | Awaiting baseline |

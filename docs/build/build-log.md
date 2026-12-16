@@ -5614,3 +5614,25 @@ Verification on the integrated branch: workspace typecheck and production builds
   - the `run-002_2026-12-16` folder;
   - the Staff register and report, `docs/testing/test_report.md`, `docs/build/development-plan.md`, this log.
 - Service usage: two Staff sign-ins through the local app (one check, one test run), both signed out. No writes accepted.
+
+### 2026-12-16 — QA (Quốc Anh) — dev-qa-integration-tests — ST-INT-001 S47 Overview totals
+
+- Oracle: [tests/integration/ST-INT-001.expected.sql](../../tests/integration/ST-INT-001.expected.sql) is written from MFG-11 BR-001/002 rather than from the app's query.
+  - Completion = the accepted BALANCE settlement, or receipt for zero balance.
+  - Accepted cash = the first success per order and purpose, not after cancellation, less refunds of accepted payments.
+  - New customers = the first order overall, filtered by that first order's product.
+  - Run read-only via the Supabase MCP for 2026-11-01 to 2026-12-01 (exclusive). The output is saved as `expected.json` in the run folder.
+- `ST-INT-001` run-001 PASS 8/8 on app `07b9a1b`:
+  - all products: 60 orders, 30 cancellations, 1 new customer, revenue 8,170,000 VND, cash 47,030,000 VND, design fee 0;
+  - product `35f37346`: 33 / 23 / 1 / 4,610,000 / 6,390,000 / 0;
+  - the result expires after 168 hours; reopening by `result_id` returns the identical snapshot marked replayed;
+  - `result_id` with a filter → 422; unknown result → 410; reversed, too-old, one-sided ranges and a product without orders → 422;
+  - a Sales gets 403 (also when reopening the snapshot); no session → 401.
+- Limits: no non-zero design fee or refund-after-completion in the period, and only one new customer. Buyer and organization filters, Journey, export and AI are not covered.
+- Data written: two 7-day result snapshots in `analytics_results`; no business data changed. Sessions signed out.
+- All five integration cases now pass: SF-INT-001, ST-INT-001–003, SYS-INT-001.
+- Changed files:
+  - `tests/integration/ST-INT-001.mjs`, `tests/integration/ST-INT-001.expected.sql`;
+  - the run folder;
+  - the Staff register and report, `docs/testing/test_report.md`, `docs/build/development-plan.md`, this log.
+- Service usage: four read-only MCP queries (data survey and oracle); Staff API through the local app.
