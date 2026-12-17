@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>WeaveLink – 3D mockup sandbox</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;background:#ececec;font:14px system-ui,sans-serif;overflow:hidden}
+  canvas{display:block}
+  .bar{position:fixed;top:14px;right:14px;display:flex;gap:6px}
+  .bar button{background:#6b6b6b;color:#fff;border:0;border-radius:8px;padding:9px 12px;font-weight:600;cursor:pointer}
+  .panel{position:fixed;top:14px;left:14px;background:#fff;border-radius:14px;padding:12px 14px;display:grid;gap:8px;width:230px;box-shadow:0 2px 10px #0001}
+  .panel label{display:grid;gap:3px;font-size:12px;color:#444}
+  .hint{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#555;color:#fff;border-radius:20px;padding:9px 18px}
+  #status{font-size:12px;color:#a33}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="panel">
+  <strong>3D mockup (thử nghiệm)</strong>
+  <label>Hình in<input type="file" id="art" accept="image/*"></label>
+  <label>Mô hình áo (.glb, thay áo mẫu)<input type="file" id="model" accept=".glb,.gltf"></label>
+  <label>Màu áo<input type="color" id="colour" value="#f4f4f2"></label>
+  <label>Kích thước hình in<input type="range" id="size" min="0.1" max="0.9" step="0.01" value="0.42"></label>
+  <label>Xoay hình in<input type="range" id="spin" min="-180" max="180" step="1" value="0"></label>
+  <span id="status"></span>
+</div>
+<div class="bar" id="views"></div>
+<div class="hint">Kéo hình in để di chuyển · kéo chỗ khác để xoay áo · cuộn để phóng to</div>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+import {DecalGeometry} from "three/addons/geometries/DecalGeometry.js";
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(devicePixelRatio);renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xececec);
+const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,0.01,100);camera.position.set(0,0.1,4.2);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minDistance=1;controls.maxDistance=9;
+
+// Studio look: soft image-based light from a room plus one key light for the cast shadow.
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=0.55;
+scene.add(new THREE.HemisphereLight(0xffffff,0x9a9a9a,0.35));
+const sun=new THREE.DirectionalLight(0xffffff,2.0);sun.position.set(2,4,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=6;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,0.3);fill.position.set(-3,1,-2);scene.add(fill);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.ShadowMaterial({opacity:0.18}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-1.05;floor.receiveShadow=true;scene.add(floor);
+
+// Cloth: double-sided so the inside of the shirt shows when looking through the neck or hem.
+const cloth=new THREE.MeshPhysicalMaterial({color:"#f4f4f2",roughness:0.9,sheen:0.7,sheenRoughness:0.85,sheenColor:new THREE.Color(0xffffff),bumpMap:knit(),bumpScale:0.9,side:THREE.DoubleSide});
+let shirt=new THREE.Group();scene.add(shirt);
+
+// Procedural tee built like a sewn garment: front and back panels cut from a tee pattern, joined along the
+// sewn seams (shoulder, sleeve, underarm, side) and inflated; neck, hem and cuffs stay open so the inside shows.
+// shortcut: inflation, not a cloth simulation; a real .glb (file input above) replaces it.
+const bez=(a,c,b,n)=>Array.from({length:n+1},(_,k)=>{const t=k/n,u=1-t;return [u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]];});
+function pattern(neckY){
+  // right half from the neck centre to the hem centre; each run is [points, kind of the edge]
+  const runs=[[bez([0,neckY],[0.13,neckY],[0.17,0.72],10),"neck"],[[[0.17,0.72],[0.47,0.655]],"sewn"],[[[0.47,0.655],[0.77,0.39]],"sewn"],
+    [[[0.77,0.39],[0.645,0.245]],"cuff"],[bez([0.645,0.245],[0.5,0.31],[0.43,0.33],8),"sewn"],[bez([0.43,0.33],[0.405,-0.15],[0.465,-0.7],14),"sewn"],
+    [bez([0.465,-0.7],[0.25,-0.725],[0,-0.715],10),"hem"]];
+  const segs=[];
+  for(const [pts,kind] of runs)for(let k=0;k<pts.length-1;k++)for(const m of [1,-1])segs.push({a:[pts[k][0]*m,pts[k][1]],b:[pts[k+1][0]*m,pts[k+1][1]],kind});
+  return {segs,runs};
+}
+function nearest(x,y,s){const dx=s.b[0]-s.a[0],dy=s.b[1]-s.a[1],t=Math.max(0,Math.min(1,((x-s.a[0])*dx+(y-s.a[1])*dy)/(dx*dx+dy*dy||1)));const px=s.a[0]+t*dx,py=s.a[1]+t*dy;return [px,py,Math.hypot(x-px,y-py)];}
+function inside(x,y,segs){let c=false;for(const s of segs){const [x1,y1]=s.a,[x2,y2]=s.b;if((y1>y)!==(y2>y)&&x<(x2-x1)*(y-y1)/(y2-y1)+x1)c=!c;}return c;}
+function depth(x,y,segs){
+  let d=1e9;for(const s of segs)if(s.kind==="sewn")d=Math.min(d,nearest(x,y,s)[2]);
+  const t=Math.min(d/0.2,1),f=1-(1-t)**2.2;
+  const chest=0.17+0.02*Math.exp(-((y-0.2)**2)/0.08);
+  // soft folds: diagonal drag lines from the underarms and vertical drape toward the hem
+  const folds=0.006*Math.sin(17*Math.abs(x)+11*y)+0.004*Math.sin(-13*x+23*y+1.3)+0.011*Math.sin(21*x+0.7)*Math.max(0,Math.min(1,(-y-0.15)/0.5));
+  return chest*f+folds*t;
+}
+function panel(neckY,sign,mat){
+  const {segs,runs}=pattern(neckY),N=230,X=0.82,Y0=-0.76,Y1=0.76,pos=[],uv=[],idx=[];
+  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){
+    let x=-X+2*X*i/N,y=Y0+(Y1-Y0)*j/N;
+    if(!inside(x,y,segs)){let best=[x,y,1e9];for(const s of segs){const n=nearest(x,y,s);if(n[2]<best[2])best=n;}[x,y]=best;}
+    pos.push(x,y,sign*depth(x,y,segs));uv.push(x*0.5+0.5,y*0.5+0.5);
+  }
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+    const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1,cx=-X+2*X*(i+.5)/N,cy=Y0+(Y1-Y0)*(j+.5)/N;
+    if(!inside(cx,cy,segs))continue;
+    sign>0?idx.push(a,b,d,a,d,c):idx.push(a,d,b,a,c,d);
+  }
+  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(idx);geo.computeVertexNormals();
+  const g=new THREE.Group();g.add(new THREE.Mesh(geo,mat));
+  // rib bands on the open edges (neck rib, hem and cuff stitching)
+  const edge=(kind,r)=>{for(const [pts,k] of runs){if(k!==kind)continue;
+    const line=kind==="cuff"?[pts]:[pts.map(([x,y])=>[-x,y]).reverse().concat(pts.slice(1))];
+    if(kind==="cuff")line.push(pts.map(([x,y])=>[-x,y]));
+    for(const l of line){const curve=new THREE.CatmullRomCurve3(l.map(([x,y])=>new THREE.Vector3(x,y,sign*depth(x,y,segs))));
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,140,r,10,false),mat));}}};
+  edge("neck",0.016);edge("hem",0.006);edge("cuff",0.006);
+  return g;
+}
+function knit(){
+  const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d"),d=x.createImageData(256,256);
+  for(let j=0;j<256;j++)for(let i=0;i<256;i++){const v=128+50*Math.sin(i*Math.PI/2)*Math.sin(j*Math.PI/4+(i%8<4?0:Math.PI/2))+(Math.random()-.5)*40,q=(j*256+i)*4;d.data[q]=d.data[q+1]=d.data[q+2]=v;d.data[q+3]=255;}
+  x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(70,70);return t;
+}
+function placeholderShirt(){
+  const g=new THREE.Group();g.add(panel(0.6,1,cloth),panel(0.685,-1,cloth));return g;
+}
+function setShirt(obj){
+  scene.remove(shirt);shirt=obj;
+  const box=new THREE.Box3().setFromObject(obj),size=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());
+  const k=2/Math.max(size.x,size.y,size.z);obj.scale.multiplyScalar(k);obj.position.sub(c.multiplyScalar(k));obj.position.y+=-0.05;
+  obj.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;
+    const mats=Array.isArray(m.material)?m.material:[m.material];mats.forEach(x=>{x.side=THREE.DoubleSide;});}});
+  scene.add(obj);scene.updateMatrixWorld(true);
+  const hit=pick(innerWidth/2,innerHeight*0.45);decal.target=hit?.object??null;
+  if(hit){decal.point.copy(hit.point);decal.normal.copy(worldNormal(hit));}
+  rebuildDecal();
+}
+
+// The print: a DecalGeometry projected onto the garment mesh, so it bends with the cloth.
+const decal={target:null,point:new THREE.Vector3(0,0.15,0.3),normal:new THREE.Vector3(0,0,1),size:0.42,spin:0,aspect:1,mesh:null};
+const printMat=new THREE.MeshStandardMaterial({transparent:true,roughness:0.85,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,bumpScale:0.4});
+function defaultArt(){
+  const c=document.createElement("canvas");c.width=1024;c.height=512;const x=c.getContext("2d");
+  x.fillStyle="#1d3557";x.font="bold 260px system-ui";x.textAlign="center";x.textBaseline="middle";x.fillText("DONY",512,230);
+  x.fillStyle="#e63946";x.font="bold 80px system-ui";x.fillText("WEAVELINK",512,420);return c;
+}
+function setArt(source){
+  const t=source instanceof HTMLCanvasElement?new THREE.CanvasTexture(source):new THREE.Texture(source);
+  t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;
+  printMat.map?.dispose();printMat.map=t;printMat.bumpMap=cloth.bumpMap;printMat.needsUpdate=true;
+  decal.aspect=(source.width||1)/(source.height||1);rebuildDecal();
+}
+function rebuildDecal(){
+  if(decal.mesh){decal.mesh.parent?.remove(decal.mesh);decal.mesh.geometry.dispose();decal.mesh=null;}
+  if(!decal.target||!printMat.map)return;
+  const look=new THREE.Object3D();look.position.copy(decal.point);look.lookAt(decal.point.clone().add(decal.normal));
+  look.rotateZ(THREE.MathUtils.degToRad(decal.spin));
+  const w=decal.size,h=w/decal.aspect;
+  decal.mesh=new THREE.Mesh(new DecalGeometry(decal.target,decal.point,look.rotation,new THREE.Vector3(w,h,0.5)),printMat);
+  decal.mesh.renderOrder=1;scene.add(decal.mesh);
+}
+
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function pick(x,y,objs=[shirt]){
+  ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,camera);
+  return ray.intersectObjects(objs,true).find(h=>h.object.isMesh&&h.object!==decal.mesh);
+}
+function worldNormal(hit){
+  const n=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+  // Double-sided cloth: face the normal toward the camera so a print placed from inside or outside lands on the visible side.
+  if(n.dot(ray.ray.direction)>0)n.negate();return n;
+}
+let dragging=false;
+renderer.domElement.addEventListener("pointerdown",e=>{
+  if(!decal.mesh)return;ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);
+  const onPrint=ray.intersectObject(decal.mesh)[0];
+  if(onPrint){dragging=true;controls.enabled=false;renderer.domElement.setPointerCapture(e.pointerId);}
+});
+renderer.domElement.addEventListener("pointermove",e=>{
+  if(!dragging)return;const hit=pick(e.clientX,e.clientY);if(!hit)return;
+  decal.target=hit.object;decal.point.copy(hit.point);decal.normal.copy(worldNormal(hit));rebuildDecal();
+});
+renderer.domElement.addEventListener("pointerup",()=>{dragging=false;controls.enabled=true;});
+
+const views={"Trước":0,"3/4 phải":45,"Phải":90,"Sau":180,"Trái":270,"3/4 trái":315};
+for(const [name,deg] of Object.entries(views)){
+  const b=document.createElement("button");b.textContent=name;
+  b.onclick=()=>{const r=camera.position.distanceTo(controls.target),a=THREE.MathUtils.degToRad(deg);camera.position.set(Math.sin(a)*r,0.1,Math.cos(a)*r);controls.target.set(0,0,0);};
+  document.getElementById("views").appendChild(b);
+}
+const status=document.getElementById("status");
+document.getElementById("colour").oninput=e=>{shirt.traverse(m=>{if(m.isMesh)(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>x.color?.set(e.target.value));});};
+document.getElementById("size").oninput=e=>{decal.size=+e.target.value;rebuildDecal();};
+document.getElementById("spin").oninput=e=>{decal.spin=+e.target.value;rebuildDecal();};
+document.getElementById("art").onchange=async e=>{const f=e.target.files[0];if(f)setArt(await createImageBitmap(f,{imageOrientation:"flipY"}));};
+document.getElementById("model").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;status.textContent="Đang tải mô hình…";
+  new GLTFLoader().load(URL.createObjectURL(f),g=>{status.textContent="";setShirt(g.scene);},undefined,err=>{status.textContent="Không đọc được file: "+err.message;});
+};
+
+setShirt(placeholderShirt());setArt(defaultArt());
+// Narrow screens (phones): back the camera off so the whole shirt stays in frame.
+const fit=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);camera.position.setLength(4.2*Math.max(1,0.9/camera.aspect));};
+fit();addEventListener("resize",fit);
+renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
+window.__mockup={scene,decal,camera};
+</script>
+</body>
+</html>

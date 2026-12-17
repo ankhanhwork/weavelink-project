@@ -26,3 +26,6 @@ supabase/.temp/
 CLAUDE.local.md
 .claude/settings.local.json
 .local/
+
+# Generated 3D viewer pages (9-12 MB each), rebuilt locally from turntable photos
+apps/storefront/public/mockup-3d/

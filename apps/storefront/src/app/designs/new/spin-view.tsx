@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import type {PointerEvent} from "react";
-import {spinLogoStrips} from "../../../../../../packages/domain/design/spin.js";
+import {spinLogoStrips,sectionStrips} from "../../../../../../packages/domain/design/spin.js";
 import {fitted} from "../../../lib/design-preview/render.js";
 import {garmentFeel,garmentShade,inkLight,loadFabricTiles} from "../../../../../../packages/domain/design/print-surface.js";
 
@@ -26,11 +26,17 @@ const spinSets:Record<string,{folder:string;colours:string[]}>={
   apron:{folder:"apron-spin-v1",colours:["white","black","navy"]},
 };
 export function spinFor(style:string|null|undefined,colour:string){const set=spinSets[style??""],c=colour.toLowerCase();return set?.colours.includes(c)?`${set.folder}/${c}`:null;}
-const caches=new Map<string,Promise<{frames:FrameInfo[];size:number;chest_mm?:number;box?:number;print_top_mm?:number;images:HTMLImageElement[];mattes:HTMLImageElement[]}>>();
+type Section={camera_distance:number;axis:number;angles:number;radii:Uint16Array};
+const caches=new Map<string,Promise<{frames:FrameInfo[];size:number;chest_mm?:number;box?:number;print_top_mm?:number;images:HTMLImageElement[];mattes:HTMLImageElement[];section:Section|null}>>();
+// A style folder may hold section.json: the body's carved cross-section per photo row (prototypes/mockup-3d/builder/hybrid.py).
+const sections=new Map<string,Promise<Section|null>>();
+function loadSection(colour:string){const folder=colour.split("/")[0];let p=sections.get(folder);
+  if(!p){p=fetch(`/design-templates/${folder}/section.json`).then(r=>r.ok?r.json():null).then((j:{camera_distance:number;axis:number;angles:number;rows:string}|null)=>j&&{camera_distance:j.camera_distance,axis:j.axis,angles:j.angles,radii:new Uint16Array(Uint8Array.from(atob(j.rows),c=>c.charCodeAt(0)).buffer)}).catch(()=>null);sections.set(folder,p);}
+  return p;}
 const picture=(src:string)=>new Promise<HTMLImageElement>((ok,fail)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>fail(new Error("Spin photos failed to load."));i.src=src;});
 function loadSpin(colour:string){
   const base=`/design-templates/${colour}`;let cache=caches.get(colour);
-  if(!cache){cache=loadFabricTiles().catch(()=>undefined).then(()=>fetch(`${base}/frames.json`)).then(r=>r.json()).then((meta:{size:number;frames:FrameInfo[];direction?:number;chest_mm?:number;box?:number;print_top_mm?:number})=>{const order=meta.frames.map((_,k)=>meta.direction===-1?(meta.frames.length-k)%meta.frames.length:k);return {...meta,frames:order.map(k=>meta.frames[k]),order};}).then(async(meta)=>({...meta,images:await Promise.all(meta.order.map(k=>picture(`${base}/${String(k).padStart(2,"0")}.webp`))),mattes:await Promise.all(meta.order.map(k=>picture(`${base}/m${String(k).padStart(2,"0")}.png`)))}))
+  if(!cache){cache=loadFabricTiles().catch(()=>undefined).then(()=>fetch(`${base}/frames.json`)).then(r=>r.json()).then((meta:{size:number;frames:FrameInfo[];direction?:number;chest_mm?:number;box?:number;print_top_mm?:number})=>{const order=meta.frames.map((_,k)=>meta.direction===-1?(meta.frames.length-k)%meta.frames.length:k);return {...meta,frames:order.map(k=>meta.frames[k]),order};}).then(async(meta)=>({...meta,images:await Promise.all(meta.order.map(k=>picture(`${base}/${String(k).padStart(2,"0")}.webp`))),mattes:await Promise.all(meta.order.map(k=>picture(`${base}/m${String(k).padStart(2,"0")}.png`))),section:meta.order.every((k,i)=>k===i)?await loadSection(colour):null}))
     .catch(e=>{caches.delete(colour);throw e;});caches.set(colour,cache);}
   return cache;
 }
@@ -73,8 +79,12 @@ function fabricFrame(img:HTMLImageElement,matte:HTMLImageElement,s:number,key:st
   x.putImageData(d,0,0);fabricFrames.set(id,c);return c;
 }
 // fixed: show one shaped view (0 front, 90 left side, 180 back, 270 right side) without turning controls.
-export function SpinView({colour="tee-spin-v1/white",assets,surface,material="",fixed,thumb=false}:{fixed?:number;thumb?:boolean;colour?:string;material?:string;assets:Asset[];surface:{front?:{w:number;h:number};back?:{w:number;h:number}}}){
+// onEdit (owner request 2026-12-17): drag a print on the photo to move it, or its corner to resize it, as on the Design canvas.
+type Rect={x:number;y:number;w:number;h:number};
+export function SpinView({colour="tee-spin-v1/white",assets,surface,material="",fixed,thumb=false,selected,onEdit}:{fixed?:number;thumb?:boolean;colour?:string;material?:string;assets:Asset[];surface:{front?:{w:number;h:number};back?:{w:number;h:number}};selected?:number;onEdit?:(index:number,rect:Rect,resize:boolean,shift:boolean)=>void}){
   const canvas=useRef<HTMLCanvasElement>(null),drag=useRef<{x:number;deg:number}|null>(null);
+  // Where each print landed in the last drawn frame (photo pixels) and how many mm one pixel is across it.
+  const boxes=useRef<{i:number;l:number;r:number;t:number;b:number;mmx:number;mmy:number}[]>([]),edit=useRef<{i:number;x:number;y:number;start:Rect;resize:boolean;mmx:number;mmy:number}|null>(null);
   const [data,setData]=useState<Awaited<ReturnType<typeof loadSpin>>|null>(null),[deg,setDegState]=useState(0),[error,setError]=useState("");
   // Clockwise degrees from the front (seen from above); 360 stays 360 instead of jumping to 0.
   const frame=data&&fixed!==undefined?data.frames.reduce((b,f2,i)=>Math.abs(((f2.angle??i*5)-fixed+540)%360-180)<Math.abs(((data.frames[b].angle??b*5)-fixed+540)%360-180)?i:b,0):((72-Math.round(deg/5))%72+72)%72;
@@ -97,13 +107,18 @@ export function SpinView({colour="tee-spin-v1/white",assets,surface,material="",
     x.clearRect(0,0,s,s);x.drawImage(material?fabricFrame(data.images[frame],data.mattes[frame],s,colour+":"+frame,material,520/data.frames[0].torso):data.images[frame],0,0,s,s);
     const ref=data.frames[0],profile=data.frames.reduce((m,y)=>y.torso<m.torso?y:m);
     // Prints are drawn on a layer that is then cut to the shirt's outline, so a print near the turning edge wraps out of view instead of floating past it.
+    boxes.current=[];
     if(!assets.length)return;  // nothing printed: the photo (with fabric) is the whole frame
     const layer=document.createElement("canvas");layer.width=layer.height=s;const l=layer.getContext("2d")!;
-    for(const a of assets){
+    for(const [ai,a] of assets.entries()){
       const area=a.side==="back"?surface.back:surface.front;if(!area)continue;
-      const strips=spinLogoStrips({angle:f.angle??frame*5,side:a.side==="back"?"back":"front",placement:a,area,frame:f,front:ref,profile,chestMm:data.chest_mm,box:data.box,printTopMm:data.print_top_mm});
+      const side=a.side==="back"?"back":"front",angle=f.angle??frame*5;
+      const strips=data.section&&!data.box?sectionStrips({angle,side,placement:a,area,frame:f,front:ref,chestMm:data.chest_mm,printTopMm:data.print_top_mm,section:data.section})
+        :spinLogoStrips({angle,side,placement:a,area,frame:f,front:ref,profile,chestMm:data.chest_mm,box:data.box,printTopMm:data.print_top_mm});
       // Draw from a copy already reduced to about the on-screen size (high-quality halving), not the 1024 px look image.
       const img=strips.length?fitted(a.image,strips.reduce((s:number,t:{dw:number})=>s+t.dw,0),strips[0].dh):a.image;
+      if(strips.length){const lft=Math.min(...strips.map((t:{dx:number})=>t.dx)),rgt=Math.max(...strips.map((t:{dx:number;dw:number})=>t.dx+t.dw)),wide=strips.reduce((s:number,t:{dw:number})=>s+t.dw,0);
+        boxes.current.push({i:ai,l:lft,r:rgt,t:strips[0].dy,b:strips[0].dy+strips[0].dh,mmx:a.w/(wide||1),mmy:a.h/(strips[0].dh||1)});}
       l.imageSmoothingEnabled=true;l.imageSmoothingQuality="high";
       for(const strip of strips){
         l.globalAlpha=strip.alpha;l.drawImage(img,strip.sx*img.width,0,strip.sw*img.width,img.height,strip.dx,strip.dy,strip.dw,strip.dh);
@@ -117,16 +132,28 @@ export function SpinView({colour="tee-spin-v1/white",assets,surface,material="",
       for(let i=0;i<s*s;i++){if(p[i*4+3]<=8)continue;const local=(at(i-4)+at(i+4)+at(i-4*s)+at(i+4*s))/4,k=inkLight(L[i],local,mean);p[i*4]=Math.min(255,p[i*4]*k);p[i*4+1]=Math.min(255,p[i*4+1]*k);p[i*4+2]=Math.min(255,p[i*4+2]*k);}
       l.globalCompositeOperation="source-over";l.putImageData(d,0,0);}
     x.drawImage(layer,0,0);
-  },[data,frame,assets,surface,material,colour,fixed]);
+    const box=onEdit&&fixed===undefined?boxes.current.find(b=>b.i===selected):undefined;
+    if(box){x.save();x.strokeStyle="#2563eb";x.lineWidth=1.5;x.setLineDash([5,4]);x.strokeRect(box.l-3,box.t-3,box.r-box.l+6,box.b-box.t+6);x.setLineDash([]);x.fillStyle="#2563eb";x.fillRect(box.r-2,box.b-2,10,10);x.restore();}
+  },[data,frame,assets,surface,material,colour,fixed,selected,onEdit]);
   const turn=(n:number)=>setDegState(d=>wrap(d-n*5));
   // Clockwise degrees shown to the customer; typed values snap to the nearest 5° photo.
-  function move(e:PointerEvent<HTMLCanvasElement>){const d=drag.current;if(!d)return;const r=e.currentTarget.getBoundingClientRect();setDegState(wrap(d.deg+Math.round((e.clientX-d.x)/(r.width/72*1.2))*5));}
+  const photoPoint=(e:PointerEvent<HTMLCanvasElement>)=>{const r=e.currentTarget.getBoundingClientRect(),k=(data?.size??720)/r.width;return {x:(e.clientX-r.left)*k,y:(e.clientY-r.top)*k};};
+  function grab(e:PointerEvent<HTMLCanvasElement>){
+    if(!onEdit)return false;const p=photoPoint(e);
+    const hit=[...boxes.current].reverse().find(b=>p.x>=b.l-4&&p.x<=b.r+12&&p.y>=b.t-4&&p.y<=b.b+12);if(!hit)return false;
+    const a=assets[hit.i];edit.current={i:hit.i,x:p.x,y:p.y,start:{x:a.x,y:a.y,w:a.w,h:a.h},resize:p.x>=hit.r-4&&p.y>=hit.b-4&&(p.x>hit.r||p.y>hit.b),mmx:hit.mmx,mmy:hit.mmy};
+    onEdit(hit.i,edit.current.start,false,false);return true;
+  }
+  function move(e:PointerEvent<HTMLCanvasElement>){
+    const g=edit.current;if(g&&onEdit){const p=photoPoint(e),dx=(p.x-g.x)*g.mmx,dy=(p.y-g.y)*g.mmy;
+      onEdit(g.i,g.resize?{...g.start,w:Math.max(1,g.start.w+dx),h:Math.max(1,g.start.h+dy)}:{...g.start,x:g.start.x+dx,y:g.start.y+dy},g.resize,e.shiftKey);return;}
+    const d=drag.current;if(!d)return;const r=e.currentTarget.getBoundingClientRect();setDegState(wrap(d.deg+Math.round((e.clientX-d.x)/(r.width/72*1.2))*5));}
   if(error)return <p role="alert">{error}</p>;
   if(!data)return <p role="status">Loading 360° photos…</p>;
   if(fixed!==undefined)return <canvas ref={canvas} width={data.size} height={data.size} className={`design-photo${thumb?"":" spin-still"}`} role="img" aria-label={`Shaped view at ${fixed} degrees`}/>;
   return <div className="spin-view">
     <canvas ref={canvas} width={data.size} height={data.size} className="design-photo spin-canvas" role="img" tabIndex={0} aria-label={`360 degree view, ${frame*5} degrees. Drag or use the arrow keys to turn.`}
-      onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,deg};}} onPointerMove={move} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}}
+      onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);if(!grab(e))drag.current={x:e.clientX,deg};}} onPointerMove={move} onPointerUp={()=>{drag.current=null;edit.current=null;}} onPointerCancel={()=>{drag.current=null;edit.current=null;}}
       onKeyDown={e=>{if(e.key==="ArrowLeft"){e.preventDefault();turn(1);}if(e.key==="ArrowRight"){e.preventDefault();turn(-1);}}}/>
     <div className="spin-dial" aria-label="Turn">
       <button type="button" className="spin-step" aria-label="Turn 15° anticlockwise" onClick={()=>turn(3)}>−</button>
@@ -135,6 +162,6 @@ export function SpinView({colour="tee-spin-v1/white",assets,surface,material="",
       <button type="button" className="spin-step" aria-label="Turn 15° clockwise" onClick={()=>turn(-3)}>+</button>
       <label className="spin-deg"><input type="number" min={0} max={360} step={5} value={deg} aria-label="Angle in degrees" onChange={e=>{if(Number.isFinite(e.target.valueAsNumber))setDeg(e.target.valueAsNumber);}}/>°</label>
     </div>
-    <p className="design-note">Drag the shirt or the slider to the right to turn it clockwise. Appearance only; the logo position on turned views is approximate.</p>
+    <p className="design-note">{onEdit?"Drag a logo to move it, or its corner to resize it. Drag elsewhere or use the slider to turn the shirt.":"Drag the shirt or the slider to the right to turn it clockwise. Appearance only; the logo position on turned views is approximate."}</p>
   </div>;
 }

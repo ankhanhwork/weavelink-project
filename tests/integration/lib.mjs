@@ -43,8 +43,9 @@ export async function signOutAll() { for (const [origin, cookie] of sessions.spl
 
 /** Collects steps; a step passes only when every listed check holds. */
 export class Run {
-  constructor(meta) { this.meta = meta; this.steps = []; this.started = new Date(); }
-  step(expected, observed, pass) { this.steps.push({ expected, observed, pass: !!pass }); return !!pass; }
+  // RUN_TYPE and RUN_PREVIOUS label a rerun (for example Regression and the earlier run) for scripts without those arguments.
+  constructor(meta) { this.meta = { ...meta, type: meta.type ?? process.env.RUN_TYPE, previous: meta.previous && meta.previous !== "none" ? meta.previous : process.env.RUN_PREVIOUS ?? meta.previous }; this.steps = []; this.started = new Date(); }
+  step(expected, observed, pass, evidence = "This file") { this.steps.push({ expected, observed, pass: !!pass, evidence }); return !!pass; }
   get passed() { return this.steps.length > 0 && this.steps.every(s => s.pass); }
   write(dir, { blocked } = {}) {
     if (!dir) throw new Error("Pass the new run folder as the first argument.");
@@ -55,17 +56,17 @@ export class Run {
     const script = relative(path, resolve(this.meta.script)).replaceAll("\\", "/");
     const stamp = d => d.toLocaleString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }) + " (+07:00)";
     const outcome = blocked ? `**BLOCKED**. ${blocked}` : this.passed ? "**PASS**. Every step met its expectation" : `**FAIL**. First divergence at step ${this.steps.findIndex(s => !s.pass) + 1}`;
-    const rows = this.steps.map((s, i) => `| ${i + 1} | ${s.expected} | ${s.pass ? "" : "**Mismatch:** "}${s.observed} | This file |`).join("\n");
+    const rows = this.steps.map((s, i) => `| ${i + 1} | ${s.expected} | ${s.pass ? "" : "**Mismatch:** "}${s.observed} | ${s.evidence} |`).join("\n");
     writeFileSync(`${path}/result.md`, `# ${this.meta.id} · ${dir.split("/").pop().split("_")[0]} · ${this.meta.title}
 
-- Cycle / application / test type / method: Cycle ${this.meta.cycle ?? 2} / ${this.meta.app} / ${this.meta.type ?? (this.meta.previous && this.meta.previous !== "none" ? "Retest" : "Initial")} / 02_integration
-- Requirement and case revision: ${this.meta.requirement}. Case revision 2026-12-15
+- Cycle / application / test type / method: Cycle ${this.meta.cycle ?? 3} / ${this.meta.app} / ${this.meta.type ?? (this.meta.previous && this.meta.previous !== "none" ? "Retest" : "Initial")} / ${this.meta.method ?? "02_integration"}
+- Requirement and case revision: ${this.meta.requirement}. Case revision ${this.meta.revision ?? "2026-12-15"}
 - Started / finished / time zone / tester: ${stamp(this.started)} to ${stamp(new Date())}. Tester QA (Quốc Anh), executed by an AI agent
 - Branch / app SHA / test script SHA / working tree: app \`${sha}\`${dirty ? " with local application changes" : ", no local application changes"}. Script [${this.meta.script}](${script}) at \`${sha}\` plus uncommitted changes when first run
 - Environment: local \`next dev\` Storefront ${store} and Staff ${staff}, backed by the shared class Supabase through \`.env\` (values not printed)
 - Dataset / role: ${this.meta.dataset}
 - Preconditions and fixture aliases: ${this.meta.preconditions}
-- Command or manual procedure: \`node ${this.meta.script} <this run folder>\` from the repository root
+- Command or manual procedure: ${this.meta.command ?? `\`node ${this.meta.script} <this run folder>\``} from the repository root
 - Previous run / bug / fix reference: ${this.meta.previous ?? "none"}
 - Outcome and reason: ${outcome}
 
