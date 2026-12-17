@@ -151,7 +151,8 @@ export async function gallery(request:Request) {
         coalesce((select jsonb_agg(jsonb_build_object('side',pa.side,'width_mm',pa.width_mm,'height_mm',pa.height_mm)) from app_private.print_areas pa where pa.product_version_id=v.product_version_id),'[]') as areas,
         coalesce((select jsonb_agg(jsonb_build_object('material',pm.material_label_snapshot,'color',vi.color_name,'side',vi.side,'asset_id',vi.asset_id,'frame',vi.print_frame)) from app_private.product_variant_images vi join app_private.product_materials pm on pm.material_profile_id=vi.material_profile_id and pm.product_version_id=v.product_version_id where vi.product_id=d.product_id and vi.print_frame is not null and pm.material_label_snapshot=v.configuration_json->>'material' and vi.color_name=v.configuration_json->>'color'),'[]') as photos,
         -- Same test as S30 orderOptions: approved and still valid on the product's current published version.
-        (v.review_state='Approved' and app_private.orderable_product_version(v.design_version_id) is not null) as orderable
+        (v.review_state='Approved' and app_private.orderable_product_version(v.design_version_id) is not null) as orderable,
+        exists(select 1 from app_private.products cp where cp.product_id=d.product_id and cp.status='Published') as product_available
         from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version
         join app_private.product_versions p on p.product_version_id=v.product_version_id
         where d.customer_id=$1 and d.source_design_request_id is null and d.status='Saved' and ${visible}
