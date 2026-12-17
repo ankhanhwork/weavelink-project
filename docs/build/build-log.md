@@ -5991,3 +5991,16 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck and build passed, `npm test` 446/446. Localhost, synthetic data: new request DR-FD128241, assessed Simple, Sales saved V1 (100% cotton, Navy, Direct print) and shared it, Customer saw the choices and approved, quote and order SO-2026-0067 succeeded. My designs showed both the discontinued and the re-save labels.
 - Service usage: Supabase MCP read-only queries; test rows created through the apps. No new migration applied. No n8n or Vercel calls.
 - Remaining: Dony designs approved before this fix have no fabric colour and stay unorderable; how to handle them needs an owner decision.
+
+### 2026-12-17 15:07 +07:00 — Thanh — dev-thanh-order-entry-points — Three more places to start an order
+
+- Task: the member asked for ordering to be available in more sensible places. Until now an order could start only from My designs, the design tool and an approved design request.
+- Changed: My orders has a "+ Create order" button that opens My designs, because every order needs a saved design.
+- Changed: a Completed or Cancelled order shows "Order this design again" when the design's latest saved version can still be ordered (same conditions as the order form). Quantities are not copied; buyer and delivery details come from the latest order.
+- Changed: a product page shows "Order your saved design" to a signed-in Customer who has an orderable saved design of that product. One design opens the order form; several open My designs filtered by product.
+- Checks: typecheck, both builds and 447/447 tests passed (one new). On localhost with the demo Customer all three links opened the right page, the reorder button matched the order form for every finished order, guests did not see the product-page link, and the layout held at 375 px. No order was created by this check.
+- Also checked earlier on 2026-12-17 (after PR #111): full demo journey from the prefilled form to quote, order SO-2026-0066, digital approval and cancellation. The order used a design saved on an older product version. The test order is Cancelled.
+- Found, not fixed: an order without a physical sample still shows "Your sample is approved" and ticks the two sample steps.
+- Observed: one 503 on an order detail that succeeded on retry, while all pages, including the catalog, were slow (1–19 s). The new query takes about 1 ms per order, so it is not the cause.
+- Service usage: read-only Supabase queries. No migration, n8n or Vercel calls.
+- Remaining: review and merge through `dev`.

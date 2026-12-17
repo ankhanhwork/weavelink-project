@@ -5,6 +5,7 @@ import { readProduct, readStyleMaterials } from "../../../lib/catalog-query";
 import { displayName } from "../../../lib/catalog-styles";
 import {ProductEntry} from './entry';
 import {DesignEntryLink} from './design-link';
+import {SavedDesignLink} from './saved-design-link';
 import {MaterialPricing} from "./material-pricing";
 import {ModelPhotos,StickySummary,VariantGallery} from "./variant-view";
 import {printMethodLabel} from "../../../../../../packages/domain/catalog/print-rules";
@@ -49,6 +50,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <ul className="detail-assurance" aria-label="How your order works"><li>Physical sample approved by you before production</li><li>Clear contract signed before any deposit</li><li>Deposit to start, balance after delivery</li></ul>
         <div className="detail-cta">
         <DesignEntryLink productId={product.product_id} trackingEnabled={process.env.ANALYTICS_JOURNEY_TRACKING_ENABLED==='true'} href={`/designs/new?${new URLSearchParams({product_id:product.product_id,return_to:`/products/${product.product_id}${back.size?`?${back}`:""}`})}`}/>
+        <SavedDesignLink productId={product.product_id}/>
         <p><a className="detail-service-link" href={`/design-requests/new?product_id=${product.product_id}`}>Request design service</a></p>
         </div>
       </section>
