@@ -2,7 +2,7 @@
 // Writes one synthetic DesignRequest on the demo Customer's lead and ends it in the terminal state Cancelled.
 import { Run, accounts, call, code, signIn, signOutAll, staff, store } from "./lib.mjs";
 
-const run = new Run({ id: "SYS-INT-001", title: "Design request lifecycle across both sites", app: "Storefront and Staff (shared)", script: "tests/integration/SYS-INT-001.mjs",
+const run = new Run({ id: "SYS-INT-001", title: "Design request lifecycle across both sites", app: "Storefront and Staff (shared)", script: "tests/integration/SYS-INT-001.mjs", revision: "2026-12-17 (buyer type declaration)",
   requirement: "[MFG-05](../../../../../../../docs/spec/specs/spec-MFG-05.md) request states, idempotency and fee proposal; [S24](../../../../../../../docs/spec/screens/S24-design-service-request.md) submit; [S27](../../../../../../../docs/spec/screens/S27-admin-sales-pipeline.md) §3.11 review and assessment; [S26](../../../../../../../docs/spec/screens/S26-design-request-detail.md) customer view, fee acceptance and cancellation",
   dataset: "Demo Customer (`DEMO_CUSTOMER_EMAIL`) and demo Sales Admin (`DEMO_STAFF_EMAIL`); the first Published catalog product; the Customer's open, classified lead (alias LEAD-C)",
   preconditions: "Both local apps running. The demo Customer has one open lead classified as Business Buyer or Reseller Shop",
@@ -18,8 +18,14 @@ const product = (await call(store, "GET", "/api/catalog")).json?.products?.[0];
 if (!lead?.customer_model || !product) { await signOutAll(); run.write(process.argv[2], { blocked: `Fixture missing: ${!lead ? "no open lead for the demo Customer" : !lead.customer_model ? "LEAD-C is Unclassified" : "no Published product"}.` }); process.exit(0); }
 const awaitingBefore = lead.requests_awaiting_assessment ?? 0;
 
-const body = { product_id: product.product_id, requirements: `SYS-INT-001 synthetic integration run ${new Date().toISOString()}: one-colour logo on the left chest, 40 units.` };
+const body = { buyer_type: "BusinessBuyer", product_id: product.product_id, requirements: `SYS-INT-001 synthetic integration run ${new Date().toISOString()}: one-colour logo on the left chest, 40 units.` };
 const key = crypto.randomUUID();
+// Owner decision 2026-12-16/17: the Customer must declare Business Buyer or Individual; Reseller Shop is retired.
+const { buyer_type: _, ...undeclared } = body;
+const noType = await call(store, "POST", "/api/design-requests", { cookie: customer, key: crypto.randomUUID(), body: undeclared });
+const retired = await call(store, "POST", "/api/design-requests", { cookie: customer, key: crypto.randomUUID(), body: { ...body, buyer_type: "ResellerShop" } });
+run.step("No buyer type, or the retired Reseller Shop → 422 INVALID_BUYER_TYPE each, nothing created", `${code(noType)}; ${code(retired)}`,
+  [noType, retired].every(x => x.status === 422 && x.json?.error?.code === "INVALID_BUYER_TYPE" && !x.json?.request_id));
 let r = await call(store, "POST", "/api/design-requests", { cookie: customer, key, body });
 const id = r.json?.request_id;
 run.step("Customer submits a request with an Idempotency-Key → success, state Submitted", `${code(r)}, request ${id?.slice(0, 8) ?? "—"}, state ${r.json?.state ?? "—"}`, r.status < 300 && !!id);
