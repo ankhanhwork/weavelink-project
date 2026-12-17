@@ -5,26 +5,27 @@ import {workspaceHref} from "./lead-designs";
 
 // S27 §3.11 (staff plan 1.2): every DesignRequest linked to this lead, newest first. MFG-05 owns the data; this view is
 // read-only and keeps two requests on one lead apart by id, product, deadline, fee and their own designs.
-export type LeadRequest={request_id:string;state:string;version:number;created_at:string;product_name:string;requirements:string;requested_deadline:string|null;
+export type LeadRequest={request_id:string;state:string;version:number;created_at:string;product_name:string;requirements:string;requested_deadline:string|null;buyer_type?:string|null;estimated_quantity?:number|null;contact_phone?:string|null;company_name?:string|null;
  complexity:string|null;rationale:string|null;rejection_reason:string|null;fee_vnd:string|number|null;proposal_version:number|null;accepted_fee_vnd:string|number|null;accepted_fee_version:number|null;accepted_at:string|null;
  committed_due_at:string|null;assignee_name:string|null;designs:{design_id:string;status:string;current_version:number;shared_version:number|null}[]};
 const vnd=(n:string|number)=>`${Number(n).toLocaleString("vi-VN")} VND`;
 const day=(t:string)=>new Date(t.length===10?`${t}T00:00:00+07:00`:t).toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"});
 const when=(t:string)=>new Date(t).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"});
+export const buyerLabel:Record<string,string>={BusinessBuyer:"Company",Individual:"Individual (B2C)",ResellerShop:"Reseller Shop"};
 const stateLabel:Record<string,string>={Submitted:"Submitted",UnderReview:"Under review",FeeProposed:"Fee proposed",Approved:"Approved",Assigned:"Assigned",InProgress:"In progress",Delivered:"Delivered",Cancelled:"Cancelled",Rejected:"Rejected"};
 
 function assessment(r:LeadRequest){
  if(r.state==="Rejected")return `Rejected: ${r.rejection_reason??"—"}`;
  if(!r.complexity)return awaitingAssessment(r.state)?"Awaiting Sales Admin assessment":"Not assessed";
- return `${r.complexity}${r.rationale?` — ${r.rationale}`:""}`;
+ return <><span>{r.complexity}</span>{r.rationale?` — ${r.rationale}`:""}</>;
 }
-function fee(r:LeadRequest){
- if(r.accepted_fee_vnd!==null)return `${vnd(r.accepted_fee_vnd)} · accepted (proposal v${r.accepted_fee_version})${r.accepted_at?` ${day(r.accepted_at)}`:""}`;
- if(r.complexity==="Simple")return "Free (Simple)";
- if(r.fee_vnd!==null)return `${vnd(r.fee_vnd)} · proposal v${r.proposal_version}, awaiting customer`;
+export function requestFee(r:LeadRequest){
+ if(r.accepted_fee_vnd!==null)return <>{vnd(r.accepted_fee_vnd)} · <span>Customer agreed</span></>;
+ if(r.complexity==="Simple")return "Free";
+ if(r.fee_vnd!==null)return <>{vnd(r.fee_vnd)} · <span>Waiting for the customer to agree</span></>;
  return "—";
 }
-function due(r:LeadRequest){
+export function requestDue(r:LeadRequest){
  const s=committedDueState(r);
  return s==="Missing"?<b className="lead-request-due is-missing">Missing</b>:s==="Overdue"?<b className="lead-request-due is-overdue">Overdue · {when(r.committed_due_at!)}</b>:s==="Set"?when(r.committed_due_at!):s==="Closed"?(r.committed_due_at?when(r.committed_due_at):"—"):r.state==="Approved"?"Not yet (waiting for a lead owner)":"Not yet (set after assignment)";
 }
@@ -72,7 +73,7 @@ function Assessment({r,classified,owned,onDone}:{r:LeadRequest;classified:boolea
  const feeValue=Number(fee),validFee=complexity==="Simple"||(Number.isSafeInteger(feeValue)&&feeValue>=1&&feeValue<=9999999999);
  return <div className="lead-request-assess"><b>Design service assessment</b> <small>Sales Admin only{r.requested_deadline?` · customer deadline ${day(r.requested_deadline)}`:""}</small>
   {!rejecting?<form onSubmit={e=>{e.preventDefault();void send({action:"assess",complexity,rationale,fee_vnd:complexity==="Simple"?0:feeValue,...(complexity==="Simple"&&due?{committed_due_at:fromVnLocal(due)}:{})});}}>
-   <fieldset><legend>Complexity</legend>{(["Simple","Complex"] as const).map(c=><label key={c}><input type="radio" name={`complexity-${r.request_id}`} checked={complexity===c} onChange={()=>setComplexity(c)}/> {c}</label>)}</fieldset>
+   <fieldset className="lead-complexity"><legend>Complexity</legend>{(["Simple","Complex"] as const).map(c=><label key={c}><input type="radio" name={`complexity-${r.request_id}`} checked={complexity===c} onChange={()=>setComplexity(c)}/> {c}</label>)}</fieldset>
    <label>Rationale<textarea required minLength={1} maxLength={500} rows={2} value={rationale} onChange={e=>setRationale(e.target.value)}/></label>
    {complexity==="Complex"&&<label>Proposed design fee (VND)<input type="number" min={1} max={9999999999} step={1} required value={fee} onChange={e=>setFee(e.target.value)}/></label>}
    {complexity==="Simple"&&owned&&<label>Committed due date (optional, Vietnam time)<input type="datetime-local" min={vnLocal(new Date())} value={due} onChange={e=>setDue(e.target.value)}/></label>}
@@ -87,16 +88,14 @@ export function LeadRequests({requests,consultationId,admin=false,classified=tru
  if(!requests.length)return <p className="lead-requests-empty">No design request yet. The Customer creates one at S24.</p>;
  return <ol className="lead-requests">{requests.map(r=><li key={r.request_id} className={awaitingAssessment(r.state)?"is-awaiting":""}>
   <header><b>Request {r.request_id.slice(0,8)}</b><span className={`lead-request-state is-${r.state.toLowerCase()}`}>{stateLabel[r.state]??r.state}</span><small>Submitted {when(r.created_at)}</small></header>
-  <dl>
-   <div><dt>Product</dt><dd>{r.product_name}</dd></div>
-   <div><dt>Requirements</dt><dd className="lead-request-text">{r.requirements}</dd></div>
-   <div><dt>Customer deadline</dt><dd>{r.requested_deadline?day(r.requested_deadline):"—"}</dd></div>
+  <p className="lead-request-text">{r.requirements}</p>
+  <dl className="lead-request-facts">
+   {r.requested_deadline&&<div><dt>Customer deadline</dt><dd>{day(r.requested_deadline)}</dd></div>}
    <div><dt>Assessment</dt><dd>{assessment(r)}</dd></div>
-   <div><dt>Design fee</dt><dd>{fee(r)}</dd></div>
-   <div><dt>Committed due</dt><dd>{due(r)}</dd></div>
+   <div><dt>Design fee</dt><dd>{requestFee(r)}</dd></div>
+   <div><dt>Committed due</dt><dd>{requestDue(r)}</dd></div>
    {r.assignee_name&&<div><dt>Assigned to</dt><dd>{r.assignee_name}</dd></div>}
-   <div><dt>Designs</dt><dd>{r.designs.length?r.designs.map(d=><a key={d.design_id} href={workspaceHref(`/consultant/design-workspace/${d.design_id}`)}>Design {d.design_id.slice(0,8)} · v{d.current_version} · {d.status}</a>)
-    :["Assigned","InProgress"].includes(r.state)?<a href={workspaceHref(`/consultant/design-workspace/new?lead=${consultationId}&request_id=${r.request_id}`)}>Start design for this request</a>:"—"}</dd></div>
+   {!r.designs.length&&<div><dt>Designs</dt><dd>{["Assigned","InProgress"].includes(r.state)?<a href={workspaceHref(`/consultant/design-workspace/new?lead=${consultationId}&request_id=${r.request_id}`)}>Start design for this request</a>:"—"}</dd></div>}
   </dl>
   {admin&&awaitingAssessment(r.state)&&<Assessment r={r} classified={classified} owned={owned} onDone={onChanged}/>}
   {["Assigned","InProgress"].includes(r.state)&&(admin?<DueControl key={`${r.request_id}:${r.version}`} r={r} onDone={onChanged}/>:onRequestReview&&<DueChangeRequest r={r} onRequest={onRequestReview}/>)}

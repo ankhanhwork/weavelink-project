@@ -50,7 +50,7 @@ test("SYS-E2E-002 design request journey", async ({ browser }) => {
       await wait(customer.getByRole("button", { name: "Submit request" })).toBeEnabled();
       return "Login page, then the request form with the chosen product";
     });
-    const text = `SYS-E2E-002: one-colour WEAVELINK logo on the left chest for a synthetic order of 60 polo shirts (${new Date().toISOString()}).`;
+    const text = "In logo công ty một màu lên ngực trái, 60 áo polo.";
     const requirements = customer.getByPlaceholder("Describe your design idea"), submit = customer.getByRole("button", { name: "Submit request" }), alert = customer.locator(".design-alert");
     await step("Requirements under 20 characters, then a deadline two days ahead → a clear error each time and the typed text is kept", customer, "validation", async () => {
       await customer.getByLabel("Ordering for").selectOption("BusinessBuyer");
@@ -81,7 +81,7 @@ test("SYS-E2E-002 design request journey", async ({ browser }) => {
     });
     await step("Sales Admin starts the review and assesses it as Complex with a 150,000 VND fee → Fee proposed", admin, "fee-proposed", async () => {
       await item.getByRole("button", { name: "Start review" }).click(); await wait(item.locator(".lead-request-state")).toHaveText("Under review");
-      await item.getByRole("radio", { name: "Complex" }).check(); await item.getByLabel("Rationale").fill("SYS-E2E-002: artwork needs rebuilding."); await item.getByLabel("Proposed design fee (VND)").fill(String(FEE));
+      await item.getByRole("radio", { name: "Complex" }).check(); await item.getByLabel("Rationale").fill("Cần vẽ lại logo."); await item.getByLabel("Proposed design fee (VND)").fill(String(FEE));
       await item.getByRole("button", { name: "Complete assessment" }).click(); await wait(item.locator(".lead-request-state")).toHaveText("Fee proposed");
       await item.scrollIntoViewIfNeeded(); return `Under review → Fee proposed; ${(await item.locator("dl > div", { hasText: "Design fee" }).innerText()).replace(/\s+/g, " ")}`;
     });
@@ -89,45 +89,46 @@ test("SYS-E2E-002 design request journey", async ({ browser }) => {
       await expect.poll(state, { timeout: 20_000 }).toBe("Fee Proposed"); const fee = (await detail("Design fee").innerText()).trim(); expect(fee.replace(/\D/g, "")).toBe(String(FEE));
       await customer.getByRole("button", { name: "Accept this fee" }).click(); await wait(detail("Status")).toHaveText("Assigned");
       await expect(customer.getByRole("button", { name: "Accept this fee" })).toHaveCount(0); await expect(customer.getByRole("button", { name: "Cancel request" })).toHaveCount(0);
-      return `Fee ${fee}; asked "${dialogs.at(-1)}"; then Assigned, no Accept or Cancel button`;
+      return `Fee ${fee}; no confirmation popup; then Assigned, no Accept or Cancel button`;
     });
 
-    const version = (n, s) => admin.getByRole("heading", { name: `Version ${n} · ${s}` });
-    const proof = async (n, label, color, note) => { await admin.getByLabel("Artwork image").setInputFiles(await art(label, color)); for (const [k, v] of [["X (mm)", 20], ["Y (mm)", 20], ["Width (mm)", 80], ["Height (mm)", 40]]) await admin.getByLabel(k).fill(String(v)); await admin.getByLabel("Change note").fill(note); await admin.getByRole("button", { name: "Save draft version" }).click(); await wait(version(n, "Draft")).toBeVisible(); await loaded(admin.getByAltText(`Front artwork, version ${n}`)); };
+    const version = (n, s) => admin.locator(`.design-version-item[data-state="${s}"] summary h3`).filter({ hasText: new RegExp(`^Version ${n}$`) });
+    const proof = async (n, label, color, note) => { await admin.getByLabel("Print file for production").setInputFiles(await art(label, color)); for (const [k, v] of [["X (mm)", 20], ["Y (mm)", 20], ["Width (mm)", 80], ["Height (mm)", 40]]) await admin.getByLabel(k).fill(String(v)); await admin.getByLabel("Change note").fill(note); await admin.getByRole("button", { name: "Save draft version" }).click(); await wait(version(n, "Draft")).toBeVisible(); await loaded(admin.getByAltText(`Front artwork, version ${n}`)); };
     await step("Staff opens the design workspace from the request and saves version 1 as a private draft", admin, "draft-v1", async () => {
       await admin.goto(caseUrl); await item.getByRole("link", { name: "Start design for this request" }).click();
-      await wait(admin.getByRole("heading", { name: "Create or revise proof" })).toBeVisible(); await proof(1, "WEAVELINK V1", "#0b2a5b", "SYS-E2E-002: first proof"); workspaceUrl = admin.url();
+      await wait(admin.getByRole("heading", { name: "Create or revise proof" })).toBeVisible(); await proof(1, "WEAVELINK V1", "#0b2a5b", "Bản đầu tiên"); workspaceUrl = admin.url();
       await version(1, "Draft").scrollIntoViewIfNeeded(); return "Version 1 · Draft, artwork displayed";
     });
     await step("The Customer cannot see the private draft", customer, "draft-hidden", async () => {
       await customer.goto(url); await wait(customer.getByText("No shared versions yet")).toBeVisible(); await expect(customer.getByRole("button", { name: "Approve this version" })).toHaveCount(0); return "No shared versions yet, nothing to approve";
     });
     await step("Staff shares version 1 → the Customer sees the proof with its fabric and can approve or ask for changes", customer, "shared-v1", async () => {
-      await admin.getByRole("button", { name: "Share current version with customer" }).click(); await wait(version(1, "SharedForReview")).toBeVisible();
+      await admin.getByRole("button", { name: "Share current version with customer" }).click(); await wait(admin).not.toHaveURL(/design-workspace/); await admin.goto(workspaceUrl); await wait(version(1, "SharedForReview")).toBeVisible();
       await customer.goto(url); await wait(customer.locator(".dr-summary .dr-pill")).toHaveText("Shared For Review"); await loaded(customer.getByAltText("Front of design version 1"));
-      await expect(customer.getByRole("button", { name: "Approve this version" })).toBeVisible(); await expect(customer.getByRole("button", { name: "Submit revision request" })).toBeVisible();
+      await expect(customer.getByRole("button", { name: "Approve this version" })).toBeVisible(); await expect(customer.getByRole("button", { name: "Request revision" })).toBeVisible();
       return `Shared For Review; ${(await customer.locator(".dr-versions li p").nth(1).innerText()).trim()}`;
     });
-    const change = "SYS-E2E-002: please make the logo red and slightly larger.";
+    const change = "Cho logo màu đỏ và to hơn một chút.";
     await step("Customer requests a revision → it appears in the conversation and version 1 can no longer be approved", customer, "revision-requested", async () => {
       old = await customer.context().newPage(); old.setDefaultTimeout(20_000); old.on("dialog", d => void d.accept()); await old.goto(url); await wait(old.getByRole("button", { name: "Approve this version" })).toBeVisible();
+      await customer.getByRole("button", { name: "Request revision" }).click();
       await customer.locator("textarea[name=change_request_text]").fill(change); await customer.locator("input[name=preferred_colour]").fill("red"); await customer.getByRole("button", { name: "Submit revision request" }).click();
       await wait(customer.locator(".dr-thread")).toContainText(change); await expect(customer.getByRole("button", { name: "Approve this version" })).toHaveCount(0); return "Change request and colour shown; no approve button";
     });
     await step("Approving version 1 from a tab opened earlier → refused, the revision request stands", old ?? customer, "old-tab-refused", async () => {
-      await old.getByRole("button", { name: "Approve this version" }).click(); await wait(old.locator(".design-alert")).toBeVisible(); const message = (await old.locator(".design-alert p").innerText()).split(" · ")[0];
+      await old.getByRole("button", { name: "Approve this version" }).click(); await old.getByRole("button", { name: "Approve", exact: true }).click(); await wait(old.locator(".design-alert")).toBeVisible(); const message = (await old.locator(".design-alert p").innerText()).split(" · ")[0];
       await customer.goto(url); await wait(customer.locator(".dr-thread")).toContainText(change); await expect(customer.getByText("Place order from this design")).toHaveCount(0); return message;
     });
-    const answer = "SYS-E2E-002: thank you, version 2 uses a red logo.";
+    const answer = "Dạ, bản 2 em đã đổi logo sang màu đỏ.";
     await step("Staff reads the revision request, replies, then saves and shares version 2", admin, "shared-v2", async () => {
-      await admin.goto(workspaceUrl); await wait(admin.getByText(change)).toBeVisible(); await admin.getByLabel("Reply (1–5000 characters)").fill(answer); await admin.getByRole("button", { name: "Send reply" }).click(); await wait(admin.locator("article p", { hasText: answer })).toBeVisible();
-      await proof(2, "WEAVELINK V2", "#b3261e", "SYS-E2E-002: red logo"); await admin.getByRole("button", { name: "Share current version with customer" }).click(); await wait(version(2, "SharedForReview")).toBeVisible(); await version(2, "SharedForReview").scrollIntoViewIfNeeded();
-      return `Reply saved; Version 2 · SharedForReview; version 1 is ${(await admin.getByRole("heading", { name: /^Version 1 · / }).innerText()).split(" · ")[1]}`;
+      await admin.goto(workspaceUrl); await wait(admin.getByText(change)).toBeVisible(); await admin.getByLabel("Reply (1–5000 characters)").fill(answer); await admin.getByRole("button", { name: "Send reply" }).click(); await wait(admin.locator(".design-version-item p", { hasText: answer })).toBeVisible();
+      await proof(2, "WEAVELINK V2", "#b3261e", "Đổi logo sang màu đỏ"); await admin.getByRole("button", { name: "Share current version with customer" }).click(); await wait(admin).not.toHaveURL(/design-workspace/); await admin.goto(workspaceUrl); await wait(version(2, "SharedForReview")).toBeVisible(); await version(2, "SharedForReview").scrollIntoViewIfNeeded();
+      return `Reply saved; Version 2 · SharedForReview; version 1 is ${await admin.locator(".design-version-item").last().getAttribute("data-state")}`;
     });
     await step("Customer sees version 2 as current, version 1 as previous and the reply, then approves version 2", customer, "approved-v2", async () => {
       await customer.goto(url); await wait(customer.getByText("Current version (v2)")).toBeVisible(); await expect(customer.getByText("Previous version (v1)")).toBeVisible(); await expect(customer.locator(".dr-thread")).toContainText(answer); await loaded(customer.getByAltText("Front of design version 2"));
-      await customer.getByRole("button", { name: "Approve this version" }).click(); await wait(customer.locator(".dr-summary .dr-pill")).toHaveText("Approved");
-      const order = customer.getByRole("link", { name: "Place order from this design" }); await expect(order).toHaveAttribute("href", /\/orders\/new\?design_id=/); return `Asked "${dialogs.filter(d => d.startsWith("confirm")).at(-1)}"; then Approved, with an order link (not used)`;
+      await customer.getByRole("button", { name: "Approve this version" }).click(); await customer.getByRole("button", { name: "Approve", exact: true }).click(); await wait(customer.locator(".dr-summary .dr-pill")).toHaveText("Approved");
+      const order = customer.getByRole("link", { name: "Place order from this design" }); await expect(order).toHaveAttribute("href", /\/orders\/new\?design_id=/); return "Confirmed in the page dialog; then Approved, with an order link (not used)";
     });
     await step("Both sites agree: the request is Delivered, the design is orderable, and the fee is accepted", admin, "staff-delivered", async () => {
       const mine = await state(); expect(mine).toBe("Delivered"); await admin.goto(caseUrl); await wait(item.locator(".lead-request-state")).toHaveText("Delivered");

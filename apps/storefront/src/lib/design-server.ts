@@ -143,8 +143,12 @@ export async function gallery(request:Request) {
     return await designOwner(request,async(client,actor)=>{
       const filters=[actor,product,status];
       const visible="((v.source='CustomerUploaded' and v.review_state='Approved') or (v.source='CustomerProvidedImport' and v.review_state='Approved' and exists(select 1 from app_private.customer_provided_confirmations c where c.design_version_id=v.design_version_id)))";
-      const count=(await client.query(`select count(*)::integer as total from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version where d.customer_id=$1 and d.source_design_request_id is null and d.status='Saved' and ${visible} and ($2::uuid is null or d.product_id=$2) and ($3::text is null or d.status=$3)`,filters)).rows[0].total;
-      const designs=(await client.query(`select d.design_id,d.product_id,d.current_version,d.status,d.updated_at,v.design_version_id,v.product_version_id,v.source,p.name,v.configuration_json,
+      // Owner decision 2026-12-17: a design Dony made for a request joins My designs once the Customer has approved it.
+      const listed=`((d.source_design_request_id is null and d.status='Saved' and ${visible}) or (d.source_design_request_id is not null and d.status='Delivered' and v.source in ('DonyDesign','DonyTechnicalAdjustment') and v.review_state='Approved'))`;
+      const count=(await client.query(`select count(*)::integer as total from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version where d.customer_id=$1 and ${listed} and ($2::uuid is null or d.product_id=$2) and ($3::text is null or d.status=$3)`,filters)).rows[0].total;
+      const designs=(await client.query(`select d.design_id,d.source_design_request_id,
+        coalesce((select m.asset_id from app_private.design_version_mockups m where m.design_version_id=v.design_version_id),(select pl.asset_id from app_private.design_placements pl where pl.design_version_id=v.design_version_id order by pl.placement_id limit 1)) as cover_asset_id,
+        d.product_id,d.current_version,d.status,d.updated_at,v.design_version_id,v.product_version_id,v.source,p.name,v.configuration_json,
         coalesce((select jsonb_agg(jsonb_build_object('asset_id',a.asset_id,'side',a.side,'x_mm',a.x_mm,'y_mm',a.y_mm,'width_mm',a.width_mm,'height_mm',a.height_mm,'processing_method',a.processing_method) order by a.placement_id) from app_private.design_placements a where a.design_version_id=v.design_version_id),'[]') as placements,
         (select m.name from app_private.print_methods m where m.print_method_id::text=v.configuration_json->>'print_method') as print_method_name,
         (select m.code from app_private.print_methods m where m.print_method_id::text=v.configuration_json->>'print_method') as print_method_code,
@@ -155,13 +159,13 @@ export async function gallery(request:Request) {
         exists(select 1 from app_private.products cp where cp.product_id=d.product_id and cp.status='Published') as product_available
         from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version
         join app_private.product_versions p on p.product_version_id=v.product_version_id
-        where d.customer_id=$1 and d.source_design_request_id is null and d.status='Saved' and ${visible}
+        where d.customer_id=$1 and ${listed}
         and ($2::uuid is null or d.product_id=$2) and ($3::text is null or d.status=$3)
         order by d.updated_at desc,d.design_id limit $5 offset $4`,[...filters,(page-1)*size,size])).rows;
       const products=(await client.query(`select distinct on (d.product_id) d.product_id,p.name from app_private.designs d
         join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version
         join app_private.product_versions p on p.product_version_id=v.product_version_id
-        where d.customer_id=$1 and d.source_design_request_id is null and d.status='Saved' and ${visible}
+        where d.customer_id=$1 and ${listed}
         order by d.product_id,d.updated_at desc`,[actor])).rows;
       return Response.json({designs:designs.map((d:{name:string})=>({...d,name:cleanName(d.name)})),total:count,page,page_size:size,products:products.map((x:{name:string})=>({...x,name:cleanName(x.name)}))},{headers});
     });

@@ -1536,3 +1536,9 @@ form.profile-card { max-width: 30rem; }
   .store-header .store-nav:has([href="/orders"]) { order: 3; flex-basis: 100%; justify-content: center; }
 }
 @media (max-width: 700px) { .store-header .store-nav:has([href="/orders"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.dr-dialog{width:min(26rem,calc(100vw - 2rem));padding:1.25rem;border:0;border-radius:.9rem;color:#10234a;box-shadow:0 12px 32px #10234a33}
+.dr-dialog::backdrop{background:#10234a66}
+.dr-dialog h2{margin:0 0 .5rem;font-size:1.15rem}
+.dr-dialog p{margin:0 0 1rem}
+.dr-success{margin:0;padding:.7rem .9rem;border-radius:.6rem;background:#e8f6ee;color:#1c6b41;font-weight:600}
