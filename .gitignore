@@ -27,5 +27,7 @@ CLAUDE.local.md
 .claude/settings.local.json
 .local/
 
-# Generated 3D viewer pages (9-12 MB each), rebuilt locally from turntable photos
-apps/storefront/public/mockup-3d/
+
+# Heavy full-3D viewer pages, rebuilt locally with build_shirt.py (tee-hybrid.html is tracked)
+apps/storefront/public/mockup-3d/tee.html
+apps/storefront/public/mockup-3d/polo.html
