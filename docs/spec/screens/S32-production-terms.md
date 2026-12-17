@@ -1,5 +1,8 @@
 # Screen Spec: S32 Merge Terms
 
+> **Retired by MFG-10 v5.0 (owner decision 2026-12-17).** Flexible production terms are replaced by Batch registration on S30. This page is kept for orders created under v4.2.
+
+
 | Field | Value |
 |---|---|
 | Screen ID | `S32` |

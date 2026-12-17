@@ -6250,3 +6250,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Task: merge `origin/dev` (f347196) into the branch before opening the PR.
 - Resolution: My orders grid keeps the version from #121 (it reserves room for Reorder); both sides' build-log entries kept; removed a duplicate `"Approved"` key that both sides had added to `vi-dictionary.ts`.
 - Checks: typecheck pass; `npm test` 456/456; both apps build; localhost: 50 My orders rows measure identical column positions with the Reorder action.
+
+### 2026-12-17 — Nguyễn Hải Minh — dev-nhm-batch-merge — Batch merge spec
+
+- Rewrote `docs/spec/specs/spec-MFG-10.md` as v5.0, Batch production for small orders, with a summary at the top. It replaces the v4.2 flexible-order model.
+- Rules recorded: batch key, targets 50/100/300, floor 70%, maximum of 5 sewing days, free registration with no contract or money before close, contract and 50% deposit within 1 working day after close, fabric bought after the signed count, shortfall options and default capacity profiles.
+- MFG-06 "Owner decisions 2026-12-17": sample definition, required thresholds by buyer type, fee of 2× the 10–49 price, 1-working-day response with auto-close, and the Batch contract timing.
+- S30 note added; S31/S32 marked retired; S46 marked as the Batch console. Development plan updated.
+- No code, DB or service changes. Remaining: implementation.

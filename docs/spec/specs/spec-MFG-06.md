@@ -253,6 +253,16 @@ These rules take precedence over BR-001, BR-002, BR-009 and BR-015 where they di
 - **Sample fee.** `sample_fee_vnd` is a separate, non-discountable order line inside `total_vnd`, the contract total, deposit and balance. It is not a standalone payment, so BR-009 still holds.
 - **Contract for Individuals.** Individual orders use a separate Active template, "Điều khoản đặt may cho khách cá nhân", without legal-entity or tax fields. The signing step is unchanged.
 
+### Owner decisions 2026-12-17: sample rules and Batch orders
+
+These rules replace the "Physical sample", "Sample revisions" and "Sample fee" bullets of 2026-12-16 where they differ.
+
+- **Sample** is one real garment in the ordered fabric, fabric colour and decoration, delivered to the Customer before the contract.
+- **When required (free; the fee is paid first and credited to the order at contract):** Individual orders from 100 garments; Business Buyer orders from 50 garments. Below these thresholds the sample is optional and paid.
+- **Fee:** 2 × the product's 10–49 tier price, plus the order's material and decoration surcharges, plus delivery. Embroidery adds a one-time logo digitising fee, credited to the order.
+- **Response:** the Customer approves or requests a revision within 1 working day after receiving the sample; otherwise the order closes automatically. The fee is kept and the approved-or-pending sample stays valid for 30 days for a new order. The first revision is free; each later revision adds one more fee.
+- **Batch orders (MFG-10 v5.0):** no contract or deposit before the batch closes. After close, contract and 50% deposit within 1 working day; the contract states the official delivery date. A signed batch order whose batch falls below the floor may wait for the next batch, order alone (pay the tier difference) or cancel with a full deposit refund.
+
 ### Analytics evidence integration (MFG-11)
 
 For MFG-11/F-DA-004, successful eligible S30 rendering supplies `checkout_started`; quote requests, stale quotes and validation failures do not create orders. When a validated journey reference exists, carry it through quote retries and committed order creation under MFG-11's attribution contract; missing or invalid analytics correlation is recorded as unknown and must not block a valid commercial operation or grant ownership. Payment/idempotency/quote rules remain authoritative.

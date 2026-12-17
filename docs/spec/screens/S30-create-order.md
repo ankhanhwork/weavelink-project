@@ -124,3 +124,10 @@ Applies MFG-04 section 5.6; where this differs from text above, this section app
 
 - Order type is prefilled from the Customer's latest order, else latest design request; the Customer may change it.
 - Below 50 garments, an optional **Make a physical sample first** checkbox adds a sample fee of one garment at the 10–49 price to the quote. From 50 garments the sample is required and free. See MFG-06 "Owner decisions 2026-12-16".
+
+## Owner decisions 2026-12-17 (MFG-10 v5.0 Batch)
+
+- For 10–299 garments on a batch-enabled product, S30 shows **Order alone** and **Join a batch**. Each batch option shows the batch price, the order-alone price, "Ready / Waiting for sample / Target", the closing date and an estimated delivery date; with no fitting batch it offers **Start a new batch**.
+- The Customer enters a needed-by date; batches whose estimated delivery is later are not offered.
+- Joining is a free registration; the contract and deposit follow after the batch closes (MFG-10 US-3).
+- The sample checkbox follows the MFG-06 2026-12-17 rules (required from 100 garments for Individuals and from 50 for Business Buyers; fee 2 × the 10–49 price).
