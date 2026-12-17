@@ -3,7 +3,7 @@ import {DesignError,object,uuid} from "./model.ts";
 export const requestStates:readonly string[]=["Submitted","UnderReview","FeeProposed","Approved","Assigned","InProgress","Delivered","Cancelled","Rejected"];
 
 export function requestInput(value:unknown,today:string){
-  const b=object(value,["product_id","requirements","attachment_ids","requested_deadline","upload_tickets","buyer_type"]);
+  const b=object(value,["product_id","requirements","attachment_ids","requested_deadline","upload_tickets","buyer_type","estimated_quantity","contact_phone","company_name"]);
   // Owner decision 2026-12-16: the Customer declares who the garments are for; Sales Admin may reclassify the lead.
   // Owner decision 2026-12-17: Reseller Shop is retired; existing records keep their stored type.
   if(!["BusinessBuyer","Individual"].includes(b.buyer_type as string))throw new DesignError(422,"INVALID_BUYER_TYPE","Choose who the garments are for.",{buyer_type:"Choose company or individual."});
@@ -18,7 +18,24 @@ export function requestInput(value:unknown,today:string){
   }
   const tickets=b.upload_tickets??[];
   if(!Array.isArray(tickets)||tickets.length>5)throw new DesignError(422,"INVALID_ATTACHMENTS","Submit at most five reference uploads.");
-  return {buyer_type:b.buyer_type as string,product_id:b.product_id,requirements:b.requirements.trim(),attachment_ids:ids as string[],requested_deadline:deadline as string|null,upload_tickets:tickets};
+  const quantity=b.estimated_quantity??null;
+  if(quantity!==null&&(!Number.isSafeInteger(quantity)||Number(quantity)<1||Number(quantity)>100000))throw new DesignError(422,"INVALID_QUANTITY","Enter the expected quantity as a whole number.",{estimated_quantity:"Use a whole number from 1."});
+  const phone=typeof b.contact_phone==="string"?b.contact_phone.replace(/[\s.-]/g,"")||null:b.contact_phone??null;
+  if(phone!==null&&(typeof phone!=="string"||!/^\+?\d{8,15}$/.test(phone)))throw new DesignError(422,"INVALID_PHONE","Enter a phone or Zalo number of 8–15 digits.",{contact_phone:"Use 8–15 digits, optionally starting with +."});
+  const rawCompany=b.company_name??null;
+  if(rawCompany!==null&&(typeof rawCompany!=="string"||rawCompany.trim().length>200))throw new DesignError(422,"INVALID_COMPANY","Use a company name of at most 200 characters.",{company_name:"At most 200 characters."});
+  const company=b.buyer_type==="BusinessBuyer"&&typeof rawCompany==="string"?rawCompany.trim()||null:null;
+  return {estimated_quantity:quantity as number|null,contact_phone:phone as string|null,company_name:company,buyer_type:b.buyer_type as string,product_id:b.product_id,requirements:b.requirements.trim(),attachment_ids:ids as string[],requested_deadline:deadline as string|null,upload_tickets:tickets};
+}
+type Declared={buyer_type:string;contact_phone:string|null;company_name:string|null};
+/** S30 pre-fill for a design that came from a request: that request wins over the latest order. */
+export function requestPrefill(lastType:string|null,last:Record<string,string>|null,declared:Declared){
+  const out={...(last??{})};
+  // Legal name, tax ID and billing address belong to one buyer; never carry them over to another type or company.
+  if(lastType!==declared.buyer_type||(declared.company_name&&declared.company_name!==out.buyer_legal_name)){delete out.buyer_legal_name;delete out.buyer_tax_id;delete out.billing_address;}
+  if(declared.company_name)out.buyer_legal_name=declared.company_name;
+  if(declared.contact_phone)out.phone=declared.contact_phone;
+  return Object.keys(out).length?out:null;
 }
 export function canCancelRequest(state:string,assignee:string|null){return assignee===null&&["Submitted","UnderReview","FeeProposed","Approved"].includes(state);}
 

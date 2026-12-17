@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
-import {requestInput,canCancelRequest} from "../packages/domain/design/request.ts";
+import {requestInput,requestPrefill,canCancelRequest} from "../packages/domain/design/request.ts";
 import {submitRequest,cancelRequest,readRequest,listRequests,reviewSharedDesign} from "../apps/storefront/src/lib/design-requests.ts";
 import {triageRequests} from "../apps/staff/src/lib/design-request-triage.ts";
 import {safeReturnTo} from "../packages/auth/src/security.ts";
@@ -112,4 +112,20 @@ test("Staff plan 1.2 / S27: committed due shows Missing, Overdue or Set only for
 test("retired Reseller Shop is not accepted on new design requests", ()=>{
   assert.equal(requestInput({...input,buyer_type:"BusinessBuyer"}).buyer_type,"BusinessBuyer");
   assert.throws(()=>requestInput({...input,buyer_type:"ResellerShop"}),{status:422});
+});
+
+test("Optional contact fields are validated and a company name is kept only for a company",()=>{
+ const extra={estimated_quantity:120,contact_phone:"0901 234 567",company_name:"  Synthetic Co  "};
+ const company=requestInput({...input,...extra,buyer_type:"BusinessBuyer"},"2026-10-31");
+ assert.deepEqual([company.estimated_quantity,company.contact_phone,company.company_name],[120,"0901234567","Synthetic Co"]);
+ assert.equal(requestInput({...input,...extra},"2026-10-31").company_name,null);
+ assert.equal(requestInput(input,"2026-10-31").contact_phone,null);
+ for(const bad of [{estimated_quantity:0},{estimated_quantity:1.5},{contact_phone:"abc"},{contact_phone:12345678},{company_name:"x".repeat(201)}])assert.throws(()=>requestInput({...input,...bad},"2026-10-31"),{status:422});
+});
+test("Order pre-fill takes the source request first and never carries buyer identity to another buyer",()=>{
+ const last={buyer_legal_name:"Old Co",buyer_tax_id:"123",billing_address:"Old street",phone:"0900000000",ward:"W1"};
+ assert.deepEqual(requestPrefill("BusinessBuyer",last,{buyer_type:"BusinessBuyer",contact_phone:null,company_name:"Old Co"}),last);
+ assert.deepEqual(requestPrefill("BusinessBuyer",last,{buyer_type:"BusinessBuyer",contact_phone:"0911111111",company_name:"New Co"}),{buyer_legal_name:"New Co",phone:"0911111111",ward:"W1"});
+ assert.deepEqual(requestPrefill("BusinessBuyer",last,{buyer_type:"Individual",contact_phone:null,company_name:null}),{phone:"0900000000",ward:"W1"});
+ assert.equal(requestPrefill(null,null,{buyer_type:"Individual",contact_phone:null,company_name:null}),null);
 });

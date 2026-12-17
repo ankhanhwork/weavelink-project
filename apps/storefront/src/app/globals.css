@@ -534,7 +534,7 @@ main.store-auth-page { display: grid; justify-items: center; align-content: star
 @media (prefers-reduced-motion: reduce) { .auth-toast { animation: none; } }
 .orders-table .status-badge, .order-card .status-badge { width: fit-content; max-width: 100%; }
 .orders-table td:first-child, .orders-table th:first-child { white-space: nowrap; }
-.orders-table-head, .orders-row { grid-template-columns: minmax(8.5rem, 1fr) 2.5fr 1.7fr 1.8fr 1.4fr .65fr; }
+.orders-table-head, .orders-row { grid-template-columns: 8.5rem minmax(0, 2.5fr) minmax(0, 1.7fr) minmax(0, 1.8fr) minmax(0, 1.4fr) 12rem; }
 .orders-row > :first-child { white-space: nowrap; }
 /* QA #11: Staff-style rows — whole row opens the order, hover shade, "•••" actions instead of an Open button. */
 .orders-row.is-clickable { cursor: pointer; transition: background-color .12s; }
@@ -1534,3 +1534,9 @@ form.profile-card { max-width: 30rem; }
   .store-header .store-nav:has([href="/orders"]) { order: 3; flex-basis: 100%; justify-content: center; }
 }
 @media (max-width: 700px) { .store-header .store-nav:has([href="/orders"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.dr-dialog{width:min(26rem,calc(100vw - 2rem));padding:1.25rem;border:0;border-radius:.9rem;color:#10234a;box-shadow:0 12px 32px #10234a33}
+.dr-dialog::backdrop{background:#10234a66}
+.dr-dialog h2{margin:0 0 .5rem;font-size:1.15rem}
+.dr-dialog p{margin:0 0 1rem}
+.dr-success{margin:0;padding:.7rem .9rem;border-radius:.6rem;background:#e8f6ee;color:#1c6b41;font-weight:600}
