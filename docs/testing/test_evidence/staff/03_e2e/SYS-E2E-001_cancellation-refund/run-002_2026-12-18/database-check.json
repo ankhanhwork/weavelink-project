@@ -1,0 +1,68 @@
+{
+  "checked_at": "2026-12-17T18:53:05Z",
+  "source": "read-only SQL after run-002",
+  "orders": [
+    {
+      "order": "SO-2026-0083",
+      "run": "run-001",
+      "status": "Cancelled",
+      "from": "Confirmed",
+      "payments": "Failed,Succeeded",
+      "refunds": "Failed,Succeeded",
+      "captured_vnd": 665000,
+      "refunded_vnd": 665000,
+      "contract": "Voided"
+    },
+    {
+      "order": "SO-2026-0084",
+      "run": "run-001",
+      "status": "Cancelled",
+      "from": "AwaitingDeposit",
+      "payments": "Pending",
+      "refunds": null,
+      "captured_vnd": 0,
+      "refunded_vnd": 0,
+      "contract": "Voided"
+    },
+    {
+      "order": "SO-2026-0085",
+      "run": "run-002",
+      "status": "Cancelled",
+      "from": "Confirmed",
+      "payments": "Failed,Succeeded",
+      "refunds": "Failed,Succeeded",
+      "captured_vnd": 665000,
+      "refunded_vnd": 665000,
+      "contract": "Voided",
+      "events": 12,
+      "notices_customer": 12,
+      "notices_staff": 36
+    },
+    {
+      "order": "SO-2026-0086",
+      "run": "run-002",
+      "status": "Cancelled",
+      "from": "AwaitingDeposit",
+      "payments": "Succeeded",
+      "refunds": "Succeeded",
+      "captured_vnd": 665000,
+      "refunded_vnd": 665000,
+      "contract": "Voided",
+      "events": 10,
+      "notices_customer": 10,
+      "notices_staff": 30
+    }
+  ],
+  "notices_rule": "one per recipient and event: the Customer and three active Sales Admins",
+  "uat_customer_leads": [
+    "CLOSED_LOST",
+    "CLOSED_LOST",
+    "CLOSED_WON",
+    "CLOSED_WON"
+  ],
+  "demo_customer_lead": {
+    "stage": "ASSIGNED",
+    "version": 24,
+    "owner": "unchanged from before ST-SEC-001"
+  }
+}
