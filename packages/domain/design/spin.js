@@ -47,3 +47,28 @@ function boxStrips({turn,placement,area,frame,px,A,d,box,top,STRIPS,out}){
   }
   return out;
 }
+// Garments with a carved section (section.json, owner request 2026-12-17): the body's real cross-section per photo row,
+// carved from all 72 outlines with the turntable camera's perspective (camera_distance, in photo pixels). The print is
+// laid along that section's arc from the front (or back) centre and projected with the same camera, so it stays on the
+// cloth at every angle; the cylinder above ran wide of the shirt at oblique angles.
+/** @param {{angle:number,side:'front'|'back',placement:{x:number,y:number,w:number,h:number},area:{w:number,h:number},frame:{top:number},front:{top:number,torso:number},chestMm?:number,printTopMm?:number,section:{camera_distance:number,axis:number,angles:number,radii:ArrayLike<number>}}} o */
+export function sectionStrips({angle,side,placement,area,frame,front,chestMm=CHEST_MM,printTopMm=PRINT_TOP_MM,section}){
+  const px=front.torso/chestMm,top=frame.top+(printTopMm+placement.y)*px,D=section.camera_distance,M=section.angles;
+  const rows=section.radii.length/M,y=Math.max(0,Math.min(rows-1,Math.round(front.top+(printTopMm+placement.y+placement.h/2)*px)));
+  // arc table from the side's centre half a turn either way (front centre = angle 0 = +z)
+  const start=side==='back'?M/2:0,X=[],Z=[],L=[0];
+  for(let j=0;j<=M;j++){const i=(start+j)%M,f=-Math.PI+2*Math.PI*i/M,r=section.radii[y*M+i]/4;X.push(r*Math.sin(f));Z.push(r*Math.cos(f));if(j)L.push(L[j-1]+Math.hypot(X[j]-X[j-1],Z[j]-Z[j-1]));}
+  if(!L[M])return [];
+  const t=angle*Math.PI/180,c=Math.cos(t),s=Math.sin(t),mid=L[M/2];
+  const at=u=>{const want=mid+u*px;let k=1;while(k<M&&L[k]<want)k++;const f=Math.min(1,Math.max(0,(want-L[k-1])/((L[k]-L[k-1])||1)));
+    const x=X[k-1]+f*(X[k]-X[k-1]),z=Z[k-1]+f*(Z[k]-Z[k-1]),tx=X[k]-X[k-1],tz=Z[k]-Z[k-1],w=-x*s+z*c,cx=-s*D-x,cz=c*D-z;
+    return {x:section.axis+(x*c+z*s)*D/(D-w),facing:(-tz*cx+tx*cz)/((Math.hypot(tx,tz)*Math.hypot(cx,cz))||1)};};
+  const out=[],STRIPS=Math.max(48,Math.ceil(placement.w*px*1.5));
+  for(let i=0;i<STRIPS;i++){
+    const s0=i/STRIPS,s1=(i+1)/STRIPS,ua=placement.x+placement.w*s0-area.w/2,ub=placement.x+placement.w*s1-area.w/2;
+    const facing=at((ua+ub)/2).facing;if(facing<=.08)continue;
+    const xa=Math.round(at(ua).x),xb=Math.round(at(ub).x);if(xa===xb)continue;
+    out.push({sx:s0,sw:s1-s0,dx:Math.min(xa,xb),dw:Math.abs(xb-xa),dy:top,dh:placement.h*px,alpha:Math.min(1,facing*3)});
+  }
+  return out;
+}

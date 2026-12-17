@@ -13,9 +13,9 @@ export async function recordCheckout(request:Request){
    const valid=(await client.query(`select j.journey_id from app_private.analytics_journeys j
     join app_private.designs d on d.customer_id=j.customer_id and d.product_id=j.product_id
     join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version
-    join app_private.product_versions pv using(product_version_id) join app_private.products p on p.product_id=d.product_id
+    join app_private.product_versions pv on pv.product_version_id=app_private.orderable_product_version(v.design_version_id) join app_private.products p on p.product_id=d.product_id
     where j.journey_id=$1 and d.design_id=$2 and j.customer_id=$3 and d.status in ('Saved','Delivered')
-     and v.review_state='Approved' and p.status='Published' and p.current_version=pv.version
+     and v.review_state='Approved'
      and ((j.template='existing_design_checkout' and j.origin_design_id=d.design_id) or
       (j.template='self_design' and exists(select 1 from app_private.analytics_design_attribution a where a.design_id=d.design_id and a.journey_id=j.journey_id)))`,[b.journey_id,b.design_id,actor])).rows[0];
    if(!valid)return failure(409,'ATTRIBUTION_UNAVAILABLE','No verified checkout continuation for this saved design.');

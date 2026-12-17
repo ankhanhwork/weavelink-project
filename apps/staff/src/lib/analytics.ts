@@ -35,7 +35,7 @@ export async function analyticsOverview(request:Request) {
       if(organizationId!==null&&!uuid.test(organizationId))throw new ProductError(422,'INVALID_ORGANIZATION','Choose a valid buyer organization.');
       if(productId!==null&&!uuid.test(productId))throw new ProductError(422,'INVALID_PRODUCT','Choose a valid historical product.');
       const buyerType=query.get('buyer_type');
-      if(buyerType!==null&&!['BusinessBuyer','ResellerShop'].includes(buyerType)) throw new ProductError(422,'INVALID_BUYER_TYPE','Choose Business buyer or Reseller shop.',{buyer_type:'Unsupported buyer group.'});
+      if(buyerType!==null&&!['BusinessBuyer','ResellerShop','Individual'].includes(buyerType)) throw new ProductError(422,'INVALID_BUYER_TYPE','Choose Business buyer, Reseller shop or Individual.',{buyer_type:'Unsupported buyer group.'});
       let window;
       try {window=reportingWindow(new Date(),{start_date:query.get('start_date')??undefined,end_date:query.get('end_date')??undefined});}
       catch {throw new ProductError(422,'INVALID_REPORTING_RANGE','Choose a valid period within the last twelve months.',{date_range:'The end date must follow the start date and remain within the available reporting window.'});}

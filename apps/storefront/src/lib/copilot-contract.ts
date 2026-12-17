@@ -8,7 +8,7 @@ const legacyFallback="Chưa đủ dữ liệu, Dony sẽ liên hệ trực tiế
 export type FactProduct={product_id:string;product_version:number;branch:string;criteria?:string[];facts:Record<string,unknown>};
 export type CopilotAnswer={contract_version:1;answer:string;candidate_product_ids:string[];evidence:{product_id:string;product_version:number;field:string}[]};
 export function compareSelection(products:FactProduct[]) {
-  return products.length>=2&&products.length<=4&&new Set(products.map(p=>p.product_id)).size===products.length&&new Set(products.map(p=>p.branch)).size===1;
+  return products.length>=2&&products.length<=3&&new Set(products.map(p=>p.product_id)).size===products.length&&typeof products[0].facts.category==="string"&&!!products[0].facts.category&&products.every(p=>p.facts.category===products[0].facts.category);
 }
 export function validateAnswer(value:unknown,products:FactProduct[],limit:number):CopilotAnswer {
   const invalid=()=>{throw new Error("Invalid workflow response");};
@@ -23,6 +23,22 @@ export function validateAnswer(value:unknown,products:FactProduct[],limit:number
 }
 export function technicalAnswer(question:string,products:FactProduct[]):CopilotAnswer|null {
   const q=normalize(question);
+  const asksPrintPrices=/\b(print\w*|in|theu)\b/.test(q)&&/\b(surcharge\w*|price\w*|cost\w*|gia|phi|phu thu)\b/.test(q);
+  const sideLabels=[["Front",/\b(front|mat truoc)\b/],["Back",/\b(back|mat sau)\b/]] as const;
+  const sides=sideLabels.filter(([,pattern])=>pattern.test(q));
+  if(asksPrintPrices&&sides.length){
+    const evidence:CopilotAnswer["evidence"]=[];
+    const lines=products.map(p=>{
+      const options=Array.isArray(p.facts.print_methods)?p.facts.print_methods as {option_type?:string;option?:string;surcharge_vnd?:number}[]:[];
+      const charges=sides.map(([side])=>{
+        const rates=[...new Set(options.filter(o=>o.option_type==="PrintSide"&&o.option===side&&typeof o.surcharge_vnd==="number"&&Number.isSafeInteger(o.surcharge_vnd)&&o.surcharge_vnd>=0).map(o=>o.surcharge_vnd as number))];
+        return rates.length===1?`${side}: ${rates[0].toLocaleString("en-US")} ₫`:`${side}: no confirmed price`;
+      });
+      if(charges.some(line=>!line.endsWith("no confirmed price")))evidence.push({product_id:p.product_id,product_version:p.product_version,field:"print_methods"});
+      return `• ${String(p.facts.name)} — ${charges.join(" · ")}`;
+    });
+    return {contract_version:1,answer:evidence.length?`Print surcharge per garment:\n${lines.join("\n")}`:fallback,candidate_product_ids:[],evidence};
+  }
   const rules:[RegExp,string][]=[[/breath|sweat|thoang|mo hoi/,"breathability"],[/wash|giat|ben mau/,"wash_durability"],[/wrinkle|nhan/,"wrinkle_resistance"],[/abrasion|mai mon/,"abrasion_resistance"]];
   const field=rules.find(([pattern])=>pattern.test(q))?.[1];
   // "in" means print only in a Vietnamese question; the English preposition ("better in summer") is not a print question.
@@ -36,16 +52,23 @@ export function technicalAnswer(question:string,products:FactProduct[]):CopilotA
       const options=p.facts.print_methods as {method:Record<string,unknown>|null}[]|undefined;
       const methods=[...new Map((options??[]).filter(o=>o.method&&typeof o.method.code==="string").map(o=>[String(o.method!.code),o.method!])).values()] as unknown as (PrintRule&{print_method_id:string})[];
       if(!materials?.length||!methods.length)return {contract_version:1,answer:fallback,candidate_product_ids:[],evidence:[]};
+      const byVerdict=new Map<string,string[]>();
       for(const material of materials){
         const fabric={label:material.label,cotton_pct:(material.profile?.cotton_pct as number|null)??null,polyester_pct:(material.profile?.polyester_pct as number|null)??null};
         const verdicts=methods.map(m=>({m,problem:printProblem({...m,id:m.print_method_id},fabric,true,[],artwork)}));
         const ok=verdicts.filter(v=>!v.problem).map(v=>printMethodLabel(v.m)+(v.m.light_only?" (light colours only)":""));
         const no=verdicts.flatMap(v=>v.problem?[v.problem]:[]);
-        lines.push(`${String(p.facts.name)} — ${material.label}: ${ok.length?`suitable: ${ok.join(", ")}`:"no offered method suits this request"}${no.length?`. Not suitable: ${no.join(" ")}`:""}`);
+        const verdict=`${ok.length?`suitable: ${ok.join(", ")}`:"no offered method suits this request"}${no.length?`\n  Not suitable: ${no.join(" ")}`:""}`;
+        byVerdict.set(verdict,[...(byVerdict.get(verdict)??[]),material.label]);
+      }
+      lines.push(String(p.facts.name));
+      for(const [verdict,labels] of byVerdict){
+        lines.push(`• ${labels.join(", ")} — ${verdict}`);
       }
       evidence.push({product_id:p.product_id,product_version:p.product_version,field:"materials"},{product_id:p.product_id,product_version:p.product_version,field:"print_methods"});
+      lines.push("");
     }
-    return {contract_version:1,answer:lines.join("\n"),candidate_product_ids:[],evidence};
+    return {contract_version:1,answer:lines.join("\n").trimEnd(),candidate_product_ids:[],evidence};
   }
   const quantity=q.match(/\b(\d+)\s*(garments|pieces|units|ao|bo|cai)\b/);
   if(!field&&quantity){
@@ -58,7 +81,7 @@ export function technicalAnswer(question:string,products:FactProduct[]):CopilotA
       lines.push(`${String(p.facts.name)}: MOQ ${moq}; maximum ${cap} garments per order. ${n<moq?"Requested quantity is below MOQ.":n>cap?"Requested quantity exceeds the per-order ceiling.":"Requested quantity is within the per-order limits; production availability is not established."}`);
       evidence.push({product_id:p.product_id,product_version:p.product_version,field:"min_order_quantity"},{product_id:p.product_id,product_version:p.product_version,field:"max_units_per_order"});
     }
-    return {contract_version:1,answer:lines.join("\n"),candidate_product_ids:[],evidence};
+    return {contract_version:1,answer:lines.join("\n").trimEnd(),candidate_product_ids:[],evidence};
   }
   if(!field)return null;
   const lines:string[]=[],evidence:CopilotAnswer["evidence"]=[];
@@ -69,5 +92,5 @@ export function technicalAnswer(question:string,products:FactProduct[]):CopilotA
     for(const m of materials)lines.push(`${String(p.facts.name)} — ${m.label}: ${String(value(m))}`);
     evidence.push({product_id:p.product_id,product_version:p.product_version,field:"materials"});
   }
-  return {contract_version:1,answer:lines.join("\n"),candidate_product_ids:[],evidence};
+  return {contract_version:1,answer:lines.join("\n").trimEnd(),candidate_product_ids:[],evidence};
 }

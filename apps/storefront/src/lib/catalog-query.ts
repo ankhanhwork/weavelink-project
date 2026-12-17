@@ -104,7 +104,11 @@ export async function readProduct(productId: string) {
       where p.status='Published' and p.product_id=$1`, [productId]);
     const row = result.rows[0];
     if (!row) return null;
-    return { ...presentCatalogProduct(row), name: cleanName(row.name), description: cleanDescription(row.description), branch: row.compare_group_name ?? row.branch, base_unit_price_vnd: vnd(row.base_unit_price_vnd),
+    const prices = cardPrice({
+      ...row,
+      surcharges: row.materials.map((item: {surcharge_vnd: string}) => item.surcharge_vnd),
+    });
+    return { ...presentCatalogProduct(row), ...prices, name: cleanName(row.name), description: cleanDescription(row.description), branch: row.compare_group_name ?? row.branch, base_unit_price_vnd: vnd(row.base_unit_price_vnd),
       materials: row.materials.map((item: {surcharge_vnd: string}) => ({ ...item, surcharge_vnd: vnd(item.surcharge_vnd) })),
       options: row.options.map((item: {surcharge_vnd: string}) => ({ ...item, surcharge_vnd: vnd(item.surcharge_vnd) })),
       tiers: row.tiers.map((item: {unit_price_vnd: string}) => ({ ...item, unit_price_vnd: vnd(item.unit_price_vnd) })) };

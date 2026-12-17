@@ -78,8 +78,8 @@ After the initial scope baseline, Group B refined the MVP during detailed specif
 
 | # | Item | Module | Screens | Functions | Scope |
 |---|---|---|---|---|---|
-| SH-1 | AI Compare | MFG-04 | S14, S15 | F-PROD-013 | 2–4 Published products in one branch; Guests can view results; catalogue data only |
-| SH-2 | AI product advisory | MFG-04 | S14 | F-PROD-014 | Free-form questions grounded in the Published catalogue; login required; 4 suggestions by default, 8 max |
+| SH-1 | AI Compare | MFG-04 | S14, S15 | F-PROD-013 | 2–3 Published products of one garment type in the shopping assistant; guests can view results |
+| SH-2 | AI shopping assistance | MFG-04 | S14 | F-PROD-014 | Signed-in questions about Published products and verified Dony shopping policies in the same chat; 4 product suggestions by default, 8 max |
 | SH-3 | AI virtual try-on | MFG-05 | S23 | F-DES-016 | Synthetic presets; personal photo only after explicit consent; session-only; never a design asset or order attachment |
 | SH-4 | Background removal | MFG-05 | S21 | F-DES-014 | Review/apply/cancel; placement unchanged |
 | SH-5 | Multi-angle mockups | MFG-05 | S22 | F-DES-015 | Front/back views first; remaining angles if time allows |
