@@ -6262,3 +6262,15 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks before the pull request: typecheck, both builds and `npm test` 456/456 on this branch.
 - Service usage: Supabase MCP read-only queries. No n8n or Vercel calls, no email, no bank.
 - Remaining: C3-11 needs owner approval; C3-12 and C3-13 wait for fixes. The 20 automated cases have no separate runs at `97b68bb`.
+
+### 2026-12-18 02:40 +07:00 — QA (Quốc Anh) — dev-qa-sample-fee-fix — Sample fee fixes, BUG-22 retest and the order to Completed
+
+- Task: at the member's request, fix BUG-18 and BUG-19, retest BUG-22 and run C3-11, whose owner approval the member relayed on 2026-12-18.
+- Cause: `20261216150000` added `orders.sample_fee_vnd`, but the order role could not update it, the total check left it out, and `allocate_design_fee` recomputed the total without it.
+- Migration `20261217191055_order_sample_fee_total.sql`: grants the column right, replaces the total check (`orders_total_with_fees_check`) and corrects that function. Tried in a rolled-back transaction, then applied to `weavelink-database`. No stored row changed.
+- Pages: the Customer order page offers approval again after a revision quote is accepted. The order, payment, production choice, Staff order and Staff contract pages show a "Sample fee" line when there is one.
+- Results: SYS-INT-002 31/33 (BUG-18 and BUG-19 verified; BUG-20 and BUG-21 still open). SYS-E2E-002 15/15 with a direct check that verifies BUG-22. SYS-INT-003, new: an order with a paid sample and one revision goes from quote to Completed; deposit plus balance equals 6,530,000 VND, cancellation is refused from InProduction, and S47 revenue and cash grow by exactly that amount. Its step 4 failed on a script error and passed when repeated read-only.
+- Checks: typecheck, both builds, `npm test` 456/456. The production choice page was checked by typecheck only.
+- Data written, all synthetic: `SO-2026-0087` to `SO-2026-0090` (Cancelled) and two Delivered design requests on the demo Customer; `SO-2026-0091` (Completed, stays in December revenue) on the UAT Customer; designs, contracts and S47 snapshots.
+- Service usage: Supabase MCP (one migration, one rolled-back trial, read-only queries). No n8n or Vercel calls, no email, no bank.
+- Remaining: review and merge through `dev`. BUG-17, BUG-20, BUG-21, BUG-23 and BUG-24 are open. The S47 orders export has no sample fee column, so its parts do not add up to the total for such orders; the columns come from the MFG-11 spec, so the owner decides.

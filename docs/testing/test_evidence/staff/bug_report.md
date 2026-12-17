@@ -4,11 +4,11 @@
 
 ## Current defects
 
-Two open current-cycle defects in the Staff app (BUG-22 and BUG-24). BUG-17 to BUG-21 and BUG-23 are in the [Storefront register](../storefront/bug_report.md). The historical import below is partial. Do not count it as a current open or closed issue.
+One open current-cycle defect in the Staff app (BUG-24). BUG-22 is verified. BUG-17 to BUG-21 and BUG-23 are in the [Storefront register](../storefront/bug_report.md). The historical import below is partial. Do not count it as a current open or closed issue.
 
 | ID | Case and failed run | Impact and severity | Owner and priority | Latest status | Fix SHA | Retest and regression | Reviewer |
 |---|---|---|---|---|---|---|---|
-| BUG-22 | [SYS-E2E-002](test_cases.md) run-001, observation | After a proof is saved in the design workspace, the page still counts it as unsaved and warns on leaving. Low; nothing is lost | Unassigned · P2 | Open | — | Repeat SYS-E2E-002 steps 7 and 12 | — |
+| BUG-22 | [SYS-E2E-002](test_cases.md) run-001, observation | After a proof is saved in the design workspace, the page still counts it as unsaved and warns on leaving. Low; nothing is lost | Unassigned · P2 | Verified | PR 122 (`97b68bb`) | [SYS-E2E-002 run-003](03_e2e/SYS-E2E-002_design-request-journey/run-003_2026-12-18/result.md) step 8 PASS | — |
 | BUG-24 | [ST-SEC-001](test_cases.md) run-001 to run-003 | A Sales user can log an interaction on a lead that has no owner yet (Lead In), although they may not open it. Medium; the entry stays in the lead's history, no data is shown, and the lead ID must be known | Unassigned · P1 | Open | — | Retest ST-SEC-001 step 2 | — |
 
 ## Append-only transition history
@@ -18,6 +18,7 @@ Two open current-cycle defects in the Staff app (BUG-22 and BUG-24). BUG-17 to B
 | 2026-12-17 15:36 +07:00 | BUG-22 | — → Open | QA (Quốc Anh) | Observed during SYS-E2E-002 at `1e977f7` | [run-001](03_e2e/SYS-E2E-002_design-request-journey/run-001_2026-12-17/result.md) |
 | 2026-12-18 01:44 +07:00 | BUG-24 | — → Open | QA (Quốc Anh) | Found by ST-SEC-001 step 2 at `97b68bb`, in all three runs | [run-003](06_security/ST-SEC-001_two-sales-own-customer-scope/run-003_2026-12-18/result.md) |
 | 2026-12-18 02:00 +07:00 | BUG-22 | Open → Open | QA (Quốc Anh) | PR 122 says it covers this defect. Not retested yet (C3-12) | `workspace.tsx` at `97b68bb` |
+| 2026-12-18 02:18 +07:00 | BUG-22 | Open → Verified | QA (Quốc Anh) | Fixed by PR 122. No warning when reloading after a save; the warning still appears for an unsaved note | [run-003](03_e2e/SYS-E2E-002_design-request-journey/run-003_2026-12-18/result.md) |
 
 For each new issue add a section with steps, expected and actual outcomes, affected role and build, reproducibility, scope, root cause, fix, subsequent attempts and closure decision. Keep all failed retests visible.
 
