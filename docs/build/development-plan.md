@@ -31,6 +31,7 @@
 **Local Copilot test · 2026-12-16.** The branched workflow has a separately published Header Auth test copy in group-b-3. Local Storefront points to that copy. The shared deployment webhook remains on the original workflow. Cloud model execution and retrieval are pending. The Vietnamese demo-policy PDF is ready for review and indexing.
 
 **Pinecone policy retrieval · 2026-12-16.** Local test Copilot now has a published policy branch for weavelink-policy-classic with the owner-confirmed OpenAI text-embedding-3-small model. The default namespace is assumed. Storefront opts in locally and still requires checked sources. Synthetic tests passed; Cloud retrieval remains unverified pending quota confirmation.
+**Dữ liệu demo · 16/12/2026.** Chủ dự án duyệt bảng tên thật cho tài khoản, đơn, địa chỉ và mẫu hợp đồng trên cơ sở dữ liệu lớp, và chọn mã SKU tiền tố `WL-` thay `DEMO-`. Sản phẩm được đổi qua phiên bản mới, không sửa bản lưu cũ. Sản phẩm đã lưu trữ, yêu cầu thiết kế và snapshot trên đơn giữ nguyên. Công cụ trong `tools/` và seed `data/` vẫn dùng `DEMO-`. Chi tiết ở build log.
 
 Cập nhật: 2026-11-09. Trạng thái: stack, hai deployment và roadmap đã được chủ dự án duyệt; scaffold được cho phép. Supabase Auth cho đăng nhập, đăng ký/xác minh và khôi phục mật khẩu đã được chủ dự án chọn. Chủ dự án cho phép dùng project Production-marked hiện tại làm môi trường test của bài môn học; không coi đây là phê duyệt phát hành cho người dùng thật.
 
