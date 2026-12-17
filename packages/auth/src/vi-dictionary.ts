@@ -2404,6 +2404,7 @@ export const viMessages: Record<string, string> = {
   "We couldn't calculate your quote. Please try again.": "Chưa tính được báo giá. Vui lòng thử lại.",
   "The total quantity is below the minimum order. Increase the quantities to request a quote.": "Tổng số lượng chưa đạt mức đặt tối thiểu. Hãy tăng số lượng để yêu cầu báo giá.",
   "Orders above the maximum per order are quoted directly by Dony.": "Đơn vượt mức tối đa sẽ được Dony báo giá trực tiếp.",
+  "Buyer and delivery details are filled in from your latest order. Check them before requesting a quote.": "Thông tin người mua và giao hàng được điền sẵn từ đơn gần nhất của bạn. Hãy kiểm tra lại trước khi yêu cầu báo giá.",
   "Fill in every required field to request a quote.": "Hãy điền đủ các thông tin bắt buộc để yêu cầu báo giá.",
   "8–15 digits, optionally starting with +": "8–15 chữ số, có thể bắt đầu bằng dấu +",
   "The demo payment failed. No money was taken. You can try again below.": "Thanh toán demo không thành công. Chưa có khoản tiền nào bị trừ. Bạn có thể thử lại bên dưới.",

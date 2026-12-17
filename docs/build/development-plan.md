@@ -1,5 +1,7 @@
 # WeaveLink — Kế hoạch phát triển toàn hệ thống
 
+**Order form prefill · 2026-12-17.** The order form fills in buyer and delivery details from the Customer's latest order. The same branch, `dev-thanh-order-prefill`, fixes a 503 that blocked the order form for every Customer since `76821fc`; release it with priority.
+
 **Design and order versions · 2026-12-17.** Owner decision: a price-only product change keeps saved designs orderable at the new price, and placed orders keep their price and continue. A design must be saved again only when its fabric, colour, print options, sizes or print areas changed. The check lives in `app_private.orderable_product_version`. Branch `dev-thanh-design-version-fix`; a signed-in walkthrough is still open.
 
 **Dony AI primary workflow · 2026-12-16.** The owner accepted the published shopping workflow `InWn1NtPCeutDvSh` on localhost. It is the primary workflow for the unified chat and is configured for the next Storefront Preview deployment from `dev`. Policy retrieval uses `weavelink-policy-classic` with OpenAI `text-embedding-3-small`. The previous deployment retains its configuration until a new deployment, and Production remains on the earlier workflow pending release. See the [workflow runbook](../../integrations/n8n/README.md#primary-dony-ai-workflow) for setup and rollback.

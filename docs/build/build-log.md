@@ -5922,3 +5922,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Not checked: signed-in walkthrough of ordering and approval on localhost.
 - Service usage: one Supabase migration and read-only queries. No n8n or Vercel calls.
 - Remaining: signed-in check, review and merge through `dev`. S20 and S25 still describe re-saving after any product update; the spec owner should align them.
+
+### 2026-12-17 13:13 +07:00 — Thanh — dev-thanh-order-prefill — Order form prefilled from the latest order; order form error fixed
+
+- Task: the member asked for the order form to be filled in from the Customer's previous order.
+- Changed: the order form fills in buyer name, tax ID, billing address, recipient, phone and delivery address from the Customer's own latest order, with a note to check them. Everything stays editable. Quantities and the sample choice are not copied. "Edit order details" and sample revisions still use their own saved values.
+- Found and fixed: since commit `76821fc` (2026-12-17 00:11) `GET /api/orders/new` returned 503 for every design, so no Customer could open the order form. Its order-type fallback read `design_requests` with the order role, which has no access. The fallback now runs through the existing design role; no database permission was added.
+- Checks: typecheck, both builds and 443/443 tests passed (two new). On localhost with the demo Customer: form data returned 200, all eight fields matched the latest order, and a quote from the prefilled values returned 201.
+- Not checked: the filled form in a signed-in browser, and the design-request fallback with real data.
+- Service usage: read-only Supabase queries and one demo quote (expires after 30 minutes; no order created). No n8n or Vercel calls.
+- Remaining: review and merge through `dev`; the order form stays broken wherever `76821fc` is deployed until this is released.
