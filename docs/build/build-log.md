@@ -6250,3 +6250,15 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Task: merge `origin/dev` (f347196) into the branch before opening the PR.
 - Resolution: My orders grid keeps the version from #121 (it reserves room for Reorder); both sides' build-log entries kept; removed a duplicate `"Approved"` key that both sides had added to `vi-dictionary.ts`.
 - Checks: typecheck pass; `npm test` 456/456; both apps build; localhost: 50 My orders rows measure identical column positions with the Reorder action.
+
+### 2026-12-18 02:00 +07:00 — QA (Quốc Anh) — dev-qa-cycle3-approved — Sales separation, cancellation and refund
+
+- Task: C3-9 (ST-SEC-001) and C3-10 (SYS-E2E-001) on `dev` `97b68bb`, with owner approval relayed by the member on 2026-12-18. No application code, migration, spec or `data/` file changed.
+- ST-SEC-001: FAIL 21/22 (run-003). Two Sales users with one customer each cannot see or change the other's lead, orders, designs or customer page, in the API and in the browser; access ends as soon as the lead is reassigned. Runs 001 and 002 also held test errors and are kept.
+- **BUG-24 (Medium, Staff):** a Sales user can log an interaction on a lead that has no owner yet. The check in `sales_log_interaction` is skipped when the owner is empty. It needs a small migration.
+- SYS-E2E-001: PASS 14/14 (run-002) with 12 screenshots. A failed deposit takes nothing; a paid deposit of 665,000 VND is refunded in full after the Customer cancels, also after a first refund failure; a deposit that arrives after cancellation is recorded and refunded without reopening the order. Run-001 stopped on a label the script expected wrongly.
+- Changed: new `tests/integration/ST-SEC-001.mjs`, `tests/integration/ST-SEC-001.expected.sql`, `tests/e2e/sys-e2e-001.e2e.mjs`; two accounts in `tests/integration/lib.mjs`; evidence, registers, reports, QA tracker and development plan.
+- Data written, all synthetic: on the UAT Customer, orders `SO-2026-0080` to `SO-2026-0086` (Cancelled, captured deposits refunded), four design requests (Cancelled), three designs and four leads (two Closed Lost, two Closed Won); three probe interactions from BUG-24. The demo lead was lent to the UAT Sales three times and is back with its owner at Assigned, version 24.
+- Checks before the pull request: typecheck, both builds and `npm test` 456/456 on this branch.
+- Service usage: Supabase MCP read-only queries. No n8n or Vercel calls, no email, no bank.
+- Remaining: C3-11 needs owner approval; C3-12 and C3-13 wait for fixes. The 20 automated cases have no separate runs at `97b68bb`.
