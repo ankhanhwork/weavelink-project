@@ -1,0 +1,65 @@
+Căn cứ Bộ luật Dân sự số 91/2015/QH13 và Luật Thương mại số 36/2005/QH11, hai bên thỏa thuận đặt may theo đơn {{order.id}}.
+
+ĐIỀU 1. CÁC BÊN
+1.1. Bên A (bên đặt may): {{buyer.legal_name}}, mã số thuế {{buyer.tax_id}}. Người xác nhận hợp đồng: {{customer.full_name}}. Địa chỉ và điện thoại được ghi tại phần Các bên và giao hàng.
+1.2. Bên B (bên nhận may): DONY Garment Manufacturing Co., Ltd. Địa chỉ: C2/1F Quách Điêu, Vĩnh Lộc A, Bình Chánh, TP. Hồ Chí Minh. Điện thoại: 090 189 3234.
+1.3. Người xác nhận cam kết có quyền đại diện Bên A để giao kết hợp đồng này.
+
+ĐIỀU 2. SẢN PHẨM
+2.1. Bên B may cho Bên A sản phẩm {{product.name}}. Số lượng từng size được ghi tại phần Sản phẩm và giá trị.
+2.2. Thiết kế đã duyệt: {{order.design_version_id}}. Yêu cầu thiết kế nguồn (nếu có): {{order.source_design_request_id}}.
+2.3. Mẫu vật đã duyệt: {{order.approved_sample_id}}. Nếu đơn không làm mẫu vật, hai bên dùng thiết kế đã duyệt để đối chiếu.
+2.4. Bên B chuẩn bị nguyên phụ liệu.
+
+ĐIỀU 3. CHẤT LƯỢNG
+3.1. Hàng giao phải là hàng mới, đúng sản phẩm, chất liệu, thiết kế, số lượng và mẫu vật đã duyệt (nếu có).
+3.2. Sai số kích thước áp dụng theo dung sai ghi trên bảng size của sản phẩm.
+3.3. Mọi thay đổi về thiết kế, chất liệu, số lượng hoặc giá phải được Bên A duyệt lại trước khi sản xuất.
+
+ĐIỀU 4. GIÁ TRỊ HỢP ĐỒNG
+4.1. Tiền hàng: {{order.merchandise_vnd}}. Phí dịch vụ thiết kế: {{order.design_fee_vnd}}. Vận chuyển: {{order.shipping_vnd}}. Giảm giá: {{order.discount_vnd}}. Thuế: {{order.tax_vnd}}. Phí áo mẫu, nếu có, được ghi tại phần Sản phẩm và giá trị.
+4.2. Tổng giá trị hợp đồng: {{order.total_vnd}}. Bên B không tự thu thêm khoản nào ngoài hợp đồng.
+
+ĐIỀU 5. THANH TOÁN
+5.1. Sau khi ký hợp đồng, Bên A tạm ứng {{order.deposit_percent}}, tương đương {{order.deposit_due_vnd}}. Khoản này được trừ vào tổng giá trị hợp đồng.
+5.2. Phần còn lại: {{order.balance_due_rule}}.
+5.3. Bên A thanh toán bằng đồng Việt Nam qua phương thức hiển thị trên trang đơn hàng.
+5.4. Quá hạn thanh toán, Bên B gửi thông báo nhắc và không tính thêm phí chậm trả.
+
+ĐIỀU 6. SẢN XUẤT VÀ GIAO HÀNG
+6.1. Bên B chỉ bắt đầu sản xuất sau khi hợp đồng được ký và tiền tạm ứng được xác nhận.
+6.2. Phương án tiêu chuẩn: sản xuất trong 7 ngày lịch kể từ khi tiền tạm ứng được xác nhận. Phương án linh hoạt: áp dụng thời hạn tại phần Điều khoản sản xuất. Thời gian vận chuyển được tính riêng.
+6.3. Địa chỉ giao hàng: {{shipping_address}}.
+6.4. Bên A kiểm tra số lượng và tình trạng hàng khi nhận, rồi xác nhận đã nhận hàng trên hệ thống.
+6.5. Bên B chịu rủi ro mất mát, hư hỏng cho đến khi giao hàng cho Bên A.
+
+ĐIỀU 7. GIAO HÀNG CHẬM
+7.1. Khi có nguy cơ chậm, Bên B báo sớm cho Bên A, kèm lý do và thời gian dự kiến mới.
+7.2. Bên A có thể gia hạn. Nếu hết thời gian gia hạn mà Bên B vẫn chưa hoàn thành, Bên A có quyền chấm dứt hợp đồng, nhận lại tiền đã trả cho phần hàng chưa giao và yêu cầu bồi thường thiệt hại.
+
+ĐIỀU 8. XỬ LÝ HÀNG LỖI
+8.1. Bên A thông báo hàng thiếu, sai hoặc lỗi trong 7 ngày làm việc kể từ khi nhận hàng, kèm ảnh và số lượng.
+8.2. Nếu lỗi do Bên B, Bên B sửa, may lại hoặc giao bù và chịu chi phí, gồm cả phí vận chuyển. Hai bên thống nhất thời gian hoàn thành bằng văn bản.
+
+ĐIỀU 9. THIẾT KẾ, LOGO VÀ BẢO MẬT
+9.1. Bên A bảo đảm có quyền sử dụng logo, hình ảnh và nội dung đã cung cấp.
+9.2. Bên B chỉ dùng các nội dung này để thực hiện đơn hàng và không cung cấp sản phẩm mang logo của Bên A cho người khác khi chưa được Bên A đồng ý.
+9.3. Mỗi bên giữ bí mật thông tin nhận được từ bên kia, trừ khi pháp luật yêu cầu cung cấp.
+
+ĐIỀU 10. HỦY ĐƠN VÀ CHẤM DỨT
+10.1. Bên A được hủy đơn trước khi đơn chuyển sang sản xuất. Bên B hoàn 100% số tiền đã thanh toán về phương thức thanh toán ban đầu và không trừ phí hủy.
+10.2. Khi đơn đã vào sản xuất, Bên A không thể hủy chỉ vì thay đổi nhu cầu. Quyền của Bên A khi Bên B vi phạm hợp đồng không bị ảnh hưởng.
+10.3. Nếu Bên B không thể thực hiện đơn do lỗi của mình, Bên B hoàn lại tiền đã nhận cho phần chưa thực hiện và bồi thường thiệt hại theo pháp luật.
+
+ĐIỀU 11. VI PHẠM VÀ BẤT KHẢ KHÁNG
+11.1. Bên vi phạm chịu trách nhiệm và bồi thường thiệt hại theo quy định pháp luật.
+11.2. Sự kiện bất khả kháng là sự kiện khách quan, không lường trước được và không thể khắc phục dù đã áp dụng mọi biện pháp cần thiết.
+11.3. Bên gặp sự kiện này phải báo sớm cho bên kia. Hai bên thống nhất lại thời gian thực hiện hoặc chấm dứt hợp đồng và hoàn lại tiền cho phần chưa thực hiện.
+
+ĐIỀU 12. GIẢI QUYẾT TRANH CHẤP
+Hợp đồng áp dụng pháp luật Việt Nam. Hai bên ưu tiên thương lượng. Nếu không đạt thỏa thuận, mỗi bên có quyền đưa vụ việc ra Tòa án có thẩm quyền tại Việt Nam.
+
+ĐIỀU 13. HIỆU LỰC
+13.1. Hợp đồng có hiệu lực khi Bên A xác nhận đồng ý trên hệ thống và kết thúc khi hai bên hoàn thành việc giao hàng, thanh toán và xử lý hàng lỗi.
+13.2. Việc xác nhận trên hệ thống không phải chữ ký số được chứng thực. Hai bên được xem và tải bản hợp đồng đã xác nhận.
+13.3. Sửa đổi sau khi ký phải được hai bên đồng ý bằng văn bản.

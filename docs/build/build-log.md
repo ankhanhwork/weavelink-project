@@ -5888,3 +5888,24 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Not covered: a walkthrough with a real signed-in account. The header mockups in the S02/S03 specs still show four links; specs were not edited.
 - Service usage: read-only catalog requests from localhost. No n8n or Vercel calls.
 - Remaining: review and merge through `dev`.
+
+### 2026-12-17 10:38 +07:00 — Thanh — dev-thanh-contract-templates — B2B and B2C contract template drafts
+
+- Task: find real B2B and B2C contract templates and adapt them to the order contracts.
+- Changed: added `docs/build/contract-templates/b2b-business.vi.txt` and `b2c-individual.vi.txt`, intended as version 2 of the two Active templates. **Not published**; the database still uses version 1.
+- Sources: two blank uniform contracts on Google Docs, the Luật Dương Gia uniform template and the Caselaw garment processing template (clauses paraphrased). No real B2C tailoring template was found, so the B2C draft adapts the B2B structure to Law 19/2023/QH15 and Decree 55/2024/NĐ-CP, read through secondary pages.
+- Left out because they conflict with MFG-06 BR-013/BR-014: deposit forfeiture and late-payment interest. Size tolerance refers to the product size chart.
+- New commitments needing owner approval: defect reports within 7 working days with repair, remake or replacement at Dony's cost; logo and design use; force majeure; disputes. No late-delivery penalty is included because no rule exists.
+- Checks: both bodies pass `validateTemplate` and render as readable 3-page PDFs with synthetic data. Full tests were not run because application code is unchanged.
+- Service usage: read-only Supabase queries. No n8n or Vercel calls.
+- Remaining: owner approval, then publish both as new versions; legal review before any real use.
+
+### 2026-12-17 10:55 +07:00 — Thanh — dev-thanh-contract-templates — Contract templates completed, translated and published
+
+- Task: the member approved the drafts above on condition of a completeness check and an English version. This entry supersedes "Not published".
+- Check: compared both drafts with Law 19/2023/QH15 (Arts. 23, 25, 26, 37, 38, 57) and the Civil Code (Arts. 398, 405, 546, 548, 550, 551). Added Dony's address and phone, production time, risk until delivery, late delivery, termination, confidentiality, complaints, contract duration and the consumer's 30-day termination right for inaccurate mandatory information. These additions follow the statutes or existing project rules.
+- Changed: the two `.vi.txt` files; new `.en.txt` translations; migration `20261217120000_contract_templates_v2_bilingual.sql`; `TEMPLATE_BODY_MAX` and the database check from 8000 to 16000 because a bilingual body holds both languages; one test that keeps the files, migration and clause numbering aligned.
+- Published to the shared database: version 2 of the two Vietnamese templates (still the Staff default) and version 1 of two bilingual templates. English is not offered alone because consumer contracts must be in Vietnamese. Vietnamese prevails for B2B; the version more favorable to the customer applies for B2C.
+- Checks: typecheck, both production builds and 442/442 tests passed. The four published bodies match the local text by MD5. The PDFs were rendered locally with synthetic data. No contract was generated through the Staff screen.
+- Service usage: one Supabase migration and read-only queries. No n8n or Vercel calls.
+- Remaining: Dony's business registration number is missing and must be supplied by the team; MFG-06 BR-011 (5 working days) differs from the 7 calendar days shown on the Storefront and used here; the PDF frame is still Vietnamese only; until this branch is deployed, the Staff editor rejects saving a bilingual body; legal review before real use.
