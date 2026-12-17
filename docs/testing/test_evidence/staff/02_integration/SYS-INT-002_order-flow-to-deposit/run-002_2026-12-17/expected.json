@@ -1,0 +1,38 @@
+{
+  "max": 499,
+  "moq": 10,
+  "sku": "WL-POLO-002",
+  "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+  ],
+  "tiers": [
+    {
+      "to": 49,
+      "from": 10,
+      "price": 115000
+    },
+    {
+      "to": 99,
+      "from": 50,
+      "price": 109000
+    },
+    {
+      "to": 299,
+      "from": 100,
+      "price": 104000
+    },
+    {
+      "to": 499,
+      "from": 300,
+      "price": 98000
+    }
+  ],
+  "material": "65/35 cotton-polyester",
+  "product_id": "35f37346-e794-57d5-b077-84d35fa8d11f",
+  "computed_at": "2026-12-17T08:25:06.512504+00:00",
+  "shipping_vnd": 30000,
+  "material_surcharge_vnd": 15000
+}

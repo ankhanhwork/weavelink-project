@@ -6004,3 +6004,46 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Observed: one 503 on an order detail that succeeded on retry, while all pages, including the catalog, were slow (1–19 s). The new query takes about 1 ms per order, so it is not the cause.
 - Service usage: read-only Supabase queries. No migration, n8n or Vercel calls.
 - Remaining: review and merge through `dev`.
+
+### 2026-12-17 15:17 +07:00 — QA (Quốc Anh) — dev-qa-cycle3 — Cycle 3 plan, automated regression and database check
+
+- Task: plan the remaining code-based testing and start Cycle 3 on `dev` `1e977f7`. The 14-step plan (C3-1 to C3-14) is in the [QA tracker](../testing/qa-tracker.md).
+- Changed: `tools/aut_cases.mjs` maps the three new test files (`design-spin-section` to SF-AUT-004, `order-options` and `sample-terms` to SYS-AUT-005); `tests/integration/lib.mjs` records Cycle 3; 20 run records, registers, reports and tracker. No application code changed.
+- Checks (15:13:42–15:14:26 +07:00): typecheck, both builds, `npm test` 446/446 in 85 files, and all 20 automated cases PASS. The known Staff build warning (`product-images.ts:65`) remains.
+- Database, read-only: one December migration has no SQL in the repository, `sales_read_active_contract_templates` (two policies letting Sales read Active contract templates). Its owner should commit it. Published products have MOQ 10 and maximum 499, as in `dev`, so the order-flow test is no longer blocked by the database.
+- Found: `tests/integration/SYS-INT-001.mjs` does not send `buyer_type`, which design requests now require; update it before rerunning (C3-5).
+- Service usage: Supabase MCP read-only queries. No n8n or Vercel calls.
+- Remaining: integration reruns (C3-5, C3-6), SYS-INT-002, SYS-E2E-002, and the cases that need owner approval (C3-9 to C3-11). BUG-17 is still open.
+
+### 2026-12-17 15:24 +07:00 — QA (Quốc Anh) — dev-qa-cycle3 — Cycle 3 integration regression
+
+- Task: rerun the seven integration cases on `dev` `1e977f7` (C3-5 and C3-6). No application code changed.
+- Results: SF-INT-001 8/8, ST-INT-001 8/8, ST-INT-002 12/12, ST-INT-003 11/11, ST-INT-004 10/10 and SYS-INT-001 15/15 PASS. SF-INT-002 FAIL 9/10 on the open BUG-17 (`catalog-query.ts:58`).
+- Scripts: SYS-INT-001 sends the declared buyer type and checks that a missing type and Reseller Shop are refused. ST-INT-003 uses the pipeline stages in force since 2026-12-12; its earlier skip step aimed at the retired Qualified stage and proved nothing, so it was corrected and rerun (both runs kept). `lib.mjs` accepts a run type and previous run.
+- Documents: S27 and MFG-08 still describe the Qualified stage; the spec owner should align them.
+- Data written, all synthetic: design request `f1890dad` (Cancelled, kept), two S47 result snapshots (expire 2026-12-24), and one lead assigned to the UAT Sales and returned to its owner. Read back: no SYS-INT-001 request is open, the UAT Sales has no active assignment, orders still total 67.
+- Service usage: Supabase MCP read-only queries and the local apps. No n8n or Vercel calls.
+- Remaining: C3-7 (order flow up to the deposit) next, then C3-8. C3-9 to C3-11 need owner approval.
+
+### 2026-12-17 15:31 +07:00 — QA (Quốc Anh) — dev-qa-cycle3 — Order flow up to the deposit, four new defects
+
+- Task: C3-7, new case SYS-INT-002 on `dev` `1e977f7`, with both local apps and the shared class database. Per the owner decision of 2026-12-16 it stops before the deposit and cancels its orders. No application code or migration changed.
+- Result: FAIL 28/33 (run-003). Passed: quantity limits, tier totals, buyer rules, state gates, the order without a sample, contract generation and PDF hash, signing checks, deposit plus balance, agreement of both sites, and cancellation.
+- **BUG-18 (High):** accepting a sample revision quote returns 503. The order role has no UPDATE right on `orders.sample_fee_vnd`.
+- **BUG-19 (High):** an order below 50 garments with a requested sample returns 503. `orders_total_with_design_fee_check` does not include the sample fee.
+- **BUG-20 (Medium):** after a revision request, the server still accepts approval of the rejected design.
+- **BUG-21 (Medium):** a quote replaced by a production choice still creates an order.
+- BUG-18 and BUG-19 come from `20261216150000_buyer_declaration_sample_rules.sql`; both need a migration. Causes and likely fixes are in the [defect register](../testing/test_evidence/storefront/bug_report.md).
+- Data written, all synthetic: two designs for the demo Customer, quotes, and orders `SO-2026-0068` to `SO-2026-0073`, all Cancelled without payments and kept; four were for the test itself and two came from BUG-21. The demo Customer's lead is unchanged and no Sales case was linked. Contract PDFs stay in Storage.
+- Service usage: Supabase MCP read-only queries and database logs. No n8n or Vercel calls.
+- Remaining: assign BUG-17 to BUG-21; retest in C3-12. C3-8 (browser journey) can start now. C3-11 should wait for BUG-18 and BUG-19.
+
+### 2026-12-17 15:40 +07:00 — QA (Quốc Anh) — dev-qa-cycle3 — Browser journey for design requests
+
+- Task: C3-8, new case SYS-E2E-002 on `dev` `1e977f7`: Playwright with separate Customer and Sales Admin sessions on the two local apps. No application code changed.
+- Result: PASS 14/14, with 14 screenshots: sign-in return, form validation, reference upload, review and Complex fee, fee acceptance, private draft, shared proof, revision and reply, refusal of an approval from an outdated tab, second proof, approval, Delivered on both sites.
+- **BUG-22 (Low, Staff):** the design workspace still warns about unsaved changes after a proof is saved. **BUG-23 (Low, Storefront):** the request form still mentions Reseller Shops.
+- The script runs only when `RUN_DIR` names a new evidence folder, so `npm run test:e2e` alone never writes data. It keeps no browser trace, because a trace would store the typed test passwords. `tests/integration/lib.mjs` now records the method, command and a screenshot link per step.
+- Data written, all synthetic: design request `8c5ea239` (Delivered, accepted fee 150,000 VND, not linked to an order), one design with two versions, one feedback and one reply. The lead's stage and version are unchanged; its design list gained one orderable design.
+- Service usage: Supabase MCP read-only queries. No n8n or Vercel calls.
+- Remaining: C3-9 to C3-11 need owner approval; C3-12 and C3-13 wait for the fixes of BUG-17 to BUG-23.

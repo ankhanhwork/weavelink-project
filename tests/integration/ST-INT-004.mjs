@@ -9,7 +9,7 @@ const exp = JSON.parse(readFileSync(expectedPath, "utf8")), foreign = exp.foreig
 const run = new Run({ id: "ST-INT-004", title: "Staff order scope", app: "Staff", script: "tests/integration/ST-INT-004.mjs",
   requirement: "[S36](../../../../../../../docs/spec/screens/S36-staff-orders.md) acceptance 3 and the shared Sales / Sales Admin view; [S37](../../../../../../../docs/spec/screens/S37-staff-order-detail.md) Sales sees only assigned-customer orders, read-only; MFG-07 F-ORD-005",
   dataset: `Demo Sales Admin and UAT Sales; ${exp.total} synthetic orders, of which ${exp.sales_total} belong to customers assigned to the UAT Sales; a sample order outside their scope (alias ORDER-F)`,
-  preconditions: `Expected totals computed by [ST-INT-004.expected.sql](../../../../../../../tests/integration/ST-INT-004.expected.sql) at ${exp.computed_at} (read-only), saved as [expected.json](expected.json). The shared database has migrations that are not in \`dev\` (see the QA tracker)`,
+  preconditions: `Expected totals computed by [ST-INT-004.expected.sql](../../../../../../../tests/integration/ST-INT-004.expected.sql) at ${exp.computed_at} (read-only), saved as [expected.json](expected.json). Database and \`dev\` migrations are compared in the QA tracker`,
   cleanup: "Read-only; no write is accepted. ORDER-F's version is checked unchanged. Sessions signed out.",
   limits: exp.sales_total === 0 ? "- The UAT Sales has no assigned customer, so \"a Sales sees their own orders\" is not exercised here." : "" });
 

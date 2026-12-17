@@ -4,17 +4,27 @@
 
 ## Current defects
 
-No current-cycle triage yet. The historical import below is partial. Do not count it as a current open or closed issue.
+One open current-cycle defect in the Staff app (BUG-22). BUG-17 to BUG-21 and BUG-23 are in the [Storefront register](../storefront/bug_report.md). The historical import below is partial. Do not count it as a current open or closed issue.
 
 | ID | Case and failed run | Impact and severity | Owner and priority | Latest status | Fix SHA | Retest and regression | Reviewer |
 |---|---|---|---|---|---|---|---|
+| BUG-22 | [SYS-E2E-002](test_cases.md) run-001, observation | After a proof is saved in the design workspace, the page still counts it as unsaved and warns on leaving. Low; nothing is lost | Unassigned · P2 | Open | — | Repeat SYS-E2E-002 steps 7 and 12 | — |
 
 ## Append-only transition history
 
 | Timestamp | Bug | From → to | Actor | Action, cause or reason | Run, change and evidence |
 |---|---|---|---|---|---|
+| 2026-12-17 15:36 +07:00 | BUG-22 | — → Open | QA (Quốc Anh) | Observed during SYS-E2E-002 at `1e977f7` | [run-001](03_e2e/SYS-E2E-002_design-request-journey/run-001_2026-12-17/result.md) |
 
 For each new issue add a section with steps, expected and actual outcomes, affected role and build, reproducibility, scope, root cause, fix, subsequent attempts and closure decision. Keep all failed retests visible.
+
+### BUG-22 · Low · Staff · false unsaved-changes warning in the design workspace
+
+- Steps: open the design workspace for an assigned request; choose an artwork image, fill the change note and press Save draft version; then reload or leave the page.
+- Expected: no warning, because the version is saved.
+- Actual: the browser asks whether to leave. The chosen file and the note also stay in the form, so pressing save again would create another version with the same content.
+- Root cause: `save()` in `apps/staff/src/app/consultant/design-workspace/workspace.tsx` does not clear `file` and `note` after success, and `UnsavedGuard` treats them as unsaved. `customerAction()` in the same file does clear them.
+- Likely fix: clear both after a successful `create_version`. Not applied here.
 
 ## Tester 1 history
 
