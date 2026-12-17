@@ -6131,3 +6131,13 @@ Verification on the integrated branch: workspace typecheck and production builds
   - `apps/storefront/public/brand/dony-mark.png`: yellow rounded badge (header and footer brand).
 - Checks: localhost 3000 — header mark loads (256 px) and the favicon serves the new file. Staff unchanged.
 - Service usage: none.
+
+### 2026-12-17 22:34 +07:00 — Thanh — dev-thanh-reorder-list — Reorder from the My orders list, with a reason when it is not possible
+
+- Task: the member could not find "Order this design again". It existed only inside an order, and most old orders showed neither the button nor a reason.
+- Changed: each Completed or Cancelled order in My orders now has an action: "Order again", "Re-save design" (opens the editor), "Contact Dony" for a Dony design, or the text "No longer sold". The order page shows the same action with a full sentence. The server decides the state with the order form's own rules.
+- Fixed: My orders rows were cut off on narrow screens, hiding status and buttons. They now use the existing stacked layout below 901 px, and the action column has a fixed width so rows line up.
+- Checks: typecheck, both builds and 448/448 tests passed. On localhost with the demo Customer: 12 orders can be reordered, 18 need a re-save, 7 need Dony and 9 are no longer sold; no state disagreed with the order form. All four states were opened, in English; the list was also checked in Vietnamese and at 375 px. No order or design was changed.
+- Observed: the one old design opened through "Re-save design" (order SO-2026-0059) has artwork over the button placket, so the Customer must move it before saving.
+- Service usage: read-only Supabase queries. No migration, n8n or Vercel calls.
+- Remaining: review and merge through `dev`.
