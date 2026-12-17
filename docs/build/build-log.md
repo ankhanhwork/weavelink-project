@@ -6123,3 +6123,11 @@ Verification on the integrated branch: workspace typecheck and production builds
   - Staff: `public/brand/dony-mark.png` (blue round badge) in the header, forgot/reset-password wordmark and the sidebar brand (CSS `::before`, normal and collapsed); `src/app/icon.png` (same badge) as favicon.
 - Checks: typecheck; localhost 3000/3001 — marks load (200, 256 px), favicons served as `image/png`, Storefront header and Staff mobile forgot-password page inspected; sidebar `::before` computed style checked (not viewed signed in).
 - Service usage: none.
+
+### 2026-12-17 20:50 +07:00 — An Khánh — dev-ak-store-logo-yellow — Yellow Storefront logo and favicon
+
+- Owner replaced the Storefront brand images. The Gemini sparkle was removed first on the full-size originals (cleared from the transparent corner of the round badge; repainted on the orange border of the rounded badge), then each image was trimmed to its shape and exported at 256 px.
+  - `apps/storefront/src/app/icon.png`: yellow round badge (favicon).
+  - `apps/storefront/public/brand/dony-mark.png`: yellow rounded badge (header and footer brand).
+- Checks: localhost 3000 — header mark loads (256 px) and the favicon serves the new file. Staff unchanged.
+- Service usage: none.
