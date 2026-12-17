@@ -6115,3 +6115,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Template editor (`editor.tsx`, `globals.css`): while the preview PDF is being rendered, a spinner and "The PDF is loading… / Please wait a few seconds." (VN: "PDF đang được tải… / Vui lòng chờ vài giây.") cover the PDF frame. It appears as soon as the name, terms, language or preview record changes (not only after the 800 ms debounce) and the "Open PDF in new tab" link is hidden until the new PDF is ready. Slower spin under reduced-motion settings.
 - Checks: typecheck, both builds, `npm test` 442/442. Localhost 3011 (VN mode): overlay with spinning indicator on page load, gone with the PDF shown after rendering, shown again after an edit.
 - Service usage: none.
+
+### 2026-12-17 18:30 +07:00 — An Khánh — dev-ak-brand-logo — Dony logo marks and favicons
+
+- Owner-supplied Gemini logos replace the drawn "D" marks. The visible Gemini sparkle was removed (repainted on the badge border of logo 1; cleared from the transparent corner of logos 2 and 3), each image was trimmed to its shape with a clean transparent edge and exported at 256 px.
+  - Storefront: `public/brand/dony-mark.png` (navy rounded badge) in the header and footer brand; `src/app/icon.png` (kangaroo only) as favicon.
+  - Staff: `public/brand/dony-mark.png` (blue round badge) in the header, forgot/reset-password wordmark and the sidebar brand (CSS `::before`, normal and collapsed); `src/app/icon.png` (same badge) as favicon.
+- Checks: typecheck; localhost 3000/3001 — marks load (200, 256 px), favicons served as `image/png`, Storefront header and Staff mobile forgot-password page inspected; sidebar `::before` computed style checked (not viewed signed in).
+- Service usage: none.
