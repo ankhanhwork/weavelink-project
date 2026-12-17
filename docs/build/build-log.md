@@ -5971,3 +5971,147 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Not checked: the filled form in a signed-in browser, and the design-request fallback with real data.
 - Service usage: read-only Supabase queries and one demo quote (expires after 30 minutes; no order created). No n8n or Vercel calls.
 - Remaining: review and merge through `dev`; the order form stays broken wherever `76821fc` is deployed until this is released.
+### 2026-12-16 09:50 +07:00 — Ngọc Anh — dev-na-order-merge-flow — Realistic names for demo data and WL- SKUs
+
+- Task: remove "UAT / test / demo / synthetic" labels that users can see in the shared class database, using the owner-approved table of new names. Owner chose the product-versioning route (Cách 1) and the new `WL-` SKU prefix.
+- Database `weavelink-database` (direct data changes, no migration file): 11 user display names (emails and sign-in unchanged), 56 order recipients and buyer names, shipping and billing addresses on 57 orders, 2 archived contract templates and their 4 versions.
+- Products: 81 non-archived products got a new version through the normal versioning rules (no guard bypassed). Each copies every child row of the previous version, replaces " · Demo n" with " · Mẫu n", rewrites the "giả lập / giá trị demo" descriptions, drops "(dữ liệu demo)" from size-chart tolerance and moves the SKU from `DEMO-…` to `WL-…` (`DEMO-MFG04-POLO-01` → `WL-POLO-101`, `DEMO-P1-CAP_BASEBALL` → `WL-CAP-BASEBALL`, `DEMO-STYLE-POLO-BAND` → `WL-POLO-BAND`). Child-row counts match the previous versions for all 81; SKUs stay unique.
+- Not changed by design: 3 archived products (immutable), 11 design-request texts (immutable snapshot), order snapshots (`product_name_snapshot`, `sku_snapshot`), signed contracts, notifications, events and saved Analytics results.
+- Effect: 4 approved designs of 2 customers pointed at the old product versions. Owner asked to restore them: each got the version a customer re-save creates (same options and placements, `CustomerUploaded`/`Approved`, current product version), and all 4 are orderable again. Published descriptions that `cleanDescription` used to hide are now shown.
+- Code: Storefront studio-image map, featured products, search popularity and the MFG-04 demo-image rule now use the new SKUs; one catalog test fixture follows.
+- Checks: typecheck passed. `npm test` 408/409; the failing case `staff: production page, isolated shell and unreleased route` (expects 307, gets 200) also fails on unchanged `dev`. Localhost `/catalog` shows the 12 Published products with `WL-` SKUs and their images; no `DEMO-` left in Catalog output.
+- Service usage: Supabase MCP SQL on `weavelink-database`. No n8n or Vercel calls.
+- Remaining: older checkouts keep working; the home page already falls back to suggestions when a featured SKU is missing, and every Published product has a database cover image. With owner approval, `tools/prepare_catalog_demo.mjs`, `tools/check_catalog_discovery_live.mjs` and `tools/check_catalog_services_live.mjs` now use the `WL-` SKUs, " · Mẫu n" names, the new description and a neutral image caption; the preparer's 47 SKUs match the existing products, so `--apply` creates nothing new. Checked with `node --check` and the preparer's offline dry run; the live checks were not run. Their older stale assertions (for example 50 Published products) are unchanged. The archived `tools/fixtures/catalog-style-demo-products.sql` and the `data/` seed keep `DEMO-` SKUs and do not touch the class database.
+
+### 2026-12-17 14:00 +07:00 — Ngọc Anh — dev-na-design-save-fix — Dony design save, fabric colour, discontinued label
+
+- Task: the parts of Task 3 (PR #98) still needed on current `dev`. The product-version ordering fix from PR #98 is dropped because `orderable_product_version` on `dev` supersedes it.
+- Fixes: (1) Staff "Save draft version" works again: the page no longer sends `design_id: null`, and sends the fabric and print method that the applied database function has required since 2026-12-16; (2) Sales chooses fabric, fabric colour and print method for a Dony design, and the Customer sees them before approving; (3) My designs shows "Product discontinued" for a design whose product is no longer Published.
+- Changed files: Staff `design-workspace/workspace.tsx`, `lib/design-workspace.ts`; Storefront `request-detail.tsx`, `lib/design-requests.ts`, `lib/design-server.ts`, `designs/gallery.tsx`; two migration files added for functions already applied on 2026-12-16; this log.
+- Checks: typecheck and build passed, `npm test` 446/446. Localhost, synthetic data: new request DR-FD128241, assessed Simple, Sales saved V1 (100% cotton, Navy, Direct print) and shared it, Customer saw the choices and approved, quote and order SO-2026-0067 succeeded. My designs showed both the discontinued and the re-save labels.
+- Service usage: Supabase MCP read-only queries; test rows created through the apps. No new migration applied. No n8n or Vercel calls.
+- Remaining: Dony designs approved before this fix have no fabric colour and stay unorderable; how to handle them needs an owner decision.
+
+### 2026-12-17 15:07 +07:00 — Thanh — dev-thanh-order-entry-points — Three more places to start an order
+
+- Task: the member asked for ordering to be available in more sensible places. Until now an order could start only from My designs, the design tool and an approved design request.
+- Changed: My orders has a "+ Create order" button that opens My designs, because every order needs a saved design.
+- Changed: a Completed or Cancelled order shows "Order this design again" when the design's latest saved version can still be ordered (same conditions as the order form). Quantities are not copied; buyer and delivery details come from the latest order.
+- Changed: a product page shows "Order your saved design" to a signed-in Customer who has an orderable saved design of that product. One design opens the order form; several open My designs filtered by product.
+- Checks: typecheck, both builds and 447/447 tests passed (one new). On localhost with the demo Customer all three links opened the right page, the reorder button matched the order form for every finished order, guests did not see the product-page link, and the layout held at 375 px. No order was created by this check.
+- Also checked earlier on 2026-12-17 (after PR #111): full demo journey from the prefilled form to quote, order SO-2026-0066, digital approval and cancellation. The order used a design saved on an older product version. The test order is Cancelled.
+- Found, not fixed: an order without a physical sample still shows "Your sample is approved" and ticks the two sample steps.
+- Observed: one 503 on an order detail that succeeded on retry, while all pages, including the catalog, were slow (1–19 s). The new query takes about 1 ms per order, so it is not the cause.
+- Service usage: read-only Supabase queries. No migration, n8n or Vercel calls.
+- Remaining: review and merge through `dev`.
+
+### 2026-12-17 15:17 +07:00 — QA (Quốc Anh) — dev-qa-cycle3 — Cycle 3 plan, automated regression and database check
+
+- Task: plan the remaining code-based testing and start Cycle 3 on `dev` `1e977f7`. The 14-step plan (C3-1 to C3-14) is in the [QA tracker](../testing/qa-tracker.md).
+- Changed: `tools/aut_cases.mjs` maps the three new test files (`design-spin-section` to SF-AUT-004, `order-options` and `sample-terms` to SYS-AUT-005); `tests/integration/lib.mjs` records Cycle 3; 20 run records, registers, reports and tracker. No application code changed.
+- Checks (15:13:42–15:14:26 +07:00): typecheck, both builds, `npm test` 446/446 in 85 files, and all 20 automated cases PASS. The known Staff build warning (`product-images.ts:65`) remains.
+- Database, read-only: one December migration has no SQL in the repository, `sales_read_active_contract_templates` (two policies letting Sales read Active contract templates). Its owner should commit it. Published products have MOQ 10 and maximum 499, as in `dev`, so the order-flow test is no longer blocked by the database.
+- Found: `tests/integration/SYS-INT-001.mjs` does not send `buyer_type`, which design requests now require; update it before rerunning (C3-5).
+- Service usage: Supabase MCP read-only queries. No n8n or Vercel calls.
+- Remaining: integration reruns (C3-5, C3-6), SYS-INT-002, SYS-E2E-002, and the cases that need owner approval (C3-9 to C3-11). BUG-17 is still open.
+
+### 2026-12-17 15:24 +07:00 — QA (Quốc Anh) — dev-qa-cycle3 — Cycle 3 integration regression
+
+- Task: rerun the seven integration cases on `dev` `1e977f7` (C3-5 and C3-6). No application code changed.
+- Results: SF-INT-001 8/8, ST-INT-001 8/8, ST-INT-002 12/12, ST-INT-003 11/11, ST-INT-004 10/10 and SYS-INT-001 15/15 PASS. SF-INT-002 FAIL 9/10 on the open BUG-17 (`catalog-query.ts:58`).
+- Scripts: SYS-INT-001 sends the declared buyer type and checks that a missing type and Reseller Shop are refused. ST-INT-003 uses the pipeline stages in force since 2026-12-12; its earlier skip step aimed at the retired Qualified stage and proved nothing, so it was corrected and rerun (both runs kept). `lib.mjs` accepts a run type and previous run.
+- Documents: S27 and MFG-08 still describe the Qualified stage; the spec owner should align them.
+- Data written, all synthetic: design request `f1890dad` (Cancelled, kept), two S47 result snapshots (expire 2026-12-24), and one lead assigned to the UAT Sales and returned to its owner. Read back: no SYS-INT-001 request is open, the UAT Sales has no active assignment, orders still total 67.
+- Service usage: Supabase MCP read-only queries and the local apps. No n8n or Vercel calls.
+- Remaining: C3-7 (order flow up to the deposit) next, then C3-8. C3-9 to C3-11 need owner approval.
+
+### 2026-12-17 15:31 +07:00 — QA (Quốc Anh) — dev-qa-cycle3 — Order flow up to the deposit, four new defects
+
+- Task: C3-7, new case SYS-INT-002 on `dev` `1e977f7`, with both local apps and the shared class database. Per the owner decision of 2026-12-16 it stops before the deposit and cancels its orders. No application code or migration changed.
+- Result: FAIL 28/33 (run-003). Passed: quantity limits, tier totals, buyer rules, state gates, the order without a sample, contract generation and PDF hash, signing checks, deposit plus balance, agreement of both sites, and cancellation.
+- **BUG-18 (High):** accepting a sample revision quote returns 503. The order role has no UPDATE right on `orders.sample_fee_vnd`.
+- **BUG-19 (High):** an order below 50 garments with a requested sample returns 503. `orders_total_with_design_fee_check` does not include the sample fee.
+- **BUG-20 (Medium):** after a revision request, the server still accepts approval of the rejected design.
+- **BUG-21 (Medium):** a quote replaced by a production choice still creates an order.
+- BUG-18 and BUG-19 come from `20261216150000_buyer_declaration_sample_rules.sql`; both need a migration. Causes and likely fixes are in the [defect register](../testing/test_evidence/storefront/bug_report.md).
+- Data written, all synthetic: two designs for the demo Customer, quotes, and orders `SO-2026-0068` to `SO-2026-0073`, all Cancelled without payments and kept; four were for the test itself and two came from BUG-21. The demo Customer's lead is unchanged and no Sales case was linked. Contract PDFs stay in Storage.
+- Service usage: Supabase MCP read-only queries and database logs. No n8n or Vercel calls.
+- Remaining: assign BUG-17 to BUG-21; retest in C3-12. C3-8 (browser journey) can start now. C3-11 should wait for BUG-18 and BUG-19.
+
+### 2026-12-17 15:40 +07:00 — QA (Quốc Anh) — dev-qa-cycle3 — Browser journey for design requests
+
+- Task: C3-8, new case SYS-E2E-002 on `dev` `1e977f7`: Playwright with separate Customer and Sales Admin sessions on the two local apps. No application code changed.
+- Result: PASS 14/14, with 14 screenshots: sign-in return, form validation, reference upload, review and Complex fee, fee acceptance, private draft, shared proof, revision and reply, refusal of an approval from an outdated tab, second proof, approval, Delivered on both sites.
+- **BUG-22 (Low, Staff):** the design workspace still warns about unsaved changes after a proof is saved. **BUG-23 (Low, Storefront):** the request form still mentions Reseller Shops.
+- The script runs only when `RUN_DIR` names a new evidence folder, so `npm run test:e2e` alone never writes data. It keeps no browser trace, because a trace would store the typed test passwords. `tests/integration/lib.mjs` now records the method, command and a screenshot link per step.
+- Data written, all synthetic: design request `8c5ea239` (Delivered, accepted fee 150,000 VND, not linked to an order), one design with two versions, one feedback and one reply. The lead's stage and version are unchanged; its design list gained one orderable design.
+- Service usage: Supabase MCP read-only queries. No n8n or Vercel calls.
+- Remaining: C3-9 to C3-11 need owner approval; C3-12 and C3-13 wait for the fixes of BUG-17 to BUG-23.
+
+### 2026-12-17 10:30 +07:00 — An Khánh — dev-staff-ui — Contract screens: row menu, real PDF preview, read-only Sales view
+
+- Requests (owner, this session): fix the "⋯" row menu layout; explain why an order's contract PDF differs from the template screen; preview templates as the PDF sent to customers; give Sales the Sales Admin Contracts screen without create/edit.
+- Finding: SO-2026-0052's contracts (v1 Superseded, v2 Signed, 2026-11-11) use the fixed `CLASSROOM_DEMO_V1` layout without template terms; 37 of 52 stored contracts predate templates. New contracts add the "Điều khoản theo mẫu" section. The old template preview was a mock "paper", not the PDF.
+- Changed:
+  - `apps/staff/src/app/globals.css`: row-menu items left-aligned (`.staff-order-outline` centred them); PDF frame style; sticky preview column.
+  - `apps/staff/src/lib/contract-terms.ts`, `order-operations.ts`: one `orderContractSnapshot` shared by contract generation and the preview.
+  - `apps/staff/src/lib/contract-templates.ts`: preview action can return `format:"pdf"` from the same renderer; board, template detail and preview open to Sales read-only (`?scope=sales`, Active templates, row-scoped contracts); removed the now-unused `activeContractTemplates`.
+  - `apps/staff/src/app/admin/contracts/contracts.tsx`, `templates/editor.tsx`: `sales` read-only mode; live PDF preview with "Open PDF in new tab"; placeholders moved under the body.
+  - `apps/staff/src/app/consultant/contracts/page.tsx`, new `consultant/contracts/templates/[id]/page.tsx`.
+  - `apps/staff/next.config.mjs`: bundle the PDF fonts for `/api/admin/contracts/templates`.
+  - New migration `supabase/migrations/20261217100000_sales_read_active_contract_templates.sql` (Sales SELECT on Active templates and their active version). Before it, a read-only check showed a Sales-only role read 0 templates. Applied 2026-12-17 through a Supabase MCP notebook (`dev-staff-ui · Sales read Active contract templates`, user-confirmed) and recorded as version `20261217100000`; read-back: Sales sees the 2 Active templates with only their active version, Sales Admin still sees all 5.
+- Checks: typecheck, both builds, `npm test` 441/441. Localhost 3011 (multi-role account): row menu left-aligned; template editor shows the real PDF and re-renders after edits; `/consultant/contracts` read-only with only the Active filter.
+- After the migration, `/consultant/contracts` lists the 2 Active templates with View only, and the template page is read-only ("No order available to preview": the account has no assigned orders as Sales).
+- Not verified: Sales PDF preview and Contracts tab with an assigned order; contract PDF preview on Vercel (font tracing).
+- Note: this checkout runs on 3010/3011 (`.env` origins); 3000/3001 were dev servers from another local folder and were stopped at the user's request.
+- Updated from `dev` at `f4a28c6` (PRs #108–#110); only this log conflicted (both entries kept). PR #109 raised template bodies to 16,000 characters, so the template action's request limit went from 16 KiB to 64 KiB (Vietnamese text is up to 3 bytes per character). Rechecked: typecheck, both builds, 441/441 tests; the bilingual B2B template (10,752 characters) renders as a PDF preview on 3011.
+- Service usage: read-only Postgres queries (policies, SO-2026-0052 contracts); Supabase MCP notebook (one read cell, one migration cell); no n8n or Vercel.
+
+### 2026-12-17 13:40 +07:00 — An Khánh — dev-staff-ui — Contracts by language, terms from page 2, sample preview, version restore
+
+- Requests (this session): Vietnamese or English contracts instead of bilingual ones; the order summary ("invoice" part) in the chosen language; template terms from page 2; a fixed preview record; a review of the editor UI, editing, version history and rollback; suggestions for a more credible contract.
+- Data model: migration `20261217160000_contract_template_language.sql` adds `contract_templates.language` ('vi'|'en', default 'vi') and `contract_template_versions.restored_from_version`, archives the two unused bilingual templates and adds English B2B/B2C templates from `docs/build/contract-templates/*.en.txt` (Vietnamese section names replaced by the English PDF headings).
+- PDF (`apps/staff/src/lib/contract-pdf.ts`): labels, money (`1,030,000 VND` / `1.030.000 VND`), dates and buyer-type labels follow the language; page 1 = order, parties (now including Dony as Party B, from the approved template text), products, total, production terms, payment; template terms start on page 2 with bold article headings; closing confirmation block for both parties; footer with order, template version and "Page x/y"; previews carry a "BẢN XEM TRƯỚC"/"PREVIEW" watermark. Noto Sans 700 added (and traced in `next.config.mjs`).
+- Placeholders (`contract-terms.ts`): one pure `placeholderValues` for both languages; fixed synthetic sample order `SO-MAU-0001`; generation stores language and contract version in the snapshot.
+- API (`contract-templates.ts`): language required on create; `restore_version` copies an earlier version into a new one; preview accepts `order_id:"sample"` and the language.
+- UI: editor rebuilt (name + language, terms editor with counter, placeholders, version history with View/Restore, sticky PDF preview with "Fixed sample data" default); Contracts list shows language; order detail asks for the contract language before the template; S39 picker shows language.
+- Checks: typecheck, both builds, `npm test` 442/442 (new test: terms on page 2, English rendering, language-specific placeholder values).
+- Migration applied 2026-12-17 through the Supabase MCP notebook `dev-staff-ui · Contract template language` after the user's go-ahead, recorded as `20261217160000`. Read-back: 4 Active templates (2 vi, 2 en), the bilingual ones Archived, English bodies identical to the migration file (MD5), Sales sees the 4 Active templates.
+- Not verified on localhost yet: the staff session had expired and needs the user to sign in again.
+- Service usage: read-only Postgres queries; Supabase MCP notebook (one read cell, one migration cell).
+
+### 2026-12-17 16:10 +07:00 — An Khánh — dev-staff-ui — Contract review fixes and wording without "demo"
+
+- Review on localhost 3011 (Sales Admin session) of the template list, editor, English and Vietnamese PDF previews, version view, order-detail template picker and the Sales template API.
+- Fixed:
+  - Contract language picker: the native select drew a second border inside the field; now two choice cards (Tiếng Việt / English) that lock after creation.
+  - Template list: Active first, then Draft, then Archived (archived bilingual templates were on top).
+  - English previews used Vietnamese sample data; the fixed sample now follows the template language.
+  - PDF: Party A (buyer) is listed before Party B (Dony), as in the clauses. The signature boxes show the party name with blank representative and date lines (previously the company name sat in "Full name"). The confirmation block is kept together. The preview watermark is horizontal (rotated glyphs misplaced Vietnamese marks).
+  - Removed classroom/demo wording on request: the PDF subtitle line, "Thuế demo"/"Tax (demo)" → "Thuế"/"Tax", "Demo contract vN" (order detail), "Tax (demo)" and "Fixed demo template" (contract screens). The template text itself still states that system confirmation is not a certified digital signature.
+  - Editor: no duplicate back link; preview shows "Rendering the PDF…" instead of a misleading validation hint while loading.
+- Checks: typecheck, both builds, `npm test` 442/442; localhost visual check of both PDFs (4 pages: summary, terms from page 2, confirmation block) and the picker in order SO-2026-0062 (no contract generated).
+- Not exercised (would write to the shared database): saving, restoring or publishing a version, and generating a real English contract.
+- Not changed: "Demo tax estimate" on the Storefront quote summary and the "B2B2C – Reseller Shop" pipeline tab, both outside the contract screens.
+- Service usage: read-only Postgres queries; no Supabase writes.
+
+### 2026-12-17 16:30 +07:00 — An Khánh — dev-staff-ui — Remaining "demo" label and retired Reseller Shop tab
+
+- Storefront quote summary (`apps/storefront/src/app/orders/summary/summary.tsx`): "Demo tax estimate" → "Tax" (value unchanged, 0 VND); `packages/auth/src/vi-dictionary.ts` adds "Tax" → "Thuế".
+- Staff Sales Pipeline (`apps/staff/src/app/admin/pipeline/cases.tsx`): the "B2B2C – Reseller Shop" tab is removed (Reseller Shop retired 2026-12-17). The two historic Reseller Shop cases keep their label and stay under All customers; an old `?model=b2b2c` link opens All customers.
+- Checks: typecheck, both builds, `npm test` 442/442; localhost 3011 pipeline shows All customers, B2B, B2C and Unclassified only. The Storefront quote page was not opened (needs a signed-in Customer with a quote).
+- Service usage: none.
+
+### 2026-12-17 16:55 +07:00 — An Khánh — dev-staff-ui — Vietnamese wording for the contract screens
+
+- `packages/auth/src/vi-dictionary.ts`: about 40 entries for the template editor (language choice, terms, placeholders, version history, PDF preview), the Sales read-only view, the order-detail picker and the S39 contract detail; "English" shows as "Tiếng Anh" in VN mode.
+- `packages/auth/src/vi-translate.ts`: patterns for versioned wording ("Save as v3", "Publish v2", "Active v2 · latest v3 not published", "Viewing v1 from … (read-only).", "Restore as v3", "Back to latest v2", "Restored from v1", "Saving creates v3…", "v3 is saved but not published…", "Contract v2", "Deposit (50%)", "cycle 1", "This version is … and stays as an audit record.", "template v2").
+- Sentences that React split around numbers were made single strings so they can be matched (`editor.tsx`, `[contractId]/contract.tsx`, `orders/[id]/detail.tsx`). The preview order list no longer uses an `<optgroup>` label, which the translator cannot reach.
+- Checks: typecheck, both builds, `npm test` 442/442. In VN mode on localhost 3011, a text-node scan found no untranslated interface text on the template list, editor (including viewing an old version), new template, Sales contracts and S39 detail pages; remaining English is data (template names, IDs, SHA-256). The textarea's `aria-label` stays English because the translator skips textareas by design.
+- Service usage: none.
+
+### 2026-12-17 17:15 +07:00 — An Khánh — dev-staff-ui — PDF preview loading indicator
+
+- Template editor (`editor.tsx`, `globals.css`): while the preview PDF is being rendered, a spinner and "The PDF is loading… / Please wait a few seconds." (VN: "PDF đang được tải… / Vui lòng chờ vài giây.") cover the PDF frame. It appears as soon as the name, terms, language or preview record changes (not only after the 800 ms debounce) and the "Open PDF in new tab" link is hidden until the new PDF is ready. Slower spin under reduced-motion settings.
+- Checks: typecheck, both builds, `npm test` 442/442. Localhost 3011 (VN mode): overlay with spinning indicator on page load, gone with the PDF shown after rendering, shown again after an edit.
+- Service usage: none.

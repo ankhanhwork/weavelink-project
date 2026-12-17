@@ -2,13 +2,13 @@
 // Every request below must be refused; the script stops before sending any move that the server could accept.
 import { Run, accounts, call, code, signIn, signOutAll, staff } from "./lib.mjs";
 
-const run = new Run({ id: "ST-INT-003", title: "Pipeline stage gates refuse invalid moves", app: "Staff", script: "tests/integration/ST-INT-003.mjs",
+const run = new Run({ id: "ST-INT-003", title: "Pipeline stage gates refuse invalid moves", app: "Staff", script: "tests/integration/ST-INT-003.mjs", revision: "2026-12-17 (pipeline stages since 2026-12-12, without Qualified)",
   requirement: "[S27](../../../../../../../docs/spec/screens/S27-admin-sales-pipeline.md) TR-03 forward only, TR-04 no backward moves, TR-05 Closed Won system-only, TR-06 Lost needs a reason, TR-09 stale version 409; §3.11 Mark ready gate",
   dataset: "Demo Sales Admin (`DEMO_STAFF_EMAIL`); the first open, owned B2B lead on the board (fixture alias LEAD-A)",
   preconditions: "Both local apps running. LEAD-A is open and past Lead In",
   cleanup: "No write is accepted. Final check (last step): LEAD-A has the same stage and version as before. Session signed out." });
 
-const NEXT = { ASSIGNED: "CONTACTED", CONTACTED: "QUALIFIED", QUALIFIED: "DESIGN_CONSULTATION", DESIGN_CONSULTATION: "PROPOSAL_QUOTATION" };
+const NEXT = { ASSIGNED: "CONTACTED", CONTACTED: "DESIGN_CONSULTATION", DESIGN_CONSULTATION: "PROPOSAL_QUOTATION" };
 const admin = await signIn(staff, accounts.salesAdmin);
 const board = await call(staff, "GET", "/api/sales/pipeline?model=BusinessBuyer&page_size=100", { cookie: admin });
 const lead = (board.json?.leads ?? []).find(l => NEXT[l.pipeline_stage] || l.pipeline_stage === "PROPOSAL_QUOTATION");
@@ -21,8 +21,11 @@ let r = await move("CLOSED_WON");
 run.step("Manual move to Closed Won → 422 CLOSED_WON_AUTOMATIC", code(r), r.status === 422 && r.json?.error?.code === "CLOSED_WON_AUTOMATIC");
 r = await move("LEAD_IN");
 run.step("Backward move to Lead In → 422 INVALID_STAGE_MOVE", code(r), r.status === 422 && r.json?.error?.code === "INVALID_STAGE_MOVE");
-const stages = ["ASSIGNED", "CONTACTED", "QUALIFIED", "DESIGN_CONSULTATION", "PROPOSAL_QUOTATION"], skip = stages[stages.indexOf(lead.pipeline_stage) + 2];
+const stages = ["ASSIGNED", "CONTACTED", "DESIGN_CONSULTATION", "PROPOSAL_QUOTATION", "SAMPLE_CONTRACT"], skip = stages[stages.indexOf(lead.pipeline_stage) + 2];
 if (skip) { r = await move(skip); run.step(`Skip two stages ahead to ${skip} → 422 INVALID_STAGE_MOVE`, code(r), r.status === 422 && r.json?.error?.code === "INVALID_STAGE_MOVE"); }
+// Owner decision 2026-12-12 removed Qualified from the pipeline; no lead may enter it again.
+r = await move("QUALIFIED");
+run.step("Move to the retired Qualified stage → 422 INVALID_STAGE_MOVE", code(r), r.status === 422 && r.json?.error?.code === "INVALID_STAGE_MOVE");
 r = await move("CLOSED_LOST");
 run.step("Closed Lost without a reason → 422 LOST_REASON_REQUIRED", code(r), r.status === 422 && r.json?.error?.code === "LOST_REASON_REQUIRED");
 r = await move("CLOSED_LOST", { lost_reason: "Other" });

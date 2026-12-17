@@ -8,7 +8,7 @@ const exp = JSON.parse(readFileSync(expectedPath, "utf8"));
 const run = new Run({ id: "SF-INT-002", title: "Public catalog: Published only, prices, filters and paging", app: "Storefront", script: "tests/integration/SF-INT-002.mjs",
   requirement: "[MFG-04](../../../../../../../docs/spec/specs/spec-MFG-04.md) Published-only results, allowlisted filters, BR-008 volume pricing; [S14](../../../../../../../docs/spec/screens/S14-product-catalog.md), [S15](../../../../../../../docs/spec/screens/S15-product-detail.md)",
   dataset: `Synthetic class catalog, Guest. ${exp.published.length} Published products; one Archived, Draft and Hidden sample`,
-  preconditions: `Expected values computed by [SF-INT-002.expected.sql](../../../../../../../tests/integration/SF-INT-002.expected.sql) at ${exp.computed_at} (read-only), saved as [expected.json](expected.json). The shared database has migrations that are not in \`dev\` (see the QA tracker), including price tiers, so this run describes \`dev\` code against that data`,
+  preconditions: `Expected values computed by [SF-INT-002.expected.sql](../../../../../../../tests/integration/SF-INT-002.expected.sql) at ${exp.computed_at} (read-only), saved as [expected.json](expected.json). Database and \`dev\` migrations are compared in the QA tracker`,
   cleanup: "Read-only; nothing to clean up." });
 
 const want = new Map(exp.published.map(p => [p.product_id, p]));

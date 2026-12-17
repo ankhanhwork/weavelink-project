@@ -4,17 +4,28 @@
 
 ## Current defects
 
-One current-cycle defect (BUG-17). The historical import below is partial. Do not count it as a current open or closed issue.
+Six open current-cycle defects in the Storefront (BUG-17 to BUG-21 and BUG-23). BUG-22 is in the [Staff register](../staff/bug_report.md). The historical import below is partial. Do not count it as a current open or closed issue.
 
 | ID | Case and failed run | Impact and severity | Owner and priority | Latest status | Fix SHA | Retest and regression | Reviewer |
 |---|---|---|---|---|---|---|---|
-| BUG-17 | SF-INT-002 run-001 | Price sort returns products in creation-date order for `/api/catalog` without `view=styles`. Medium; the catalog page is not affected | Unassigned · P2 | Open | — | Retest SF-INT-002 after a fix | — |
+| BUG-17 | SF-INT-002 run-001, run-002 | Price sort returns products in creation-date order for `/api/catalog` without `view=styles`. Medium; the catalog page is not affected | Unassigned · P2 | Open | — | Retest SF-INT-002 after a fix | — |
+| BUG-18 | [SYS-INT-002](../staff/test_cases.md) run-002, run-003 | A Customer cannot accept the replacement quote after a sample revision: the server answers 503. High; the order cannot continue with a revised design | Unassigned · P0 | Open | — | Retest SYS-INT-002 steps 21–22 | — |
+| BUG-19 | SYS-INT-002 run-003 | An order below 50 garments with a requested sample cannot be placed: 503. High; the only ways around it are no sample or at least 50 garments | Unassigned · P0 | Open | — | Retest SYS-INT-002 step 11 | — |
+| BUG-20 | SYS-INT-002 run-002, run-003 | After a sample revision is requested, the server still accepts approval of the rejected design. Medium; the order page hides the button, so it needs an outdated tab or a direct request | Unassigned · P1 | Open | — | Retest SYS-INT-002 step 23 | — |
+| BUG-21 | SYS-INT-002 run-002, run-003 | A quote already replaced by a production choice can still be submitted, which creates a second order. Medium; the extra order can be cancelled | Unassigned · P1 | Open | — | Retest SYS-INT-002 step 13 | — |
+| BUG-23 | [SYS-E2E-002](../staff/test_cases.md) run-001, observation | The design request form still describes Reseller Shops, a retired customer type, and says creative design is for Business Buyers. Low; text only, but it misleads Individual customers | Unassigned · P2 | Open | — | Review the form text after a fix | — |
 
 ## Append-only transition history
 
 | Timestamp | Bug | From → to | Actor | Action, cause or reason | Run, change and evidence |
 |---|---|---|---|---|---|
 | 2026-12-16 23:00 +07:00 | BUG-17 | — → Open | QA (Quốc Anh) | Found by SF-INT-002 step 6 | [run-001](02_integration/SF-INT-002_public-catalog/run-001_2026-12-16/result.md) |
+| 2026-12-17 15:19 +07:00 | BUG-17 | Open → Open | QA (Quốc Anh) | Reproduced at `1e977f7`; no fix merged | [run-002](02_integration/SF-INT-002_public-catalog/run-002_2026-12-17/result.md) |
+| 2026-12-17 15:30 +07:00 | BUG-18 | — → Open | QA (Quốc Anh) | Found by SYS-INT-002 step 21 at `1e977f7` | [run-003](../staff/02_integration/SYS-INT-002_order-flow-to-deposit/run-003_2026-12-17/result.md) |
+| 2026-12-17 15:30 +07:00 | BUG-19 | — → Open | QA (Quốc Anh) | Found by SYS-INT-002 step 11 at `1e977f7` | [run-003](../staff/02_integration/SYS-INT-002_order-flow-to-deposit/run-003_2026-12-17/result.md) |
+| 2026-12-17 15:30 +07:00 | BUG-20 | — → Open | QA (Quốc Anh) | Found by SYS-INT-002 step 23 at `1e977f7` | [run-003](../staff/02_integration/SYS-INT-002_order-flow-to-deposit/run-003_2026-12-17/result.md) |
+| 2026-12-17 15:30 +07:00 | BUG-21 | — → Open | QA (Quốc Anh) | Found by SYS-INT-002 step 13 at `1e977f7` | [run-003](../staff/02_integration/SYS-INT-002_order-flow-to-deposit/run-003_2026-12-17/result.md) |
+| 2026-12-17 15:36 +07:00 | BUG-23 | — → Open | QA (Quốc Anh) | Observed during SYS-E2E-002 at `1e977f7` | [screenshot](../staff/03_e2e/SYS-E2E-002_design-request-journey/run-001_2026-12-17/01_request-form.png) |
 
 For each new issue add a section with steps, expected and actual outcomes, affected role and build, reproducibility, scope, root cause, fix, subsequent attempts and closure decision. Keep all failed retests visible.
 
@@ -27,6 +38,47 @@ For each new issue add a section with steps, expected and actual outcomes, affec
 - Not affected: the catalog page (`view=styles` sorts again) and Finder (drops `sort`).
 - Root cause: operator precedence in `apps/storefront/src/lib/catalog-query.ts:58` (`a ?? b ? x : y`). Likely fix: parenthesise, `byPrice(a,b) ?? (input.sort==="created_at" ? … : …)`. Not applied here.
 - Why unit tests missed it: no case sorts by price without `view=styles`.
+
+### BUG-18 · High · Storefront · a sample revision quote cannot be accepted
+
+- Steps: an order in `SampleShipped`; request a sample revision with a reason; save a changed design; request the replacement quote (201); submit it with `POST /api/orders`.
+- Expected: the same order continues with the new design version and quote (MFG-06 BR-015, [PRD §6](../../../prd.md)).
+- Actual: 503 `ORDER_UNAVAILABLE`. The order keeps the rejected design, and the quote stays unused and blocks another one until it expires after 30 minutes. Reproduced 4 of 4 times, with and without a fee.
+- Root cause: since `76821fc` the update in `createOrder` (`apps/storefront/src/lib/orders.ts`) also sets `orders.sample_fee_vnd`, but `20261216150000_buyer_declaration_sample_rules.sql` gives the order role `weavelink_orders` no UPDATE right on that column. The database log shows "permission denied for table orders" at each attempt. It worked before: three orders accepted a revision in November.
+- Likely fix: a migration granting `update(sample_fee_vnd)` on `app_private.orders` to `weavelink_orders`. A second or later revision also needs the BUG-19 fix. Not applied here.
+- Check after the fix: `orders/[id]/detail.tsx` treats any past revision request as still pending, so the approve button may stay hidden once the new quote is accepted. Read from code only; confirm in the browser.
+
+### BUG-19 · High · Storefront · an order with a paid sample cannot be placed
+
+- Steps: quote 49 garments with `sample_requested: true` (201, fee 130,000 VND, total 6,530,000 VND); submit the quote.
+- Expected: the order is created and its total includes the sample fee (MFG-06 owner decisions 2026-12-16).
+- Actual: 503 `ORDER_UNAVAILABLE`, no order. No stored order has a sample fee above 0.
+- Root cause: the check `orders_total_with_design_fee_check` still requires the total to equal merchandise − discount + shipping + tax + design fee, without `sample_fee_vnd`. The database log shows this constraint being violated.
+- Likely fix: a migration that adds `sample_fee_vnd` to that check. Not applied here.
+- Why unit tests missed BUG-18 and BUG-19: `sample-terms` tests only the fee calculation, not the database.
+
+### BUG-20 · Medium · Storefront · the rejected design can be approved again
+
+- Steps: in `SampleShipped`, request a sample revision; without a new design or quote, send `approve-digital`.
+- Expected: refused until a new design and quote are accepted (MFG-06 BR-015).
+- Actual: 200. The order moves to `DigitalDesignApproved` on the rejected design and went on to a signed contract in the test. This also avoids the fee for a later revision.
+- Root cause: `approve-digital` in `actOnOrder` checks only the status `AwaitingDigitalApproval`, not whether the latest sample is `RevisionRequested` for the previous cycle. Older than the December changes.
+- Likely fix: refuse approval in that situation. Fix BUG-18 first or together: while it is open, this path is the only way such an order can continue. Not applied here.
+
+### BUG-21 · Medium · Storefront · a superseded quote still creates an order
+
+- Steps: request a quote; choose standard production, which issues a replacement quote; submit the first quote, then the second.
+- Expected: the superseded quote returns to requote and review ([S33](../../../spec/screens/S33-order-summary.md) #7).
+- Actual: both create an order (`SO-2026-0069` and `SO-2026-0070`, then `SO-2026-0072` and `SO-2026-0073`).
+- Root cause: `createOrder` checks that the quote is unused and unexpired, but not whether another quote has `replaces_quote_id` pointing to it.
+- Likely fix: refuse with 409 `QUOTE_UNAVAILABLE` when a replacement exists. Not applied here.
+
+### BUG-23 · Low · Storefront · outdated customer types on the design request form
+
+- Steps: open Request design service on any product and read "Important notes".
+- Expected: text that matches the current customer types, Business Buyer and Individual (owner decision 2026-12-17). Individual customers may ask for Dony design support.
+- Actual: "Creative design from scratch is for Business Buyers. Reseller Shops provide their own artwork for validation or rework."
+- Where: `apps/storefront/src/app/design-requests/new/request-form.tsx:51`. Not changed here.
 
 ## Tester 1 history
 

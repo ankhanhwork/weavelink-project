@@ -22,7 +22,7 @@ export default async function Home(){
   try{catalog=await readCatalog(new URLSearchParams("page_size=100"));}catch{}
   const categoryProducts=catalog?categories.map(category=>({category,product:catalog.products.find(product=>product.category===category.value)})).filter(item=>item.product):[];
   // Featured garment bases, in this order: crew-neck tee, workwear shirt, band-collar polo, short-sleeve shirt. Falls back to the default suggestions if one is missing.
-  const featuredSkus=["DEMO-TEE-001","DEMO-MFG04-WORK-01","DEMO-STYLE-POLO-BAND","DEMO-STYLE-SHIRT-SHORT"];
+  const featuredSkus=["WL-TEE-001","WL-WORK-101","WL-POLO-BAND","WL-SHIRT-SHORT"];
   const picked=catalog?featuredSkus.map(sku=>catalog.products.find(product=>product.sku===sku)).filter((product):product is NonNullable<typeof product>=>Boolean(product)):[];
   const featured=catalog?(picked.length===featuredSkus.length?picked:catalog.suggestions):[];
   return <main className="store-page home-page">
