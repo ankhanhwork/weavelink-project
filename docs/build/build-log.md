@@ -6047,3 +6047,106 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Data written, all synthetic: design request `8c5ea239` (Delivered, accepted fee 150,000 VND, not linked to an order), one design with two versions, one feedback and one reply. The lead's stage and version are unchanged; its design list gained one orderable design.
 - Service usage: Supabase MCP read-only queries. No n8n or Vercel calls.
 - Remaining: C3-9 to C3-11 need owner approval; C3-12 and C3-13 wait for the fixes of BUG-17 to BUG-23.
+
+### 2026-12-17 16:30 +07:00 — Ngọc Ánh — dev-na-design-request-ux — Design request, buyer type and notification UX
+
+- Task: owner requests of 2026-12-17, implemented locally for owner review. Nothing committed or pushed.
+- Buyer type: the request form takes an optional phone/Zalo number, expected quantity and company name; Staff see them per request; the order form pre-fills from the request that produced the design; Staff order detail flags a buyer type that differs from that request.
+- Design flow: Staff upload a customer preview and a separate print file, with one "Save and share" action (also covers BUG-22) and one collapsible row per version. The Customer opens the revision form on demand, approves in an in-page dialog and sees approved Dony designs in My designs.
+- Notifications: the whole row opens the target and marks the notice read; per-row Mark read and the email state are no longer shown. S13 updated at the owner's request.
+- Changed: see the branch diff; new migration `20261217094303_design_request_contact_and_proof_mockup.sql`; SYS-E2E-002 script adapted to the new controls.
+- Migration: applied to the shared class database with owner approval; the file carries the recorded version `20261217094303`. Additive only.
+- Checks: typecheck, `npm test` 451/451, both builds (before the last test-selector and flag-position edits). Browser run on localhost with Edge and the demo accounts passed every step of the owner's A-F scenario (request fields, Staff display, two-file proof and share, revision, reply, approval, My designs, order pre-fill, Sales flag, notifications), over several runs while the script was corrected. SYS-E2E-002 passed 14/14 after its reply selector was updated. Evidence was kept outside the repository.
+- Data written, all synthetic on the demo Customer: four design requests (three Delivered, one left InProgress by the first e2e attempt), their designs and notifications, and orders `SO-2026-0074` and `SO-2026-0075`, both Cancelled. The demo Customer's notifications were marked read.
+- Service usage: Supabase MCP (one migration, read-only queries) and the local apps. No n8n or Vercel calls.
+- Remaining: owner review before commit and PR. `dev` moved to `0f133d7` (PR #115); a simulated merge conflicts only in this log file. Free-form Customer messaging is a proposal only.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Second owner review round
+
+- Task: owner feedback after manual localhost testing. Fee acceptance no longer asks for a second confirmation; one message after design approval; Customer order page columns rebalanced (Payment schedule moved to the main column); S29 workspace regrouped into a request summary plus colour-coded version cards with an unanswered-feedback dot, replies shown under the Customer message; share returns to the case; Simple/Complex tiles; prominent buyer-type mismatch warning.
+- Changed: storefront `design-requests/[id]/request-detail.tsx`, `orders/[id]/detail.tsx`; staff `consultant/design-workspace/workspace.tsx`, `admin/pipeline/lead-requests.tsx`, `admin/orders/[id]/detail.tsx`, `globals.css`; `packages/auth/src/vi-dictionary.ts`; `tests/e2e/sys-e2e-002.e2e.mjs`.
+- Applied to the shared database after owner approval: `supabase/migrations/20261217124819_notify_staff_of_design_feedback.sql` (notifies the lead owner when a Customer requests design changes). Verified on localhost: one notification, addressed to the lead owner, with an openable case link. One post-apply browser run failed at the Staff reply step with no reply stored; the cause was not identified and the rerun passed 21/21 (test orders SO-2026-0078, -0079 cancelled).
+- Checks: typecheck pass; `npm test` 451/451; SYS-E2E-002 pass on localhost; 21/21 localhost browser checks for this round.
+- Service usage: synthetic demo requests and orders on the shared class database (UAT order SO-2026-0077 cancelled). No n8n or Vercel usage.
+- Remaining: owner review, then commit and PR to `dev`.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Requested tab thumbnails
+
+- Task: My designs > Requested cards showed a hardcoded "Designed by Dony" placeholder. They now show the latest version shared with the Customer (mockup first, else print file); drafts are never used, and requests with no shared version keep the placeholder.
+- Changed: `apps/storefront/src/lib/design-requests.ts`, `apps/storefront/src/app/designs/gallery.tsx`.
+- Checks: typecheck pass; `npm test` 451/451; localhost browser check: 11 of 11 available images rendered, 1 request without a shared version kept the placeholder.
+- Service usage: read-only page loads against the shared class database.
+- Remaining: owner review, then commit and PR to `dev`.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — S27 case page layout preview
+
+- Task: owner asked to see the proposed View detail layout before deciding, and to fix the misleading version number on Requested cards. Case page is now main column (order status and next step, then Design / Order / Communication tabs) plus a facts column; the workspace names the product and Customer and links back to the case reference; Requested cards show the shared design version instead of the request row version. No server rules, permissions or database changes.
+- Changed: staff `admin/pipeline/{cases,pipeline,lead-designs,lead-requests}.tsx`, `admin/orders/[id]/detail.tsx`, `consultant/design-workspace/workspace.tsx`, `globals.css`; storefront `designs/gallery.tsx`, `lib/design-requests.ts`; `packages/auth/src/vi-dictionary.ts`; `tests/e2e/sys-e2e-002.e2e.mjs`.
+- Checks: typecheck pass; `npm test` 451/451; localhost screenshots of the three tabs and the workspace; SYS-E2E-002 passed on the third run (first two failed on a 12.6 s image load and a 422 upload validation after 10.9 s).
+- Service usage: synthetic e2e data on the shared class database.
+- Remaining: owner review of the layout (not yet approved); not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Case page review fixes
+
+- Task: owner review of the case page preview. Vietnamese label for the design state `Delivered` is now "Đã duyệt thiết kế" (display only); text-style buttons no longer fill on hover; Lead profile edits in place; quotation checklist aligned.
+- Changed: `packages/auth/src/vi-dictionary.ts`, staff `admin/pipeline/pipeline.tsx`, staff `globals.css`.
+- Checks: typecheck pass; `npm test` 451/451; read-only localhost browser check of all four.
+- Service usage: read-only page loads against the shared class database.
+- Remaining: owner decision on the Next step card and the proposed Design tab restructure; not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Design tab restructure
+
+- Task: owner-approved proposal. Next step card shows only when staff has an action (otherwise a short line by the status, shipment facts move to the Order tab); Design tab shows a short request summary first, then version cards with images and feedback; contact details only in the Customer column; the proof form leads the workspace while a request is open.
+- Fix found while testing: the staff design image route held its transaction (and the session row lock taken by `resolve_session`) during the Storage download, so a reply sent while images loaded hit the 5s statement timeout (503). The route now commits before downloading.
+- Changed: staff `admin/orders/[id]/detail.tsx`, `admin/pipeline/{pipeline,lead-requests,lead-designs}.tsx`, `consultant/design-workspace/workspace.tsx`, `lib/design-workspace.ts`, `globals.css`; `packages/auth/src/vi-dictionary.ts`; `tests/e2e/sys-e2e-002.e2e.mjs`.
+- Checks: typecheck pass; `npm test` 451/451; localhost check of the Design tab and an in-progress workspace; SYS-E2E-002 failed once on the lock above, passed after the fix.
+- Service usage: two SYS-E2E-002 runs wrote synthetic records to the shared class database.
+- Remaining: owner review; the upload `finish` step still reads Storage inside its transaction (not changed). Not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Case page readability
+
+- Task: owner review. Order progress is a numbered stepper with the current step marked; the Design tab shows one block per request in three titled sections (product, customer's request, design versions); request facts are label/value rows with the due-date form clearly separated. Communication tab: proposal only, not changed.
+- Changed: staff `admin/orders/[id]/detail.tsx`, `admin/pipeline/{pipeline,lead-requests,lead-designs}.tsx`, `globals.css`; `packages/auth/src/vi-dictionary.ts`.
+- Checks: typecheck pass; `npm test` 451/451; localhost screenshots of an order case and an in-progress request case; SYS-E2E-002 passed.
+- Service usage: one SYS-E2E-002 run wrote synthetic records to the shared class database.
+- Remaining: owner review and decision on the Communication tab proposal. Not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Communication tab as a conversation
+
+- Task: owner-approved proposal and review. Case header and order line no longer repeat customer, product, created time, version or "Waiting for the customer."; workspace detail facts fit on one row; the Communication tab's Activity log is replaced by a conversation (customer feedback and Dony replies for this case's designs, plus logged interactions of the lead), without system events or filter chips. No data removed.
+- Changed: staff `admin/orders/[id]/detail.tsx`, `admin/pipeline/{cases,pipeline}.tsx`, `globals.css`; `packages/auth/src/vi-dictionary.ts`.
+- Checks: typecheck pass; `npm test` 451/451; read-only localhost check of header, conversation tab and workspace.
+- Service usage: read-only page loads against the shared class database.
+- Remaining: owner review. Not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Case badges and admin reviews
+
+- Task: owner review. The order status badge sits on the same row as the other case badges; the stepper drops the "Current step" label; admin reviews render as cards (who asked, what, why, who answered) without ids.
+- Changed: staff `admin/orders/[id]/detail.tsx`, `admin/pipeline/{cases,pipeline}.tsx`, `globals.css`; `packages/auth/src/vi-dictionary.ts`.
+- Checks: typecheck pass; `npm test` 451/451; read-only localhost check of all three.
+- Service usage: read-only page loads against the shared class database.
+- Remaining: owner review. Not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Staff notification noise
+
+- Task: owner-approved proposal. Accepting a design fee now sends "Design fee accepted" (it reused the "Design request submitted" text; existing rows render correctly too). The Staff inbox hides order updates for steps staff perform themselves and shows one row per order with the latest update; opening or reading that row reads the order's updates. Customer inbox unchanged. No rows deleted, no migration.
+- Changed: `packages/auth/src/{notifications.ts,notification-panel.tsx,vi-dictionary.ts}`, `apps/storefront/src/lib/design-requests.ts`, `tests/notifications.test.mjs`.
+- Checks: typecheck pass; `npm test` 455/455; read-only localhost check as Sales Admin: 682 stored notices render as 150 rows.
+- Service usage: read-only queries and page loads against the shared class database.
+- Remaining: owner review; S13 does not describe the hiding/grouping yet (spec not edited). Not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Design tab headings and wording
+
+- Task: owner review. Each Design tab section is its own card with the section title as the largest text on top; the design fee and assessment lines use plain wording (no proposal version or repeated date). SYS-E2E-002 now types ordinary sentences instead of test ids and timestamps.
+- Changed: staff `admin/pipeline/lead-requests.tsx`, `globals.css`; `packages/auth/src/vi-dictionary.ts`; `tests/e2e/sys-e2e-002.e2e.mjs`.
+- Checks: typecheck pass; `npm test` 455/455; SYS-E2E-002 failed once on a slow image load and passed on the retry; localhost screenshot of DR-FB7D6D2E.
+- Service usage: two SYS-E2E-002 runs wrote synthetic records to the shared class database.
+- Remaining: owner review; older synthetic records still carry the old test text. Not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Duplicate stage message and My orders alignment
+
+- Task: owner review. A lead case shows one message for a blocked stage move (the error replaces the reminder) and Move to Contacted is disabled while the lead has no logged interaction. My orders rows share fixed column positions (the actions column no longer sizes to its buttons).
+- Changed: staff `admin/pipeline/pipeline.tsx`; storefront `globals.css`.
+- Checks: typecheck pass; `npm test` 455/455; localhost: error case checked with a mocked 422 (no write), 50 My orders rows measure identical column positions.
+- Service usage: read-only page loads against the shared class database.
+- Remaining: owner review and decision on the other Sales Pipeline findings. Not committed, no PR.
