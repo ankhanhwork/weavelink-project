@@ -25,20 +25,20 @@ const phases:[string,number[]][]=[
 
 function OrderProgress({current,stopped,completed}:{current:number;stopped:boolean;completed:boolean}){
  return <ol className="pipeline-order-progress" aria-label="Order progress">
-  {phases.map(([name,steps])=>{
+  {phases.map(([name,steps],n)=>{
    const active=!stopped&&!completed&&steps.includes(current);
    const done=completed||steps.every(i=>i<current);
-   return <li key={name} aria-current={active?"step":undefined} data-done={done}><span>{name}</span></li>;
+   return <li key={name} aria-current={active?"step":undefined} data-done={done}><i aria-hidden="true">{done?"✓":n+1}</i><span>{name}</span></li>;
   })}
  </ol>;
 }
 
-export function PipelineOrderDetail({id,salesView=false}:{id:string;salesView?:boolean}){
+export function PipelineOrderDetail({id,salesView=false,render}:{id:string;salesView?:boolean;render:(top:ReactNode,details:ReactNode,badge?:ReactNode)=>ReactNode}){
  const [data,setData]=useState<Data|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0),[form,setForm]=useState<Record<string,string>>({}),[cancelOpen,setCancelOpen]=useState(false);
  useEffect(()=>{fetch(`/api/admin/orders/${id}${salesView?"?scope=sales":""}`,{cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(`${b.error?.code??r.status}: ${b.error?.message??"Could not load order."}`);setData(b);}).catch(e=>setError(e.message));},[id,refresh,salesView]);
  async function act(action:string,extra:Record<string,unknown>={}){if(!data?.can_operate||salesView)return;setBusy(true);setError("");try{const r=await fetch(`/api/admin/orders/${id}/actions`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,expected_version:data.order.version,...form,...extra})}),b=await r.json();if(!r.ok)throw Error(`${b.error.code}: ${b.error.message}`);setForm({});setCancelOpen(false);setRefresh(x=>x+1);window.dispatchEvent(new Event("pipeline:refresh"));window.dispatchEvent(new Event("lead:refresh"));}catch(e){setError(e instanceof Error?e.message:"Action failed.");}finally{setBusy(false);}}
  const field=(text:string,key:string,required=false,type="text")=><label><span>{text}{required&&<i aria-hidden="true"> *</i>}</span><input type={type} required={required} value={form[key]??""} onChange={e=>setForm({...form,[key]:e.target.value})}/></label>;
- if(!data)return <p role={error?"alert":"status"}>{error||"Loading order…"}</p>;
+ if(!data)return render(<p role={error?"alert":"status"}>{error||"Loading order…"}</p>,null);
  const o=data.order,latest=data.contracts[0],total=Number(o.contract_total_vnd??o.total_vnd),percent=Number(o.deposit_percent??50),deposit=Math.floor(total*percent/100),balance=o.balance_due_vnd===null?total-deposit:Number(o.balance_due_vnd);
  const current=steps.findIndex(([s])=>s===(o.status==="Cancelled"?o.cancelled_from_status:o.status)),sizes=Object.entries(o.size_quantities as Record<string,number>),qty=sizes.reduce((n,[,q])=>n+Number(q),0);
  const depositAttempt=data.payments.filter(p=>p.purpose==="DEPOSIT").at(-1),balanceAttempt=data.payments.filter(p=>p.purpose==="BALANCE").at(-1);
@@ -57,19 +57,27 @@ const ts=data?.templates??[],individual=(x:{name:string})=>/cá nhân/i.test(x.n
   case "Shipped":return o.delivery_evidence?{from:o.status,to:"DeliveredAwaitingBalance",body:<><p className="staff-order-muted">Verified delivery evidence: {o.delivery_evidence}</p><button disabled={busy} onClick={()=>act("confirm-receipt")}>Confirm receipt on Customer’s behalf</button></>}:{from:o.status,body:<>{field("Verified delivery evidence reference","evidence",true)}<button disabled={busy||!form.evidence?.trim()} onClick={()=>act("record-delivery-evidence")}>Record delivery evidence</button></>};
   default:return null;}})();
 
- return <>
-  <div className="staff-order-head"><div><h3>{o.order_number} <StatusBadge status={String(o.status)}/></h3><p>{o.buyer_legal_name} · created {when(o.created_at)} · version {o.version}</p></div>
-   {!salesView&&data.can_operate&&o.status!=="Cancelled"&&(cancellable.includes(o.status)?<button className="staff-order-outline" aria-expanded={cancelOpen} onClick={()=>setCancelOpen(x=>!x)}>Cancel order</button>:<button className="staff-order-outline" disabled>Cancel order · not available</button>)}</div>
-  {error&&<p role="alert" className="staff-order-alert">{error}</p>}
+ // With nothing for staff to do, the state is one short line by the status and the shipment facts move to the Order tab.
+ const actionable=!salesView&&data.can_operate&&!!step;
+ const idle=salesView||!data.can_operate?"Read-only: Sales Admin performs fulfillment updates.":["AwaitingDigitalApproval","SampleShipped","PendingContract","AwaitingDeposit","DeliveredAwaitingBalance"].includes(o.status)?null:"No staff action at this step.";
+ const shipment=(o.sample_dispatched_at||o.shipped_at)?<dl className="staff-order-facts">{o.sample_dispatched_at&&<div><dt>Sample shipment</dt><dd>{o.sample_carrier} · {o.sample_tracking} · {when(o.sample_dispatched_at)}{o.sample_estimated_delivery_from&&<small>Estimated by Dony: {range(o.sample_estimated_delivery_from,o.sample_estimated_delivery_to)}</small>}</dd></div>}{o.shipped_at&&<div><dt>Goods shipment</dt><dd>{o.carrier} · {o.tracking_number} · {when(o.shipped_at)}{o.estimated_delivery_from&&<small>Estimated by Dony: {range(o.estimated_delivery_from,o.estimated_delivery_to)}</small>}</dd></div>}{o.delivery_evidence&&<div><dt>Delivery evidence</dt><dd>{o.delivery_evidence}<small>Verified {when(o.delivery_evidence_verified_at)}</small></dd></div>}{o.delivery_evidence_verified_at&&o.status==="Shipped"&&!o.received_at&&<div><dt>Auto-confirms receipt</dt><dd>{when(autoConfirmAt(String(o.delivery_evidence_verified_at)))}</dd></div>}{o.received_at&&<div><dt>Received</dt><dd>{when(o.received_at)}</dd></div>}</dl>:null;
+ const cancel=<>
+  {!salesView&&data.can_operate&&o.status!=="Cancelled"&&<div className="case-cancel">{cancellable.includes(o.status)?<button className="staff-order-outline" aria-expanded={cancelOpen} onClick={()=>setCancelOpen(x=>!x)}>Cancel order</button>:<button className="staff-order-outline" disabled>Cancel order · not available</button>}</div>}
   {cancelOpen&&cancellable.includes(o.status)&&<section className="staff-order-card staff-order-cancel" aria-label="Cancel order"><h2>Cancel this order?</h2><p className="staff-order-muted">{data.payments.some(p=>p.status==="Succeeded")?"Captured payments will be refunded in full (simulated) without a cancellation fee.":"No payment has been captured; no refund is needed."}</p>{field("Cancellation reason","reason",true)}<div className="staff-order-buttons"><button className="staff-order-danger" disabled={busy||!form.reason?.trim()} onClick={()=>act("cancel-order")}>Confirm cancellation</button><button className="staff-order-outline" onClick={()=>setCancelOpen(false)}>Keep order</button></div></section>}
+ </>;
+ const top=<>
+  {!actionable&&idle&&<p className="case-order-meta"><span className="case-waiting">{idle}</span></p>}
+  {error&&<p role="alert" className="staff-order-alert">{error}</p>}
+  {o.declared_buyer_type&&o.declared_buyer_type!==o.buyer_type&&<div className="staff-order-warning" role="alert"><span aria-hidden="true">!</span><div><strong>Buyer type changed — confirm with the customer</strong><p>{o.declared_buyer_type==="Individual"?"The design request said Individual, but this order is placed as a Company. Check with the customer before preparing the contract.":"The design request said Company, but this order is placed as an Individual. Check with the customer before preparing the contract."}</p></div></div>}
   {o.status==="Cancelled"&&<p className="staff-order-banner" role="status">Cancelled {when(o.cancelled_at)} from {o.cancelled_from_status??"—"} · Reason: {o.cancellation_reason??"Not recorded"}</p>}
   <OrderProgress current={current} stopped={o.status==="Cancelled"} completed={o.status==="Completed"}/>
-  <div className="pipeline-order-sections">
-    <section className="staff-order-card"><h4>Next step</h4>
-     {salesView||!data.can_operate?<p className="staff-order-muted">Read-only: Sales Admin performs fulfillment updates.</p>:step?<><p className="staff-order-muted">Only the next step is allowed. Shipping requires carrier and tracking number.</p><p className="staff-order-transition"><StatusBadge status={step.from}/>{step.to&&<> → <StatusBadge status={step.to}/></>}</p><div className="staff-order-form">{step.body}</div></>:<p className="staff-order-muted">{["AwaitingDigitalApproval","SampleShipped","PendingContract","AwaitingDeposit","DeliveredAwaitingBalance"].includes(o.status)?"Waiting for the customer.":"No staff action at this step."}</p>}
-     {(o.sample_dispatched_at||o.shipped_at)&&<dl className="staff-order-facts">{o.sample_dispatched_at&&<div><dt>Sample shipment</dt><dd>{o.sample_carrier} · {o.sample_tracking} · {when(o.sample_dispatched_at)}{o.sample_estimated_delivery_from&&<small>Estimated by Dony: {range(o.sample_estimated_delivery_from,o.sample_estimated_delivery_to)}</small>}</dd></div>}{o.shipped_at&&<div><dt>Goods shipment</dt><dd>{o.carrier} · {o.tracking_number} · {when(o.shipped_at)}{o.estimated_delivery_from&&<small>Estimated by Dony: {range(o.estimated_delivery_from,o.estimated_delivery_to)}</small>}</dd></div>}{o.delivery_evidence&&<div><dt>Delivery evidence</dt><dd>{o.delivery_evidence}<small>Verified {when(o.delivery_evidence_verified_at)}</small></dd></div>}{o.delivery_evidence_verified_at&&o.status==="Shipped"&&!o.received_at&&<div><dt>Auto-confirms receipt</dt><dd>{when(autoConfirmAt(String(o.delivery_evidence_verified_at)))}</dd></div>}{o.received_at&&<div><dt>Received</dt><dd>{when(o.received_at)}</dd></div>}</dl>}
-    </section>
-
+    {actionable&&step&&<section className="staff-order-card case-next"><h4>Next step</h4>
+     <p className="staff-order-muted">Only the next step is allowed. Shipping requires carrier and tracking number.</p><p className="staff-order-transition"><StatusBadge status={step.from}/>{step.to&&<> → <StatusBadge status={step.to}/></>}</p><div className="staff-order-form">{step.body}</div>
+     {shipment}
+    </section>}
+ </>;
+ const details=<div className="pipeline-order-sections">
+    {!actionable&&shipment&&<section className="staff-order-card"><h4>Shipment</h4>{shipment}</section>}
     <details className="staff-order-card"><summary>Order items</summary><p className="staff-order-muted">Price, design and address are snapshots and can’t be edited.</p>
      <div className="staff-order-item"><div><strong>{o.product_name_snapshot}</strong> <code>{o.sku_snapshot}</code><p className="staff-order-muted">design {o.design_version_id}</p><p className="staff-order-sizes">{sizes.map(([s,q])=><span key={s}>{s} {q}</span>)}</p></div><b>{vnd(o.merchandise_subtotal_vnd)}</b></div>
      <MoneySummary className="staff-order-money" totalLabel="Total" total={vnd(total)} rows={[[`Subtotal (merchandise, ${qty} pcs)`,vnd(o.merchandise_subtotal_vnd)],["Design fee",vnd(o.design_fee_vnd)],[o.merge_opt_in?"Flexible discount":"Discount",o.merge_opt_in?`− ${vnd(o.merge_discount_vnd)}`:vnd(0)],["Shipping",vnd(o.shipping_vnd)],["Tax (demo)",vnd(o.tax_vnd)]]}/></details>
@@ -81,6 +89,7 @@ const ts=data?.templates??[],individual=(x:{name:string})=>/cá nhân/i.test(x.n
      {data.refunds.length>0&&<><h3>Refunds (simulated, no bank contacted)</h3>{data.refunds.map(r=><div key={r.refund_id} className="staff-order-refund"><div className="staff-order-ledger"><div><span>Refund · requested {when(r.requested_at)}{r.failure_reason&&<small>{r.failure_reason}</small>}</span><StatusBadge status={r.status}/><b>{vnd(r.amount_vnd)}</b></div></div>{!salesView&&data.can_operate&&r.status==="Pending"&&<div className="staff-order-form"><button disabled={busy} onClick={()=>act("settle-refund",{refund_id:r.refund_id,outcome:"Succeeded"})}>Record refund success</button>{field("Failure reason","failure_reason")}<button className="staff-order-outline" disabled={busy||!form.failure_reason?.trim()} onClick={()=>act("settle-refund",{refund_id:r.refund_id,outcome:"Failed"})}>Record refund failure</button></div>}</div>)}{!salesView&&data.can_operate&&refundRetry&&<button disabled={busy} onClick={()=>act("request-refunds")}>Retry failed refund</button>}</>}
     </details>
     <details className="staff-order-card"><summary>Order activity</summary><ol className="staff-order-activity">{data.events.map((e,i)=><li key={i}><b>{label(e.event_type)}</b><time>{when(e.created_at)}</time>{detail(e.details)&&<small>{detail(e.details)}</small>}</li>)}</ol></details>
-  </div>
- </>;
+    {cancel}
+  </div>;
+ return render(top,details,<StatusBadge status={String(o.status)}/>);
 }
