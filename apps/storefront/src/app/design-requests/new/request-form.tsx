@@ -7,7 +7,7 @@ async function call(url:string,init?:RequestInit){const r=await fetch(url,{...in
 type Card={name:string;detail:string;image:string|null};
 const MAX_FILES=5;
 export function RequestForm({productId,card}:{productId:string;card:Card|null}){
-  const [name,setName]=useState(""),[requirements,setRequirements]=useState(""),[files,setFiles]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[dragging,setDragging]=useState(false);
+  const [name,setName]=useState(""),[requirements,setRequirements]=useState(""),[buyerType,setBuyerType]=useState(""),[files,setFiles]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[dragging,setDragging]=useState(false);
   const staged=useRef<{id:string;ticket:string}[]|null>(null),mutation=useRef<{payload:string;key:string}|null>(null);
   useEffect(()=>{const c=new AbortController();call(`/api/designs/workspace?product_id=${productId}`,{signal:c.signal}).then(b=>setName(b.rules.name)).catch(e=>{if(!c.signal.aborted)setError(e.message);});return()=>c.abort();},[productId]);
   async function submit(e:FormEvent<HTMLFormElement>){
@@ -21,7 +21,7 @@ export function RequestForm({productId,card}:{productId:string;card:Card|null}){
         for(const [i,u] of uploads.entries()){const r=await fetch(u.url,{method:"PUT",headers:{"Content-Type":descriptors[i].mime,"x-upsert":"false"},body:files[i]});if(!r.ok)throw new Error("Reference upload failed. Retry submission; your requirements are preserved.");}
         staged.current=uploads.map((u:{id:string;ticket:string})=>({id:u.id,ticket:u.ticket}));
       }
-      const payload=JSON.stringify({product_id:productId,requirements,requested_deadline:selectedDeadline||null,attachment_ids:(staged.current??[]).map(u=>u.id),upload_tickets:(staged.current??[]).map(u=>u.ticket)});
+      const payload=JSON.stringify({product_id:productId,buyer_type:buyerType,requirements,requested_deadline:selectedDeadline||null,attachment_ids:(staged.current??[]).map(u=>u.id),upload_tickets:(staged.current??[]).map(u=>u.ticket)});
       if(mutation.current?.payload!==payload)mutation.current={payload,key:crypto.randomUUID()};
       const b=await call("/api/design-requests",{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":mutation.current.key},body:payload});window.location.assign(b.target_route);
     }catch(e){const message=e instanceof Error?e.message:"Request could not be submitted.";setError(message);if(message.startsWith("INVALID_UPLOAD:")){staged.current=null;mutation.current=null;}}finally{setBusy(false);}
@@ -34,6 +34,7 @@ export function RequestForm({productId,card}:{productId:string;card:Card|null}){
     <div className="dr-layout"><form className="dr-card dr-form" onSubmit={submit}>
       <div className="dr-field"><span className="dr-label">1. Selected garment <i>*</i></span>
         <div className="dr-product">{card?.image?<img src={card.image} alt=""/>:<span className="dr-product-img"/>}<div><strong>{card?.name||name||"Loading product…"}</strong>{card?.detail&&<small>{card.detail}</small>}</div><a href={`/products/${productId}`}>Change</a></div></div>
+      <label className="dr-field"><span className="dr-label">Ordering for <i>*</i></span><select required disabled={busy} value={buyerType} onChange={e=>setBuyerType(e.target.value)}><option value="" disabled>Choose one</option><option value="BusinessBuyer">My company (uniforms for staff)</option><option value="Individual">Myself (individual, B2C)</option></select></label>
       <label className="dr-field"><span className="dr-label">2. Requirements <i>*</i></span><span className="dr-textarea"><textarea required maxLength={10000} rows={6} disabled={busy} value={requirements} onChange={e=>setRequirements(e.target.value)} placeholder="Describe your design idea, style, colours, logo placement or inspiration…" aria-describedby="requirements-count"/><small id="requirements-count" className={count>0&&(count<20||count>5000)?"is-off":""}>{count} / 5000</small></span><small className="dr-hint">At least 20 characters.</small></label>
       <label className="dr-field"><span className="dr-label">3. Requested deadline (optional)</span><input type="date" name="requested_deadline" disabled={busy}/><small className="dr-hint">Must be at least 3 calendar days ahead. Not guaranteed.</small></label>
       <div className="dr-field"><span className="dr-label">4. Reference images (optional)</span>

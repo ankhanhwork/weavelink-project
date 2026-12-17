@@ -1051,6 +1051,8 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
 .dt-summary dt { color: var(--muted); }
 .dt-summary dd { margin: 0; font-weight: 700; text-align: right; }
 .dt-preview { padding: 1.5rem; }
+.dt-mockup-edit { display: grid; grid-template-columns: minmax(0,1fr) 20rem; align-items: start; }
+@media (max-width: 1100px) { .dt-mockup-edit { grid-template-columns: 1fr; } .dt-mockup-edit .dt-props { border-left: 0; border-top: 1px solid #e6eaf1; } }
 @media (max-width: 1100px) { .dt-workspace { grid-template-columns: 4.6rem 16rem minmax(0,1fr); } .dt-props { grid-column: 2 / -1; border-left: 0; border-top: 1px solid #e6eaf1; } }
 @media (max-width: 760px) { .dt-topbar { grid-template-columns: 1fr; top: 0; } .dt-workspace { grid-template-columns: 1fr; } .dt-rail { flex-direction: row; border-right: 0; border-bottom: 1px solid #e6eaf1; } .dt-props { grid-column: auto; } }
 
@@ -1521,3 +1523,14 @@ form.profile-card { max-width: 30rem; }
 .copilot-reply-details[open] .copilot-answer { margin-top: .45rem; }
 .copilot-error p { margin: 0; }
 .copilot-error button { margin-top: .5rem; }
+
+/* Signed-in header has six links: compact on small desktops, own row on tablets, 3 x 2 on phones. */
+@media (min-width: 701px) and (max-width: 1180px) {
+  .store-header .store-nav:has([href="/orders"]) { gap: 1.1rem; }
+  .store-header .store-nav:has([href="/orders"]) a { font-size: .85rem; }
+}
+@media (min-width: 701px) and (max-width: 1020px) {
+  .store-header:has(.store-nav [href="/orders"]) { flex-wrap: wrap; row-gap: 0; }
+  .store-header .store-nav:has([href="/orders"]) { order: 3; flex-basis: 100%; justify-content: center; }
+}
+@media (max-width: 700px) { .store-header .store-nav:has([href="/orders"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

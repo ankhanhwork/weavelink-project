@@ -95,13 +95,6 @@ export function balanceDueVnd(totalVnd: number, acceptedDepositVnd: number, acce
   return balance;
 }
 
-export function orderDesignSnapshotMatches(order: { designVersionId: string; productVersionId: string }, current: {
-  designVersionId: string; productVersionId: string; productStatus: string; productVersion: number; currentProductVersion: number;
-} | null) {
-  return !!current && current.designVersionId === order.designVersionId && current.productVersionId === order.productVersionId &&
-    current.productStatus === "Published" && current.productVersion === current.currentProductVersion;
-}
-
 // MFG-06 BR-007/BR-014: calendar-day timers measured from the stored timestamps (the scheduler uses the same intervals).
 const DAY_MS = 86400000;
 export const RECEIPT_AUTO_CONFIRM_DAYS = 3, BALANCE_DUE_DAYS = 7;
@@ -109,4 +102,14 @@ export const autoConfirmAt = (deliveryVerifiedAt: string | Date) => new Date(new
 /** Overdue is a payment substate of DeliveredAwaitingBalance only; it never cancels or completes the order. */
 export function balanceOverdue(o: { status?: unknown; balance_due_vnd?: unknown; balance_due_at?: unknown }, now: Date = new Date()) {
   return o.status === "DeliveredAwaitingBalance" && Number(o.balance_due_vnd ?? 0) > 0 && !!o.balance_due_at && now.getTime() >= new Date(String(o.balance_due_at)).getTime();
+}
+
+// Owner decision 2026-12-16: a physical sample is required (free) from 50 garments; below that it is optional and costs
+// one garment at the smallest-tier price. The first revision (cycle 2) is free; each later revision adds one more fee.
+export const SAMPLE_REQUIRED_FROM = 50;
+export type SampleChoice = "Required" | "Requested" | "Skipped";
+export function sampleTerms(p: { quantity: number; requested: boolean; garmentFeeVnd: number; revision: { choice: string; fee: number; cycle: number } | null }): { choice: SampleChoice; fee: number } {
+  if (p.revision) return { choice: p.revision.choice as SampleChoice, fee: p.revision.fee + (p.revision.cycle >= 3 ? p.garmentFeeVnd : 0) };
+  if (p.quantity >= SAMPLE_REQUIRED_FROM) return { choice: "Required", fee: 0 };
+  return p.requested ? { choice: "Requested", fee: p.garmentFeeVnd } : { choice: "Skipped", fee: 0 };
 }

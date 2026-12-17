@@ -1,0 +1,92 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WeaveLink · 360° ảnh thật + logo 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;font:15px/1.45 system-ui,"Segoe UI",sans-serif;color:#14233f;background:#fff}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding:12px}#out{width:100%;max-width:620px;aspect-ratio:1;display:block;margin:0 auto;touch-action:none;cursor:grab;background:#eef1f4;border-radius:12px}
+aside h2{font-size:13px;margin:14px 0 6px;color:#4d5b73}p{margin:4px 0;color:#5a677d;font-size:13px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,.file{font:inherit;border:1px solid #c3ccd6;background:#fff;color:inherit;border-radius:8px;padding:6px 11px;cursor:pointer}button[aria-pressed=true],.main{background:#14233f;color:#fff;border-color:#14233f}.danger{color:#b3202c;border-color:#e3a5ab}
+.file input{position:absolute;opacity:0;width:1px;height:1px}input[type=range]{flex:1;accent-color:#14233f}input[type=text]{font:inherit;flex:1;min-width:0;padding:6px 10px;border:1px solid #c3ccd6;border-radius:8px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.nums label{font-size:12px;color:#4d5b73}.nums input{width:100%;font:inherit;padding:4px 6px;border:1px solid #c3ccd6;border-radius:6px}
+#msg{text-align:center}@media(max-width:760px){.app{grid-template-columns:1fr}}
+</style></head><body><div class="app"><div><canvas id="out" width="720" height="720" role="img" aria-label="Ảnh 360 độ" tabindex="0"></canvas><p id="msg" role="status">Đang tải…</p>
+<div class="row"><input id="turn" type="range" min="0" max="71" value="0" aria-label="Góc xoay"></div><p>Kéo nền để xoay. Kéo logo để di chuyển, kéo góc dưới phải để đổi cỡ (giữ Shift để kéo giãn tự do). Phím mũi tên dịch 1 mm (Shift: 10 mm), Delete để xóa.</p></div>
+<aside><h2>Màu áo</h2><div class="row" id="cols"></div>
+<h2>Hình in</h2><div class="row"><label class="file">Tải logo lên<input id="up" type="file" accept="image/png,image/jpeg,image/webp"></label></div>
+<div class="row" style="margin-top:6px"><input id="txt" type="text" maxlength="24" placeholder="Nhập chữ" aria-label="Chữ in"><button id="addt">Thêm chữ</button></div>
+<div id="props"><h2>Quick placement</h2><div class="row"><button data-q="left">Left chest</button><button data-q="right">Right chest</button><button data-q="centre">Centre</button></div>
+<h2>Size · <span id="szv"></span></h2><div class="row"><button id="smaller" aria-label="Make logo smaller">−</button><input id="sz" type="range" min="5" max="100" aria-label="Logo size"><button id="larger" aria-label="Make logo larger">+</button></div>
+<label class="row" style="font-size:13px"><input id="lock" type="checkbox" checked> Keep proportions</label>
+<h2>Position &amp; size (mm)</h2><div class="nums"><label>X<input data-f="x" type="number" step="0.1"></label><label>Y<input data-f="y" type="number" step="0.1"></label><label>W<input data-f="w" type="number" step="0.1" min="1"></label><label>H<input data-f="h" type="number" step="0.1" min="1"></label></div>
+<div class="row" style="margin-top:10px"><button id="white">Remove background</button><button id="del" class="danger">Delete</button></div></div>
+<h2>Lưu lại</h2><button class="main" id="save">Tải ảnh PNG</button><p>Vùng in mặt trước 300 × 400 mm như trang design. Bản thử; đơn hàng vẫn theo thiết kế 2D.</p></aside></div>
+<script type="application/octet-stream" id="sec">@@SEC@@</script>
+<script type="module">
+const $=i=>document.getElementById(i),MM=@@MM@@,AXIS=@@AXIS@@,PHOTOS='@@PHOTOS@@',CHEST=@@CHEST@@,D=@@D@@,S=720,NP=180,AW=300,AH=400;
+try{
+const SEC=new Uint16Array(Uint8Array.from(atob($('sec').textContent),c=>c.charCodeAt(0)).buffer);
+const TOP=CHEST-130/MM; // print area top (px); 300 x 400 mm area centred on the chest line
+// Each photo row has the body's carved section (radius per angle, front = +z). The print's X runs along the cloth.
+const rows={};const row=y=>{if(rows[y]!==undefined)return rows[y];if(!SEC[y*NP]){return rows[y]=null;}
+  const n=NP+1,px=new Float32Array(n),pz=new Float32Array(n),sl=new Float32Array(n);
+  for(let i=0;i<n;i++){const f=-Math.PI+2*Math.PI*(i%NP)/NP,r=SEC[y*NP+i%NP]/4;px[i]=r*Math.sin(f);pz[i]=r*Math.cos(f);if(i)sl[i]=sl[i-1]+Math.hypot(px[i]-px[i-1],pz[i]-pz[i-1]);}
+  return rows[y]={px,pz,sl,s0:sl[NP/2]};};
+const at=(R,s)=>{let lo=0,hi=NP;while(hi-lo>1){const m=(lo+hi)>>1;if(R.sl[m]<=s)lo=m;else hi=m;}const f=(s-R.sl[lo])/Math.max(1e-6,R.sl[hi]-R.sl[lo]);return [R.px[lo]+(R.px[hi]-R.px[lo])*f,R.pz[lo]+(R.pz[hi]-R.pz[lo])*f,R.px[hi]-R.px[lo],R.pz[hi]-R.pz[lo]];};
+// perspective view of turn k: camera on the turned +z axis at distance D
+const view=(k,x,z)=>{const t=k*5*Math.PI/180,C=Math.cos(t),N=Math.sin(t),xp=x*C+z*N,w=-x*N+z*C;return [AXIS+xp*D/(D-w),w,C,N];};
+// artwork
+let art=null,artPx=null,L=null,sel=false,lock=true;
+const setArt=(cv,wmm)=>{art=cv;artPx=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;const w=wmm||Math.min(240,AW),h=w*cv.height/cv.width;L={x:(AW-w)/2,y:Math.max(0,60-h/2+20),w,h};sel=true;sync();};
+const text=t=>{const f='800 150px "Segoe UI",system-ui,sans-serif',m=document.createElement('canvas').getContext('2d');m.font=f;const cv=document.createElement('canvas');cv.width=Math.ceil(m.measureText(t).width)+28;cv.height=200;const x=cv.getContext('2d');x.font=f;x.fillStyle='#d8a13a';x.textBaseline='middle';x.fillText(t,14,104);setArt(cv,Math.min(260,60+t.length*22));};
+// photos
+const out=$('out'),ctx=out.getContext('2d');let colour='white',frame=0;const cache={},shadeCache={};
+const photo=(col,k)=>{const key=col+k;if(!cache[key]){const i=new Image();i.src=`${PHOTOS}/${col}/${String(k).padStart(2,'0')}.webp`;i.onload=()=>{if(k===frame&&(col===colour||col==='white'))draw();};cache[key]=i;}return cache[key];};
+const shade=k=>{if(shadeCache[k])return shadeCache[k];const im=photo('white',k);if(!im.complete||!im.naturalWidth)return null;const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,S,S);return shadeCache[k]=x.getImageData(0,0,S,S).data;};
+let box=null;
+function printLayer(k){
+  const y0=TOP+L.y/MM,H=L.h/MM,W=L.w/MM,sh=shade(k),img=ctx.getImageData(0,0,S,S),d=img.data,aw=art.width,ah=art.height;let bx0=1e9,bx1=-1e9,by0=1e9,by1=-1e9;
+  for(let y=Math.max(0,Math.floor(y0));y<Math.min(S,y0+H);y++){const R=row(y);if(!R)continue;const ty=Math.min(ah-1,Math.floor((y-y0)/H*ah));
+    const sA=R.s0+(L.x-AW/2)/MM;
+    for(let lx=0;lx<W;lx+=.35){const [x,z,tx,tz]=at(R,sA+lx),[u,w,C,N]=view(k,x,z);
+      // outward normal (-tz,tx) facing the camera at (-N,C)*D
+      const cx=-N*D-x,cz=C*D-z,face=(-tz*cx+tx*cz)/(Math.hypot(tx,tz)*Math.hypot(cx,cz)||1);if(face<=.08)continue;
+      const X=Math.round(u);if(X<0||X>=S)continue;const ai=(ty*aw+Math.min(aw-1,Math.floor(lx/W*aw)))*4,al=artPx[ai+3]/255;
+      bx0=Math.min(bx0,X);bx1=Math.max(bx1,X);by0=Math.min(by0,y);by1=Math.max(by1,y);if(!al)continue;
+      const o=(y*S+X)*4,k2=sh?Math.min(1.05,Math.max(.35,Math.pow((sh[o]*.3+sh[o+1]*.6+sh[o+2]*.1)/235,1.3))):1,a=al*Math.min(1,.35+face*2.5);
+      for(let c=0;c<3;c++)d[o+c]=d[o+c]*(1-a)+artPx[ai+c]*k2*a;}}
+  ctx.putImageData(img,0,0);box=bx1>bx0?[bx0,by0,bx1,by1]:null;
+  if(sel&&box){ctx.save();ctx.strokeStyle='#125ac1';ctx.setLineDash([5,3]);ctx.lineWidth=1.5;ctx.strokeRect(box[0]-2,box[1]-2,box[2]-box[0]+4,box[3]-box[1]+4);ctx.setLineDash([]);ctx.fillStyle='#125ac1';ctx.fillRect(box[2]-4,box[3]-4,10,10);ctx.restore();}
+}
+function draw(){const im=photo(colour,frame);ctx.clearRect(0,0,S,S);box=null;if(im.complete&&im.naturalWidth){ctx.drawImage(im,0,0,S,S);if(art&&L)printLayer(frame);}$('turn').value=frame;}
+const go=k=>{frame=((k%72)+72)%72;draw();for(let d=1;d<4;d++){photo(colour,(frame+d)%72);photo(colour,(frame+72-d)%72);}};
+// screen point -> print-area mm, along the cloth of that row
+const toMM=(X,Y)=>{const R=row(Math.round(Y));if(!R)return null;const t=frame*Math.PI/36,C=Math.cos(t),N=Math.sin(t);let best=null,bd=1e9;
+  for(let i=0;i<NP;i++){const [u]=view(frame,R.px[i],R.pz[i]),cx=-N*D-R.px[i],cz=C*D-R.pz[i],tx=R.px[i+1]-R.px[i],tz=R.pz[i+1]-R.pz[i];if(-tz*cx+tx*cz<=0)continue;if(Math.abs(u-X)<bd){bd=Math.abs(u-X);best=i;}}
+  return best===null?null:{x:(R.sl[best]-R.s0)*MM+AW/2,y:(Y-TOP)*MM};};
+// panel
+const sync=()=>{$('props').hidden=!L;if(L){$('szv').textContent=`${Math.round(L.w)} × ${Math.round(L.h)} mm`;$('sz').value=Math.round(100*L.w/AW);for(const i of document.querySelectorAll('[data-f]'))if(document.activeElement!==i)i.value=Math.round(L[i.dataset.f]*10)/10;}draw();};
+const scale=w=>{const r=L.h/L.w;const c=[L.x+L.w/2,L.y+L.h/2];L.w=Math.max(5,Math.min(AW,w));L.h=L.w*r;L.x=c[0]-L.w/2;L.y=c[1]-L.h/2;sync();};
+$('smaller').onclick=()=>scale(L.w*.9);$('larger').onclick=()=>scale(L.w*1.1);$('sz').oninput=e=>scale(AW*e.target.value/100);$('lock').onchange=e=>lock=e.target.checked;
+for(const i of document.querySelectorAll('[data-f]'))i.oninput=()=>{const v=i.valueAsNumber;if(!Number.isFinite(v))return;const f=i.dataset.f,r=L.h/L.w;L[f]=v;if(lock&&f==='w')L.h=v*r;if(lock&&f==='h')L.w=v/r;sync();};
+for(const b of document.querySelectorAll('[data-q]'))b.onclick=()=>{const q=b.dataset.q,r=L.h/L.w;if(q==='centre'){L.w=Math.min(240,AW);L.h=L.w*r;L.x=(AW-L.w)/2;L.y=60;}else{L.w=90;L.h=90*r;L.y=50;L.x=q==='left'?AW/2+25:AW/2-25-L.w;}sync();};
+$('del').onclick=()=>{art=null;L=null;sel=false;sync();};
+$('white').onclick=()=>{if(!art)return;const x=art.getContext('2d'),d=x.getImageData(0,0,art.width,art.height),a=d.data;for(let i=0;i<a.length;i+=4){const m=Math.min(a[i],a[i+1],a[i+2]);if(m>225)a[i+3]*=Math.max(0,(250-m)/25);}x.putImageData(d,0,0);artPx=a;draw();};
+// pointer: drag logo to move, corner to resize, background to turn
+const pt=e=>{const b=out.getBoundingClientRect();return [(e.clientX-b.left)/b.width*S,(e.clientY-b.top)/b.height*S];};
+let drag=null;
+out.onpointerdown=e=>{out.setPointerCapture(e.pointerId);const [X,Y]=pt(e);
+  if(box&&Math.abs(X-box[2])<12&&Math.abs(Y-box[3])<12){drag={mode:'size',start:{...L}};sel=true;}
+  else if(box&&X>=box[0]-4&&X<=box[2]+4&&Y>=box[1]-4&&Y<=box[3]+4){const m=toMM(X,Y);drag=m&&{mode:'move',dx:m.x-L.x,dy:m.y-L.y};sel=true;}
+  else{drag={mode:'turn',x:e.clientX,k:frame};sel=false;}draw();};
+out.onpointermove=e=>{if(!drag)return;const [X,Y]=pt(e);
+  if(drag.mode==='turn')go(drag.k-Math.round((e.clientX-drag.x)/(out.clientWidth/72*1.2)));
+  else{const m=toMM(X,Y);if(!m)return;if(drag.mode==='move'){L.x=m.x-drag.dx;L.y=m.y-drag.dy;}else{const w=Math.max(5,m.x-L.x),h=Math.max(5,m.y-L.y);if(lock!==e.shiftKey){L.w=w;L.h=w*drag.start.h/drag.start.w;}else{L.w=w;L.h=h;}}sync();}};
+out.onpointerup=out.onpointercancel=()=>{drag=null;};
+out.onkeydown=e=>{const n=e.shiftKey?10:1;if(sel&&L){const m={ArrowLeft:[-n,0],ArrowRight:[n,0],ArrowUp:[0,-n],ArrowDown:[0,n]}[e.key];if(m){e.preventDefault();L.x+=m[0];L.y+=m[1];sync();return;}if(e.key==='Delete'){$('del').click();return;}}
+  if(e.key==='ArrowLeft')go(frame+1);if(e.key==='ArrowRight')go(frame-1);};
+$('turn').oninput=e=>go(+e.target.value);
+for(const[c,n]of[['white','Trắng'],['black','Đen'],['navy','Navy']]){const b=document.createElement('button');b.textContent=n;b.dataset.c=c;b.setAttribute('aria-pressed',c===colour);b.onclick=()=>{colour=c;document.querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===c));go(frame);};$('cols').append(b);}
+$('addt').onclick=()=>{const t=$('txt').value.trim();if(t)text(t);};
+$('up').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const i=new Image();i.src=URL.createObjectURL(f);try{await i.decode();}catch{alert('Không mở được ảnh này.');return;}const k=Math.min(1,1024/Math.max(i.naturalWidth,i.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(i.naturalWidth*k);cv.height=Math.round(i.naturalHeight*k);cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height);setArt(cv,Math.min(200,200*cv.width/cv.height));};
+$('save').onclick=()=>{const s=sel;sel=false;draw();const a=document.createElement('a');a.download='ao-360-weavelink.png';a.href=out.toDataURL('image/png');a.click();sel=s;draw();};
+text('WEAVELINK');for(let k=0;k<72;k++)photo(colour,k);go(0);$('msg').textContent='';window.__h={go,get L(){return L;},toMM};
+}catch(e){console.error(e);$('msg').textContent='Không mở được bản thử. Hãy thử Chrome hoặc Edge bản mới.';}
+</script></body></html>

@@ -5532,6 +5532,48 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: local containers only. No Supabase, n8n or Vercel calls.
 - Remaining: identify the bottleneck if needed; Staff, write flows, spike, endurance and SC-006.
 
+### 2026-12-15 22:45 +07:00 — QA (Quốc Anh) — dev-qa-test-automation — Cycle 1 automated baseline
+
+- Sources: [test plan](../testing/test_plan.md) §2 row C, §4 steps 1–3, §5 per-case checklist and `result.md` template.
+- Owner decisions (2026-12-15, in chat):
+  - Quốc Anh is the only tester and edits `test_cases.md` and the reports.
+  - The cycle targets the latest `dev`.
+  - Quốc Anh issues AUT/INT/E2E IDs; Thanh keeps `PERF`.
+- Cycle 1 pinned to `07b9a1b`. Local macOS (Apple M2, 16 GB), Node 24.21.0, npm 11.19.0, TypeScript 5.9.3, Next.js 16.4.6, locked dependencies.
+- Isolation check before running: the suite reads no `.env`, and `DATABASE_URL`, `SUPABASE_URL` and `RESEND_API_KEY` were not set in the shell. Database tests mock the pool or use `example.invalid`.
+- Results:
+  - `SF-AUT-001` PASS: Storefront typecheck and build, 35/35 pages.
+  - `ST-AUT-001` PASS: Staff typecheck, all-workspace typecheck and build, 49/49 pages.
+  - `SYS-AUT-001` run-001 FAIL: 408/409. `tests/scaffold.test.mjs` started a stale Staff build from `a4e1845`, without the `/admin/orders` redirect added in `457b2be`. Classified as a test fixture error; no defect opened.
+  - `SYS-AUT-001` run-002 Retest PASS: 409/409 after building both apps on the same SHA. Precondition recorded: build before `npm test`.
+- Changed files:
+  - three case folders under `docs/testing/test_evidence/*/01_automated/`;
+  - `docs/testing/test_evidence/storefront/test_cases.md`, `docs/testing/test_evidence/staff/test_cases.md`;
+  - both app `test_report.md` files and `docs/testing/test_report.md` (cycle manifest, current results);
+  - `docs/build/development-plan.md`, this log.
+- Service usage: none (no Supabase, n8n, Vercel or paid calls).
+- Remaining: map the 80 test files to requirement AUT cases (row C), then integration (`ST-INT-002+`, `SF-INT-001+`) and E2E (`SYS-E2E-002+`) cases.
+
+### 2026-12-15 22:55 +07:00 — QA (Quốc Anh) — dev-qa-test-automation — Map automated tests to requirement cases (test plan row C)
+
+- New `tools/aut_cases.mjs`:
+  - maps every `tests/*.test.mjs` file to exactly one automated case;
+  - `--check` fails on unmapped, missing or duplicated files;
+  - without flags it runs each case's files on their own and prints the exit code and test counts.
+- 16 cases at `07b9a1b`, all PASS (run 22:48:12–22:48:23 +07:00, after fresh builds). 80 files, 409 tests in total, the same as the whole-suite run:
+  - Storefront: `SF-AUT-002` catalog/Finder/pricing (37 tests), `SF-AUT-003` Copilot (11), `SF-AUT-004` design tool (65), `SF-AUT-005` analytics capture (22), `SF-AUT-006` customer order display (1).
+  - Staff: `ST-AUT-002` product admin (20), `ST-AUT-003` sales pipeline and design workspace (15), `ST-AUT-004` staff orders and contract PDF (8), `ST-AUT-005` production planning (19, current implementation only; changes stay deferred), `ST-AUT-006` S47 analytics (105), `ST-AUT-007` staff accounts/profile/menu (18), `ST-AUT-008` system operations (6).
+  - Shared: `SYS-AUT-002` identity/sessions/notifications (54), `SYS-AUT-003` app shells (2), `SYS-AUT-004` design requests and assessment (13), `SYS-AUT-005` order/contract/payment domain (13).
+  - `SYS-AUT-001` stays as the whole-suite gate.
+- Coverage: 12/12 modules have a passing automated case. This is unit and boundary coverage, not screen acceptance.
+- Registers, both app reports and the system report are updated. Current results: Storefront 6/6, Staff 8/8, SYS 5/5. Test plan row C is checked with links.
+- Changed files:
+  - `tools/aut_cases.mjs` and 16 case folders under `docs/testing/test_evidence/*/01_automated/`;
+  - both `test_cases.md` files, both app `test_report.md` files, `docs/testing/test_report.md` and `docs/testing/test_plan.md`;
+  - `docs/build/development-plan.md`, this log.
+- Service usage: none.
+- Remaining: integration and E2E cases (rows D/E). Rerun the map on each new target: `npm run build`, then `node tools/aut_cases.mjs`.
+
 ### 2026-12-16 — ak — dev-ak-customer-crm — Customer CRM profile
 
 - Task: owner request to rebuild the Staff Customer tab as a CRM view: open a customer and see current orders, total spend, designs (viewable) and other account facts. No spec screen covers this page; it is an owner-requested addition and `docs/spec/` was not edited.
@@ -5643,3 +5685,433 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Verified Vercel Storefront Preview overrides for branch `dev`: `MFG04_AI_URL` points to the primary workflow and `MFG04_POLICY_RAG_ENABLED` is `true`. The existing header secret and request budget were reused. The overrides apply to the next deployment from `dev`. Production and the retired workflow's published version were left intact.
 - Synced the feature branch to `dev` at `7b1d3b5d`. Checks passed: 437 tests, workspace typecheck, both application builds, localhost catalog HTTP 200, and staged diff validation. The Staff build emitted a Turbopack warning for the dynamic image path in `apps/staff/src/lib/product-images.ts`. Both portable workflow exports are inactive and omit credential bindings and pinned data.
 - Service usage: read-only n8n metadata and Vercel project configuration. No additional workflow executions, AI model calls or database migrations were run during cutover. Remaining trial time, execution allowance and AI credit were unavailable through the n8n connection. Hosted acceptance remains pending the PR into `dev` and the next deployment.
+
+### 2026-12-15 23:15 +07:00 — QA (Quốc Anh) — dev-qa-integration-tests — First integration cases (test plan 02_integration)
+
+- Branch `dev-qa-integration-tests`, stacked on `dev-qa-test-automation` (PR #96, not yet merged) because it extends the same registers. App code at `fd0423b` = `dev` `07b9a1b` plus documentation.
+- Environment: no Docker on this machine, and Thanh's isolated target is Storefront-only without sign-in. The cases therefore run on local `next dev` apps that use the shared class Supabase through `.env`.
+- New `tests/integration/lib.mjs`:
+  - refuses non-local origins, never records cookies, passwords or tokens, and never overwrites a run folder;
+  - writes `result.md` in the test plan template;
+  - recorded runs are named `Retest` when a previous run is given.
+- Results:
+  - `SF-INT-001` PASS 8/8: unregistered address → generic 401 without cookie; foreign Origin → 403; HttpOnly SameSite cookie; the Customer cookie is refused by Staff; sign-out revokes the session on the server.
+  - `ST-INT-003` PASS 10/10: Closed Won, backward, skip, Lost without reason, Other without note, stale version, Mark ready outside Design & Spec Alignment and a forged field are all refused. LEAD-A stage and version unchanged.
+  - `ST-INT-002` BLOCKED: the UAT Sales account `sales@dony.com` is Active with no ban, but sign-in returns 401 AUTHENTICATION_FAILED (last successful sign-in 2026-11-30). No scope check ran and no retries were made, to avoid the login limiter.
+  - `SYS-INT-001` run-001 FAIL 12/13: a repeated cancel returned 200. Investigation: MFG-05 FR-013 and S26 #15 make a repeated cancel a no-op. A read-only database check showed version 4 and one cancel event, so this was a test error and no defect was opened. Expectation corrected.
+  - `SYS-INT-001` run-002 Retest PASS 14/14.
+- Data written to the shared database: two synthetic DesignRequests on the demo Customer's lead, `bcff2464` and `80eb4705`. Both ended Cancelled by the Customer; the awaiting-assessment count is back to its start. Customer sessions created by the scripts were signed out.
+- Evidence scanned: no email addresses or `.env` secret values in any result.
+- Changed files:
+  - `tests/integration/lib.mjs`, `SF-INT-001.mjs`, `ST-INT-002.mjs`, `ST-INT-003.mjs`, `SYS-INT-001.mjs`;
+  - five run folders under `docs/testing/test_evidence/*/02_integration/`;
+  - both `test_cases.md` files, both app reports and `docs/testing/test_report.md`;
+  - `docs/build/development-plan.md`, this log.
+- Service usage: Supabase only through the local apps, plus two read-only MCP queries (UAT Sales account state; REQ-1 version and events). No n8n, Vercel, email or paid calls.
+- Remaining: the owner checks the UAT Sales password, then rerun ST-INT-002 as run-002. ST-INT-001 (S47) is not run yet. E2E cases follow.
+
+### 2026-12-16 — QA (Quốc Anh) — dev-qa-integration-tests — ST-INT-002 retest
+
+- Cause of the 2026-12-15 BLOCKED: the UAT Sales password in `.env` was older than the one in `weavelink-guideline.md` (added 2026-11-30, the same day as the account's last successful sign-in). `.env` was updated from the guideline without printing the value; a backup is kept outside the repository. One sign-in check: 200, capability Sales, then signed out.
+- `ST-INT-002` run-002 Retest PASS 8/8 on app `07b9a1b`:
+  - Sales Admin sees the board; the Sales cannot assign;
+  - the Admin-only Unclassified tab and the Lead In stage return 403;
+  - another owner's lead returns 404 to the Sales, and the Sales' move attempt is refused with stage and version unchanged;
+  - no session returns 401; a bad filter returns 422.
+- Coverage limit: the UAT Sales owns no open lead, so "a Sales sees its own leads" is not exercised. Assigning a lead to it would change shared data and needs the owner's agreement.
+- Finding for the lead: `weavelink-guideline.md` contains plaintext passwords for the Customer, Sales, Sales Admin and System Admin test accounts and is committed to GitHub (AGENTS rule 4). Not changed here; recommend moving them out of the repository and rotating them.
+- The lead asked to hold UAT until the current fixes are merged; code-based tests continue.
+- Changed files:
+  - `tests/integration/ST-INT-002.mjs` (accepts a previous-run reference);
+  - the `run-002_2026-12-16` folder;
+  - the Staff register and report, `docs/testing/test_report.md`, `docs/build/development-plan.md`, this log.
+- Service usage: two Staff sign-ins through the local app (one check, one test run), both signed out. No writes accepted.
+
+### 2026-12-16 — QA (Quốc Anh) — dev-qa-integration-tests — ST-INT-001 S47 Overview totals
+
+- Oracle: [tests/integration/ST-INT-001.expected.sql](../../tests/integration/ST-INT-001.expected.sql) is written from MFG-11 BR-001/002 rather than from the app's query.
+  - Completion = the accepted BALANCE settlement, or receipt for zero balance.
+  - Accepted cash = the first success per order and purpose, not after cancellation, less refunds of accepted payments.
+  - New customers = the first order overall, filtered by that first order's product.
+  - Run read-only via the Supabase MCP for 2026-11-01 to 2026-12-01 (exclusive). The output is saved as `expected.json` in the run folder.
+- `ST-INT-001` run-001 PASS 8/8 on app `07b9a1b`:
+  - all products: 60 orders, 30 cancellations, 1 new customer, revenue 8,170,000 VND, cash 47,030,000 VND, design fee 0;
+  - product `35f37346`: 33 / 23 / 1 / 4,610,000 / 6,390,000 / 0;
+  - the result expires after 168 hours; reopening by `result_id` returns the identical snapshot marked replayed;
+  - `result_id` with a filter → 422; unknown result → 410; reversed, too-old, one-sided ranges and a product without orders → 422;
+  - a Sales gets 403 (also when reopening the snapshot); no session → 401.
+- Limits: no non-zero design fee or refund-after-completion in the period, and only one new customer. Buyer and organization filters, Journey, export and AI are not covered.
+- Data written: two 7-day result snapshots in `analytics_results`; no business data changed. Sessions signed out.
+- All five integration cases now pass: SF-INT-001, ST-INT-001–003, SYS-INT-001.
+- Changed files:
+  - `tests/integration/ST-INT-001.mjs`, `tests/integration/ST-INT-001.expected.sql`;
+  - the run folder;
+  - the Staff register and report, `docs/testing/test_report.md`, `docs/build/development-plan.md`, this log.
+- Service usage: four read-only MCP queries (data survey and oracle); Staff API through the local app.
+
+### 2026-12-16 22:15 +07:00 — QA (Quốc Anh) — dev-qa-test-automation, dev-qa-integration-tests — Merge PR #96 and close the ST-INT-002 gap
+
+- Owner instructions (2026-12-16, in chat):
+  - merge PR #96;
+  - test order flows by writing data and deleting it afterwards;
+  - install the E2E tool;
+  - assign a lead to the UAT Sales for testing.
+- PR #96:
+  - `dev` was merged into `dev-qa-test-automation`; the only conflict was the build log, and both entry sets were kept.
+  - The two new test files were mapped: `copilot-workflow` → SF-AUT-003, `customer-summary` → new ST-AUT-009. Mapping is now 82 files in 17 cases.
+  - Both builds and `npm test` 437/437 passed; GitHub `verify` passed. The Vercel checks are still blocked by team membership, not by code.
+  - Merged with a merge commit as `e773c5e`.
+- The integration branch was merged with the new `dev` (build-log entries from both sides kept).
+- `ST-INT-002` gained a `--own-lead` fixture mode. Run-003 (Regression, app `e773c5e`) PASS 12/12:
+  - the B2B lead was reassigned from Đinh An Khánh to the UAT Sales;
+  - the Sales saw exactly that lead and opened it, and its own reassign attempt was refused with 403;
+  - the lead was returned to Đinh An Khánh and the Sales detail then returned 404; stage stayed Assigned throughout.
+  - Side effects: two assignment records and the usual assignment notifications.
+- Note: running `npm run build` while `next dev` is running overwrites `.next`; restart the dev server afterwards.
+- Remaining: run the AUT map on the new `dev` (ST-AUT-009 and the updated SF-AUT-003 have no run yet); open the integration PR; install Playwright; agree the order-flow test data and its deletion.
+
+### 2026-12-16 22:40 +07:00 — QA (Quốc Anh) — dev-qa-e2e-playwright — Install Playwright for E2E
+
+- Owner instruction (2026-12-16): install the E2E tool.
+- Added `@playwright/test` 1.65.2 as an exact devDependency.
+  - Version choice: the newest 1.66.0 was published 2026-12-10, under two weeks old, so 1.65.2 (2026-12-01) was used.
+  - `npm audit` was unchanged before and after: 6 moderate and 2 high, all pre-existing.
+  - npm's reformatting of the `overrides` line was reverted; the only `package.json` changes are the dependency and a new script.
+- Downloaded Playwright Chromium 159 and its headless shell to the user cache (`~/Library/Caches/ms-playwright`), not to the repository.
+- New files:
+  - `tests/e2e/playwright.config.mjs`: refuses non-local origins; one worker; no retries; trace and screenshot only on failure; output in the git-ignored `.local/e2e/`.
+  - `tests/e2e/smoke.e2e.mjs`.
+- `npm run test:e2e` runs the E2E tests. `tests/e2e/` is outside the `tests/*.test.mjs` glob, so `npm test` and `tools/aut_cases.mjs` are unaffected (437/437, mapping valid).
+- Smoke check: first run failed on an ambiguous selector in the new test (two "Browse catalog" links on the home page). After the fix, 2/2 pass: Storefront main navigation renders, and a signed-out Staff visitor reaches the sign-in form.
+- Service usage: npm registry and the Playwright CDN downloads; local apps only.
+- Remaining: E2E journey cases (`SYS-E2E-002+`). The work was later committed on `dev-qa-tracker` together with the QA tracker (one PR); smoke 2/2, `npm test` 437/437 and typecheck rechecked there after `npm ci`.
+
+### 2026-12-16 23:20 +07:00 — QA (Quốc Anh) — dev-qa-integration-tests — QA tracker and SYS-INT-002 paused
+
+- Added [docs/testing/qa-tracker.md](../testing/qa-tracker.md): the step-by-step plan for code-based testing with current status (owner request).
+- SYS-INT-002 (order flow up to, not including, the deposit; owner chose to stop before the deposit so the demo lead is not closed as Won) was prepared but not run.
+- Reason for the pause: read-only checks found the shared class database 8 migrations ahead of `dev`, all applied 2026-12-16 or earlier from branches that are not merged. Several change order rules:
+  - `moq10_max499_price_tiers`, `buyer_declaration_sample_rules`, `b2c_individual_buyer`, `individual_dony_design_service`;
+  - `dony_design_orderable_current_product`, from `dev-na-design-approval-fix`, unmerged. It replaced the 1.6 `design_orderable` (Mark ready gate): Dony and imported designs no longer need the product's current published version. S30 order options still require it, so the two now disagree; for example design `a7591fb1` is "orderable" for the gate but S30 returns 404.
+  - Some of these migration files are not on any pushed branch.
+  - A run now would test local `dev` code against a database from other work, and its result would not belong to any commit.
+- Fixture notes for the resumed case: the demo Customer's only S30-orderable designs come from design requests, so ordering one also claims a `sales_case_first_orders` row. Two contract templates are Active. Contract signing needs the Customer password re-confirmed and the exact profile name.
+- Needs the lead:
+  - confirm which migrations belong to unmerged work and when they merge;
+  - decide whether the Mark ready gate should follow the new orderable rule or S30's.
+- Service usage: read-only MCP queries; local Storefront and Staff reads (no writes).
+
+### 2026-12-16 22:50 +07:00 — QA (Quốc Anh) — dev-qa-aut-rerun — Cycle 2 automated regression
+
+- Target `7294951` (`dev` after PRs #104 and #105). `npm ci`, then typecheck, both builds, `npm test` and `node tools/aut_cases.mjs` (22:48:08–22:48:38 +07:00). The dev servers were stopped first because builds overwrite `.next`.
+- All PASS: SF-AUT-001 to 006, ST-AUT-001 to 009 (009 is new), SYS-AUT-001 to 005. Suite 437/437 in 82 files.
+- Correction: ST-AUT-001 run-001 had recorded "no warnings". Its saved log holds one Turbopack warning (`apps/staff/src/lib/product-images.ts:65`, a dynamic `../storefront` pattern tracing about 21,600 files; from `fb967d1`, 2026-10-30). A dated correction was appended to that run; the warning does not fail the case. To raise with the lead as a build-size concern.
+- Registers, app reports, system report (Cycle 2 table, Cycle 1 snapshot in history) and QA tracker (steps 5 and 16 done) updated. Integration cases are NOT RUN on this target.
+- Service usage: none. No application code changed.
+
+### 2026-12-16 23:05 +07:00 — QA (Quốc Anh) — dev-qa-int-catalog-orders — SF-INT-002 catalog and ST-INT-004 order scope
+
+- App `4e90c08` (same application code as `7294951`); both cases read-only with independent SQL oracles (`*.expected.sql`). The shared database still has the 10 migrations after `dev`, so results describe `dev` code on that data.
+- `SF-INT-002` FAIL 9/10. Found **BUG-17**: `catalog-query.ts:58` mixes `??` and `?:` without parentheses, so `sort=unit_price_vnd|price_desc` without `view=styles` orders by creation date. The catalog page is unaffected. Logged in the Storefront bug register; no application code changed.
+- `ST-INT-004` PASS 10/10: Admin sees all 65 orders; the Sales sees none (no assigned customer), gets 404 on a foreign order, 403 on actions and contract PDF; 401/422 as expected. Own-order visibility not exercised.
+- Observation for the lead: S36 §1 mentions a Sales Admin filter by assigned Sales; the list API has none.
+- `tests/integration/lib.mjs` now records the cycle number (default 2) instead of a fixed "Cycle 1".
+- Service usage: read-only MCP queries; local app reads; no writes except sign-in/sign-out sessions.
+
+### 2026-12-16 21:30 +07:00 — Nguyễn Hải Minh — dev-nhm-order-flow-merge — B2C Individual buyer, MOQ 10, max 499 and new price tiers
+
+- Task (owner decision 2026-12-16): add B2C Individual buyers ordering from 10 garments; MOQ 10 for every product; 499 per online order with "Contact Dony for a quote" above; tiers 10–49 / 50–99 / 100–299 / 300–499 with 10–49 = former first-tier price +15% (rounded to 1,000 VND). Staff keep per-product MOQ, capacity and tier editing.
+- Found: `weavelink-database` already had two migrations applied earlier today by a teammate whose branch was abandoned (`b2c_individual_buyer`, `individual_dony_design_service`: `Individual` buyer type/lead model and `individual_min_quantity`). Their SQL is now recorded in `supabase/migrations/`. Five other migrations applied today (catalog chat threads/conversations, staff design options, fabric colour choice, Dony design orderable) still have no repo file or code.
+- Changed: migration `20261216120000_moq10_max499_price_tiers.sql` (applied as `20261216141335`) publishes a new version of all 81 non-archived products and changes the publication guard so the first tier starts at the MOQ. Storefront order form/API accept `Individual` (tax ID optional, stored empty). Staff tier validation and editor start tiers at the MOQ; new products default to 499 max. Pipeline, Design workspace and Analytics show and filter `Individual (B2C)`; leads classified Individual may choose Dony design support. Spec MFG-04 (FR-006, BR-002, 5.6.2, 5.6.7), MFG-06 and S30 updated at the owner's request.
+- Checks: typecheck, both builds, 409/409 tests. DB dry run in a rolled-back transaction, then applied; read-back shows MOQ 10, max 499 and the four tiers on all 81 products. Localhost Storefront product page shows 10–49 115.000 ₫ … 300–499 65.000 ₫ and 500+ "Contact Dony for a quote" (WL-POLO-002).
+- Not verified: signed-in order placement as an Individual and the Staff product editor on localhost.
+- Impact: saved designs tied to the previous product version must be re-saved before ordering (same as earlier bulk version bumps). Headwear lost its 800–999 tier. Older deployed builds (Preview) reject Staff tier edits until this branch is deployed.
+- Service usage: Supabase MCP (read queries, one dry run, one migration). No n8n or Vercel calls.
+- Remaining: verify the Individual order flow end to end; decide on the five unrecorded migrations; `individual_min_quantity` is now redundant (always 10).
+
+### 2026-12-16 23:30 +07:00 — Nguyễn Hải Minh — dev-nhm-order-flow-merge — Buyer declaration, Individual >99 flag, Individual contract and sample rules
+
+- Owner decisions 2026-12-16: (1) the Customer declares the buyer type; (2) Individual orders above 99 garments are flagged, not blocked; (3) a separate contract template for Individuals; (4) physical sample required and free from 50 garments, optional below 50 for a fee of one garment at the smallest-tier price (with the order's material and print surcharges), first revision free and each later revision one more fee.
+- Changed:
+  - S24 form and API require "Ordering for" (`design_requests.buyer_type`). A trigger copies it to an unclassified lead. Sales Admin may reclassify while the lead is in Lead In (DB rule and S27 form).
+  - S30 prefills order type from the latest order, else the latest request, and offers "Make a physical sample first" below 50 pieces. Quotes and orders store `sample_choice` and `sample_fee_vnd`, and the fee is included in `total_vnd`. Revision quotes add the fee from cycle 3, and the production-terms replacement quote keeps it.
+  - A Skipped-sample order moves from digital approval straight to `PendingContract`. The contract then binds no sample, and the PDF shows "Phí áo mẫu" when the fee is above 0.
+  - Staff order detail flags Individual orders over 99 pcs and defaults the contract template by buyer type: the new Active template "Điều khoản đặt may cho khách cá nhân" for Individuals.
+- Migrations: `20261216150000_buyer_declaration_sample_rules.sql` (applied as `buyer_declaration_sample_rules`) and `20261216151000_lead_reclassify_in_lead_in.sql` (applied as `lead_reclassify_in_lead_in`). Existing orders default to `sample_choice='Required'`, fee 0.
+- Specs: MFG-06 "Owner decisions 2026-12-16", S24 §9a, S27 and S30 notes.
+- Checks: typecheck, both builds and 411/411 tests (new `tests/sample-terms.test.mjs`; the design-request test input now declares a buyer type).
+- Not verified: the signed-in flow on localhost (design request with a declaration, quote with and without a sample, skipped-sample contract, revision fee). The synthetic demo customer has no orderable saved design after the product version bump.
+- Limitations: the >99 flag shows only on the Staff order detail, not on pipeline cards. The default contract template is chosen by a name containing "cá nhân".
+- Service usage: Supabase MCP (read queries and two migrations). No n8n or Vercel calls.
+- Remaining: the end-to-end check above, and the five unrecorded 2026-12-16 migrations from the earlier entry.
+
+### 2026-12-16 23:59 +07:00 — Nguyễn Hải Minh — dev-nhm-order-flow-merge — Even price tiers and unit-cost margin guard
+
+- Owner decision 2026-12-16: the old 300–499 tier (~63% of the 10–49 price, near cost) made volume and merge discounts unprofitable. Every product now keeps its 10–49 price, with 50–99 = 95%, 100–299 = 90% and 300–499 = 85% (rounded to 1,000 VND).
+- New optional `product_versions.unit_cost_vnd`. When it is set, the Staff product editor shows the lowest allowed tier price and rejects any tier below a 30% margin on price (`minTierPrice = ceil(cost / 0.7)`, rounded up to 1,000 VND).
+- Migration `20261216160000_tier_ratios_unit_cost.sql` (applied as `tier_ratios_unit_cost`) creates a new version for all 81 non-archived products. Verified average ratios 0.95 / 0.90 / 0.85; WL-POLO-002 is now 115,000 / 109,000 / 104,000 / 98,000.
+- Code: `apps/staff/src/lib/product-input.ts`, `product-admin.ts`, `app/admin/products/product-editor.tsx`, `tests/product-input.test.mjs`.
+- Checks: typecheck, both builds and 412/412 tests.
+- Impact: saved designs must be re-saved on the new product version before ordering; existing orders keep their prices. Unit costs are empty until Staff enter them.
+- Next: redesign of order merging as tiered batches (Batch 50/100/300), still to be written into MFG-10.
+
+### 2026-12-17 00:30 +07:00 — Nguyễn Hải Minh — dev-nhm-order-flow-merge — Retire Reseller Shop
+
+- Owner decision 2026-12-17: Reseller Shop is retired. Customers are Business Buyer (B2B) or Individual (B2C).
+- Changed: the S24 "Ordering for" form, the S30 order type, the S27 classify form and the storefront and design-request validators no longer offer or accept `ResellerShop`. Stored records, display labels and analytics filters for historic data are kept; the DB check constraints are unchanged.
+- Code: `packages/domain/design/request.ts`, `apps/storefront/src/lib/orders.ts`, `apps/storefront/src/app/orders/new/form.tsx`, `apps/storefront/src/app/design-requests/new/request-form.tsx`, `apps/staff/src/app/admin/pipeline/pipeline.tsx`, `tests/design-requests.test.mjs`; spec note in MFG-06.
+- Not included: the Batch merge redesign (policy agreed in chat, spec and code pending). The sample rules shipped in this branch (required and free from 50 pcs, fee = one 10–49 garment) will change with that slice.
+
+### 2026-12-17 — Nguyễn Hải Minh — dev-nhm-3d-mockup — 3D mockup sandbox (not wired into the storefront)
+
+- Owner request: a realistic 3D tee mockup (free orbit, inside visible), reference Meshy 3D T-shirt mockup. Asked to try it on a separate canvas first, not in Dony.
+- Added `prototypes/mockup-3d/index.html`: standalone three.js page (CDN, r170). Placeholder tee (lathe torso + tube sleeves, double-sided cloth), soft shadow, orbit/zoom, six view buttons, print as `DecalGeometry` that bends with the cloth, drag-to-move print, size/rotation sliders, garment colour, upload artwork, upload a `.glb` to replace the placeholder.
+- Checks: served locally on 127.0.0.1 with a local copy of three (preview has no CDN access); rendered, print drag and bottom view into the shirt verified. No storefront code, dependency or test changed.
+- Owner decision: free 3D model (CC0 preferred). Model not yet chosen; the placeholder is not realistic.
+- Remaining: owner picks/downloads a free tee `.glb` and its license URL; then evaluate realism before any storefront integration (would replace `spin-view.tsx`).
+- Service usage: none.
+- Follow-up (same day): placeholder rebuilt as a sewn garment: front/back panels cut from a tee pattern (front neck lower), joined on shoulder/sleeve/underarm/side seams and inflated, with open neck/hem/cuffs, rib tubes on the neck, hem and cuffs, soft folds, knit bump texture, sheen fabric, room-environment lighting and camera back-off on narrow screens. Print decal is front-side only so it no longer shows through from inside. Verified front, 3/4 and bottom-into-hem views in the local preview. Still procedural (no cloth simulation); a real `.glb` remains the path to Meshy-level realism.
+
+### 2026-12-17 — Nguyễn Hải Minh — dev-nhm-3d-mockup — Photo-built 3D mockup and comparison page
+
+- Owner supplied `huong-dan-ao-3d.zip` (build_shirt.py, viewer template, tee/polo params). Built the tee and polo from the existing 72-frame white turntable sets; results match the guide (tee 287,682 vertices, 1.296 mm/px; polo 428,907 vertices).
+- Owner feedback: sleeves not full enough and kinked at the shoulder. Tuned tee in a scratch copy of the script: sleeve radius 64/52, depth 72/62, start [84,166], end [200,288], wider sleeve/hull blends (18/6). Sleeves read rounder from the side; front underarm corner is still sharp. Polo not retuned yet.
+- Added unlinked storefront page `/mockup-3d` (`apps/storefront/src/app/mockup-3d/page.tsx`, `compare.tsx`): current 360° `SpinView` beside the new 3D page (iframe) with tee/polo switch, same WEAVELINK print. The generated pages are copied to `apps/storefront/public/mockup-3d/{tee,polo}.html` and git-ignored (9–12 MB each), so the page works only locally until the team decides how to host them.
+- Scope: 3D preview stays outside approved MFG-05; the design workspace and ordering flow are unchanged. Replacing the old mockup needs team approval.
+- Checks: storefront typecheck passes; `/mockup-3d` rendered on localhost with both views. Polo switch, PNG export and phone not checked.
+- Service usage: none.
+- Follow-up (same day): owner saw dents on the tuned sleeves. Cause: a sleeve tube larger than the visual hull is clipped flat by the hull, and a wider hull blend (6) pulls the surface inward. Final tee params: sleeve start [92,168], end [197,283], radius 60/47, depth 63/52, sleeve blend 14, hull blend 4. Contact sheet shows round sleeves with no dent, slightly fuller than the guide's tee. `/mockup-3d` now loads this build.
+- Follow-up (same day): owner reported shading faults on the white tee (burnt-out front, grey blotches on the sides and hem). Cause: the viewer multiplied by 1.06 and clipped at 1, and the shade curve (power 1.9) amplified lighting differences between photos. Scratch viewer now eases the curve and gain for light colours (power 1.9→1.25, gain 1.06→0.94 by luminance) with a soft highlight roll-off; the build script gained an optional `shade_smooth` (tee: 4 passes). Dark colours unchanged. Verified white front and side on localhost: folds visible, blotches much fainter.
+- Follow-up (same day): owner reported a collar dented inward, sleeves pinched at the cuff, mapping not matching the photos and white still too grey. A photo-vs-model check (`compare_photo.py`, photo outline drawn on the model) showed the front/back sleeves well inside the real outline: the 90% visual-hull vote trimmed sleeve tips because the turntable garment sways. Changes: hull vote is now a setting (`hull_keep` 0.85), sleeve radius 76/64 with depth 63/52, cloth thickness 6 (4.5 left pinholes below the collar), neck cut `{center_y 78, center_z 10, radius [62,48,66]}`, `shade_smooth` 6, and for light colours a shade power of 1.05 with gain 1.02. Front, back and side now follow the photo outline; white reads bright with folds; no pinholes. The tuned builder is kept in `prototypes/mockup-3d/builder/` (untracked). Polo not rebuilt with these settings yet.
+- Follow-up (same day): owner reported the armpit fused with the sleeve and a funnel-shaped collar. Armpit: sleeve/torso blend 14→6 and `armpit_y` 322→326. Collar: the builder gained an upright collar cut (elliptic tube with a neckline plane dipping toward the front: `neck {center_z -6, radius [54,52], bottom_y 128, tilt 0.35}`); the old ellipsoid left a funnel in the dome-shaped hull top, and a floor above the hull top left a lid (found by counting vertices inside the opening). Interior shade is now a setting (`inside_shade` 0.38) so the opening reads dark. Verified from above on localhost: open collar with upright walls. Browser caching can show an older `tee.html`; hard-reload to see a new build.
+- Follow-up (same day): owner compared with Meshy (thin draping cloth, open cuffs, rolled stitched hems, clean edges) and found the solid-then-hollow model reads as moulded clay. Builder gained a `shell` mode: mesh only the outer surface of the solid volume, cut the neck (upright tube, `bottom_y 132`, `tilt 0.25`), hem (`hem_open_y 622`) and cuffs (`cuff_cut` plane 338 beyond |x| 135) and delete the cap faces, so the edges are smooth open loops; a 3 px tube is swept along each open edge (neck, hem, two cuffs) as a rolled hem. The viewer darkens inside faces and keeps prints off them. Tee page drops to 6.2 MB. Verified on localhost: oval open collar with hem, open sleeves you can see into, open hem. Not verified: back view close-up, phone. Polo still on the old solid build. Pre-shell builder kept as `build_shirt.solid.bak.py`.
+- Follow-up (same day): owner asked to separate the sleeves from the body and fix the hem folding inward. Hem: the cut at y 622 sat where the visual hull already curls under (photos show the garment ends near y 610), so `hem_open_y` is now 606 and the hem opening is straight and open. Sleeves: shell mode skips the armpit blur, sleeve/hull blends are 2, `armpit_y` 330, and a set-in armhole seam is pressed in (2 px groove, 22% darker) where the sleeve tube meets the torso, limited to |x| > 138 so it runs from the shoulder point to the armpit. Verified front and three-quarter-from-below on localhost. The sleeve still meets the body at the armpit as in the photos (the turntable sleeves hang close to the body).
+- Follow-up (same day): owner asked to splay the sleeves like the Meshy reference. After photo shading, sleeve vertices are swung 16° outward about the shoulder point (`sleeve_lift 16`, `lift_pivot [140,185]`), weighted by how far inside the sleeve tube they are (`lift_blend 10`) and faded in over |x| 105–135 so the shoulder has no step (a hard |x|>100 mask left a crease). Verified front and three-quarter-from-below on localhost: clear gap under the arm, smooth shoulder. The 3D view no longer matches the turntable photos at the sleeves.
+- Follow-up (same day): owner chose to keep the unsplayed sleeves; tee page restored to that build and the splay settings removed from `params-tee.json` (the code path stays, off unless `sleeve_lift` is set). Polo rebuilt in shell mode from `polo-spin-v1/white` with new `params-polo.json` (hem cut 650, cuff plane 376 beyond |x| 165, armpit 354, sleeve radius 84/70, upright collar cut `bottom_y 70`, `tilt 0.3`, seam from |x| 170). Photo-outline check matches front and back; on localhost the polo shows its collar and placket from photo shading, an open neck, open cuffs and rolled hems. Page 7.5 MB. Collar is shading only, not separate geometry.
+- Follow-up (same day): owner asked for a 3D turned-down polo collar, buttons, sleeves left closed and photo details kept. Builder gained `add_polo` (enabled by a `polo` block in the params): from the neck edge it builds a collar strip (10 px stand, fall 30→44 px folding outward 24→30 px, front points flared sideways) that stops either side of the placket, lays every fall point just outside the body surface (the photo hull already contains the real collar's bulk), rolls a 1.8 px edge round the fall and front ends, and casts a soft shadow on the body under the edge. Placket (x −18..20, to y 237) is lifted 1.2 px with a soft stitched outline; two domed buttons at y 140 and 183. Neck cut now dips to y ≈107 at the front (`bottom_y 78`, `tilt 0.7`), `shade_smooth` 4 keeps more photo detail. Sleeves unchanged (no splay). Verified on localhost from the front and three-quarter-above: stand, fall with edge and shadow, placket and buttons visible; in the straight front view the white fall still reads faintly.
+- Follow-up (same day): owner rule: every garment is checked against two references, the flat design image for details and the 3D photos for form (recorded in `prototypes/mockup-3d/builder/HUONG-DAN.md`). Polo re-measured from `design-templates/polo-cotton-v2/white-front.webp` (flat px → 3D px ×0.856, anchored at the collar points): collar points at x ±64, y 152 (built ±74, 148); buttons y 139 and 204; placket to y 274; ribbed cuff band 21 px. Builder: `smooth_edges` eases every open cut edge (fixes the stair-stepped neck), `calm_colours` blurs photo shading round the placket so the old photo placket line does not fight the flat-measured one, `cuff_band` presses a line above each cuff, collar tips can be pinned (`polo.tip`), and the fall strip smoothing no longer wraps its two ends together. Sleeves unchanged, no splay. Checked on localhost from the front and three-quarter-above; back view and phone not checked.
+- Follow-up (same day): owner rejected the thin-shell polo (polo hems are wider and fabric thicker than the tee's; drawn-on buttons; collar shape poor) and preferred the original solid build from the guide. `/mockup-3d/polo.html` restored to that build (same file as the guide output). Thin-shell polo experiments stay in the builder (`params-polo.json`, `params-polo-tee.json`, `add_polo`) but are not published. Tee stays on the shell build.
+- Follow-up (same day): polo rebuilt from scratch in solid (thick-cloth) mode, starting from the guide's `params-polo.json` and saved as `prototypes/mockup-3d/builder/params-polo-solid.json`. Additions: `hull_keep` 0.85 so sleeve tips are not trimmed, `sleeve_blend`/`hull_blend` 2, `thickness` 6 against pinholes. `shade_smooth` stays off so collar, buttons, placket and ribbed cuffs keep their photo detail. Outline check against the 3D photos matches front, side and back. Details checked against flat `polo-cotton-v2`: 2 buttons, short placket, pointed collar, ribbed cuffs, straight hem, all from photo shading rather than separate geometry. Published to `/mockup-3d/polo.html` and checked on localhost (front and side, white). Page 11.8 MB.
+- Follow-up (same day): `/mockup-3d` page reworked. Garment buttons (T-shirt/Polo) and view tabs (New 3D model, default and large at `min(80vh,760px)`; Current 360° photos). The 360° tab gained a colour select and "Download PNG", which saves the shaped canvas. The 3D viewer gained a "Tải PNG" button in its bottom control bar, since the sidebar's save button was hidden inside the iframe. Changed in `viewer_template.html` and patched into both published pages. Checked on localhost: both tabs render, the 3D PNG button is inside the visible frame, and the 360° canvas exports a PNG data URL. Storefront typecheck run.
+- Follow-up (same day): owner clarified: keep the existing design workspace and comparison page unchanged, only add PNG download. `/mockup-3d` layout reverted to the side-by-side version. Design workspace (`designs/new/photo-preview.tsx`) gained one "Download PNG" button under the main mockup; it saves whichever preview canvas is shown (photo angle, 360° spin, or shaped still). The 3D viewer keeps its "Tải PNG" button. Storefront typecheck passes. The workspace needs sign-in, so the button was not clicked on localhost.
+- Follow-up (same day): design canvas (`designs/new/workspace.tsx`) gained a "Download PNG" button next to the zoom control. It copies the current side's SVG (garment photo plus artwork), drops guides, no-print zones and selection handles, inlines the images, and saves a 2000 px wide PNG named `design-front.png` / `design-back.png`. Storefront typecheck passes. Not clicked on localhost, because the workspace needs sign-in.
+- Follow-up (same day): hybrid 360° trial for the tee. New `prototypes/mockup-3d/builder/hybrid.py` + `hybrid_template.html` write `public/mockup-3d/tee-hybrid.html` (5.8 MB, git-ignored). The 72 real turntable photos stay on screen. For each frame, the print is rendered on the tee mesh with an orthographic camera turned k×5° (the same alignment the hull was built with), shaded by the photo shade, hidden where the cloth turns away, then drawn over the photo. Controls: turn by drag, slider or arrow keys; white/black/navy; upload a logo or change the text; size and height; PNG download. `mesh.npz` now also stores faces (`build_shirt.py`). `/mockup-3d` shows the trial under the existing two views for the T-shirt only. Checked on localhost: the print sits on the chest at the front and follows the chest when turned. Storefront typecheck passes. Remaining: polo, other garments, team decision before any use in the design workspace. Note: run `hybrid.py` with `MSYS_NO_PATHCONV=1` in Git Bash or the `/design-templates` path gets rewritten.
+- Follow-up (same day): owner saw that at oblique angles the hybrid print did not sit on the tee. Measured cause: the photo-hull mesh is boxy. Its chest section is flat at the front with sharp side corners, and at oblique frames its outline runs up to ~30 px (~4 cm) wider than the photo. The far half of the print slid into the corner and vanished. The hybrid page now wraps the print on a rounded-square chest section per row (superellipse, exponent 0.6). Half-width comes from the front mask (frame 0), half-depth and centre from the side mask (frame 18), and above the armpit the torso row 15 px below the armpit is used so sleeves are excluded. Each frame's print row is stretched to the photo's torso edges, and fold shading comes from the white photo of the same angle. No WebGL or mesh in the page any more: 0.6 MB. Checked on localhost at frames 0, 9, 14 and 63: the print stays on the chest, compresses toward the far side and hides past the side seam. At 45° the far letters still crowd close to the edge.
+- Follow-up (same day): hybrid tee rebuilt on a body fitted to the photos. `hybrid.py` carves the body section per photo row from all 72 outlines with a perspective camera. It picks the camera distance that best fills the outlines: 2000 px, mean gap 3.2 px over both edges, versus ~20 px for the old orthographic mesh. Rows above the armpit use the torso row 15 px below so sleeves are excluded. The page wraps the print along that section and projects it with the same camera; no mesh, WebGL or edge stretching (0.4 MB). Logo tools now mirror the design workspace: drag to move, corner handle to resize (Shift frees proportions), Quick placement Left chest / Right chest / Centre, size −/slider/+, Keep proportions, X/Y/W/H in mm on a 300×400 mm front area, Remove background, Delete, arrow keys 1 mm (Shift 10 mm), PNG download without the selection box. Checked on localhost: drag moved the logo (Y 52→250 mm) and the fields followed; Left chest placed it on the wearer's left chest; at frames 9, 62 and 63 the print stays on the chest. A 258 mm centre print still reaches the far side at 45°, which a print of that width really does. Polo not done.
+- Follow-up (same day): owner saw the print floating outside the tee in side view. Cause: rows above the armpit copied the torso section from 15 px below the armpit, but in side view the upper chest recedes, so the copied front stood in the air. Fix: each row is carved from its own 72 outlines and, above the armpit, capped by that torso row. Grazing points (face < 0.08) are no longer drawn. Offline check over all 72 frames for the default centre and left-chest prints: the only points outside the cloth were edge-grazing points 1 px past the outline at frames 14–19, now hidden. On localhost the side view (frame 54) shows the print on the chest edge and frame 60 shows it on the chest.
+- Follow-up (same day): owner approved using the hybrid method in place of the old 360° logo model on the main design page. `packages/domain/design/spin.js` gained `sectionStrips`: the print is laid along the carved body section, taking the print's middle row, and projected with the turntable camera's perspective. Mm placement, print top and chest scale are unchanged, so Design/Mockups positions carry over. `SpinView` loads an optional `/design-templates/<style>/section.json` (written by `hybrid.py --section-out`) and uses it when present, for sets with no reversed frame order and no `box`. Other styles keep `spinLogoStrips`. Only the tee (`tee-spin-v1/section.json`, 346 KB) has one so far. New `tests/design-spin-section.test.mjs` (3 tests); `npm test` 444/444 pass; storefront typecheck passes. Localhost `/mockup-3d` old view (SpinView, tee, navy, 315°) draws the print on the chest. The signed-in design workspace itself was not opened.
+- Follow-up (same day): owner asked for logo editing in Mockups like the Design page. `workspace.tsx` now renders the Design artwork panel (Quick placement, Size −/slider/+, Keep proportions, X/Y/W/H mm, Remove background / Restore / Delete) beside the Mockups view, with an "Artwork to adjust" chooser per placed logo. Edits update the same draft. While an edit is re-checked against the product rules (after a 400 ms pause), the last checked preview stays shown instead of blanking. In the 360° Spin view the customer can drag a logo on the photo to move it, or drag its corner handle to resize it (Shift frees or keeps proportions as in Design); the selection box is drawn on the photo, and dragging elsewhere still turns the shirt. Moves are clamped to the print area. The fixed (Shaped) views and Try on are unchanged. Checked on localhost with an anonymous tee draft and a synthetic PNG: the panel appears in Mockups; Centre moved the logo; dragging on the 360° photo moved it down (Y 177→414 mm) and the fields followed. A first drag test hit an over-wide resize zone, now limited to the handle. Storefront typecheck passes; `npm test` 444/444 pass. Not tested: corner-resize after the fix, back-side logos.
+### 2026-12-16 17:45 +07:00 — Thanh — dev-thanh-staging — Personal Storefront staging, hosted load not run
+
+- Task: measure Storefront on hosted free infrastructure without touching the team's site or database.
+- Created in the member's own free accounts: a Supabase project with the repository migrations and 50 synthetic Published products, and a Vercel Hobby project serving `main` at e0c9d90 on https://weavelink-staging.vercel.app. No user accounts or real data. Two migrations were skipped, as in the local load target.
+- Checks: home, catalog, catalog API and one product page returned 200. The API returned synthetic `LOAD-` products that the team site does not have, and the new database showed the website's connections.
+- **Hosted load was not run.** Vercel's production checklist (https://vercel.com/docs/production-checklist, read 2026-12-16) permits load testing only on Enterprise with prior authorization. Do not run load against any Vercel Hobby deployment.
+- Known difference: staging functions ran in `iad1` (US) while the team site uses `sin1`, so staging timings are not comparable yet.
+- Service usage: one Supabase project, two Vercel builds and a few page requests in the member's accounts. Nothing in the team's accounts changed; no n8n calls.
+- Remaining: the hosted limit stays unmeasured. Connection details and the Vercel sign-in remain in the git-ignored `.local` folder.
+
+### 2026-12-16 22:00 +07:00 — Thanh — dev-thanh-staging — Automated regression on dev 3299f27
+
+- Task: check whether PR #101 (staff customer CRM profile) and PR #102 (Dony AI assistant) broke existing behavior.
+- Checks, in a clean Node 24 container from `origin/dev` at 3299f27: `npm ci`, typecheck, both production builds and 437/437 tests passed, none skipped. The previous run on 07b9a1b had 409 tests.
+- Not covered: manual sign-in, order, payment, design and Staff walkthroughs, live AI and email, mobile layout, UAT, and the open PRs #96, #97 and #98.
+- Service usage: local container only. No Supabase, n8n or Vercel calls.
+- Remaining: rerun on the frozen release candidate before UAT.
+
+### 2026-12-17 10:18 +07:00 — Thanh — dev-thanh-nav-links — My designs and My orders in the main navigation
+
+- Task: on the member's request, move My designs and My orders from the Storefront avatar menu to the main navigation, between Catalog and About Dony. Branch created from `dev` at 435ca61.
+- Changed: `store-navigation.tsx` and `layout.tsx` (two links, shown only when a Customer session cookie is present, as before), `account-menu.tsx` (links removed; My info and Sign out stay), `globals.css` (six-link header on small desktops, tablets and phones).
+- Checks: typecheck, both production builds and 441/441 tests passed. Header checked on localhost in English and Vietnamese from 375 to 1666 px with a placeholder cookie and mocked session responses; no overflow. Signed-out header keeps four links.
+- Not covered: a walkthrough with a real signed-in account. The header mockups in the S02/S03 specs still show four links; specs were not edited.
+- Service usage: read-only catalog requests from localhost. No n8n or Vercel calls.
+- Remaining: review and merge through `dev`.
+
+### 2026-12-17 10:38 +07:00 — Thanh — dev-thanh-contract-templates — B2B and B2C contract template drafts
+
+- Task: find real B2B and B2C contract templates and adapt them to the order contracts.
+- Changed: added `docs/build/contract-templates/b2b-business.vi.txt` and `b2c-individual.vi.txt`, intended as version 2 of the two Active templates. **Not published**; the database still uses version 1.
+- Sources: two blank uniform contracts on Google Docs, the Luật Dương Gia uniform template and the Caselaw garment processing template (clauses paraphrased). No real B2C tailoring template was found, so the B2C draft adapts the B2B structure to Law 19/2023/QH15 and Decree 55/2024/NĐ-CP, read through secondary pages.
+- Left out because they conflict with MFG-06 BR-013/BR-014: deposit forfeiture and late-payment interest. Size tolerance refers to the product size chart.
+- New commitments needing owner approval: defect reports within 7 working days with repair, remake or replacement at Dony's cost; logo and design use; force majeure; disputes. No late-delivery penalty is included because no rule exists.
+- Checks: both bodies pass `validateTemplate` and render as readable 3-page PDFs with synthetic data. Full tests were not run because application code is unchanged.
+- Service usage: read-only Supabase queries. No n8n or Vercel calls.
+- Remaining: owner approval, then publish both as new versions; legal review before any real use.
+
+### 2026-12-17 10:55 +07:00 — Thanh — dev-thanh-contract-templates — Contract templates completed, translated and published
+
+- Task: the member approved the drafts above on condition of a completeness check and an English version. This entry supersedes "Not published".
+- Check: compared both drafts with Law 19/2023/QH15 (Arts. 23, 25, 26, 37, 38, 57) and the Civil Code (Arts. 398, 405, 546, 548, 550, 551). Added Dony's address and phone, production time, risk until delivery, late delivery, termination, confidentiality, complaints, contract duration and the consumer's 30-day termination right for inaccurate mandatory information. These additions follow the statutes or existing project rules.
+- Changed: the two `.vi.txt` files; new `.en.txt` translations; migration `20261217120000_contract_templates_v2_bilingual.sql`; `TEMPLATE_BODY_MAX` and the database check from 8000 to 16000 because a bilingual body holds both languages; one test that keeps the files, migration and clause numbering aligned.
+- Published to the shared database: version 2 of the two Vietnamese templates (still the Staff default) and version 1 of two bilingual templates. English is not offered alone because consumer contracts must be in Vietnamese. Vietnamese prevails for B2B; the version more favorable to the customer applies for B2C.
+- Checks: typecheck, both production builds and 442/442 tests passed. The four published bodies match the local text by MD5. The PDFs were rendered locally with synthetic data. No contract was generated through the Staff screen.
+- Service usage: one Supabase migration and read-only queries. No n8n or Vercel calls.
+- Remaining: Dony's business registration number is missing and must be supplied by the team; MFG-06 BR-011 (5 working days) differs from the 7 calendar days shown on the Storefront and used here; the PDF frame is still Vietnamese only; until this branch is deployed, the Staff editor rejects saving a bilingual body; legal review before real use.
+
+### 2026-12-17 11:40 +07:00 — Thanh — dev-thanh-design-version-fix — Price changes no longer block saved designs and placed orders
+
+- Task: every product edit creates a new product version, and ordering accepted only designs saved on the latest one. All 26 saved designs were refused and 10 placed orders could not be approved. The member approved: price-only changes keep a design orderable at the new price; placed orders keep their price and continue.
+- Changed: migration `20261217140000_orderable_product_version.sql` adds one read-only function that returns the current Published version a design still fits, or null when its fabric, colour, print options, sizes or print areas changed. Order form, quote, order creation, checkout tracking, My designs and design request detail use it. Quotes and orders now record the current product version instead of the design's older one.
+- Changed: digital approval and sample approval no longer compare a placed order with the current product or a later design version (MFG-05: created order snapshots continue under their own lifecycle). The sample must still match the order's design version. The unused domain helper and its test were removed.
+- Changed: an approved Dony design that no longer fits shows a message to contact Dony instead of an order button that fails.
+- Database: function applied to the shared database; no existing rows changed.
+- Checks: typecheck, both builds and 441/441 tests passed (one obsolete test removed). Read-only database check: 7 of 18 designs on Published products are orderable again (6 customer, 1 Dony).
+- Still refused, as intended: 5 customer designs with changed print areas, which can be re-saved, and 6 Dony designs from before the print-area change, which need an updated version from Dony. Designs on Hidden or Archived products stay blocked (MFG-04).
+- Not checked: signed-in walkthrough of ordering and approval on localhost.
+- Service usage: one Supabase migration and read-only queries. No n8n or Vercel calls.
+- Remaining: signed-in check, review and merge through `dev`. S20 and S25 still describe re-saving after any product update; the spec owner should align them.
+
+### 2026-12-17 13:13 +07:00 — Thanh — dev-thanh-order-prefill — Order form prefilled from the latest order; order form error fixed
+
+- Task: the member asked for the order form to be filled in from the Customer's previous order.
+- Changed: the order form fills in buyer name, tax ID, billing address, recipient, phone and delivery address from the Customer's own latest order, with a note to check them. Everything stays editable. Quantities and the sample choice are not copied. "Edit order details" and sample revisions still use their own saved values.
+- Found and fixed: since commit `76821fc` (2026-12-17 00:11) `GET /api/orders/new` returned 503 for every design, so no Customer could open the order form. Its order-type fallback read `design_requests` with the order role, which has no access. The fallback now runs through the existing design role; no database permission was added.
+- Checks: typecheck, both builds and 443/443 tests passed (two new). On localhost with the demo Customer: form data returned 200, all eight fields matched the latest order, and a quote from the prefilled values returned 201.
+- Not checked: the filled form in a signed-in browser, and the design-request fallback with real data.
+- Service usage: read-only Supabase queries and one demo quote (expires after 30 minutes; no order created). No n8n or Vercel calls.
+- Remaining: review and merge through `dev`; the order form stays broken wherever `76821fc` is deployed until this is released.
+### 2026-12-16 09:50 +07:00 — Ngọc Anh — dev-na-order-merge-flow — Realistic names for demo data and WL- SKUs
+
+- Task: remove "UAT / test / demo / synthetic" labels that users can see in the shared class database, using the owner-approved table of new names. Owner chose the product-versioning route (Cách 1) and the new `WL-` SKU prefix.
+- Database `weavelink-database` (direct data changes, no migration file): 11 user display names (emails and sign-in unchanged), 56 order recipients and buyer names, shipping and billing addresses on 57 orders, 2 archived contract templates and their 4 versions.
+- Products: 81 non-archived products got a new version through the normal versioning rules (no guard bypassed). Each copies every child row of the previous version, replaces " · Demo n" with " · Mẫu n", rewrites the "giả lập / giá trị demo" descriptions, drops "(dữ liệu demo)" from size-chart tolerance and moves the SKU from `DEMO-…` to `WL-…` (`DEMO-MFG04-POLO-01` → `WL-POLO-101`, `DEMO-P1-CAP_BASEBALL` → `WL-CAP-BASEBALL`, `DEMO-STYLE-POLO-BAND` → `WL-POLO-BAND`). Child-row counts match the previous versions for all 81; SKUs stay unique.
+- Not changed by design: 3 archived products (immutable), 11 design-request texts (immutable snapshot), order snapshots (`product_name_snapshot`, `sku_snapshot`), signed contracts, notifications, events and saved Analytics results.
+- Effect: 4 approved designs of 2 customers pointed at the old product versions. Owner asked to restore them: each got the version a customer re-save creates (same options and placements, `CustomerUploaded`/`Approved`, current product version), and all 4 are orderable again. Published descriptions that `cleanDescription` used to hide are now shown.
+- Code: Storefront studio-image map, featured products, search popularity and the MFG-04 demo-image rule now use the new SKUs; one catalog test fixture follows.
+- Checks: typecheck passed. `npm test` 408/409; the failing case `staff: production page, isolated shell and unreleased route` (expects 307, gets 200) also fails on unchanged `dev`. Localhost `/catalog` shows the 12 Published products with `WL-` SKUs and their images; no `DEMO-` left in Catalog output.
+- Service usage: Supabase MCP SQL on `weavelink-database`. No n8n or Vercel calls.
+- Remaining: older checkouts keep working; the home page already falls back to suggestions when a featured SKU is missing, and every Published product has a database cover image. With owner approval, `tools/prepare_catalog_demo.mjs`, `tools/check_catalog_discovery_live.mjs` and `tools/check_catalog_services_live.mjs` now use the `WL-` SKUs, " · Mẫu n" names, the new description and a neutral image caption; the preparer's 47 SKUs match the existing products, so `--apply` creates nothing new. Checked with `node --check` and the preparer's offline dry run; the live checks were not run. Their older stale assertions (for example 50 Published products) are unchanged. The archived `tools/fixtures/catalog-style-demo-products.sql` and the `data/` seed keep `DEMO-` SKUs and do not touch the class database.
+
+### 2026-12-17 14:00 +07:00 — Ngọc Anh — dev-na-design-save-fix — Dony design save, fabric colour, discontinued label
+
+- Task: the parts of Task 3 (PR #98) still needed on current `dev`. The product-version ordering fix from PR #98 is dropped because `orderable_product_version` on `dev` supersedes it.
+- Fixes: (1) Staff "Save draft version" works again: the page no longer sends `design_id: null`, and sends the fabric and print method that the applied database function has required since 2026-12-16; (2) Sales chooses fabric, fabric colour and print method for a Dony design, and the Customer sees them before approving; (3) My designs shows "Product discontinued" for a design whose product is no longer Published.
+- Changed files: Staff `design-workspace/workspace.tsx`, `lib/design-workspace.ts`; Storefront `request-detail.tsx`, `lib/design-requests.ts`, `lib/design-server.ts`, `designs/gallery.tsx`; two migration files added for functions already applied on 2026-12-16; this log.
+- Checks: typecheck and build passed, `npm test` 446/446. Localhost, synthetic data: new request DR-FD128241, assessed Simple, Sales saved V1 (100% cotton, Navy, Direct print) and shared it, Customer saw the choices and approved, quote and order SO-2026-0067 succeeded. My designs showed both the discontinued and the re-save labels.
+- Service usage: Supabase MCP read-only queries; test rows created through the apps. No new migration applied. No n8n or Vercel calls.
+- Remaining: Dony designs approved before this fix have no fabric colour and stay unorderable; how to handle them needs an owner decision.
+
+### 2026-12-17 15:07 +07:00 — Thanh — dev-thanh-order-entry-points — Three more places to start an order
+
+- Task: the member asked for ordering to be available in more sensible places. Until now an order could start only from My designs, the design tool and an approved design request.
+- Changed: My orders has a "+ Create order" button that opens My designs, because every order needs a saved design.
+- Changed: a Completed or Cancelled order shows "Order this design again" when the design's latest saved version can still be ordered (same conditions as the order form). Quantities are not copied; buyer and delivery details come from the latest order.
+- Changed: a product page shows "Order your saved design" to a signed-in Customer who has an orderable saved design of that product. One design opens the order form; several open My designs filtered by product.
+- Checks: typecheck, both builds and 447/447 tests passed (one new). On localhost with the demo Customer all three links opened the right page, the reorder button matched the order form for every finished order, guests did not see the product-page link, and the layout held at 375 px. No order was created by this check.
+- Also checked earlier on 2026-12-17 (after PR #111): full demo journey from the prefilled form to quote, order SO-2026-0066, digital approval and cancellation. The order used a design saved on an older product version. The test order is Cancelled.
+- Found, not fixed: an order without a physical sample still shows "Your sample is approved" and ticks the two sample steps.
+- Observed: one 503 on an order detail that succeeded on retry, while all pages, including the catalog, were slow (1–19 s). The new query takes about 1 ms per order, so it is not the cause.
+- Service usage: read-only Supabase queries. No migration, n8n or Vercel calls.
+- Remaining: review and merge through `dev`.
+
+### 2026-12-17 15:17 +07:00 — QA (Quốc Anh) — dev-qa-cycle3 — Cycle 3 plan, automated regression and database check
+
+- Task: plan the remaining code-based testing and start Cycle 3 on `dev` `1e977f7`. The 14-step plan (C3-1 to C3-14) is in the [QA tracker](../testing/qa-tracker.md).
+- Changed: `tools/aut_cases.mjs` maps the three new test files (`design-spin-section` to SF-AUT-004, `order-options` and `sample-terms` to SYS-AUT-005); `tests/integration/lib.mjs` records Cycle 3; 20 run records, registers, reports and tracker. No application code changed.
+- Checks (15:13:42–15:14:26 +07:00): typecheck, both builds, `npm test` 446/446 in 85 files, and all 20 automated cases PASS. The known Staff build warning (`product-images.ts:65`) remains.
+- Database, read-only: one December migration has no SQL in the repository, `sales_read_active_contract_templates` (two policies letting Sales read Active contract templates). Its owner should commit it. Published products have MOQ 10 and maximum 499, as in `dev`, so the order-flow test is no longer blocked by the database.
+- Found: `tests/integration/SYS-INT-001.mjs` does not send `buyer_type`, which design requests now require; update it before rerunning (C3-5).
+- Service usage: Supabase MCP read-only queries. No n8n or Vercel calls.
+- Remaining: integration reruns (C3-5, C3-6), SYS-INT-002, SYS-E2E-002, and the cases that need owner approval (C3-9 to C3-11). BUG-17 is still open.
+
+### 2026-12-17 15:24 +07:00 — QA (Quốc Anh) — dev-qa-cycle3 — Cycle 3 integration regression
+
+- Task: rerun the seven integration cases on `dev` `1e977f7` (C3-5 and C3-6). No application code changed.
+- Results: SF-INT-001 8/8, ST-INT-001 8/8, ST-INT-002 12/12, ST-INT-003 11/11, ST-INT-004 10/10 and SYS-INT-001 15/15 PASS. SF-INT-002 FAIL 9/10 on the open BUG-17 (`catalog-query.ts:58`).
+- Scripts: SYS-INT-001 sends the declared buyer type and checks that a missing type and Reseller Shop are refused. ST-INT-003 uses the pipeline stages in force since 2026-12-12; its earlier skip step aimed at the retired Qualified stage and proved nothing, so it was corrected and rerun (both runs kept). `lib.mjs` accepts a run type and previous run.
+- Documents: S27 and MFG-08 still describe the Qualified stage; the spec owner should align them.
+- Data written, all synthetic: design request `f1890dad` (Cancelled, kept), two S47 result snapshots (expire 2026-12-24), and one lead assigned to the UAT Sales and returned to its owner. Read back: no SYS-INT-001 request is open, the UAT Sales has no active assignment, orders still total 67.
+- Service usage: Supabase MCP read-only queries and the local apps. No n8n or Vercel calls.
+- Remaining: C3-7 (order flow up to the deposit) next, then C3-8. C3-9 to C3-11 need owner approval.
+
+### 2026-12-17 15:31 +07:00 — QA (Quốc Anh) — dev-qa-cycle3 — Order flow up to the deposit, four new defects
+
+- Task: C3-7, new case SYS-INT-002 on `dev` `1e977f7`, with both local apps and the shared class database. Per the owner decision of 2026-12-16 it stops before the deposit and cancels its orders. No application code or migration changed.
+- Result: FAIL 28/33 (run-003). Passed: quantity limits, tier totals, buyer rules, state gates, the order without a sample, contract generation and PDF hash, signing checks, deposit plus balance, agreement of both sites, and cancellation.
+- **BUG-18 (High):** accepting a sample revision quote returns 503. The order role has no UPDATE right on `orders.sample_fee_vnd`.
+- **BUG-19 (High):** an order below 50 garments with a requested sample returns 503. `orders_total_with_design_fee_check` does not include the sample fee.
+- **BUG-20 (Medium):** after a revision request, the server still accepts approval of the rejected design.
+- **BUG-21 (Medium):** a quote replaced by a production choice still creates an order.
+- BUG-18 and BUG-19 come from `20261216150000_buyer_declaration_sample_rules.sql`; both need a migration. Causes and likely fixes are in the [defect register](../testing/test_evidence/storefront/bug_report.md).
+- Data written, all synthetic: two designs for the demo Customer, quotes, and orders `SO-2026-0068` to `SO-2026-0073`, all Cancelled without payments and kept; four were for the test itself and two came from BUG-21. The demo Customer's lead is unchanged and no Sales case was linked. Contract PDFs stay in Storage.
+- Service usage: Supabase MCP read-only queries and database logs. No n8n or Vercel calls.
+- Remaining: assign BUG-17 to BUG-21; retest in C3-12. C3-8 (browser journey) can start now. C3-11 should wait for BUG-18 and BUG-19.
+
+### 2026-12-17 15:40 +07:00 — QA (Quốc Anh) — dev-qa-cycle3 — Browser journey for design requests
+
+- Task: C3-8, new case SYS-E2E-002 on `dev` `1e977f7`: Playwright with separate Customer and Sales Admin sessions on the two local apps. No application code changed.
+- Result: PASS 14/14, with 14 screenshots: sign-in return, form validation, reference upload, review and Complex fee, fee acceptance, private draft, shared proof, revision and reply, refusal of an approval from an outdated tab, second proof, approval, Delivered on both sites.
+- **BUG-22 (Low, Staff):** the design workspace still warns about unsaved changes after a proof is saved. **BUG-23 (Low, Storefront):** the request form still mentions Reseller Shops.
+- The script runs only when `RUN_DIR` names a new evidence folder, so `npm run test:e2e` alone never writes data. It keeps no browser trace, because a trace would store the typed test passwords. `tests/integration/lib.mjs` now records the method, command and a screenshot link per step.
+- Data written, all synthetic: design request `8c5ea239` (Delivered, accepted fee 150,000 VND, not linked to an order), one design with two versions, one feedback and one reply. The lead's stage and version are unchanged; its design list gained one orderable design.
+- Service usage: Supabase MCP read-only queries. No n8n or Vercel calls.
+- Remaining: C3-9 to C3-11 need owner approval; C3-12 and C3-13 wait for the fixes of BUG-17 to BUG-23.
+
+### 2026-12-17 10:30 +07:00 — An Khánh — dev-staff-ui — Contract screens: row menu, real PDF preview, read-only Sales view
+
+- Requests (owner, this session): fix the "⋯" row menu layout; explain why an order's contract PDF differs from the template screen; preview templates as the PDF sent to customers; give Sales the Sales Admin Contracts screen without create/edit.
+- Finding: SO-2026-0052's contracts (v1 Superseded, v2 Signed, 2026-11-11) use the fixed `CLASSROOM_DEMO_V1` layout without template terms; 37 of 52 stored contracts predate templates. New contracts add the "Điều khoản theo mẫu" section. The old template preview was a mock "paper", not the PDF.
+- Changed:
+  - `apps/staff/src/app/globals.css`: row-menu items left-aligned (`.staff-order-outline` centred them); PDF frame style; sticky preview column.
+  - `apps/staff/src/lib/contract-terms.ts`, `order-operations.ts`: one `orderContractSnapshot` shared by contract generation and the preview.
+  - `apps/staff/src/lib/contract-templates.ts`: preview action can return `format:"pdf"` from the same renderer; board, template detail and preview open to Sales read-only (`?scope=sales`, Active templates, row-scoped contracts); removed the now-unused `activeContractTemplates`.
+  - `apps/staff/src/app/admin/contracts/contracts.tsx`, `templates/editor.tsx`: `sales` read-only mode; live PDF preview with "Open PDF in new tab"; placeholders moved under the body.
+  - `apps/staff/src/app/consultant/contracts/page.tsx`, new `consultant/contracts/templates/[id]/page.tsx`.
+  - `apps/staff/next.config.mjs`: bundle the PDF fonts for `/api/admin/contracts/templates`.
+  - New migration `supabase/migrations/20261217100000_sales_read_active_contract_templates.sql` (Sales SELECT on Active templates and their active version). Before it, a read-only check showed a Sales-only role read 0 templates. Applied 2026-12-17 through a Supabase MCP notebook (`dev-staff-ui · Sales read Active contract templates`, user-confirmed) and recorded as version `20261217100000`; read-back: Sales sees the 2 Active templates with only their active version, Sales Admin still sees all 5.
+- Checks: typecheck, both builds, `npm test` 441/441. Localhost 3011 (multi-role account): row menu left-aligned; template editor shows the real PDF and re-renders after edits; `/consultant/contracts` read-only with only the Active filter.
+- After the migration, `/consultant/contracts` lists the 2 Active templates with View only, and the template page is read-only ("No order available to preview": the account has no assigned orders as Sales).
+- Not verified: Sales PDF preview and Contracts tab with an assigned order; contract PDF preview on Vercel (font tracing).
+- Note: this checkout runs on 3010/3011 (`.env` origins); 3000/3001 were dev servers from another local folder and were stopped at the user's request.
+- Updated from `dev` at `f4a28c6` (PRs #108–#110); only this log conflicted (both entries kept). PR #109 raised template bodies to 16,000 characters, so the template action's request limit went from 16 KiB to 64 KiB (Vietnamese text is up to 3 bytes per character). Rechecked: typecheck, both builds, 441/441 tests; the bilingual B2B template (10,752 characters) renders as a PDF preview on 3011.
+- Service usage: read-only Postgres queries (policies, SO-2026-0052 contracts); Supabase MCP notebook (one read cell, one migration cell); no n8n or Vercel.
+
+### 2026-12-17 13:40 +07:00 — An Khánh — dev-staff-ui — Contracts by language, terms from page 2, sample preview, version restore
+
+- Requests (this session): Vietnamese or English contracts instead of bilingual ones; the order summary ("invoice" part) in the chosen language; template terms from page 2; a fixed preview record; a review of the editor UI, editing, version history and rollback; suggestions for a more credible contract.
+- Data model: migration `20261217160000_contract_template_language.sql` adds `contract_templates.language` ('vi'|'en', default 'vi') and `contract_template_versions.restored_from_version`, archives the two unused bilingual templates and adds English B2B/B2C templates from `docs/build/contract-templates/*.en.txt` (Vietnamese section names replaced by the English PDF headings).
+- PDF (`apps/staff/src/lib/contract-pdf.ts`): labels, money (`1,030,000 VND` / `1.030.000 VND`), dates and buyer-type labels follow the language; page 1 = order, parties (now including Dony as Party B, from the approved template text), products, total, production terms, payment; template terms start on page 2 with bold article headings; closing confirmation block for both parties; footer with order, template version and "Page x/y"; previews carry a "BẢN XEM TRƯỚC"/"PREVIEW" watermark. Noto Sans 700 added (and traced in `next.config.mjs`).
+- Placeholders (`contract-terms.ts`): one pure `placeholderValues` for both languages; fixed synthetic sample order `SO-MAU-0001`; generation stores language and contract version in the snapshot.
+- API (`contract-templates.ts`): language required on create; `restore_version` copies an earlier version into a new one; preview accepts `order_id:"sample"` and the language.
+- UI: editor rebuilt (name + language, terms editor with counter, placeholders, version history with View/Restore, sticky PDF preview with "Fixed sample data" default); Contracts list shows language; order detail asks for the contract language before the template; S39 picker shows language.
+- Checks: typecheck, both builds, `npm test` 442/442 (new test: terms on page 2, English rendering, language-specific placeholder values).
+- Migration applied 2026-12-17 through the Supabase MCP notebook `dev-staff-ui · Contract template language` after the user's go-ahead, recorded as `20261217160000`. Read-back: 4 Active templates (2 vi, 2 en), the bilingual ones Archived, English bodies identical to the migration file (MD5), Sales sees the 4 Active templates.
+- Not verified on localhost yet: the staff session had expired and needs the user to sign in again.
+- Service usage: read-only Postgres queries; Supabase MCP notebook (one read cell, one migration cell).
+
+### 2026-12-17 16:10 +07:00 — An Khánh — dev-staff-ui — Contract review fixes and wording without "demo"
+
+- Review on localhost 3011 (Sales Admin session) of the template list, editor, English and Vietnamese PDF previews, version view, order-detail template picker and the Sales template API.
+- Fixed:
+  - Contract language picker: the native select drew a second border inside the field; now two choice cards (Tiếng Việt / English) that lock after creation.
+  - Template list: Active first, then Draft, then Archived (archived bilingual templates were on top).
+  - English previews used Vietnamese sample data; the fixed sample now follows the template language.
+  - PDF: Party A (buyer) is listed before Party B (Dony), as in the clauses. The signature boxes show the party name with blank representative and date lines (previously the company name sat in "Full name"). The confirmation block is kept together. The preview watermark is horizontal (rotated glyphs misplaced Vietnamese marks).
+  - Removed classroom/demo wording on request: the PDF subtitle line, "Thuế demo"/"Tax (demo)" → "Thuế"/"Tax", "Demo contract vN" (order detail), "Tax (demo)" and "Fixed demo template" (contract screens). The template text itself still states that system confirmation is not a certified digital signature.
+  - Editor: no duplicate back link; preview shows "Rendering the PDF…" instead of a misleading validation hint while loading.
+- Checks: typecheck, both builds, `npm test` 442/442; localhost visual check of both PDFs (4 pages: summary, terms from page 2, confirmation block) and the picker in order SO-2026-0062 (no contract generated).
+- Not exercised (would write to the shared database): saving, restoring or publishing a version, and generating a real English contract.
+- Not changed: "Demo tax estimate" on the Storefront quote summary and the "B2B2C – Reseller Shop" pipeline tab, both outside the contract screens.
+- Service usage: read-only Postgres queries; no Supabase writes.
+
+### 2026-12-17 16:30 +07:00 — An Khánh — dev-staff-ui — Remaining "demo" label and retired Reseller Shop tab
+
+- Storefront quote summary (`apps/storefront/src/app/orders/summary/summary.tsx`): "Demo tax estimate" → "Tax" (value unchanged, 0 VND); `packages/auth/src/vi-dictionary.ts` adds "Tax" → "Thuế".
+- Staff Sales Pipeline (`apps/staff/src/app/admin/pipeline/cases.tsx`): the "B2B2C – Reseller Shop" tab is removed (Reseller Shop retired 2026-12-17). The two historic Reseller Shop cases keep their label and stay under All customers; an old `?model=b2b2c` link opens All customers.
+- Checks: typecheck, both builds, `npm test` 442/442; localhost 3011 pipeline shows All customers, B2B, B2C and Unclassified only. The Storefront quote page was not opened (needs a signed-in Customer with a quote).
+- Service usage: none.
+
+### 2026-12-17 16:55 +07:00 — An Khánh — dev-staff-ui — Vietnamese wording for the contract screens
+
+- `packages/auth/src/vi-dictionary.ts`: about 40 entries for the template editor (language choice, terms, placeholders, version history, PDF preview), the Sales read-only view, the order-detail picker and the S39 contract detail; "English" shows as "Tiếng Anh" in VN mode.
+- `packages/auth/src/vi-translate.ts`: patterns for versioned wording ("Save as v3", "Publish v2", "Active v2 · latest v3 not published", "Viewing v1 from … (read-only).", "Restore as v3", "Back to latest v2", "Restored from v1", "Saving creates v3…", "v3 is saved but not published…", "Contract v2", "Deposit (50%)", "cycle 1", "This version is … and stays as an audit record.", "template v2").
+- Sentences that React split around numbers were made single strings so they can be matched (`editor.tsx`, `[contractId]/contract.tsx`, `orders/[id]/detail.tsx`). The preview order list no longer uses an `<optgroup>` label, which the translator cannot reach.
+- Checks: typecheck, both builds, `npm test` 442/442. In VN mode on localhost 3011, a text-node scan found no untranslated interface text on the template list, editor (including viewing an old version), new template, Sales contracts and S39 detail pages; remaining English is data (template names, IDs, SHA-256). The textarea's `aria-label` stays English because the translator skips textareas by design.
+- Service usage: none.
+
+### 2026-12-17 17:15 +07:00 — An Khánh — dev-staff-ui — PDF preview loading indicator
+
+- Template editor (`editor.tsx`, `globals.css`): while the preview PDF is being rendered, a spinner and "The PDF is loading… / Please wait a few seconds." (VN: "PDF đang được tải… / Vui lòng chờ vài giây.") cover the PDF frame. It appears as soon as the name, terms, language or preview record changes (not only after the 800 ms debounce) and the "Open PDF in new tab" link is hidden until the new PDF is ready. Slower spin under reduced-motion settings.
+- Checks: typecheck, both builds, `npm test` 442/442. Localhost 3011 (VN mode): overlay with spinning indicator on page load, gone with the PDF shown after rendering, shown again after an edit.
+- Service usage: none.

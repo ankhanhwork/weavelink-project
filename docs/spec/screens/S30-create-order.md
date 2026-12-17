@@ -14,7 +14,7 @@
 
 ## 1. Purpose
 
-**Shown when:** The customer enters exact recipient name, phone and full delivery address (address line, ward and province), chooses positive integer quantities by supported size, confirms whether this order is for a Business Buyer or Reseller Shop, and requests a server-priced quote for an owned eligible design. These are Dony's only customer purchasing models; each requires legal name, tax ID and billing address as commercial snapshots, not tenant or authorization data. The server enforces product MOQ and max_units_per_order and revalidates the saved design against every selected size. All identifiers and permissions come from the server session; recoverable failures preserve entered values.
+**Shown when:** The customer enters exact recipient name, phone and full delivery address (address line, ward and province), chooses positive integer quantities by supported size, confirms whether this order is for a Business Buyer, Reseller Shop or Individual (B2C) buyer, and requests a server-priced quote for an owned eligible design. These are Dony's only customer purchasing models; each requires legal name (full name for an Individual), billing address and, except for an Individual, tax ID as commercial snapshots, not tenant or authorization data. The server enforces product MOQ and max_units_per_order and revalidates the saved design against every selected size. All identifiers and permissions come from the server session; recoverable failures preserve entered values.
 
 **The user leaves this screen when:** An authorized action in section 5 succeeds, the user follows a role-allowed global route, or they return to the validated originating route.
 
@@ -43,7 +43,7 @@ This updated illustrative mockup includes the required delivery fields and busin
 | 9 | ward | Field / control | string, required | As specified | Trimmed, 1..100 characters. |
 | 10 | province | Field / control | string, required | As specified | Trimmed, 1..100 characters. |
 | 11 | country | Field / control | enum, required | As specified | Exactly VN. |
-| 12 | buyer_type | Required order-purpose selector | Business Buyer or Reseller Shop | Yes; no default | Business Buyer means company uniforms/garments for its staff; Reseller Shop commissions its own designs/specifications for Dony to manufacture for resale. Neither means buying Dony ready-made stock; neither is a system role or tenant boundary. |
+| 12 | buyer_type | Required order-purpose selector | Business Buyer, Reseller Shop or Individual (B2C) | Yes; no default | Business Buyer means company uniforms/garments for its staff; Reseller Shop commissions its own designs/specifications for Dony to manufacture for resale; Individual is a B2C person ordering a small batch from 10 garments (Owner decision 2026-12-16). None means buying Dony ready-made stock; none is a system role or tenant boundary. Individual gives full name and address; tax ID is optional. |
 | 13 | buyer_legal_name / buyer_tax_id / billing_address | Required business-detail fields | Required for both buyer types | Yes | Trimmed strings; legal name 1..200, tax ID 1..50, billing address 1..250. Values are snapshotted to quote/order/contract; no tax-registry verification is claimed. |
 | 14 | client customer_id/buyer_organization_id/unit_price/total | Prohibited client authority | Server-derived | Yes | Resolve Customer session; never trust client organization ID, unit price or total. The organization is descriptive commercial data, not tenant authority. |
 | 15 | expected_version / Idempotency-Key | Version / UUID | Required for mutation | Yes | Reject stale state; financially significant order create is idempotent. |
@@ -108,7 +108,7 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 Applies MFG-04 section 5.6; where this differs from text above, this section applies.
 
-- Quantity limits follow MFG-04 5.6.2 (MOQ 30/50/500, maximum 499 or 999 per order); above the maximum the form offers "Contact Dony for a quote" instead of submitting.
+- Quantity limits follow MFG-04 5.6.2 (MOQ 10, maximum 499 per order unless Staff set other per-product values); above the maximum the form offers "Contact Dony for a quote" instead of submitting.
 - The server re-checks material–colour mapping and the four print conditions before creating a quote; a quantity outside a method's recommended range is a warning only.
 
 ## Completion checklist
@@ -119,3 +119,8 @@ Applies MFG-04 section 5.6; where this differs from text above, this section app
 - [x] Navigation and acceptance scenarios are explicit.
 - [x] Responsive and accessibility requirements are documented in this screen.
 - [x] No unresolved screen-level decisions remain.
+
+## Owner decisions 2026-12-16
+
+- Order type is prefilled from the Customer's latest order, else latest design request; the Customer may change it.
+- Below 50 garments, an optional **Make a physical sample first** checkbox adds a sample fee of one garment at the 10–49 price to the quote. From 50 garments the sample is required and free. See MFG-06 "Owner decisions 2026-12-16".

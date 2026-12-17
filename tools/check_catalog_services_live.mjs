@@ -26,7 +26,7 @@ try{
  evidence.storage=true;console.log("PASS actual private Storage signed upload and image finalization.");
  stage="product creation";
  const source=await read(await send("/api/admin/products/5c164018-f3c8-5a17-a8ac-71770c0d0e75"));
- const product={...source.product,name:"Storage integration demo",sku:`DEMO-STORAGE-${crypto.randomUUID()}`,image_asset_ids:[asset]};
+ const product={...source.product,name:"Áo thun trơn",sku:`WL-STORAGE-${crypto.randomUUID()}`,image_asset_ids:[asset]};
  const created=await read(await send("/api/admin/products",{key:crypto.randomUUID(),action:"save",product}));fixture=created.id;evidence.product_id=fixture;evidence.asset_id=asset;
  assert.equal((await fetch(`${store}/api/catalog/${fixture}`)).status,404);
  let model=await read(await send(`/api/admin/products/${fixture}`));await mutation("publish",model);

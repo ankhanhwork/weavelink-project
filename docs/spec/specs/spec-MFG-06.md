@@ -21,7 +21,7 @@ The required business sequence is:
 
 **approve digital design → prepare and send physical sample → approve received sample → sign the sample-bound contract → pay deposit → produce and deliver/receive goods → pay remaining balance → complete order.**
 
-The Customer may represent a Business Buyer ordering uniforms or garments for internal use, or a Reseller Shop commissioning Dony to manufacture the shop's own design for resale. Buyer Organization data is descriptive customer/billing information, not a tenant or authorization boundary.
+The Customer may represent a Business Buyer ordering uniforms or garments for internal use, a Reseller Shop commissioning Dony to manufacture the shop's own design for resale, or an Individual (B2C) person ordering a small batch from 10 garments (Owner decision 2026-12-16). Buyer Organization data is descriptive customer/billing information, not a tenant or authorization boundary.
 
 **In scope:** server quote; idempotent order creation; explicit digital-design approval; physical-sample preparation, dispatch, receipt, approval or revision; transition to contract; separate deposit and balance payment purposes; signed VNPay notification validation; reconciliation; refund of captured funds; customer receipt acknowledgement; payment receipt and order completion.
 
@@ -240,6 +240,19 @@ sequenceDiagram
 | `AwaitingDeposit` | `Cancelled` | Cancel / owning Customer or Sales Admin | Allowed per MFG-07 US-2; Sales Admin supplies a reason; if a late deposit succeeds after cancellation, record and refund it under BR-006/BR-013 without reopening the order (MVP: record it and set `manual_refund_required` under BR-019). |
 | `Confirmed` | `Cancelled` | Cancel / owning Customer or Sales Admin (post-MVP; MVP returns 409 under BR-019) | Allowed before production under MFG-07; release any scheduled/locked assignment atomically and invalidate the affected plan for revalidation. Sales Admin supplies a reason; refund captured funds under BR-013. Sales employees cannot cancel. |
 
+### Owner decisions 2026-12-16: buyer type, sample and contract rules
+
+These rules take precedence over BR-001, BR-002, BR-009 and BR-015 where they differ.
+
+- **Customer models (owner decision 2026-12-17).** Reseller Shop is retired: new design requests, orders and lead classifications offer only Business Buyer and Individual (B2C). Records already stored as Reseller Shop keep that type and label.
+
+- **Buyer type.** The Customer declares Business Buyer, Reseller Shop or Individual on the design request (S24) and chooses it again on each order (S30), prefilled from the latest order or request. Each order keeps its own buyer snapshot; the customer profile is not overwritten.
+- **Large Individual orders.** Individual orders above 99 garments are allowed but flagged for Sales to confirm the buyer (soft limit; no block).
+- **Physical sample.** From 50 garments a sample is required and free. Below 50 it is optional: the Customer may request one for a fee of one garment at the smallest-tier price including the order's material and print surcharges. Without a sample the order moves from digital approval straight to `PendingContract` and the contract binds no sample.
+- **Sample revisions.** The first revision is free; each later revision adds one more garment fee through the replacement quote.
+- **Sample fee.** `sample_fee_vnd` is a separate, non-discountable order line inside `total_vnd`, the contract total, deposit and balance. It is not a standalone payment, so BR-009 still holds.
+- **Contract for Individuals.** Individual orders use a separate Active template, "Điều khoản đặt may cho khách cá nhân", without legal-entity or tax fields. The signing step is unchanged.
+
 ### Analytics evidence integration (MFG-11)
 
 For MFG-11/F-DA-004, successful eligible S30 rendering supplies `checkout_started`; quote requests, stale quotes and validation failures do not create orders. When a validated journey reference exists, carry it through quote retries and committed order creation under MFG-11's attribution contract; missing or invalid analytics correlation is recorded as unknown and must not block a valid commercial operation or grant ownership. Payment/idempotency/quote rules remain authoritative.
@@ -250,8 +263,8 @@ Project committed digital/sample approval, cycle revision, accepted deposit/bala
 
 | Entity | Attributes (from Input/Output fields) | Relationships |
 | --- | --- | --- |
-| Quote | id, customer_id, originating_journey_id? (validated analytics correlation), buyer_type, buyer_organization_snapshot, design/product IDs and versions, quantities, address, merge/policy, merchandise subtotal, shipping, tax, design fee, total, deposit preview, expiry, version | Server-computed, customer-owned and consumed once; every order has exactly one Business Buyer or Reseller Shop snapshot, never authorization or tenant scope. |
-| BuyerOrganization snapshot | buyer_type, legal_name, tax_id, billing_address | Every order is either Business Buyer or Reseller Shop; S30 requires these fields for both and copies them immutably to Quote, Order and Contract. They are customer-provided commercial context, not login, role, tenant or authorization data. |
+| Quote | id, customer_id, originating_journey_id? (validated analytics correlation), buyer_type, buyer_organization_snapshot, design/product IDs and versions, quantities, address, merge/policy, merchandise subtotal, shipping, tax, design fee, total, deposit preview, expiry, version | Server-computed, customer-owned and consumed once; every order has exactly one Business Buyer, Reseller Shop or Individual snapshot, never authorization or tenant scope. |
+| BuyerOrganization snapshot | buyer_type, legal_name, tax_id, billing_address | Every order is Business Buyer, Reseller Shop or Individual; S30 requires these fields for all three (tax_id optional for Individual, stored empty) and copies them immutably to Quote, Order and Contract. They are customer-provided commercial context, not login, role, tenant or authorization data. |
 | Order | id, order_number, customer_id, originating_journey_id? (immutable validated analytics attribution), buyer_type, buyer_organization_snapshot, design/product/quote versions, status, price/address/quantity snapshots, approved_sample_id?, contract_id?, deposit_percent, contract_total_vnd, accepted_deposit_vnd, accepted_order_credit_vnd, balance_due_vnd, balance_due_at, received_at?, received_by_staff_id?, manual_refund_required (MVP, BR-019), version, timestamps | Made-to-order aggregate linked to required buyer snapshot, sample, contract, two payment purposes, fulfilment and optional merge batch. `order_number` follows BR-017. Optional BR-018 delivery estimates are recorded per shipment: on ProductionSample for the sample and with the MFG-07 goods-shipment fields for the order; there is no computed order-level estimate. |
 | ProductionSample | id, order_id, design_id/version, status InPreparation/Shipped/Approved/RevisionRequested, carrier?, tracking_number?, sent_at?, estimated_delivery_from?, estimated_delivery_to?, received_at?, approved_at?, feedback?, evidence, version | One current version per sample cycle; contract must reference the Approved version. |
 | PaymentTransaction | id, order_id, customer_id, purpose DEPOSIT/BALANCE, amount_vnd, currency VND, status Pending/Succeeded/Failed/Expired, provider references, paid_at?, refund_status, version | One active Pending attempt per order/purpose; provider events deduplicated. |
@@ -314,5 +327,5 @@ The repository DBIZ2 baseline is [`docs/spec/docs/function-list.md`](../docs/fun
 - [x] Digital design, physical sample, contract, deposit, delivery and balance gates are explicit.
 - [x] Status transitions, evidence, retries, concurrency and failure outcomes are defined.
 - [x] DEPOSIT and BALANCE payment purposes reconcile to the signed contract total.
-- [x] Business Buyer and Reseller Shop remain Customer contexts rather than tenants.
+- [x] Business Buyer, Reseller Shop and Individual remain Customer contexts rather than tenants.
 - [x] Standalone SERVICE/sample payment is excluded.

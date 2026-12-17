@@ -12,10 +12,10 @@ test("S17: name is required, trimmed and at most 120 characters even for a Draft
   assert.equal(productInput({...draft(),name:"a".repeat(120)},config).name.length,120);
   for(const name of ["","   ","a".repeat(121),undefined])assert.throws(()=>productInput({...draft(),name},config),{status:422,fields:{name:"Enter 1 to 120 characters."}});
 });
-test("Tiers reject overlaps, open intervals before later tiers and non-integer prices",()=>{
+test("Tiers start at the MOQ and reject overlaps, open intervals before later tiers and non-integer prices",()=>{
   const tier=(from,to,price=100)=>({quantity_from:from,quantity_to:to,unit_price_vnd:price});
-  for(const tiers of [[tier(2,10)],[tier(1,50),tier(50,100)],[tier(1,null),tier(20,100)],[tier(1,100,0.5)]])assert.throws(()=>productInput({...draft(),tiers},config));
-  assert.equal(productInput({...draft(),tiers:[tier(1,49),tier(50,null)]},config).tiers.length,2);
+  for(const tiers of [[tier(1,10)],[tier(11,20)],[tier(10,50),tier(50,100)],[tier(10,null),tier(20,100)],[tier(10,100,0.5)]])assert.throws(()=>productInput({...draft(),tiers},config));
+  assert.equal(productInput({...draft(),tiers:[tier(10,49),tier(50,null)]},config).tiers.length,2);
 });
 test("Rules reject unsupported size/geometry and permit bounded 2D rules",()=>{
   const area={size_label:"S",side:"Front",width_mm:300,height_mm:400,origin_x_mm:0,origin_y_mm:0};
@@ -49,4 +49,13 @@ test("MFG-04 5.6 / S17–S19: sub-category, industries and fabric colours are al
   const ok=productInput(base,full);assert.equal(ok.subcategory_code,"polo");assert.deepEqual(ok.industries,["restaurant"]);assert.equal(ok.options.length,3);
   for(const patch of [{subcategory_code:"cap_bucket"},{industries:["unknown"]},{audience:"kids"},{material_colors:[{material_profile_id:"m1",color_id:"c2"}]},{material_colors:[{material_profile_id:"m2",color_id:"c2"}]}])
     assert.throws(()=>productInput({...base,...patch},full),{status:422});
+});
+
+test("a saved unit cost blocks any tier below a 30% margin", async()=>{
+  const {minTierPrice}=await import("../apps/staff/src/lib/product-input.ts");
+  assert.equal(minTierPrice(60000),86000);
+  const priced=(price)=>({...draft(),unit_cost_vnd:60000,tiers:[{quantity_from:10,quantity_to:49,unit_price_vnd:115000},{quantity_from:50,quantity_to:null,unit_price_vnd:price}]});
+  assert.equal(productInput(priced(86000),config).unit_cost_vnd,60000);
+  assert.throws(()=>productInput(priced(85000),config),{status:422});
+  assert.equal(productInput({...draft(),tiers:[]},config).unit_cost_vnd,null);
 });

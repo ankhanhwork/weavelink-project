@@ -54,7 +54,7 @@ export async function salesPipeline(request:Request){
       || (filters.has("cases")&&filters.get("cases")!=="1"))){return failure(422,"INVALID_FILTER","Choose supported pipeline filters.");}
     if(request.method==="GET"){
       const stage=filters.get("stage"),model=filters.get("model"),search=filters.get("q"),page=Number(filters.get("page")??1),size=Number(filters.get("page_size")??20),owner=filters.get("owner");
-      if(!Number.isInteger(page)||page<1||page>10000||!Number.isInteger(size)||size<1||size>100||(stage&&!['LEAD_IN','ASSIGNED','CONTACTED','DESIGN_CONSULTATION','PROPOSAL_QUOTATION','SAMPLE_CONTRACT','CLOSED_WON','CLOSED_LOST'].includes(stage))||(model&&!['BusinessBuyer','ResellerShop','Unclassified'].includes(model))||(search&&search.length>100)||(owner&&!uuid.test(owner))||["awaiting","due_missing"].some(k=>filters.has(k)&&filters.get(k)!=="1"))return failure(422,"INVALID_FILTER","Choose a supported stage, customer type, owner, search and page.");
+      if(!Number.isInteger(page)||page<1||page>10000||!Number.isInteger(size)||size<1||size>100||(stage&&!['LEAD_IN','ASSIGNED','CONTACTED','DESIGN_CONSULTATION','PROPOSAL_QUOTATION','SAMPLE_CONTRACT','CLOSED_WON','CLOSED_LOST'].includes(stage))||(model&&!['BusinessBuyer','ResellerShop','Individual','Unclassified'].includes(model))||(search&&search.length>100)||(owner&&!uuid.test(owner))||["awaiting","due_missing"].some(k=>filters.has(k)&&filters.get(k)!=="1"))return failure(422,"INVALID_FILTER","Choose a supported stage, customer type, owner, search and page.");
     }
     if(request.method==="POST"){
       if(!sameOrigin(request.headers.get("origin"),originFor("Staff")))return failure(403,"ORIGIN_DENIED","This request is not allowed.");

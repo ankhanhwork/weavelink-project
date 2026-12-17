@@ -7,7 +7,7 @@ import type {Photo} from "../../../../../packages/domain/design/model";
 import type {Placement} from "../../../../../packages/domain/design/model";
 import {requestStates} from "../../../../../packages/domain/design/request";
 import {PhotoPreview} from "./new/photo-preview";
-type Card={orderable?:boolean;design_id:string;product_id:string;product_version_id:string;source:string;placements:Placement[];name:string;status:string;current_version:number;updated_at:string;print_method_name:string|null;print_method_code?:string|null;configuration_json:{color:string;material:string;print_method:string};photos?:Photo[];areas?:{side:"Front"|"Back";width_mm:number;height_mm:number}[]};
+type Card={orderable?:boolean;product_available?:boolean;design_id:string;product_id:string;product_version_id:string;source:string;placements:Placement[];name:string;status:string;current_version:number;updated_at:string;print_method_name:string|null;print_method_code?:string|null;configuration_json:{color:string;material:string;print_method:string};photos?:Photo[];areas?:{side:"Front"|"Back";width_mm:number;height_mm:number}[]};
 type RequestCard={request_id:string;product_id:string;name:string;state:string;version:number;created_at:string};
 export function DesignGallery(){
   const [items,setItems]=useState<Card[]>([]),[total,setTotal]=useState(0),[page,setPage]=useState(1),[busy,setBusy]=useState(true),[error,setError]=useState(""),[attempt,setAttempt]=useState(0);
@@ -37,12 +37,13 @@ export function DesignGallery(){
   // S25 (Printify "My products" style): one record per design; each save is a version inside it (S20 Versions tab).
   // Clicking a row/card opens the one detail screen (editor for own uploads, review page otherwise); Order is the only button.
   const back=(tab:string)=>`/designs?${new URLSearchParams({tab,page:String(page),...(size!==20?{page_size:String(size)}:{}),...(product?{product_id:product}:{}),...(status?{status}:{})})}`;
-  const open=(d:Card)=>d.source==="CustomerUploaded"?`/designs/new?${new URLSearchParams({product_id:d.product_id,design_id:d.design_id,return_to:back("saved")})}`:`/designs/${d.design_id}?tab=feedback`;
+  // A discontinued product cannot be edited or ordered, so its design card stays read-only.
+  const open=(d:Card)=>d.product_available===false&&d.source==="CustomerUploaded"?null:d.source==="CustomerUploaded"?`/designs/new?${new URLSearchParams({product_id:d.product_id,design_id:d.design_id,return_to:back("saved")})}`:`/designs/${d.design_id}?tab=feedback`;
   const openRequest=(r:(typeof requests)[number])=>`/design-requests/${r.request_id}?${new URLSearchParams({return_to:back("requested")})}`;
   const when=(t:string)=>new Date(t).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",dateStyle:"short",timeStyle:"short"});
-  const order=(d:Card)=>d.orderable===false?<span className="dg-stale" title="The product was updated. Open the design and save it again to order.">Product updated · open to re-save</span>:<a className="dg-btn dg-primary" href={`/orders/new?design_id=${d.design_id}`} onClick={e=>e.stopPropagation()}>Order</a>;
-  const nav=(href:string)=>()=>{window.location.href=href;};
-  const key=(href:string)=>(e:React.KeyboardEvent)=>{if(e.key==="Enter"){e.preventDefault();window.location.href=href;}};
+  const order=(d:Card)=>d.product_available===false?<span className="dg-stale" title="Dony no longer sells this product. The design is kept for your records.">Product discontinued</span>:d.orderable===false?<span className="dg-stale" title="The product was updated. Open the design and save it again to order.">Product updated · open to re-save</span>:<a className="dg-btn dg-primary" href={`/orders/new?design_id=${d.design_id}`} onClick={e=>e.stopPropagation()}>Order</a>;
+  const nav=(href:string|null)=>()=>{if(href)window.location.href=href;};
+  const key=(href:string|null)=>(e:React.KeyboardEvent)=>{if(href&&e.key==="Enter"){e.preventDefault();window.location.href=href;}};
   return <main className="design-page dg-page">
     <Breadcrumbs trail={[["My designs"]]}/>
     <header className="dg-heading"><div><h1>My designs</h1><p>Each design keeps every saved version; orders keep the exact version they used.</p></div><a className="dg-btn dg-primary" href="/catalog">+ New design</a></header>

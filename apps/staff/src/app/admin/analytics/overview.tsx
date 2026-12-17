@@ -15,7 +15,7 @@ const vnd=(v:number|null|undefined)=>typeof v==='number'?`${v<0?'-':''}₫${Math
 const shift=(date:string,days:number)=>new Date(Date.parse(`${date}T00:00:00Z`)+days*86400000).toISOString().slice(0,10);
 const day=(date:string,opts:Intl.DateTimeFormatOptions={day:'numeric',month:'short'})=>new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB',{...opts,timeZone:'UTC'});
 const stamp=(v:string)=>new Date(v).toLocaleString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
-const buyerLabel=(b:string|null)=>b==='BusinessBuyer'?'Business buyers':b==='ResellerShop'?'Reseller shops':'All segments';
+const buyerLabel=(b:string|null)=>b==='BusinessBuyer'?'Business buyers':b==='ResellerShop'?'Reseller shops':b==='Individual'?'Individual buyers':'All segments';
 // Every local day of the window (missing days count zero), grouped into 1- or 7-day buckets from the window start.
 function buckets(r:Result,size:number){
  const byDate=new Map(r.series.map(d=>[d.date,d])),out:{label:string;orders:number;new_customers:number;revenue:number;fee:number;cash:number}[]=[];
@@ -91,7 +91,7 @@ export function AnalyticsOverview(){
      <div className="tb-toolbar an-toolbar">
       <DateRangeChip label="Choose dates" from={start} to={end} onFrom={setStart} onTo={setEnd} toLabel="Through (inclusive)" min={result?.window.available_start} max={result?shift(result.window.available_end_exclusive,-1):undefined}/>
       <label className="tb-chip tb-ico-shirt"><span className="tb-label">Product</span><select value={product} onChange={e=>setProduct(e.target.value)}><option value="">All products</option>{result?.products?.map(p=><option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></label>
-      <label className="tb-chip tb-ico-users"><span className="tb-label">Buyer segment</span><select value={buyer} onChange={e=>setBuyer(e.target.value)}><option value="">All segments</option><option value="BusinessBuyer">Business buyers</option><option value="ResellerShop">Reseller shops</option></select></label>
+      <label className="tb-chip tb-ico-users"><span className="tb-label">Buyer segment</span><select value={buyer} onChange={e=>setBuyer(e.target.value)}><option value="">All segments</option><option value="BusinessBuyer">Business buyers</option><option value="ResellerShop">Reseller shops</option><option value="Individual">Individual buyers</option></select></label>
       <label className="tb-chip tb-ico-building"><span className="tb-label">Organization</span><select value={organization} onChange={e=>setOrganization(e.target.value)}><option value="">All organizations</option>{result?.organizations?.map(o=><option key={o.organization_id} value={o.organization_id}>{o.name} · {o.organization_id.slice(0,8)}</option>)}</select></label>
       <button type="submit" className="tb-apply" disabled={busy||!start||!end}>Apply</button>
       <button className="filter-clear" type="button" disabled={busy} onClick={clearFilters}>Clear filters</button>

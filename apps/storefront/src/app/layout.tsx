@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AccountMenu } from "@weavelink/auth/account-menu";
 import { LANG_COOKIE, toLang } from "@weavelink/auth/language";
+import { readSessionToken } from "@weavelink/auth/security";
 import { LanguageToggle } from "@weavelink/auth/language-toggle";
 import { AutoTranslate } from "@weavelink/auth/auto-translate";
 import { cookies } from "next/headers";
@@ -31,10 +32,10 @@ const footerText = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const lang = toLang((await cookies()).get(LANG_COOKIE)?.value), t = footerText[lang];
+  const jar = await cookies(), lang = toLang(jar.get(LANG_COOKIE)?.value), signedIn = Boolean(readSessionToken(jar.toString(), "Customer")), t = footerText[lang];
   return (
     <html lang={lang} className={font.variable}>
-      <body><AutoTranslate lang={lang} /><header className="store-header"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><span className="brand-mark">D</span><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><StoreNavigation lang={lang} /><LanguageToggle lang={lang} /><AccountMenu portal="Customer" /></header>{children}<footer className="store-footer"><div className="footer-company"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><span className="brand-mark">D</span><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><FooterContacts /></div><nav aria-label="Company information"><strong>{t.about}</strong><Link href="/about">{t.about}</Link><Link href="/catalog">{t.catalog}</Link><Link href="/contact">{t.contactUs}</Link></nav><nav aria-label="Contact"><strong>{t.contact}</strong><FooterPhone /></nav><small className="footer-copyright">© 2026 DONY Garment Manufacturing Co., Ltd.<span>{t.made}</span></small></footer><Copilot language={lang} /><StorefrontAnalytics /><SpeedInsights /></body>
+      <body><AutoTranslate lang={lang} /><header className="store-header"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><span className="brand-mark">D</span><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><StoreNavigation lang={lang} signedIn={signedIn} /><LanguageToggle lang={lang} /><AccountMenu portal="Customer" /></header>{children}<footer className="store-footer"><div className="footer-company"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><span className="brand-mark">D</span><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><FooterContacts /></div><nav aria-label="Company information"><strong>{t.about}</strong><Link href="/about">{t.about}</Link><Link href="/catalog">{t.catalog}</Link><Link href="/contact">{t.contactUs}</Link></nav><nav aria-label="Contact"><strong>{t.contact}</strong><FooterPhone /></nav><small className="footer-copyright">© 2026 DONY Garment Manufacturing Co., Ltd.<span>{t.made}</span></small></footer><Copilot language={lang} /><StorefrontAnalytics /><SpeedInsights /></body>
     </html>   
   );
 }

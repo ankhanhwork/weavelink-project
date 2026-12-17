@@ -245,7 +245,7 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | FR-003 | keyword, filters, price range, page | String / allowlisted values | Optional | search results | Paginated object | Keyword <=100; invalid values rejected |
 | FR-004 | authenticated Dony Sales Admin session | Session | Yes | S16 management list/actions | View model | Non-Dony-admin access prohibited |
 | FR-005 | authorized session | Session | Yes | S17 creation model | View model | Includes upload constraints |
-| FR-006 | name, SKU, base unit price, volume tiers, per-garment option surcharges, MOQ, attributes, capacity, image UUIDs, key | Fields / integer / arrays / key | Yes | Draft UUID/version and normalized price model | Object | VND values are nonnegative integers; 1..10 tiers; first tier starts at quantity 1; subsequent lower bounds strictly increase; capacity 1..10000; MOQ is explicit and <= capacity; invalid fields 422; duplicate SKU 409 |
+| FR-006 | name, SKU, base unit price, volume tiers, per-garment option surcharges, MOQ, attributes, capacity, image UUIDs, key | Fields / integer / arrays / key | Yes | Draft UUID/version and normalized price model | Object | VND values are nonnegative integers; 1..10 tiers; first tier starts at the product MOQ; subsequent lower bounds strictly increase; capacity 1..10000; MOQ is explicit and <= capacity; invalid fields 422; duplicate SKU 409 |
 | FR-007 | Dony product UUID / Sales Admin session | UUID / session | Yes | S18 edit model/version | View model | Foreign product inaccessible |
 | FR-008 | allowlisted changes, expected version | Values / integer | Yes | updated product/version | Object | Atomic; stale 409; relevant quote invalidation |
 | FR-009 | Dony product UUID/version | UUID / integer | Yes | confirmation/impact model | View model | Explicit confirmation |
@@ -271,7 +271,7 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | Rule ID | Rule | Why it exists |
 | --- | --- | --- |
 | BR-001 | SKU is unique across Dony's single product catalogue; canonical public route uses globally unique UUID. Buyer companies and Reseller Shops do not own separate product catalogues. | Avoid duplicate Dony catalog entries without implying multi-tenant product ownership. |
-| BR-002 | Base prices and surcharges are nonnegative integer VND; capacity is integer 1-10000; `min_order_quantity` is an integer 1..capacity. The Dony reference price list (section 5.6.2) sets MOQ 30/50/500 and capacity 499 (headwear 999) per category. | Keep pricing and production quantities bounded and deterministic. |
+| BR-002 | Base prices and surcharges are nonnegative integer VND; capacity is integer 1-10000; `min_order_quantity` is an integer 1..capacity. The Dony reference price list (section 5.6.2) sets MOQ 10 and capacity 499 for every product; Staff may adjust both per product. | Keep pricing and production quantities bounded and deterministic. |
 | BR-003 | Publish requires name, SKU, volume_pricing_tiers, category, safe image, sizes, colors, materials and capacity. | Prevent incomplete public products. |
 | BR-004 | Images are PNG/JPEG/WebP, actual MIME checked/scanned, <=10 MiB each and <=5/request. | Protect users and storage. |
 | BR-005 | Lifecycle is Draft → Published ↔ Hidden → Archived; archive is terminal. Drafts can be hard deleted. | Make visibility transitions explicit and allow cleanup of mistakes. |
@@ -375,7 +375,8 @@ This section records the owner-approved restructure of the Dony catalogue. Where
 
 - Pricing keeps BR-008: one volume tier by aggregate quantity + per-garment material surcharge + per-garment print surcharge.
 - Tier base price = the low end of Dony's published range for the category. Materials have a price grade: Phổ thông (+0), Tiêu chuẩn, Cao cấp. The Cao cấp surcharge is the smallest high–low gap across the category's tiers rounded down to 5,000 VND; Tiêu chuẩn is half of it rounded down to 5,000 VND, so no displayed price exceeds Dony's published high end.
-- MOQ: shirts (CAT02) 30; tees, polos, jackets and protective wear 50; headwear 500. `max_units_per_order` = 499 (headwear 999). Above that the product shows "Contact Dony for a quote" instead of a price.
+- MOQ: 10 for every product, so B2C Individual buyers can place small orders. `max_units_per_order` = 499 for every product. Above that the product shows "Contact Dony for a quote" instead of a price (Owner decision 2026-12-16; replaces MOQ 30/50/500 and headwear maximum 999).
+- Volume tiers: 10–49, 50–99, 100–299, 300–499. The 10–49 price is the former first-tier price +15% rounded to 1,000 VND; other tiers keep the former price at their first quantity. Staff edit MOQ, capacity and tiers per product on the Staff product editor; the first tier must start at the MOQ.
 - Polo uses the T-shirt table; protective trousers temporarily use Dony's trousers table (to be confirmed by Dony); sportswear and aprons stay Draft until Dony publishes prices.
 - Every price table carries the note: reference prices from the Dony 2025 price list, excluding printing; prices vary by material, technique and quantity; Dony confirms the official quote. Lead times are not displayed or promised.
 
@@ -408,7 +409,7 @@ This section records the owner-approved restructure of the Dony catalogue. Where
 
 #### 5.6.7 Review 2 additions (owner decision 2026-11-23)
 
-- Sportswear uses the T-shirt reference price list; aprons use the headwear reference price list (MOQ 500, maximum 999). Both are synthetic classroom values awaiting Dony confirmation.
+- Sportswear uses the T-shirt reference price list; aprons use the headwear reference price list (MOQ and maximum now follow 5.6.2: 10 and 499). Both are synthetic classroom values awaiting Dony confirmation.
 - Every in-scope sub-category has at least one Published product. Trousers and sets (protective trousers, protective sets, coveralls, sports trousers, sports sets) are out of scope and are not listed.
 - The Copilot shows only questions and answers, restores the previous conversation once, and uses one fixed sentence when data is insufficient (S14).
 - Catalog sort options: Best match, Default (A–Z), Newest, price low to high and price high to low, based on the displayed "From" price (S14).

@@ -39,7 +39,7 @@ export async function readCatalog(params: URLSearchParams) {
       coalesce((select jsonb_agg(m.material_label_snapshot) from app_private.product_materials m where m.product_version_id=v.product_version_id),'[]') as materials,
       (select vi.asset_id from app_private.product_variant_images vi where vi.product_id=p.product_id order by vi.side<>'Front',vi.color_name<>'White',vi.color_name limit 1) as cover_image_id,
       (select i.asset_id from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id order by i.display_order limit 1) as image_id,
-      (select a.storage_key like 'demo-assets/%' or p.sku like 'DEMO-MFG04-%' from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id order by i.display_order limit 1) as image_is_demo
+      (select a.storage_key like 'demo-assets/%' or p.sku ~ '^WL-[A-Z]+-1[0-9]{2}$' from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id order by i.display_order limit 1) as image_is_demo
       from app_private.products p join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version
       left join app_private.catalog_categories cc on cc.code=v.subcategory_code left join app_private.compare_groups g on g.code=cc.compare_group
       where p.status='Published'`);
@@ -99,7 +99,7 @@ export async function readProduct(productId: string) {
       coalesce((select jsonb_agg(jsonb_build_object('from',t.quantity_from,'to',t.quantity_to,'unit_price_vnd',t.unit_price_vnd::text) order by t.quantity_from) from app_private.volume_pricing_tiers t where t.product_version_id=v.product_version_id),'[]') as tiers,
       (select vi.asset_id from app_private.product_variant_images vi where vi.product_id=p.product_id order by vi.side<>'Front',vi.color_name<>'White',vi.color_name limit 1) as cover_image_id,
       coalesce((select jsonb_agg(i.asset_id order by i.display_order) from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id),'[]') as safe_image_ids,
-      coalesce((select jsonb_agg(i.asset_id order by i.display_order) from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id and (a.storage_key like 'demo-assets/%' or p.sku like 'DEMO-MFG04-%')),'[]') as demo_image_ids
+      coalesce((select jsonb_agg(i.asset_id order by i.display_order) from app_private.product_images i join app_private.assets a on a.asset_id=i.asset_id where i.product_version_id=v.product_version_id and (a.storage_key like 'demo-assets/%' or p.sku ~ '^WL-[A-Z]+-1[0-9]{2}$')),'[]') as demo_image_ids
       from app_private.products p join app_private.product_versions v on v.product_id=p.product_id and v.version=p.current_version
       where p.status='Published' and p.product_id=$1`, [productId]);
     const row = result.rows[0];

@@ -83,11 +83,7 @@ export function AccountMenu({ portal }: { portal: "Customer" | "Staff" }) {
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
           </button>
           {accountOpen && <div id="store-account-dropdown" className="store-account-dropdown">
-            {customer && <>
-              <span className="account-dropdown-label">My account</span>
-              <Link href="/designs" onClick={() => setAccountOpen(false)}>My designs</Link>
-              <Link href="/orders" onClick={() => setAccountOpen(false)}>My orders</Link>
-            </>}
+            {customer && <span className="account-dropdown-label">My account</span>}
             <Link href="/profile" onClick={() => setAccountOpen(false)}>{customer ? "My info" : "My Profile"}</Link>
             <button type="button" onClick={signOut} disabled={pending}>{pending ? "Signing out…" : "Sign out"}</button>
           </div>}

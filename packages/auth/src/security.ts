@@ -44,7 +44,7 @@ export function safeReturnTo(value: unknown, portal: Portal): string {
     const caseParams=["model","view","lead","case","order","page","q","order_status","product","from","to","stage","period"];
     const pipelineOk=!!caseRoute&&(!caseRoute[2]||uuid.test(caseRoute[2]))&&once(caseParams)
       &&["lead","case","order"].every(key=>!q.has(key)||uuid.test(q.get(key)??""))
-      &&(!q.has("model")||["b2b","b2b2c","unclassified","BusinessBuyer","ResellerShop","Unclassified"].includes(q.get("model")??""))
+      &&(!q.has("model")||["b2b","b2b2c","b2c","unclassified","BusinessBuyer","ResellerShop","Individual","Unclassified"].includes(q.get("model")??""))
       &&(!q.has("view")||["board","list"].includes(q.get("view")??""))
       &&(!q.has("page")||/^[1-9]\d{0,4}$/.test(q.get("page")??""))
       &&["from","to"].every(key=>!q.has(key)||/^\d{4}-\d{2}-\d{2}$/.test(q.get(key)??""))

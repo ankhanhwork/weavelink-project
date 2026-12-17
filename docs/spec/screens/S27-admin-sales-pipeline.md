@@ -444,3 +444,7 @@ Support 360px through desktop. Below 1024px the Board shows one column at a time
 ### Stage-label presentation
 
 Display `Design & Spec Alignment` as a single unbroken line in board headers, list cells, stage selectors and lead-detail progress bars. Use sufficient column/step width and horizontal scrolling where needed; do not insert a line break or change the canonical `DESIGN_CONSULTATION` stage, transition gates or B2B/B2B2C validation.
+
+### Customer-declared model (owner decision 2026-12-16)
+
+A new lead takes the customer model declared on its first design request (Business Buyer, Reseller Shop or Individual). Sales Admin may still classify or reclassify it. Leads classified Individual may choose Dony design support like Business Buyers.
