@@ -65,6 +65,8 @@ Storefront và Staff CRM là hai website có domain, application root và Vercel
 
 **Chốt loại khách · 17/12/2026.** Bỏ Reseller Shop; hệ thống chỉ còn khách doanh nghiệp (B2B) và khách cá nhân (B2C). Dữ liệu cũ giữ nguyên nhãn Reseller Shop. Bảng giá đổi sang 100/95/90/85% giá bậc 10–49, có giá vốn và chặn bậc lời dưới 30%. Thiết kế ghép đơn mới (Batch) đã chốt policy nhưng chưa viết spec và chưa làm code.
 
+**Hợp đồng theo ngôn ngữ · 17/12/2026.** Theo yêu cầu trong buổi làm việc, mỗi mẫu hợp đồng chỉ có một ngôn ngữ (Tiếng Việt hoặc English), không còn mẫu song ngữ. Sales Admin chọn ngôn ngữ trước, rồi chọn mẫu khi tạo hợp đồng. Toàn bộ PDF theo ngôn ngữ đó. Trang 1 là tóm tắt đơn hàng, gồm các bên, sản phẩm, giá trị và thanh toán. Điều khoản của mẫu bắt đầu từ trang 2, cuối hợp đồng có khung xác nhận hai bên. Xem trước dùng dữ liệu mẫu cố định SO-MAU-0001 hoặc một đơn thật, có dấu "Bản xem trước". Lưu hay khôi phục đều tạo phiên bản mới, không ghi đè; hợp đồng đã tạo giữ nguyên phiên bản đã dùng. Sales xem mẫu Active ở chế độ chỉ đọc. Nhánh `dev-staff-ui`. Migration `20261217160000` đã áp lên cơ sở dữ liệu lớp. Còn mở: kiểm tra trên localhost và tạo thử hợp đồng thật bằng tiếng Anh.
+
 ## 1. Mục tiêu và căn cứ
 
 Phát triển toàn bộ hành vi đã định nghĩa của MFG-01 đến MFG-11, qua hai giao diện Storefront và Staff CRM. Must/Should/Could/Won't tiếp tục là nhãn ưu tiên của bài nộp MVP. **MFG-12 S49/S50 được mở lại một phần** theo yêu cầu merge PR #29 ngày 2026-11-12; xem trạng thái và các phần chưa xây dựng ở bảng S49/S50 bên dưới. Quyết định trước đó ở §50 được giữ làm lịch sử; spec MFG-12 không đổi.

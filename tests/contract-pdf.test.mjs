@@ -5,7 +5,7 @@ import {renderContractPdf} from "../apps/staff/src/lib/contract-pdf.ts";
 
 test("MFG-09 fixed contract PDF embeds readable Vietnamese and authoritative demo totals",async()=>{
  const bytes=await renderContractPdf({orderNumber:"SO-2026-0001",buyerName:"Đại học Ánh Dương",buyerType:"BusinessBuyer",taxId:"DEMO-01",billingAddress:"12 Nguyễn Huệ, Quận 1",recipient:"Trần Hải Yến",phone:"0900000000",deliveryAddress:"12 Nguyễn Huệ, Quận 1, TP Hồ Chí Minh",product:"Áo thun cổ tròn",sku:"TS-001",designVersion:"design-v1",sampleCycle:1,quantities:{M:10,L:10},merchandiseVnd:1500000,designFeeVnd:0,shippingVnd:30000,discountVnd:0,taxVnd:0,totalVnd:1530000,depositPercent:50,generatedAt:"2026-11-07 10:00"});
- assert.equal(bytes.subarray(0,5).toString(),"%PDF-");const pdf=await PDFDocument.load(bytes);assert.equal(pdf.getPageCount(),1);assert.ok(bytes.length>5000);
+ assert.equal(bytes.subarray(0,5).toString(),"%PDF-");const pdf=await PDFDocument.load(bytes);assert.ok(pdf.getPageCount()<=2);assert.ok(bytes.length>5000);
  await assert.rejects(renderContractPdf({orderNumber:"",buyerName:"x",buyerType:"BusinessBuyer",taxId:"",billingAddress:"",recipient:"x",phone:"",deliveryAddress:"",product:"",sku:"",designVersion:"",sampleCycle:1,quantities:{},merchandiseVnd:10,designFeeVnd:0,shippingVnd:0,discountVnd:0,taxVnd:0,totalVnd:11,depositPercent:50,generatedAt:"now"}),RangeError);
 });
 test("MFG-09 renders a flexible-terms contract whose total subtracts the snapshotted incentive",async()=>{
@@ -25,4 +25,20 @@ test("MFG-09 FR-006 renders template clauses, wrapping long text onto a new page
  const shortPages=(await PDFDocument.load(short)).getPageCount();assert.ok(shortPages>=1&&shortPages<=2);
  const long=await renderContractPdf({...base,templateTerms:{name:"Mẫu dài",version:1,text:Array.from({length:40},(_,i)=>`Điều ${i+1}. ${"Nội dung điều khoản rất dài cần xuống dòng tự động. ".repeat(3)}`).join("\n")}});
  assert.ok((await PDFDocument.load(long)).getPageCount()>shortPages);
+});
+
+test("Owner 2026-12-17: template terms start on page 2 and the whole PDF follows the template language",async()=>{
+ const {placeholderValues}=await import("../apps/staff/src/lib/contract-terms.ts");
+ const base={orderNumber:"SO-2026-0101",buyerName:"Buyer",buyerType:"Individual",taxId:"",billingAddress:"A",recipient:"R",phone:"0900000000",deliveryAddress:"D",product:"Polo",sku:"P-1",designVersion:"v1",sampleCycle:1,quantities:{S:10},merchandiseVnd:1000000,designFeeVnd:0,shippingVnd:30000,discountVnd:0,taxVnd:0,totalVnd:1030000,depositPercent:50,generatedAt:"2026-12-17T03:00:00Z"};
+ const terms={name:"Mẫu",version:1,text:"ĐIỀU 1. CÁC BÊN\nNội dung ngắn."};
+ const vi=await renderContractPdf({...base,templateTerms:terms}),en=await renderContractPdf({...base,language:"en",preview:true,templateTerms:{...terms,text:"ARTICLE 1. PARTIES\nShort text."}});
+ // A short body still gets its own page after the page-1 order summary.
+ assert.equal((await PDFDocument.load(vi)).getPageCount(),2);assert.equal((await PDFDocument.load(en)).getPageCount(),2);
+ assert.notEqual(Buffer.compare(vi,en),0);
+ const o={order_number:"SO-1",total_vnd:1030000,merchandise_subtotal_vnd:1000000,shipping_vnd:30000,tax_vnd:0,merge_discount_vnd:0,design_fee_vnd:0,buyer_type:"Individual",buyer_legal_name:"B",buyer_tax_id:"",product_name_snapshot:"Polo",sku_snapshot:"P-1",address_line:"1 A",ward:"",province:"HCM",country:"VN",design_version_id:"v1"};
+ const v=placeholderValues(o,{sample_id:"S1",cycle:2},"Name","",'vi'),e=placeholderValues(o,{sample_id:"S1",cycle:2},"Name","",'en');
+ assert.equal(v["order.total_vnd"],"1.030.000 VND");assert.equal(e["order.total_vnd"],"1,030,000 VND");
+ assert.equal(v["buyer.type"],"Cá nhân (B2C)");assert.equal(e["buyer.type"],"Individual (B2C)");
+ assert.equal(e["order.approved_sample_id"],"S1 (cycle 2)");assert.match(e["order.balance_due_rule"],/^515,000 VND, due 7 calendar days/);
+ assert.equal(v["shipping_address"],"1 A, HCM, VN");
 });
