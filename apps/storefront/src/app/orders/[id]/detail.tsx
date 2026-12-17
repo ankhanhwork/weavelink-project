@@ -36,6 +36,7 @@ export function OrderDetail({id}:{id:string}){
  const revising=o.status==="AwaitingDigitalApproval"&&data.events.some(e=>e.event_type==="SampleRevisionRequested");
  const sampleRange=range(o.sample_estimated_delivery_from,o.sample_estimated_delivery_to),goodsRange=range(o.estimated_delivery_from,o.estimated_delivery_to);
 
+ const again=o.can_reorder?<a className="order-outline" href={`/orders/new?design_id=${o.design_id}`}>Order this design again</a>:undefined;
  // One banner per lifecycle state: only the action the current state owns is offered here.
  const banner:{title:string;text:string;actions?:ReactNode;tone?:string}|null=(()=>{switch(o.status){
   case "AwaitingDigitalApproval":return revising?{title:"Sample revision requested",text:"Save a revised design, then request its replacement sample quote. Your earlier sample and design stay on record.",actions:<><a className="order-primary" href={`/designs/new?product_id=${o.product_id}&design_id=${o.design_id}`}>Revise design</a><a className="order-outline" href={`/orders/new?design_id=${o.design_id}&order_id=${id}`}>Request replacement sample quote</a></>}:{title:"Approve your digital design",text:"Check the design version and quantities below. Approval lets Dony prepare your physical sample.",actions:<button className="order-primary" disabled={busy} onClick={()=>action({action:"approve-digital"})}>Approve digital design</button>};
@@ -47,8 +48,8 @@ export function OrderDetail({id}:{id:string}){
   case "InProduction":return {title:"Your order is in production",text:"Dony is producing your garments."};
   case "Shipped":return o.received_at?null:{title:"Your order has been shipped",text:o.delivery_evidence_verified_at?`Dony verified delivery on ${when(o.delivery_evidence_verified_at)}. Please confirm you received the goods. If you do not, receipt is confirmed automatically on ${when(autoConfirmAt(String(o.delivery_evidence_verified_at)))}.`:"Confirm once you receive the goods.",actions:<button className="order-primary" disabled={busy} onClick={()=>action({action:"confirm-receipt"})}>Confirm delivery received</button>};
   case "DeliveredAwaitingBalance":return balance>0?{title:"Pay the remaining balance",text:balanceOverdue(o)?`The balance was due by ${when(o.balance_due_at)} and is now overdue. No late fee applies and you can still pay.`:o.balance_due_at?`Receipt recorded. The balance is due by ${day(o.balance_due_at)}.`:"Receipt recorded.",actions:<a className="order-primary" href={`/orders/${id}/payment?purpose=BALANCE`}>{pending?"Continue balance payment":"Pay remaining balance"} · {vnd(balance)}</a>}:null;
-  case "Completed":return {title:"Order completed",text:Number(o.balance_due_vnd)===0?"Receipt recorded. The zero balance completed this order.":"All payments are settled. Thank you for ordering with Dony."};
-  case "Cancelled":return {title:"Order cancelled",text:`Cancelled on ${when(o.cancelled_at)}${o.cancellation_reason?` · Reason: ${o.cancellation_reason}`:""}.${data.refunds.length?" Refund progress is shown in Payments & refunds.":""}`,tone:"cancelled"};
+  case "Completed":return {title:"Order completed",text:Number(o.balance_due_vnd)===0?"Receipt recorded. The zero balance completed this order.":"All payments are settled. Thank you for ordering with Dony.",actions:again};
+  case "Cancelled":return {title:"Order cancelled",text:`Cancelled on ${when(o.cancelled_at)}${o.cancellation_reason?` · Reason: ${o.cancellation_reason}`:""}.${data.refunds.length?" Refund progress is shown in Payments & refunds.":""}`,tone:"cancelled",actions:again};
   default:return null;}})();
 
  return <main className="order-detail">
