@@ -6258,3 +6258,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - MFG-06 "Owner decisions 2026-12-17": sample definition, required thresholds by buyer type, fee of 2× the 10–49 price, 1-working-day response with auto-close, and the Batch contract timing.
 - S30 note added; S31/S32 marked retired; S46 marked as the Batch console. Development plan updated.
 - No code, DB or service changes. Remaining: implementation.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — MFG-10 v5.0 Batch implementation
+
+- Domain: `packages/domain/production/batch.ts` (targets 50/100/300, 70% floor, max = daily capacity × 5, closing ≤7 days, settle/confirm/extend rules) and `batch-store.ts` (lazy settlement, options, free registration, Ready on sample approval, leave on cancel, contract/production gates, order-alone reprice, S46 console actions).
+- Sample rules: required and free from 100 (Individual) / 50 (Business); fee below = 2 × 10–49 price + surcharges + 30,000 delivery (`orders/model.ts`, order form text).
+- Storefront: quote returns `batch_eligible`; `/orders/merge` rewritten as order alone vs join/start batch with needed-by date; `createOrder` prices at the batch target tier and registers; `/api/orders/[id]/batch` (status, order alone).
+- Staff: `generate-contract` blocked until the batch closes (BATCH_NOT_CLOSED); `start-production` needs a Confirmed batch; new `/admin/batches` console (confirm run, extend once, cancel) and menu link.
+- DB (applied on `teuzimpjbapkmovepmlc`): `batch_production` (tables), `batch_access` (RLS, grants, `batch_progress`, `batch_apply`, `batch_expired_count`). Role smoke check passed.
+- Checks: typecheck clean; `npm test` 460/460; build exit 0. Not yet exercised end-to-end on localhost with a real order.
+- Remaining: Customer order-detail batch panel UI (API ready); 1-working-day sample-response auto-close; notifications to customer/Sales on shortfall; economics settings (S49); only WL-POLO-101 has a capacity profile, so only it offers batches; old v4.2 flexible-offer code is no longer reached but not removed.

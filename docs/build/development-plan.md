@@ -65,7 +65,7 @@ Storefront và Staff CRM là hai website có domain, application root và Vercel
 
 **Chốt loại khách · 17/12/2026.** Bỏ Reseller Shop; hệ thống chỉ còn khách doanh nghiệp (B2B) và khách cá nhân (B2C). Dữ liệu cũ giữ nguyên nhãn Reseller Shop. Bảng giá đổi sang 100/95/90/85% giá bậc 10–49, có giá vốn và chặn bậc lời dưới 30%. Thiết kế ghép đơn mới (Batch) đã chốt policy nhưng chưa viết spec và chưa làm code.
 
-**Policy Batch (may chung đơn nhỏ) · 17/12/2026 — đã chốt, chưa viết spec MFG-10, chưa làm code.** Thay toàn bộ cơ chế ghép đơn MFG-10 cũ (ưu đãi 5%, chờ 7 + 8–14 ngày làm việc, S31/S32, gợi ý duyệt tay); đơn cũ giữ nguyên.
+**Policy Batch (may chung đơn nhỏ) · 17/12/2026 — đã chốt; spec MFG-10 v5.0 đã viết; code lõi xong 18/12/2026 trên `dev-nhm-batch-merge` (còn: panel batch ở trang đơn của khách, tự đóng đơn khi quá hạn phản hồi sample, thông báo thiếu batch, cấu hình S49, capacity profile cho sản phẩm khác ngoài WL-POLO-101).** Thay toàn bộ cơ chế ghép đơn MFG-10 cũ (ưu đãi 5%, chờ 7 + 8–14 ngày làm việc, S31/S32, gợi ý duyệt tay); đơn cũ giữ nguyên.
 - Khóa ghép: mẫu áo + loại vải + màu vải; may chung, in/thêu riêng từng đơn. Đơn 10–299 áo, cả B2B và B2C, sản phẩm đã bật batch và có năng lực may.
 - Mốc: Batch 50 (giá bậc 50–99, nhận đơn 10–49), Batch 100 (bậc 100–299, đơn 10–99), Batch 300 (bậc 300–499, đơn 10–299). Mức sàn 70% mốc. Batch tối đa = số áo may được trong 5 ngày làm việc. Không tách đơn. Giá đã ký không giảm ngược khi batch vượt mốc.
 - Năng lực may đặt sẵn (Staff sửa được): áo thun 200/ngày, polo 120, sơ mi 80, áo khoác 50 (chỉ Batch 50/100), mũ 150; hoàn thiện 1–2 ngày, thêu +1 ngày.

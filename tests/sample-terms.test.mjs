@@ -1,14 +1,19 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {sampleTerms} from "../packages/domain/orders/model.ts";
+import {sampleFeeVnd,sampleTerms} from "../packages/domain/orders/model.ts";
 
-test("Sample is required and free from 50 garments, optional and paid below", () => {
-  assert.deepEqual(sampleTerms({quantity: 50, requested: false, garmentFeeVnd: 130000, revision: null}), {choice: "Required", fee: 0});
-  assert.deepEqual(sampleTerms({quantity: 49, requested: true, garmentFeeVnd: 130000, revision: null}), {choice: "Requested", fee: 130000});
-  assert.deepEqual(sampleTerms({quantity: 10, requested: false, garmentFeeVnd: 130000, revision: null}), {choice: "Skipped", fee: 0});
+test("sample is required by buyer type and costs 2 x the 10-49 price plus surcharges and delivery", () => {
+  assert.equal(sampleFeeVnd(115000, 20000), 280000);
+  const t = (quantity, buyerType, requested=false) => sampleTerms({quantity, buyerType, requested, garmentFeeVnd: 280000, revision: null});
+  assert.deepEqual(t(50, "BusinessBuyer"), {choice: "Required", fee: 0});
+  assert.deepEqual(t(49, "BusinessBuyer", true), {choice: "Requested", fee: 280000});
+  assert.deepEqual(t(99, "Individual"), {choice: "Skipped", fee: 0});
+  assert.deepEqual(t(99, "Individual", true), {choice: "Requested", fee: 280000});
+  assert.deepEqual(t(100, "Individual"), {choice: "Required", fee: 0});
 });
-test("First sample revision is free; each later revision adds one garment fee", () => {
-  assert.deepEqual(sampleTerms({quantity: 80, requested: false, garmentFeeVnd: 130000, revision: {choice: "Required", fee: 0, cycle: 2}}), {choice: "Required", fee: 0});
-  assert.deepEqual(sampleTerms({quantity: 80, requested: false, garmentFeeVnd: 130000, revision: {choice: "Required", fee: 0, cycle: 3}}), {choice: "Required", fee: 130000});
-  assert.deepEqual(sampleTerms({quantity: 20, requested: true, garmentFeeVnd: 130000, revision: {choice: "Requested", fee: 260000, cycle: 4}}), {choice: "Requested", fee: 390000});
+
+test("first sample revision is free and each later one adds one fee", () => {
+  const r = (cycle, fee) => sampleTerms({quantity: 80, buyerType: "BusinessBuyer", requested: false, garmentFeeVnd: 280000, revision: {choice: "Required", fee, cycle}});
+  assert.deepEqual(r(2, 0), {choice: "Required", fee: 0});
+  assert.deepEqual(r(3, 0), {choice: "Required", fee: 280000});
 });

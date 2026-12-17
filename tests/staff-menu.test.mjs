@@ -4,7 +4,7 @@ import {groupsFor,linksFor} from '../apps/staff/src/lib/staff-menu.ts';
 import {staffViMessages} from '../apps/staff/src/app/staff-vi-messages.ts';
 const hrefs=role=>linksFor(role).map(l=>l.href);
 test('staff menu shows each role only its screens (server still authorizes)',()=>{
- assert.deepEqual(hrefs('SalesAdmin'),['/admin/pipeline','/admin/production-planning','/admin/customers','/admin/contracts','/admin/products','/admin/analytics']);
+ assert.deepEqual(hrefs('SalesAdmin'),['/admin/pipeline','/admin/batches','/admin/production-planning','/admin/customers','/admin/contracts','/admin/products','/admin/analytics']);
  assert.deepEqual(hrefs('Sales'),['/consultant/pipeline','/consultant/customers','/consultant/contracts','/consultant/products']);
  assert.deepEqual(hrefs('SystemAdmin'),['/system/staff','/system/customers','/system/configuration','/system/logs']);
  assert.deepEqual(hrefs(null),[]);

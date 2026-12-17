@@ -106,10 +106,15 @@ export function balanceOverdue(o: { status?: unknown; balance_due_vnd?: unknown;
 
 // Owner decision 2026-12-16: a physical sample is required (free) from 50 garments; below that it is optional and costs
 // one garment at the smallest-tier price. The first revision (cycle 2) is free; each later revision adds one more fee.
-export const SAMPLE_REQUIRED_FROM = 50;
+// MFG-06 owner decision 2026-12-17: a sample is required (and credited back, so free) from 100 garments for
+// Individuals and from 50 for Business Buyers; below that it is optional and paid. Its fee is 2 x the 10–49 tier
+// price plus the order's material and print surcharges plus delivery. The first revision is free.
+export const SAMPLE_DELIVERY_VND = 30_000;
+export const sampleRequiredFrom = (buyerType: string) => (buyerType === "Individual" ? 100 : 50);
+export const sampleFeeVnd = (smallTierVnd: number, surchargesVnd: number) => 2 * smallTierVnd + surchargesVnd + SAMPLE_DELIVERY_VND;
 export type SampleChoice = "Required" | "Requested" | "Skipped";
-export function sampleTerms(p: { quantity: number; requested: boolean; garmentFeeVnd: number; revision: { choice: string; fee: number; cycle: number } | null }): { choice: SampleChoice; fee: number } {
+export function sampleTerms(p: { quantity: number; buyerType: string; requested: boolean; garmentFeeVnd: number; revision: { choice: string; fee: number; cycle: number } | null }): { choice: SampleChoice; fee: number } {
   if (p.revision) return { choice: p.revision.choice as SampleChoice, fee: p.revision.fee + (p.revision.cycle >= 3 ? p.garmentFeeVnd : 0) };
-  if (p.quantity >= SAMPLE_REQUIRED_FROM) return { choice: "Required", fee: 0 };
+  if (p.quantity >= sampleRequiredFrom(p.buyerType)) return { choice: "Required", fee: 0 };
   return p.requested ? { choice: "Requested", fee: p.garmentFeeVnd } : { choice: "Skipped", fee: 0 };
 }

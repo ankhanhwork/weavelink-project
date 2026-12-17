@@ -1,0 +1,42 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {batchDelivery,batchFloor,batchMaximum,canConfirm,closingDate,eligibleTargets,extendedClosing,settleDecision,signingDeadline} from "../packages/domain/production/batch.ts";
+
+test("targets are above the order quantity and within five sewing days", () => {
+  assert.deepEqual(eligibleTargets(20, 120), [50, 100, 300]);
+  assert.deepEqual(eligibleTargets(60, 120), [100, 300]);
+  assert.deepEqual(eligibleTargets(150, 120), [300]);
+  assert.deepEqual(eligibleTargets(20, 50), [50, 100]);
+  assert.deepEqual(eligibleTargets(9, 120), []);
+  assert.deepEqual(eligibleTargets(300, 120), []);
+  assert.equal(batchFloor(100), 70);
+  assert.equal(batchMaximum(50), 250);
+});
+
+test("delivery and closing dates fit the needed-by date", () => {
+  // Fri 2026-12-25 close: sign Mon 28, sew 1 day Tue 29, finish 1 day Wed 30.
+  assert.equal(batchDelivery("2026-12-25", 100, 120, 1), "2026-12-30");
+  assert.equal(signingDeadline("2026-12-25"), "2026-12-28");
+  assert.equal(closingDate("2026-12-18", "2027-01-31", 100, 120, 1), "2026-12-25");
+  const t = closingDate("2026-12-18", "2026-12-28", 100, 120, 1);
+  assert.ok(t && batchDelivery(t, 100, 120, 1) <= "2026-12-28");
+  assert.equal(closingDate("2026-12-18", "2026-12-21", 100, 120, 1), null);
+});
+
+test("batches close on ready quantity or at the deadline, else fall short", () => {
+  const b = (ready, closes_on="2026-12-25") => ({status: "Open", target: 100, closes_on, ready});
+  assert.equal(settleDecision(b(100), "2026-12-20"), "close");
+  assert.equal(settleDecision(b(80), "2026-12-20"), null);
+  assert.equal(settleDecision(b(70), "2026-12-26"), "close");
+  assert.equal(settleDecision(b(69), "2026-12-26"), "shortfall");
+  assert.equal(settleDecision({...b(100), status: "Signing"}, "2026-12-26"), null);
+});
+
+test("runs are confirmed only after signing at or above the floor; one extension must fit", () => {
+  const s = (signed, today) => canConfirm({status: "Signing", target: 100, signing_deadline: "2026-12-28", signed}, today);
+  assert.equal(s(70, "2026-12-28"), false);
+  assert.equal(s(70, "2026-12-29"), true);
+  assert.equal(s(69, "2026-12-29"), false);
+  assert.equal(extendedClosing("2026-12-25", 80, 120, 1, "2027-01-31"), "2027-01-01");
+  assert.equal(extendedClosing("2026-12-25", 80, 120, 1, "2026-12-31"), null);
+});

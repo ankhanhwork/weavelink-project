@@ -1,56 +1,45 @@
 "use client";
 import {Breadcrumbs} from "../../breadcrumbs";
 import {useEffect,useState} from "react";
-import {UnsavedGuard,leaveTo} from "@weavelink/auth/unsaved-guard";
-import {flexibleIncentiveVnd,POLICY_VERSION} from "../../../../../../packages/domain/production/planning";
-type Quote={quote_id:string;request_json:Record<string,any>;merchandise_subtotal_vnd:number;shipping_vnd:number;tax_vnd:number;design_fee_vnd:number;total_vnd:number;expires_at:string;merge_opt_in:boolean};
-type Offer={eligible:boolean;policy_version:string;incentive_vnd:number;quantity:number};
+import {leaveTo} from "@weavelink/auth/unsaved-guard";
+
+// MFG-10 v5.0 (S30/S31): order alone, or join a batch at the batch target's price tier. Joining is a free
+// registration; the contract and deposit follow after the batch closes.
+type Quote={quote_id:string;merchandise_subtotal_vnd:number;shipping_vnd:number;tax_vnd:number;design_fee_vnd:number;sample_fee_vnd:number;total_vnd:number};
+type Option={target:number;batch_id:string|null;ready:number;reserved:number;closes_on:string;estimated_delivery:string;batch_subtotal_vnd:number};
+type Batch={eligible:boolean;quantity?:number;alone_subtotal_vnd?:number;options:Option[]};
 const vnd=(n:unknown)=>`${Number(n??0).toLocaleString("vi-VN")} VND`;
+const day=(d:string)=>new Date(`${d}T00:00:00`).toLocaleDateString("vi-VN");
 
 export function ProductionChoice({quoteId}:{quoteId:string}){
- const[q,setQ]=useState<Quote|null>(null),[offer,setOffer]=useState<Offer|null>(null),[pick,setPick]=useState<"Standard"|"Flexible"|null>(null),[agree,setAgree]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
- // S32 #7: reading the terms and coming back keeps the on-screen choice and tick (this tab only); consent is still recorded only by Save.
- const draftKey=`weavelink:merge-choice:${quoteId}`;
- // QA #17/#18: the checkout journey reference travels with every link out of this page (create order, terms, summary).
+ const[q,setQ]=useState<Quote|null>(null),[batch,setBatch]=useState<Batch|null>(null),[neededBy,setNeededBy]=useState(""),[pick,setPick]=useState("alone"),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const keep=()=>{const j=new URLSearchParams(window.location.search).get("journey_id");return j&&/^[a-f0-9-]{36}$/i.test(j)?`&journey_id=${j}`:"";};
- useEffect(()=>{try{const d=JSON.parse(sessionStorage.getItem(draftKey)??"null");if(d?.pick==="Standard"||d?.pick==="Flexible")setPick(d.pick);if(d?.agree===true)setAgree(true);}catch{}},[draftKey]);
- useEffect(()=>{try{if(pick||agree)sessionStorage.setItem(draftKey,JSON.stringify({pick,agree}));}catch{}},[draftKey,pick,agree]);
- useEffect(()=>{fetch(`/api/orders/quote/${quoteId}`,{cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(`${b.error.code}: ${b.error.message}`);setQ(b.quote);setOffer(b.flexible_offer);}).catch(e=>setError(e.message));},[quoteId]);
- async function save(flexible:boolean){setBusy(true);setError("");try{const r=await fetch(`/api/orders/quote/${quoteId}/production-choice`,{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":crypto.randomUUID()},body:JSON.stringify(flexible?{merge_opt_in:true,accepted_policy_version:POLICY_VERSION}:{merge_opt_in:false})}),b=await r.json();if(!r.ok)throw Error(b.error?.message??"Could not save your production choice.");leaveTo(`/orders/summary?quote_id=${b.quote_id}${keep()}`);}catch(e){setError(e instanceof Error?e.message:"Could not save your production choice.");}finally{setBusy(false);}}
- if(!q||!offer)return <main className="order-create"><p role={error?"alert":"status"}>{error||"Loading production options…"}</p><a href="/orders">My orders</a></main>;
- const sub=Number(q.merchandise_subtotal_vnd),base=sub+Number(q.shipping_vnd)+Number(q.tax_vnd)+Number(q.design_fee_vnd),discount=offer.eligible?flexibleIncentiveVnd(sub):0;
- const rows=(flexible:boolean)=><dl className="order-money"><div><dt>Merchandise subtotal</dt><dd>{vnd(sub)}</dd></div>{flexible&&<div className="is-discount"><dt>Flexible discount (5%, max 250,000)</dt><dd>− {vnd(discount)}</dd></div>}<div><dt>Design fee</dt><dd>{vnd(q.design_fee_vnd)}</dd></div><div><dt>Shipping</dt><dd>{vnd(q.shipping_vnd)}</dd></div><div><dt>Tax (demo)</dt><dd>{vnd(q.tax_vnd)}</dd></div><div className="is-total"><dt>Total</dt><dd>{vnd(flexible?base-discount:base)}</dd></div></dl>;
- const terms=`/orders/merge/terms?design_id=${q.request_json.design_id}&quote_id=${quoteId}${keep()}`;
- return <main className="order-detail order-choice"><UnsavedGuard dirty={!!pick&&!busy}/>
-  <Breadcrumbs trail={[["My orders","/orders"],["Create order",`/orders/new?design_id=${q.request_json.design_id}&quote_id=${quoteId}${keep()}`],["Choose production option"]]}/>
-  <div className="order-detail-head"><span/><h1>Choose production option</h1><p>Select how your order will be produced. All options require Dony admin approval before production starts.</p></div>
+ useEffect(()=>{const ctl=new AbortController();
+  fetch(`/api/orders/quote/${quoteId}${neededBy?`?needed_by=${neededBy}`:""}`,{cache:"no-store",signal:ctl.signal}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error?.message??"Could not load the quote.");setQ(b.quote);setBatch(b.batch);
+   if(!b.batch?.eligible)leaveTo(`/orders/summary?quote_id=${quoteId}${keep()}`);}).catch(e=>{if(e.name!=="AbortError")setError(e.message);});
+  return()=>ctl.abort();},[quoteId,neededBy]);
+ const options=batch?.options??[],key=(o:Option)=>`${o.target}:${o.batch_id??"new"}`,chosen=options.find(o=>key(o)===pick);
+ const extras=q?Number(q.shipping_vnd)+Number(q.tax_vnd)+Number(q.design_fee_vnd)+Number(q.sample_fee_vnd):0;
+ async function save(){setBusy(true);setError("");try{
+  const body=chosen?{choice:"batch",target:chosen.target,batch_id:chosen.batch_id,needed_by:neededBy}:{choice:"alone"};
+  const r=await fetch(`/api/orders/quote/${quoteId}/production-choice`,{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":crypto.randomUUID()},body:JSON.stringify(body)}),b=await r.json();
+  if(!r.ok)throw Error(b.error?.message??"Could not save your choice.");leaveTo(`/orders/summary?quote_id=${b.quote_id}${keep()}`);
+ }catch(e){setError(e instanceof Error?e.message:"Could not save your choice.");}finally{setBusy(false);}}
+ const min=new Date(Date.now()+86400000).toISOString().slice(0,10);
+ return <main className="order-detail order-choice">
+  <Breadcrumbs trail={[["My orders","/orders"],["Choose production option"]]}/>
+  <div className="order-detail-head"><h1>Order alone or join a batch</h1></div>
   {error&&<p role="alert" className="order-alert">{error}</p>}
-  <div className="order-detail-layout">
-   <div className="order-detail-main">
-    <div className="order-choice-options" role="radiogroup" aria-label="Production option">
-     <section className={`order-card order-panel order-choice-card${pick==="Standard"?" is-picked":""}`}>
-      <label className="order-choice-title"><input type="radio" name="production" checked={pick==="Standard"} onChange={()=>setPick("Standard")}/><span><b>Standard production</b><small>7 calendar days from your verified deposit</small></span></label>
-      <p className="order-choice-note">Production follows your verified deposit with no extra waiting time and no discount.</p>
-      {rows(false)}
-      <button className="order-outline" disabled={busy||pick!=="Standard"} onClick={()=>save(false)}>Choose standard production</button>
-     </section>
-     <section className={`order-card order-panel order-choice-card${pick==="Flexible"?" is-picked":""}`}>
-      <label className="order-choice-title"><input type="radio" name="production" checked={pick==="Flexible"} disabled={!offer.eligible} onChange={()=>setPick("Flexible")}/><span><b>Flexible production <em className="order-pill">Demo policy {offer.policy_version}</em></b><small>7 working days waiting, then 8–14 working days production</small></span></label>
-      <p className="order-choice-note">{offer.eligible?"Wait up to 7 working days to share sewing with a compatible run, then production takes 8–14 working days. Maximum: readiness working day 21.":"Flexible production is not available for this product, quantity or saved capacity."}</p>
-      {offer.eligible&&rows(true)}
-      <button className="order-primary" disabled={busy||!offer.eligible||pick!=="Flexible"||!agree} onClick={()=>save(true)}>Save flexible choice</button>
-     </section>
-    </div>
-    {offer.eligible&&<label className="order-card order-panel order-choice-consent"><input type="checkbox" checked={agree} onChange={e=>setAgree(e.target.checked)}/><span>I have read and agree to the flexible production demo policy {offer.policy_version}.<small>You must accept the terms to save the flexible production choice. Opening the terms does not record consent.</small></span></label>}
-   </div>
-   <aside className="order-detail-side">
-    <section className="order-card order-panel order-choice-info">
-     <h2>Readiness requirements</h2><p className="order-muted">Readiness means current design and sample approval, a signed contract and a verified deposit. We count Monday to Friday; the readiness date is day 1, and weekend readiness rolls to the next Monday. Shipping is separate.</p>
-     <h2>Admin approval</h2><p className="order-muted">Every production plan needs Dony admin approval before it starts. After the 7-working-day wait, an admin reviews individual production; nothing starts automatically.</p>
-     <h2>Important notes</h2><ul className="order-muted"><li>This is a classroom demo policy.</li><li>Flexible times are working days (Mon–Fri).</li><li>There is no guarantee of matching with other orders.</li><li>Only the same garment type and material share sewing; artwork may differ.</li><li>Discount: 5% of merchandise, capped at 250,000 VND, kept even if your order runs alone.</li></ul>
-     <h2>View full terms</h2><p className="order-muted">Read the complete flexible production policy.</p><a href={terms}>View terms →</a>
-    </section>
-   </aside>
-  </div>
+  {!q||!batch?<p className="order-muted">Loading…</p>:<div className="order-detail-layout"><div className="order-detail-main">
+   <p className="order-choice-note">A batch sews several small orders of the same garment, fabric and colour together, so everyone pays a bigger-order price. Your print stays your own. Joining is free: you sign and pay the deposit only after the batch closes. Until then the delivery date is an estimate.</p>
+   <label>When do you need the garments? <input type="date" min={min} value={neededBy} onChange={e=>{setNeededBy(e.target.value);setPick("alone");}}/></label>
+   <fieldset className="order-choice-options"><legend className="order-choice-title">Choose</legend>
+    <label><input type="radio" name="choice" checked={pick==="alone"} onChange={()=>setPick("alone")}/> <strong>Order alone</strong> — {vnd(Number(q.merchandise_subtotal_vnd)+extras)}; production starts after your deposit.</label>
+    {!neededBy?<p className="order-muted">Enter your date to see batches.</p>:!options.length?<p className="order-muted">No batch can deliver by this date. Order alone, or choose a later date.</p>:
+     options.map(o=><label key={key(o)}><input type="radio" name="choice" checked={pick===key(o)} onChange={()=>setPick(key(o))}/> <strong>{o.batch_id?`Join Batch ${o.target}`:`Start a new Batch ${o.target}`}</strong> — {vnd(o.batch_subtotal_vnd+extras)} (save {vnd(Number(batch.alone_subtotal_vnd)-o.batch_subtotal_vnd)})
+      <br/><span className="order-muted">{o.batch_id?`Ready ${o.ready} · waiting for sample ${o.reserved} · target ${o.target}`:`You are the first · target ${o.target}`} · closes {day(o.closes_on)} · estimated delivery {day(o.estimated_delivery)}</span></label>)}
+   </fieldset>
+   <p className="order-muted">If the batch is below 70% of its target on the closing date, we notify you and you can wait once more or order alone. If too few customers sign after closing, you can wait for the next batch, order alone or cancel with a full deposit refund.</p>
+  </div><aside className="order-detail-side"><button type="button" className="order-primary" disabled={busy||(pick!=="alone"&&!chosen)} onClick={save}>{busy?"Saving…":"Continue"}</button></aside></div>}
  </main>;
 }

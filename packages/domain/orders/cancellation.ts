@@ -2,6 +2,7 @@ import "server-only";
 import type {PoolClient} from "pg";
 import {DesignError} from "../design/model.ts";
 import {recordOrderEvent} from "./events.ts";
+import {leaveBatch} from "../production/batch-store.ts";
 import {canCancelOrder,refundsDue,type OrderState} from "./model.ts";
 
 // MFG-06 BR-013 / MFG-07 US-2, shared by the Customer (S35) and Sales Admin (S37) cancellation paths.
@@ -35,6 +36,8 @@ export async function cancelOrder(client:PoolClient,actor:string,order:{order_id
  await client.query("update app_private.orders set status='Cancelled',cancelled_at=now(),cancelled_by_user_id=$2,cancellation_reason=$3,cancelled_from_status=status,version=version+1,updated_at=now() where order_id=$1",[order.order_id,actor,reason]);
  // MFG-10 BR-007: release an unstarted run membership and invalidate the run's lock for Admin revalidation.
  const released=(await client.query("select app_private.release_production_assignment($1) as batch_id",[order.order_id])).rows[0]?.batch_id??null;
+ // MFG-10 v5.0: a cancelled order leaves its batch.
+ await leaveBatch(client,order.order_id);
  const voided=(await client.query("update app_private.order_contracts set status='Voided',voided_at=now() where order_id=$1 and status in ('Ready','Signed') returning contract_id",[order.order_id])).rows.map(r=>r.contract_id);
  await recordOrderEvent(client,actor,order.order_id,"OrderCancelled",{reason,prior_status:order.status,voided_contract_ids:voided,...(released?{released_batch_id:released}:{})});
  const refunds=await requestRefunds(client,actor,order.order_id);
