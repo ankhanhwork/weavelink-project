@@ -534,7 +534,8 @@ main.store-auth-page { display: grid; justify-items: center; align-content: star
 @media (prefers-reduced-motion: reduce) { .auth-toast { animation: none; } }
 .orders-table .status-badge, .order-card .status-badge { width: fit-content; max-width: 100%; }
 .orders-table td:first-child, .orders-table th:first-child { white-space: nowrap; }
-.orders-table-head, .orders-row { grid-template-columns: minmax(8.5rem, 1fr) 2.5fr 1.7fr 1.8fr 1.4fr .65fr; }
+/* Fixed action column keeps rows aligned; narrow screens use the stacked layout above. */
+@media (min-width: 901px) { .orders-table-head, .orders-row { grid-template-columns: minmax(8.5rem, 1fr) 2.2fr 1.6fr 1.8fr 1.3fr 9rem; } }
 .orders-row > :first-child { white-space: nowrap; }
 /* QA #11: Staff-style rows — whole row opens the order, hover shade, "•••" actions instead of an Open button. */
 .orders-row.is-clickable { cursor: pointer; transition: background-color .12s; }
@@ -1294,6 +1295,7 @@ form.profile-card { max-width: 30rem; }
 .orders-actions { display: flex; justify-content: flex-end; gap: .4rem; }
 .orders-action { display: inline-flex; align-items: center; min-height: 2rem; padding: 0 .75rem; border: 1px solid #c9d2df; border-radius: .5rem; background: #fff; color: var(--navy); font-size: .8rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .orders-action:hover { border-color: var(--navy); }
+.orders-note { color: var(--muted); text-align: right; }
 .orders-action.is-danger { border-color: #f1c4c4; color: #b42318; }
 .orders-action.is-danger:hover { border-color: #b42318; background: #fdf1f1; }
 

@@ -1,5 +1,6 @@
 "use client";
 import {Breadcrumbs} from "../../breadcrumbs";
+import {ReorderAction} from "../reorder";
 import { StatusBadge } from "@weavelink/auth/status-badge";
 import { MoneySummary, NextActionCard, OrderStepper } from "@weavelink/auth/order-parts";
 import {useEffect,useState,type ReactNode} from "react";
@@ -36,7 +37,7 @@ export function OrderDetail({id}:{id:string}){
  const revising=o.status==="AwaitingDigitalApproval"&&data.events.some(e=>e.event_type==="SampleRevisionRequested");
  const sampleRange=range(o.sample_estimated_delivery_from,o.sample_estimated_delivery_to),goodsRange=range(o.estimated_delivery_from,o.estimated_delivery_to);
 
- const again=o.can_reorder?<a className="order-outline" href={`/orders/new?design_id=${o.design_id}`}>Order this design again</a>:undefined;
+ const again=o.reorder?<ReorderAction order={o as Parameters<typeof ReorderAction>[0]["order"]}/>:undefined;
  // One banner per lifecycle state: only the action the current state owns is offered here.
  const banner:{title:string;text:string;actions?:ReactNode;tone?:string}|null=(()=>{switch(o.status){
   case "AwaitingDigitalApproval":return revising?{title:"Sample revision requested",text:"Save a revised design, then request its replacement sample quote. Your earlier sample and design stay on record.",actions:<><a className="order-primary" href={`/designs/new?product_id=${o.product_id}&design_id=${o.design_id}`}>Revise design</a><a className="order-outline" href={`/orders/new?design_id=${o.design_id}&order_id=${id}`}>Request replacement sample quote</a></>}:{title:"Approve your digital design",text:"Check the design version and quantities below. Approval lets Dony prepare your physical sample.",actions:<button className="order-primary" disabled={busy} onClick={()=>action({action:"approve-digital"})}>Approve digital design</button>};
