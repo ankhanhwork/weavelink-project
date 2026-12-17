@@ -5909,3 +5909,16 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck, both production builds and 442/442 tests passed. The four published bodies match the local text by MD5. The PDFs were rendered locally with synthetic data. No contract was generated through the Staff screen.
 - Service usage: one Supabase migration and read-only queries. No n8n or Vercel calls.
 - Remaining: Dony's business registration number is missing and must be supplied by the team; MFG-06 BR-011 (5 working days) differs from the 7 calendar days shown on the Storefront and used here; the PDF frame is still Vietnamese only; until this branch is deployed, the Staff editor rejects saving a bilingual body; legal review before real use.
+
+### 2026-12-17 11:40 +07:00 — Thanh — dev-thanh-design-version-fix — Price changes no longer block saved designs and placed orders
+
+- Task: every product edit creates a new product version, and ordering accepted only designs saved on the latest one. All 26 saved designs were refused and 10 placed orders could not be approved. The member approved: price-only changes keep a design orderable at the new price; placed orders keep their price and continue.
+- Changed: migration `20261217140000_orderable_product_version.sql` adds one read-only function that returns the current Published version a design still fits, or null when its fabric, colour, print options, sizes or print areas changed. Order form, quote, order creation, checkout tracking, My designs and design request detail use it. Quotes and orders now record the current product version instead of the design's older one.
+- Changed: digital approval and sample approval no longer compare a placed order with the current product or a later design version (MFG-05: created order snapshots continue under their own lifecycle). The sample must still match the order's design version. The unused domain helper and its test were removed.
+- Changed: an approved Dony design that no longer fits shows a message to contact Dony instead of an order button that fails.
+- Database: function applied to the shared database; no existing rows changed.
+- Checks: typecheck, both builds and 441/441 tests passed (one obsolete test removed). Read-only database check: 7 of 18 designs on Published products are orderable again (6 customer, 1 Dony).
+- Still refused, as intended: 5 customer designs with changed print areas, which can be re-saved, and 6 Dony designs from before the print-area change, which need an updated version from Dony. Designs on Hidden or Archived products stay blocked (MFG-04).
+- Not checked: signed-in walkthrough of ordering and approval on localhost.
+- Service usage: one Supabase migration and read-only queries. No n8n or Vercel calls.
+- Remaining: signed-in check, review and merge through `dev`. S20 and S25 still describe re-saving after any product update; the spec owner should align them.

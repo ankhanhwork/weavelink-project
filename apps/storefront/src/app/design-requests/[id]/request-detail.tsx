@@ -2,7 +2,7 @@
 import {Breadcrumbs} from "../../breadcrumbs";
 import {useEffect,useRef,useState} from "react";
 import {stageImages} from "../../../lib/feedback-upload";
-type SharedVersion={design_id:string;design_version_id:string;version:number;source:string;review_state:string;is_current:boolean;change_note:string|null;created_at:string;assets:{asset_id:string;side:string}[];feedback:{change_request_text:string;preferred_colour:string|null;additional_notes:string|null;attachment_ids?:string[]}|null;approval:{approved_at:string}|null;replies:{staff_reply_id:string;reply_text:string;created_at:string}[]};
+type SharedVersion={design_id:string;design_version_id:string;version:number;source:string;review_state:string;is_current:boolean;orderable:boolean;change_note:string|null;created_at:string;assets:{asset_id:string;side:string}[];feedback:{change_request_text:string;preferred_colour:string|null;additional_notes:string|null;attachment_ids?:string[]}|null;approval:{approved_at:string}|null;replies:{staff_reply_id:string;reply_text:string;created_at:string}[]};
 type Detail={request_id:string;product_id:string;name:string;requirements:string;requested_deadline:string|null;committed_due_at:string|null;state:string;version:number;fee_vnd:string|null;complexity:string|null;proposal_version:number|null;accepted_fee_version:number|null;can_cancel:boolean;attachment_ids:string[];shared_versions:SharedVersion[]};
 export function RequestDetail({id,back}:{id:string;back:string}){
   const [value,setValue]=useState<Detail|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0),[tab,setTab]=useState<"versions"|"references"|"request">("versions"),[shown,setShown]=useState<string|null>(null);
@@ -34,8 +34,8 @@ export function RequestDetail({id,back}:{id:string;back:string}){
             <p className="dr-meta">Request {label(value.state)}{current?` · Design v${current.version}`:""}</p>
             {current&&<p className="dr-meta">Shared {when(current.created_at)}{current.approval?` · Approved ${when(current.approval.approved_at)}`:""}</p>}
             {undecided&&<><button className="dr-btn dr-primary" disabled={busy} onClick={()=>void decide(current,"approve")}>✓ Approve this version</button><a className="dr-btn" href="#revision">Request revision</a></>}
-            {approved&&<a className="dr-btn dr-primary" href={`/orders/new?design_id=${approved.design_id}`}>Place order from this design</a>}
-            <p className="dr-info">{undecided?"After you approve, this exact version becomes your delivered design. If Dony shares a new proof later, you review and approve it again.":approved?"This version is approved. Ordering re-checks the current product rules.":value.state==="Cancelled"?"This request is cancelled.":"No action is needed from you right now. You will be notified when Dony shares a proof."}</p>
+            {approved?.orderable&&<a className="dr-btn dr-primary" href={`/orders/new?design_id=${approved.design_id}`}>Place order from this design</a>}
+            <p className="dr-info">{undecided?"After you approve, this exact version becomes your delivered design. If Dony shares a new proof later, you review and approve it again.":approved?!approved.orderable?"The product changed after this version was approved, so it can no longer be ordered as is. Contact Dony for an updated version.":"This version is approved. Ordering re-checks the current product rules.":value.state==="Cancelled"?"This request is cancelled.":"No action is needed from you right now. You will be notified when Dony shares a proof."}</p>
           </div>
         </section>
         <section className="dr-card dr-tabs-card">
