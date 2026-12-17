@@ -95,13 +95,6 @@ export function balanceDueVnd(totalVnd: number, acceptedDepositVnd: number, acce
   return balance;
 }
 
-export function orderDesignSnapshotMatches(order: { designVersionId: string; productVersionId: string }, current: {
-  designVersionId: string; productVersionId: string; productStatus: string; productVersion: number; currentProductVersion: number;
-} | null) {
-  return !!current && current.designVersionId === order.designVersionId && current.productVersionId === order.productVersionId &&
-    current.productStatus === "Published" && current.productVersion === current.currentProductVersion;
-}
-
 // MFG-06 BR-007/BR-014: calendar-day timers measured from the stored timestamps (the scheduler uses the same intervals).
 const DAY_MS = 86400000;
 export const RECEIPT_AUTO_CONFIRM_DAYS = 3, BALANCE_DUE_DAYS = 7;

@@ -2243,6 +2243,7 @@ export const viMessages: Record<string, string> = {
   "Your sample has been shipped": "Mẫu của bạn đã được gửi đi",
   "Your sample is approved. Read the contract below, then sign it to unlock the deposit.": "Mẫu của bạn đã được duyệt. Hãy đọc hợp đồng bên dưới, sau đó ký để mở khóa bước đặt cọc.",
   "Your sample is approved. You will be notified when the contract is ready to sign.": "Mẫu của bạn đã được duyệt. Bạn sẽ nhận được thông báo khi hợp đồng sẵn sàng để ký.",
+  "The product changed after this version was approved, so it can no longer be ordered as is. Contact Dony for an updated version.": "Sản phẩm đã thay đổi sau khi phiên bản này được duyệt nên không thể đặt nguyên như cũ. Hãy liên hệ Dony để nhận phiên bản cập nhật.",
   "Your selections": "Lựa chọn của bạn",
   "Your session has ended. Sign in again.": "Phiên của bạn đã kết thúc. Hãy đăng nhập lại.",
   "Your signing code expired after 10 minutes. Confirm your password again.": "Mã ký của bạn đã hết hạn sau 10 phút. Hãy xác nhận lại mật khẩu.",
