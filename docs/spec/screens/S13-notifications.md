@@ -37,11 +37,11 @@ The mockup illustrates the defined workflow. Fictional sample values do not repl
 | 3 | notification_id / recipient | Field / control | UUID plus session-derived owner | As specified | Sanitize event/target content; never accept a submitted recipient as authority. |
 | 4 | read_at / pagination | Field / control | nullable UTC plus bounded paging | As specified | Event/recipient uniqueness suppresses duplicates. |
 | 5 | target_route | Field / control | optional internal route | As specified | Reauthorize the target when opened; hide invalid or inaccessible deep links. |
-| 6 | email_delivery_state | Field / control | secondary read-only status | As specified | The persisted in-app inbox remains authoritative. |
+| 6 | email_delivery_state | Field / control | stored delivery status, not displayed in the panel | As specified | The persisted in-app inbox remains authoritative. |
 | 7 | order lifecycle event | Notification payload | safe design/sample/contract/deposit/production/shipment/receipt/balance label | Optional | Identify the order by its `order_number` (MFG-06 BR-017), never by UUID text. Deep link to S35, S37, S38 or S40 only after fresh authorization; never include provider secrets. |
 | 8 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 422 invalid fields; 409 stale/duplicate; 429 rate limit; 503 dependency failure |
-| 9 | Mark read | Action | Persist recipient read_at; repeated action is idempotent. | Available when authorized | Destination: S13 |
-| 10 | Open notification | Action | Resolve allowlisted target and reauthorize target access. | Available when authorized | Destination: authorized target route |
+| 9 | Mark all read | Action | Persist read_at on all of the recipient's unread notifications; repeated action is idempotent. There is no per-row "Mark read" control. | Shown when unread count > 0 | Destination: S13 |
+| 10 | Open notification | Action | The whole row is the control. Resolve allowlisted target, reauthorize target access, persist read_at and go to the target. A row with no reachable target is marked read in place. | Available when authorized | Destination: authorized target route |
 | 11 | Close | Action | Return to prior validated route. | Available when authorized | Destination: Origin |
 
 ## 4. States
@@ -57,8 +57,8 @@ The mockup illustrates the defined workflow. Fictional sample values do not repl
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Mark read | Activate | Persist recipient read_at; repeated action is idempotent. | S13 |
-| 2 | Open notification | Activate | Resolve allowlisted target and reauthorize target access. | authorized target route |
+| 1 | Mark all read | Activate | Persist read_at on all of the recipient's unread notifications; repeated action is idempotent. | S13 |
+| 2 | Open notification | Activate the row | Resolve allowlisted target, reauthorize target access and persist read_at. An unopened notification stays unread. | authorized target route, or S13 when the row has no reachable target |
 | 3 | Close | Activate | Return to prior validated route. | Origin |
 
 Portal: Authenticated user. Route: /notifications. Back preserves the originating route and filters. 
