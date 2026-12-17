@@ -5901,3 +5901,73 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Follow-up (same day): owner saw the print floating outside the tee in side view. Cause: rows above the armpit copied the torso section from 15 px below the armpit, but in side view the upper chest recedes, so the copied front stood in the air. Fix: each row is carved from its own 72 outlines and, above the armpit, capped by that torso row. Grazing points (face < 0.08) are no longer drawn. Offline check over all 72 frames for the default centre and left-chest prints: the only points outside the cloth were edge-grazing points 1 px past the outline at frames 14–19, now hidden. On localhost the side view (frame 54) shows the print on the chest edge and frame 60 shows it on the chest.
 - Follow-up (same day): owner approved using the hybrid method in place of the old 360° logo model on the main design page. `packages/domain/design/spin.js` gained `sectionStrips`: the print is laid along the carved body section, taking the print's middle row, and projected with the turntable camera's perspective. Mm placement, print top and chest scale are unchanged, so Design/Mockups positions carry over. `SpinView` loads an optional `/design-templates/<style>/section.json` (written by `hybrid.py --section-out`) and uses it when present, for sets with no reversed frame order and no `box`. Other styles keep `spinLogoStrips`. Only the tee (`tee-spin-v1/section.json`, 346 KB) has one so far. New `tests/design-spin-section.test.mjs` (3 tests); `npm test` 444/444 pass; storefront typecheck passes. Localhost `/mockup-3d` old view (SpinView, tee, navy, 315°) draws the print on the chest. The signed-in design workspace itself was not opened.
 - Follow-up (same day): owner asked for logo editing in Mockups like the Design page. `workspace.tsx` now renders the Design artwork panel (Quick placement, Size −/slider/+, Keep proportions, X/Y/W/H mm, Remove background / Restore / Delete) beside the Mockups view, with an "Artwork to adjust" chooser per placed logo. Edits update the same draft. While an edit is re-checked against the product rules (after a 400 ms pause), the last checked preview stays shown instead of blanking. In the 360° Spin view the customer can drag a logo on the photo to move it, or drag its corner handle to resize it (Shift frees or keeps proportions as in Design); the selection box is drawn on the photo, and dragging elsewhere still turns the shirt. Moves are clamped to the print area. The fixed (Shaped) views and Try on are unchanged. Checked on localhost with an anonymous tee draft and a synthetic PNG: the panel appears in Mockups; Centre moved the logo; dragging on the 360° photo moved it down (Y 177→414 mm) and the fields followed. A first drag test hit an over-wide resize zone, now limited to the handle. Storefront typecheck passes; `npm test` 444/444 pass. Not tested: corner-resize after the fix, back-side logos.
+### 2026-12-16 17:45 +07:00 — Thanh — dev-thanh-staging — Personal Storefront staging, hosted load not run
+
+- Task: measure Storefront on hosted free infrastructure without touching the team's site or database.
+- Created in the member's own free accounts: a Supabase project with the repository migrations and 50 synthetic Published products, and a Vercel Hobby project serving `main` at e0c9d90 on https://weavelink-staging.vercel.app. No user accounts or real data. Two migrations were skipped, as in the local load target.
+- Checks: home, catalog, catalog API and one product page returned 200. The API returned synthetic `LOAD-` products that the team site does not have, and the new database showed the website's connections.
+- **Hosted load was not run.** Vercel's production checklist (https://vercel.com/docs/production-checklist, read 2026-12-16) permits load testing only on Enterprise with prior authorization. Do not run load against any Vercel Hobby deployment.
+- Known difference: staging functions ran in `iad1` (US) while the team site uses `sin1`, so staging timings are not comparable yet.
+- Service usage: one Supabase project, two Vercel builds and a few page requests in the member's accounts. Nothing in the team's accounts changed; no n8n calls.
+- Remaining: the hosted limit stays unmeasured. Connection details and the Vercel sign-in remain in the git-ignored `.local` folder.
+
+### 2026-12-16 22:00 +07:00 — Thanh — dev-thanh-staging — Automated regression on dev 3299f27
+
+- Task: check whether PR #101 (staff customer CRM profile) and PR #102 (Dony AI assistant) broke existing behavior.
+- Checks, in a clean Node 24 container from `origin/dev` at 3299f27: `npm ci`, typecheck, both production builds and 437/437 tests passed, none skipped. The previous run on 07b9a1b had 409 tests.
+- Not covered: manual sign-in, order, payment, design and Staff walkthroughs, live AI and email, mobile layout, UAT, and the open PRs #96, #97 and #98.
+- Service usage: local container only. No Supabase, n8n or Vercel calls.
+- Remaining: rerun on the frozen release candidate before UAT.
+
+### 2026-12-17 10:18 +07:00 — Thanh — dev-thanh-nav-links — My designs and My orders in the main navigation
+
+- Task: on the member's request, move My designs and My orders from the Storefront avatar menu to the main navigation, between Catalog and About Dony. Branch created from `dev` at 435ca61.
+- Changed: `store-navigation.tsx` and `layout.tsx` (two links, shown only when a Customer session cookie is present, as before), `account-menu.tsx` (links removed; My info and Sign out stay), `globals.css` (six-link header on small desktops, tablets and phones).
+- Checks: typecheck, both production builds and 441/441 tests passed. Header checked on localhost in English and Vietnamese from 375 to 1666 px with a placeholder cookie and mocked session responses; no overflow. Signed-out header keeps four links.
+- Not covered: a walkthrough with a real signed-in account. The header mockups in the S02/S03 specs still show four links; specs were not edited.
+- Service usage: read-only catalog requests from localhost. No n8n or Vercel calls.
+- Remaining: review and merge through `dev`.
+
+### 2026-12-17 10:38 +07:00 — Thanh — dev-thanh-contract-templates — B2B and B2C contract template drafts
+
+- Task: find real B2B and B2C contract templates and adapt them to the order contracts.
+- Changed: added `docs/build/contract-templates/b2b-business.vi.txt` and `b2c-individual.vi.txt`, intended as version 2 of the two Active templates. **Not published**; the database still uses version 1.
+- Sources: two blank uniform contracts on Google Docs, the Luật Dương Gia uniform template and the Caselaw garment processing template (clauses paraphrased). No real B2C tailoring template was found, so the B2C draft adapts the B2B structure to Law 19/2023/QH15 and Decree 55/2024/NĐ-CP, read through secondary pages.
+- Left out because they conflict with MFG-06 BR-013/BR-014: deposit forfeiture and late-payment interest. Size tolerance refers to the product size chart.
+- New commitments needing owner approval: defect reports within 7 working days with repair, remake or replacement at Dony's cost; logo and design use; force majeure; disputes. No late-delivery penalty is included because no rule exists.
+- Checks: both bodies pass `validateTemplate` and render as readable 3-page PDFs with synthetic data. Full tests were not run because application code is unchanged.
+- Service usage: read-only Supabase queries. No n8n or Vercel calls.
+- Remaining: owner approval, then publish both as new versions; legal review before any real use.
+
+### 2026-12-17 10:55 +07:00 — Thanh — dev-thanh-contract-templates — Contract templates completed, translated and published
+
+- Task: the member approved the drafts above on condition of a completeness check and an English version. This entry supersedes "Not published".
+- Check: compared both drafts with Law 19/2023/QH15 (Arts. 23, 25, 26, 37, 38, 57) and the Civil Code (Arts. 398, 405, 546, 548, 550, 551). Added Dony's address and phone, production time, risk until delivery, late delivery, termination, confidentiality, complaints, contract duration and the consumer's 30-day termination right for inaccurate mandatory information. These additions follow the statutes or existing project rules.
+- Changed: the two `.vi.txt` files; new `.en.txt` translations; migration `20261217120000_contract_templates_v2_bilingual.sql`; `TEMPLATE_BODY_MAX` and the database check from 8000 to 16000 because a bilingual body holds both languages; one test that keeps the files, migration and clause numbering aligned.
+- Published to the shared database: version 2 of the two Vietnamese templates (still the Staff default) and version 1 of two bilingual templates. English is not offered alone because consumer contracts must be in Vietnamese. Vietnamese prevails for B2B; the version more favorable to the customer applies for B2C.
+- Checks: typecheck, both production builds and 442/442 tests passed. The four published bodies match the local text by MD5. The PDFs were rendered locally with synthetic data. No contract was generated through the Staff screen.
+- Service usage: one Supabase migration and read-only queries. No n8n or Vercel calls.
+- Remaining: Dony's business registration number is missing and must be supplied by the team; MFG-06 BR-011 (5 working days) differs from the 7 calendar days shown on the Storefront and used here; the PDF frame is still Vietnamese only; until this branch is deployed, the Staff editor rejects saving a bilingual body; legal review before real use.
+
+### 2026-12-17 11:40 +07:00 — Thanh — dev-thanh-design-version-fix — Price changes no longer block saved designs and placed orders
+
+- Task: every product edit creates a new product version, and ordering accepted only designs saved on the latest one. All 26 saved designs were refused and 10 placed orders could not be approved. The member approved: price-only changes keep a design orderable at the new price; placed orders keep their price and continue.
+- Changed: migration `20261217140000_orderable_product_version.sql` adds one read-only function that returns the current Published version a design still fits, or null when its fabric, colour, print options, sizes or print areas changed. Order form, quote, order creation, checkout tracking, My designs and design request detail use it. Quotes and orders now record the current product version instead of the design's older one.
+- Changed: digital approval and sample approval no longer compare a placed order with the current product or a later design version (MFG-05: created order snapshots continue under their own lifecycle). The sample must still match the order's design version. The unused domain helper and its test were removed.
+- Changed: an approved Dony design that no longer fits shows a message to contact Dony instead of an order button that fails.
+- Database: function applied to the shared database; no existing rows changed.
+- Checks: typecheck, both builds and 441/441 tests passed (one obsolete test removed). Read-only database check: 7 of 18 designs on Published products are orderable again (6 customer, 1 Dony).
+- Still refused, as intended: 5 customer designs with changed print areas, which can be re-saved, and 6 Dony designs from before the print-area change, which need an updated version from Dony. Designs on Hidden or Archived products stay blocked (MFG-04).
+- Not checked: signed-in walkthrough of ordering and approval on localhost.
+- Service usage: one Supabase migration and read-only queries. No n8n or Vercel calls.
+- Remaining: signed-in check, review and merge through `dev`. S20 and S25 still describe re-saving after any product update; the spec owner should align them.
+
+### 2026-12-17 13:13 +07:00 — Thanh — dev-thanh-order-prefill — Order form prefilled from the latest order; order form error fixed
+
+- Task: the member asked for the order form to be filled in from the Customer's previous order.
+- Changed: the order form fills in buyer name, tax ID, billing address, recipient, phone and delivery address from the Customer's own latest order, with a note to check them. Everything stays editable. Quantities and the sample choice are not copied. "Edit order details" and sample revisions still use their own saved values.
+- Found and fixed: since commit `76821fc` (2026-12-17 00:11) `GET /api/orders/new` returned 503 for every design, so no Customer could open the order form. Its order-type fallback read `design_requests` with the order role, which has no access. The fallback now runs through the existing design role; no database permission was added.
+- Checks: typecheck, both builds and 443/443 tests passed (two new). On localhost with the demo Customer: form data returned 200, all eight fields matched the latest order, and a quote from the prefilled values returned 201.
+- Not checked: the filled form in a signed-in browser, and the design-request fallback with real data.
+- Service usage: read-only Supabase queries and one demo quote (expires after 30 minutes; no order created). No n8n or Vercel calls.
+- Remaining: review and merge through `dev`; the order form stays broken wherever `76821fc` is deployed until this is released.

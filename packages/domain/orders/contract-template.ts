@@ -7,7 +7,7 @@ export const TEMPLATE_PLACEHOLDERS = [
   "customer.full_name", "buyer.legal_name", "buyer.tax_id", "buyer.type", "product.name", "shipping_address",
 ] as const;
 export type TemplatePlaceholder = typeof TEMPLATE_PLACEHOLDERS[number];
-export const TEMPLATE_NAME_MAX = 120, TEMPLATE_BODY_MAX = 8000;
+export const TEMPLATE_NAME_MAX = 120, TEMPLATE_BODY_MAX = 16000;
 
 const allowed = new Set<string>(TEMPLATE_PLACEHOLDERS);
 const token = /\{\{\s*([^{}]*?)\s*\}\}/g;

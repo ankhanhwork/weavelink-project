@@ -1,0 +1,56 @@
+Under the Civil Code No. 91/2015/QH13 and the Law on Protection of Consumer Rights No. 19/2023/QH15 of Vietnam, the parties agree on made-to-order garments under order {{order.id}}.
+
+ARTICLE 1. PARTIES
+1.1. Customer: {{buyer.legal_name}}. Person confirming: {{customer.full_name}}. Address and phone number are listed in the section "Các bên và giao hàng" (Parties and delivery).
+1.2. Manufacturer: DONY Garment Manufacturing Co., Ltd. ("Dony"). Address: C2/1F Quach Dieu, Vinh Loc A, Binh Chanh, Ho Chi Minh City, Vietnam. Phone: +84 90 189 3234.
+
+ARTICLE 2. PRODUCTS
+2.1. Dony custom-makes {{product.name}} for the Customer using design {{order.design_version_id}}. The goods are made in Vietnam. Quantities by size are listed in the section "Sản phẩm và giá trị" (Products and value).
+2.2. Approved physical sample: {{order.approved_sample_id}}. If the Customer chose no physical sample, the approved design is the reference.
+2.3. Delivered goods must be new and match the material, design, quantity and approved sample (if any). Size variation follows the tolerance stated in the product size chart.
+
+ARTICLE 3. PRICE
+3.1. Merchandise: {{order.merchandise_vnd}}. Design service fee: {{order.design_fee_vnd}}. Shipping: {{order.shipping_vnd}}. Discount: {{order.discount_vnd}}. Tax: {{order.tax_vnd}}. Any sample fee is listed in the section "Sản phẩm và giá trị" (Products and value).
+3.2. Total payable by the Customer: {{order.total_vnd}}. Dony may not raise the price or add charges after the Customer confirms.
+
+ARTICLE 4. PAYMENT
+4.1. After confirming these terms, the Customer pays an advance of {{order.deposit_percent}}, equal to {{order.deposit_due_vnd}}. The advance is deducted from the total payable.
+4.2. The balance is due 7 calendar days after the Customer confirms receipt, or after the system confirms receipt automatically 3 days after Dony verifies delivery. The amount is listed in the section "Thanh toán và xác nhận" (Payment and confirmation).
+4.3. The Customer pays in Vietnamese dong using the payment method shown on the order page.
+4.4. If payment is overdue, Dony sends a reminder and charges no late fee.
+
+ARTICLE 5. PRODUCTION AND DELIVERY
+5.1. Dony starts production after the Customer confirms these terms and the advance is verified.
+5.2. Standard option: production within 7 calendar days after the advance is verified. Flexible option: the periods in the section "Điều khoản sản xuất" (Production terms) apply. Shipping time is separate.
+5.3. Delivery address: {{shipping_address}}. The Customer should check the quantity and condition of the goods on delivery.
+5.4. Dony bears the risk of loss or damage until the goods are delivered to the Customer.
+5.5. If a delay is likely, Dony promptly gives the new expected date. The Customer may grant more time. If Dony still has not finished by the end of that extension, the Customer may terminate the order, recover payments for undelivered goods and claim damages.
+
+ARTICLE 6. DEFECTS, EXCHANGES AND RETURNS
+6.1. The Customer should report missing, incorrect or defective goods within 7 working days after receipt, with photos, so Dony can act quickly. Reporting later does not remove the Customer's legal rights.
+6.2. If Dony is at fault, Dony repairs, remakes or replaces the goods and pays all costs, including shipping.
+6.3. Because the goods are custom-made, Dony does not accept exchanges or returns only because the Customer changes their mind after production.
+
+ARTICLE 7. CANCELLATION AND TERMINATION
+7.1. The Customer may cancel before the order enters production. Dony refunds 100% of the amount paid to the original payment method, with no cancellation fee.
+7.2. Once production has started, the Customer may not cancel only because they change their mind. All legal rights to terminate, receive a refund and claim damages remain.
+7.3. If Dony gives inaccurate or incomplete mandatory information, the Customer may terminate within 30 days after the contract is made, free of charge except for goods already used. Dony refunds the Customer within 30 days after the termination notice.
+7.4. If Dony cannot fulfill the order through its own fault, Dony refunds payments for the unperformed part and compensates damage under the law.
+
+ARTICLE 8. DESIGNS AND PERSONAL DATA
+8.1. The Customer warrants that they have the right to use the images and content provided for printing or embroidery.
+8.2. Dony uses the Customer's designs and personal data only to fulfill the order and its legal obligations.
+8.3. Dony protects the Customer's personal data. The Customer may ask to view, correct or delete it as the law provides.
+
+ARTICLE 9. FORCE MAJEURE
+9.1. Force majeure is an objective event that could not be foreseen and cannot be remedied even though all necessary measures have been taken.
+9.2. If such an event delays the order, Dony promptly notifies the Customer so the parties can agree on a new date or terminate the order. On termination, Dony refunds payments for the unperformed part.
+
+ARTICLE 10. COMPLAINTS AND DISPUTES
+10.1. The Customer may send complaints by phone, to the address in Article 1 or through the Contact page. Dony receives the complaint and starts negotiation within 7 working days.
+10.2. The Customer may choose negotiation, mediation, arbitration or court under Vietnamese law. A term with more than one meaning is interpreted in the Customer's favor.
+
+ARTICLE 11. EFFECT
+11.1. The Customer may read all terms, ask Dony questions and download the PDF before confirming.
+11.2. These terms take effect when the Customer confirms acceptance in the system and end when delivery, payment and the handling of defective goods are complete. This confirmation is not a certified digital signature.
+11.3. Dony may not change the terms unilaterally after the Customer confirms. If the Customer loses their copy, Dony provides another within 7 working days after the request.

@@ -1,0 +1,56 @@
+Căn cứ Bộ luật Dân sự số 91/2015/QH13 và Luật Bảo vệ quyền lợi người tiêu dùng số 19/2023/QH15, hai bên thỏa thuận đặt may theo đơn {{order.id}}.
+
+ĐIỀU 1. CÁC BÊN
+1.1. Khách hàng: {{buyer.legal_name}}. Người xác nhận: {{customer.full_name}}. Địa chỉ và điện thoại được ghi tại phần Các bên và giao hàng.
+1.2. Bên nhận may: DONY Garment Manufacturing Co., Ltd. (gọi là Dony). Địa chỉ: C2/1F Quách Điêu, Vĩnh Lộc A, Bình Chánh, TP. Hồ Chí Minh. Điện thoại: 090 189 3234.
+
+ĐIỀU 2. SẢN PHẨM
+2.1. Dony may riêng cho khách sản phẩm {{product.name}} theo thiết kế {{order.design_version_id}}, sản xuất tại Việt Nam. Số lượng từng size được ghi tại phần Sản phẩm và giá trị.
+2.2. Mẫu vật đã duyệt: {{order.approved_sample_id}}. Nếu khách chọn không làm mẫu vật, hai bên dùng thiết kế đã duyệt để đối chiếu.
+2.3. Hàng giao phải mới, đúng chất liệu, thiết kế, số lượng và mẫu vật đã duyệt (nếu có). Sai số kích thước áp dụng theo dung sai ghi trên bảng size của sản phẩm.
+
+ĐIỀU 3. GIÁ
+3.1. Tiền hàng: {{order.merchandise_vnd}}. Phí dịch vụ thiết kế: {{order.design_fee_vnd}}. Vận chuyển: {{order.shipping_vnd}}. Giảm giá: {{order.discount_vnd}}. Thuế: {{order.tax_vnd}}. Phí áo mẫu, nếu có, được ghi tại phần Sản phẩm và giá trị.
+3.2. Tổng số tiền khách trả: {{order.total_vnd}}. Dony không tự tăng giá hoặc thu thêm khoản nào sau khi khách xác nhận.
+
+ĐIỀU 4. THANH TOÁN
+4.1. Sau khi xác nhận điều khoản, khách tạm ứng {{order.deposit_percent}}, tương đương {{order.deposit_due_vnd}}. Khoản này được trừ vào tổng số tiền phải trả.
+4.2. Phần còn lại: {{order.balance_due_rule}}.
+4.3. Khách thanh toán bằng đồng Việt Nam qua phương thức hiển thị trên trang đơn hàng.
+4.4. Quá hạn thanh toán, Dony gửi thông báo nhắc và không tính thêm phí chậm trả.
+
+ĐIỀU 5. SẢN XUẤT VÀ GIAO HÀNG
+5.1. Dony bắt đầu sản xuất sau khi khách xác nhận điều khoản và tiền tạm ứng được xác nhận.
+5.2. Phương án tiêu chuẩn: sản xuất trong 7 ngày lịch kể từ khi tiền tạm ứng được xác nhận. Phương án linh hoạt: áp dụng thời hạn tại phần Điều khoản sản xuất. Thời gian vận chuyển được tính riêng.
+5.3. Địa chỉ giao hàng: {{shipping_address}}. Khách nên kiểm tra số lượng và tình trạng hàng khi nhận.
+5.4. Dony chịu rủi ro mất mát, hư hỏng cho đến khi giao hàng cho khách.
+5.5. Nếu có nguy cơ giao chậm, Dony báo sớm kèm thời gian dự kiến mới. Khách có thể gia hạn. Nếu hết thời gian gia hạn mà Dony vẫn chưa hoàn thành, khách có quyền chấm dứt đơn, nhận lại tiền đã trả cho phần hàng chưa giao và yêu cầu bồi thường thiệt hại.
+
+ĐIỀU 6. HÀNG LỖI, ĐỔI TRẢ
+6.1. Khách nên báo hàng thiếu, sai hoặc lỗi trong 7 ngày làm việc kể từ khi nhận hàng, kèm ảnh, để Dony xử lý nhanh. Báo sau thời gian này không làm mất quyền của khách theo pháp luật.
+6.2. Nếu lỗi do Dony, Dony sửa, may lại hoặc giao bù và chịu toàn bộ chi phí, gồm cả phí vận chuyển.
+6.3. Do hàng được may riêng, Dony không nhận đổi trả chỉ vì khách đổi ý sau khi sản xuất.
+
+ĐIỀU 7. HỦY ĐƠN VÀ CHẤM DỨT
+7.1. Khách được hủy đơn trước khi đơn chuyển sang sản xuất. Dony hoàn 100% số tiền đã thanh toán về phương thức thanh toán ban đầu và không trừ phí hủy.
+7.2. Khi đơn đã vào sản xuất, khách không thể hủy chỉ vì đổi ý. Quyền chấm dứt hợp đồng, hoàn tiền và bồi thường theo pháp luật vẫn được giữ nguyên.
+7.3. Nếu Dony cung cấp thông tin bắt buộc không chính xác hoặc không đầy đủ, khách có quyền chấm dứt trong 30 ngày kể từ ngày giao kết mà không mất phí, trừ phần hàng đã sử dụng. Dony hoàn tiền trong 30 ngày kể từ ngày khách thông báo chấm dứt.
+7.4. Nếu Dony không thể thực hiện đơn do lỗi của mình, Dony hoàn lại tiền đã nhận cho phần chưa thực hiện và bồi thường thiệt hại theo pháp luật.
+
+ĐIỀU 8. THIẾT KẾ VÀ THÔNG TIN CÁ NHÂN
+8.1. Khách bảo đảm có quyền sử dụng hình ảnh và nội dung đã cung cấp để in hoặc thêu.
+8.2. Dony chỉ dùng thiết kế và thông tin cá nhân của khách để thực hiện đơn hàng và các nghĩa vụ theo pháp luật.
+8.3. Dony bảo vệ thông tin cá nhân của khách. Khách có quyền yêu cầu xem, sửa hoặc xóa thông tin theo quy định pháp luật.
+
+ĐIỀU 9. SỰ KIỆN BẤT KHẢ KHÁNG
+9.1. Sự kiện bất khả kháng là sự kiện khách quan, không lường trước được và không thể khắc phục dù đã áp dụng mọi biện pháp cần thiết.
+9.2. Nếu sự kiện này làm chậm đơn, Dony báo sớm để hai bên thống nhất thời gian mới hoặc chấm dứt đơn. Khi chấm dứt, Dony hoàn lại tiền cho phần chưa thực hiện.
+
+ĐIỀU 10. KHIẾU NẠI VÀ TRANH CHẤP
+10.1. Khách gửi khiếu nại qua điện thoại, địa chỉ tại Điều 1 hoặc trang Liên hệ. Dony tiếp nhận và tiến hành thương lượng trong 7 ngày làm việc.
+10.2. Khách có quyền chọn thương lượng, hòa giải, trọng tài hoặc Tòa án theo pháp luật Việt Nam. Điều khoản có nhiều cách hiểu được giải thích theo hướng có lợi cho khách.
+
+ĐIỀU 11. HIỆU LỰC
+11.1. Khách được đọc toàn bộ điều khoản, hỏi lại Dony và tải bản PDF trước khi xác nhận.
+11.2. Điều khoản có hiệu lực khi khách xác nhận đồng ý trên hệ thống và kết thúc khi hai bên hoàn thành việc giao hàng, thanh toán và xử lý hàng lỗi. Việc xác nhận này không phải chữ ký số được chứng thực.
+11.3. Dony không đơn phương thay đổi điều khoản sau khi khách xác nhận. Nếu khách mất bản hợp đồng, Dony cung cấp bản sao trong 7 ngày làm việc kể từ khi nhận yêu cầu.
