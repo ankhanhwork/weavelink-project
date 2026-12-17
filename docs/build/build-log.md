@@ -5861,3 +5861,30 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Changed: the S24 "Ordering for" form, the S30 order type, the S27 classify form and the storefront and design-request validators no longer offer or accept `ResellerShop`. Stored records, display labels and analytics filters for historic data are kept; the DB check constraints are unchanged.
 - Code: `packages/domain/design/request.ts`, `apps/storefront/src/lib/orders.ts`, `apps/storefront/src/app/orders/new/form.tsx`, `apps/storefront/src/app/design-requests/new/request-form.tsx`, `apps/staff/src/app/admin/pipeline/pipeline.tsx`, `tests/design-requests.test.mjs`; spec note in MFG-06.
 - Not included: the Batch merge redesign (policy agreed in chat, spec and code pending). The sample rules shipped in this branch (required and free from 50 pcs, fee = one 10–49 garment) will change with that slice.
+
+### 2026-12-16 17:45 +07:00 — Thanh — dev-thanh-staging — Personal Storefront staging, hosted load not run
+
+- Task: measure Storefront on hosted free infrastructure without touching the team's site or database.
+- Created in the member's own free accounts: a Supabase project with the repository migrations and 50 synthetic Published products, and a Vercel Hobby project serving `main` at e0c9d90 on https://weavelink-staging.vercel.app. No user accounts or real data. Two migrations were skipped, as in the local load target.
+- Checks: home, catalog, catalog API and one product page returned 200. The API returned synthetic `LOAD-` products that the team site does not have, and the new database showed the website's connections.
+- **Hosted load was not run.** Vercel's production checklist (https://vercel.com/docs/production-checklist, read 2026-12-16) permits load testing only on Enterprise with prior authorization. Do not run load against any Vercel Hobby deployment.
+- Known difference: staging functions ran in `iad1` (US) while the team site uses `sin1`, so staging timings are not comparable yet.
+- Service usage: one Supabase project, two Vercel builds and a few page requests in the member's accounts. Nothing in the team's accounts changed; no n8n calls.
+- Remaining: the hosted limit stays unmeasured. Connection details and the Vercel sign-in remain in the git-ignored `.local` folder.
+
+### 2026-12-16 22:00 +07:00 — Thanh — dev-thanh-staging — Automated regression on dev 3299f27
+
+- Task: check whether PR #101 (staff customer CRM profile) and PR #102 (Dony AI assistant) broke existing behavior.
+- Checks, in a clean Node 24 container from `origin/dev` at 3299f27: `npm ci`, typecheck, both production builds and 437/437 tests passed, none skipped. The previous run on 07b9a1b had 409 tests.
+- Not covered: manual sign-in, order, payment, design and Staff walkthroughs, live AI and email, mobile layout, UAT, and the open PRs #96, #97 and #98.
+- Service usage: local container only. No Supabase, n8n or Vercel calls.
+- Remaining: rerun on the frozen release candidate before UAT.
+
+### 2026-12-17 10:18 +07:00 — Thanh — dev-thanh-nav-links — My designs and My orders in the main navigation
+
+- Task: on the member's request, move My designs and My orders from the Storefront avatar menu to the main navigation, between Catalog and About Dony. Branch created from `dev` at 435ca61.
+- Changed: `store-navigation.tsx` and `layout.tsx` (two links, shown only when a Customer session cookie is present, as before), `account-menu.tsx` (links removed; My info and Sign out stay), `globals.css` (six-link header on small desktops, tablets and phones).
+- Checks: typecheck, both production builds and 441/441 tests passed. Header checked on localhost in English and Vietnamese from 375 to 1666 px with a placeholder cookie and mocked session responses; no overflow. Signed-out header keeps four links.
+- Not covered: a walkthrough with a real signed-in account. The header mockups in the S02/S03 specs still show four links; specs were not edited.
+- Service usage: read-only catalog requests from localhost. No n8n or Vercel calls.
+- Remaining: review and merge through `dev`.
