@@ -69,7 +69,7 @@ try {
   const beginA = await staffAct(A, { action: "begin-sample", expected_version: await version(A) });
   run.step("ORDER-A: digital approval skips the sample and goes straight to PendingContract; staff cannot start a sample (409)", `${r.json?.status}; ${code(beginA)}`, r.json?.status === "PendingContract" && refused(beginA, 409, "ORDER_ACTION_NOT_ALLOWED"));
   let detail = await staffOrder(A);
-  const tplA = detail.templates.find(t => /cá nhân/i.test(t.name) && !/song ngữ/i.test(t.name));
+  const tplA = detail.templates.find(t => t.language === "vi" && /cá nhân/i.test(t.name));
   r = await staffAct(A, { action: "generate-contract", expected_version: Number(detail.order.version), template_id: tplA?.template_id, template_version: Number(tplA?.active_version) });
   detail = await staffOrder(A);
   run.step("ORDER-A: Sales Admin generates the contract for individuals; it binds no sample and equals the order total", `${code(r)}, template "${tplA?.name}", contract total ${vnd(detail.contracts[0]?.contract_total_vnd)}`, r.status === 200 && detail.contracts[0]?.status === "Ready" && Number(detail.contracts[0]?.contract_total_vnd) === total(10));
@@ -132,7 +132,7 @@ try {
   detail = await staffOrder(B);
   const noTpl = await staffAct(B, { action: "generate-contract", expected_version: Number(detail.order.version) });
   run.step("Signing before a contract exists → 409 CONTRACT_NOT_READY; generating without a template → 422 TEMPLATE_REQUIRED", `${code(unsigned)}; ${code(noTpl)}`, refused(unsigned, 409, "CONTRACT_NOT_READY") && refused(noTpl, 422, "TEMPLATE_REQUIRED"));
-  const tplB = detail.templates.find(t => !/cá nhân|song ngữ/i.test(t.name)), generate = async () => staffAct(B, { action: "generate-contract", expected_version: await version(B), template_id: tplB.template_id, template_version: Number(tplB.active_version) });
+  const tplB = detail.templates.find(t => t.language === "vi" && !/cá nhân/i.test(t.name)), generate = async () => staffAct(B, { action: "generate-contract", expected_version: await version(B), template_id: tplB.template_id, template_version: Number(tplB.active_version) });
   const first = await generate(), second = await generate(); detail = await staffOrder(B);
   run.step("Sales Admin generates the contract, then regenerates it: version 2 is Ready and version 1 Superseded, total equals the order", `${code(first)} v${first.json?.contract_version}; ${code(second)} v${second.json?.contract_version}; ${detail.contracts.map(c => `v${c.version} ${c.status}`).join(", ")}; total ${vnd(detail.contracts[0]?.contract_total_vnd)}`,
     second.json?.contract_version === 2 && detail.contracts.map(c => c.status).join() === "Ready,Superseded" && Number(detail.contracts[0].contract_total_vnd) === total(50, fee));

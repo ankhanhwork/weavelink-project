@@ -17,7 +17,7 @@ const loaded = async img => { await expect(img).toBeVisible(); await expect.poll
 test("SYS-E2E-002 design request journey", async ({ browser }) => {
   test.setTimeout(420_000);
   const wait = expect.configure({ timeout: 20_000 });
-  const run = new Run({ id: "SYS-E2E-002", title: "Design request journey in the browser", app: "Storefront and Staff (shared)", script: "tests/e2e/sys-e2e-002.e2e.mjs", method: "03_e2e", revision: "2026-12-17",
+  const run = new Run({ id: "SYS-E2E-002", title: "Design request journey in the browser", app: "Storefront and Staff (shared)", script: "tests/e2e/sys-e2e-002.e2e.mjs", method: "03_e2e", revision: "2026-12-18 (reload after saving a draft)",
     command: "`RUN_DIR=<this run folder> npx playwright test -c tests/e2e/playwright.config.mjs sys-e2e-002`",
     requirement: `[MFG-05](${spec("specs/spec-MFG-05.md")}); [S24](${spec("screens/S24-design-service-request.md")}); [S26](${spec("screens/S26-design-request-detail.md")}) acceptance 1, 3, 4, 7 and 8; [S27](${spec("screens/S27-admin-sales-pipeline.md")}) §3.11; [S29](${spec("screens/S29-staff-design-workspace.md")})`,
     dataset: "Demo Customer (`DEMO_CUSTOMER_EMAIL`) and demo Sales Admin (`DEMO_STAFF_EMAIL`) in separate browser sessions; a Published polo; generated PNG artwork",
@@ -98,6 +98,11 @@ test("SYS-E2E-002 design request journey", async ({ browser }) => {
       await admin.goto(caseUrl); await item.getByRole("link", { name: "Start design for this request" }).click();
       await wait(admin.getByRole("heading", { name: "Create or revise proof" })).toBeVisible(); await proof(1, "WEAVELINK V1", "#0b2a5b", "Bản đầu tiên"); workspaceUrl = admin.url();
       await version(1, "Draft").scrollIntoViewIfNeeded(); return "Version 1 · Draft, artwork displayed";
+    });
+    await step("Reloading the workspace after the save gives no unsaved-changes warning and an empty form; with an unsaved note it still warns (BUG-22)", admin, null, async () => {
+      const start = dialogs.length; await expect(admin.getByLabel("Change note")).toHaveValue(""); await admin.reload(); await wait(version(1, "Draft")).toBeVisible(); const afterSave = dialogs.length - start;
+      await admin.getByLabel("Change note").click(); await admin.keyboard.type("Chưa lưu"); await admin.reload(); await wait(version(1, "Draft")).toBeVisible(); const unsaved = dialogs.length - start - afterSave;
+      expect([afterSave, unsaved]).toEqual([0, 1]); return `Warnings: ${afterSave} after the save, ${unsaved} with an unsaved note`;
     });
     await step("The Customer cannot see the private draft", customer, "draft-hidden", async () => {
       await customer.goto(url); await wait(customer.getByText("No shared versions yet")).toBeVisible(); await expect(customer.getByRole("button", { name: "Approve this version" })).toHaveCount(0); return "No shared versions yet, nothing to approve";

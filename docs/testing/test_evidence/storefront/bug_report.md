@@ -4,15 +4,15 @@
 
 ## Current defects
 
-Six open current-cycle defects in the Storefront (BUG-17 to BUG-21 and BUG-23). BUG-22 is in the [Staff register](../staff/bug_report.md). The historical import below is partial. Do not count it as a current open or closed issue.
+Four open current-cycle defects in the Storefront (BUG-17, BUG-20, BUG-21 and BUG-23). BUG-18 and BUG-19 are fixed and verified on a branch that is not merged yet. BUG-22 and BUG-24 are in the [Staff register](../staff/bug_report.md). The historical import below is partial. Do not count it as a current open or closed issue.
 
 | ID | Case and failed run | Impact and severity | Owner and priority | Latest status | Fix SHA | Retest and regression | Reviewer |
 |---|---|---|---|---|---|---|---|
 | BUG-17 | SF-INT-002 run-001, run-002 | Price sort returns products in creation-date order for `/api/catalog` without `view=styles`. Medium; the catalog page is not affected | Unassigned · P2 | Open | — | Retest SF-INT-002 after a fix | — |
-| BUG-18 | [SYS-INT-002](../staff/test_cases.md) run-002, run-003 | A Customer cannot accept the replacement quote after a sample revision: the server answers 503. High; the order cannot continue with a revised design | Unassigned · P0 | Open | — | Retest SYS-INT-002 steps 21–22 | — |
-| BUG-19 | SYS-INT-002 run-003 | An order below 50 garments with a requested sample cannot be placed: 503. High; the only ways around it are no sample or at least 50 garments | Unassigned · P0 | Open | — | Retest SYS-INT-002 step 11 | — |
-| BUG-20 | SYS-INT-002 run-002, run-003 | After a sample revision is requested, the server still accepts approval of the rejected design. Medium; the order page hides the button, so it needs an outdated tab or a direct request | Unassigned · P1 | Open | — | Retest SYS-INT-002 step 23 | — |
-| BUG-21 | SYS-INT-002 run-002, run-003 | A quote already replaced by a production choice can still be submitted, which creates a second order. Medium; the extra order can be cancelled | Unassigned · P1 | Open | — | Retest SYS-INT-002 step 13 | — |
+| BUG-18 | [SYS-INT-002](../staff/test_cases.md) run-002, run-003 | A Customer cannot accept the replacement quote after a sample revision: the server answers 503. High; the order cannot continue with a revised design | Unassigned · P0 | Verified on the branch; close after merge | Branch `dev-qa-sample-fee-fix`, migration `20261217191055` | [SYS-INT-002 run-004](../staff/02_integration/SYS-INT-002_order-flow-to-deposit/run-004_2026-12-18/result.md) steps 21–22, SYS-INT-003 step 2 PASS | — |
+| BUG-19 | SYS-INT-002 run-003 | An order below 50 garments with a requested sample cannot be placed: 503. High; the only ways around it are no sample or at least 50 garments | Unassigned · P0 | Verified on the branch; close after merge | Branch `dev-qa-sample-fee-fix`, migration `20261217191055` | SYS-INT-002 run-004 step 11, SYS-INT-003 steps 1 and 4 PASS | — |
+| BUG-20 | SYS-INT-002 run-002 to run-004 | After a sample revision is requested, the server still accepts approval of the rejected design. Medium; the order page hides the button, so it needs an outdated tab or a direct request | Unassigned · P1 | Open | — | Retest SYS-INT-002 step 23 | — |
+| BUG-21 | SYS-INT-002 run-002 to run-004 | A quote already replaced by a production choice can still be submitted, which creates a second order. Medium; the extra order can be cancelled | Unassigned · P1 | Open | — | Retest SYS-INT-002 step 13 | — |
 | BUG-23 | [SYS-E2E-002](../staff/test_cases.md) run-001, observation | The design request form still describes Reseller Shops, a retired customer type, and says creative design is for Business Buyers. Low; text only, but it misleads Individual customers | Unassigned · P2 | Open | — | Review the form text after a fix | — |
 
 ## Append-only transition history
@@ -26,6 +26,9 @@ Six open current-cycle defects in the Storefront (BUG-17 to BUG-21 and BUG-23). 
 | 2026-12-17 15:30 +07:00 | BUG-20 | — → Open | QA (Quốc Anh) | Found by SYS-INT-002 step 23 at `1e977f7` | [run-003](../staff/02_integration/SYS-INT-002_order-flow-to-deposit/run-003_2026-12-17/result.md) |
 | 2026-12-17 15:30 +07:00 | BUG-21 | — → Open | QA (Quốc Anh) | Found by SYS-INT-002 step 13 at `1e977f7` | [run-003](../staff/02_integration/SYS-INT-002_order-flow-to-deposit/run-003_2026-12-17/result.md) |
 | 2026-12-17 15:36 +07:00 | BUG-23 | — → Open | QA (Quốc Anh) | Observed during SYS-E2E-002 at `1e977f7` | [screenshot](../staff/03_e2e/SYS-E2E-002_design-request-journey/run-001_2026-12-17/01_request-form.png) |
+| 2026-12-18 02:11 +07:00 | BUG-18, BUG-19 | Open → Fixed | QA (Quốc Anh), AI agent | Migration applied to the shared database; page changes on the branch | `20261217191055_order_sample_fee_total.sql` |
+| 2026-12-18 02:22 +07:00 | BUG-18, BUG-19 | Fixed → Verified on the branch | QA (Quốc Anh) | Retested by the same member who fixed them; the PR reviewer should confirm | [SYS-INT-002 run-004](../staff/02_integration/SYS-INT-002_order-flow-to-deposit/run-004_2026-12-18/result.md), [SYS-INT-003 run-001](../staff/02_integration/SYS-INT-003_order-to-completed/run-001_2026-12-18/result.md) |
+| 2026-12-18 02:13 +07:00 | BUG-20, BUG-21 | Open → Open | QA (Quốc Anh) | Reproduced; no fix merged | [SYS-INT-002 run-004](../staff/02_integration/SYS-INT-002_order-flow-to-deposit/run-004_2026-12-18/result.md) steps 13 and 23 |
 
 For each new issue add a section with steps, expected and actual outcomes, affected role and build, reproducibility, scope, root cause, fix, subsequent attempts and closure decision. Keep all failed retests visible.
 
@@ -47,6 +50,7 @@ For each new issue add a section with steps, expected and actual outcomes, affec
 - Root cause: since `76821fc` the update in `createOrder` (`apps/storefront/src/lib/orders.ts`) also sets `orders.sample_fee_vnd`, but `20261216150000_buyer_declaration_sample_rules.sql` gives the order role `weavelink_orders` no UPDATE right on that column. The database log shows "permission denied for table orders" at each attempt. It worked before: three orders accepted a revision in November.
 - Likely fix: a migration granting `update(sample_fee_vnd)` on `app_private.orders` to `weavelink_orders`. A second or later revision also needs the BUG-19 fix. Not applied here.
 - Check after the fix: `orders/[id]/detail.tsx` treats any past revision request as still pending, so the approve button may stay hidden once the new quote is accepted. Read from code only; confirm in the browser.
+- Fix (2026-12-18): migration `20261217191055_order_sample_fee_total.sql` grants the missing column right, and is applied to the shared database. The order page now follows the latest revision event, so the approve button returns once the quote is accepted. Confirmed in the browser by SYS-INT-003 step 2.
 
 ### BUG-19 · High · Storefront · an order with a paid sample cannot be placed
 
@@ -55,6 +59,7 @@ For each new issue add a section with steps, expected and actual outcomes, affec
 - Actual: 503 `ORDER_UNAVAILABLE`, no order. No stored order has a sample fee above 0.
 - Root cause: the check `orders_total_with_design_fee_check` still requires the total to equal merchandise − discount + shipping + tax + design fee, without `sample_fee_vnd`. The database log shows this constraint being violated.
 - Likely fix: a migration that adds `sample_fee_vnd` to that check. Not applied here.
+- Fix (2026-12-18): the same migration adds the sample fee to the total check, and to `allocate_design_fee`, which recomputes the total of an order with a design fee and would have dropped it. The order, payment, production choice, Staff order and Staff contract pages now show a "Sample fee" line, so the lines add up to the total. A design fee together with a sample fee was checked only in a rolled-back database transaction.
 - Why unit tests missed BUG-18 and BUG-19: `sample-terms` tests only the fee calculation, not the database.
 
 ### BUG-20 · Medium · Storefront · the rejected design can be approved again
