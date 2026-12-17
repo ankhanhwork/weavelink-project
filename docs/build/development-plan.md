@@ -1,6 +1,6 @@
 # WeaveLink — Kế hoạch phát triển toàn hệ thống
 
-**Order entry points · 2026-12-17.** Orders can also start from My orders, a finished order ("Order this design again") and a product page ("Order your saved design"). All use the existing order form and its eligibility rules. Branch `dev-thanh-order-entry-points`. Open: orders without a sample still show sample-approved text.
+**Order entry points · 2026-12-17.** Orders can also start from My orders, a finished order ("Order this design again") and a product page ("Order your saved design"). All use the existing order form and its eligibility rules. My orders also offers reorder per finished order, or the reason it is unavailable (branch `dev-thanh-reorder-list`). Open: orders without a sample still show sample-approved text.
 
 **Order form prefill · 2026-12-17.** The order form fills in buyer and delivery details from the Customer's latest order. The same branch, `dev-thanh-order-prefill`, fixes a 503 that blocked the order form for every Customer since `76821fc`; release it with priority.
 
@@ -64,6 +64,8 @@ Storefront và Staff CRM là hai website có domain, application root và Vercel
 **Loại khách, áo mẫu và hợp đồng cá nhân · 16/12/2026.** Khách tự khai loại khách ở yêu cầu thiết kế; lead chưa phân loại nhận theo khai báo, Sales Admin vẫn sửa được khi lead ở Lead In. Form đặt đơn tự điền loại khách. Đơn cá nhân trên 99 sản phẩm được gắn cờ cho Sales, không bị chặn. Đơn cá nhân dùng mẫu điều khoản riêng. Áo mẫu bắt buộc và miễn phí từ 50 sản phẩm; dưới 50 là tùy chọn, phí bằng giá một áo ở bậc nhỏ nhất. Sửa áo mẫu lần đầu miễn phí, từ lần hai tính thêm một phí. Còn mở: kiểm thử luồng khi đăng nhập trên localhost.
 
 **Chốt loại khách · 17/12/2026.** Bỏ Reseller Shop; hệ thống chỉ còn khách doanh nghiệp (B2B) và khách cá nhân (B2C). Dữ liệu cũ giữ nguyên nhãn Reseller Shop. Bảng giá đổi sang 100/95/90/85% giá bậc 10–49, có giá vốn và chặn bậc lời dưới 30%. Thiết kế ghép đơn mới (Batch) đã chốt policy nhưng chưa viết spec và chưa làm code.
+
+**Hợp đồng theo ngôn ngữ · 17/12/2026.** Theo yêu cầu trong buổi làm việc, mỗi mẫu hợp đồng chỉ có một ngôn ngữ (Tiếng Việt hoặc English), không còn mẫu song ngữ. Sales Admin chọn ngôn ngữ trước, rồi chọn mẫu khi tạo hợp đồng. Toàn bộ PDF theo ngôn ngữ đó. Trang 1 là tóm tắt đơn hàng, gồm các bên, sản phẩm, giá trị và thanh toán. Điều khoản của mẫu bắt đầu từ trang 2, cuối hợp đồng có khung xác nhận hai bên. Xem trước dùng dữ liệu mẫu cố định SO-MAU-0001 hoặc một đơn thật, có dấu "Bản xem trước". Lưu hay khôi phục đều tạo phiên bản mới, không ghi đè; hợp đồng đã tạo giữ nguyên phiên bản đã dùng. Sales xem mẫu Active ở chế độ chỉ đọc. Nhánh `dev-staff-ui`. Migration `20261217160000` đã áp lên cơ sở dữ liệu lớp. Còn mở: kiểm tra trên localhost và tạo thử hợp đồng thật bằng tiếng Anh.
 
 ## 1. Mục tiêu và căn cứ
 

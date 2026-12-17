@@ -6048,6 +6048,100 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: Supabase MCP read-only queries. No n8n or Vercel calls.
 - Remaining: C3-9 to C3-11 need owner approval; C3-12 and C3-13 wait for the fixes of BUG-17 to BUG-23.
 
+### 2026-12-17 10:30 +07:00 — An Khánh — dev-staff-ui — Contract screens: row menu, real PDF preview, read-only Sales view
+
+- Requests (owner, this session): fix the "⋯" row menu layout; explain why an order's contract PDF differs from the template screen; preview templates as the PDF sent to customers; give Sales the Sales Admin Contracts screen without create/edit.
+- Finding: SO-2026-0052's contracts (v1 Superseded, v2 Signed, 2026-11-11) use the fixed `CLASSROOM_DEMO_V1` layout without template terms; 37 of 52 stored contracts predate templates. New contracts add the "Điều khoản theo mẫu" section. The old template preview was a mock "paper", not the PDF.
+- Changed:
+  - `apps/staff/src/app/globals.css`: row-menu items left-aligned (`.staff-order-outline` centred them); PDF frame style; sticky preview column.
+  - `apps/staff/src/lib/contract-terms.ts`, `order-operations.ts`: one `orderContractSnapshot` shared by contract generation and the preview.
+  - `apps/staff/src/lib/contract-templates.ts`: preview action can return `format:"pdf"` from the same renderer; board, template detail and preview open to Sales read-only (`?scope=sales`, Active templates, row-scoped contracts); removed the now-unused `activeContractTemplates`.
+  - `apps/staff/src/app/admin/contracts/contracts.tsx`, `templates/editor.tsx`: `sales` read-only mode; live PDF preview with "Open PDF in new tab"; placeholders moved under the body.
+  - `apps/staff/src/app/consultant/contracts/page.tsx`, new `consultant/contracts/templates/[id]/page.tsx`.
+  - `apps/staff/next.config.mjs`: bundle the PDF fonts for `/api/admin/contracts/templates`.
+  - New migration `supabase/migrations/20261217100000_sales_read_active_contract_templates.sql` (Sales SELECT on Active templates and their active version). Before it, a read-only check showed a Sales-only role read 0 templates. Applied 2026-12-17 through a Supabase MCP notebook (`dev-staff-ui · Sales read Active contract templates`, user-confirmed) and recorded as version `20261217100000`; read-back: Sales sees the 2 Active templates with only their active version, Sales Admin still sees all 5.
+- Checks: typecheck, both builds, `npm test` 441/441. Localhost 3011 (multi-role account): row menu left-aligned; template editor shows the real PDF and re-renders after edits; `/consultant/contracts` read-only with only the Active filter.
+- After the migration, `/consultant/contracts` lists the 2 Active templates with View only, and the template page is read-only ("No order available to preview": the account has no assigned orders as Sales).
+- Not verified: Sales PDF preview and Contracts tab with an assigned order; contract PDF preview on Vercel (font tracing).
+- Note: this checkout runs on 3010/3011 (`.env` origins); 3000/3001 were dev servers from another local folder and were stopped at the user's request.
+- Updated from `dev` at `f4a28c6` (PRs #108–#110); only this log conflicted (both entries kept). PR #109 raised template bodies to 16,000 characters, so the template action's request limit went from 16 KiB to 64 KiB (Vietnamese text is up to 3 bytes per character). Rechecked: typecheck, both builds, 441/441 tests; the bilingual B2B template (10,752 characters) renders as a PDF preview on 3011.
+- Service usage: read-only Postgres queries (policies, SO-2026-0052 contracts); Supabase MCP notebook (one read cell, one migration cell); no n8n or Vercel.
+
+### 2026-12-17 13:40 +07:00 — An Khánh — dev-staff-ui — Contracts by language, terms from page 2, sample preview, version restore
+
+- Requests (this session): Vietnamese or English contracts instead of bilingual ones; the order summary ("invoice" part) in the chosen language; template terms from page 2; a fixed preview record; a review of the editor UI, editing, version history and rollback; suggestions for a more credible contract.
+- Data model: migration `20261217160000_contract_template_language.sql` adds `contract_templates.language` ('vi'|'en', default 'vi') and `contract_template_versions.restored_from_version`, archives the two unused bilingual templates and adds English B2B/B2C templates from `docs/build/contract-templates/*.en.txt` (Vietnamese section names replaced by the English PDF headings).
+- PDF (`apps/staff/src/lib/contract-pdf.ts`): labels, money (`1,030,000 VND` / `1.030.000 VND`), dates and buyer-type labels follow the language; page 1 = order, parties (now including Dony as Party B, from the approved template text), products, total, production terms, payment; template terms start on page 2 with bold article headings; closing confirmation block for both parties; footer with order, template version and "Page x/y"; previews carry a "BẢN XEM TRƯỚC"/"PREVIEW" watermark. Noto Sans 700 added (and traced in `next.config.mjs`).
+- Placeholders (`contract-terms.ts`): one pure `placeholderValues` for both languages; fixed synthetic sample order `SO-MAU-0001`; generation stores language and contract version in the snapshot.
+- API (`contract-templates.ts`): language required on create; `restore_version` copies an earlier version into a new one; preview accepts `order_id:"sample"` and the language.
+- UI: editor rebuilt (name + language, terms editor with counter, placeholders, version history with View/Restore, sticky PDF preview with "Fixed sample data" default); Contracts list shows language; order detail asks for the contract language before the template; S39 picker shows language.
+- Checks: typecheck, both builds, `npm test` 442/442 (new test: terms on page 2, English rendering, language-specific placeholder values).
+- Migration applied 2026-12-17 through the Supabase MCP notebook `dev-staff-ui · Contract template language` after the user's go-ahead, recorded as `20261217160000`. Read-back: 4 Active templates (2 vi, 2 en), the bilingual ones Archived, English bodies identical to the migration file (MD5), Sales sees the 4 Active templates.
+- Not verified on localhost yet: the staff session had expired and needs the user to sign in again.
+- Service usage: read-only Postgres queries; Supabase MCP notebook (one read cell, one migration cell).
+
+### 2026-12-17 16:10 +07:00 — An Khánh — dev-staff-ui — Contract review fixes and wording without "demo"
+
+- Review on localhost 3011 (Sales Admin session) of the template list, editor, English and Vietnamese PDF previews, version view, order-detail template picker and the Sales template API.
+- Fixed:
+  - Contract language picker: the native select drew a second border inside the field; now two choice cards (Tiếng Việt / English) that lock after creation.
+  - Template list: Active first, then Draft, then Archived (archived bilingual templates were on top).
+  - English previews used Vietnamese sample data; the fixed sample now follows the template language.
+  - PDF: Party A (buyer) is listed before Party B (Dony), as in the clauses. The signature boxes show the party name with blank representative and date lines (previously the company name sat in "Full name"). The confirmation block is kept together. The preview watermark is horizontal (rotated glyphs misplaced Vietnamese marks).
+  - Removed classroom/demo wording on request: the PDF subtitle line, "Thuế demo"/"Tax (demo)" → "Thuế"/"Tax", "Demo contract vN" (order detail), "Tax (demo)" and "Fixed demo template" (contract screens). The template text itself still states that system confirmation is not a certified digital signature.
+  - Editor: no duplicate back link; preview shows "Rendering the PDF…" instead of a misleading validation hint while loading.
+- Checks: typecheck, both builds, `npm test` 442/442; localhost visual check of both PDFs (4 pages: summary, terms from page 2, confirmation block) and the picker in order SO-2026-0062 (no contract generated).
+- Not exercised (would write to the shared database): saving, restoring or publishing a version, and generating a real English contract.
+- Not changed: "Demo tax estimate" on the Storefront quote summary and the "B2B2C – Reseller Shop" pipeline tab, both outside the contract screens.
+- Service usage: read-only Postgres queries; no Supabase writes.
+
+### 2026-12-17 16:30 +07:00 — An Khánh — dev-staff-ui — Remaining "demo" label and retired Reseller Shop tab
+
+- Storefront quote summary (`apps/storefront/src/app/orders/summary/summary.tsx`): "Demo tax estimate" → "Tax" (value unchanged, 0 VND); `packages/auth/src/vi-dictionary.ts` adds "Tax" → "Thuế".
+- Staff Sales Pipeline (`apps/staff/src/app/admin/pipeline/cases.tsx`): the "B2B2C – Reseller Shop" tab is removed (Reseller Shop retired 2026-12-17). The two historic Reseller Shop cases keep their label and stay under All customers; an old `?model=b2b2c` link opens All customers.
+- Checks: typecheck, both builds, `npm test` 442/442; localhost 3011 pipeline shows All customers, B2B, B2C and Unclassified only. The Storefront quote page was not opened (needs a signed-in Customer with a quote).
+- Service usage: none.
+
+### 2026-12-17 16:55 +07:00 — An Khánh — dev-staff-ui — Vietnamese wording for the contract screens
+
+- `packages/auth/src/vi-dictionary.ts`: about 40 entries for the template editor (language choice, terms, placeholders, version history, PDF preview), the Sales read-only view, the order-detail picker and the S39 contract detail; "English" shows as "Tiếng Anh" in VN mode.
+- `packages/auth/src/vi-translate.ts`: patterns for versioned wording ("Save as v3", "Publish v2", "Active v2 · latest v3 not published", "Viewing v1 from … (read-only).", "Restore as v3", "Back to latest v2", "Restored from v1", "Saving creates v3…", "v3 is saved but not published…", "Contract v2", "Deposit (50%)", "cycle 1", "This version is … and stays as an audit record.", "template v2").
+- Sentences that React split around numbers were made single strings so they can be matched (`editor.tsx`, `[contractId]/contract.tsx`, `orders/[id]/detail.tsx`). The preview order list no longer uses an `<optgroup>` label, which the translator cannot reach.
+- Checks: typecheck, both builds, `npm test` 442/442. In VN mode on localhost 3011, a text-node scan found no untranslated interface text on the template list, editor (including viewing an old version), new template, Sales contracts and S39 detail pages; remaining English is data (template names, IDs, SHA-256). The textarea's `aria-label` stays English because the translator skips textareas by design.
+- Service usage: none.
+
+### 2026-12-17 17:15 +07:00 — An Khánh — dev-staff-ui — PDF preview loading indicator
+
+- Template editor (`editor.tsx`, `globals.css`): while the preview PDF is being rendered, a spinner and "The PDF is loading… / Please wait a few seconds." (VN: "PDF đang được tải… / Vui lòng chờ vài giây.") cover the PDF frame. It appears as soon as the name, terms, language or preview record changes (not only after the 800 ms debounce) and the "Open PDF in new tab" link is hidden until the new PDF is ready. Slower spin under reduced-motion settings.
+- Checks: typecheck, both builds, `npm test` 442/442. Localhost 3011 (VN mode): overlay with spinning indicator on page load, gone with the PDF shown after rendering, shown again after an edit.
+- Service usage: none.
+
+### 2026-12-17 18:30 +07:00 — An Khánh — dev-ak-brand-logo — Dony logo marks and favicons
+
+- Owner-supplied Gemini logos replace the drawn "D" marks. The visible Gemini sparkle was removed (repainted on the badge border of logo 1; cleared from the transparent corner of logos 2 and 3), each image was trimmed to its shape with a clean transparent edge and exported at 256 px.
+  - Storefront: `public/brand/dony-mark.png` (navy rounded badge) in the header and footer brand; `src/app/icon.png` (kangaroo only) as favicon.
+  - Staff: `public/brand/dony-mark.png` (blue round badge) in the header, forgot/reset-password wordmark and the sidebar brand (CSS `::before`, normal and collapsed); `src/app/icon.png` (same badge) as favicon.
+- Checks: typecheck; localhost 3000/3001 — marks load (200, 256 px), favicons served as `image/png`, Storefront header and Staff mobile forgot-password page inspected; sidebar `::before` computed style checked (not viewed signed in).
+- Service usage: none.
+
+### 2026-12-17 20:50 +07:00 — An Khánh — dev-ak-store-logo-yellow — Yellow Storefront logo and favicon
+
+- Owner replaced the Storefront brand images. The Gemini sparkle was removed first on the full-size originals (cleared from the transparent corner of the round badge; repainted on the orange border of the rounded badge), then each image was trimmed to its shape and exported at 256 px.
+  - `apps/storefront/src/app/icon.png`: yellow round badge (favicon).
+  - `apps/storefront/public/brand/dony-mark.png`: yellow rounded badge (header and footer brand).
+- Checks: localhost 3000 — header mark loads (256 px) and the favicon serves the new file. Staff unchanged.
+- Service usage: none.
+
+### 2026-12-17 22:34 +07:00 — Thanh — dev-thanh-reorder-list — Reorder from the My orders list, with a reason when it is not possible
+
+- Task: the member could not find "Order this design again". It existed only inside an order, and most old orders showed neither the button nor a reason.
+- Changed: each Completed or Cancelled order in My orders now has an action: "Order again", "Re-save design" (opens the editor), "Contact Dony" for a Dony design, or the text "No longer sold". The order page shows the same action with a full sentence. The server decides the state with the order form's own rules.
+- Fixed: My orders rows were cut off on narrow screens, hiding status and buttons. They now use the existing stacked layout below 901 px, and the action column has a fixed width so rows line up.
+- Checks: typecheck, both builds and 448/448 tests passed. On localhost with the demo Customer: 12 orders can be reordered, 18 need a re-save, 7 need Dony and 9 are no longer sold; no state disagreed with the order form. All four states were opened, in English; the list was also checked in Vietnamese and at 375 px. No order or design was changed.
+- Observed: the one old design opened through "Re-save design" (order SO-2026-0059) has artwork over the button placket, so the Customer must move it before saving.
+- Service usage: read-only Supabase queries. No migration, n8n or Vercel calls.
+- Remaining: review and merge through `dev`.
+
 ### 2026-12-17 16:30 +07:00 — Ngọc Ánh — dev-na-design-request-ux — Design request, buyer type and notification UX
 
 - Task: owner requests of 2026-12-17, implemented locally for owner review. Nothing committed or pushed.
@@ -6150,3 +6244,9 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck pass; `npm test` 455/455; localhost: error case checked with a mocked 422 (no write), 50 My orders rows measure identical column positions.
 - Service usage: read-only page loads against the shared class database.
 - Remaining: owner review and decision on the other Sales Pipeline findings. Not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Merge latest dev before the pull request
+
+- Task: merge `origin/dev` (f347196) into the branch before opening the PR.
+- Resolution: My orders grid keeps the version from #121 (it reserves room for Reorder); both sides' build-log entries kept; removed a duplicate `"Approved"` key that both sides had added to `vi-dictionary.ts`.
+- Checks: typecheck pass; `npm test` 456/456; both apps build; localhost: 50 My orders rows measure identical column positions with the Reorder action.
