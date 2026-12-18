@@ -120,6 +120,47 @@ sequenceDiagram
   S-->>C: In production; delivery by the contract date
 ```
 
+### 4.3 State machine: Batch
+
+```mermaid
+stateDiagram-v2
+  [*] --> Open: first customer joins
+  Open --> Signing: Ready >= target, or closing date T passed with Ready >= floor
+  Open --> Shortfall: T passed with Ready < floor (70% of target)
+  Shortfall --> Open: Sales Admin extends (once)
+  Open --> Cancelled: Sales Admin cancels
+  Shortfall --> Cancelled: Sales Admin cancels
+  Signing --> Cancelled: Sales Admin cancels
+  Signing --> Confirmed: signing window over and signed garments >= floor (Sales Admin confirms)
+  Confirmed --> Completed: later (state exists, no transition built yet)
+  Cancelled --> [*]
+  Completed --> [*]
+```
+
+- Signing window = 1 working day after the batch closes (BR-009). Customers in a Shortfall or Cancelled batch may switch to **order alone** before signing (US-4).
+- Not automated yet: a Signing batch whose signed garments stay below the floor is cancelled by Sales Admin by hand.
+
+### 4.4 State machine: Order registration in a batch
+
+```mermaid
+stateDiagram-v2
+  [*] --> Reserved: registered, sample required or requested
+  [*] --> Ready: registered, no sample needed
+  Reserved --> Ready: sample approved
+  Reserved --> Reserved: batch closes first, moved to the next open batch with the same product, fabric and colour
+  Ready --> Signed: batch confirmed and order signed
+  Ready --> Expired: batch confirmed but order not signed (order cancelled)
+  Reserved --> Left: order cancelled or customer orders alone
+  Ready --> Left: order cancelled or customer orders alone
+  Signed --> Left: order cancelled
+  Signed --> [*]
+  Expired --> [*]
+  Left --> [*]
+```
+
+- Only **Ready** garments count toward the target and floor (BR-008); Reserved garments are shown as "waiting for sample".
+- Two Expired registrations within 30 days block the Customer from joining batches for 30 days (BR-013).
+
 ## 5. Functional requirements (mandatory)
 
 | FR | Requirement |

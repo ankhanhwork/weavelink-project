@@ -6297,3 +6297,7 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Owner decision: the Batch console replaces the old Production planning screen and keeps its name. `/admin/production-planning` now shows six stat cards first (open batches, needs attention, waiting for signatures, confirmed to produce, average fill, active batches), filter tabs with counts plus search, and one card per batch (fill meter with floor marker, ready/waiting/signed counts, closing or signing date, advice line, confirm/extend/cancel). Styles `.pp-*` in `apps/staff/src/app/globals.css` reuse the navy/gold tokens and card look of the customer order pages.
 - Removed the temporary `/admin/batches` page and its menu entry; `/api/admin/batches` stays as the data source. The old v4.2 planning API route is no longer used by the UI.
 - Checks: typecheck clean, `npm test` 460/460, build exit 0. Visual check pending a staff sign-in (session expired after the dev server restart).
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — State machine diagrams in spec MFG-10
+
+- At the owner's request added §4.3 (Batch) and §4.4 (registration) mermaid state diagrams to `docs/spec/specs/spec-MFG-10.md`, matching the implemented transitions. Noted as not built: Completed transition, manual cancel of an under-signed Signing batch.
