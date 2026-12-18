@@ -27,6 +27,9 @@ test("S30: the address list is the 34 provinces and 3,321 communes, found withou
  for(const p of provinces){const w=wardsOf(p);assert.equal(new Set(w).size,w.length,p);assert.ok(w.every(x=>/^(Phường|Xã|Đặc khu) \S/.test(x)),p);}
  for(const typed of ["hcm","ho chi minh","TP. Hồ Chí Minh","TP.HCM",HCM])assert.equal(findUnit(provinces,typed),HCM,typed);
  assert.equal(searchUnits(provinces,"da nang")[0],"Thành phố Đà Nẵng");assert.equal(searchUnits(wardsOf(HCM),"sai gon")[0],"Phường Sài Gòn");
+ // Wards established in 2026; an address stored with the old commune name still finds its unit.
+ for(const [p,wards] of [["Thành phố Đồng Nai",33],["Thành phố Bắc Ninh",45]])assert.equal(wardsOf(p).filter(w=>w.startsWith("Phường ")).length,wards,p);
+ for(const n of ["Yên Phong","Tiên Du","Chi Lăng","Phù Lãng","Lương Tài","Gia Bình","Nhân Thắng","Hiệp Hòa","Bố Hạ","Lạng Giang","Kép","Lục Nam"])assert.equal(findUnit(wardsOf("Thành phố Bắc Ninh"),`Xã ${n}`),`Phường ${n}`);
  assert.equal(findUnit(provinces,"h"),undefined);assert.equal(findUnit(provinces,"Test City"),undefined);assert.deepEqual(wardsOf("toString"),[]);
 });
 test("S30: a stored address splits back into province, ward and street, and unknown parts stay visible",()=>{
