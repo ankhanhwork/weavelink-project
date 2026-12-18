@@ -6317,3 +6317,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Code: `chargeServiceFee` runs in `cancelOrder` (customer-initiated, no captured payment, fee > 0); `refundsDue` skips SERVICE_FEE; settlement accepts it on Cancelled orders; storefront `pay` action, payment page and cancelled-order banner ("Pay service fee"); staff payment filter accepts SERVICE_FEE. Spec MFG-06 amended (BR-009 note).
 - Checks: typecheck clean; `npm test` 462/462; timer case verified in a rolled-back transaction (Pending 300,000 SERVICE_FEE created). Customer pay page and cancel-with-fee not exercised in the browser; build not re-run.
 - Not built: analytics cash/revenue for SERVICE_FEE, reminders for unpaid fees, fee for orders cancelled after a deposit.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Sample silence: warn only, Dony cancels
+
+- Owner decision: a Customer silent for more than 1 working day after a delivered sample is not auto-closed; the system only warns and Dony cancels by hand.
+- Migration `sample_overdue_warning` (applied): `run_order_timers` now records one `SampleResponseOverdue` warning (unique per order) instead of cancelling; new `create_service_fee` SECURITY DEFINER function so Sales Admin cancellations can create the Customer's fee. Customer answers are no longer refused after the due time.
+- Staff: "Cancel: customer did not respond (charge service fee)" button on an overdue `SampleShipped` order (`cancel-order` with `charge_service_fee`). Customer self-cancel still charges the fee; other staff cancels do not.
+- Checks: typecheck clean; `npm test` 462/462; rolled-back DB test: first timer run 1 warning, second run 0, order stays `SampleShipped`, fee function returns 300,000. Not run in the browser.
+- Still open from the case table (owner has not answered): free-sample cost on cancel, fee deduction from deposit refund after deposit, deadline to pay the fee, and the Shopee-style request → Dony approval → pay → cancelled flow. Current behaviour: customer cancel is immediate and the fee is due afterwards.

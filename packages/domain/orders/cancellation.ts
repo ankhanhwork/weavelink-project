@@ -31,19 +31,17 @@ export async function requestRefunds(client:PoolClient,actor:string,orderId:stri
 }
 
 // Owner decision 2026-12-18: when the Customer decides not to order before any payment was captured, the design service fee and
-// the paid-sample fee become due on their own (when they continue, both stay inside the contract total). Staff cancellations never charge.
+// the paid-sample fee become due on their own (when they continue, both stay inside the contract total). Sales Admin charges it only
+// when the Customer is at fault (e.g. no answer to a delivered sample); other staff cancellations never charge.
 export async function chargeServiceFee(client:PoolClient,actor:string,orderId:string){
- const o=(await client.query("select customer_id,design_fee_vnd,sample_fee_vnd from app_private.orders where order_id=$1",[orderId])).rows[0];
- const fee=Number(o?.design_fee_vnd??0)+Number(o?.sample_fee_vnd??0);
- if(!o||o.customer_id!==actor||fee<1)return null;
- if((await client.query("select 1 from app_private.payment_attempts where order_id=$1 and status='Succeeded'",[orderId])).rowCount)return null;
- const a=(await client.query("insert into app_private.payment_attempts(order_id,customer_id,purpose,amount_vnd) values($1,$2,'SERVICE_FEE',$3) returning payment_attempt_id",[orderId,actor,fee])).rows[0];
- await recordOrderEvent(client,actor,orderId,"ServiceFeeDue",{amount_vnd:fee,design_fee_vnd:Number(o.design_fee_vnd),sample_fee_vnd:Number(o.sample_fee_vnd),attempt_id:a.payment_attempt_id});
- return fee;
+ const fee=(await client.query("select app_private.create_service_fee($1) as fee",[orderId])).rows[0]?.fee;
+ if(fee===null||fee===undefined)return null;
+ await recordOrderEvent(client,actor,orderId,"ServiceFeeDue",{amount_vnd:Number(fee)});
+ return Number(fee);
 }
 
 // Caller must hold the order row lock (select ... for update) and have checked actor authority and expected version.
-export async function cancelOrder(client:PoolClient,actor:string,order:{order_id:string;status:OrderState;version:number},reason:string){
+export async function cancelOrder(client:PoolClient,actor:string,order:{order_id:string;status:OrderState;version:number;customer_id?:string},reason:string,chargeFee=false){
  if(!canCancelOrder(order.status))throw new DesignError(409,"CANCEL_NOT_ALLOWED","This order can no longer be cancelled because production has started or the order is closed.");
  await client.query("update app_private.orders set status='Cancelled',cancelled_at=now(),cancelled_by_user_id=$2,cancellation_reason=$3,cancelled_from_status=status,version=version+1,updated_at=now() where order_id=$1",[order.order_id,actor,reason]);
  // MFG-10 BR-007: release an unstarted run membership and invalidate the run's lock for Admin revalidation.
@@ -53,7 +51,7 @@ export async function cancelOrder(client:PoolClient,actor:string,order:{order_id
  const voided=(await client.query("update app_private.order_contracts set status='Voided',voided_at=now() where order_id=$1 and status in ('Ready','Signed') returning contract_id",[order.order_id])).rows.map(r=>r.contract_id);
  await recordOrderEvent(client,actor,order.order_id,"OrderCancelled",{reason,prior_status:order.status,voided_contract_ids:voided,...(released?{released_batch_id:released}:{})});
  const refunds=await requestRefunds(client,actor,order.order_id);
- await chargeServiceFee(client,actor,order.order_id);
+ if(chargeFee||order.customer_id===actor)await chargeServiceFee(client,actor,order.order_id);
  return {order_id:order.order_id,status:"Cancelled",version:Number(order.version)+1,refund_requests:refunds.length};
 }
 
