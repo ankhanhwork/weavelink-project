@@ -70,10 +70,10 @@ export async function contractTemplateAction(request:Request){try{
    if(!fixed&&(typeof b.order_id!=="string"||!uuid.test(b.order_id)))throw new ProductError(422,"INVALID_INPUT","Choose an order to preview.");
    const o=fixed?samplePreviewOrder(lang):(await client.query("select * from app_private.orders where order_id=$1",[b.order_id])).rows[0];if(!o)throw new ProductError(404,"NOT_FOUND","Order not found.");
    const sample=fixed?SAMPLE_PREVIEW_SAMPLE:(await client.query("select sample_id,cycle from app_private.order_samples where order_id=$1 and status='Approved' order by cycle desc limit 1",[o.order_id])).rows[0]??null;
-   const text=renderTemplate(body,fixed?samplePreviewValues(lang):await templateValues(client,o,sample?{sample_id:sample.sample_id,cycle:Number(sample.cycle)}:null,lang));
+   const values=fixed?samplePreviewValues(lang):await templateValues(client,o,sample?{sample_id:sample.sample_id,cycle:Number(sample.cycle)}:null,lang),text=renderTemplate(body,values);
    if(b.format!=="pdf")return Response.json({text},{headers});
    // Same snapshot mapping and renderer as contract generation (50% deposit), so Staff see exactly what the Customer gets.
-   const pdf=await renderContractPdf(orderContractSnapshot(o,sample,Number(o.total_vnd),50,{name:String(b.name??"").trim()||"Preview",version:Number(b.version)||1,text},{language:lang,preview:true})).catch(()=>{throw new ProductError(422,"PREVIEW_UNAVAILABLE","This order cannot be previewed as a contract. Choose another order.");});
+   const pdf=await renderContractPdf(orderContractSnapshot(o,sample,Number(o.total_vnd),50,{name:String(b.name??"").trim()||"Preview",version:Number(b.version)||1,text},{language:lang,representative:values["customer.full_name"],preview:true})).catch(()=>{throw new ProductError(422,"PREVIEW_UNAVAILABLE","This order cannot be previewed as a contract. Choose another order.");});
    return new Response(new Uint8Array(pdf),{headers:{...headers,"content-type":"application/pdf","content-disposition":"inline; filename=contract-preview.pdf"}});}
   admin(role);
   const key=request.headers.get("Idempotency-Key");if(!key||!uuid.test(key))throw new ProductError(422,"INVALID_KEY","Supply a UUID Idempotency-Key.");

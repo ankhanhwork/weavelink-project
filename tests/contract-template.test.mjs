@@ -27,7 +27,7 @@ test("MFG-09 BR-003: rendering fills only allowlisted values", () => {
 
 test("MFG-09 FR-006: published B2B and B2C bodies are valid and both languages match", () => {
   const load = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
-  const bodies = load("supabase/migrations/20261217120000_contract_templates_v2_bilingual.sql").split("$body$").filter((_, i) => i % 2 === 1);
+  const bodies = load("supabase/migrations/20261218090000_contract_templates_formal_layout.sql").split("$body$").filter((_, i) => i % 2 === 1);
   assert.equal(bodies.length, 4);
   for (const body of bodies) assert.deepEqual(validateTemplate("Contract", body), {});
   const clauses = body => [...body.matchAll(/^(?:ĐIỀU |ARTICLE )?(\d+(?:\.\d+)?)\. /gm)].map(m => m[1]);
@@ -35,10 +35,8 @@ test("MFG-09 FR-006: published B2B and B2C bodies are valid and both languages m
     const [vi, en] = ["vi", "en"].map(lang => load(`docs/build/contract-templates/${file}.${lang}.txt`).trim());
     assert.equal(bodies[i], vi);
     assert.equal(bodies[i + 2], en);
-    // The migration joins both languages with a short language clause.
-    assert.ok(vi.length + en.length + 500 <= TEMPLATE_BODY_MAX);
+    for (const text of [vi, en]) assert.ok(text.length <= TEMPLATE_BODY_MAX);
     assert.deepEqual(clauses(en), clauses(vi));
-    // The stored balance rule is a Vietnamese sentence, so the English text states it directly.
-    assert.deepEqual(templatePlaceholders(en), templatePlaceholders(vi).filter(p => p !== "order.balance_due_rule"));
+    assert.deepEqual(templatePlaceholders(en), templatePlaceholders(vi));
   });
 });

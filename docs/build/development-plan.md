@@ -30,6 +30,8 @@
 
 **Comparison and policy chat · 2026-12-16.** New comparisons retain the table data beside the saved verdict. Older transcripts can recover an explicitly labelled current-catalog table when the named products are uniquely matched and Published. Explicit policy questions and recognised print-ordering questions return the missing-source reply until approved policy retrieval is connected.
 
+**Formal contract form · 2026-12-18.** Contract PDFs follow the usual Vietnamese contract form, and the four Active templates have longer bodies (text in docs/build/contract-templates). Migration 20261218090000 is applied (active: vi v3, en v2). Open: Dony tax ID, representative and position; legal review.
+
 **n8n shopping workflow draft · 2026-12-16.** Catalogue Copilot in group-b-3 now has distinct input protection, tool-free intent classification, product, comparison, missing-policy, outside-scope and follow-up paths. The validated draft preserves the v1 Storefront contract. Local graph tests use synthetic model responses. Live Cloud acceptance remains pending verification of trial balances. The published version and webhook configuration have not changed.
 
 **Local Copilot test · 2026-12-16.** The branched workflow has a separately published Header Auth test copy in group-b-3. Local Storefront points to that copy. The shared deployment webhook remains on the original workflow. Cloud model execution and retrieval are pending. The Vietnamese demo-policy PDF is ready for review and indexing.

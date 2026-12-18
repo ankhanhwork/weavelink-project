@@ -6294,3 +6294,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck, both builds, `npm test` 457/457, test mapping valid.
 - Service usage: Supabase MCP read-only query for the SF-INT-002 reference data. No writes.
 - Remaining: review and merge through `dev`; then C3-13 and C3-14.
+
+## 2026-12-18 — Thanh — dev-thanh-contract-format — Contracts read like formal Vietnamese contracts
+
+- Task: owner request. Contract PDF rebuilt in the usual contract form: national heading and motto, contract number, legal bases, full party blocks, bordered goods table with unit price and total in words, articles, signature block; Times-style font (Tinos replaces Noto Sans). The four Active templates get longer bodies (B2B 17 articles, B2C 12) with no new commercial terms: no penalty rate, deadlines and refund rules unchanged.
+- Changed: staff `lib/{contract-pdf,contract-terms,contract-templates,order-operations,money-words}.ts`, `next.config.mjs`, `package.json`; `docs/build/contract-templates/*.txt`; migration `20261218090000_contract_templates_formal_layout.sql`; `tests/{contract-pdf,contract-template}.test.mjs`.
+- Checks: typecheck pass; `npm test` 457/457; Staff build pass; localhost preview PDFs (nothing saved) for the fixed sample, SO-2026-0041 (B2B, flexible) and SO-2026-0076 (B2C, vi and en), read page by page.
+- Service usage: read-only queries and previews against the shared class database.
+- Database: migration applied to the shared class database on merge (owner approval 2026-12-18). Active versions are now B2B vi v3, B2C vi v3, B2B en v2 and B2C en v2; each stored body matches its file in docs/build/contract-templates.
+- Remaining: Dony's tax ID, representative and position print as dotted lines until Dony confirms them. No real contract was generated or signed with the new form. Legal review before real use.
