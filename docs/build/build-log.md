@@ -6279,3 +6279,10 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Migration `20261218100000_batch_products.sql` (applied as `batch_products`): new product versions with `production_type_key` + `merge_enabled` for WL-TEE-001 (TSHIRT 200/day), WL-POLO-002 and WL-POLO-BAND (POLO 120), WL-SHIRT-003 and WL-SHIRT-SHORT (SHIRT 80), WL-JACKET-108 and WL-JACKET-WINDBREAKER (JACKET 50, max 250), WL-CAP-BASEBALL (CAP 150); capacity profiles added per type × fabric (finishing 1 day, shirts and jackets 2). Verified: 9 batch products (incl. hidden WL-POLO-101), 4 tiers each, 5 types.
 - Apron, PPE, sport top and work shirt stay without batch (no capacity profile in spec §5.3).
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Localhost run of a batch order (WL-TEE-001)
+
+- Ran on localhost (storefront 3000) with the synthetic UAT customer against the shared Supabase project: new design → quote → `/orders/merge` showed order alone vs Batch 50/100/300 with savings, closing date and estimated delivery → joined a new Batch 50 → order SO-2026-0104 created at the batch tier (3,720,000 vs 3,900,000 alone), registration Ready, Batch box shown on the order.
+- Closing date moved to the past (test data): batch settled lazily to Shortfall (30 < floor 35); "order alone" repriced to 3,900,000 and the registration became Left. Test order was cancelled through the app and the test batch set to Cancelled.
+- Bug found and fixed: `createOrder` rejected the stored quote because `batch` was not in its request allowlist (422 INVALID_INPUT). Summary and order-detail wording is now batch-aware instead of "Standard: 7 calendar days".
+- Not exercised: staff Batches console and the contract/production gates (no staff session); the Signing → Confirmed path with ≥ floor signed garments; sample-approval → Ready.

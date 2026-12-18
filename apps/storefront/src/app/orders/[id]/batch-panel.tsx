@@ -17,9 +17,9 @@ function message(b:Info){
   default:return "";
  }
 }
-export function BatchPanel({orderId,onChanged}:{orderId:string;onChanged:()=>void}){
+export function BatchPanel({orderId,onChanged,onLoaded}:{orderId:string;onChanged:()=>void;onLoaded?:(inBatch:boolean)=>void}){
  const[b,setB]=useState<Info|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
- useEffect(()=>{fetch(`/api/orders/${orderId}/batch`,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(x=>setB(x?.batch??null)).catch(()=>{});},[orderId]);
+ useEffect(()=>{fetch(`/api/orders/${orderId}/batch`,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(x=>{setB(x?.batch??null);onLoaded?.(!!x?.batch&&!["Left","Expired"].includes(x.batch.state));}).catch(()=>{});},[orderId]);
  if(!b)return null;
  async function alone(){
   if(!confirm(`Order alone? Your merchandise price changes to ${vnd(b!.alone_subtotal_vnd)} (+${vnd(Number(b!.alone_subtotal_vnd)-Number(b!.batch_subtotal_vnd))}).`))return;
