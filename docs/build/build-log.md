@@ -6361,3 +6361,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: `check_end_to_end_traceability.py` and `check_data_package.py` pass. Documents only; no app test was run.
 - Service usage: none.
 - Remaining: review and merge through `dev`.
+
+## 2026-12-18 23:32 +07:00 — Thanh — dev-thanh-pipeline-auto-refresh — Sales Pipeline updates without a manual reload
+
+- Task: the owner reported that a stage change only appeared after reloading the Staff pipeline. The screens read data on opening, on a filter change and after the user's own action only.
+- Changed: `apps/staff/src/app/admin/pipeline/cases.tsx`, `pipeline.tsx`, `apps/staff/src/app/admin/orders/[id]/detail.tsx`. The board, table, case preview and case page (S27, S28) refresh every 15 seconds while the tab is visible, and at once on return to the tab.
+- Refreshing pauses after 5 minutes without input and resumes on the next input, because each read renews the 30-minute idle session (MFG-01 BR-004). An unattended open pipeline can therefore stay signed in for up to about 35 minutes.
+- Also fixed: a version conflict said that the board had been reloaded, but nothing was reloaded (S27 TR-09). Saving Edit lead after a colleague changed the same fields still gives a conflict instead of overwriting them. A server failure during a refresh keeps the case and unsaved input on screen.
+- Checks: typecheck, both builds and `npm test` 464/464. A browser check on localhost in Edge as the demo Sales Admin passes 19/19: board, lead case and order case. Changes made elsewhere were simulated in the API responses. The Sales view uses the same component and was not opened separately.
+- Service usage: reads and test sign-ins on the class database through the local app; no business data was written. No migration, n8n or Vercel calls.
+- Remaining: review and merge through `dev`. Other Staff lists (payments, contracts, production planning) still need a manual reload.
