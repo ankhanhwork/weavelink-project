@@ -32,9 +32,10 @@ type Declared={buyer_type:string;contact_phone:string|null;company_name:string|n
 export function requestPrefill(lastType:string|null,last:Record<string,string>|null,declared:Declared){
   const out={...(last??{})};
   // Legal name, tax ID and billing address belong to one buyer; never carry them over to another type or company.
-  if(lastType!==declared.buyer_type||(declared.company_name&&declared.company_name!==out.buyer_legal_name)){delete out.buyer_legal_name;delete out.buyer_tax_id;delete out.billing_address;}
+  if(lastType!==declared.buyer_type||(declared.company_name&&declared.company_name!==out.buyer_legal_name)){delete out.buyer_legal_name;delete out.buyer_tax_id;delete out.billing_address;delete out.signer_position;}
   if(declared.company_name)out.buyer_legal_name=declared.company_name;
-  if(declared.contact_phone)out.phone=declared.contact_phone;
+  // The request gives the buyer's own number; the recipient follows it unless the last order had someone else receive the goods.
+  if(declared.contact_phone){if(!out.contact_phone||out.phone===out.contact_phone)out.phone=declared.contact_phone;out.contact_phone=declared.contact_phone;}
   return Object.keys(out).length?out:null;
 }
 export function canCancelRequest(state:string,assignee:string|null){return assignee===null&&["Submitted","UnderReview","FeeProposed","Approved"].includes(state);}

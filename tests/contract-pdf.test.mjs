@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {PDFDocument} from "pdf-lib";
 import {renderContractPdf} from "../apps/staff/src/lib/contract-pdf.ts";
+import {orderContractSnapshot} from "../apps/staff/src/lib/contract-terms.ts";
 import {vndInWords} from "../apps/staff/src/lib/money-words.ts";
 
 test("MFG-09 fixed contract PDF embeds readable Vietnamese and authoritative demo totals",async()=>{
@@ -50,4 +51,11 @@ test("Owner 2026-12-18: the contract total is written in words",()=>{
   [2000000015,"Hai tỷ không trăm mười lăm đồng","Two billion fifteen Vietnamese dong"],
   [44054000,"Bốn mươi tư triệu không trăm năm mươi tư nghìn đồng","Forty-four million fifty-four thousand Vietnamese dong"]]){assert.equal(vndInWords(n,"vi"),vi);assert.equal(vndInWords(n,"en"),en);}
  assert.throws(()=>vndInWords(-1,"vi"),RangeError);
+});
+test("Owner 2026-12-18: Party A shows its own contact, signer position and citizen ID, not the recipient's phone",()=>{
+ const base={order_id:"x",order_number:"SO-2026-0101",buyer_legal_name:"Công ty Mẫu",buyer_type:"BusinessBuyer",buyer_tax_id:"0000000000",billing_address:"A",recipient_name:"R",phone:"0900000001",contact_phone:"0900000002",contact_email:"buyer@example.com",signer_position:"Giám đốc",address_line:"A",ward:"W",province:"P",size_quantities:{S:10}};
+ const snapshot=orderContractSnapshot(base,null,1,50,undefined,{language:"vi",citizenId:"000000000000"});
+ assert.deepEqual([snapshot.contactPhone,snapshot.phone,snapshot.email,snapshot.signerPosition,snapshot.citizenId],["0900000002","0900000001","buyer@example.com","Giám đốc","000000000000"]);
+ const old=orderContractSnapshot({...base,contact_phone:null,contact_email:null,signer_position:null},null,1,50,undefined);
+ assert.deepEqual([old.contactPhone,old.email,old.signerPosition,old.citizenId],[undefined,undefined,undefined,undefined]);
 });

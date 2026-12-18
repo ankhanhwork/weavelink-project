@@ -30,7 +30,7 @@ async function orderAt(target) {
   const design = "e39a9769-153c-46e9-969d-ea34ab33172f";
   let quote;
   for (const size of ["S", "M", "L", "XL"]) {
-    quote = await call(store, customer, "/api/orders/quote", { design_id: design, recipient_name: "R6 Synthetic Recipient", phone: "0900000000", address_line: "1 Synthetic Street", ward: "Ward 1", province: "Ho Chi Minh City", country: "VN", size_quantities: { S: 0, M: 0, L: 0, XL: 0, [size]: 10 }, buyer_type: "BusinessBuyer", buyer_legal_name: "R6 Synthetic Buyer Co.", buyer_tax_id: "0000000000", billing_address: "1 Synthetic Street" });
+    quote = await call(store, customer, "/api/orders/quote", { design_id: design, recipient_name: "R6 Synthetic Recipient", phone: "0900000000", address_line: "1 Synthetic Street", ward: "Phường Sài Gòn", province: "Thành phố Hồ Chí Minh", country: "VN", contact_phone: "0900000000", contact_email: "buyer@example.com", signer_position: "Director", size_quantities: { S: 0, M: 0, L: 0, XL: 0, [size]: 10 }, buyer_type: "BusinessBuyer", buyer_legal_name: "R6 Synthetic Buyer Co.", buyer_tax_id: "0000000000", billing_address: "1 Synthetic Street" });
     if (quote.status !== 422) break;
   }
   const { order_id: id } = ok(await call(store, customer, "/api/orders", { quote_id: ok(quote, "quote").quote_id }), "create");

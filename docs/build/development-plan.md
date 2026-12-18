@@ -30,6 +30,8 @@
 
 **Comparison and policy chat · 2026-12-16.** New comparisons retain the table data beside the saved verdict. Older transcripts can recover an explicitly labelled current-catalog table when the named products are uniquely matched and Published. Explicit policy questions and recognised print-ordering questions return the missing-source reply until approved policy retrieval is connected.
 
+**Order form redesign · 2026-12-18.** Owner decisions: the order form asks for the buyer's own phone and email, the company signer's position, and a province and ward from the official list; an Individual gives a citizen ID when placing the order. Rules are in S30, S33, MFG-06 and MFG-09. Branch `dev-thanh-order-form-ux`; migration `20261218220000` is applied to the class database. Open: the `data/` model does not list the new columns and table; legal review of the citizen ID; Bắc Ninh ward names.
+
 **Formal contract form · 2026-12-18.** Contract PDFs follow the usual Vietnamese contract form, and the four Active templates have longer bodies (text in docs/build/contract-templates). Migration 20261218090000 is applied (active: vi v3, en v2). Open: Dony tax ID, representative and position; legal review.
 
 **n8n shopping workflow draft · 2026-12-16.** Catalogue Copilot in group-b-3 now has distinct input protection, tool-free intent classification, product, comparison, missing-policy, outside-scope and follow-up paths. The validated draft preserves the v1 Storefront contract. Local graph tests use synthetic model responses. Live Cloud acceptance remains pending verification of trial balances. The published version and webhook configuration have not changed.

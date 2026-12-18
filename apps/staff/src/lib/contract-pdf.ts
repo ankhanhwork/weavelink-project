@@ -13,7 +13,7 @@ const fontFiles=(style:string)=>[`tinos-latin-${style}.woff`,`tinos-vietnamese-$
 const regularFonts=fontFiles("400-normal"),boldFonts=fontFiles("700-normal"),italicFonts=fontFiles("400-italic");
 
 export type ContractLanguage="vi"|"en";
-export type ContractSnapshot={orderNumber:string;buyerName:string;buyerType:string;taxId:string;billingAddress:string;recipient:string;phone:string;deliveryAddress:string;product:string;sku:string;designVersion:string;sampleCycle:number;quantities:Record<string,number>;merchandiseVnd:number;designFeeVnd:number;sampleFeeVnd?:number;shippingVnd:number;discountVnd:number;taxVnd:number;totalVnd:number;depositPercent:number;generatedAt:string;
+export type ContractSnapshot={orderNumber:string;buyerName:string;buyerType:string;taxId:string;billingAddress:string;recipient:string;phone:string;contactPhone?:string;email?:string;signerPosition?:string;citizenId?:string;deliveryAddress:string;product:string;sku:string;designVersion:string;sampleCycle:number;quantities:Record<string,number>;merchandiseVnd:number;designFeeVnd:number;sampleFeeVnd?:number;shippingVnd:number;discountVnd:number;taxVnd:number;totalVnd:number;depositPercent:number;generatedAt:string;
  // MFG-09: render the accepted standard/flexible production terms from the order snapshot (MFG-10 BR-001/002).
  productionTerms?:{kind:"Standard"}|{kind:"Flexible";policyVersion:string};
  // MFG-09 FR-006: plain-text clauses from the selected template version, already filled from this snapshot.
@@ -30,7 +30,7 @@ const SELLER={name:"DONY Garment Manufacturing Co., Ltd.",address:{vi:"C2/1F Qu�
 const T={
  vi:{nation:"CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",motto:"Độc lập - Tự do - Hạnh phúc",title:"HỢP ĐỒNG ĐẶT MAY",no:"Số",version:"Phiên bản",
   made:(d:string,m:string,y:string)=>`Hợp đồng này được lập ngày ${d} tháng ${m} năm ${y} trên hệ thống WeaveLink, giữa các bên sau đây:`,
-  partyA:"BÊN A (BÊN ĐẶT MAY)",partyB:"BÊN B (BÊN NHẬN MAY)",company:"Tên doanh nghiệp",person:"Họ và tên",address:"Địa chỉ",phone:"Điện thoại",tax:"Mã số thuế",rep:"Người đại diện",position:"Chức vụ",confirmer:"Người xác nhận",receiver:"Người nhận hàng",
+  partyA:"BÊN A (BÊN ĐẶT MAY)",partyB:"BÊN B (BÊN NHẬN MAY)",company:"Tên doanh nghiệp",person:"Họ và tên",address:"Địa chỉ",phone:"Điện thoại",email:"Email",citizenId:"Số CCCD",tax:"Mã số thuế",rep:"Người đại diện",position:"Chức vụ",confirmer:"Người xác nhận",receiver:"Người nhận hàng",
   agree:"Hai bên thống nhất ký kết hợp đồng với các điều khoản sau:",
   cols:["STT","Tên hàng hóa, dịch vụ","ĐVT","Số lượng","Đơn giá (VND)","Thành tiền (VND)"],unit:"Chiếc",service:"Lần",sku:"Mã hàng",sizes:"Size",designFee:"Phí dịch vụ thiết kế",sampleFee:"Phí áo mẫu",shipping:"Phí vận chuyển",discount:"Giảm giá",taxRow:"Thuế",total:"TỔNG CỘNG",words:"Bằng chữ",
   flexible:"Điều khoản sản xuất linh hoạt",flexibleRows:(policy:string,incentive:string)=>[`Chính sách áp dụng: ${policy}. Ưu đãi: ${incentive} (5% tiền hàng, tối đa 250.000 VND), đã trừ trong bảng trên.`,"Thời gian chờ ghép: 7 ngày làm việc (thứ 2–6) từ ngày sẵn sàng. Thời gian sản xuất: 8–14 ngày làm việc sau thời gian chờ.","Hạn hoàn thành tối đa: ngày làm việc thứ 21 tính từ ngày sẵn sàng.","Ngày sẵn sàng là ngày xác nhận tiền tạm ứng (sau khi duyệt mẫu và ký hợp đồng); cuối tuần tính sang thứ 2. Thời gian giao hàng tính riêng."],
@@ -39,7 +39,7 @@ const T={
   template:"Mẫu",templateVersion:"bản",page:"Trang",watermark:"BẢN XEM TRƯỚC",previewNote:"Bản xem trước mẫu hợp đồng, không dùng để ký."},
  en:{nation:"THE SOCIALIST REPUBLIC OF VIETNAM",motto:"Independence - Freedom - Happiness",title:"GARMENT MANUFACTURING CONTRACT",no:"No.",version:"Version",
   made:(d:string,m:string,y:string)=>`This contract is made on ${new Date(Date.UTC(+y,+m-1,+d)).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})} in the WeaveLink system, between the following parties:`,
-  partyA:"PARTY A (THE BUYER)",partyB:"PARTY B (THE MANUFACTURER)",company:"Company name",person:"Full name",address:"Address",phone:"Phone",tax:"Tax ID",rep:"Representative",position:"Position",confirmer:"Confirmed by",receiver:"Recipient",
+  partyA:"PARTY A (THE BUYER)",partyB:"PARTY B (THE MANUFACTURER)",company:"Company name",person:"Full name",address:"Address",phone:"Phone",email:"Email",citizenId:"Citizen ID",tax:"Tax ID",rep:"Representative",position:"Position",confirmer:"Confirmed by",receiver:"Recipient",
   agree:"The parties agree to enter into this contract on the following terms:",
   cols:["No.","Goods and services","Unit","Quantity","Unit price (VND)","Amount (VND)"],unit:"Piece",service:"Service",sku:"SKU",sizes:"Size",designFee:"Design service fee",sampleFee:"Sample fee",shipping:"Shipping",discount:"Discount",taxRow:"Tax",total:"TOTAL",words:"In words",
   flexible:"Flexible production terms",flexibleRows:(policy:string,incentive:string)=>[`Policy: ${policy}. Incentive: ${incentive} (5% of merchandise, up to 250,000 VND), already deducted in the table above.`,"Merge waiting period: 7 working days (Mon–Fri) from the ready date. Production time: 8–14 working days after the waiting period.","Latest completion: the 21st working day from the ready date.","The ready date is the day the advance is confirmed (after sample approval and signing); weekends move to Monday. Delivery time is separate."],
@@ -89,10 +89,12 @@ export async function renderContractPdf(data:ContractSnapshot){
  const first=lines.findIndex(article),basis=lines.slice(0,Math.max(0,first)),body=lines.slice(Math.max(0,first));
  for(const l of basis)if(l)paragraph(l,italic);
  y-=4;const [year,month,day]=vietnamDay(data.generatedAt);paragraph(t.made(day??"",month??"",year??""));y-=4;
- room(LEAD*5);draw(t.partyA,M,y,SIZE,bold);y-=LEAD+1;field(person?t.person:t.company,data.buyerName,bold);field(t.address,data.billingAddress||data.deliveryAddress);field(t.phone,data.phone);
+ room(LEAD*5);draw(t.partyA,M,y,SIZE,bold);y-=LEAD+1;field(person?t.person:t.company,data.buyerName,bold);if(person&&data.citizenId)field(t.citizenId,data.citizenId);field(t.address,data.billingAddress||data.deliveryAddress);
+ // Orders before 2026-12-18 only have the recipient's phone.
+ field(t.phone,data.contactPhone??data.phone);if(data.email)field(t.email,data.email);
  if(!person||data.taxId)field(t.tax,data.taxId);
- if(person){if(signer&&signer!==data.buyerName)field(t.confirmer,signer);}else{field(t.rep,signer);field(t.position,"");}
- field(t.receiver,data.recipient);
+ if(person){if(signer&&signer!==data.buyerName)field(t.confirmer,signer);}else{field(t.rep,signer);field(t.position,data.signerPosition??"");}
+ field(t.receiver,data.contactPhone?`${data.recipient} · ${data.phone}`:data.recipient);
  y-=6;room(LEAD*6);draw(t.partyB,M,y,SIZE,bold);y-=LEAD+1;field(t.company,SELLER.name,bold);field(t.address,SELLER.address[lang]);field(t.phone,SELLER.phone);field(t.tax,"");field(t.rep,"");field(t.position,"");
  y-=4;paragraph(t.agree);
 

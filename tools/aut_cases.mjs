@@ -13,7 +13,7 @@ export const cases = [
   { id: "SF-AUT-005", title: "Storefront analytics capture and attribution", req: "MFG-11 · S14, S30–S33", files: ["analytics-attribution", "analytics-checkout-attribution", "analytics-checkout", "analytics-entry", "analytics-journey", "storefront-web-analytics"] },
   { id: "SF-AUT-006", title: "Customer order display", req: "MFG-06 · S34–S35", files: ["order-format"] },
   { id: "SYS-AUT-004", title: "Design requests, assessment and committed due", req: "MFG-05, MFG-08 · S24, S26, S27", files: ["design-requests", "design-assessment"] },
-  { id: "SYS-AUT-005", title: "Order, contract and payment domain rules", req: "MFG-06, MFG-07, MFG-09 · S30–S45", files: ["order-domain", "payment-reconciliation", "contract-signing", "contract-template", "order-options", "sample-terms"] },
+  { id: "SYS-AUT-005", title: "Order, contract and payment domain rules", req: "MFG-06, MFG-07, MFG-09 · S30–S45", files: ["order-domain", "payment-reconciliation", "contract-signing", "contract-template", "order-options", "order-buyer-input", "sample-terms"] },
   { id: "ST-AUT-002", title: "Product administration and design rules", req: "MFG-04 · S16–S19", files: ["product-admin", "product-input", "product-images", "staff-catalog", "category-input", "design-shapes"] },
   { id: "ST-AUT-003", title: "Sales pipeline and design workspace", req: "MFG-08, MFG-05 · S27–S29", files: ["sales-pipeline", "design-workspace"] },
   { id: "ST-AUT-004", title: "Staff orders and contract documents", req: "MFG-07, MFG-09 · S36–S39", files: ["staff-order-scope", "contract-pdf"] },

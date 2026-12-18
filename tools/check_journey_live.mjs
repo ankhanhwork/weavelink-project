@@ -32,7 +32,7 @@ try{
   assert.deepEqual(await json(await send('/api/analytics/checkout',{journey_id:journey,design_id:saved.design_id},headers)),checkout);
   const orderable=(await json(await read(`/api/orders/new?design_id=${saved.design_id}`))).design;
   const quantities=Object.fromEntries(orderable.sizes.map((size,i)=>[size,i===0?orderable.min_order_quantity:0]));
-  const buyer={design_id:saved.design_id,recipient_name:'Synthetic Journey Contact',phone:'0900000000',address_line:'Synthetic test address',ward:'Test ward',province:'Test province',country:'VN',buyer_type:'BusinessBuyer',buyer_legal_name:'Synthetic Journey Company',buyer_tax_id:'SYNTHETIC-JOURNEY-ONLY',billing_address:'Synthetic billing address',size_quantities:quantities};
+  const buyer={design_id:saved.design_id,recipient_name:'Synthetic Journey Contact',phone:'0900000000',address_line:'Synthetic test address',ward:'Phường Sài Gòn',province:'Thành phố Hồ Chí Minh',country:'VN',contact_phone:'0900000000',contact_email:'buyer@example.com',signer_position:'Director',buyer_type:'BusinessBuyer',buyer_legal_name:'Synthetic Journey Company',buyer_tax_id:'SYNTHETIC-JOURNEY-ONLY',billing_address:'Synthetic billing address',size_quantities:quantities};
   const quoteKey=crypto.randomUUID(),quote=await json(await send('/api/orders/quote',buyer,{'Idempotency-Key':quoteKey,'X-WeaveLink-Journey':journey}),201);
   assert.deepEqual(await json(await send('/api/orders/quote',buyer,{'Idempotency-Key':quoteKey,'X-WeaveLink-Journey':journey})),quote);
   let submitted=quote.quote_id;

@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {buyerInputErrors,citizenIdOk,cleanCitizenId,cleanPhone,fullAddress} from "../packages/domain/orders/buyer-input.ts";
+import {findUnit,provinces,searchUnits,wardsOf} from "../packages/domain/address/units.ts";
+
+const HCM="Thành phố Hồ Chí Minh";
+const company={buyer_type:"BusinessBuyer",buyer_legal_name:"Công ty Mẫu",buyer_tax_id:"0000000000",billing_address:"1 Đường Mẫu",signer_position:"Giám đốc",contact_phone:"0900 000 000",contact_email:"buyer@example.com",recipient_name:"Người nhận mẫu",phone:"0900000000",address_line:"1 Đường Mẫu",ward:"Phường Sài Gòn",province:HCM,country:"VN"};
+const {signer_position:_,...noSigner}=company,individual={...noSigner,buyer_type:"Individual",buyer_tax_id:""};
+
+test("S30: a company gives tax ID and signer position, an individual neither",()=>{
+ assert.deepEqual(buyerInputErrors(company),{});assert.deepEqual(buyerInputErrors(individual),{});
+ assert.deepEqual(Object.keys(buyerInputErrors({...company,buyer_tax_id:" ",signer_position:undefined})),["buyer_tax_id","signer_position"]);
+ assert.deepEqual(Object.keys(buyerInputErrors({...company,buyer_type:"ResellerShop"})),["buyer_type"]);
+});
+test("S30: contact and delivery fields are checked one by one",()=>{
+ for(const [field,bad] of [["contact_phone","123"],["contact_phone",""],["contact_email","buyer"],["phone","abc12345"],["recipient_name","x".repeat(101)],["buyer_legal_name","x".repeat(201)],["country","US"],["province","TP.HCM"],["ward","Phường Ba Đình"],["address_line",5]])
+  assert.deepEqual(Object.keys(buyerInputErrors({...company,[field]:bad})),[field],`${field}=${bad}`);
+ assert.equal(cleanPhone("+84 (90) 000-00.00"),"+84900000000");
+ assert.equal(fullAddress(company),`1 Đường Mẫu, Phường Sài Gòn, ${HCM}`);
+});
+test("S33: a citizen ID is exactly 12 digits and keeps its leading zero",()=>{
+ assert.equal(cleanCitizenId("000 000 000 000"),"000000000000");
+ assert.ok(citizenIdOk("000000000000"));for(const bad of ["","00000000000","0000000000000","00000000000a"])assert.ok(!citizenIdOk(bad));
+});
+test("S30: the address list is the 34 provinces and 3,321 communes, found without accents",()=>{
+ assert.equal(provinces.length,34);assert.equal(provinces.reduce((n,p)=>n+wardsOf(p).length,0),3321);
+ for(const p of provinces){const w=wardsOf(p);assert.equal(new Set(w).size,w.length,p);assert.ok(w.every(x=>/^(Phường|Xã|Đặc khu) \S/.test(x)),p);}
+ for(const typed of ["hcm","ho chi minh","TP. Hồ Chí Minh","TP.HCM",HCM])assert.equal(findUnit(provinces,typed),HCM,typed);
+ assert.equal(searchUnits(provinces,"da nang")[0],"Thành phố Đà Nẵng");assert.equal(searchUnits(wardsOf(HCM),"sai gon")[0],"Phường Sài Gòn");
+ assert.equal(findUnit(provinces,"h"),undefined);assert.equal(findUnit(provinces,"Test City"),undefined);assert.deepEqual(wardsOf("toString"),[]);
+});
