@@ -13,8 +13,8 @@ const DEPOSIT_PERCENT=50;
 export function placeholderValues(o:Record<string,any>,sample:{sample_id:string;cycle:number}|null,customerName:string,sourceRequestId:string,lang:ContractLanguage):Partial<Record<TemplatePlaceholder,string>>{
  const vnd=(n:unknown)=>formatVnd(Number(n??0),lang),total=Number(o.contract_total_vnd??o.total_vnd),percent=Number(o.deposit_percent??DEPOSIT_PERCENT),deposit=depositDueVnd(total,percent);
  const balanceRule=lang==="en"
-  ?`${vnd(total-deposit)}, due ${BALANCE_DUE_DAYS} calendar days after the Customer confirms receipt, or after the system confirms receipt automatically ${RECEIPT_AUTO_CONFIRM_DAYS} days after Dony verifies delivery`
-  :`${vnd(total-deposit)}, đến hạn ${BALANCE_DUE_DAYS} ngày lịch sau khi khách xác nhận đã nhận hàng hoặc hệ thống tự xác nhận ${RECEIPT_AUTO_CONFIRM_DAYS} ngày sau khi Dony xác minh giao hàng`;
+  ?`${vnd(total-deposit)}, due ${BALANCE_DUE_DAYS} calendar days after Party A confirms receipt, or after the system confirms receipt automatically ${RECEIPT_AUTO_CONFIRM_DAYS} days after Party B verifies delivery`
+  :`${vnd(total-deposit)}, đến hạn ${BALANCE_DUE_DAYS} ngày lịch sau khi Bên A xác nhận đã nhận hàng hoặc hệ thống tự xác nhận ${RECEIPT_AUTO_CONFIRM_DAYS} ngày sau khi Bên B xác minh giao hàng`;
  return {"order.id":o.order_number,"order.total_vnd":vnd(total),"order.merchandise_vnd":vnd(o.merchandise_subtotal_vnd),"order.shipping_vnd":vnd(o.shipping_vnd),"order.tax_vnd":vnd(o.tax_vnd),
   "order.discount_vnd":vnd(o.merge_discount_vnd),"order.design_fee_vnd":vnd(o.design_fee_vnd),"order.deposit_percent":`${percent}%`,"order.deposit_due_vnd":vnd(deposit),
   "order.balance_due_rule":balanceRule,
@@ -41,7 +41,7 @@ export async function activeTemplateVersion(client:PoolClient,templateId:unknown
 }
 
 /** The single mapping from an order row to the PDF snapshot, shared by contract generation and the template PDF preview. */
-export function orderContractSnapshot(o:Record<string,any>,sample:{cycle:unknown}|null|undefined,total:number,deposit:number,templateTerms:ContractSnapshot["templateTerms"],extra:{language:ContractLanguage;contractVersion?:number;preview?:boolean}={language:"vi"}):ContractSnapshot{
+export function orderContractSnapshot(o:Record<string,any>,sample:{cycle:unknown}|null|undefined,total:number,deposit:number,templateTerms:ContractSnapshot["templateTerms"],extra:{language:ContractLanguage;contractVersion?:number;representative?:string;preview?:boolean}={language:"vi"}):ContractSnapshot{
  return {orderNumber:o.order_number,buyerName:o.buyer_legal_name,buyerType:o.buyer_type,taxId:o.buyer_tax_id,billingAddress:o.billing_address,recipient:o.recipient_name,phone:o.phone,deliveryAddress:[o.address_line,o.ward,o.province,o.country].filter(Boolean).join(", "),product:o.product_name_snapshot,sku:o.sku_snapshot,designVersion:o.design_version_id,sampleCycle:Number(sample?.cycle??o.current_sample_cycle),quantities:o.size_quantities,merchandiseVnd:Number(o.merchandise_subtotal_vnd),designFeeVnd:Number(o.design_fee_vnd),sampleFeeVnd:Number(o.sample_fee_vnd??0),shippingVnd:Number(o.shipping_vnd),discountVnd:Number(o.merge_discount_vnd),taxVnd:Number(o.tax_vnd),totalVnd:total,depositPercent:deposit,productionTerms:o.merge_opt_in?{kind:"Flexible",policyVersion:String(o.merge_policy_version)}:{kind:"Standard"},templateTerms,generatedAt:new Date().toISOString(),...extra};
 }
 
