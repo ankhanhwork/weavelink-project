@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 
-// Scroll choreography for the homepage. GSAP loads after first paint so it never blocks LCP.
+// Scroll choreography for the homepage. GSAP loads on first input after load, so it never blocks LCP or TBT.
 // Everything is visible without JS; animations only start from an element's current state.
 export function StoryMotion() {
   useEffect(() => {
@@ -10,63 +10,110 @@ export function StoryMotion() {
       const [{ gsap }, { ScrollTrigger }] = await Promise.all([import("gsap"), import("gsap/ScrollTrigger")]);
       if (dead) return;
       gsap.registerPlugin(ScrollTrigger);
+      ScrollTrigger.config({ ignoreMobileResize: true });
       const root = document.querySelector<HTMLElement>(".story");
       if (!root) return;
       const mm = gsap.matchMedia();
-      const q = <T extends Element = HTMLElement>(s: string) => gsap.utils.toArray<T>(s, root);
+      const q = <T extends Element = HTMLElement>(s: string, el: Element = root) => gsap.utils.toArray<T>(s, el);
+
+      // Decorative loops run only in sections that are on screen.
+      const seen = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("in-view", e.isIntersecting)));
+      root.querySelectorAll(":scope > section").forEach(s => seen.observe(s));
 
       // Progress thread down the left edge: one CSS variable feeding a scaleY transform.
       const progress = ScrollTrigger.create({ trigger: root, start: "top top", end: "bottom bottom", onUpdate: s => root.style.setProperty("--p", s.progress.toFixed(4)) });
 
       mm.add("(prefers-reduced-motion: reduce)", () => {
-        q("[data-reveal],[data-words],[data-rows] > li").forEach(el => gsap.from(el, { autoAlpha: 0, duration: .6, scrollTrigger: { trigger: el, start: "top 90%", once: true } }));
+        q("[data-reveal],[data-words],[data-rows] > li,[data-scene-copy]").forEach(el => gsap.from(el, { autoAlpha: 0, duration: .6, scrollTrigger: { trigger: el, start: "top 90%", once: true } }));
       });
 
       mm.add({ full: "(prefers-reduced-motion: no-preference)", wide: "(min-width: 768px)" }, ctx => {
         // A conditions object runs when ANY query matches, so bail out unless motion is allowed.
         if (!ctx.conditions?.full) return;
-        const wide = ctx.conditions.wide;
-        // One motion language everywhere: long expo ease-out, no bounce, no elastic.
-        const ease = "expo.out";
+        const wide = ctx.conditions.wide, ease = "expo.out";
+
+        // Torn-fabric breaks: the previous colour rips upwards, the photo develops from grey and the title rises.
+        q("[data-tear]").forEach(el => {
+          gsap.timeline({ scrollTrigger: { trigger: el, start: "top 75%", end: "bottom bottom", scrub: .5 } })
+            .fromTo(el.querySelector("[data-tear-paper]"), { y: 0, yPercent: 0 }, { y: 0, yPercent: -140, ease: "power1.in", duration: 1 })
+            .fromTo(el.querySelector("[data-tear-img]"), { scale: 1.3 }, { scale: 1, ease: "none", duration: 2 }, 0)
+            .fromTo(el.querySelector("[data-tear-grey]"), { autoAlpha: 1 }, { autoAlpha: 0, ease: "none", duration: 1 }, .6)
+            .from(el.querySelector("[data-tear-title]"), { yPercent: 60, autoAlpha: 0, ease: "power3.out", duration: 1 }, .5);
+        });
+
+        // Belief: one screen stays in place while four scenes play through it.
+        const stage = root.querySelector<HTMLElement>("[data-scenes]");
+        if (stage) {
+          const scenes = q("[data-scene]", stage);
+          stage.classList.add("is-pinned");
+          gsap.set(scenes.slice(1), { autoAlpha: 0 });
+          const tl = gsap.timeline({ scrollTrigger: { trigger: stage, pin: true, start: "top top", end: `+=${(scenes.length - 1) * 130}%`, scrub: .6, anticipatePin: 1 } });
+          scenes.forEach((s, i) => {
+            if (i === 0) return;
+            const prev = scenes[i - 1];
+            tl.to(prev.querySelectorAll("[data-scene-copy] > *"), { y: -80, autoAlpha: 0, stagger: .05, duration: .6, ease: "power2.in" }, "+=.6")
+              .to(prev.querySelectorAll("[data-float]"), { y: -200, autoAlpha: 0, duration: .7, ease: "power2.in" }, "<")
+              .to(prev, { autoAlpha: 0, duration: .5 }, "<.3")
+              .to(s, { autoAlpha: 1, duration: .5 }, "<")
+              .fromTo(s.querySelector("[data-scene-img]"), { scale: 1.25 }, { scale: 1, duration: 1.6, ease: "none" }, "<")
+              .from(s.querySelectorAll("[data-scene-copy] > *"), { y: 90, autoAlpha: 0, stagger: .12, duration: .8, ease: "power3.out" }, "<")
+              .from(s.querySelectorAll(".key-hl"), { scaleX: 0, stagger: .15, duration: .5, ease: "power2.out" }, "<.4")
+              .from(s.querySelectorAll("[data-float]"), { y: 220, autoAlpha: 0, rotate: 8, stagger: .15, duration: 1, ease: "power3.out" }, "<-.2");
+          });
+          tl.to({}, { duration: .6 });
+          // The first scene's highlights and photos arrive with the stage.
+          const first = { trigger: stage, start: "top 60%", once: true };
+          gsap.from(scenes[0].querySelectorAll(".key-hl"), { scaleX: 0, stagger: .15, duration: .9, ease, scrollTrigger: first });
+          gsap.from(scenes[0].querySelectorAll("[data-float]"), { y: 160, autoAlpha: 0, stagger: .15, duration: 1.4, ease, scrollTrigger: { ...first } });
+        }
+
+        // Factory: pinned; an order types itself, opens into a workflow, steps light up in turn, facts float in.
+        // Phones: the panel is taller than the screen, so the steps simply rise in instead of pinning.
+        const flow = root.querySelector<HTMLElement>("[data-flow]");
+        if (flow && !wide) q("[data-node]", flow).forEach(el => gsap.from(el, { y: 40, autoAlpha: 0, duration: 1.1, ease, scrollTrigger: { trigger: el, start: "top 90%", once: true } }));
+        if (flow && wide) {
+          const glows = q("[data-node-glow]", flow), badges = q("[data-badge]", flow);
+          const tl = gsap.timeline({ scrollTrigger: { trigger: flow, pin: true, start: "top top", end: "+=220%", scrub: .6, anticipatePin: 1 } });
+          tl.from(flow.querySelectorAll(".ch"), { autoAlpha: 0, stagger: .02, duration: .01 })
+            .from(flow.querySelector("[data-workflow]"), { yPercent: 25, scale: .9, autoAlpha: 0, duration: .5, ease: "power3.out" }, "+=.15")
+            .from(q("[data-node]", flow), { y: 40, autoAlpha: 0, stagger: .15, duration: .4, ease: "power3.out" }, "<.2");
+          glows.forEach((g, i) => {
+            tl.to(g, { autoAlpha: 1, duration: .3 }, "+=.2");
+            if (i) tl.to(glows[i - 1], { autoAlpha: 0, duration: .3 }, "<");
+            (i === glows.length - 1 ? badges.slice(i) : badges.slice(i, i + 1)).forEach(b => tl.from(b, { scale: .4, y: 60, autoAlpha: 0, duration: .4, ease: "back.out(1.4)" }, "<"));
+          });
+          tl.to({}, { duration: .4 });
+        }
+
         q("[data-reveal]").forEach(el => gsap.from(el, { autoAlpha: 0, y: 32, duration: 1.3, ease, scrollTrigger: { trigger: el, start: "top 88%", once: true } }));
-        // Headlines: each word slides up out of its own mask.
         q("[data-words]").forEach(el => gsap.from(el.querySelectorAll(".w"), { yPercent: 105, duration: 1.2, ease, stagger: .04, scrollTrigger: { trigger: el, start: "top 85%", once: true } }));
-        // Thread lines draw as you scroll past them.
         q<SVGPathElement>("[data-draw]").forEach(path => {
           const len = path.getTotalLength();
           gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
           gsap.to(path, { strokeDashoffset: 0, ease: "none", scrollTrigger: { trigger: path.closest("section") ?? path, start: "top 70%", end: "center 50%", scrub: .6 } });
         });
-        // Factory: the blue thread fills down the steps.
-        const steps = root.querySelector("[data-steps]");
-        if (steps) {
-          gsap.fromTo(steps.querySelector("[data-fill]"), { scaleY: 0 }, { scaleY: 1, ease: "none", scrollTrigger: { trigger: steps, start: "top 60%", end: "bottom 60%", scrub: .4 } });
-          q("[data-step]").forEach(el => {
-            // Text stays at full contrast; the step slides into line and its badge swells as the thread reaches it.
-            const st = { trigger: el, start: "top 80%", end: "top 50%", scrub: true };
-            gsap.fromTo(el.lastElementChild, { x: 48 }, { x: 0, ease: "none", scrollTrigger: st });
-            gsap.fromTo(el.firstElementChild, { scale: .45 }, { scale: 1, ease: "none", scrollTrigger: st });
-          });
-        }
-        // Brand index: rows slide in one after another.
         q("[data-rows]").forEach(list => gsap.from(list.children, { yPercent: 40, autoAlpha: 0, duration: 1.1, ease, stagger: .06, scrollTrigger: { trigger: list, start: "top 80%", once: true } }));
-        // Award photos settle from a slight zoom while they cross the screen.
         q("[data-zoom]").forEach(img => gsap.fromTo(img, { scale: 1.15 }, { scale: 1, ease: "none", scrollTrigger: { trigger: img, start: "top bottom", end: "bottom 40%", scrub: true } }));
-        // Rating counts up.
         q("[data-count]").forEach(el => {
           const end = Number(el.dataset.count), o = { v: 0 };
           gsap.to(o, { v: end, duration: 1.8, ease, onUpdate: () => { el.textContent = o.v.toFixed(1); }, scrollTrigger: { trigger: el, start: "top 85%", once: true } });
         });
-        // Stacked review cards: earlier cards recede as the next one lands.
-        const cards = q("[data-stack] > li");
-        cards.forEach((card, i) => { if (i < cards.length - 1) gsap.to(card, { scale: .94 + i * .01, autoAlpha: .6, ease: "none", scrollTrigger: { trigger: cards[i + 1], start: "top 85%", end: "top 25%", scrub: true } }); });
-        // Hero stage drifts up as the hero leaves (desktop only).
-        if (wide) q("[data-parallax]").forEach(el => gsap.to(el, { yPercent: Number(el.dataset.parallax), ease: "none", scrollTrigger: { trigger: el.closest("section"), start: "top top", end: "bottom top", scrub: true } }));
+
+        // Pins add space to the page, so measure every trigger again in page order.
+        ScrollTrigger.sort();
+        ScrollTrigger.refresh();
+        return () => stage?.classList.remove("is-pinned");
       });
-      undo = () => { mm.revert(); progress.kill(); };
+      undo = () => { mm.revert(); progress.kill(); seen.disconnect(); };
     };
-    const timer = setTimeout(() => void start(), 300); // after hydration and first paint
-    return () => { dead = true; clearTimeout(timer); undo?.(); };
+    // The hero needs none of this, so set up the scroll story at the first sign of a reader
+    // (scroll, wheel, touch, mouse move, key), after load. Nothing below the fold is hidden while it waits.
+    const evs = ["scroll", "wheel", "touchstart", "pointermove", "keydown"] as const;
+    const off = () => evs.forEach(e => window.removeEventListener(e, go));
+    const go = () => { off(); void start(); };
+    const arm = () => evs.forEach(e => window.addEventListener(e, go, { once: true, passive: true }));
+    if (document.readyState === "complete") arm(); else window.addEventListener("load", arm, { once: true });
+    return () => { dead = true; off(); window.removeEventListener("load", arm); undo?.(); };
   }, []);
   return null;
 }

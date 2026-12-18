@@ -48,8 +48,30 @@ The photos are loaded directly from dony.vn and are not copied into the reposito
 - The “5/5 (N votes)” lines on dony.vn posts rate the articles, not Dony, so they are not used.
 - Facebook reviews need a login: **[CHỜ XÁC MINH]**.
 
+## Photos from garment.dony.vn (added 19 Dec 2026)
+The owner said Dony gave permission to use all of its data. These photos were downloaded from garment.dony.vn on 19 Dec 2026, resized and saved as WebP in `apps/storefront/public/images/dony/`. Nothing was edited apart from cropping and resizing.
+| File | Original | Post |
+|---|---|---|
+| workshop-folding.webp | wp-content/uploads/2026/09/lpe-4.jpg | https://garment.dony.vn/passing-an-extremely-rigorous-quality-inspection-to-produce-uniforms-for-a-french-international-school-system/ |
+| emb-ecole.webp | wp-content/uploads/2026/09/lpe-2.jpg | same post |
+| factory-floor.webp | wp-content/uploads/2026/10/thep-nhat-4.jpg | https://garment.dony.vn/not-just-t-shirts-dony-delivers-top-quality-protective-workwear-as-always/ |
+| workwear-stack.webp | wp-content/uploads/2026/10/thep-nhat-2.jpg | same post |
+| emb-steel.webp | wp-content/uploads/2026/10/thep-nhat-1.jpg | same post |
+| hoodies-rack.webp | wp-content/uploads/2026/10/hoodie-france-3.png | https://garment.dony.vn/completing-the-hoodie-order-for-clients-in-france/ |
+| emb-hoodie.webp | wp-content/uploads/2026/10/hoodie-france-6.jpg | same post |
+| jerseys-rack.webp | wp-content/uploads/2026/11/ctrinh-the-thao-1.png | https://garment.dony.vn/continuing-export-sportswear-t-shirts-to-client-in-france/ |
+| trade-fair.webp | wp-content/uploads/2026/10/videx-1.jpg | https://garment.dony.vn/dony-attends-the-vietnam-cambodia-trade-product-promotion-fair-videx-cambodia-2026/ |
+| sport-tees.webp | wp-content/uploads/2026/08/dony-myrat-1.jpg | https://garment.dony.vn/dony-prepare-school-uniforms-for-the-back-to-school-season-in-thailand/ |
+| emb-ben-thanh, emb-vietcombank, emb-chivago, emb-gas, emb-laurel .webp | wp-content/uploads/2022/09–10/IMG2022…-scaled.jpg | https://garment.dony.vn/impressive-quality-printing-embroidering-of-uniforms-manufactured-at-dony-in-the-last-month/ |
+
+The labels on the embroidery photos (Bến Thành, Vietcombank, Chivago…) name the logo that can be read in the photo. They are samples of Dony's embroidery work. They are **not** listed as partners or clients on the page.
+
+The 360° garment frames come from the repository's existing `public/design-templates/*-spin-v1/` sets, not from Dony.
+
+The factory chapter shows “Example order: 120 navy polos, our logo embroidered on the chest.” It is labelled as an example and is not a real Dony order.
+
 ## Colours
-Pixel-picked from https://dony.vn/wp-content/uploads/2021/07/LOGO-DONY-NEW-1.png: blue `#0000FE` and yellow `#FFF110`. The tokens are in `apps/storefront/src/app/home/story.css` (`@theme`).
+Pixel-picked from https://dony.vn/wp-content/uploads/2021/07/LOGO-DONY-NEW-1.png: blue `#0000FE` and yellow `#FFF110`. The dark page backgrounds (`#030723`, `#06104A`) and the light `#EEF0FA` are shades of the logo blue, chosen at the owner's request; they are not Dony brand colours. The tokens are in `apps/storefront/src/app/home/story.css` (`@theme`).
 
 ## Open placeholders [CHỜ XÁC MINH]
 1. Date of the U.S. certificate of appreciation.

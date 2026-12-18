@@ -83,12 +83,3 @@ export const contact = {
   hours: "Mon–Sat 8:00–18:00 " + PENDING,
   source: "https://dony.vn/lien-he/",
 };
-
-export const garments = [
-  { src: "/images/catalog/tee-raglan.webp", label: "Raglan tee" },
-  { src: "/images/catalog/polo-band.webp", label: "Band-collar polo" },
-  { src: "/images/catalog/work-01.webp", label: "Workwear shirt" },
-  { src: "/images/catalog/jacket-01.webp", label: "Jacket" },
-  { src: "/images/catalog/shirt-short.webp", label: "Short-sleeve shirt" },
-  { src: "/images/catalog/tee-vneck.webp", label: "V-neck tee" },
-];
