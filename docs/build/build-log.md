@@ -6353,3 +6353,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: `generate_seed.py` (repeated, same output; a deliberately wrong price is rejected), `check_data_package.py`, `check_end_to_end_traceability.py`, `load_seed.py` and `npm test` pass. No app code changed.
 - Service usage: none. The class database was not touched.
 - Remaining: review and merge through `dev`; the owner decides whether to update MFG-04 §5.6.2. Some sample orders use a design made for another product.
+
+## 2026-12-18 23:19 +07:00 — Thanh — dev-thanh-spec-price-tiers — MFG-04 price tiers match the later owner decision
+
+- Task: the owner approved updating MFG-04 §5.6.2. The sentence on the higher tiers now gives 95%, 90% and 85% of the 10–49 price, decided on 2026-12-16 and already used by the live catalogue and `data/`.
+- Changed: `docs/spec/specs/spec-MFG-04.md` (one sentence); `data/05-review.md` (the note that the spec was out of date).
+- Checks: `check_end_to_end_traceability.py` and `check_data_package.py` pass. Documents only; no app test was run.
+- Service usage: none.
+- Remaining: review and merge through `dev`.
