@@ -1,0 +1,23 @@
+{
+  "total": 96,
+  "by_status": {
+    "Cancelled": 58,
+    "Completed": 6,
+    "Confirmed": 1,
+    "InProduction": 8,
+    "SampleShipped": 1,
+    "AwaitingDeposit": 3,
+    "PendingContract": 3,
+    "DigitalDesignApproved": 3,
+    "AwaitingDigitalApproval": 10,
+    "DeliveredAwaitingBalance": 3
+  },
+  "computed_at": "2026-12-18T03:27:18.594154+00:00",
+  "sales_total": 0,
+  "foreign_order": {
+    "status": "Cancelled",
+    "version": 2,
+    "order_id": "ada5e9ab-eb25-4900-a4f2-5af3be0a57f6",
+    "order_number": "SO-2026-0096"
+  }
+}

@@ -6371,3 +6371,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck, both builds and `npm test` 464/464. A browser check on localhost in Edge as the demo Sales Admin passes 19/19: board, lead case and order case. Changes made elsewhere were simulated in the API responses. The Sales view uses the same component and was not opened separately.
 - Service usage: reads and test sign-ins on the class database through the local app; no business data was written. No migration, n8n or Vercel calls.
 - Remaining: review and merge through `dev`. Other Staff lists (payments, contracts, production planning) still need a manual reload.
+
+### 2026-12-18 10:45 +07:00 — QA (Quốc Anh) — dev-qa-cycle3-final — Final regression C3-13
+
+- Task: rerun every Cycle 3 case on `dev` `b68bc51` (after PR 125), at the member's request; the owner's approval for one more Completed order was relayed.
+- Result: 32/32 PASS on that commit. 20 automated cases (typecheck, both builds, 457/457 tests; one known Staff build warning), SF-INT-001, SF-INT-002, ST-INT-001 to 004, SYS-INT-001 to 003, ST-SEC-001, SYS-E2E-001 and SYS-E2E-002. Reference data from the read-only SQL oracles, computed just before each case.
+- All eight Cycle 3 defects (BUG-17 to BUG-24) are verified on `dev`. The same member fixed and retested them; no independent retest.
+- Data written, all synthetic: `SO-2026-0097` to `SO-2026-0103`; `SO-2026-0101` stays Completed (6,530,000 VND, December revenue) and the others are Cancelled with every captured deposit refunded. Four design requests, one lead reassigned and returned (demo lead at Assigned, version 32), S47 snapshots.
+- Service usage: Supabase MCP read-only queries. No migration, n8n or Vercel calls.
+- Remaining: C3-14, the results and release recommendation.

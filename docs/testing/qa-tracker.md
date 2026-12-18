@@ -22,7 +22,7 @@ Steps 1–21 below: when Cycle 3 was planned, 15 were done and 6 open. The open 
 | C3-10 | SYS-E2E-001 (was step 18): cancellation and refund across both sites | E | Owner approval, given 2026-12-18. Run on the UAT Customer, so the demo lead was not closed | P0 case has a result | ✅ 2026-12-18 at `97b68bb`: PASS 14/14 with screenshots and a database check |
 | C3-11 | SYS-INT-003 (new): deposit → production → delivery → receipt → balance → Completed, then the same order in the S47 report. Also checks that cancellation is refused from InProduction | E | Owner approval, given 2026-12-18; BUG-18 and BUG-19 fixed first | [PRD §6](../prd.md) path covered; deposit plus balance equals the contract total and repeat payment settles once | ✅ 2026-12-18: every step passed. `SO-2026-0091` stays Completed (6,530,000 VND) |
 | C3-12 | BUG-17 to BUG-24 (step 19): retest SF-INT-002, SYS-INT-002 and ST-SEC-001, then run catalog and order regression | F | Fixes on `dev` | BUG-17 to BUG-24 Verified | ✅ 2026-12-18: all eight verified. BUG-18, BUG-19 and BUG-22 on `dev`; BUG-17, 20, 21, 23 and 24 on `dev-qa-order-lead-guards` until merged |
-| C3-13 | Final regression (step 20): all code-based cases on the release commit | F | Team confirms fixes are merged | Every case has a run on that commit | ⏸ |
+| C3-13 | Final regression (step 20): all code-based cases on the release commit | F | Team confirms fixes are merged | Every case has a run on that commit | ✅ 2026-12-18 at `b68bc51`: 32/32 PASS. `SO-2026-0101` left Completed with owner approval |
 | C3-14 | Results, gaps, risks and release recommendation (step 21) | I | C3-13 | Release review written in the system report | ⬜ |
 
 Not covered by this plan: interface and accessibility (05), reliability (08), AI (09) and monitoring (10) cases. They stay listed as gaps in C3-14 unless the lead assigns them.
@@ -36,13 +36,13 @@ Rows of [test plan §2](test_plan.md). The checkboxes there belong to the lead.
 | Foundation | Documents, registers, folders | ✅ |
 | A | Audit of historical evidence | ⬜ |
 | B | Cycle manifest | ✅ Cycle 3 in the [system report](test_report.md) |
-| C | Automated baseline and mapping | ✅ 20 cases; rerun in C3-13 |
+| C | Automated baseline and mapping | ✅ 20 cases, PASS at `b68bc51` |
 | D | Functional, interface, permission checks and UAT | 🔄 functional and Sales permission checks done; interface, accessibility and UAT not started |
 | E | Shared order, cancellation and reporting scenarios | ✅ SYS-INT-001 to 003, SYS-E2E-001 and 002, ST-INT-001 |
-| F | Defects and regression | 🔄 all 8 defects fixed and verified; final regression open |
+| F | Defects and regression | ✅ 8 defects fixed and verified; final regression 32/32 at `b68bc51`. Fixes and retests were by the same member, so no independent retest |
 | G | Performance (Thanh) | 🔄 load and stress runs recorded; the MFG-04 SC-006 staging check is open |
 | H | Run capture and summaries | 🔄 scripts write each result; summaries are still updated by hand |
-| I | Final report and recommendation | ⬜ after C3-13 |
+| I | Final report and recommendation | ⬜ C3-14, next |
 
 ## Phase 1 · Preparation (test plan rows B, C)
 
@@ -82,7 +82,7 @@ Rows of [test plan §2](test_plan.md). The checkboxes there belong to the lead.
 | # | Step | Status | Notes |
 |---|---|---|---|
 | 19 | Log real failures as BUG, retest after the fix | ✅ 2026-12-18 (C3-12) | BUG-17 to BUG-24 logged, fixed and verified |
-| 20 | When the team's fixes are merged, rerun all code-based cases on the new commit | ⬜ → C3-13 | |
+| 20 | When the team's fixes are merged, rerun all code-based cases on the new commit | ✅ 2026-12-18 (C3-13) | 32/32 PASS at `b68bc51` |
 
 ## Phase 5 · Summary (row I)
 
@@ -99,6 +99,7 @@ Rows of [test plan §2](test_plan.md). The checkboxes there belong to the lead.
 - 2026-12-18, left by C3-9 and C3-10, all synthetic on the UAT Customer `customer@dony.com`: orders `SO-2026-0080` to `SO-2026-0086` Cancelled with every captured deposit refunded, four design requests Cancelled, three designs, and four leads (two Closed Lost, two Closed Won). This customer is now assigned to `demo.user02`. The demo lead is back with its owner at Assigned, version 24.
 - 2026-12-18: migration `20261217191055_order_sample_fee_total` (BUG-18, BUG-19) is applied to the shared database; its file reaches `dev` with the fix branch. Also left by the retests, all synthetic: `SO-2026-0087` to `SO-2026-0090` Cancelled and two Delivered design requests on the demo Customer, and `SO-2026-0091` Completed on the UAT Customer.
 - 2026-12-18: migration `20261217192959_sales_log_interaction_owner_check` (BUG-24) is applied to the shared database; its file reaches `dev` with branch `dev-qa-order-lead-guards`. Left by these retests, all synthetic: `SO-2026-0092` to `SO-2026-0096` Cancelled, and on the UAT Customer two more cancelled design requests and one open lead with `demo.user02`. The demo lead is back with its owner at Assigned, version 28.
+- 2026-12-18 (C3-13), all synthetic: `SO-2026-0097` to `SO-2026-0103`; `SO-2026-0101` Completed (6,530,000 VND, now in December revenue twice with `SO-2026-0091`), the rest Cancelled with captured deposits refunded. Four design requests (one Delivered on the demo Customer). The demo lead is back with its owner at Assigned, version 32.
 
 ## Not mine right now
 
