@@ -32,11 +32,11 @@ R6-1 · 10 Staff checks passed including the [ST-07 correction](bug_report.md#r6
 | Method | Applicable | Pass | Fail | Blocked | Not run | Evidence and open risks |
 |---|---|---|---|---|---|---|
 | Automated | 9 | 9 | 0 | 0 | 0 | ST-AUT-001–009 PASS at `1e977f7` (Cycle 3); shared SYS-AUT-001–005 PASS. One known Staff build warning, see ST-AUT-001 run-003. Map: [tools/aut_cases.mjs](../../../../tools/aut_cases.mjs) |
-| Integration | 4 | 4 | 0 | 0 | 0 | ST-INT-001 to 004 PASS at `1e977f7` (Cycle 3). Shared SYS-INT-001 PASS; SYS-INT-002 FAIL on BUG-20 and BUG-21 (BUG-18 and BUG-19 verified 2026-12-18); SYS-INT-003, the order to Completed, PASS. Scripts in [tests/integration/](../../../../tests/integration/) |
+| Integration | 4 | 4 | 0 | 0 | 0 | ST-INT-001 to 004 PASS at `1e977f7` (Cycle 3). Shared SYS-INT-001 PASS; SYS-INT-002 PASS 33/33 on 2026-12-18 (BUG-18 to BUG-21 verified); SYS-INT-003, the order to Completed, PASS. Scripts in [tests/integration/](../../../../tests/integration/) |
 | E2E | 0 | 0 | 0 | 0 | 0 | Shared cases, counted under SYS: SYS-E2E-001 (cancellation and refund) PASS at `97b68bb`; SYS-E2E-002 PASS, BUG-22 verified, BUG-23 open. Scripts in [tests/e2e/](../../../../tests/e2e/) |
 | UAT | Pending | — | — | — | — | Awaiting baseline |
 | UI and accessibility | Pending | — | — | — | — | Awaiting baseline |
-| Authorization | 1 | 0 | 1 | 0 | 0 | ST-SEC-001 at `97b68bb`: two Sales users cannot see or change each other's customer (21/22 steps). It fails on BUG-24, a write to a lead without an owner. Other roles are covered only by refusals inside the integration cases |
+| Authorization | 1 | 1 | 0 | 0 | 0 | ST-SEC-001 PASS 22/22 on 2026-12-18: two Sales users cannot see or change each other's customer, nor a lead without an owner (BUG-24 verified). Other roles are covered only by refusals inside the integration cases |
 | Performance | Pending | — | — | — | — | Awaiting baseline |
 | Reliability | Pending | — | — | — | — | Awaiting baseline |
 | AI | Pending | — | — | — | — | Awaiting baseline |
