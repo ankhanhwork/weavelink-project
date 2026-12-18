@@ -6380,3 +6380,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Data written, all synthetic: `SO-2026-0097` to `SO-2026-0103`; `SO-2026-0101` stays Completed (6,530,000 VND, December revenue) and the others are Cancelled with every captured deposit refunded. Four design requests, one lead reassigned and returned (demo lead at Assigned, version 32), S47 snapshots.
 - Service usage: Supabase MCP read-only queries. No migration, n8n or Vercel calls.
 - Remaining: C3-14, the results and release recommendation.
+
+### 2026-12-19 — QA (Quốc Anh) — dev-qa-cycle3-final — Release review C3-14
+
+- Task: write the Cycle 3 results, gaps, risks and release recommendation (test plan step 21) in the system report's Release review.
+- Recommendation: classroom demonstration with synthetic data GO on three conditions (final regression on the release commit, the lead accepts or arranges an independent retest of BUG-17 to BUG-24, presenters know about the test orders in December revenue); release to real users NO-GO. Reviewer and decision are left for the lead.
+- Main gap: PRs #126 to #133 merged after C3-13, so `dev` `d09cd3c` is not covered by the final regression. As an observation only (no run folder): after `npm ci`, typecheck, both builds and `npm test` 464/464 pass at `d09cd3c`.
+- Other risks recorded: no independent retest, no UAT, Vercel deployments blocked for recent commits (author access), plaintext test passwords in `weavelink-guideline.md`, legal review of the citizen ID and contract layout, test orders in the class database (`SO-2026-0091` and `SO-2026-0101` Completed, 36 others in `SO-2026-0080` to `0117` Cancelled), untested areas 05/08/09/10, no performance run in Cycle 3.
+- Changed: `docs/testing/test_report.md`, `docs/testing/qa-tracker.md`, `docs/build/development-plan.md`, this log.
+- Service usage: one Supabase MCP read-only query (order statuses); GitHub commit statuses read. No writes, n8n or Vercel calls.
+- Remaining: the lead's decision; rerun the final regression on the release commit; work queue row A (evidence audit).
