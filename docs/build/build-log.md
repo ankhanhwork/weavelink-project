@@ -6268,3 +6268,9 @@ Verification on the integrated branch: workspace typecheck and production builds
 - DB (applied on `teuzimpjbapkmovepmlc`): `batch_production` (tables), `batch_access` (RLS, grants, `batch_progress`, `batch_apply`, `batch_expired_count`). Role smoke check passed.
 - Checks: typecheck clean; `npm test` 460/460; build exit 0. Not yet exercised end-to-end on localhost with a real order.
 - Remaining: Customer order-detail batch panel UI (API ready); 1-working-day sample-response auto-close; notifications to customer/Sales on shortfall; economics settings (S49); only WL-POLO-101 has a capacity profile, so only it offers batches; old v4.2 flexible-offer code is no longer reached but not removed.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Batch panel on customer order detail
+
+- Added `apps/storefront/src/app/orders/[id]/batch-panel.tsx` (batch status, counts, prices, "Order alone instead" when the batch is short or cancelled) and mounted it in `detail.tsx`.
+- Checks: typecheck clean; `npm test` 460/460.
+- Not done: end-to-end run on localhost (the worktree has no `.env`, and a full run needs a synthetic customer and staff login against the shared Supabase project); sample-response auto-close; shortfall notifications; S49 settings; capacity profiles beyond WL-POLO-101.

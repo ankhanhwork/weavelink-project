@@ -1,6 +1,7 @@
 "use client";
 import {Breadcrumbs} from "../../breadcrumbs";
 import {ReorderAction} from "../reorder";
+import {BatchPanel} from "./batch-panel";
 import { StatusBadge } from "@weavelink/auth/status-badge";
 import { MoneySummary, NextActionCard, OrderStepper } from "@weavelink/auth/order-parts";
 import {useEffect,useState,type ReactNode} from "react";
@@ -60,7 +61,7 @@ export function OrderDetail({id}:{id:string}){
   {error&&<p role="alert" className="order-alert">{error}</p>}
   <div className="order-detail-layout">
    <div className="order-detail-main">
-    {banner&&<NextActionCard {...banner}/>}
+    {banner&&<NextActionCard {...banner}/>}<BatchPanel orderId={id} onChanged={()=>{load().catch(e=>setError(e.message));}}/>
     {o.sample_dispatched_at&&<details className="order-card order-panel" open={["SampleShipped","PendingContract"].includes(o.status)}><summary><h2>Sample shipment details</h2></summary><dl className="order-facts"><div><dt>Tracking number</dt><dd>{o.sample_tracking}</dd></div><div><dt>Courier</dt><dd>{o.sample_carrier}</dd></div><div><dt>Shipped on</dt><dd>{day(o.sample_dispatched_at)}</dd></div>{sampleRange&&<div><dt>Estimated delivery</dt><dd>{sampleRange} <small>Estimated by Dony</small></dd></div>}{o.sample_approved_at&&<div><dt>Approved on</dt><dd>{day(o.sample_approved_at)}</dd></div>}</dl></details>}
     {o.shipped_at&&<section className="order-card order-panel"><h2>Order shipment</h2><dl className="order-facts"><div><dt>Tracking number</dt><dd>{o.tracking_number}</dd></div><div><dt>Courier</dt><dd>{o.carrier}</dd></div><div><dt>Shipped on</dt><dd>{day(o.shipped_at)}</dd></div>{goodsRange&&<div><dt>Estimated delivery</dt><dd>{goodsRange} <small>Estimated by Dony</small></dd></div>}{o.delivery_evidence_verified_at&&<div><dt>Delivery verified</dt><dd>{when(o.delivery_evidence_verified_at)}</dd></div>}{o.delivery_evidence_verified_at&&o.status==="Shipped"&&!o.received_at&&<div><dt>Auto-confirms receipt</dt><dd>{when(autoConfirmAt(String(o.delivery_evidence_verified_at)))}</dd></div>}{o.received_at&&<div><dt>Received</dt><dd>{when(o.received_at)}</dd></div>}</dl></section>}
     <section className="order-card order-panel"><h2>Order details</h2><dl className="order-facts"><div><dt>Order ID</dt><dd>{o.order_number}</dd></div><div><dt>Product</dt><dd>{o.sku_snapshot} {o.product_name_snapshot}</dd></div><div><dt>Quantity</dt><dd>{Object.entries(o.size_quantities as Record<string,number>).map(([s,q])=>`${s} × ${q}`).join(", ")} ({qty} pcs)</dd></div><div><dt>Design version</dt><dd>{o.design_version_id}</dd></div><div><dt>Buyer</dt><dd>{o.buyer_legal_name} · {buyerLabel(o.buyer_type)}</dd></div><div><dt>Recipient</dt><dd>{o.recipient_name} · {o.phone}</dd></div><div><dt>Delivery address</dt><dd>{o.address_line}, {o.ward}, {o.province}</dd></div></dl></section>
