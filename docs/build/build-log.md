@@ -6309,3 +6309,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Migrations `sample_response_timer` and `sample_response_timer_fix` (applied): two columns, `SampleResponseExpired` allowed as system event, `run_order_timers` (existing 5-minute pg_cron job) cancels due orders, marks the batch registration Left and notifies Customer and Sales Admin. First version failed in a rolled-back test (`release_production_assignment` needs a human actor); removed from the scheduler. Rolled-back test: 1 order processed, system event, notices sent, nothing persisted.
 - Checks: typecheck clean; `npm test` 461/461. Not run in the browser; build not re-run.
 - Not built: paid-sample fee collected before shipping (nothing to keep today) and 30-day sample validity for a new order.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Service fee when the Customer does not order
+
+- Owner decision: design and paid-sample fees are charged on their own only if the Customer decides not to order; if they continue, both stay in the contract total.
+- Migration `service_fee_on_decline` (applied): new payment purpose `SERVICE_FEE`; the sample-response timer creates a Pending fee for the closed order; a charged design fee is no longer released to another order.
+- Code: `chargeServiceFee` runs in `cancelOrder` (customer-initiated, no captured payment, fee > 0); `refundsDue` skips SERVICE_FEE; settlement accepts it on Cancelled orders; storefront `pay` action, payment page and cancelled-order banner ("Pay service fee"); staff payment filter accepts SERVICE_FEE. Spec MFG-06 amended (BR-009 note).
+- Checks: typecheck clean; `npm test` 462/462; timer case verified in a rolled-back transaction (Pending 300,000 SERVICE_FEE created). Customer pay page and cancel-with-fee not exercised in the browser; build not re-run.
+- Not built: analytics cash/revenue for SERVICE_FEE, reminders for unpaid fees, fee for orders cancelled after a deposit.

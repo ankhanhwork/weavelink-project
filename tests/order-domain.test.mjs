@@ -47,3 +47,11 @@ test("MFG-06 BR-007/BR-014 receipt auto-confirmation and Overdue substate", () =
   assert.equal(balanceOverdue({ ...due, status: "Completed" }, new Date("2026-12-01T00:00:00Z")), false);
   assert.equal(balanceOverdue({ ...due, balance_due_at: null }, new Date("2026-12-01T00:00:00Z")), false);
 });
+
+test("a retained service fee is never refunded", () => {
+  const due = refundsDue([
+    {payment_attempt_id: "fee", status: "Succeeded", amount_vnd: 300000, purpose: "SERVICE_FEE"},
+    {payment_attempt_id: "dep", status: "Succeeded", amount_vnd: 1000000, purpose: "DEPOSIT"},
+  ], []);
+  assert.deepEqual(due, [{payment_attempt_id: "dep", amount_vnd: 1000000}]);
+});

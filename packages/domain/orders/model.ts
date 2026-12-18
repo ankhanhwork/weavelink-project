@@ -71,11 +71,11 @@ export function canCancelOrder(state: OrderState) {
   ].includes(state);
 }
 
-type Payment = {payment_attempt_id: string; status: string; amount_vnd: number | string};
+type Payment = {payment_attempt_id: string; status: string; amount_vnd: number | string; purpose?: string};
 type Refund = {payment_attempt_id: string; status: string};
 // Each captured payment is refunded in full once; only a failed refund may be retried.
 export function refundsDue(payments: Payment[], refunds: Refund[]) {
-  return payments.filter(p => p.status === "Succeeded" && !refunds.some(r => r.payment_attempt_id === p.payment_attempt_id && r.status !== "Failed"))
+  return payments.filter(p => p.status === "Succeeded" && p.purpose !== "SERVICE_FEE" && !refunds.some(r => r.payment_attempt_id === p.payment_attempt_id && r.status !== "Failed"))
     .map(p => ({payment_attempt_id: p.payment_attempt_id, amount_vnd: Number(p.amount_vnd)}));
 }
 

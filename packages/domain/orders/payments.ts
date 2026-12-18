@@ -9,7 +9,7 @@ import {readinessCalendar} from "../production/planning.ts";
 export async function settlePaymentAttempt(client:PoolClient,actor:string,o:Record<string,any>,a:Record<string,any>,outcome:"Succeeded"|"Failed",reconciliation?:{note:string}){
  if(a.status!=="Pending")throw new DesignError(409,"PAYMENT_ALREADY_SETTLED","This demo payment attempt is already settled.");
  const id=o.order_id as string,late=o.status==="Cancelled"&&a.purpose==="DEPOSIT";
- if((a.purpose==="DEPOSIT"&&((o.status!=="AwaitingDeposit"&&!late)||!o.contract_signed_at))||(a.purpose==="BALANCE"&&(o.status!=="DeliveredAwaitingBalance"||!o.received_at)))throw new DesignError(409,"PAYMENT_NOT_AVAILABLE","The order has not passed the payment approval gates.");
+ if((a.purpose==="DEPOSIT"&&((o.status!=="AwaitingDeposit"&&!late)||!o.contract_signed_at))||(a.purpose==="BALANCE"&&(o.status!=="DeliveredAwaitingBalance"||!o.received_at))||(a.purpose==="SERVICE_FEE"&&o.status!=="Cancelled"))throw new DesignError(409,"PAYMENT_NOT_AVAILABLE","The order has not passed the payment approval gates.");
  if(reconciliation)await client.query("update app_private.payment_attempts set status=$2,settled_at=now(),reconciled_by_user_id=$3,reconciled_at=now(),reconciliation_note=$4 where payment_attempt_id=$1",[a.payment_attempt_id,outcome,actor,reconciliation.note]);
  else await client.query("update app_private.payment_attempts set status=$2,settled_at=now() where payment_attempt_id=$1",[a.payment_attempt_id,outcome]);
  if(!late&&outcome==="Succeeded"&&a.purpose==="DEPOSIT"){await client.query("update app_private.orders set status='Confirmed',accepted_deposit_vnd=$2,balance_due_vnd=contract_total_vnd-$2,version=version+1,updated_at=now() where order_id=$1",[id,a.amount_vnd]);

@@ -19,7 +19,7 @@ async function releaseDesignFee(client:PoolClient,orderId:string){await client.q
 // then frees the design-fee allocation once every captured payment has been refunded (BR-008).
 export async function requestRefunds(client:PoolClient,actor:string,orderId:string){
  const [payments,refunds]=await Promise.all([
-  client.query("select payment_attempt_id,status,amount_vnd from app_private.payment_attempts where order_id=$1",[orderId]),
+  client.query("select payment_attempt_id,status,amount_vnd,purpose from app_private.payment_attempts where order_id=$1",[orderId]),
   client.query("select payment_attempt_id,status from app_private.order_refunds where order_id=$1",[orderId])]);
  const due=refundsDue(payments.rows,refunds.rows);
  for(const d of due){
@@ -28,6 +28,18 @@ export async function requestRefunds(client:PoolClient,actor:string,orderId:stri
  }
  if(!due.length)await releaseDesignFee(client,orderId);
  return due;
+}
+
+// Owner decision 2026-12-18: when the Customer decides not to order before any payment was captured, the design service fee and
+// the paid-sample fee become due on their own (when they continue, both stay inside the contract total). Staff cancellations never charge.
+export async function chargeServiceFee(client:PoolClient,actor:string,orderId:string){
+ const o=(await client.query("select customer_id,design_fee_vnd,sample_fee_vnd from app_private.orders where order_id=$1",[orderId])).rows[0];
+ const fee=Number(o?.design_fee_vnd??0)+Number(o?.sample_fee_vnd??0);
+ if(!o||o.customer_id!==actor||fee<1)return null;
+ if((await client.query("select 1 from app_private.payment_attempts where order_id=$1 and status='Succeeded'",[orderId])).rowCount)return null;
+ const a=(await client.query("insert into app_private.payment_attempts(order_id,customer_id,purpose,amount_vnd) values($1,$2,'SERVICE_FEE',$3) returning payment_attempt_id",[orderId,actor,fee])).rows[0];
+ await recordOrderEvent(client,actor,orderId,"ServiceFeeDue",{amount_vnd:fee,design_fee_vnd:Number(o.design_fee_vnd),sample_fee_vnd:Number(o.sample_fee_vnd),attempt_id:a.payment_attempt_id});
+ return fee;
 }
 
 // Caller must hold the order row lock (select ... for update) and have checked actor authority and expected version.
@@ -41,6 +53,7 @@ export async function cancelOrder(client:PoolClient,actor:string,order:{order_id
  const voided=(await client.query("update app_private.order_contracts set status='Voided',voided_at=now() where order_id=$1 and status in ('Ready','Signed') returning contract_id",[order.order_id])).rows.map(r=>r.contract_id);
  await recordOrderEvent(client,actor,order.order_id,"OrderCancelled",{reason,prior_status:order.status,voided_contract_ids:voided,...(released?{released_batch_id:released}:{})});
  const refunds=await requestRefunds(client,actor,order.order_id);
+ await chargeServiceFee(client,actor,order.order_id);
  return {order_id:order.order_id,status:"Cancelled",version:Number(order.version)+1,refund_requests:refunds.length};
 }
 

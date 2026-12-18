@@ -19,7 +19,7 @@ export async function paymentsList(request:Request){try{return await orderAuthor
  const q=new URL(request.url).searchParams,purpose=q.get("purpose"),status=q.get("status"),refund=q.get("refund_status"),from=q.get("date_from"),to=q.get("date_to"),sort=q.get("sort")??"created_at",text=q.get("q")?.trim().slice(0,40)||null;
  const page=Math.max(1,Math.min(1000,Number(q.get("page"))||1)),size=[20,50].includes(Number(q.get("page_size")))?Number(q.get("page_size")):20;
  const fields:Record<string,string>={};
- if(purpose&&purpose!=="DEPOSIT"&&purpose!=="BALANCE")fields.purpose="Choose DEPOSIT or BALANCE.";
+ if(purpose&&purpose!=="DEPOSIT"&&purpose!=="BALANCE"&&purpose!=="SERVICE_FEE")fields.purpose="Choose DEPOSIT, BALANCE or SERVICE_FEE.";
  if(status&&!statuses.includes(status))fields.status="Choose a listed status.";
  if(refund&&!refundStatuses.includes(refund))fields.refund_status="Choose a listed refund status.";
  if((from&&!day(from))||(to&&!day(to)))fields.date="Use YYYY-MM-DD dates.";else if(from&&to&&to<from)fields.date="The end date must be on or after the start date.";
