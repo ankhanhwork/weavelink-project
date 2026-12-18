@@ -145,6 +145,7 @@ Ops apply to persisted logical records. Read-only projections and transient obje
 | F-PAY-002 Create quote | DesignVersion | R | `spec-MFG-06.md §5 FR-002` |
 | F-PAY-003 Create/advance order | Order | C,U | `spec-MFG-06.md §5 FR-003` |
 | F-PAY-003 Create/advance order | OrderSizeQuantity | C | `spec-MFG-06.md §6 Order`; approved D2 |
+| F-PAY-003 Create/advance order | OrderBuyerId | C | `spec-MFG-06.md` Owner decisions 2026-12-18; `S33-order-summary.md` Owner decisions 2026-12-18 |
 | F-PAY-003 Create/advance order | OrderQuoteCycle | C | `spec-MFG-06.md §5.2 BR-015`; approved D5 |
 | F-PAY-003 Create/advance order | ProductionSample | C,U | `spec-MFG-06.md §5 FR-003` |
 | F-PAY-003 Create/advance order | OrderTimelineEvent | C | `spec-MFG-06.md §5.2 BR-010` |
@@ -159,6 +160,7 @@ Ops apply to persisted logical records. Read-only projections and transient obje
 | F-PAY-006 Payment summary | RefundRecord | R | `spec-MFG-06.md §5 FR-006` |
 | F-ORD-001 List own orders | Order | R | `spec-MFG-07.md §5 FR-001` |
 | F-ORD-002 Order detail | Order | R | `spec-MFG-07.md §5 FR-002` |
+| F-ORD-002 Order detail | OrderBuyerId | R | `spec-MFG-06.md` Owner decisions 2026-12-18; last four digits only |
 | F-ORD-002 Order detail | OrderTimelineEvent | R | `spec-MFG-07.md §5 FR-002` |
 | F-ORD-002 Order detail | Contract | R | `spec-MFG-07.md §5 FR-002` |
 | F-ORD-002 Order detail | PaymentTransaction | R | `spec-MFG-07.md §5 FR-002` |
@@ -198,6 +200,7 @@ Ops apply to persisted logical records. Read-only projections and transient obje
 | F-CONTR-002 Preview template | ContractTemplate | R | `spec-MFG-09.md §5 FR-002` |
 | F-CONTR-003 Generate draft | Contract | C | `spec-MFG-09.md §5 FR-003` |
 | F-CONTR-003 Generate draft | Order | R | `spec-MFG-09.md §5 FR-003` |
+| F-CONTR-003 Generate draft | OrderBuyerId | R | `spec-MFG-09.md` Owner decisions 2026-12-18; full number in the PDF only |
 | F-CONTR-004 Persist Ready contract | Contract | C,U | `spec-MFG-09.md §5 FR-004` |
 | F-CONTR-004 Persist Ready contract | Asset | C | `spec-MFG-09.md §5 FR-004` |
 | F-CONTR-005 Ready notice | OutboxEvent | C | `spec-MFG-09.md §5 FR-005` |
@@ -265,6 +268,7 @@ Ops apply to persisted logical records. Read-only projections and transient obje
 | DesignFeedback/StaffReply and their Asset links; Approval/Confirmation | F-DES-017/021/018/020 | Collaboration detail views | Append-only | — |
 | Quote and QuoteSizeQuantity | F-PAY-002 | F-PAY-003, F-MER-003 | F-MER-003 replacement | — |
 | Order and OrderSizeQuantity | F-PAY-003 | F-PAY-004/006, F-ORD-001/002/005, contract/merge functions | Payment, fulfilment, contract and planning functions | — |
+| OrderBuyerId | F-PAY-003 | F-ORD-002, F-CONTR-003 | No change after ordering | — |
 | OrderQuoteCycle/ProductionSample | F-PAY-003 | Order detail/contract generation | F-PAY-003 | — |
 | PaymentTransaction/RefundRecord | F-PAY-004/F-PAY-005 | F-PAY-005/006, F-ORD-002 | F-PAY-005 | — |
 | OrderTimelineEvent | Order/payment/fulfilment transitions | F-ORD-002, analytics projection | Append-only | — |

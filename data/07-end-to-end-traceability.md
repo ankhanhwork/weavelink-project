@@ -9,13 +9,15 @@ sources: docs/prd.md; docs/spec/specs/spec-MFG-01.md through spec-MFG-12.md; doc
 
 ## 1. Purpose and review method
 
-This derived index lets a reviewer follow an approved requirement without guessing names or ownership:
+This derived index lets a reviewer follow an approved requirement without guessing names or ownership.:
 
 ```text
 PRD item → module FR → §5.1 field contract → persisted entity/attribute → seed CSV + primary key → screen acceptance scenario
 ```
 
 The PRD and module specifications remain the source of truth. A row below never adds a requirement. `Session-only` means the specification expressly prohibits a persistent seed output; the cited synthetic prerequisite is the review fixture instead.
+
+Number prefixes of CSV files in this document date from before 2026-11-23, except for `67_order_buyer_ids.csv`. Match a file by its table name.
 
 Run the following before review:
 
@@ -53,8 +55,8 @@ git status --short
 | SH-5 | MFG-05 FR-015 | product/template/options/placements/view/revision | `product_mockup_templates`; `design_placements`; `assets` | `29_product_mockup_templates.csv` Front fixture `2c5e5de0-52b3-5c14-bf6c-2471f833eb47` | S22 |
 | SH-3 | MFG-05 FR-016 | person image, explicit consent, design revision, session/job token | Session-only TryOn job; existing design and synthetic Dony template are prerequisites | `52_design_versions.csv` Approved design version `6f032fe3-c433-5c99-a779-acd81fe5597d`; `29_product_mockup_templates.csv` Front fixture and safe PNG Asset `0541bf62-6d82-5a44-afa7-b5a30b241285` | S23 acceptance scenarios 1–6 |
 | C-2 | MFG-05 FR-019–020 | source/channel evidence; exact unchanged imported version | `designs`; `design_versions`; `customer_provided_confirmations` | `43_customer_provided_confirmations.csv` | S26, S29 |
-| M-6 | MFG-06 FR-001–002 | session/product/design; quantities/address/buyer details/current versions | `quotes`; `quote_size_quantities`; immutable quote snapshots | `55_quotes.csv` quote `39f19a47-1f41-5b4e-881f-7d998497a268`; `57_quote_size_quantities.csv` | S30, S33 |
-| M-6, M-7 | MFG-06 FR-003 | action/order_id/quote_id/evidence/tracking/expected_version | `orders`; `order_quote_cycles`; `production_samples`; `order_timeline_events` | `61_orders.csv` `SO-2026-0001`; `59_order_quote_cycles.csv` `0aef4881-a577-5ac6-9562-71f7382b7862` | S30, S33, S35, S37 |
+| M-6 | MFG-06 FR-001–002 | session/product/design; quantities/address/buyer details/buyer contact/signer position/sample choice/current versions | `quotes`; `quote_size_quantities`; immutable quote snapshots | `55_quotes.csv` quote `39f19a47-1f41-5b4e-881f-7d998497a268`; `57_quote_size_quantities.csv` | S30, S33 |
+| M-6, M-7 | MFG-06 FR-003 | action/order_id/quote_id/buyer_citizen_id/evidence/tracking/expected_version | `orders`; `order_buyer_ids`; `order_quote_cycles`; `production_samples`; `order_timeline_events` | `61_orders.csv` `SO-2026-0001`; `67_order_buyer_ids.csv` (Individual orders only); `59_order_quote_cycles.csv` `0aef4881-a577-5ac6-9562-71f7382b7862` | S30, S33, S35, S37 |
 | M-10 | MFG-06 FR-004–005 | order_id/purpose/versions/key; verified provider request | `payment_transactions`; `refund_records`; order payment fields | `64_payment_transactions.csv` DEPOSIT success `12b32ad6-cac8-523f-a0a8-b3bccd8797f3`; `66_refund_records.csv` | S40, S41, S42 |
 | M-6, M-7, M-10 | MFG-06 FR-006 | order_id or attempt_id; session | `orders`; timeline; payment/refund summary | `61_orders.csv`, `63_order_timeline_events.csv`, `64_payment_transactions.csv` | S33, S35, S37, S40 |
 | M-7 | MFG-07 FR-001–002 | paging/filter/order_id/session | MFG-06-owned `orders`, `order_timeline_events`, contract/payment summaries | `61_orders.csv`; `63_order_timeline_events.csv` | S34, S35 |
