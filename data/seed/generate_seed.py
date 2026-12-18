@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -449,33 +450,47 @@ def generate() -> dict[str, list[dict[str, object]]]:
     tables["quote_size_quantities"] = []
     tables["orders"] = []
     tables["order_size_quantities"] = []
+    tables["order_buyer_ids"] = []
     tables["order_quote_cycles"] = []
+    # Individual buyers; order 6 is a stored ResellerShop order from before the buyer-contact decision.
+    individual_orders = {2, 4, 8, 10, 12}
+    # sample_id i belongs to this order. The other orders have no sample yet, or skipped it.
+    sample_orders = [3, 2, 9, 4, 5, 6, 7]
+    sample_skipped = {8, 10, 11, 12}
     for i in range(1, 13):
         product_index = ((i-1)%6)+1
         design_index = ((i-1)%7)+1
-        subtotal = 1650000 + (product_index-1)*250000
+        quantity = 50 if i == 5 else 10  # order 5 covers the required, free sample
+        unit_price = 165000 + (product_index-1)*25000
+        subtotal = unit_price * quantity
         design_fee = 200000 if i == 3 else 0
-        total = subtotal + 30000 + design_fee
+        sample_choice = "Required" if quantity >= 50 else "Skipped" if i in sample_skipped else "Requested"
+        sample_fee = unit_price if sample_choice == "Requested" else 0
+        total = subtotal + 30000 + design_fee + sample_fee
+        is_individual, customer_no = i in individual_orders, 4+(i%6)
+        buyer = {
+            "buyer_type": "Individual" if is_individual else "ResellerShop" if i == 6 else "BusinessBuyer",
+            "buyer_legal_name": user_names[customer_no-1] if is_individual else f"Doanh nghiệp mẫu {i:02d}",
+            "buyer_tax_id": "" if is_individual else f"SYNTH-{i:04d}", "billing_address": f"Địa chỉ thanh toán giả lập {i}, TP.HCM",
+            "contact_phone": "" if i == 6 else f"091000{i:04d}", "contact_email": "" if i == 6 else f"demo.user{customer_no:02d}@example.invalid",
+            "signer_position": "" if is_individual or i == 6 else "Giám đốc"}
         tables["quotes"].append({"quote_id": uid("quote", i), "customer_id": uid("user", 4+(i%6)), "journey_intent_id": uid("journey", i),
-            "buyer_type": "BusinessBuyer" if i%2 else "ResellerShop", "buyer_legal_name": f"Doanh nghiệp mẫu {i:02d}",
-            "buyer_tax_id": f"SYNTH-{i:04d}", "billing_address": f"Địa chỉ thanh toán giả lập {i}, TP.HCM",
+            **buyer,
             "product_version_id": uid("product_version", product_index), "design_version_id": uid("design_version", design_index*10+1),
             "recipient_name": user_names[(3+i)%10], "phone": f"090000{i:04d}", "address_line": f"Số {i}, đường Mẫu",
             "ward": "Phường Giả Lập", "province": "TP.HCM", "country": "VN", "merchandise_subtotal_vnd": subtotal,
-            "merge_discount_vnd": 0, "shipping_vnd": 30000, "tax_vnd": 0, "design_fee_vnd": design_fee, "total_vnd": total,
+            "merge_discount_vnd": 0, "shipping_vnd": 30000, "tax_vnd": 0, "design_fee_vnd": design_fee, "sample_choice": sample_choice, "sample_fee_vnd": sample_fee, "total_vnd": total,
             "deposit_preview_vnd": total//2, "merge_opt_in": "false", "policy_version": "", "expires_at": "2026-09-28T04:30:00Z",
             "version": 1, "created_at": "2026-09-28T04:00:00Z"})
-        tables["quote_size_quantities"].append({"quote_size_quantity_id": uid("quote_qty", i), "quote_id": uid("quote", i), "size_label": "M", "quantity": 10})
+        tables["quote_size_quantities"].append({"quote_size_quantity_id": uid("quote_qty", i), "quote_id": uid("quote", i), "size_label": "M", "quantity": quantity})
         tables["orders"].append({"order_id": uid("order", i), "order_number": f"SO-2026-{i:04d}", "customer_id": uid("user", 4+(i%6)),
-            "journey_intent_id": uid("journey", i), "buyer_type": "BusinessBuyer" if i%2 else "ResellerShop",
-            "buyer_legal_name": f"Doanh nghiệp mẫu {i:02d}", "buyer_tax_id": f"SYNTH-{i:04d}",
-            "billing_address": f"Địa chỉ thanh toán giả lập {i}, TP.HCM", "product_name_snapshot": product_names[product_index-1],
+            "journey_intent_id": uid("journey", i), **buyer, "product_name_snapshot": product_names[product_index-1],
             "sku_snapshot": skus[product_index-1], "material_snapshot": material_labels[0], "options_snapshot_json": js(["Front direct print"]),
             "product_version_id": uid("product_version", product_index), "design_version_id": uid("design_version", design_index*10+1),
             "recipient_name": user_names[(3+i)%10], "phone": f"090000{i:04d}", "address_line": f"Số {i}, đường Mẫu", "ward": "Phường Giả Lập",
             "province": "TP.HCM", "country": "VN", "merchandise_subtotal_vnd": subtotal, "merge_discount_vnd": 0,
-            "shipping_vnd": 30000, "tax_vnd": 0, "design_fee_vnd": design_fee, "total_vnd": total, "status": order_statuses[i-1],
-            "current_quote_cycle": 1, "approved_sample_id": uid("sample", min(7, i-4)) if i >= 5 and i != 12 else "",
+            "shipping_vnd": 30000, "tax_vnd": 0, "design_fee_vnd": design_fee, "sample_choice": sample_choice, "sample_fee_vnd": sample_fee, "total_vnd": total, "status": order_statuses[i-1],
+            "current_quote_cycle": 1, "approved_sample_id": uid("sample", sample_orders.index(i)+1) if i >= 5 and i not in sample_skipped else "",
             "contract_id": uid("contract", i) if i >= 6 and i <= 11 else "", "deposit_percent": 50, "contract_total_vnd": total,
             "accepted_deposit_vnd": total//2 if i >= 7 and i <= 11 else 0, "accepted_order_credit_vnd": 0,
             "balance_due_vnd": total-total//2 if i >= 7 and i <= 11 else total-total//2,
@@ -486,7 +501,9 @@ def generate() -> dict[str, list[dict[str, object]]]:
             "estimated_delivery_to": "2026-09-30" if i >= 9 and i <= 11 else "", "delivery_evidence_asset_id": uid("asset",24) if i >= 10 and i <= 11 else "",
             "delivery_evidence_verified_at": "2026-09-28T04:30:00Z" if i >= 10 and i <= 11 else "", "manual_refund_required": "false",
             "version": 2 if i > 1 else 1, "created_at": f"2026-09-{i:02d}T01:00:00Z", "updated_at": "2026-09-28T06:00:00Z"})
-        tables["order_size_quantities"].append({"order_size_quantity_id": uid("order_qty", i), "order_id": uid("order", i), "size_label": "M", "quantity": 10})
+        tables["order_size_quantities"].append({"order_size_quantity_id": uid("order_qty", i), "order_id": uid("order", i), "size_label": "M", "quantity": quantity})
+        if is_individual:
+            tables["order_buyer_ids"].append({"order_id": uid("order", i), "citizen_id": f"{i:012d}", "created_at": f"2026-09-{i:02d}T01:00:00Z"})
         tables["order_quote_cycles"].append({"order_quote_cycle_id": uid("cycle", i*10+1), "order_id": uid("order", i), "cycle_number": 1,
             "quote_id": uid("quote", i), "design_version_id": uid("design_version", design_index*10+1),
             "customer_approved_at": f"2026-09-{i:02d}T02:00:00Z" if i >= 2 and i != 12 else "", "created_at": f"2026-09-{i:02d}T01:00:00Z"})
@@ -495,7 +512,7 @@ def generate() -> dict[str, list[dict[str, object]]]:
         "quote_id": uid("quote", 4), "design_version_id": uid("design_version", 42), "customer_approved_at": "", "created_at": "2026-09-20T01:00:00Z"})
     sample_states = ["InPreparation", "Shipped", "Approved", "RevisionRequested", "Approved", "Approved", "Approved"]
     tables["production_samples"] = [
-        {"sample_id": uid("sample", i), "order_quote_cycle_id": uid("cycle", i*10+1), "design_version_id": uid("design_version", ((i-1)%7+1)*10+1),
+        {"sample_id": uid("sample", i), "order_quote_cycle_id": uid("cycle", sample_orders[i-1]*10+1), "design_version_id": tables["orders"][sample_orders[i-1]-1]["design_version_id"],
          "status": sample_states[i-1], "carrier": "Synthetic Carrier" if i >= 2 else "", "tracking_number": f"SAMPLE-{i:04d}" if i >= 2 else "",
          "sent_at": "2026-09-20T02:00:00Z" if i >= 2 else "", "estimated_delivery_from": "2026-09-22" if i >= 2 else "",
          "estimated_delivery_to": "2026-09-24" if i >= 2 else "", "received_at": "2026-09-24T02:00:00Z" if i >= 3 else "",
@@ -582,12 +599,13 @@ def generate() -> dict[str, list[dict[str, object]]]:
          "version":1 if i%2 else 2,"structured_body":"Nội dung mẫu với các placeholder được cho phép.","status":template_states[i-1],
          "created_at":f"2026-07-{i:02d}T01:00:00Z"} for i in range(1,6)]
     contract_specs=[(5,"Ready"),(6,"Signed"),(7,"Signed"),(8,"Signed"),(9,"Signed"),(10,"Signed"),(11,"Signed")]
+    buyer_columns=["buyer_type","buyer_legal_name","buyer_tax_id","billing_address","contact_phone","contact_email","signer_position"]
     tables["contracts"]=[]
     for i,(order_no,contract_state) in enumerate(contract_specs,1):
         order=tables["orders"][order_no-1]; total=int(order["contract_total_vnd"])
         tables["contracts"].append({"contract_id":uid("contract",order_no),"order_id":uid("order",order_no),"contract_template_id":uid("template",1),
-            "buyer_type":order["buyer_type"],"buyer_legal_name":order["buyer_legal_name"],"buyer_tax_id":order["buyer_tax_id"],"billing_address":order["billing_address"],
-            "approved_design_version_id":order["design_version_id"],"approved_sample_id":uid("sample",min(7,max(1,order_no-4))),
+            **{column:order[column] for column in buyer_columns},
+            "approved_design_version_id":order["design_version_id"],"approved_sample_id":order["approved_sample_id"],
             "contract_total_vnd":total,"deposit_percent":50,"deposit_due_vnd":total//2,"balance_due_vnd":total-total//2,
             "balance_due_rule":"7 calendar days after recorded receipt","payment_policy_version":"MFG06-BR014-v1","version":1,"template_version":1,
             "content_hash":f"synthetic-contract-hash-{order_no}","pdf_asset_id":uid("asset",25+((i-1)%3)),
@@ -598,8 +616,8 @@ def generate() -> dict[str, list[dict[str, object]]]:
     for i,(order_no,contract_state) in enumerate([(5,"Draft"),(6,"Superseded"),(12,"Voided")],1):
         order=tables["orders"][order_no-1]; total=int(order["contract_total_vnd"])
         tables["contracts"].append({"contract_id":uid("contract_extra",i),"order_id":uid("order",order_no),"contract_template_id":uid("template",1),
-            "buyer_type":order["buyer_type"],"buyer_legal_name":order["buyer_legal_name"],"buyer_tax_id":order["buyer_tax_id"],"billing_address":order["billing_address"],
-            "approved_design_version_id":order["design_version_id"],"approved_sample_id":uid("sample",1) if order_no != 12 else "",
+            **{column:order[column] for column in buyer_columns},
+            "approved_design_version_id":order["design_version_id"],"approved_sample_id":order["approved_sample_id"],
             "contract_total_vnd":total,"deposit_percent":50,"deposit_due_vnd":total//2,"balance_due_vnd":total-total//2,
             "balance_due_rule":"7 calendar days after recorded receipt","payment_policy_version":"MFG06-BR014-v1","version":i,"template_version":1,
             "content_hash":f"synthetic-extra-contract-hash-{i}","pdf_asset_id":"" if contract_state=="Draft" else uid("asset",25+((i-1)%3)),
@@ -775,6 +793,7 @@ def validate(tables: dict[str, list[dict[str, object]]]) -> list[str]:
         ("quotes","journey_intent_id","journey_intents","journey_intent_id"), ("quotes","product_version_id","product_versions","product_version_id"),
         ("quotes","design_version_id","design_versions","design_version_id"),
         ("orders","customer_id","users","user_id"), ("order_size_quantities","order_id","orders","order_id"),
+        ("order_buyer_ids","order_id","orders","order_id"),
         ("orders","journey_intent_id","journey_intents","journey_intent_id"), ("orders","product_version_id","product_versions","product_version_id"),
         ("orders","design_version_id","design_versions","design_version_id"), ("orders","approved_sample_id","production_samples","sample_id"),
         ("orders","contract_id","contracts","contract_id"), ("orders","received_by_staff_id","staff_accounts","staff_account_id"),
@@ -856,10 +875,37 @@ def validate(tables: dict[str, list[dict[str, object]]]) -> list[str]:
     assert len(fee_orders) == 1, "seed must demonstrate one first-order design-fee allocation"
     checks.append("PASS one design-fee-bearing first Order in covered lineage")
     for row in tables["orders"]:
-        expected = int(row["merchandise_subtotal_vnd"]) - int(row["merge_discount_vnd"]) + int(row["shipping_vnd"]) + int(row["tax_vnd"]) + int(row["design_fee_vnd"])
+        expected = int(row["merchandise_subtotal_vnd"]) - int(row["merge_discount_vnd"]) + int(row["shipping_vnd"]) + int(row["tax_vnd"]) + int(row["design_fee_vnd"]) + int(row["sample_fee_vnd"])
         assert expected == int(row["total_vnd"]), f"order total mismatch: {row['order_number']}"
         assert row["created_at"] <= row["updated_at"], f"order timestamp inconsistency: {row['order_number']}"
     checks.append("PASS order total formula for every Order")
+    orders_by_id = {row["order_id"]: row for row in tables["orders"]}
+    quantities = {row["order_id"]: int(row["quantity"]) for row in tables["order_size_quantities"]}
+    cycle_orders = {row["order_quote_cycle_id"]: row["order_id"] for row in tables["order_quote_cycles"]}
+    samples = {row["sample_id"]: row for row in tables["production_samples"]}
+    sampled_orders = {cycle_orders[row["order_quote_cycle_id"]] for row in samples.values()}
+    for order_id, row in orders_by_id.items():
+        quantity = quantities[order_id]
+        assert (row["sample_choice"] == "Required") == (quantity >= 50), f"sample choice against quantity: {row['order_number']}"
+        expected_fee = int(row["merchandise_subtotal_vnd"])//quantity if row["sample_choice"] == "Requested" else 0
+        assert int(row["sample_fee_vnd"]) == expected_fee, f"sample fee mismatch: {row['order_number']}"
+        assert row["contract_total_vnd"] == row["total_vnd"], f"contract total excludes a fee: {row['order_number']}"
+        assert row["sample_choice"] != "Skipped" or order_id not in sampled_orders, f"skipped sample exists: {row['order_number']}"
+        sample_id = row["approved_sample_id"]
+        assert not sample_id or (samples[sample_id]["status"] == "Approved" and cycle_orders[samples[sample_id]["order_quote_cycle_id"]] == order_id), (
+            f"approved sample is not this order's Approved sample: {row['order_number']}")
+    assert all(row["approved_sample_id"] == orders_by_id[row["order_id"]]["approved_sample_id"] for row in tables["contracts"])
+    checks.append("PASS sample choice, sample fee and sample binding for every Order")
+    for table in ("quotes", "orders", "contracts"):
+        for row in tables[table]:
+            assert (row["buyer_tax_id"] == "") == (row["buyer_type"] == "Individual"), f"{table}: tax ID against buyer type"
+            assert not row["signer_position"] or row["buyer_type"] != "Individual", f"{table}: an Individual has no signer position"
+            assert not row["contact_phone"] or re.fullmatch(r"\+?[0-9]{8,15}", str(row["contact_phone"])), f"{table}: contact phone format"
+            assert not row["contact_email"] or str(row["contact_email"]).endswith("@example.invalid"), f"{table}: contact email domain"
+    checks.append("PASS buyer contact, tax ID and signer fields match the buyer type")
+    assert {row["order_id"] for row in tables["order_buyer_ids"]} == {key for key, row in orders_by_id.items() if row["buyer_type"] == "Individual"}
+    assert all(re.fullmatch(r"0{10}[0-9]{2}", str(row["citizen_id"])) for row in tables["order_buyer_ids"]), "citizen IDs must stay visibly fake"
+    checks.append("PASS one synthetic 12-digit citizen ID for each Individual Order only")
     checks.append("PASS Order created_at <= updated_at")
     for row in tables["users"]:
         assert row["created_at"] <= row["updated_at"], f"user timestamp inconsistency: {row['email']}"
@@ -883,6 +929,8 @@ def validate(tables: dict[str, list[dict[str, object]]]) -> list[str]:
         ("contracts", "status"): {"Draft", "Ready", "Signed", "Superseded", "Voided"},
         ("payment_transactions", "status"): {"Pending", "Succeeded", "Failed", "Expired"},
         ("payment_transactions", "purpose"): {"DEPOSIT", "BALANCE"},
+        ("orders", "buyer_type"): {"BusinessBuyer", "ResellerShop", "Individual"},
+        ("orders", "sample_choice"): {"Required", "Requested", "Skipped"},
     }
     for (table, column), expected in enum_coverage.items():
         actual = {str(row[column]) for row in tables[table]}

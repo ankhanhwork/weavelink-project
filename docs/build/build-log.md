@@ -6324,3 +6324,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck, Storefront build, `npm test` 464/464. On localhost in Edge: older address, field errors, confirmation page, edit link, both buyer types, Vietnamese, 375 px width.
 - Data written: synthetic quotes only, no order. Service usage: none beyond the class database through the local app.
 - Remaining: the contract address is checked against the list in the form only; the server checks its length. Review and merge through `dev`.
+
+## 2026-12-18 22:51 +07:00 — Thanh — dev-thanh-data-order-buyer — Data package follows the new order details
+
+- Task: the owner approved updating `data/` for the buyer contact, signer position, citizen ID table, Individual buyers and sample fee.
+- Changed: `data/01` to `07`; `data/data-model-MFG-06.md`, `data-model-MFG-09.md`; `data/schema/schema-MFG-06.sql`, `schema-MFG-09.sql`; `data/seed/generate_seed.py`, `seed-order.json` and CSV files; `data/tools/check_data_package.py`, `generate_sqlite_artifacts.py`. The package has 75 tables and 98 relationships. CSV files 67 to 74 became 68 to 75.
+- Also fixed: the ERD file and its embedded copy differed in one label since 2026-11-25, so `check_data_package.py` failed before this change; seed orders pointed to samples of other orders.
+- Checks: `generate_seed.py` (repeated, same output), `check_data_package.py`, `check_end_to_end_traceability.py` and `load_seed.py` pass; `npm test` 464/464. No app code changed, so no browser check.
+- Service usage: none. The class database was not touched.
+- Remaining: review and merge through `dev`. CSV number prefixes in `data/06` and `data/07` are out of date since 2026-11-23; `design_requests.buyer_type` and the Individual consultation model are not in `data/`; seed unit prices do not follow the volume tiers.
