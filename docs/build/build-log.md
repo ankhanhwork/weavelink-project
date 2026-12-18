@@ -6274,3 +6274,8 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Added `apps/storefront/src/app/orders/[id]/batch-panel.tsx` (batch status, counts, prices, "Order alone instead" when the batch is short or cancelled) and mounted it in `detail.tsx`.
 - Checks: typecheck clean; `npm test` 460/460.
 - Not done: end-to-end run on localhost (the worktree has no `.env`, and a full run needs a synthetic customer and staff login against the shared Supabase project); sample-response auto-close; shortfall notifications; S49 settings; capacity profiles beyond WL-POLO-101.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Batch enabled on 8 published products
+
+- Migration `20261218100000_batch_products.sql` (applied as `batch_products`): new product versions with `production_type_key` + `merge_enabled` for WL-TEE-001 (TSHIRT 200/day), WL-POLO-002 and WL-POLO-BAND (POLO 120), WL-SHIRT-003 and WL-SHIRT-SHORT (SHIRT 80), WL-JACKET-108 and WL-JACKET-WINDBREAKER (JACKET 50, max 250), WL-CAP-BASEBALL (CAP 150); capacity profiles added per type × fabric (finishing 1 day, shirts and jackets 2). Verified: 9 batch products (incl. hidden WL-POLO-101), 4 tiers each, 5 types.
+- Apron, PPE, sport top and work shirt stay without batch (no capacity profile in spec §5.3).
