@@ -2117,3 +2117,5 @@ a.cust-name:hover strong { color: #2b5aa0; text-decoration: underline; }
 .pp-when{margin:0;color:var(--navy);font-size:.82rem;font-weight:600}.pp-advice{margin:0;padding:.55rem .7rem;border-radius:.25rem;background:var(--info-bg);color:#1d4f91;font-size:.8rem}
 .pp-card.is-attention .pp-advice{background:#fff4d1;color:#7a5600}
 .pp-card footer{display:flex;flex-wrap:wrap;gap:.5rem}.pp-card footer button{min-height:2.4rem;padding:0 .9rem}
+.pp-pill{display:inline-flex;align-items:center;padding:.28rem .7rem;border-radius:999px;background:#e5eefb;color:#163c74;font-size:.75rem;font-weight:700;white-space:nowrap}
+.pp-card.is-attention .pp-pill{background:#fff4d1;color:#7a5600}.pp-card.is-ok .pp-pill{background:#e3f4ea;color:#17603a}.pp-card.is-closed .pp-pill{background:#eceff4;color:var(--muted)}

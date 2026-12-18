@@ -57,7 +57,7 @@ export function ProductionPlanning(){
   {!rows?<p className="pp-empty">Loading…</p>:!shown.length?<p className="pp-empty">{rows.length?"No batch matches this filter.":"No batches yet. A batch opens when a customer joins one while creating an order."}</p>:
   <div className="pp-grid">{shown.map(b=>{const reg=b.ready+b.reserved,pct=Math.min(100,Math.round(b.ready/b.target*100)),floorPct=Math.round(b.floor/b.target*100),note=advice(b);
    return <article key={b.batch_id} className={`pp-card ${tone[b.status]??""}`}>
-    <header><div><h2>{b.name}</h2><p>{b.sku} · {b.material??"—"} · {b.fabric_color}</p></div><span className="order-pill">{label[b.status]??b.status}</span></header>
+    <header><div><h2>{b.name}</h2><p>{b.sku} · {b.material??"—"} · {b.fabric_color}</p></div><span className="pp-pill">{label[b.status]??b.status}</span></header>
     <div className="pp-meter" role="img" aria-label={`${b.ready} of ${b.target} garments ready, floor ${b.floor}`}><i style={{width:`${pct}%`}}/><b style={{left:`${floorPct}%`}} title={`Floor ${b.floor}`}/></div>
     <p className="pp-meter-caption"><strong>{b.ready}</strong> ready of {b.target} · floor {b.floor} · max {b.maximum}</p>
     <dl><div><dt>Waiting for sample</dt><dd>{b.reserved}</dd></div><div><dt>Signed</dt><dd>{b.signed}</dd></div><div><dt>Registered</dt><dd>{reg}</dd></div></dl>
