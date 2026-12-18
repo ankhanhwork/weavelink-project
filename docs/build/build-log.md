@@ -6274,3 +6274,23 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Data written, all synthetic: `SO-2026-0087` to `SO-2026-0090` (Cancelled) and two Delivered design requests on the demo Customer; `SO-2026-0091` (Completed, stays in December revenue) on the UAT Customer; designs, contracts and S47 snapshots.
 - Service usage: Supabase MCP (one migration, one rolled-back trial, read-only queries). No n8n or Vercel calls, no email, no bank.
 - Remaining: review and merge through `dev`. BUG-17, BUG-20, BUG-21, BUG-23 and BUG-24 are open. The S47 orders export has no sample fee column, so its parts do not add up to the total for such orders; the columns come from the MFG-11 spec, so the owner decides.
+
+### 2026-12-18 02:50 +07:00 — QA (Quốc Anh) — dev-qa-order-lead-guards — BUG-20, BUG-21 and BUG-24
+
+- Task: at the member's request, fix the three defects, retest them and report progress against the test plan.
+- BUG-20: `approve-digital` answers 409 `REVISED_DESIGN_REQUIRED` while the order still uses the design whose sample was sent back.
+- BUG-21: `createOrder` answers 409 `QUOTE_UNAVAILABLE` for a quote already replaced by a production choice. Both messages have Vietnamese text.
+- BUG-24: migration `20261217192959_sales_log_interaction_owner_check.sql` uses the same owner and Lead In check as the other Sales writes. Applied to `weavelink-database`; no stored row changed.
+- Results: SYS-INT-002 PASS 33/33 for the first time; ST-SEC-001 PASS 22/22 (run-005). Run-004 failed on an error in the reference query and is kept. The owner Sales and the Sales Admin can still log an interaction (200 each).
+- Checks: typecheck, both builds, `npm test` 456/456. The new messages were not viewed on screen.
+- Data written, all synthetic: `SO-2026-0092` to `SO-2026-0096` (Cancelled), two cancelled design requests, two leads (one Closed Lost, one open) and two interactions on the UAT Customer. The demo lead was lent to the UAT Sales twice and is back with its owner at Assigned, version 28.
+- Service usage: Supabase MCP (one migration, read-only queries). No n8n or Vercel calls.
+- Remaining: review and merge through `dev`; BUG-17 and BUG-23; then the final regression (C3-13) and the release recommendation (C3-14).
+
+### 2026-12-18 10:25 +07:00 — QA (Quốc Anh) — dev-qa-order-lead-guards — BUG-17 and BUG-23
+
+- BUG-17: the catalog API sorted by creation date when asked to sort by price, because of operator precedence in `catalog-query.ts`. Parenthesised; a new unit test in `tests/catalog-query.test.mjs` fails without the fix. SF-INT-002 PASS 10/10 (run-003).
+- BUG-23: the design request form now says Dony designs from scratch for companies and individual buyers, with Vietnamese text. Checked in both languages on localhost. S24 §5 still describes Reseller Shops; the spec is not edited.
+- Checks: typecheck, both builds, `npm test` 457/457, test mapping valid.
+- Service usage: Supabase MCP read-only query for the SF-INT-002 reference data. No writes.
+- Remaining: review and merge through `dev`; then C3-13 and C3-14.

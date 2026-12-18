@@ -88,3 +88,11 @@ test("Catalog style view: the canonical T-shirt style is shown as short sleeve a
  const styled=await readCatalog(new URLSearchParams("view=styles"));
  assert.deepEqual(styled.products.map(p=>[p.style_name,p.product_id,p.variant_count]).sort(),[["Áo thun cổ tròn tay dài","4",1],["Áo thun cổ tròn tay ngắn","1",3]]);
 });
+// BUG-17: without `view=styles` the price sorts must order by price, not fall through to creation date.
+test("Price sort orders the full product list by price in both directions",async t=>{
+ database(t,[product(1,{name:"Áo polo A",base_unit_price_vnd:"300000",created_at:"2026-12-03"}),product(2,{name:"Áo polo B",base_unit_price_vnd:"100000",created_at:"2026-12-01"}),product(3,{name:"Áo polo C",base_unit_price_vnd:"200000",created_at:"2026-12-02"})]);
+ const ids=async sort=>(await readCatalog(new URLSearchParams(`sort=${sort}`))).products.map(p=>p.product_id);
+ assert.deepEqual(await ids("unit_price_vnd"),["2","3","1"]);
+ assert.deepEqual(await ids("price_desc"),["1","3","2"]);
+ assert.deepEqual(await ids("created_at"),["1","3","2"]);
+});

@@ -51,7 +51,7 @@ export function RequestForm({productId,card}:{productId:string;card:Card|null}){
     </form>
     <aside className="dr-card dr-side"><h2>How it works</h2>
       <ol className="dr-steps"><li><b>Submit your request</b><span>Tell us about your design idea and upload reference images if you have them.</span></li><li><b>Our team reviews</b><span>Dony assesses the request and gets back to you with the design and next steps.</span></li><li><b>Simple work is free</b><span>A Complex request has a separate fee that is proposed later and needs your acceptance. It is collected only with your first eligible production order.</span></li><li><b>Start production</b><span>After you approve the design, order it like any saved design. Nothing is paid at submission.</span></li></ol>
-      <div className="dr-note"><b>Important notes</b><ul><li>Creative design from scratch is for Business Buyers. Reseller Shops provide their own artwork for validation or rework.</li><li>Reference images stay references; they never become an approved design automatically.</li><li>After submitting, track the request in My designs → Requested.</li></ul></div>
+      <div className="dr-note"><b>Important notes</b><ul><li>Dony can design from scratch for companies and for individual buyers, or rework artwork you already have.</li><li>Reference images stay references; they never become an approved design automatically.</li><li>After submitting, track the request in My designs → Requested.</li></ul></div>
     </aside></div>
   </main>;
 }

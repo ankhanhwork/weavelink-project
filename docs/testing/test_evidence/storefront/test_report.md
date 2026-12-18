@@ -35,7 +35,7 @@ R6-1 · 11 Storefront checks passed. See [shared defects](../staff/bug_report.md
 | Method | Applicable | Pass | Fail | Blocked | Not run | Evidence and open risks |
 |---|---|---|---|---|---|---|
 | Automated | 6 | 6 | 0 | 0 | 0 | SF-AUT-001–006 PASS at `1e977f7` (Cycle 3). Cycle 1 and 2 runs are in the history. Shared suites counted under SYS-AUT. Map: [tools/aut_cases.mjs](../../../../tools/aut_cases.mjs) |
-| Integration | 2 | 1 | 1 | 0 | 0 | SF-INT-001 PASS and SF-INT-002 FAIL (BUG-17, price sort) at `1e977f7` (Cycle 3). Scripts in [tests/integration/](../../../../tests/integration/) |
+| Integration | 2 | 2 | 0 | 0 | 0 | SF-INT-001 PASS at `1e977f7`; SF-INT-002 PASS on 2026-12-18 after the BUG-17 fix. Scripts in [tests/integration/](../../../../tests/integration/) |
 | E2E | Pending | — | — | — | — | Awaiting baseline |
 | UAT | Pending | — | — | — | — | Awaiting baseline |
 | UI and accessibility | Pending | — | — | — | — | Awaiting baseline |
