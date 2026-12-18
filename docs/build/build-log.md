@@ -6301,3 +6301,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 ## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — State machine diagrams in spec MFG-10
 
 - At the owner's request added §4.3 (Batch) and §4.4 (registration) mermaid state diagrams to `docs/spec/specs/spec-MFG-10.md`, matching the implemented transitions. Noted as not built: Completed transition, manual cancel of an under-signed Signing batch.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Sample response timer (auto-close)
+
+- Owner rule (MFG-06, 2026-12-17): the Customer answers a delivered sample within 1 working day, otherwise the order closes. The system had no sample-receipt moment, so Sales Admin now records "sample delivered" (new staff action `record-sample-delivered`, shown on `SampleShipped` orders); it sets `orders.sample_delivered_at` and `sample_response_due_at` = 23:59 of the next working day (`sampleResponseDue` in `batch.ts`, tested).
+- Customer approve/revision after the due time returns 409 `SAMPLE_RESPONSE_EXPIRED`; the sample card shows "Answer by". A new dispatch (revision cycle) clears the record.
+- Migrations `sample_response_timer` and `sample_response_timer_fix` (applied): two columns, `SampleResponseExpired` allowed as system event, `run_order_timers` (existing 5-minute pg_cron job) cancels due orders, marks the batch registration Left and notifies Customer and Sales Admin. First version failed in a rolled-back test (`release_production_assignment` needs a human actor); removed from the scheduler. Rolled-back test: 1 order processed, system event, notices sent, nothing persisted.
+- Checks: typecheck clean; `npm test` 461/461. Not run in the browser; build not re-run.
+- Not built: paid-sample fee collected before shipping (nothing to keep today) and 30-day sample validity for a new order.

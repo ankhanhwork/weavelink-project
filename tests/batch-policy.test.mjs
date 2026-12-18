@@ -40,3 +40,9 @@ test("runs are confirmed only after signing at or above the floor; one extension
   assert.equal(extendedClosing("2026-12-25", 80, 120, 1, "2027-01-31"), "2027-01-01");
   assert.equal(extendedClosing("2026-12-25", 80, 120, 1, "2026-12-31"), null);
 });
+
+test("a delivered sample must be answered by the end of the next working day", async () => {
+  const {sampleResponseDue} = await import("../packages/domain/production/batch.ts");
+  assert.equal(sampleResponseDue("2026-12-17"), "2026-12-18T23:59:59+07:00"); // Thursday -> Friday
+  assert.equal(sampleResponseDue("2026-12-18"), "2026-12-21T23:59:59+07:00"); // Friday -> Monday
+});

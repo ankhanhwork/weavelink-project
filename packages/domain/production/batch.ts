@@ -47,6 +47,9 @@ export function settleDecision(b: { status: BatchStatus; target: number; closes_
 /** BR-009: the signing window ends at the end of the next working day after closing. */
 export const signingDeadline = (closedOn: string) => nextWorking(closedOn, 1);
 
+/** MFG-06 owner decision 2026-12-17: a delivered sample must be answered by the end of the next working day (Asia/Ho_Chi_Minh). */
+export const sampleResponseDue = (deliveredOn: string) => `${nextWorking(deliveredOn, 1)}T23:59:59+07:00`;
+
 /** BR-009/US-3.4: a run is confirmed only after the signing window, at or above the floor. */
 export function canConfirm(b: { status: BatchStatus; target: number; signing_deadline: string | null; signed: number }, today: string) {
   return b.status === "Signing" && !!b.signing_deadline && today > b.signing_deadline && b.signed >= batchFloor(b.target);
