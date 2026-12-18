@@ -19,41 +19,48 @@ export function StoryMotion() {
       const progress = ScrollTrigger.create({ trigger: root, start: "top top", end: "bottom bottom", onUpdate: s => root.style.setProperty("--p", s.progress.toFixed(4)) });
 
       mm.add("(prefers-reduced-motion: reduce)", () => {
-        q("[data-reveal],[data-words],[data-rise],[data-node]").forEach(el => gsap.from(el, { autoAlpha: 0, duration: .6, scrollTrigger: { trigger: el, start: "top 90%", once: true } }));
+        q("[data-reveal],[data-words],[data-rows] > li").forEach(el => gsap.from(el, { autoAlpha: 0, duration: .6, scrollTrigger: { trigger: el, start: "top 90%", once: true } }));
       });
 
       mm.add({ full: "(prefers-reduced-motion: no-preference)", wide: "(min-width: 768px)" }, ctx => {
         // A conditions object runs when ANY query matches, so bail out unless motion is allowed.
         if (!ctx.conditions?.full) return;
         const wide = ctx.conditions.wide;
-        // Generic reveal.
-        q("[data-reveal]").forEach(el => gsap.from(el, { autoAlpha: 0, y: 40, duration: .9, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 88%", once: true } }));
-        // Kinetic quotes: words rise one by one.
-        q("[data-words]").forEach(el => gsap.from(el.querySelectorAll(".w"), { yPercent: 110, autoAlpha: 0, rotate: 4, duration: .8, ease: "power3.out", stagger: .045, scrollTrigger: { trigger: el, start: "top 82%", once: true } }));
+        // One motion language everywhere: long expo ease-out, no bounce, no elastic.
+        const ease = "expo.out";
+        q("[data-reveal]").forEach(el => gsap.from(el, { autoAlpha: 0, y: 32, duration: 1.3, ease, scrollTrigger: { trigger: el, start: "top 88%", once: true } }));
+        // Headlines: each word slides up out of its own mask.
+        q("[data-words]").forEach(el => gsap.from(el.querySelectorAll(".w"), { yPercent: 105, duration: 1.2, ease, stagger: .04, scrollTrigger: { trigger: el, start: "top 85%", once: true } }));
         // Thread lines draw as you scroll past them.
         q<SVGPathElement>("[data-draw]").forEach(path => {
           const len = path.getTotalLength();
           gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
-          gsap.to(path, { strokeDashoffset: 0, ease: "none", scrollTrigger: { trigger: path.closest("[data-draw-zone]") ?? path, start: "top 75%", end: "bottom 60%", scrub: .6 } });
+          gsap.to(path, { strokeDashoffset: 0, ease: "none", scrollTrigger: { trigger: path.closest("section") ?? path, start: "top 70%", end: "center 50%", scrub: .6 } });
         });
-        // Factory floors build from the ground up; machines blink on.
-        const factory = root.querySelector("[data-factory]");
-        if (factory) gsap.timeline({ scrollTrigger: { trigger: factory, start: "top 70%", once: true } })
-          .from(q("[data-rise]"), { y: 120, autoAlpha: 0, duration: .9, stagger: .3, ease: "power3.out" })
-          .from(q("[data-machine]"), { scale: 0, transformOrigin: "50% 100%", stagger: .02, ease: "back.out(2)" }, "<.3");
-        // Constellation: nodes pop in after their thread reaches them.
-        q("[data-node]").forEach((el, i) => gsap.from(el, { scale: 0, autoAlpha: 0, transformOrigin: "50% 50%", duration: .5, ease: "back.out(2.4)", delay: i * .05, scrollTrigger: { trigger: "[data-constellation]", start: "top 60%", once: true } }));
+        // Factory: the blue thread fills down the steps.
+        const steps = root.querySelector("[data-steps]");
+        if (steps) {
+          gsap.fromTo(steps.querySelector("[data-fill]"), { scaleY: 0 }, { scaleY: 1, ease: "none", scrollTrigger: { trigger: steps, start: "top 60%", end: "bottom 60%", scrub: .4 } });
+          q("[data-step]").forEach(el => {
+            // Text stays at full contrast; the step slides into line and its badge swells as the thread reaches it.
+            const st = { trigger: el, start: "top 80%", end: "top 50%", scrub: true };
+            gsap.fromTo(el.lastElementChild, { x: 48 }, { x: 0, ease: "none", scrollTrigger: st });
+            gsap.fromTo(el.firstElementChild, { scale: .45 }, { scale: 1, ease: "none", scrollTrigger: st });
+          });
+        }
+        // Brand index: rows slide in one after another.
+        q("[data-rows]").forEach(list => gsap.from(list.children, { yPercent: 40, autoAlpha: 0, duration: 1.1, ease, stagger: .06, scrollTrigger: { trigger: list, start: "top 80%", once: true } }));
+        // Award photos settle from a slight zoom while they cross the screen.
+        q("[data-zoom]").forEach(img => gsap.fromTo(img, { scale: 1.15 }, { scale: 1, ease: "none", scrollTrigger: { trigger: img, start: "top bottom", end: "bottom 40%", scrub: true } }));
         // Rating counts up.
         q("[data-count]").forEach(el => {
           const end = Number(el.dataset.count), o = { v: 0 };
-          gsap.to(o, { v: end, duration: 1.6, ease: "power2.out", onUpdate: () => { el.textContent = o.v.toFixed(1); }, scrollTrigger: { trigger: el, start: "top 85%", once: true } });
+          gsap.to(o, { v: end, duration: 1.8, ease, onUpdate: () => { el.textContent = o.v.toFixed(1); }, scrollTrigger: { trigger: el, start: "top 85%", once: true } });
         });
-        // Stacked review cards: earlier cards shrink back as the next one lands.
+        // Stacked review cards: earlier cards recede as the next one lands.
         const cards = q("[data-stack] > li");
-        cards.forEach((card, i) => { if (i < cards.length - 1) gsap.to(card, { scale: .92 + i * .01, autoAlpha: .55, ease: "none", scrollTrigger: { trigger: cards[i + 1], start: "top 85%", end: "top 25%", scrub: true } }); });
-        // Awards drop in like frames hung on the thread.
-        q("[data-hang]").forEach((el, i) => gsap.from(el, { y: -80, rotate: i % 2 ? 6 : -6, autoAlpha: 0, duration: 1.1, ease: "elastic.out(1, .6)", scrollTrigger: { trigger: el, start: "top 85%", once: true } }));
-        // Hero garments drift apart as the hero leaves (desktop only).
+        cards.forEach((card, i) => { if (i < cards.length - 1) gsap.to(card, { scale: .94 + i * .01, autoAlpha: .6, ease: "none", scrollTrigger: { trigger: cards[i + 1], start: "top 85%", end: "top 25%", scrub: true } }); });
+        // Hero stage drifts up as the hero leaves (desktop only).
         if (wide) q("[data-parallax]").forEach(el => gsap.to(el, { yPercent: Number(el.dataset.parallax), ease: "none", scrollTrigger: { trigger: el.closest("section"), start: "top top", end: "bottom top", scrub: true } }));
       });
       undo = () => { mm.revert(); progress.kill(); };

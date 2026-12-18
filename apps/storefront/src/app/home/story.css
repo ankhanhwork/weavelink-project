@@ -32,54 +32,24 @@
 /* Global progress thread: one transform only. */
 .story-progress { transform-origin: top; transform: scaleY(var(--p, 0)); }
 
-/* Hero: garments orbit the wordmark. */
-@keyframes story-orbit { to { transform: rotate(360deg); } }
-@keyframes story-counter { to { transform: rotate(-360deg); } }
-.orbit { animation: story-orbit 48s linear infinite; }
-.orbit .bubble { animation: story-counter 48s linear infinite; }
-.badge-spin { animation: story-orbit 22s linear infinite; }
+/* Hero: one garment at a time on a white stage, 3 s each, fade and settle (opacity and transform only). */
+@keyframes story-cycle { 0% { opacity: 0; transform: scale(1.04); } 5%, 15% { opacity: 1; transform: none; } 19%, 100% { opacity: 0; transform: none; } }
+.cycle { opacity: 0; animation: story-cycle 18s cubic-bezier(.16, 1, .3, 1) infinite both; }
 
 /* Hero entrance: transform only, so the headline is painted (and counted for LCP) at once. */
 @keyframes story-rise { from { transform: translateY(105%); } }
-.rise { animation: story-rise .9s cubic-bezier(.2, .7, .2, 1) both; }
+.rise { animation: story-rise 1.2s cubic-bezier(.16, 1, .3, 1) both; }
 @keyframes story-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .hero-draw { stroke-dasharray: 1; animation: story-draw 2.4s .3s cubic-bezier(.6, 0, .2, 1) both; }
 @keyframes story-stitch { from { stroke-dashoffset: 420; } }
 .stitch { animation: story-stitch 1.4s ease-out; }
-@keyframes story-blink { 50% { opacity: .35; } }
-.blink { animation: story-blink 1.6s ease-in-out infinite; }
-@keyframes story-needle { 50% { transform: translateY(5px); } }
-.needle { animation: story-needle .35s ease-in-out infinite; }
 
 /* Contact pin drop + ring. */
 @keyframes story-ring { from { transform: scale(.4); opacity: .9; } to { transform: scale(2.6); opacity: 0; } }
 .pin-ring { animation: story-ring 2.2s ease-out infinite; }
 
-/* CTA gradient: two blobs drift (transform only). */
-@keyframes story-drift { 50% { transform: translate3d(8%, -6%, 0) scale(1.12); } }
-.drift { animation: story-drift 14s ease-in-out infinite; }
-.drift-2 { animation: story-drift 18s ease-in-out infinite reverse; }
-
-/* Marquee for brand names on small screens. */
-@keyframes story-marquee { to { transform: translateX(-50%); } }
-.marquee { animation: story-marquee 30s linear infinite; }
-.marquee:hover { animation-play-state: paused; }
-
-/* Award card flip. */
-.flip { perspective: 1200px; }
-.flip-inner { transform-style: preserve-3d; transition: transform .8s cubic-bezier(.2, .7, .2, 1); }
-.flip[data-open="true"] .flip-inner { transform: rotateY(180deg); }
-.flip-face { backface-visibility: hidden; }
-.flip-back { transform: rotateY(180deg); }
-.shine { background: radial-gradient(240px circle at var(--x, 50%) var(--y, 50%), #ffffff66, transparent 60%); opacity: 0; transition: opacity .3s; }
-.flip:hover .shine { opacity: 1; }
-
 /* Before GSAP loads, JS-animated items stay visible (no CLS, no blank page if JS fails). */
 @media (prefers-reduced-motion: reduce) {
-  .orbit, .orbit .bubble, .stitch, .blink, .needle, .hero-draw, .rise, .badge-spin, .pin-ring, .drift, .drift-2, .marquee { animation: none; }
-  .flip-inner { transition: opacity .3s; }
-  .flip[data-open="true"] .flip-inner { transform: none; }
-  .flip[data-open="true"] .flip-front { opacity: 0; }
-  .flip-back { transform: none; opacity: 0; transition: opacity .3s; }
-  .flip[data-open="true"] .flip-back { opacity: 1; }
+  .stitch, .hero-draw, .rise, .pin-ring, .cycle { animation: none; }
+  .cycle:first-child { opacity: 1; }
 }

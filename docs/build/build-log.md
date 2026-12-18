@@ -6380,3 +6380,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: storefront typecheck and production build pass. Lighthouse on localhost: mobile Performance 81, Accessibility 100, LCP 4.5 s, CLS 0; desktop 99, 100, CLS 0.001. No horizontal overflow at 360px. Under reduced motion: 0 hidden blocks, 0 running animations. Award flip and colour picker were clicked in the browser. Screenshots at 1440/768/360 and a scroll video are in `docs/build/homepage-storytelling/media/`. The Chrome DevTools 60 fps trace was not run.
 - Service usage: none. The page reads no database. Award photos are hotlinked from dony.vn.
 - Remaining: the [CHỜ XÁC MINH] items listed in SOURCES.md. The shared header and footer still use the old navy and the old footer address (C2/1F Quách Điêu from `company-contacts.ts`); they are outside this task. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 04:00 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Calmer, less gimmicky homepage motion
+
+- Task: the owner said the effects looked fake and cheap. Removed the bounce and elastic easings, the orbiting garment bubbles, the spinning badge, the isometric factory with blinking machines, the brand constellation and marquee, the award flip card and the drifting blobs. The hero thread no longer crosses the buttons.
+- Added: a hero garment stage cycling the catalog bases; a factory process line that fills on scroll; a large brand index with hover underline; award photos that settle from a slight zoom. One `expo.out` ease throughout.
+- Changed: `apps/storefront/src/app/page.tsx`, `apps/storefront/src/app/home/story-motion.tsx`, `story-ui.tsx` (flip card removed), `story.css`; `docs/build/homepage-storytelling/EFFECTS.md` and media.
+- Checks: typecheck and production build pass. Lighthouse mobile Performance 83/83/83/70 over four runs (the 70 had a 520 ms TBT spike), Accessibility 100; desktop 99, 100. CLS 0 / 0.001. No horizontal overflow at 360px. Reduced motion: 0 hidden blocks, 0 running animations.
+- Remaining: as in the previous entry. Not pushed.

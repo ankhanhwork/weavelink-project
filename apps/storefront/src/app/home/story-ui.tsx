@@ -1,24 +1,5 @@
 "use client";
-import { useState, type PointerEvent, type ReactNode } from "react";
-
-/** Award frame: front shows Dony's original photo, the back holds the details and source. */
-export function AwardCard({ front, back, title }: { front: ReactNode; back: ReactNode; title: string }) {
-  const [open, setOpen] = useState(false);
-  const shine = (e: PointerEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--x", `${e.clientX - r.left}px`);
-    e.currentTarget.style.setProperty("--y", `${e.clientY - r.top}px`);
-  };
-  return <div className="flip relative" data-open={open} onPointerMove={shine}>
-    <div className="flip-inner relative grid">
-      <div className="flip-face flip-front [grid-area:1/1] overflow-hidden rounded-md bg-paper shadow-[0_30px_60px_-20px_#0000fe66]" aria-hidden={open}>{front}<span className="shine pointer-events-none absolute inset-0" /></div>
-      <div className="flip-face flip-back [grid-area:1/1] rounded-md bg-dony-night p-6 text-paper" aria-hidden={!open}>{back}</div>
-    </div>
-    <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-dony bg-paper px-5 font-bold text-dony transition-transform hover:-translate-y-0.5 active:scale-95">
-      {open ? "Show the certificate" : "Read the details"}<span className="sr-only">: {title}</span><span aria-hidden="true">{open ? "↺" : "↻"}</span>
-    </button>
-  </div>;
-}
+import { useState } from "react";
 
 const colours = [
   { name: "Dony blue", hex: "#0000FE", ink: "#FFF110" },
