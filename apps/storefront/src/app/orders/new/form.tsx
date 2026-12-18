@@ -6,8 +6,8 @@ import {CheckoutJourney} from "./journey";
 import {UnitCombobox} from "./unit-combobox";
 import {currentCheckoutJourney} from "../../../lib/design-journey-client";
 import {buyerLabel,sizesLabel} from "../../../lib/order-format";
-import {buyerInputErrors,buyerTypes,cleanPhone,fullAddress} from "../../../../../../packages/domain/orders/buyer-input";
-import {findUnit,provinces,wardsOf} from "../../../../../../packages/domain/address/units";
+import {addressErrors,buyerInputErrors,buyerTypes,cleanPhone,fullAddress} from "../../../../../../packages/domain/orders/buyer-input";
+import {findUnit,provinces,splitAddress,wardsOf} from "../../../../../../packages/domain/address/units";
 
 type Details=Record<string,any>;
 type Product={product_id:string;name:string;color?:string|null;material?:string|null;image_url?:string|null;sizes:string[];min_order_quantity:number;max_units_per_order:number;default_buyer_type?:string|null;source_design_request_id?:string|null;estimated_quantity?:number|null;last_order_details?:Details|null;account:{full_name:string;email:string}};
@@ -51,11 +51,14 @@ function RevisionQuote({product,order:o,designId,orderId}:{product:Product;order
     <button type="button" className="order-primary" disabled={busy} onClick={submit}>{busy?"Calculating…":"Get quote"}</button>{error&&<p role="alert" className="order-quote-error">{error}</p>}</section>;
 }
 
-const legalKeys=["buyer_legal_name","buyer_tax_id","billing_address","signer_position"];
+const legalKeys=["buyer_legal_name","buyer_tax_id","billing_province","billing_ward","billing_street","signer_position"];
+// Both addresses use the same three fields: province and ward side by side, then the street.
+const deliveryNames={province:"province",ward:"ward",address_line:"address_line"},billingNames={province:"billing_province",ward:"billing_ward",address_line:"billing_street"};
+const billingOf=(v:Record<string,string>)=>({province:v.billing_province,ward:v.billing_ward,address_line:v.billing_street});
 function start(product:Product,draft:Details|null){
   const saved:Details=draft??product.last_order_details??{},savedType=draft?.buyer_type??product.default_buyer_type??"",type=buyerTypes.includes(savedType)?savedType:"";
   // Legal details belong to one buyer type; another type starts blank.
-  const legal=(t:string):Record<string,string>=>{const own=t===savedType?saved:{};return {buyer_legal_name:own.buyer_legal_name||(t==="Individual"?product.account.full_name:""),buyer_tax_id:own.buyer_tax_id??"",billing_address:own.billing_address??"",signer_position:own.signer_position??""};};
+  const legal=(t:string):Record<string,string>=>{const own=t===savedType?saved:{},billing=splitAddress(own.billing_address??"");return {buyer_legal_name:own.buyer_legal_name||(t==="Individual"?product.account.full_name:""),buyer_tax_id:own.buyer_tax_id??"",billing_province:billing.province,billing_ward:billing.ward,billing_street:billing.address_line,signer_position:own.signer_position??""};};
   const province=findUnit(provinces,saved.province??"")??"",ward=findUnit(wardsOf(province),saved.ward??"")??"";
   // Orders before 2026-12-18 only kept the recipient's phone.
   const values:Record<string,string>={...legal(type),contact_phone:saved.contact_phone||saved.phone||"",contact_email:saved.contact_email||product.account.email,province,ward,address_line:saved.address_line??"",recipient_name:saved.recipient_name??"",phone:saved.phone??""};
@@ -71,7 +74,7 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
   const company=type==="BusinessBuyer",min=product.min_order_quantity,max=product.max_units_per_order,qty=product.sizes.reduce((n,s)=>n+Number(sizes[s]||0),0);
   const self=company?product.account.full_name:v.buyer_legal_name;
 
-  const body={design_id:designId,country:"VN",buyer_type:type,buyer_legal_name:v.buyer_legal_name.trim(),buyer_tax_id:company?v.buyer_tax_id.trim():"",billing_address:billingSame?fullAddress(v):v.billing_address.trim(),...(company?{signer_position:v.signer_position.trim()}:{}),
+  const body={design_id:designId,country:"VN",buyer_type:type,buyer_legal_name:v.buyer_legal_name.trim(),buyer_tax_id:company?v.buyer_tax_id.trim():"",billing_address:fullAddress(billingSame?v:billingOf(v)),...(company?{signer_position:v.signer_position.trim()}:{}),
     contact_phone:cleanPhone(v.contact_phone),contact_email:v.contact_email.trim(),recipient_name:(recipientSame?self:v.recipient_name).trim(),phone:cleanPhone(recipientSame?v.contact_phone:v.phone),address_line:v.address_line.trim(),ward:v.ward,province:v.province,
     sample_requested:sample&&qty<50,size_quantities:Object.fromEntries(product.sizes.map(s=>[s,Number(sizes[s]||0)]))};
   const errors:Record<string,string>={...buyerInputErrors(body),...server};
@@ -79,7 +82,8 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
   else if(qty<min)errors.sizes=`Add ${min-qty} more pieces to reach the minimum of ${min}.`;
   else if(qty>max)errors.sizes=`The maximum is ${max} pieces per order.`;
   // Copied values show their error once, at the field the customer actually fills in.
-  if(billingSame&&errors.billing_address){if(!errors.address_line&&!errors.ward&&!errors.province)errors.address_line="Shorten the street address.";delete errors.billing_address;}
+  if(!billingSame)for(const [part,message] of Object.entries(addressErrors(billingOf(v))))errors[billingNames[part as keyof typeof billingNames]]=message;
+  if(errors.billing_address){const street=billingSame?"address_line":"billing_street";if(body.billing_address.length>250)errors[street]??="Shorten the street address.";delete errors.billing_address;}
   if(recipientSame){delete errors.phone;if(errors.recipient_name&&!errors.buyer_legal_name)errors.buyer_legal_name=errors.recipient_name;delete errors.recipient_name;}
   const shown=(name:string)=>(submitted||touched.includes(name)||server[name])?errors[name]:undefined;
   const touch=(name:string)=>setTouched(t=>t.includes(name)?t:[...t,name]);
@@ -99,6 +103,12 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
   const field=(name:string,label:string,attrs:InputHTMLAttributes<HTMLInputElement>={},hint="")=>{const message=shown(name);return <div className="order-field" key={name}><label htmlFor={name}>{label}</label>
     <input id={name} name={name} value={v[name]} onChange={e=>set({[name]:e.target.value})} onBlur={()=>touch(name)} aria-required="true" aria-invalid={!!message} aria-describedby={[hint&&`hint_${name}`,message&&`err_${name}`].filter(Boolean).join(" ")||undefined} {...attrs}/>
     {hint&&<small id={`hint_${name}`} className="order-hint">{hint}</small>}{message&&<small id={`err_${name}`} className="field-error">{message}</small>}</div>;};
+  const address=(names:typeof deliveryNames)=>{const {province,ward,address_line:street}=names;return <><div className="order-address-units">
+    <UnitCombobox name={province} label="Province or city *" options={provinces} value={v[province]} onPick={x=>set(x===v[province]?{[province]:x}:{[province]:x,[ward]:""})} onBlur={()=>touch(province)} placeholder="Type to search" error={shown(province)}/>
+    <UnitCombobox key={v[province]} name={ward} label="Ward or commune *" options={wardsOf(v[province])} value={v[ward]} onPick={x=>set({[ward]:x})} onBlur={()=>touch(ward)} placeholder={v[province]?"Type to search":"Choose a province first"} disabled={!v[province]} error={shown(ward)}/></div>
+    {field(street,"House number and street *",{autoComplete:names===deliveryNames?"address-line1":"off"})}</>;};
+  const billing=(title:string,same:string)=><fieldset className="order-address"><legend>{title}</legend>
+    <label className="order-check"><input type="checkbox" checked={billingSame} onChange={e=>setBillingSame(e.target.checked)}/> <span>{same}</span></label>{!billingSame&&address(billingNames)}</fieldset>;
   const typeError=shown("buyer_type"),sizeError=shown("sizes"),over=qty>max;
 
   return <form className="order-create-grid" onSubmit={submit} noValidate><div className="order-create-fields">
@@ -119,22 +129,18 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
       {!type?<p className="order-quote-hint">Choose who this order is for in step 2 first.</p>:company?<>
         {field("buyer_legal_name","Company name *",{autoComplete:"organization"},"Enter the exact legal name on your business registration certificate. It is printed in the contract.")}
         {field("buyer_tax_id","Tax ID *",{inputMode:"numeric",autoComplete:"off"})}
-        {!billingSame&&field("billing_address","Registered business address *",{autoComplete:"off"})}
-        <label className="order-check"><input type="checkbox" checked={billingSame} onChange={e=>setBillingSame(e.target.checked)}/> <span>Registered address is the same as the delivery address</span></label>
+        {billing("Registered business address *","Same as the delivery address")}
         <p className="order-signer"><span>Contract signer</span> <strong>{product.account.full_name}</strong> <a href="/profile">Edit in your profile</a></p>
         {field("signer_position","Signer's position *",{autoComplete:"organization-title"})}</>:<>
         {field("buyer_legal_name","Full name *",{autoComplete:"name"},"Enter your name exactly as on your citizen ID card. It is printed in the contract.")}
-        {!billingSame&&field("billing_address","Address *",{autoComplete:"off"})}
-        <label className="order-check"><input type="checkbox" checked={billingSame} onChange={e=>setBillingSame(e.target.checked)}/> <span>Contract address is the same as the delivery address</span></label></>}</section>
+        {billing("Contract address *","Same as the delivery address")}</>}</section>
 
     <section className="order-card"><h2><i>5</i> Contact</h2>
       {field("contact_phone","Phone or Zalo *",{type:"tel",autoComplete:"tel"},"Dony calls this number to confirm your sample and order.")}
       {field("contact_email","Email *",{type:"email",autoComplete:"email"})}</section>
 
     <section className="order-card" id="delivery"><h2><i>6</i> Delivery in Vietnam</h2>
-      <UnitCombobox name="province" label="Province or city *" options={provinces} value={v.province} onPick={x=>set(x===v.province?{province:x}:{province:x,ward:""})} onBlur={()=>touch("province")} placeholder="Type to search" error={shown("province")}/>
-      <UnitCombobox key={v.province} name="ward" label="Ward or commune *" options={wardsOf(v.province)} value={v.ward} onPick={x=>set({ward:x})} onBlur={()=>touch("ward")} placeholder={v.province?"Type to search":"Choose a province first"} disabled={!v.province} error={shown("ward")}/>
-      {field("address_line","House number and street *",{autoComplete:"address-line1"})}
+      {address(deliveryNames)}
       <label className="order-check"><input type="checkbox" checked={recipientSame} onChange={e=>setRecipientSame(e.target.checked)}/> <span>I will receive the goods</span></label>
       {!recipientSame&&<>{field("recipient_name","Recipient name *",{autoComplete:"off"})}{field("phone","Recipient phone *",{type:"tel",autoComplete:"off"})}</>}</section>
   </div>

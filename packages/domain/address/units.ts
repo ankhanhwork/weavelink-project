@@ -21,3 +21,10 @@ export function findUnit(options:string[],text:string):string|undefined{
  const hits=options.filter(o=>bare(o)===b||bare(o)===q||(b.length>2&&initials(o)===b));
  return hits.length===1?hits[0]:undefined;
 }
+/** Splits a stored "street, ward, province" text; parts that match no listed unit stay in the street for the customer to check. */
+export function splitAddress(text:string):{province:string;ward:string;address_line:string}{
+ const rest=text.split(",").map(x=>x.trim()).filter(Boolean),last=()=>rest[rest.length-1]??"";
+ const province=findUnit(provinces,last())??"";if(province)rest.pop();
+ const ward=findUnit(wardsOf(province),last())??"";if(ward)rest.pop();
+ return {province,ward,address_line:rest.join(", ")};
+}
