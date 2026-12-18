@@ -6291,3 +6291,9 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Order SO-2026-0105 (50 garments, Batch 100, Ready). With the batch Open, staff `generate-contract` returned 409 BATCH_NOT_CLOSED. With the batch set to Signing (test data), the contract was generated (200). Staff `/api/admin/batches` listed the batch; `confirm` returned 409 BATCH_NOT_CONFIRMABLE (0 signed, window open); `cancel` returned 200; the customer's Batch box then offered order alone. Test order cancelled through the app. Dev servers stopped.
 - Not exercised: `start-production` gate (needs a Confirmed order), the confirm path with ≥ floor signed garments, sample approval → Ready.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Batch console becomes Production planning
+
+- Owner decision: the Batch console replaces the old Production planning screen and keeps its name. `/admin/production-planning` now shows six stat cards first (open batches, needs attention, waiting for signatures, confirmed to produce, average fill, active batches), filter tabs with counts plus search, and one card per batch (fill meter with floor marker, ready/waiting/signed counts, closing or signing date, advice line, confirm/extend/cancel). Styles `.pp-*` in `apps/staff/src/app/globals.css` reuse the navy/gold tokens and card look of the customer order pages.
+- Removed the temporary `/admin/batches` page and its menu entry; `/api/admin/batches` stays as the data source. The old v4.2 planning API route is no longer used by the UI.
+- Checks: typecheck clean, `npm test` 460/460, build exit 0. Visual check pending a staff sign-in (session expired after the dev server restart).

@@ -6,7 +6,6 @@ export type NavIconName = "pipeline" | "design" | "orders" | "contracts" | "paym
 export const staffLinks: MenuLink[] = [
   { href: "/admin/pipeline", label: "Sales Pipeline", icon: "pipeline", roles: ["SalesAdmin"], also: ["/admin/orders", "/admin/design-requests", "/admin/payments"] },
   { href: "/consultant/pipeline", label: "Sales Pipeline", icon: "pipeline", roles: ["Sales"], also: ["/consultant/design-workspace"] },
-  { href: "/admin/batches", label: "Batches", icon: "planning", roles: ["SalesAdmin"] },
   { href: "/admin/production-planning", label: "Production Planning", icon: "planning", roles: ["SalesAdmin"] },
   { href: "/admin/customers", label: "Customer", icon: "staff", roles: ["SalesAdmin"] },
   { href: "/consultant/customers", label: "Customers", icon: "staff", roles: ["Sales"] },
