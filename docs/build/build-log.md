@@ -6286,3 +6286,8 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Closing date moved to the past (test data): batch settled lazily to Shortfall (30 < floor 35); "order alone" repriced to 3,900,000 and the registration became Left. Test order was cancelled through the app and the test batch set to Cancelled.
 - Bug found and fixed: `createOrder` rejected the stored quote because `batch` was not in its request allowlist (422 INVALID_INPUT). Summary and order-detail wording is now batch-aware instead of "Standard: 7 calendar days".
 - Not exercised: staff Batches console and the contract/production gates (no staff session); the Signing → Confirmed path with ≥ floor signed garments; sample-approval → Ready.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Staff gates checked on localhost
+
+- Order SO-2026-0105 (50 garments, Batch 100, Ready). With the batch Open, staff `generate-contract` returned 409 BATCH_NOT_CLOSED. With the batch set to Signing (test data), the contract was generated (200). Staff `/api/admin/batches` listed the batch; `confirm` returned 409 BATCH_NOT_CONFIRMABLE (0 signed, window open); `cancel` returned 200; the customer's Batch box then offered order alone. Test order cancelled through the app. Dev servers stopped.
+- Not exercised: `start-production` gate (needs a Confirmed order), the confirm path with ≥ floor signed garments, sample approval → Ready.
