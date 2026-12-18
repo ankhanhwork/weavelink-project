@@ -6333,3 +6333,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: `generate_seed.py` (repeated, same output), `check_data_package.py`, `check_end_to_end_traceability.py` and `load_seed.py` pass; `npm test` 464/464. No app code changed, so no browser check.
 - Service usage: none. The class database was not touched.
 - Remaining: review and merge through `dev`. CSV number prefixes in `data/06` and `data/07` are out of date since 2026-11-23; `design_requests.buyer_type` and the Individual consultation model are not in `data/`; seed unit prices do not follow the volume tiers.
+
+## 2026-12-18 23:05 +07:00 — Thanh — dev-thanh-bac-ninh-wards — Address list checked for all 34 provinces
+
+- Task: the owner supplied `Danh-muc-Phuong-xa_moi.xlsx` (tax authority list, saved 2025-07-08; not added to the repository) and asked to check every province.
+- Result: both lists have 34 provinces and 3,321 units, with the same count in each province. 3,290 names match apart from the position of a tone mark. Nine differ in spelling; the app's forms were kept. Resolutions 1664, 1671 and 1687/NQ-UBTVQH15 confirm Al Bá, Lang Biang - Đà Lạt and Lục Sĩ Thành; five Đắk Lắk names differ only in the apostrophe or a capital; Đào Duy Từ agrees with the address source.
+- The other 22 are later changes that the file does not have: ten Đồng Nai wards, already in the app, and twelve Bắc Ninh communes that became wards on 2026-09-20 (Resolution 388/NQ-UBTVQH16, names from two news reports that agree). The app still showed the twelve as communes; fixed. Bắc Ninh now has 45 wards and 54 communes.
+- Changed: `packages/domain/address/vn-units.ts`, `tests/order-buyer-input.test.mjs`. An address stored with an old commune name is matched to the new ward in the form. Stored orders are unchanged.
+- Checks: typecheck, Storefront build, `npm test` 464/464. The form was not opened in a browser; only list data changed.
+- Service usage: public web pages and the public address list. No database, n8n or Vercel calls.
+- Remaining: review and merge through `dev`. Ward proposals in six more provinces are not in force as far as was found.
