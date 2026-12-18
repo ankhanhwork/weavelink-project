@@ -6303,3 +6303,15 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: read-only queries and previews against the shared class database.
 - Database: migration applied to the shared class database on merge (owner approval 2026-12-18). Active versions are now B2B vi v3, B2C vi v3, B2B en v2 and B2C en v2; each stored body matches its file in docs/build/contract-templates.
 - Remaining: Dony's tax ID, representative and position print as dotted lines until Dony confirms them. No real contract was generated or signed with the new form. Legal review before real use.
+
+## 2026-12-18 22:30 +07:00 — Thanh — dev-thanh-order-form-ux — Order form redesign, buyer contact and citizen ID
+
+- Task: owner request. New S30 form and S33 confirmation page; the contract shows the buyer's own contact, the signer's position and, for an Individual, the citizen ID. It previously printed the recipient's phone as Party A's and left the position blank.
+- Changed: storefront `orders/new/{form,unit-combobox}.tsx`, `orders/summary/summary.tsx`, `orders/[id]/detail.tsx`, `globals.css`, `lib/orders.ts`; staff `contract-pdf.ts`, `contract-terms.ts`, `order-operations.ts`, `customer-profile.{ts,tsx}`, order `detail.tsx`; `packages/domain/{address/*,orders/buyer-input.ts,design/request.ts}`; Vietnamese text; tests and the scripts that post quotes; S30, S33, MFG-06, MFG-09.
+- Database: migration `20261218220000_order_buyer_contact.sql` applied to `weavelink-database`: three nullable columns on `orders` and the table `order_buyer_ids` (row-level security, read and insert for the order role only). No stored row changed.
+- Address list: provinces.open-api.vn v2, read 2026-12-18, 34 provinces and 3,321 communes. Ten Đồng Nai communes were changed to wards per the Government news page on Resolution 237/NQ-UBTVQH16. A news article gives Bắc Ninh 45 wards; the source lists 33, and no list of the changed names was found.
+- Checks: typecheck, both builds, `npm test` 463/463. On localhost in Edge: both buyer types from form to order and contract PDF, field errors, edit links, a server refusal without a citizen ID, Vietnamese, 375 px width, Staff delivery details. The full citizen ID was found in the PDF only, not in quotes, API responses or the stored snapshot.
+- SYS-INT-002 was run from a temporary copy that used the new sample-revision form: 32 of 33 steps match. The other step needs the UAT Sales account, whose sign-in failed with the password in the local `.env`; it was skipped, not retested. No evidence folder was added. ST-SEC-001, SYS-INT-003, SYS-E2E-001 and the three `tools/` scripts were updated but not run.
+- Data written, all synthetic: `SO-2026-0107` to `SO-2026-0117` on the demo Customer, all Cancelled, with their designs, quotes, samples, contracts and notices.
+- Service usage: Supabase MCP (one migration, read-only queries); one download of the public address list. No n8n or Vercel calls.
+- Remaining: review and merge through `dev`; `data/` model update; legal review of the citizen ID; Bắc Ninh ward names; the UAT Sales password.

@@ -44,9 +44,9 @@ try {
   const options = (await shop("GET", `/api/orders/new?design_id=${design.design_id}`)).json?.design, last = options?.last_order_details ?? {};
   run.step("The order form offers this design with the stored limits and tiers", `minimum ${options?.min_order_quantity}, maximum ${options?.max_units_per_order}, ${options?.tiers?.length} tiers`,
     options?.min_order_quantity === exp.moq && options?.max_units_per_order === exp.max && options.tiers.every((t, i) => t.from === exp.tiers[i].from && Number(t.unit_price_vnd) === exp.tiers[i].price));
-  const delivery = { recipient_name: last.recipient_name || "Nguyễn Văn An", phone: last.phone || "0900000000", address_line: last.address_line || "1 Đường Mẫu", ward: last.ward || "Phường Mẫu", province: last.province || "TP. Hồ Chí Minh", country: "VN", buyer_legal_name: last.buyer_legal_name || "Khách hàng mẫu", billing_address: last.billing_address || "1 Đường Mẫu" };
+  const delivery = { recipient_name: last.recipient_name || "Nguyễn Văn An", phone: last.phone || "0900000000", address_line: last.address_line || "1 Đường Mẫu", ward: "Phường Sài Gòn", province: "Thành phố Hồ Chí Minh", country: "VN", contact_phone: "0900000000", contact_email: "buyer@example.com", buyer_legal_name: last.buyer_legal_name || "Khách hàng mẫu", billing_address: last.billing_address || "1 Đường Mẫu" };
   const sizes = n => Object.fromEntries(exp.sizes.map((s, i) => [s, i === 1 ? n : 0]));
-  const business = { ...delivery, buyer_type: "BusinessBuyer", buyer_tax_id: last.buyer_tax_id || "0000000000" }, individual = { ...delivery, buyer_type: "Individual", buyer_tax_id: "" };
+  const business = { ...delivery, signer_position: "Giám đốc", buyer_type: "BusinessBuyer", buyer_tax_id: last.buyer_tax_id || "0000000000" }, individual = { ...delivery, buyer_type: "Individual", buyer_tax_id: "" };
   const quote = (who, n, extra = {}, key) => shop("POST", "/api/orders/quote", { design_id: design.design_id, ...who, size_quantities: sizes(n), ...extra }, key);
   const low = await quote(business, exp.moq - 1), high = await quote(business, exp.max + 1);
   run.step(`${exp.moq - 1} garments → 422 MOQ_NOT_MET; ${exp.max + 1} → 422 CAPACITY_EXCEEDED`, `${code(low)}; ${code(high)}`, refused(low, 422, "MOQ_NOT_MET") && refused(high, 422, "CAPACITY_EXCEEDED"));
@@ -63,7 +63,7 @@ try {
 
   // --- ORDER-A: Individual, below 50, no sample
   r = await quote(individual, 10);
-  const a = await shop("POST", "/api/orders", { quote_id: r.json?.quote_id }), A = a.json?.order_id; if (A) opened.add(A);
+  const a = await shop("POST", "/api/orders", { quote_id: r.json?.quote_id, buyer_citizen_id: "000000000000" }), A = a.json?.order_id; if (A) opened.add(A);
   run.step("ORDER-A: Individual without a tax ID, 10 garments, no sample → created as AwaitingDigitalApproval", `${code(a)} ${a.json?.order_number} ${a.json?.status}, total ${vnd(a.json?.total_vnd)} (expected ${vnd(total(10))})`, a.status === 201 && a.json.status === "AwaitingDigitalApproval" && Number(a.json.total_vnd) === total(10));
   r = await act(A, { action: "approve-digital" });
   const beginA = await staffAct(A, { action: "begin-sample", expected_version: await version(A) });

@@ -70,7 +70,7 @@ export async function customerProfile(cookie: string | null, id: string) {
     if (!await canOpen(c, actor, id)) return null;
     const [orders, payments, refunds, assignments] = await Promise.all([
       c.query(`select order_id,order_number,product_name_snapshot,sku_snapshot,status,total_vnd,contract_total_vnd,balance_due_vnd,created_at,updated_at,design_id,size_quantities,
-        buyer_type,buyer_legal_name,buyer_tax_id,billing_address,recipient_name,phone,address_line,ward,province,country,estimated_delivery_to
+        buyer_type,buyer_legal_name,buyer_tax_id,billing_address,contact_phone,contact_email,recipient_name,phone,address_line,ward,province,country,estimated_delivery_to
         from app_private.orders where customer_id=$1 order by created_at desc,order_id`, [id]),
       c.query(`select p.payment_attempt_id,p.order_id,o.order_number,p.purpose,p.amount_vnd,p.status,p.created_at,p.settled_at
         from app_private.payment_attempts p join app_private.orders o using(order_id) where o.customer_id=$1 order by p.created_at desc`, [id]),

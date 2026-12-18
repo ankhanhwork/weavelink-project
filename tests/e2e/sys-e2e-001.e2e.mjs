@@ -45,7 +45,7 @@ test("SYS-E2E-001 cancellation and refund", async ({ browser }) => {
   // An order of the smallest quantity without a sample, taken to a signed contract.
   const signedOrder = async () => {
     const form = ok(await shop("GET", `/api/orders/new?design_id=${design}`), "order form").design;
-    const q = ok(await shop("POST", "/api/orders/quote", { design_id: design, buyer_type: "BusinessBuyer", buyer_legal_name: "Công ty Mẫu", buyer_tax_id: "0000000000", billing_address: "1 Đường Mẫu", recipient_name: "Người nhận mẫu", phone: "0900000000", address_line: "1 Đường Mẫu", ward: "Phường Mẫu", province: "TP. Hồ Chí Minh", country: "VN", size_quantities: Object.fromEntries(form.sizes.map((s, i) => [s, i === 1 ? form.min_order_quantity : 0])) }), "quote");
+    const q = ok(await shop("POST", "/api/orders/quote", { design_id: design, buyer_type: "BusinessBuyer", buyer_legal_name: "Công ty Mẫu", buyer_tax_id: "0000000000", billing_address: "1 Đường Mẫu", recipient_name: "Người nhận mẫu", phone: "0900000000", address_line: "1 Đường Mẫu", ward: "Phường Sài Gòn", province: "Thành phố Hồ Chí Minh", country: "VN", contact_phone: "0900000000", contact_email: "buyer@example.com", signer_position: "Giám đốc", size_quantities: Object.fromEntries(form.sizes.map((s, i) => [s, i === 1 ? form.min_order_quantity : 0])) }), "quote");
     const o = ok(await shop("POST", "/api/orders", { quote_id: q.quote_id }), "order"); openOrders.add(o.order_id);
     ok(await shop("POST", `/api/orders/${o.order_id}/actions`, { action: "approve-digital" }), "approve design");
     const t = (await theirs(o.order_id)).templates.find(x => x.language === "vi" && !/cá nhân/i.test(x.name));
