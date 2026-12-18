@@ -1,5 +1,7 @@
 # WeaveLink — Kế hoạch phát triển toàn hệ thống
 
+**Pipeline auto-refresh · 2026-12-18.** The Staff Sales Pipeline and case page refresh every 15 seconds while visible and at once on return to the tab; refreshing pauses after 5 minutes without input (branch `dev-thanh-pipeline-auto-refresh`).
+
 **Order entry points · 2026-12-17.** Orders can also start from My orders, a finished order ("Order this design again") and a product page ("Order your saved design"). All use the existing order form and its eligibility rules. My orders also offers reorder per finished order, or the reason it is unavailable (branch `dev-thanh-reorder-list`). Open: orders without a sample still show sample-approved text.
 
 **Order form prefill · 2026-12-17.** The order form fills in buyer and delivery details from the Customer's latest order. The same branch, `dev-thanh-order-prefill`, fixes a 503 that blocked the order form for every Customer since `76821fc`; release it with priority.
