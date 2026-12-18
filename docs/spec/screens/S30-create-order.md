@@ -138,7 +138,7 @@ Where these differ from the text above, they apply. The sample-revision form (an
 | quantity_by_size | Whole numbers; total from the product minimum to its maximum | Required | Required |
 | buyer_legal_name | 1–200 characters | Required: exact legal name, printed in the contract | Required: full name as on the citizen ID |
 | buyer_tax_id | 1–50 characters | Required | Not asked |
-| billing_address | 1–250 characters, or "same as delivery" | Required (not ticked by default) | Required ("same" ticked by default) |
+| billing_address | Province, ward and street, entered like the delivery address, or "same as delivery"; stored as one text of 1–250 characters | Required (not ticked by default) | Required ("same" ticked by default) |
 | signer name | The account's full name, read-only | Shown | — |
 | signer_position | 1–100 characters | Required | Not asked |
 | contact_phone | 8–15 digits, optional leading +; spaces, dots, dashes and brackets are removed | Required | Required |

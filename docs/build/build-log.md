@@ -6315,3 +6315,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Data written, all synthetic: `SO-2026-0107` to `SO-2026-0117` on the demo Customer, all Cancelled, with their designs, quotes, samples, contracts and notices.
 - Service usage: Supabase MCP (one migration, read-only queries); one download of the public address list. No n8n or Vercel calls.
 - Remaining: review and merge through `dev`; `data/` model update; legal review of the citizen ID; Bắc Ninh ward names; the UAT Sales password.
+
+## 2026-12-18 23:05 +07:00 — Thanh — dev-thanh-business-address — Contract address entered as province, ward and street
+
+- Task: owner request, after merging PR 127 into `dev`. The registered business address, and an Individual's separate contract address, use the same fields as delivery: province and ward on one row, street below. Delivery has the same layout; narrow screens stack the fields.
+- Storage is unchanged: one text, "street, ward, province". An older free-text address is split where the parts match the list; the rest stays in the street field for the Customer to check.
+- Changed: storefront `orders/new/form.tsx`, `globals.css`; `packages/domain/{address/units,orders/buyer-input}.ts`; Vietnamese text; `tests/order-buyer-input.test.mjs`; S30.
+- Checks: typecheck, Storefront build, `npm test` 464/464. On localhost in Edge: older address, field errors, confirmation page, edit link, both buyer types, Vietnamese, 375 px width.
+- Data written: synthetic quotes only, no order. Service usage: none beyond the class database through the local app.
+- Remaining: the contract address is checked against the list in the form only; the server checks its length. Review and merge through `dev`.

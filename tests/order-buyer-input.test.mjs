@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {buyerInputErrors,citizenIdOk,cleanCitizenId,cleanPhone,fullAddress} from "../packages/domain/orders/buyer-input.ts";
-import {findUnit,provinces,searchUnits,wardsOf} from "../packages/domain/address/units.ts";
+import {findUnit,provinces,searchUnits,splitAddress,wardsOf} from "../packages/domain/address/units.ts";
 
 const HCM="Thành phố Hồ Chí Minh";
 const company={buyer_type:"BusinessBuyer",buyer_legal_name:"Công ty Mẫu",buyer_tax_id:"0000000000",billing_address:"1 Đường Mẫu",signer_position:"Giám đốc",contact_phone:"0900 000 000",contact_email:"buyer@example.com",recipient_name:"Người nhận mẫu",phone:"0900000000",address_line:"1 Đường Mẫu",ward:"Phường Sài Gòn",province:HCM,country:"VN"};
@@ -28,4 +28,9 @@ test("S30: the address list is the 34 provinces and 3,321 communes, found withou
  for(const typed of ["hcm","ho chi minh","TP. Hồ Chí Minh","TP.HCM",HCM])assert.equal(findUnit(provinces,typed),HCM,typed);
  assert.equal(searchUnits(provinces,"da nang")[0],"Thành phố Đà Nẵng");assert.equal(searchUnits(wardsOf(HCM),"sai gon")[0],"Phường Sài Gòn");
  assert.equal(findUnit(provinces,"h"),undefined);assert.equal(findUnit(provinces,"Test City"),undefined);assert.deepEqual(wardsOf("toString"),[]);
+});
+test("S30: a stored address splits back into province, ward and street, and unknown parts stay visible",()=>{
+ assert.deepEqual(splitAddress(fullAddress(company)),{province:HCM,ward:"Phường Sài Gòn",address_line:"1 Đường Mẫu"});
+ assert.deepEqual(splitAddress("Tầng 2, 5 Đường Mẫu, Phường Cũ, Quận 1, TP.HCM"),{province:HCM,ward:"",address_line:"Tầng 2, 5 Đường Mẫu, Phường Cũ, Quận 1"});
+ assert.deepEqual(splitAddress("1 Duong Mau"),{province:"",ward:"",address_line:"1 Duong Mau"});assert.deepEqual(splitAddress(""),{province:"",ward:"",address_line:""});
 });
