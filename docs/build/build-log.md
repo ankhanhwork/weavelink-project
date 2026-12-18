@@ -6371,3 +6371,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck, both builds and `npm test` 464/464. A browser check on localhost in Edge as the demo Sales Admin passes 19/19: board, lead case and order case. Changes made elsewhere were simulated in the API responses. The Sales view uses the same component and was not opened separately.
 - Service usage: reads and test sign-ins on the class database through the local app; no business data was written. No migration, n8n or Vercel calls.
 - Remaining: review and merge through `dev`. Other Staff lists (payments, contracts, production planning) still need a manual reload.
+
+## 2026-12-19 00:20 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Storytelling homepage, Concept A "One Thread"
+
+- Task: replace the storefront homepage (`/`) with the approved Concept A. A yellow thread from the Dony logo leads through belief, factory, brands, awards, reviews and contact to a WeaveLink design CTA. The concept and research are on the design canvas, Steps 1–2.
+- Changed: `apps/storefront/src/app/page.tsx` (new page) and new `apps/storefront/src/app/home/` (`content.ts` facts, `story-motion.tsx` GSAP scroll motion, `story-ui.tsx` award flip and uniform maker, `story.css` Dony tokens). Also `apps/storefront/postcss.config.mjs` and `apps/storefront/package.json` + `package-lock.json` (gsap 3.15.1, tailwindcss and @tailwindcss/postcss 4.3.5). Docs: `docs/build/homepage-storytelling/` (EFFECTS.md, SOURCES.md, media).
+- Tailwind is scoped to the homepage. There is no preflight; `source(none)` scans only the home files; utilities are unlayered so the older global element rules do not override them. Other pages are unchanged.
+- Checks: storefront typecheck and production build pass. Lighthouse on localhost: mobile Performance 81, Accessibility 100, LCP 4.5 s, CLS 0; desktop 99, 100, CLS 0.001. No horizontal overflow at 360px. Under reduced motion: 0 hidden blocks, 0 running animations. Award flip and colour picker were clicked in the browser. Screenshots at 1440/768/360 and a scroll video are in `docs/build/homepage-storytelling/media/`. The Chrome DevTools 60 fps trace was not run.
+- Service usage: none. The page reads no database. Award photos are hotlinked from dony.vn.
+- Remaining: the [CHỜ XÁC MINH] items listed in SOURCES.md. The shared header and footer still use the old navy and the old footer address (C2/1F Quách Điêu from `company-contacts.ts`); they are outside this task. Not pushed; waits for the owner's approval.
