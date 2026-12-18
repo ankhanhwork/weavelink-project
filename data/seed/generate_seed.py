@@ -219,16 +219,14 @@ def generate() -> dict[str, list[dict[str, object]]]:
     ]
     subcategory_codes = ["tee_crew_short", "polo", "shirt_office", "jacket_single", "ppe_vest", "ppe_trousers"]
     price_keys = ["tee", "tee", "shirt", "jacket", "ppe_top", "trousers"]
-    # Dony reference price list (dongphuc.dony.vn, "giá tham khảo 2025"): tier base = low end; first tier starts at 1 (MFG-04 BR-003), MOQ blocks smaller orders.
+    # Owner decisions 2026-12-16: MOQ 10, at most 499 per order; the 10-49 price comes from the Dony 2025 list +15%,
+    # the next tiers are 95%, 90% and 85% of it, rounded to 1,000 VND. The first tier starts at the MOQ.
     price_tables = {
-        "tee": [(1, 99, 100000), (100, 299, 90000), (300, 499, 65000)],
-        "shirt": [(1, 49, 220000), (50, 99, 170000), (100, 299, 150000), (300, 499, 130000)],
-        "jacket": [(1, 99, 190000), (100, 299, 170000), (300, 499, 150000)],
-        "ppe_top": [(1, 99, 170000), (100, 299, 155000), (300, 499, 145000)],
-        "trousers": [(1, 99, 140000), (100, 299, 130000), (300, 499, 110000)],
+        key: [(low, high, (base*percent//100+500)//1000*1000) for low, high, percent in [(10, 49, 100), (50, 99, 95), (100, 299, 90), (300, 499, 85)]]
+        for key, base in {"tee": 115000, "shirt": 253000, "jacket": 219000, "ppe_top": 196000, "trousers": 161000}.items()
     }
-    price_rules = {"tee": (50, 499, 15000, 30000), "shirt": (30, 499, 30000, 60000), "jacket": (50, 499, 25000, 50000),
-                   "ppe_top": (50, 499, 30000, 60000), "trousers": (50, 499, 65000, 130000)}
+    price_rules = {"tee": (10, 499, 15000, 30000), "shirt": (10, 499, 30000, 60000), "jacket": (10, 499, 25000, 50000),
+                   "ppe_top": (10, 499, 30000, 60000), "trousers": (10, 499, 65000, 130000)}
     collar = ["Cổ tròn", "Cổ bẻ", "Cổ đức", "", "", ""]
     sleeve = ["Tay ngắn", "Tay ngắn", "Tay dài", "Tay dài", "", ""]
     tables["product_versions"] = [
@@ -382,8 +380,12 @@ def generate() -> dict[str, list[dict[str, object]]]:
         for i in base_rows("placement")
     ]
     request_states = ["Submitted", "UnderReview", "Delivered", "InProgress", "Cancelled", "FeeProposed", "Rejected", "Approved", "Assigned"]
+    # Request, lead and order i belong to the same Customer. Order 6 is a stored ResellerShop order.
+    individual_orders = {2, 4, 8, 10, 12}
+    buyer_types = {i: "Individual" if i in individual_orders else "ResellerShop" if i == 6 else "BusinessBuyer" for i in range(1, 13)}
     tables["design_requests"] = [
         {"design_request_id": uid("design_request", i), "customer_id": uid("user", 4+(i%6)), "product_id": uid("product", ((i-1)%6)+1),
+         "buyer_type": buyer_types[i] if i != 1 else "",  # request 1 predates the declaration; its lead is Unclassified
          "requirements": f"Yêu cầu thiết kế giả lập chi tiết cho mẫu số {i}, dùng nội dung tổng hợp.",
          "requested_deadline": "2026-10-15", "committed_due_at": "2026-10-12T10:00:00Z" if i in (3,4) else "",
          "complexity": "Complex" if i in (3,4,6) else ("Simple" if i in (2,8,9) else ""),
@@ -452,8 +454,6 @@ def generate() -> dict[str, list[dict[str, object]]]:
     tables["order_size_quantities"] = []
     tables["order_buyer_ids"] = []
     tables["order_quote_cycles"] = []
-    # Individual buyers; order 6 is a stored ResellerShop order from before the buyer-contact decision.
-    individual_orders = {2, 4, 8, 10, 12}
     # sample_id i belongs to this order. The other orders have no sample yet, or skipped it.
     sample_orders = [3, 2, 9, 4, 5, 6, 7]
     sample_skipped = {8, 10, 11, 12}
@@ -461,15 +461,19 @@ def generate() -> dict[str, list[dict[str, object]]]:
         product_index = ((i-1)%6)+1
         design_index = ((i-1)%7)+1
         quantity = 50 if i == 5 else 10  # order 5 covers the required, free sample
-        unit_price = 165000 + (product_index-1)*25000
+        price_key, material = price_keys[product_index-1], product_material_ids[product_index-1][0]
+        tier_price = next(price for low, high, price in price_tables[price_key] if low <= quantity <= high)
+        surcharges = grade_surcharge(price_key, material_facts[material-1][6]) + 15000  # material grade + front print
+        print_method = "direct print" if material == 1 else "screen print"  # direct print needs 80% cotton
+        unit_price = tier_price + surcharges
         subtotal = unit_price * quantity
         design_fee = 200000 if i == 3 else 0
         sample_choice = "Required" if quantity >= 50 else "Skipped" if i in sample_skipped else "Requested"
-        sample_fee = unit_price if sample_choice == "Requested" else 0
+        sample_fee = price_tables[price_key][0][2] + surcharges if sample_choice == "Requested" else 0
         total = subtotal + 30000 + design_fee + sample_fee
         is_individual, customer_no = i in individual_orders, 4+(i%6)
         buyer = {
-            "buyer_type": "Individual" if is_individual else "ResellerShop" if i == 6 else "BusinessBuyer",
+            "buyer_type": buyer_types[i],
             "buyer_legal_name": user_names[customer_no-1] if is_individual else f"Doanh nghiệp mẫu {i:02d}",
             "buyer_tax_id": "" if is_individual else f"SYNTH-{i:04d}", "billing_address": f"Địa chỉ thanh toán giả lập {i}, TP.HCM",
             "contact_phone": "" if i == 6 else f"091000{i:04d}", "contact_email": "" if i == 6 else f"demo.user{customer_no:02d}@example.invalid",
@@ -485,7 +489,7 @@ def generate() -> dict[str, list[dict[str, object]]]:
         tables["quote_size_quantities"].append({"quote_size_quantity_id": uid("quote_qty", i), "quote_id": uid("quote", i), "size_label": "M", "quantity": quantity})
         tables["orders"].append({"order_id": uid("order", i), "order_number": f"SO-2026-{i:04d}", "customer_id": uid("user", 4+(i%6)),
             "journey_intent_id": uid("journey", i), **buyer, "product_name_snapshot": product_names[product_index-1],
-            "sku_snapshot": skus[product_index-1], "material_snapshot": material_labels[0], "options_snapshot_json": js(["Front direct print"]),
+            "sku_snapshot": skus[product_index-1], "material_snapshot": material_labels[material-1], "options_snapshot_json": js([f"Front {print_method}"]),
             "product_version_id": uid("product_version", product_index), "design_version_id": uid("design_version", design_index*10+1),
             "recipient_name": user_names[(3+i)%10], "phone": f"090000{i:04d}", "address_line": f"Số {i}, đường Mẫu", "ward": "Phường Giả Lập",
             "province": "TP.HCM", "country": "VN", "merchandise_subtotal_vnd": subtotal, "merge_discount_vnd": 0,
@@ -533,7 +537,7 @@ def generate() -> dict[str, list[dict[str, object]]]:
             "paid_at": "2026-09-28T05:00:00Z" if status == "Succeeded" else "", "refund_status": "",
             "expires_at": "2026-09-28T05:15:00Z", "version": 1, "idempotency_key": uid("payment_key",i), "created_at": "2026-09-28T04:45:00Z"})
     tables["refund_records"] = [
-        {"refund_id": uid("refund", i), "payment_transaction_id": uid("payment", i+1), "amount_vnd": 840000,
+        {"refund_id": uid("refund", i), "payment_transaction_id": uid("payment", i+1), "amount_vnd": tables["payment_transactions"][i]["amount_vnd"],
          "status": status, "provider_reference": f"REFUND-SYNTH-{i:03d}" if status == "Succeeded" else "",
          "requested_at": "2026-09-28T07:00:00Z", "settled_at": "2026-09-29T07:00:00Z" if status == "Succeeded" else "",
          "idempotency_key": uid("refund_key",i)} for i,status in enumerate(["Requested","Succeeded","Failed"],1)
@@ -554,9 +558,10 @@ def generate() -> dict[str, list[dict[str, object]]]:
          "active": "false" if i==7 else "true", "version": 2 if i==7 else 1} for i in base_rows("assignment")
     ]
     pipeline = ["LeadIn","Assigned","Contacted","Qualified","DesignConsultation","ProposalQuotation","ClosedLost"]
+    customer_models = {"BusinessBuyer": "B2B", "ResellerShop": "B2B2C", "Individual": "Individual"}
     tables["consultations"] = [
         {"consultation_id": uid("consultation",i), "customer_id": uid("user",4+(i%6)), "pipeline_stage": pipeline[i-1],
-         "customer_model": "Unclassified" if i==1 else ("B2B" if i%2 else "B2B2C"), "owner_sales_user_id": "" if i==1 else uid("user",2),
+         "customer_model": "Unclassified" if i==1 else customer_models[buyer_types[i]], "owner_sales_user_id": "" if i==1 else uid("user",2),
          "contact_name": user_names[(3+i)%10], "phone": f"090100{i:04d}", "email": f"lead{i}@example.invalid",
          "requirement_summary": f"Nhu cầu may theo đơn giả lập {i}.", "product_interest": product_names[(i-1)%6], "estimated_quantity": 10*i,
          "requested_deadline": "2026-11-01", "design_source": "CustomerProvided" if i%2==0 else "DonySupportRequired",
@@ -631,10 +636,11 @@ def generate() -> dict[str, list[dict[str, object]]]:
          "observed_ip":"192.0.2.10","user_agent":"Synthetic browser","challenge_digest":""} for i in range(1,6)]
 
     # Production planning.
+    flexible_incentive = lambda row: min(int(row["merchandise_subtotal_vnd"])*5//100, 250000)  # MFG-10 BR-001
     tables["flexible_preferences"]=[
         {"flexible_preference_id":uid("preference",i),"quote_id":uid("quote",i),"merge_opt_in":"true" if i<=4 else "false",
          "accepted_policy_version":"MFG10-v4" if i<=4 else "","accepted_at":f"2026-09-{i:02d}T04:00:00Z" if i<=4 else "",
-         "incentive_vnd":min((1650000+(i-1)*250000)*5//100,250000) if i<=4 else 0} for i in base_rows("preference")]
+         "incentive_vnd":flexible_incentive(tables["quotes"][i-1]) if i<=4 else 0} for i in base_rows("preference")]
     tables["production_readiness"]=[
         {"production_readiness_id":uid("readiness",i),"order_id":uid("order",6+i),"production_ready_at":"2026-09-28T03:00:00Z",
          "readiness_day_1":"2026-09-28","last_waiting_date":"2026-10-06","production_window_first_date":"2026-10-07",
@@ -644,7 +650,7 @@ def generate() -> dict[str, list[dict[str, object]]]:
         {"individual_plan_id":uid("individual_plan",i),"order_id":uid("order",6+i),"approved_by_staff_id":uid("staff",1),
          "approved_at":f"2026-10-{i:02d}T02:00:00Z","started_by_staff_id":uid("staff",1) if i>=2 else "",
          "started_at":f"2026-10-{i+1:02d}T02:00:00Z" if i>=2 else "","status":"Approved" if i==1 else ("Completed" if i==5 else "Started"),
-         "retained_incentive_vnd":82500,"version":1} for i in range(1,6)]
+         "retained_incentive_vnd":flexible_incentive(tables["orders"][5+i]),"version":1} for i in range(1,6)]
     tables["production_capacity_profiles"]=[
         {"capacity_profile_id":uid("capacity",i),"production_type_key":["THUN","POLO","SOMI","KHOAC","BAOHO"][i-1],
          "material_profile_id":uid("material",i),"daily_output_capacity":[50,45,40,35,30][i-1],"active":"true","version":1,
@@ -884,10 +890,21 @@ def validate(tables: dict[str, list[dict[str, object]]]) -> list[str]:
     cycle_orders = {row["order_quote_cycle_id"]: row["order_id"] for row in tables["order_quote_cycles"]}
     samples = {row["sample_id"]: row for row in tables["production_samples"]}
     sampled_orders = {cycle_orders[row["order_quote_cycle_id"]] for row in samples.values()}
+    print_methods = {row["print_method_id"]: str(row["name"]).lower() for row in tables["print_methods"]}
     for order_id, row in orders_by_id.items():
         quantity = quantities[order_id]
         assert (row["sample_choice"] == "Required") == (quantity >= 50), f"sample choice against quantity: {row['order_number']}"
-        expected_fee = int(row["merchandise_subtotal_vnd"])//quantity if row["sample_choice"] == "Requested" else 0
+        price_at = lambda count: next(int(tier["unit_price_vnd"]) for tier in tables["volume_pricing_tiers"]
+            if tier["product_version_id"] == row["product_version_id"] and tier["quantity_from"] <= count <= tier["quantity_to"])
+        version = next(item for item in tables["product_versions"] if item["product_version_id"] == row["product_version_id"])
+        assert version["min_order_quantity"] <= quantity <= version["max_units_per_order"], f"quantity outside the product limits: {row['order_number']}"
+        material = next(item for item in tables["product_materials"] if item["product_version_id"] == row["product_version_id"] and item["material_label_snapshot"] == row["material_snapshot"])
+        side, method = json.loads(str(row["options_snapshot_json"]))[0].split(" ", 1)
+        option = next(item for item in tables["product_options"] if item["product_version_id"] == row["product_version_id"] and item["option_value"] == side
+            and print_methods[item["print_method_id"]] == method)
+        surcharges = int(material["option_surcharge_vnd"]) + int(option["option_surcharge_vnd"])
+        assert int(row["merchandise_subtotal_vnd"]) == (price_at(quantity) + surcharges)*quantity, f"unit price differs from the price tier: {row['order_number']}"
+        expected_fee = price_at(version["min_order_quantity"]) + surcharges if row["sample_choice"] == "Requested" else 0
         assert int(row["sample_fee_vnd"]) == expected_fee, f"sample fee mismatch: {row['order_number']}"
         assert row["contract_total_vnd"] == row["total_vnd"], f"contract total excludes a fee: {row['order_number']}"
         assert row["sample_choice"] != "Skipped" or order_id not in sampled_orders, f"skipped sample exists: {row['order_number']}"
@@ -895,7 +912,26 @@ def validate(tables: dict[str, list[dict[str, object]]]) -> list[str]:
         assert not sample_id or (samples[sample_id]["status"] == "Approved" and cycle_orders[samples[sample_id]["order_quote_cycle_id"]] == order_id), (
             f"approved sample is not this order's Approved sample: {row['order_number']}")
     assert all(row["approved_sample_id"] == orders_by_id[row["order_id"]]["approved_sample_id"] for row in tables["contracts"])
+    checks.append("PASS Order unit price = volume tier + material + print surcharge, within the product's quantity limits")
     checks.append("PASS sample choice, sample fee and sample binding for every Order")
+    quotes_by_id = {row["quote_id"]: row for row in tables["quotes"]}
+    for cycle in tables["order_quote_cycles"]:
+        quote, order_row = quotes_by_id[cycle["quote_id"]], orders_by_id[cycle["order_id"]]
+        for column in ("buyer_type", "merchandise_subtotal_vnd", "sample_fee_vnd", "design_fee_vnd", "total_vnd"):
+            assert quote[column] == order_row[column], f"quote and order differ in {column}: {order_row['order_number']}"
+    checks.append("PASS Quote and Order keep the same buyer type and amounts")
+    payments = {row["payment_transaction_id"]: int(row["amount_vnd"]) for row in tables["payment_transactions"]}
+    assert all(0 < int(row["amount_vnd"]) <= payments[row["payment_transaction_id"]] for row in tables["refund_records"]), "refund exceeds its payment"
+    checks.append("PASS refunds do not exceed their payment")
+    models = {"BusinessBuyer": "B2B", "ResellerShop": "B2B2C", "Individual": "Individual"}
+    declared: dict[str, str] = {}
+    for row in sorted(tables["design_requests"], key=lambda item: str(item["created_at"])):
+        declared.setdefault(str(row["customer_id"]), str(row["buyer_type"]))
+    for row in tables["consultations"]:
+        model = row["customer_model"]
+        assert model in ("Unclassified", models.get(declared[row["customer_id"]], model)), f"lead differs from the declared buyer type: {row['consultation_id']}"
+        assert model != "B2B2C" or row["design_source"] == "CustomerProvided", "a Reseller Shop lead must bring its own design"
+    checks.append("PASS lead customer model follows the buyer type declared on the first design request")
     for table in ("quotes", "orders", "contracts"):
         for row in tables[table]:
             assert (row["buyer_tax_id"] == "") == (row["buyer_type"] == "Individual"), f"{table}: tax ID against buyer type"
@@ -930,6 +966,8 @@ def validate(tables: dict[str, list[dict[str, object]]]) -> list[str]:
         ("payment_transactions", "status"): {"Pending", "Succeeded", "Failed", "Expired"},
         ("payment_transactions", "purpose"): {"DEPOSIT", "BALANCE"},
         ("orders", "buyer_type"): {"BusinessBuyer", "ResellerShop", "Individual"},
+        ("design_requests", "buyer_type"): {"", "BusinessBuyer", "ResellerShop", "Individual"},
+        ("consultations", "customer_model"): {"Unclassified", "B2B", "B2B2C", "Individual"},
         ("orders", "sample_choice"): {"Required", "Requested", "Skipped"},
     }
     for (table, column), expected in enum_coverage.items():

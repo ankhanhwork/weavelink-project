@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS "design_requests" (
     "design_request_id" UUID PRIMARY KEY,
     "customer_id" UUID REFERENCES "users" ("user_id") DEFERRABLE INITIALLY DEFERRED,
     "product_id" UUID REFERENCES "products" ("product_id") DEFERRABLE INITIALLY DEFERRED,
+    "buyer_type" TEXT,
     "requirements" TEXT,
     "requested_deadline" DATE,
     "committed_due_at" TIMESTAMPTZ,

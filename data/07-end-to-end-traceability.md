@@ -49,7 +49,7 @@ git status --short
 | SH-8, C-1 | MFG-04 FR-004–011 | Sales Admin session; product fields/version/confirmation | `products` plus all versioned catalogue children | `07_products.csv` and `18_product_versions.csv` through `36_volume_pricing_tiers.csv` | S16, S17, S18, S19 |
 | M-4 | MFG-05 FR-001–003 | product/design/options/assets; version/idempotency | `designs`; `design_versions`; `design_placements`; `assets` | `51_designs.csv`, `52_design_versions.csv`, `48_design_placements.csv` | S20 |
 | M-5 | MFG-05 FR-004 | page/filter/sort/tab/request/session | `designs.status/current_version`; `design_requests` only for Could tab | `51_designs.csv` Saved fixtures | S25 |
-| C-2 | MFG-05 FR-005–009 | product/request/attachment/deadline; assessment action; committed event; queue filters | `design_requests`; `design_request_assets`; MFG-01 `outbox_events/notifications` | `50_design_requests.csv` covers Submitted through Rejected, including Approved and Assigned | S24, S26, S27, S28 |
+| C-2 | MFG-05 FR-005–009 | product/buyer type/request/attachment/deadline; assessment action; committed event; queue filters | `design_requests`; `design_request_assets`; MFG-01 `outbox_events/notifications` | `50_design_requests.csv` covers Submitted through Rejected, including Approved and Assigned | S24, S26, S27, S28 |
 | C-2 | MFG-05 FR-010–013, FR-017–018, FR-021 | design/request/version; feedback/reply/approval action fields | `design_versions`; `design_feedback`; `staff_replies`; `customer_approvals`; outbox/notification | `42_customer_approvals.csv` approval `060ff8b6-528f-5312-91df-a511ae622b7b`; `44_design_feedback.csv`; `46_staff_replies.csv` | S26, S29, S13 |
 | SH-4 | MFG-05 FR-014 | selected asset/mode/tolerance/draft revision | Session-only image review; persisted Asset only after explicit design save | `02_assets.csv` scanned synthetic Asset fixture; no processed result row before save | S21 |
 | SH-5 | MFG-05 FR-015 | product/template/options/placements/view/revision | `product_mockup_templates`; `design_placements`; `assets` | `29_product_mockup_templates.csv` Front fixture `2c5e5de0-52b3-5c14-bf6c-2471f833eb47` | S22 |
@@ -68,7 +68,7 @@ git status --short
 | M-9 | MFG-09 FR-005, FR-007, FR-009 | committed Ready/signed event; versioned replacement | MFG-01 outbox/notification; `contracts.status` | `40_contracts.csv` Ready/Superseded/Signed fixtures; `05_outbox_events.csv` `ContractReady` | S38, S39, S13 |
 | M-9 | MFG-09 FR-008 | contract ID/version/hash; consent/typed name/session | `signature_evidence.contract_id/signer_user_id` | `41_signature_evidence.csv` bound to a Signed contract | S38 |
 | C-4 | MFG-09 FR-006 | template filter/name/content/version | `contract_templates` | `03_contract_templates.csv` Draft/Published/Archived versions | S43, S44, S45 |
-| C-8 | MFG-10 FR-001–003 | quote/policy/merge_opt_in/expected_version | `quotes.merge_opt_in/policy_version`; `flexible_preferences` | `56_flexible_preferences.csv` `206e4b10-3f5e-5a39-b40c-0d503e920cfb` joins quote `57a7618c-e870-5951-9445-735228c79ebe`; incentive is 95,000 VND | S31, S32, S33 |
+| C-8 | MFG-10 FR-001–003 | quote/policy/merge_opt_in/expected_version | `quotes.merge_opt_in/policy_version`; `flexible_preferences` | `56_flexible_preferences.csv` `206e4b10-3f5e-5a39-b40c-0d503e920cfb` joins quote `57a7618c-e870-5951-9445-735228c79ebe`; incentive is 80,000 VND | S31, S32, S33 |
 | C-8 | MFG-10 FR-004–006 | Admin session/filter/capacity; batch/order action/version/key | `production_readiness`; `production_capacity_profiles`; `production_batches`; `batch_memberships`; `individual_production_plans` | `65_production_readiness.csv`, `32_production_capacity_profiles.csv`, `37_production_batches.csv`, `39_batch_memberships.csv` | S46 |
 | C-8 | MFG-10 FR-007 | committed schedule/membership/start/fallback/completion event | MFG-01-owned outbox/notification, MFG-10 source data | Fixture prerequisites in `37_production_batches.csv` and `39_batch_memberships.csv`; notification emission is verified as an implementation event, not fabricated customer data | S13, S35, S37 |
 | SH-11 | MFG-11 FR-001–002 | date/filter/metric/page/session | `analytics_events`; immutable `analytics_results` metadata | `01_analytics_results.csv` result `026ff87b-7760-51b6-8488-d1765e17883d`; `38_analytics_events.csv` | S47 |
@@ -96,7 +96,7 @@ The deterministic input fixture is Approved DesignVersion `6f032fe3-c433-5c99-a7
 
 `docs/prd.md` C-8 maps to MFG-10 FR-001. The contract reads an owned quote and policy version. The logical model records `quotes.merge_opt_in/policy_version` and `flexible_preferences.accepted_policy_version/incentive_vnd`; it does not create a production batch at checkout.
 
-Fixture `206e4b10-3f5e-5a39-b40c-0d503e920cfb` links Quote `57a7618c-e870-5951-9445-735228c79ebe` to policy `MFG10-v4` with incentive 95,000 VND. S31 shows the explicit choice and S32 displays the policy; S46 is the later human-planning step.
+Fixture `206e4b10-3f5e-5a39-b40c-0d503e920cfb` links Quote `57a7618c-e870-5951-9445-735228c79ebe` to policy `MFG10-v4` with incentive 80,000 VND. S31 shows the explicit choice and S32 displays the policy; S46 is the later human-planning step.
 
 ## 4. Review constraints
 

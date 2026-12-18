@@ -6343,3 +6343,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck, Storefront build, `npm test` 464/464. The form was not opened in a browser; only list data changed.
 - Service usage: public web pages and the public address list. No database, n8n or Vercel calls.
 - Remaining: review and merge through `dev`. Ward proposals in six more provinces are not in force as far as was found.
+
+## 2026-12-18 23:14 +07:00 — Thanh — dev-thanh-data-prices-buyer-type — Declared buyer type and price tiers in the data package
+
+- Task: the owner approved two `data/` changes, the Individual type on design requests and leads and sample order prices that match the price list, and then also the update of the old price list itself.
+- Changed: `data/04` to `07`; `data/data-model-MFG-05.md`; `data/schema/schema-MFG-05.sql`; `data/seed/generate_seed.py` and the CSV files it writes.
+- Price tiers follow the later owner decision of 2026-12-16 (MOQ 10, maximum 499, 100/95/90/85%), as in the live catalogue. MFG-04 §5.6.2 still describes the earlier rule for the higher tiers; the spec is not edited.
+- Order unit price is tier plus material and print surcharge. Orders for jackets and protective wear now use a material that the product offers.
+- Checks: `generate_seed.py` (repeated, same output; a deliberately wrong price is rejected), `check_data_package.py`, `check_end_to_end_traceability.py`, `load_seed.py` and `npm test` pass. No app code changed.
+- Service usage: none. The class database was not touched.
+- Remaining: review and merge through `dev`; the owner decides whether to update MFG-04 §5.6.2. Some sample orders use a design made for another product.

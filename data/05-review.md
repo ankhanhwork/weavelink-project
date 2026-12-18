@@ -142,6 +142,17 @@ These exceptions avoid inventing unsupported business data merely to reach five 
 - Samples were linked to the wrong orders: an order's approved sample could belong to another order and not be Approved. Sample 1 now belongs to order 3 and sample 3 to order 9; orders and contracts bind their own Approved sample, or none when the sample was skipped. The generator asserts this.
 - `03-erd.mmd` differed from the embedded copy in one label since 2026-11-25 ("may hold employee role"), so `check_data_package.py` failed. The file now uses the later wording, "may hold employee account".
 - The new table renumbered CSV files 67 to 74, which are now 68 to 75.
-- Not covered: the buyer type on `design_requests` and the Individual model on `consultations`. Seed unit prices still do not follow the volume tiers; the sample fee uses the order's own unit price.
+- Not covered at that time, done in the next change: the buyer type on `design_requests`, the Individual model on `consultations`, and seed unit prices that follow the volume tiers.
 - Output: 75 CSV files, 739 rows.
+- Checks: generate_seed.py all assertions PASS; check_data_package.py PASS (75 tables, 98 relationships); load_seed.py PASS; check_end_to_end_traceability.py PASS.
+
+## Change 2026-12-18 — Declared buyer type and prices that follow the price list
+
+- Source: Owner decisions 2026-12-16 in `spec-MFG-04.md` §5.6.2, S24 §9a and S27 (Customer-declared model). Owner approved this data change on 2026-12-18.
+- `design_requests.buyer_type` is new and optional; `consultations.customer_model` also allows Individual. The seed lead takes the type declared on the Customer's first request; request 1 has none, so its lead stays Unclassified.
+- Every product now has MOQ 10, at most 499 garments per order, and the tiers 10–49, 50–99, 100–299 and 300–499. The higher tiers are 95%, 90% and 85% of the first price. This is the later owner decision of 2026-12-16 recorded in `docs/build/build-log.md` and used by the live catalogue; the text of §5.6.2 still describes the earlier rule for these tiers.
+- Order unit price = volume tier + material surcharge + print surcharge (BR-008). The sample fee uses the first tier. Totals, deposits, contracts, payments, refunds and flexible incentives are derived from it, and the generator asserts the price of every order.
+- Orders for jackets and protective wear named 100% cotton, which those products do not offer. They now use an offered material, with screen print because direct print needs 80% cotton.
+- Known and unchanged: some orders use a design made for another product, because seven designs are shared by twelve orders.
+- Output: 75 CSV files, 744 rows.
 - Checks: generate_seed.py all assertions PASS; check_data_package.py PASS (75 tables, 98 relationships); load_seed.py PASS; check_end_to_end_traceability.py PASS.
