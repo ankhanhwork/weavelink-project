@@ -23,11 +23,11 @@ Steps 1–21 below: when Cycle 3 was planned, 15 were done and 6 open. The open 
 | C3-11 | SYS-INT-003 (new): deposit → production → delivery → receipt → balance → Completed, then the same order in the S47 report. Also checks that cancellation is refused from InProduction | E | Owner approval, given 2026-12-18; BUG-18 and BUG-19 fixed first | [PRD §6](../prd.md) path covered; deposit plus balance equals the contract total and repeat payment settles once | ✅ 2026-12-18: every step passed. `SO-2026-0091` stays Completed (6,530,000 VND) |
 | C3-12 | BUG-17 to BUG-24 (step 19): retest SF-INT-002, SYS-INT-002 and ST-SEC-001, then run catalog and order regression | F | Fixes on `dev` | BUG-17 to BUG-24 Verified | ✅ 2026-12-18: all eight verified. BUG-18, BUG-19 and BUG-22 on `dev`; BUG-17, 20, 21, 23 and 24 on `dev-qa-order-lead-guards` until merged |
 | C3-13 | Final regression (step 20): all code-based cases on the release commit | F | Team confirms fixes are merged | Every case has a run on that commit | ✅ 2026-12-18 at `b68bc51`: 32/32 PASS. `SO-2026-0101` left Completed with owner approval |
-| C3-14 | Results, gaps, risks and release recommendation (step 21) | I | C3-13 | Release review written in the system report | ⬜ |
+| C3-14 | Results, gaps, risks and release recommendation (step 21) | I | C3-13 | Release review written in the system report | ✅ 2026-12-19: [release review](test_report.md#release-review). Classroom demo GO on conditions, real users NO-GO; decision pending with the lead. `dev` moved to `d09cd3c` after C3-13, so the final regression must be rerun on the release commit |
 
 Not covered by this plan: interface and accessibility (05), reliability (08), AI (09) and monitoring (10) cases. They stay listed as gaps in C3-14 unless the lead assigns them.
 
-## Progress against the test plan (2026-12-18)
+## Progress against the test plan (2026-12-19)
 
 Rows of [test plan §2](test_plan.md). The checkboxes there belong to the lead.
 
@@ -42,7 +42,7 @@ Rows of [test plan §2](test_plan.md). The checkboxes there belong to the lead.
 | F | Defects and regression | ✅ 8 defects fixed and verified; final regression 32/32 at `b68bc51`. Fixes and retests were by the same member, so no independent retest |
 | G | Performance (Thanh) | 🔄 load and stress runs recorded; the MFG-04 SC-006 staging check is open |
 | H | Run capture and summaries | 🔄 scripts write each result; summaries are still updated by hand |
-| I | Final report and recommendation | ⬜ C3-14, next |
+| I | Final report and recommendation | ✅ Recommendation written (C3-14); the lead records the decision. Evidence audit (row A) still open |
 
 ## Phase 1 · Preparation (test plan rows B, C)
 
@@ -88,7 +88,7 @@ Rows of [test plan §2](test_plan.md). The checkboxes there belong to the lead.
 
 | # | Step | Status | Notes |
 |---|---|---|---|
-| 21 | Results, risks and release recommendation in the [system report](test_report.md) | 🔄 → C3-14 | Results table updated after each run; recommendation not written |
+| 21 | Results, risks and release recommendation in the [system report](test_report.md) | ✅ 2026-12-19 (C3-14) | Exit criteria, 10 risks and a recommendation; reviewer and decision left for the lead |
 
 ## Open environment issues
 
