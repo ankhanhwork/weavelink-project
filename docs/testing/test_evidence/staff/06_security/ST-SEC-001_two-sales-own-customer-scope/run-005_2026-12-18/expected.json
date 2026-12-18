@@ -1,0 +1,13 @@
+{
+  "lead_a": {
+    "stage": "ASSIGNED",
+    "version": 26,
+    "owner_user_id": "c97ba7d8-c3f7-402e-b5b0-5a231a7b3fdc",
+    "consultation_id": "95467521-8cc4-4050-b8d1-3247817c75a5"
+  },
+  "cases_a": 112,
+  "cases_b": 13,
+  "orders_a": 83,
+  "orders_b": 9,
+  "computed_at": "2026-12-17T19:35:45.625503+00:00"
+}

@@ -40,7 +40,7 @@ export async function contractTemplate(request:Request,id:string){try{if(!uuid.t
 
 // S39: one contract with its order terms, approved sample and the template version it was rendered from.
 export async function contractDetail(request:Request,id:string){try{if(!uuid.test(id))throw new ProductError(404,"NOT_FOUND","Contract not found.");return await orderAuthorized(request,async(client,_actor,role)=>{admin(role);
- const c=(await client.query(`select c.contract_id,c.order_id,c.version,c.status,c.content_sha256,c.generated_at,c.signed_at,c.voided_at,c.template_version,c.template_id,c.contract_total_vnd,c.deposit_percent,c.design_fee_vnd,c.approved_sample_id,c.sample_cycle,c.pdf_storage_key is not null has_pdf,t.name template_name
+ const c=(await client.query(`select c.contract_id,c.order_id,c.version,c.status,c.content_sha256,c.generated_at,c.signed_at,c.voided_at,c.template_version,c.template_id,c.contract_total_vnd,c.deposit_percent,c.design_fee_vnd,c.sample_fee_vnd,c.approved_sample_id,c.sample_cycle,c.pdf_storage_key is not null has_pdf,t.name template_name
   from app_private.order_contracts c left join app_private.contract_templates t on t.template_id=c.template_id where c.contract_id=$1`,[id])).rows[0];if(!c)throw new ProductError(404,"NOT_FOUND","Contract not found.");
  const [order,sample,history,templates]=await Promise.all([
   client.query("select order_id,order_number,status,version,buyer_legal_name,buyer_type,merchandise_subtotal_vnd,shipping_vnd,tax_vnd,design_fee_vnd,merge_discount_vnd,total_vnd,design_version_id,created_at from app_private.orders where order_id=$1",[c.order_id]),

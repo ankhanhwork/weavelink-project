@@ -4,7 +4,7 @@
 // Safety: refuses non-local origins, never prints cookies, passwords or tokens, and never overwrites a run folder.
 // Note: localhost still uses the shared class Supabase from .env; each case states what it writes and how it ends.
 import { execSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 
 process.loadEnvFile(new URL("../../.env", import.meta.url));
@@ -17,6 +17,9 @@ export const accounts = {
   customer: [process.env.DEMO_CUSTOMER_EMAIL, process.env.DEMO_CUSTOMER_PASSWORD],
   salesAdmin: [process.env.DEMO_STAFF_EMAIL, process.env.DEMO_STAFF_PASSWORD],
   sales: [process.env.SUPABASE_UAT_SALES_EMAIL, process.env.SUPABASE_UAT_SALES_PASSWORD],
+  // Owner approval 2026-12-18 (C3-9, C3-10): a second synthetic Sales and the UAT Customer, whose current password is in the team demo guide.
+  salesB: ["demo.user02@example.invalid", process.env.SUPABASE_MIGRATED_SYNTHETIC_PASSWORD],
+  customerB: readFileSync(new URL("../../weavelink-guideline.md", import.meta.url), "utf8").match(/^\| Storefront \| Customer \| (\S+) \| (\S+) \|/m)?.slice(1) ?? [],
 };
 
 /** One HTTP call; returns status, parsed JSON (or null), and response headers. The cookie value never leaves this module. */
