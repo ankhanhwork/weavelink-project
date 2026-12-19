@@ -6466,3 +6466,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: localhost in headless Edge at 1920, 1440, 1280, 1024 and 375 px in all three colours; no console errors. Typecheck, build and `npm test` run.
 - Service usage: read-only catalogue queries from localhost.
 - Remaining: owner approved the merge into `dev`. The product page's 360 view of the white vest still shows the filled armhole at about 270 to 280 degrees (existing matte).
+
+## 2026-12-19 - Thanh - dev-thanh-apron-cutout - backdrop left inside the apron's neck strap (owner report)
+
+- Fixed: the white apron showed a pale patch of studio backdrop inside its neck strap. `tools/fix_apron_mattes.py` (new) gives the white apron the navy mattes (same photos, cleaner cut) and cuts the neck opening in frames 4-7 and 64, which were filled in all three colours.
+- Files: `tools/fix_apron_mattes.py`, apron mattes in `public/design-templates/apron-spin-v1/` (72 white, 5 navy, 5 black), the white apron cut-outs in `public/images/showroom/`, `lib/showroom-crops.json`.
+- Also affects: the product page's 360 view and the design tool, which use the same mattes. The design tool was not opened.
+- Checks: all 72 white frames and the repaired navy and black frames viewed on the stage colours; rack and product page 360 view on localhost in headless Edge; all 12 white front cut-outs viewed, no other patch found. Typecheck, build and `npm test` run.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: owner approved the merge into `dev`. The white vest's armhole in the 360 view is still open.
