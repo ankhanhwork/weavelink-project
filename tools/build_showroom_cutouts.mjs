@@ -5,10 +5,7 @@ import {mkdir,readFile,readdir,writeFile} from "node:fs/promises";
 const sharp=createRequire(new URL("../apps/storefront/package.json",import.meta.url))("sharp");
 const src="apps/storefront/public/design-templates",out="apps/storefront/public/images/showroom",SIZE=560;
 await mkdir(out,{recursive:true});
-// Every garment faces left on the rack. The turntables do not all turn the same way, so these sets (checked by eye) face left
-// at 90°; all others do at 270°.
-const leftAt90=/^(jacket-single|jacket-windbreaker|ppe-top)-|^ppe-vest-spin-v1\/navy|^sport-top-spin-v1\/black|^tee-spin-v1\/navy/;
-const edgeAngle=set=>leftAt90.test(set)?90:270;
+// Every garment faces left on the rack: at 270° in every set (frames.json records which turntables turn the other way).
 const crops={};
 for(const folder of (await readdir(src)).filter(f=>f.endsWith("-spin-v1")))for(const colour of ["white","navy","black"]){
   const dir=`${src}/${folder}/${colour}`,{frames}=JSON.parse(await readFile(`${dir}/frames.json`,"utf8"));
@@ -21,7 +18,7 @@ for(const folder of (await readdir(src)).filter(f=>f.endsWith("-spin-v1")))for(c
   const left=fit((l+r)/2),top=fit((t+b)/2),{data:alpha,info}=await matte(0);
   let first=0;while(alpha[first*info.channels]<=128)first++;
   // The edge-on view is how the garment waits on the rack; "wide" is its share of the picture, so neighbours can hang close.
-  const edge=frames.findIndex(f=>f.angle===edgeAngle(`${folder}/${colour}`)),side=(await matte(edge)).data;
+  const edge=frames.findIndex(f=>f.angle===270),side=(await matte(edge)).data;
   let sl=s,sr=0,peak=-1;for(let k=0;k<s*s;k++)if(side[k*info.channels]>128){if(peak<0)peak=k%s;sl=Math.min(sl,k%s);sr=Math.max(sr,k%s);}
   // Last values: how far below the crop's top edge the front view starts, so it can hang from the rail; left, right and highest point of the edge-on view.
   const share=v=>Number((v/span).toFixed(3));

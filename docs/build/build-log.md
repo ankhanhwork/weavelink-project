@@ -6485,3 +6485,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: repaired mattes viewed on contrast sheets; rack and product page 360 view (six angles, white) on localhost in headless Edge, no console errors. Typecheck and build pass; `npm test` 465/465.
 - Service usage: read-only catalogue queries from localhost.
 - Remaining: owner approved the merge into `dev`. In a few white frames (about 46-52) the edge of the narrow far gap is slightly uneven. The navy photos 51-54 have a shiny spot on the shoulder, which is in the photo itself.
+
+## 2026-12-19 19:10 - Thanh - dev-thanh-vest-turn - vest checked in the design tool; prints turned the wrong way on 12 photo sets (owner request)
+
+- Checked: the repaired vest mattes in the design tool's 360 component (`SpinView`) with test logos and polyester, in all three colours, next to the old mattes. The repaired mattes caused no fault. The check used a temporary local page, not committed, because `/designs/new` needs a sign-in; the signed-in page itself was not opened.
+- Fixed: on 12 photo sets, prints slid the opposite way to the garment when it turned (on the navy vest a chest logo landed on the armhole). `frames.json` recorded the wrong turning direction. Uniform jacket, windbreaker and workwear shirt (all three colours), navy vest and navy tee now have `direction: -1` and matching angles; the black sport top had it by mistake and no longer does. All 36 sets now face left at 270 degrees, so `tools/build_showroom_cutouts.mjs` needs no exceptions; its output came out unchanged.
+- Also affects: the product page's 360 view now turns every colour of a garment the same way. The navy tee's prints now use the cylinder fit, like the black tee, because `SpinView` applies `section.json` only to sets without `direction`.
+- Files: 12 `frames.json` files in `public/design-templates/`, `tools/build_showroom_cutouts.mjs`.
+- Checks: all 12 sets viewed with logos at 0, 45, 90, 135, 225 and 315 degrees; navy vest also on the rack and the product page. Typecheck and build pass; `npm test` 465/465.
+- Service usage: none beyond read-only catalogue queries from localhost.
+- Remaining: owner approved the merge into `dev`. A print placed high and near the centre of any vest shows across the V-neck opening; only the zip is blocked, and extending that needs a team decision. The black workwear shirt's 45 degree photo is turned less than 45 degrees (existing photo cut).
