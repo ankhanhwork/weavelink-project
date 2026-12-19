@@ -11,23 +11,7 @@ import {garmentFeel,garmentShade,inkLight,loadFabricTiles} from "../../../../../
 // The artwork is drawn on a cylinder fitted to the shirt in each frame; it turns away and hides with the garment.
 type Asset={image:ImageBitmap;x:number;y:number;w:number;h:number;side:string};
 type FrameInfo={top:number;bot:number;cx:number;torso:number;angle?:number};
-// One folder per product style and colour (frames cut from that colour's turntable video, with their own measurements and angles).
-const spinSets:Record<string,{folder:string;colours:string[]}>={
-  tee_crew_short:{folder:"tee-spin-v1",colours:["white","black","navy"]},
-  polo:{folder:"polo-spin-v1",colours:["white","black","navy"]},
-  polo_band:{folder:"polo-band-spin-v1",colours:["white","black","navy"]},
-  shirt_office:{folder:"shirt-office-spin-v1",colours:["white","black","navy"]},
-  shirt_long:{folder:"shirt-office-spin-v1",colours:["white","black","navy"]},
-  jacket_single:{folder:"jacket-single-spin-v1",colours:["white","black","navy"]},
-  shirt_short:{folder:"shirt-short-spin-v1",colours:["white","black","navy"]},
-  jacket_windbreaker:{folder:"jacket-windbreaker-spin-v1",colours:["white","black","navy"]},
-  ppe_top:{folder:"ppe-top-spin-v1",colours:["white","black","navy"]},
-  ppe_vest:{folder:"ppe-vest-spin-v1",colours:["white","black","navy"]},
-  sport_top:{folder:"sport-top-spin-v1",colours:["white","black","navy"]},
-  cap_baseball:{folder:"cap-baseball-spin-v1",colours:["white","black","navy"]},
-  apron:{folder:"apron-spin-v1",colours:["white","black","navy"]},
-};
-export function spinFor(style:string|null|undefined,colour:string){const set=spinSets[style??""],c=colour.toLowerCase();return set?.colours.includes(c)?`${set.folder}/${c}`:null;}
+export {spinFor} from "../../../lib/spin-sets";
 type Section={camera_distance:number;axis:number;angles:number;radii:Uint16Array};
 const caches=new Map<string,Promise<{frames:FrameInfo[];size:number;chest_mm?:number;box?:number;print_top_mm?:number;images:HTMLImageElement[];mattes:HTMLImageElement[];section:Section|null}>>();
 // A style folder may hold section.json: the body's carved cross-section per photo row (prototypes/mockup-3d/builder/hybrid.py).
