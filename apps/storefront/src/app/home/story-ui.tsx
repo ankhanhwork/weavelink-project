@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type MouseEvent, type PointerEvent } from "react";
+import type { Lang } from "@weavelink/auth/language";
+import { copy } from "./copy";
 
 // "Make yours" studio. The garments are the real front photos used by the WeaveLink designer
 // (/design-templates/*-spin-v1/white/00.webp + mask). Fabric colour is dyed onto the photo's own shading, and a logo is
@@ -66,7 +68,8 @@ function stitch(target: HTMLCanvasElement, logo: HTMLImageElement | null, spot: 
   x.globalCompositeOperation = "source-over";
 }
 
-export function UniformStudio() {
+export function UniformStudio({ lang }: { lang: Lang }) {
+  const t = copy(lang).studio;
   const live = useRef<HTMLCanvasElement>(null), next = useRef<HTMLCanvasElement>(null), mark = useRef<HTMLCanvasElement>(null), seam = useRef<HTMLSpanElement>(null), stage = useRef<HTMLDivElement>(null), ring = useRef<SVGCircleElement>(null);
   const [near, setNear] = useState(false), [prod, setProd] = useState(0), [col, setCol] = useState(0), [logo, setLogo] = useState<"dony" | "own" | "none">("dony"), [spot, setSpot] = useState(0), [ownName, setOwnName] = useState("");
   const st = useRef({ bases: new Map<string, Base>(), logos: new Map<string, HTMLImageElement>(), shown: { prod: -1, col: -1 }, origin: { x: 50, y: 50 }, ownUrl: "", busy: Promise.resolve() });
@@ -137,49 +140,50 @@ export function UniformStudio() {
   const tilt = (e: PointerEvent<HTMLDivElement>) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--rx", (((e.clientY - r.top) / r.height - .5) * -8).toFixed(2) + "deg"); e.currentTarget.style.setProperty("--ry", (((e.clientX - r.left) / r.width - .5) * 10).toFixed(2) + "deg"); };
   const flat = (e: PointerEvent<HTMLDivElement>) => { e.currentTarget.style.setProperty("--rx", "0deg"); e.currentTarget.style.setProperty("--ry", "0deg"); };
 
-  const p = products[prod], c = colours[col], spots = p.spots, sp = spots[Math.min(spot, spots.length - 1)];
+  const spots = products[prod].spots, sp = spots[Math.min(spot, spots.length - 1)];
   const chip = (on: boolean) => `min-h-10 rounded-full border px-4 text-sm font-bold transition-[transform,background-color,color,border-color] duration-300 hover:-translate-y-0.5 ${on ? "border-thread bg-thread text-ink" : "border-paper/25 text-paper hover:border-thread"}`;
-  const summary = `${p.name} in ${c.name.toLowerCase()}${logo === "none" ? ", no logo" : `, ${logo === "dony" ? "Dony logo (demo)" : "your logo"} on the ${sp.name.toLowerCase()}`}`;
+  const pName = t.garments[prod], cName = t.colours[col], spName = t.spots[sp.name] ?? sp.name;
+  const summary = t.summary(pName, cName, logo === "none" ? null : logo === "dony" ? t.donyShort : t.yoursShort, spName);
 
   return <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_1fr]">
     <div ref={stage} onPointerMove={tilt} onPointerLeave={flat} className="studio relative mx-auto aspect-square w-full max-w-[34rem] [perspective:900px]">
       <div aria-hidden="true" className="absolute inset-[4%] rounded-full bg-[radial-gradient(closest-side,#3D4BFF55,transparent_70%)]" />
       <div className="studio-card relative size-full [container-type:size]">
-        <canvas ref={live} width={S} height={S} role="img" aria-label={`Preview: ${summary}`} className="absolute inset-0 size-full drop-shadow-[0_40px_40px_#000000aa]" />
+        <canvas ref={live} width={S} height={S} role="img" aria-label={`${t.preview}: ${summary}`} className="absolute inset-0 size-full drop-shadow-[0_40px_40px_#000000aa]" />
         <canvas ref={next} width={S} height={S} aria-hidden="true" className="invisible absolute inset-0 size-full drop-shadow-[0_40px_40px_#000000aa]" />
         <canvas ref={mark} width={S} height={S} aria-hidden="true" className="absolute inset-0 size-full" />
         <svg viewBox={`0 0 ${S} ${S}`} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full"><circle ref={ring} cx="0" cy="0" r="0" fill="none" stroke="#FFF110" strokeWidth="3" strokeDasharray="8 7" pathLength={600} opacity="0" /></svg>
         <span ref={seam} aria-hidden="true" className="pointer-events-none absolute inset-x-[8%] bottom-0 h-[3px] rounded-full bg-thread opacity-0 shadow-[0_0_18px_#FFF110,0_0_40px_#FFF110]" />
       </div>
-      <p aria-hidden="true" className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full border border-paper/20 bg-abyss/70 px-4 py-1.5 font-mono text-xs whitespace-nowrap text-thread backdrop-blur">{p.name} · {c.name}{logo !== "none" && ` · ${sp.name}`}</p>
+      <p aria-hidden="true" className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full border border-paper/20 bg-abyss/70 px-4 py-1.5 font-mono text-xs whitespace-nowrap text-thread backdrop-blur">{pName} · {cName}{logo !== "none" && ` · ${spName}`}</p>
     </div>
 
     <div className="flex flex-col gap-6">
       <div>
-        <p id="studio-garment" className="mb-3 text-xs font-extrabold tracking-[.18em] text-thread uppercase">1 · Garment</p>
+        <p id="studio-garment" className="mb-3 text-xs font-extrabold tracking-[.18em] text-thread uppercase">{t.garment}</p>
         <div role="radiogroup" aria-labelledby="studio-garment" className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {products.map((g, i) => <button key={g.id} type="button" role="radio" aria-checked={prod === i} onClick={() => { setProd(i); setSpot(0); }} className={`group flex flex-col items-center gap-1 rounded-2xl border p-2 text-xs font-bold transition-[transform,border-color,background-color] duration-300 hover:-translate-y-1 ${prod === i ? "border-thread bg-paper/10 text-thread" : "border-paper/15 text-paper/85 hover:border-paper/40"}`}>
-            <img src={`/design-templates/${g.id}-spin-v1/white/00.webp`} alt="" width="720" height="720" loading="lazy" decoding="async" className="aspect-square h-auto w-full rounded-xl bg-[#c9d1d8] object-cover transition-transform duration-500 group-hover:scale-105" />{g.name}
+            <img src={`/design-templates/${g.id}-spin-v1/white/00.webp`} alt="" width="720" height="720" loading="lazy" decoding="async" className="aspect-square h-auto w-full rounded-xl bg-[#c9d1d8] object-cover transition-transform duration-500 group-hover:scale-105" /><span className="flex min-h-[2.5em] items-center text-center leading-tight">{t.garments[i]}</span>
           </button>)}
         </div>
       </div>
       <div>
-        <p id="studio-colour" className="mb-3 text-xs font-extrabold tracking-[.18em] text-thread uppercase">2 · Fabric colour <span className="ml-2 font-bold tracking-normal text-paper normal-case">{c.name}</span></p>
+        <p id="studio-colour" className="mb-3 text-xs font-extrabold tracking-[.18em] text-thread uppercase">{t.colour} <span className="ml-2 font-bold tracking-normal text-paper normal-case">{cName}</span></p>
         <div role="radiogroup" aria-labelledby="studio-colour" className="flex flex-wrap gap-3">
-          {colours.map((k, i) => <button key={k.name} type="button" role="radio" aria-checked={col === i} aria-label={k.name} onClick={e => pickColour(i, e)} className={`size-10 rounded-full border-2 transition-transform duration-300 hover:scale-110 ${col === i ? "scale-110 border-thread ring-4 ring-thread/30" : "border-paper/40"}`} style={{ background: k.hex }} />)}
+          {colours.map((k, i) => <button key={k.name} type="button" role="radio" aria-checked={col === i} aria-label={t.colours[i]} onClick={e => pickColour(i, e)} className={`size-10 rounded-full border-2 transition-transform duration-300 hover:scale-110 ${col === i ? "scale-110 border-thread ring-4 ring-thread/30" : "border-paper/40"}`} style={{ background: k.hex }} />)}
         </div>
       </div>
       <div>
-        <p id="studio-logo" className="mb-3 text-xs font-extrabold tracking-[.18em] text-thread uppercase">3 · Logo</p>
+        <p id="studio-logo" className="mb-3 text-xs font-extrabold tracking-[.18em] text-thread uppercase">{t.logo}</p>
         <div role="radiogroup" aria-labelledby="studio-logo" className="flex flex-wrap gap-2">
-          <button type="button" role="radio" aria-checked={logo === "dony"} onClick={() => setLogo("dony")} className={chip(logo === "dony")}>Dony logo (demo)</button>
-          <label className={`${chip(logo === "own")} inline-flex cursor-pointer items-center has-focus-visible:outline-3 has-focus-visible:outline-thread`}>{ownName ? "Your logo" : "Upload your logo"}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={upload} className="sr-only" /></label>
-          <button type="button" role="radio" aria-checked={logo === "none"} onClick={() => setLogo("none")} className={chip(logo === "none")}>No logo</button>
+          <button type="button" role="radio" aria-checked={logo === "dony"} onClick={() => setLogo("dony")} className={chip(logo === "dony")}>{t.dony}</button>
+          <label className={`${chip(logo === "own")} inline-flex cursor-pointer items-center has-focus-visible:outline-3 has-focus-visible:outline-thread`}>{ownName ? t.yours : t.upload}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={upload} className="sr-only" /></label>
+          <button type="button" role="radio" aria-checked={logo === "none"} onClick={() => setLogo("none")} className={chip(logo === "none")}>{t.none}</button>
         </div>
-        {spots.length > 1 && logo !== "none" && <div role="radiogroup" aria-label="Logo position" className="mt-3 flex gap-2">
-          {spots.map((s, i) => <button key={s.name} type="button" role="radio" aria-checked={spot === i} onClick={() => setSpot(i)} className={chip(spot === i)}>{s.name}</button>)}
+        {spots.length > 1 && logo !== "none" && <div role="radiogroup" aria-label={t.position} className="mt-3 flex gap-2">
+          {spots.map((s, i) => <button key={s.name} type="button" role="radio" aria-checked={spot === i} onClick={() => setSpot(i)} className={chip(spot === i)}>{t.spots[s.name] ?? s.name}</button>)}
         </div>}
-        <p className="mt-2 text-xs text-paper/70">Your logo is only shown in this browser; it is not uploaded.</p>
+        <p className="mt-2 text-xs text-paper/70">{t.privacy}</p>
       </div>
     </div>
   </div>;

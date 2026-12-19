@@ -6420,3 +6420,24 @@ Verification on the integrated branch: workspace typecheck and production builds
   - The DevTools 60 fps trace was not run.
 - Service usage: none. The photos were downloaded once from dony.vn and garment.dony.vn. The Google Maps embed loads from Google in the visitor's browser.
 - Remaining: the [CHỜ XÁC MINH] items in SOURCES.md. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 18:30 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Links removed, Vietnamese homepage, new contact page
+
+- Task: the owner asked to remove the source links and the [CHỜ XÁC MINH] marks from the homepage (belief, who we sew for, recognition, reviews), to drop the “Also sewn for” line and the “Dony × WeaveLink” pill, to move Find us to a redesigned contact page with few and simple effects (reference: the Anantara contact page), and to give the homepage a proper Vietnamese version that does not overflow. GS Battery and Taxi Dầu Khí are confirmed partners. From now on only laptop widths are in scope.
+- Changed:
+  - `apps/storefront/src/app/page.tsx`: reads the language cookie; links, marks, the hero pill and Find us removed; the hero button goes to `/contact`; smaller Vietnamese heading sizes.
+  - New `apps/storefront/src/app/home/copy.ts`: every interface string in English and Vietnamese.
+  - `apps/storefront/src/app/home/content.ts`: facts in both languages (Vietnamese uses Dony's own wording and the original testimonials), the `contact` data with social links; source URLs, pending flags and `alsoFor` removed.
+  - `work-carousel.tsx`, `work-gl.ts`, `review-field.tsx`, `outfit-display.tsx`, `studio-slot.tsx`, `story-ui.tsx`: take the language, no links or pending pills; the studio's garment labels keep two lines so the tiles line up.
+  - `story.css`: contact page effects; `@source "../contact"`; `.story p` no longer cancels `max-w-*` utilities.
+  - `apps/storefront/src/app/contact/page.tsx` rewritten, new `contact-form.tsx`: photo card with address, hours, social links, emails and phones; a short form (name, company, phone or Zalo, email, topic, message) that opens the visitor's email app with the message filled in, to dongphuc@dony.vn or, for export, info@dony.vn; nothing is stored, as the PRD makes Contact a static page. The Google map and three tips follow.
+  - Docs: EFFECTS.md (Revision 5), SOURCES.md.
+- Checks:
+  - Typecheck and production build pass.
+  - Walked through at 1440×900 in English and Vietnamese with wheel scrolling: no overlapping or clipped text found.
+  - The form: an empty submit is blocked by the three required fields; a filled one opens `mailto:` with the right address, subject and body in both languages.
+  - Lighthouse desktop on localhost: home Performance 98, Accessibility 100; contact 99/100. CLS 0.001 on both. An earlier run found low contrast on the review source line, which was fixed.
+  - Mobile and tablet were not checked (out of scope from now on).
+- Service usage: none. The Google Maps embed loads from Google in the visitor's browser.
+- Remaining: the open items in SOURCES.md. The shared header still fails label-content-name-mismatch on the brand link (outside this task). Not pushed; waits for the owner's approval.
+

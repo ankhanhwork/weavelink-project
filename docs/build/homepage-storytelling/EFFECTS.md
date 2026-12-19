@@ -47,3 +47,14 @@ Library choice: **GSAP 3 + ScrollTrigger**. It is free, including its plugins. I
 **Mobile (360–390px).** Same order. The carousel keeps its 3D stage with a wider field of view; the studio stacks the garment above the controls.
 
 **prefers-reduced-motion.** No smooth scroll, no pins. The chapter sheets are already open, “Who we sew for” is the plain grid, and the studio changes without transitions (checked: sheets off screen, 12 grid links, no Lenis).
+
+**Revision 5 (19 Dec 2026, owner's request).** The homepage drops every source link and every [CHỜ XÁC MINH] mark, the “Also sewn for” line, the links on the carousel cards (dragging and scrolling still turn the ring) and the “Dony × WeaveLink” pill above the hero. Find us (07) moved to the contact page, so the homepage now ends with Make yours (06). The homepage has a Vietnamese version: it follows the site's language cookie, and the large Vietnamese headings use smaller sizes so they keep the same line count and do not overlap the photos. The hero heading is set on four lines like the English one. From this revision only laptop widths are checked; mobile and tablet were not changed or tested.
+
+| Page | Effect | What the visitor sees | Inspired by | Implementation |
+|---|---|---|---|---|
+| /contact | Settling photo | The workshop photo behind the contact card eases from a slight zoom to rest when the page opens | Anantara contact page (owner's reference) | CSS keyframes, `transform: scale(1.08 → 1)`, 1.8 s |
+| /contact | Staggered rise | The kicker, heading, lead and contact details rise in one after another; the form card slides in from the right | — | CSS keyframes on `opacity` and `transform`, delays .08–.24 s |
+| /contact | Map card and tips on scroll | The address card on the map and the three “what helps us quote faster” tips fade up as they enter the screen | — | CSS scroll-driven animation (`animation-timeline: view()`); browsers without it show them at once |
+| /contact | Small hovers | Inputs get a blue focus ring, chips and tips lift a few pixels, the send arrow moves right | — | CSS transitions |
+
+**prefers-reduced-motion on /contact.** All four effects are off.

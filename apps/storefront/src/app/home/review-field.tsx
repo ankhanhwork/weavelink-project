@@ -10,19 +10,19 @@ const ghosts = [
   { l: 78, t: 83, w: 16, h: 11 }, { l: 60, t: 34, w: 9, h: 7 }, { l: 2, t: 88, w: 12, h: 8 }, { l: 90, t: 2, w: 9, h: 8 },
 ];
 
-function Card({ r }: { r: Review }) {
+function Card({ r, label }: { r: Review; label: string }) {
   return <>
     <blockquote className="text-lg leading-snug font-semibold text-ink">“{r.quote}”</blockquote>
-    {r.original && <p lang="vi" className="mt-2 text-sm text-ink/80 italic">Original: “{r.original}”</p>}
+    {r.original && <p lang={r.originalLang} className="mt-2 text-sm text-ink/80 italic">{label}: “{r.original}”</p>}
     <figcaption className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink">
       <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-dony to-midnight font-extrabold text-thread">{r.name[0]}</span>
       <span><strong>{r.name}</strong>{r.role && <> · {r.role}</>}</span>
-      <a href={r.source} target="_blank" rel="noreferrer" className="text-ink/80 underline underline-offset-4">{r.where}, {r.when}</a>
+      <span className="text-ink/80">{r.where}, {r.when}</span>
     </figcaption>
   </>;
 }
 
-export function ReviewField({ reviews }: { reviews: Review[] }) {
+export function ReviewField({ reviews, originalLabel }: { reviews: Review[]; originalLabel: string }) {
   const [active, setActive] = useState(0), [hold, setHold] = useState(false);
   useEffect(() => {
     if (hold || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -36,11 +36,11 @@ export function ReviewField({ reviews }: { reviews: Review[] }) {
       {reviews.map((r, i) => <figure key={r.name} tabIndex={0} data-active={active === i} onPointerEnter={() => setActive(i)} onFocus={() => { setActive(i); setHold(true); }} onBlur={() => setHold(false)}
         className="review-card absolute w-[31%] rounded-2xl bg-paper p-6 outline-none" style={{ left: `${spots[i % spots.length].l}%`, top: `${spots[i % spots.length].t}%` }}>
         <span aria-hidden="true" className="review-glow pointer-events-none absolute -inset-4 -z-10 rounded-[2rem]" />
-        <Card r={r} />
+        <Card r={r} label={originalLabel} />
       </figure>)}
     </div>
     <ul className="flex flex-col gap-4 md:hidden">
-      {reviews.map(r => <li key={r.name}><figure className="relative rounded-2xl bg-paper p-6 shadow-[0_20px_40px_-24px_#0B103066]"><Card r={r} /></figure></li>)}
+      {reviews.map(r => <li key={r.name}><figure className="relative rounded-2xl bg-paper p-6 shadow-[0_20px_40px_-24px_#0B103066]"><Card r={r} label={originalLabel} /></figure></li>)}
     </ul>
   </>;
 }

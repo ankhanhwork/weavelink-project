@@ -3,7 +3,7 @@
 // speed, the card under the pointer swells towards the viewer, and the cards fly in from far away on first view.
 // Loaded on demand by work-carousel.tsx; nothing here runs before the section is close to the screen.
 
-export type Card = { title: string; line: string; badge: string; pending: boolean; img: string };
+export type Card = { title: string; line: string; badge: string; partner: boolean; img: string };
 export type Engine = { setProgress(p: number): void; shift(d: number): void; destroy(): void; onCentre?: (i: number) => void; onOpen?: (i: number) => void };
 
 const CARD_VS = `#version 300 es
@@ -108,8 +108,7 @@ async function face(card: Card, font: string, W = 1024, H = 640) {
   x.fillStyle = "#fff"; x.font = `800 58px ${font}`; x.fillText(card.title, 44, H - 84, W - 88);
   x.fillStyle = "#ffffffcc"; x.font = `500 30px ${font}`; x.fillText(card.line, 44, H - 38, W - 88);
   const pill = (t: number, label: string, bg: string, fg: string, left: number) => { x.font = `800 22px ${font}`; const w = x.measureText(label).width + 36; x.fillStyle = bg; x.beginPath(); x.roundRect(left, t, w, 44, 22); x.fill(); x.fillStyle = fg; x.fillText(label, left + 18, t + 30); return left + w + 10; };
-  const next = pill(34, card.badge.toUpperCase(), card.badge === "Partner today" ? "#FFF110" : "#ffffffe6", "#0B1030", 34);
-  if (card.pending) pill(34, "[CHỜ XÁC MINH]", "#0B1030cc", "#FFF110", next);
+  pill(34, card.badge.toUpperCase(), card.partner ? "#FFF110" : "#ffffffe6", "#0B1030", 34);
   return c;
 }
 
@@ -160,7 +159,7 @@ export function createCarousel(canvas: HTMLCanvasElement, cards: Card[], font: s
     st.rot = damp(st.rot, st.target, 5.5, dt);
     const vel = (st.rot - prev) / Math.max(dt, 1e-3) + (st.down ? 0 : st.dragVel);
     st.bend = damp(st.bend, Math.max(-.6, Math.min(.6, vel * .32)), 8, dt);
-    const h = pick(); st.hovered = h; canvas.style.cursor = h >= 0 ? "pointer" : st.down ? "grabbing" : "grab";
+    const h = pick(); st.hovered = h; canvas.style.cursor = st.down ? "grabbing" : "grab";
     let busy = Math.abs(st.target - st.rot) > 1e-4 || Math.abs(st.dragVel) > 1e-3 || Math.abs(st.bend) > 1e-3;
     hover.forEach((v, i) => { hover[i] = damp(v, i === h ? 1 : 0, 9, dt); if (Math.abs(hover[i] - (i === h ? 1 : 0)) > 1e-3) busy = true; });
     reveal.forEach((v, i) => { if (ready[i]) { reveal[i] = damp(v, 1, 4, dt); if (reveal[i] < .999) busy = true; } });

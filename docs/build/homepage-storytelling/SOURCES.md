@@ -1,6 +1,6 @@
 # Homepage facts about Dony — sources
 
-All facts were accessed on 18 Dec 2026, unless a row says otherwise. The homepage data lives in `apps/storefront/src/app/home/content.ts`. Anything not confirmed shows on the page as **[CHỜ XÁC MINH]**.
+All facts were accessed on 18 Dec 2026, unless a row says otherwise. The homepage and contact data lives in `apps/storefront/src/app/home/content.ts` (English and Vietnamese). Since 19 Dec 2026, at the owner's request, the pages show no source links and no **[CHỜ XÁC MINH]** marks. The sources and open items stay listed here.
 
 ## Contact
 | Fact | Value on the page | Source |
@@ -11,11 +11,12 @@ All facts were accessed on 18 Dec 2026, unless a row says otherwise. The homepag
 | Export sales (WhatsApp) | 098 531 0123 | garment.dony.vn/contact · yellowpages.vn |
 | Email | dongphuc@dony.vn (uniforms) · info@dony.vn (export) | dony.vn, dongphuc.dony.vn · garment.dony.vn/contact |
 | Websites | dony.vn · dongphuc.dony.vn · garment.dony.vn | dony.vn/lien-he · garment.dony.vn/contact |
-| Hours | Mon–Sat 8:00–18:00 **[CHỜ XÁC MINH]** | Google Maps only |
+| Hours | Mon–Sat 8:00–18:00 (shown without a mark at the owner's request) | Google Maps only |
+| Social links | Facebook dongphucdony, LinkedIn dony-international-corporation, YouTube channel UC98jBV4EOIA_t31mdNjskFw, TikTok @donyvn, Zalo 0902 977 756 | footer of https://dony.vn/lien-he/, read on 19 Dec 2026 |
 | Not used | C2/1F Quách Điêu, 142/4 Bàu Cát 2, 355/23 Kênh Tân Hóa (old addresses); 0938 842 123; 1900 9449 | directory sites only, or no source |
 
 ## Vision, mission, direction
-These are translated into English from the Vietnamese originals at https://dony.vn/tam-nhin-su-menh-gia-tri-cot-loi/. The direction comes from https://dony.vn/bang-khen-chong-dich-tu-tu-lenh-quan-khu-7/.
+The English page translates the Vietnamese originals at https://dony.vn/tam-nhin-su-menh-gia-tri-cot-loi/; the Vietnamese page uses Dony's own wording. The direction comes from https://dony.vn/bang-khen-chong-dich-tu-tu-lenh-quan-khu-7/.
 
 ## Factory
 3 sewing and printing workshops, 4 lines, 100+ workers, 40 design and QC staff, 4 silk-screen tables, 3 heat-transfer printers and 12 embroidery machines, from the dongphuc.dony.vn homepage. Orders from 30 pieces appear on both dony.vn and garment.dony.vn. Capacity figures conflict across sources, so the page leaves them out.
@@ -24,8 +25,8 @@ These are translated into English from the Vietnamese originals at https://dony.
 | Brand | Shown as | Source |
 |---|---|---|
 | California Fitness & Yoga | Partner today (“since 2019”) | https://dony.vn/dony-hop-tac-phong-tap-california-fitness/ (26 Apr 2024) |
-| GS Battery Vietnam | Partner, still current? **[CHỜ XÁC MINH]** | https://dony.vn/nhan-may-mon-cong-ty-ac-quy-gs-nhat-ban-o-quan-2/ (2021) |
-| Taxi Dầu Khí | Partner, still current? **[CHỜ XÁC MINH]** | https://dony.vn/cam-nhan-khach-hang-cong-ty-taxi-va-cong-ty-xay-dung/ (2021) |
+| GS Battery Vietnam | Partner (confirmed by the owner on 19 Dec 2026) | https://dony.vn/nhan-may-mon-cong-ty-ac-quy-gs-nhat-ban-o-quan-2/ (2021) |
+| Taxi Dầu Khí | Partner (confirmed by the owner on 19 Dec 2026) | https://dony.vn/cam-nhan-khach-hang-cong-ty-taxi-va-cong-ty-xay-dung/ (2021) |
 | PNJ | Past client | https://dony.vn/may-khau-trang-vai-khang-khuan-in-logo-pnj/ |
 | TANABATA, Karaoke iBox Q7 | Past clients | https://dony.vn/cam-nhan-cua-khach-hang-sau-su-dung-dich-vu-cua-dony/ |
 | FIPERHOUSE | Past client | https://dony.vn/cam-nhan-khach-hang-cong-ty-taxi-va-cong-ty-xay-dung/ |
@@ -44,7 +45,7 @@ The photos are loaded directly from dony.vn and are not copied into the reposito
 
 ## Reviews
 - Google Maps: **5.0 from 6 reviews**, https://maps.app.goo.gl/2NzhLwSha6f2FrBo6. On the page: Dhiraj Malhotra (about Jul 2026) and Cong Tam Pham (about Jun 2026), quoted word for word. The review by “Manulife VN Liên Nguyễn” is left out because only a Google-translated version was seen.
-- dony.vn testimonials of 9 Aug 2021: Lương Mạnh Tiến (FIPERHOUSE), Trần Thị Huyền Châu (Taxi Dầu Khí) and Phùng Thị Cẩm Vân (GS Battery). Each is shown in English with the Vietnamese original underneath.
+- dony.vn testimonials of 9 Aug 2021: Lương Mạnh Tiến (FIPERHOUSE), Trần Thị Huyền Châu (Taxi Dầu Khí) and Phùng Thị Cẩm Vân (GS Battery). The English page shows each in English with the Vietnamese original underneath; the Vietnamese page shows the original. The two Google reviews are written in English, so the Vietnamese page shows a Vietnamese translation with the English original underneath.
 - The “5/5 (N votes)” lines on dony.vn posts rate the articles, not Dony, so they are not used.
 - Facebook reviews need a login: **[CHỜ XÁC MINH]**.
 
@@ -71,12 +72,12 @@ The 360° garment frames come from the repository's existing `public/design-temp
 The factory chapter shows “Example order: 120 navy polos, our logo embroidered on the chest.” It is labelled as an example and is not a real Dony order.
 
 ## “Who we sew for” carousel photos (added 19 Dec 2026)
-Downloaded once on 19 Dec 2026 from Dony's own posts, resized to 960×640 WebP in `apps/storefront/public/images/dony/work/`. Every card links to the post its photo comes from (see `work` in `apps/storefront/src/app/home/content.ts`). The brand names on the cards are the names in Dony's posts or the logo that can be read in the photo; nothing was added.
+Downloaded once on 19 Dec 2026 from Dony's own posts, resized to 960×640 WebP in `apps/storefront/public/images/dony/work/`. The cards no longer link to the posts (owner's request, 19 Dec 2026); the posts are listed in the Brands table above. The brand names on the cards are the names in Dony's posts or the logo that can be read in the photo; nothing was added.
 | File | Original | Card |
 |---|---|---|
 | california.webp | dony.vn wp-content/uploads/2024/04/phong-tap-california-fitness-5.jpg | California Fitness & Yoga, partner today |
-| gs-battery.webp | dony.vn wp-content/uploads/2021/07/18-file-ac-quy-1.jpg | GS Battery Vietnam, partner **[CHỜ XÁC MINH]** |
-| taxi-dau-khi.webp | dony.vn wp-content/uploads/2021/07/10-nen-dat-may-tai-dony-khong.jpg (the customer's letter) | Taxi Dầu Khí, partner **[CHỜ XÁC MINH]** |
+| gs-battery.webp | dony.vn wp-content/uploads/2021/07/18-file-ac-quy-1.jpg | GS Battery Vietnam, partner |
+| taxi-dau-khi.webp | dony.vn wp-content/uploads/2021/07/10-nen-dat-may-tai-dony-khong.jpg (the customer's letter) | Taxi Dầu Khí, partner |
 | pnj.webp | dony.vn wp-content/uploads/2021/07/2-may-khau-trang-vai-khang-khuan-in-logo-cho-pnj-gia-re.jpg | PNJ, past client |
 | truaire.webp | dony.vn wp-content/uploads/2021/07/24-non-TRUAIRE.jpg | Truaire, past client |
 | fiperhouse.webp | dony.vn wp-content/uploads/2021/07/11-dony-lien-he-va-danh-gia.jpg (the customer's letter) | FIPERHOUSE, past client |
@@ -87,19 +88,18 @@ Downloaded once on 19 Dec 2026 from Dony's own posts, resized to 960×640 WebP i
 | vina-kyoei.webp | garment.dony.vn wp-content/uploads/2026/10/thep-nhat-3.jpg (Vina Kyoei Steel logo visible) | Vina Kyoei Steel, past client |
 | sport-france.webp | garment.dony.vn wp-content/uploads/2026/11/ctrinh-the-thao-1.png | “Sportswear client, France” (the post does not name the brand) |
 
-TANABATA, Karaoke iBox Q7, DaPa Hill and The Island Lodge have no usable photo, so they are named in one “Also sewn for” line under the carousel.
+TANABATA, Karaoke iBox Q7, DaPa Hill and The Island Lodge have no usable photo. The “Also sewn for” line that named them was removed at the owner's request.
 
 ## Map and studio (added 19 Dec 2026)
-- Find us embeds Google Maps for the query “F5/2B Liên Ấp 2-6, Vĩnh Lộc, Bình Chánh, Hồ Chí Minh” (the address already on the page). On 19 Dec 2026 the map showed the pin “Công ty may mặc DONY”. The directions button uses the existing link https://maps.app.goo.gl/2NzhLwSha6f2FrBo6.
+- Find us moved from the homepage to the contact page (`/contact`) on 19 Dec 2026. It embeds Google Maps for the query “F5/2B Liên Ấp 2-6, Vĩnh Lộc, Bình Chánh, Hồ Chí Minh” (the address already on the page). On 19 Dec 2026 the map showed the pin “Công ty may mặc DONY”. The directions button uses the existing link https://maps.app.goo.gl/2NzhLwSha6f2FrBo6.
 - The Make yours studio uses the garment photos already in the repository (`public/design-templates/*-spin-v1/white/00.webp` + masks) and the Dony logo `public/brand/dony-mark.png`, shown as “Dony logo (demo)”. The fabric colours are examples, not Dony's fabric list.
 
 ## Colours
 Pixel-picked from https://dony.vn/wp-content/uploads/2021/07/LOGO-DONY-NEW-1.png: blue `#0000FE` and yellow `#FFF110`. The dark page backgrounds (`#030723`, `#06104A`) and the light `#EEF0FA` are shades of the logo blue, chosen at the owner's request; they are not Dony brand colours. The tokens are in `apps/storefront/src/app/home/story.css` (`@theme`).
 
-## Open placeholders [CHỜ XÁC MINH]
-1. Date of the U.S. certificate of appreciation.
-2. Whether GS Battery and Taxi Dầu Khí are still partners.
-3. Brand logo files approved by Dony.
-4. Opening hours.
-5. Facebook reviews and any further awards on the fanpage.
-6. Permission to reuse the dony.vn award photos. They are hotlinked for now, and Dony should confirm before release.
+## Open items (no longer marked on the page)
+1. Date of the U.S. certificate of appreciation. The page shows no date for it.
+2. Brand logo files approved by Dony.
+3. Opening hours (one source).
+4. Facebook reviews and any further awards on the fanpage.
+5. Permission to reuse the dony.vn award photos. They are hotlinked for now, and Dony should confirm before release.

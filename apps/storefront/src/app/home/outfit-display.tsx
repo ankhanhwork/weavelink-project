@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import type { Lang } from "@weavelink/auth/language";
+import { copy } from "./copy";
 
 // 360° outfit display. Each garment is 72 rendered photos (5° apart) with a matching mask, already used by the
 // WeaveLink designer (/design-templates/*-spin-v1). Frames are cut out on a canvas so the garment floats on the hero.
@@ -27,7 +29,8 @@ const N = 72, S = 720;
 
 const load = (src: string) => new Promise<HTMLImageElement>((ok, fail) => { const i = new Image(); i.decoding = "async"; i.onload = () => ok(i); i.onerror = fail; i.src = src; });
 
-export function OutfitDisplay() {
+export function OutfitDisplay({ lang }: { lang: Lang }) {
+  const t = copy(lang).outfit;
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), readout = useRef<HTMLSpanElement>(null);
   const [item, setItem] = useState(0), [colour, setColour] = useState(1), [touched, setTouched] = useState(false), [warm, setWarm] = useState(false);
   const st = useRef({ angle: 0, frame: 0, key: "", cache: new Map<string, HTMLCanvasElement>(), drag: null as null | { x: number; a: number; t: number; px: number }, vel: 0, seen: false });
@@ -115,24 +118,24 @@ export function OutfitDisplay() {
         <div className="size-full rounded-full bg-[radial-gradient(closest-side,#FFF11040,#0000FE33_55%,transparent)] [transform:rotateX(72deg)]" />
         <svg viewBox="0 0 200 200" className="absolute inset-0 size-full [transform:rotateX(72deg)_rotate(calc(var(--deg,0)*-1deg))]"><circle cx="100" cy="100" r="96" fill="none" stroke="#FFF110" strokeWidth="1.2" strokeDasharray="2 6" /><circle cx="100" cy="100" r="80" fill="none" stroke="#ffffff40" strokeWidth=".8" /><path d="M100 4v12" stroke="#FFF110" strokeWidth="3" /></svg>
       </div>
-      <canvas ref={canvas} width={S} height={S} tabIndex={0} role="slider" aria-label={`Turn the ${items[item].name.toLowerCase()}: drag or use the arrow keys`} aria-valuemin={0} aria-valuemax={355} aria-valuenow={0} aria-valuetext={`${items[item].name}, ${colours[colour].name}`}
+      <canvas ref={canvas} width={S} height={S} tabIndex={0} role="slider" aria-label={t.turn(t.garments[item])} aria-valuemin={0} aria-valuemax={355} aria-valuenow={0} aria-valuetext={`${t.garments[item]}, ${t.colours[colour]}`}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}
         className="relative z-10 size-full cursor-grab touch-pan-y drop-shadow-[0_40px_50px_#000000aa] active:cursor-grabbing" />
-      {chips.map(c => <figure key={c.src} className="chip group absolute z-20 [transform:translate3d(calc(var(--mx,0)*var(--d)*-18px),calc(var(--my,0)*var(--d)*-18px),0)]" style={{ left: `${c.x}%`, top: `${c.y}%`, width: `${c.s}%`, "--d": c.d } as CSSProperties}>
+      {chips.map((c, ci) => <figure key={c.src} className="chip group absolute z-20 [transform:translate3d(calc(var(--mx,0)*var(--d)*-18px),calc(var(--my,0)*var(--d)*-18px),0)]" style={{ left: `${c.x}%`, top: `${c.y}%`, width: `${c.s}%`, "--d": c.d } as CSSProperties}>
         <div className="float overflow-hidden rounded-2xl border border-paper/25 shadow-[0_20px_40px_-12px_#000000cc] transition-[transform,box-shadow] duration-500 group-hover:scale-110 group-hover:shadow-[0_0_0_2px_#FFF110,0_0_40px_#FFF11066]" style={{ animationDelay: `${c.d * -1.7}s` }}>
-          <img src={c.src} alt={`Embroidery sewn at Dony: ${c.label}`} width="600" height="600" loading="lazy" decoding="async" className="aspect-square h-auto w-full object-cover" />
+          <img src={c.src} alt={`${t.embroidery}: ${t.chips[ci]}`} width="600" height="600" loading="lazy" decoding="async" className="aspect-square h-auto w-full object-cover" />
         </div>
-        <figcaption className="pointer-events-none mt-2 text-center text-[11px] font-bold tracking-wide text-paper/0 transition-colors group-hover:text-thread">{c.label}</figcaption>
+        <figcaption className="pointer-events-none mt-2 text-center text-[11px] font-bold tracking-wide text-paper/0 transition-colors group-hover:text-thread">{t.chips[ci]}</figcaption>
       </figure>)}
       <p aria-hidden="true" className="absolute top-[4%] left-1/2 z-20 -translate-x-1/2 rounded-full border border-paper/20 bg-abyss/60 px-3 py-1 font-mono text-xs text-thread backdrop-blur"><span ref={readout}>000°</span></p>
-      {!touched && <p aria-hidden="true" className="hint absolute bottom-[14%] left-1/2 z-20 -translate-x-1/2 rounded-full bg-paper px-4 py-2 text-xs font-bold whitespace-nowrap text-ink shadow-lg">⟲ Drag to turn 360°</p>}
+      {!touched && <p aria-hidden="true" className="hint absolute bottom-[14%] left-1/2 z-20 -translate-x-1/2 rounded-full bg-paper px-4 py-2 text-xs font-bold whitespace-nowrap text-ink shadow-lg">{t.hint}</p>}
     </div>
     <div className="flex flex-col items-center gap-3">
-      <div role="radiogroup" aria-label="Garment" className="flex flex-wrap justify-center gap-2">
-        {items.map((g, i) => <button key={g.id} type="button" role="radio" aria-checked={item === i} onClick={() => { setItem(i); setWarm(true); }} className={`min-h-10 rounded-full border px-4 text-sm font-bold transition-[transform,background-color,color,border-color] hover:-translate-y-0.5 ${item === i ? "border-thread bg-thread text-ink" : "border-paper/25 text-paper hover:border-thread"}`}>{g.name}</button>)}
+      <div role="radiogroup" aria-label={t.garment} className="flex flex-wrap justify-center gap-2">
+        {items.map((g, i) => <button key={g.id} type="button" role="radio" aria-checked={item === i} onClick={() => { setItem(i); setWarm(true); }} className={`min-h-10 rounded-full border px-4 text-sm font-bold transition-[transform,background-color,color,border-color] hover:-translate-y-0.5 ${item === i ? "border-thread bg-thread text-ink" : "border-paper/25 text-paper hover:border-thread"}`}>{t.garments[i]}</button>)}
       </div>
-      <div role="radiogroup" aria-label="Colour" className="flex items-center gap-3">
-        {colours.map((c, i) => <button key={c.id} type="button" role="radio" aria-checked={colour === i} aria-label={c.name} onClick={() => { setColour(i); setWarm(true); }} className={`size-9 rounded-full border-2 transition-transform hover:scale-110 ${colour === i ? "border-thread ring-4 ring-thread/30" : "border-paper/40"}`} style={{ background: c.hex }} />)}
+      <div role="radiogroup" aria-label={t.colour} className="flex items-center gap-3">
+        {colours.map((c, i) => <button key={c.id} type="button" role="radio" aria-checked={colour === i} aria-label={t.colours[i]} onClick={() => { setColour(i); setWarm(true); }} className={`size-9 rounded-full border-2 transition-transform hover:scale-110 ${colour === i ? "border-thread ring-4 ring-thread/30" : "border-paper/40"}`} style={{ background: c.hex }} />)}
       </div>
     </div>
   </div>;
