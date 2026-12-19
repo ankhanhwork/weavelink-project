@@ -6457,3 +6457,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: localhost in headless Edge at 1920, 1440, 1280, 1024 and 375 px; pointer swept across the whole rack; touch taps; EN and VN; three colours; no console errors. Typecheck, build and `npm test` run.
 - Service usage: read-only catalogue queries from localhost.
 - Remaining: none for this slice; owner approved the merge into `dev`.
+
+## 2026-12-19 - Thanh - dev-thanh-mascot-cutout - garments all face left, cleaner mascot (owner request)
+
+- Changed: every garment on the Catalog rack now faces left. The turntables do not all turn the same way, so the script names the sets that face left at 90 degrees (checked by eye) and uses 270 degrees for the rest (265 for the white vest, whose 270 matte has a filled armhole). The hook now sits at the garment's highest point, and the cap no longer overlaps the apron.
+- Mascot: the three poses were cut out again. The pose with the fabric sample had lost part of its cheek; its outline is now traced by hand, and all edges are smoothed with the old backdrop colour removed.
+- Files: `tools/build_showroom_cutouts.mjs`, `lib/showroom.ts`, `lib/showroom-crops.json`, `globals.css`, edge-on cut-outs and mascot pictures in `public/images/showroom/`.
+- Checks: localhost in headless Edge at 1920, 1440, 1280, 1024 and 375 px in all three colours; no console errors. Typecheck, build and `npm test` run.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: owner approved the merge into `dev`. The product page's 360 view of the white vest still shows the filled armhole at about 270 to 280 degrees (existing matte).
