@@ -5,6 +5,11 @@ import {mkdir,readFile,readdir,writeFile} from "node:fs/promises";
 const sharp=createRequire(new URL("../apps/storefront/package.json",import.meta.url))("sharp");
 const src="apps/storefront/public/design-templates",out="apps/storefront/public/images/showroom",SIZE=560;
 await mkdir(out,{recursive:true});
+// Every garment faces left on the rack. The turntables do not all turn the same way, so these sets (checked by eye) face left
+// at 90°; all others do at 270°.
+const leftAt90=/^(jacket-single|jacket-windbreaker|ppe-top)-|^ppe-vest-spin-v1\/navy|^sport-top-spin-v1\/black|^tee-spin-v1\/navy/;
+// The white vest's matte has a filled armhole at 270°, but not at 265°.
+const edgeAngle=set=>leftAt90.test(set)?90:set==="ppe-vest-spin-v1/white"?265:270;
 const crops={};
 for(const folder of (await readdir(src)).filter(f=>f.endsWith("-spin-v1")))for(const colour of ["white","navy","black"]){
   const dir=`${src}/${folder}/${colour}`,{frames}=JSON.parse(await readFile(`${dir}/frames.json`,"utf8"));
@@ -17,11 +22,11 @@ for(const folder of (await readdir(src)).filter(f=>f.endsWith("-spin-v1")))for(c
   const left=fit((l+r)/2),top=fit((t+b)/2),{data:alpha,info}=await matte(0);
   let first=0;while(alpha[first*info.channels]<=128)first++;
   // The edge-on view is how the garment waits on the rack; "wide" is its share of the picture, so neighbours can hang close.
-  const edge=frames.findIndex(f=>f.angle===90),side=(await matte(edge)).data;
-  let sl=s,sr=0;for(let k=0;k<s*s;k++)if(side[k*info.channels]>128){sl=Math.min(sl,k%s);sr=Math.max(sr,k%s);}
-  // Last values: how far below the crop's top edge the front view starts, so it can hang from the rail; left and right of the edge-on view.
+  const edge=frames.findIndex(f=>f.angle===edgeAngle(`${folder}/${colour}`)),side=(await matte(edge)).data;
+  let sl=s,sr=0,peak=-1;for(let k=0;k<s*s;k++)if(side[k*info.channels]>128){if(peak<0)peak=k%s;sl=Math.min(sl,k%s);sr=Math.max(sr,k%s);}
+  // Last values: how far below the crop's top edge the front view starts, so it can hang from the rail; left, right and highest point of the edge-on view.
   const share=v=>Number((v/span).toFixed(3));
-  crops[`${folder}/${colour}`]=[left,top,span,share(Math.floor(first/s)-top),share(sl-left),share(sr-left)];
+  crops[`${folder}/${colour}`]=[left,top,span,share(Math.floor(first/s)-top),share(sl-left),share(sr-left),share(peak-left)];
   for(const [view,frame,mask] of [["front",0,alpha],["side",edge,side]]){
     const rgba=await sharp(`${dir}/${String(frame).padStart(2,"0")}.webp`).ensureAlpha().raw().toBuffer();
     for(let k=0;k<s*s;k++)rgba[k*4+3]=mask[k*info.channels];

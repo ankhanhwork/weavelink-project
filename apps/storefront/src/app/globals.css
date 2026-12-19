@@ -1826,6 +1826,7 @@ form.profile-card { max-width: 30rem; }
 .sr-rail::before { content: ""; position: absolute; top: 1.2rem; left: 0; right: 0; height: .7rem; border-radius: 1rem; background: linear-gradient(#fdfefe, #aab5c4 45%, #6d7a8d); box-shadow: 0 5px 8px #0003; }
 .sr-rail a { position: relative; flex: 0 0 calc(var(--w) * var(--wide) * .72); min-width: 0; transition: flex-basis .45s cubic-bezier(.3, .9, .3, 1); }
 .sr-rail a[data-small] { --w: var(--cap); }
+.sr-rail a[data-small]:not([data-on]) { flex-basis: calc(var(--w) * var(--wide) * 1.1); }
 .sr-rail a[data-on] { z-index: 2; flex-basis: calc(var(--w) * 1.04); }
 .sr-rail .is-next { margin-left: min(.9vw, .8rem); }
 .sr-hanging { position: absolute; top: .55rem; left: 50%; width: var(--w); margin-left: calc(var(--w) / -2); transform-origin: 50% .9rem; }
