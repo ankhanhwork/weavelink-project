@@ -6357,3 +6357,7 @@ Verification on the integrated branch: workspace typecheck and production builds
 ## 2026-12-19 — Nguyễn Hải Minh — dev-nhm-batch-merge — Business value shown as two figures
 
 - Overview "Business value" no longer shows a single net number: it shows "Saved for Dony" (setup cost avoided, setups and hours) beside "Given to customers" (batch discount), plus revenue in batches. The API still returns `net_vnd` (unused by the screen). Typecheck clean; not re-checked in the browser.
+
+## 2026-12-20 — Nguyễn Hải Minh — dev-nhm-batch-merge — Compact planning layout
+
+- Production planning spacing, type sizes and control heights reduced (CSS only, `apps/staff/src/app/globals.css`); Overview now fits about one screen. Checked in the browser with mock batches; Cards view, Settings and mobile not re-checked.
