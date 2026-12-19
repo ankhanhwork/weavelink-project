@@ -129,11 +129,14 @@ const hash=(i,j)=>{const v=Math.sin(i*127.1+j*311.7)*43758.5453;return v-Math.fl
 // Smooth random value from -1 to 1 on a grid of w×h mm cells (never forms stripes of its own).
 const noise=(x,y,w,h)=>{const u=x/w,v=y/h,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j;
   return ((hash(i,j)*(1-a)+hash(i+1,j)*a)*(1-b)+(hash(i,j+1)*(1-a)+hash(i+1,j+1)*a)*b)*2-1;};
-const fabricKind=material=>{const m=(material??'').toLowerCase();
+const kindOf=material=>{const m=(material??'').toLowerCase();
   if(m.includes('kaki')||m.includes('khaki'))return 'khaki';
   if(m.includes('polyester')&&!m.includes('cotton'))return 'polyester';
   if(m.includes('65/35'))return 'blend';
   return m.includes('cotton')?'cotton':null;};
+// Called for every pixel of every mockup frame: remember the answer per material name.
+const kinds=new Map();
+const fabricKind=material=>{if(!kinds.has(material))kinds.set(material,kindOf(material));return kinds.get(material);};
 // Real knit from a CC0 scan (ambientCG Fabric019, see public/design-templates/fabric/README.md), loaded in the browser by
 // loadFabricTiles(); until then (and in Node tests) cotton uses the procedural grain below. One stitch ≈ 5 mm on screen.
 const tiles={};const KNIT_MM=280;

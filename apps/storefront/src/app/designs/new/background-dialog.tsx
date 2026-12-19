@@ -1,4 +1,6 @@
 "use client";
+import {Spinner} from "./spinner";
+import {Info} from "./info";
 import {useEffect,useRef,useState} from "react";
 import {removeSolidBackground,segmentationLayout,applySubjectMask} from "../../../../../../packages/domain/design/background";
 type Method="SubjectSegmentation"|"SolidBackgroundRemoval";
@@ -52,14 +54,13 @@ export function BackgroundDialog({url,onApply,onClose}:{url:string;onApply:(blob
   }
   const subjectMode=method==="SubjectSegmentation";
   return <dialog ref={dialog} className="design-removal-dialog" aria-labelledby="removal-title" onCancel={e=>{e.preventDefault();onClose();}}>
-    <h2 id="removal-title">Remove artwork background</h2>
+    <h2 id="removal-title" className="dt-heading">Remove artwork background<Info align="end">Review the edges on the checkerboard. Apply changes pixels only; the position and size on the garment stay the same. Nothing is saved until you save the design.</Info></h2>
     <label>Method<select value={method} disabled={busy} onChange={e=>{setMethod(e.target.value as Method);setResult(null);setError("");setFallback(false);}}><option value="SubjectSegmentation">Subject segmentation (AI)</option><option value="SolidBackgroundRemoval">Solid background</option></select></label>
-    <p>{subjectMode?"A reduced copy of this artwork is sent to Dony's AI provider (OpenAI via n8n) only to find the background. Your original colours and details are kept; only transparency changes. Nothing is saved until you save the design.":"Solid mode samples the top-left pixel and removes only matching border-connected pixels. It runs in this browser."}</p>
+    <p className="design-note dt-heading">{subjectMode?"A reduced copy is sent to Dony's AI provider.":"Runs in this browser."}<Info align="start">{subjectMode?"A reduced copy of this artwork is sent to Dony's AI provider (OpenAI via n8n) only to find the background. Your original colours and details are kept; only transparency changes.":"Solid mode samples the top-left pixel and removes only matching border-connected pixels."}</Info></p>
     {!subjectMode&&<label>Tolerance (5–100)<input type="number" min={5} max={100} value={tolerance} disabled={busy} onChange={e=>{setTolerance(e.target.valueAsNumber);setResult(null);}}/></label>}
-    <div className="design-removal-images"><figure><figcaption>Original</figcaption><img src={url} alt="Original artwork"/></figure><figure><figcaption>Transparent result</figcaption>{preview?<img src={preview} alt="Reviewed artwork with transparent background"/>:<p>{busy?"Processing…":"Process to review the result."}</p>}</figure></div>
+    <div className="design-removal-images"><figure><figcaption>Original</figcaption><img src={url} alt="Original artwork"/></figure><figure><figcaption>Transparent result</figcaption>{busy?<div className="dt-loading"><Spinner label="Removing background"/></div>:preview?<img src={preview} alt="Reviewed artwork with transparent background"/>:<p className="design-note">Press Remove background to see the result.</p>}</figure></div>
     {error&&<p role="alert">{error}</p>}
     {fallback&&<button type="button" onClick={()=>{setMethod("SolidBackgroundRemoval");setError("");setFallback(false);}}>Use Solid background instead</button>}
-    <p role="status">{busy?(subjectMode?"Finding the subject. This can take up to a minute. No design is saved.":"Processing in this browser. No design is saved."):"Review the edges on the checkerboard. Apply changes pixels only; physical placement stays the same."}</p>
-    <div className="design-actions"><button disabled={busy||(!subjectMode&&(!Number.isInteger(tolerance)||tolerance<5||tolerance>100))} onClick={()=>void process()}>Remove background</button><button disabled={!result||busy} onClick={()=>result&&onApply(result.blob,result.method)}>Apply</button><button onClick={onClose}>Cancel</button></div>
+    <div className="design-actions"><button className="dt-btn" disabled={busy||(!subjectMode&&(!Number.isInteger(tolerance)||tolerance<5||tolerance>100))} onClick={()=>void process()}>Remove background</button><button className="dt-btn dt-primary" disabled={!result||busy} onClick={()=>result&&onApply(result.blob,result.method)}>Apply</button><button className="dt-btn" onClick={onClose}>Cancel</button></div>
   </dialog>;
 }
