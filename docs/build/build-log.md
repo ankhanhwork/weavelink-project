@@ -6475,3 +6475,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: all 72 white frames and the repaired navy and black frames viewed on the stage colours; rack and product page 360 view on localhost in headless Edge; all 12 white front cut-outs viewed, no other patch found. Typecheck, build and `npm test` run.
 - Service usage: read-only catalogue queries from localhost.
 - Remaining: owner approved the merge into `dev`. The white vest's armhole in the 360 view is still open.
+
+## 2026-12-19 18:20 - Thanh - dev-thanh-vest-cutout - safety vest armholes and V-neck (owner request)
+
+- Fixed: the white vest's armhole was filled with studio backdrop when turned sideways (about 270 to 280 degrees), and smaller gaps were filled at other angles. Its V-neck was cut out although the photos show the inside of the back panel there. `tools/fix_vest_mattes.py` (new) keeps the outer outline and reopens only what shows the backdrop; nine white frames are traced by hand.
+- Also repaired in the same mattes: missed slits in the navy and black vests, and see-through reflective tape in navy frames 6-9 and black 65.
+- Files: `tools/fix_vest_mattes.py`, vest mattes in `public/design-templates/ppe-vest-spin-v1/`, vest cut-outs in `public/images/showroom/`, `lib/showroom-crops.json`, `tools/build_showroom_cutouts.mjs` (the white vest no longer needs its 265 degree exception).
+- Also affects: the design tool, which uses the same mattes. It was not opened.
+- Checks: repaired mattes viewed on contrast sheets; rack and product page 360 view (six angles, white) on localhost in headless Edge, no console errors. Typecheck and build pass; `npm test` 465/465.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: owner approved the merge into `dev`. In a few white frames (about 46-52) the edge of the narrow far gap is slightly uneven. The navy photos 51-54 have a shiny spot on the shoulder, which is in the photo itself.
