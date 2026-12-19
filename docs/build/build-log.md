@@ -6472,3 +6472,15 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: none.
 - Remaining: the open items in SOURCES.md. Not pushed; waits for the owner's approval.
 
+## 2026-12-19 21:40 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Hero seam, progress line removed, design button to contact
+
+- Task: the owner asked for “Ask Dony to design it” to go to the contact page and for the yellow progress line to be removed completely. The hero's thread ran under the colour buttons, did not match the dashed threads below, and the backgrounds above and below it did not meet on it.
+- Changed:
+  - `apps/storefront/src/app/page.tsx`: progress line removed; hero thread replaced by `<Seam color="#06104A" below />` with more bottom padding; the “Ask Dony to design it” link goes to `/contact` instead of `/design-requests/new`.
+  - `apps/storefront/src/app/home/story-motion.tsx`: the progress trigger and header measurement removed.
+  - `apps/storefront/src/app/home/story.css`: progress and hero-draw rules removed.
+  - Docs: EFFECTS.md (Revision 8).
+- Checks: typecheck and production build pass. At 1440×900 (EN, VI) and 1280×800: no hero control reaches the seam (seam top 916 px, last control above it), the area below the thread matches chapter 01, no progress element remains, and the button links to `/contact`. Lighthouse desktop: home 97/100, CLS 0.001.
+- Service usage: none.
+- Remaining: the open items in SOURCES.md. Not pushed; waits for the owner's approval.
+

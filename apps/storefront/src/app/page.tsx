@@ -88,12 +88,10 @@ export default async function Home() {
   const steps = [...f.floors].reverse();
   return <main data-no-translate className="story font-[family-name:var(--font-sans)] text-ink">
     <StoryMotion />
-    <div aria-hidden="true" className="story-progress pointer-events-none fixed inset-x-0 top-[var(--hh,0px)] z-50 h-[3px] bg-thread" />
 
     {/* HERO — a real 360° garment on a lit turntable */}
     <section className="bg-deep grain relative isolate overflow-hidden text-paper">
-      <svg aria-hidden="true" viewBox="0 0 1440 120" preserveAspectRatio="none" className="absolute inset-x-0 bottom-4 -z-10 h-24 w-full"><path pathLength={1} className="hero-draw" d="M-20 70C240 20 420 110 720 60s520-40 740 10" fill="none" stroke="#FFF110" strokeWidth="2.5" strokeLinecap="round" /></svg>
-      <div className="mx-auto grid min-h-[calc(100svh-5rem)] max-w-7xl items-center gap-10 px-6 py-16 md:px-12 lg:grid-cols-[1fr_1.05fr]">
+      <div className="mx-auto grid min-h-[calc(100svh-5rem)] max-w-7xl items-center gap-10 px-6 pt-12 pb-28 md:px-12 lg:grid-cols-[1fr_1.05fr]">
         <div className="flex flex-col gap-7">
           <h1 className={`${vi ? "text-[clamp(3rem,6.2vw,5.6rem)] leading-[1] whitespace-pre-line" : "text-[clamp(3.2rem,8.4vw,7.6rem)] leading-[.9]"} font-extrabold tracking-[-.05em]`}>
             <span className="block overflow-hidden pb-2"><span className="rise block">{t.hero.line1}</span></span>
@@ -110,6 +108,7 @@ export default async function Home() {
         </div>
         <OutfitDisplay lang={lang} />
       </div>
+      <Seam color="#06104A" below />
     </section>
 
     <Tear n="01" {...t.tears[0]} chapter={t.chapter} vi={vi} photo="/images/dony/workshop-folding.webp" paper="#06104A" />
@@ -228,7 +227,7 @@ export default async function Home() {
             <p className="text-lg leading-relaxed text-paper/85">{t.make.lead}</p>
             <div className="flex flex-wrap gap-3">
               <a href="/catalog" className="group inline-flex min-h-12 items-center gap-2 rounded-full bg-thread px-6 font-extrabold text-ink no-underline shadow-[0_0_40px_#FFF11055] transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-[0_0_60px_#FFF11088] active:scale-95">{t.make.start} <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></a>
-              <a href="/design-requests/new" className="inline-flex min-h-12 items-center rounded-full border border-paper/40 px-6 font-bold text-paper no-underline transition-colors hover:border-thread hover:text-thread">{t.make.ask}</a>
+              <a href="/contact" className="inline-flex min-h-12 items-center rounded-full border border-paper/40 px-6 font-bold text-paper no-underline transition-colors hover:border-thread hover:text-thread">{t.make.ask}</a>
             </div>
           </div>
         </div>

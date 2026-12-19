@@ -30,9 +30,6 @@ export function StoryMotion() {
       const seen = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("in-view", e.isIntersecting)));
       root.querySelectorAll(":scope > section").forEach(s => seen.observe(s));
 
-      // Reading progress: a thin thread along the bottom edge of the sticky site header, fed by one CSS variable.
-      root.style.setProperty("--hh", `${document.querySelector("header")?.getBoundingClientRect().height ?? 0}px`);
-      const progress = ScrollTrigger.create({ trigger: root, start: "top top", end: "bottom bottom", onUpdate: s => root.style.setProperty("--p", s.progress.toFixed(4)) });
 
       mm.add("(prefers-reduced-motion: reduce)", () => {
         q("[data-reveal],[data-words],[data-rows] > li,[data-scene-copy]").forEach(el => gsap.from(el, { autoAlpha: 0, duration: .6, scrollTrigger: { trigger: el, start: "top 90%", once: true } }));
@@ -125,7 +122,7 @@ export function StoryMotion() {
       let h = root.offsetHeight, wait = 0;
       const grow = new ResizeObserver(() => { if (root.offsetHeight === h) return; h = root.offsetHeight; clearTimeout(wait); wait = window.setTimeout(() => { ScrollTrigger.refresh(); lenis?.resize(); }, 150); });
       grow.observe(root);
-      undo = () => { mm.revert(); progress.kill(); seen.disconnect(); grow.disconnect(); clearTimeout(wait); gsap.ticker.remove(tick); lenis?.destroy(); };
+      undo = () => { mm.revert(); seen.disconnect(); grow.disconnect(); clearTimeout(wait); gsap.ticker.remove(tick); lenis?.destroy(); };
     };
     // The hero needs none of this, so set up the scroll story at the first sign of a reader
     // (scroll, wheel, touch, mouse move, key), after load. Nothing below the fold is hidden while it waits.
