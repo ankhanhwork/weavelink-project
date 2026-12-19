@@ -101,6 +101,13 @@ html.lenis, html.lenis body { height: auto; }
   .review-card { transition: opacity .3s; }
 }
 
+/* Homepage ending: the dashed thread keeps running along the top, and the two next-step cards lift on hover. */
+@keyframes end-thread { to { stroke-dashoffset: -240; } }
+.end-thread path { animation: end-thread 8s linear infinite; }
+.end-card { transition: translate .5s cubic-bezier(.16, 1, .3, 1), box-shadow .5s; }
+.end-card:hover { translate: 0 -6px; box-shadow: 0 34px 60px -30px #030723aa; }
+@media (prefers-reduced-motion: reduce) { .end-thread path { animation: none; } .end-card:hover { translate: none; } }
+
 /* Contact page: a few quiet entrances only. The photo settles, the copy and the form rise once, and the map card and the
    three tips fade up as they scroll into view. Everything is off under reduced motion. */
 @keyframes contact-zoom { from { transform: scale(1.08); } to { transform: none; } }

@@ -2,7 +2,7 @@ import "./home/story.css";
 import { Fragment } from "react";
 import { cookies } from "next/headers";
 import { LANG_COOKIE, toLang } from "@weavelink/auth/language";
-import { facts, factorySource, rating } from "./home/content";
+import { contact, facts, factorySource, rating } from "./home/content";
 import { copy } from "./home/copy";
 import { OutfitDisplay } from "./home/outfit-display";
 import { ReviewField } from "./home/review-field";
@@ -16,12 +16,17 @@ const Words = ({ text }: { text: string }) => <>{text.split(" ").map((w, i) => <
 const Chapter = ({ n, name, dark }: { n: string; name: string; dark?: boolean }) => <p data-reveal className={`flex items-center gap-3 text-xs font-extrabold uppercase tracking-[.2em] ${dark ? "text-thread" : "text-dony"}`}><span className={`grid size-9 place-items-center rounded-full border-2 ${dark ? "border-thread" : "border-dony"}`}>{n}</span>{name}</p>;
 const Source = ({ href, label }: { href: string; label: string }) => <a href={href} target="_blank" rel="noreferrer" className="text-xs text-ink-muted underline underline-offset-4 hover:text-dony">{label}: {new URL(href).hostname.replace("www.", "")}</a>;
 
-/** Highlights key phrases: a glowing yellow word over a marker stroke that sweeps in. */
+/** Highlights key phrases: a glowing yellow word over a marker stroke that sweeps in. A word joined to a key by a
+ *  no-break space ("Đúng\u00a0giá") stays on the same line as it. */
 const Hl = ({ text, keys }: { text: string; keys: string[] }) => {
   const parts = text.split(new RegExp(`(${keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "i"));
-  return <>{parts.map((p, i) => keys.some(k => k.toLowerCase() === p.toLowerCase())
-    ? <span key={i} className="key relative isolate inline-block"><span aria-hidden="true" className="key-hl absolute inset-x-[-.08em] bottom-[.06em] -z-10 h-[.4em] origin-left rounded-sm bg-dony" /><span className="glow">{p}</span></span>
-    : <Fragment key={i}>{p}</Fragment>)}</>;
+  const isKey = (p: string) => keys.some(k => k.toLowerCase() === p.toLowerCase());
+  return <>{parts.map((p, i) => {
+    if (!isKey(p)) return <Fragment key={i}>{isKey(parts[i + 1] ?? "") ? p.replace(/[^ ]*\u00a0$/, "") : p}</Fragment>;
+    const lead = (parts[i - 1] ?? "").match(/[^ ]*\u00a0$/)?.[0];
+    const key = <span className="key relative isolate inline-block"><span aria-hidden="true" className="key-hl absolute inset-x-[-.08em] bottom-[.06em] -z-10 h-[.4em] origin-left rounded-sm bg-dony" /><span className="glow">{p}</span></span>;
+    return lead ? <span key={i} className="whitespace-nowrap">{lead}{key}</span> : <Fragment key={i}>{key}</Fragment>;
+  })}</>;
 };
 
 /** Torn chapter break: the yellow thread cuts across the previous colour, the sheet rips in two (top half up, bottom half
@@ -174,7 +179,6 @@ export default async function Home() {
               <h3 className="text-2xl font-extrabold tracking-[-.02em]">{a.title}</h3>
               <p className="font-semibold text-dony">{a.by}{a.when && <> · {a.when}</>}</p>
               <p className="text-ink-muted">{a.reason}</p>
-              <p className="text-sm text-ink-muted">{t.awards.photo}</p>
             </div>
           </article>)}
         </div>
@@ -216,6 +220,37 @@ export default async function Home() {
           </div>
         </div>
         <div data-reveal className="rounded-[2rem] border border-paper/10 bg-[linear-gradient(160deg,#ffffff0d,#ffffff03)] p-5 md:p-10"><StudioSlot lang={lang} /></div>
+      </div>
+    </section>
+
+    {/* 07 NEXT STEP — the story ends where the order begins: pick from the catalogue, or talk to Dony */}
+    <section className="on-paper relative isolate overflow-hidden bg-paper px-6 py-20 md:px-12 md:py-28">
+      <svg aria-hidden="true" viewBox="0 0 1200 120" preserveAspectRatio="none" className="end-thread absolute inset-x-0 top-0 -z-10 h-28 w-full"><path d="M0 60 C 200 10, 400 110, 600 60 S 1000 10, 1200 60" fill="none" stroke="#FFF110" strokeWidth="3" strokeDasharray="14 10" /></svg>
+      <div className="mx-auto flex max-w-6xl flex-col gap-12">
+        <div className="flex flex-col items-center gap-5 text-center">
+          <Chapter n="07" name={t.end.name} />
+          <h2 data-words className={`max-w-4xl ${vi ? "text-[clamp(2.2rem,4.4vw,3.8rem)] leading-[1.1]" : "text-[clamp(2.4rem,5vw,4.4rem)] leading-[1.04]"} font-extrabold tracking-[-.04em]`}><Words text={t.end.title} /></h2>
+          <p data-reveal className="max-w-2xl text-lg leading-relaxed text-ink-muted">{t.end.lead}</p>
+        </div>
+        <div className="grid gap-6 md:grid-cols-2">
+          <a data-reveal href="/catalog" className="end-card group relative isolate flex min-h-[28rem] flex-col justify-end gap-3 overflow-hidden rounded-[2rem] p-9 text-paper no-underline">
+            <img src="/images/dony/sport-tees.webp" alt="" width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
+            <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#03072310_15%,#030723f0_80%)]" />
+            <span className="font-mono text-sm tracking-[.14em] text-thread uppercase">01 · {t.end.catalog.kicker}</span>
+            <span className="text-3xl font-extrabold tracking-[-.025em]">{t.end.catalog.title}</span>
+            <span className="max-w-md leading-relaxed text-paper/85">{t.end.catalog.text}</span>
+            <span className="mt-4 inline-flex min-h-12 w-fit items-center gap-2 rounded-full bg-thread px-6 font-extrabold text-ink shadow-[0_0_40px_#FFF11055] transition-shadow group-hover:shadow-[0_0_60px_#FFF11099]">{t.end.catalog.cta} <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></span>
+          </a>
+          <a data-reveal href="/contact" className="end-card group relative isolate flex min-h-[28rem] flex-col justify-end gap-3 overflow-hidden rounded-[2rem] bg-dony p-9 text-paper no-underline">
+            <img src="/images/dony/workshop-folding.webp" alt="" width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 -z-20 size-full object-cover opacity-25 mix-blend-luminosity transition-transform duration-700 ease-out group-hover:scale-105" />
+            <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#0000FE33_10%,#0000FEf0_80%)]" />
+            <span className="font-mono text-sm tracking-[.14em] text-thread uppercase">02 · {t.end.contact.kicker}</span>
+            <span className="text-3xl font-extrabold tracking-[-.025em]">{t.end.contact.title}</span>
+            <span className="max-w-md leading-relaxed text-paper/85">{t.end.contact.text}</span>
+            <span className="text-paper/85"><strong className="text-xl text-paper">{contact.phones[0].display}</strong> · {t.end.contact.hotline}</span>
+            <span className="mt-4 inline-flex min-h-12 w-fit items-center gap-2 rounded-full bg-paper px-6 font-extrabold text-dony transition-colors group-hover:bg-thread group-hover:text-ink">{t.end.contact.cta} <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></span>
+          </a>
+        </div>
       </div>
     </section>
 

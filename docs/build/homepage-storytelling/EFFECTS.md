@@ -58,3 +58,10 @@ Library choice: **GSAP 3 + ScrollTrigger**. It is free, including its plugins. I
 | /contact | Small hovers | Inputs get a blue focus ring, chips and tips lift a few pixels, the send arrow moves right | — | CSS transitions |
 
 **prefers-reduced-motion on /contact.** All four effects are off.
+
+**Revision 6 (19 Dec 2026, owner's request).** The hero's second button now reads “Contact us” and opens `/contact`. In the promise scene only the nouns glow yellow (“price”, “time”, “quality”); “Right”/“On” and the Vietnamese “Đúng” are white and stay on the same line as their noun. The “Photo: Dony” credit under the awards is gone. The homepage now ends with chapter 07, so the story leads into the catalogue or the contact page. On `/contact` the three quote tips come before the map, and the map card was redesigned.
+
+| Section | Effect | What the visitor sees | Inspired by | Implementation |
+|---|---|---|---|---|
+| 07 Your next step (new) | Closing thread and two doors | A dashed yellow thread keeps running along the top of the section. Two large cards: “Choose from the catalogue” (photo of Dony's jerseys, yellow button to `/catalog`) and “Talk to the uniform team” (Dony blue, hotline, white button to `/contact`). The heading rises word by word, the cards fade up, and on hover a card lifts while its photo slowly zooms | End-of-story CTAs on Shopify Editions pages | Existing `data-words` and `data-reveal`; SVG `stroke-dashoffset` loop; CSS `translate` and `scale` transitions. The loop and lift are off under reduced motion |
+| /contact map card | Address card | A card on the right of the map with a workshop photo header, address, hours and phone rows with icons, and two buttons: “Get directions” (opens Google Maps in a new tab) and “Call us” | — | Static markup; it still fades up as it scrolls into view |

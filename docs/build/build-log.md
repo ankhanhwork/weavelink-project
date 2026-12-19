@@ -6441,3 +6441,22 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: none. The Google Maps embed loads from Google in the visitor's browser.
 - Remaining: the open items in SOURCES.md. The shared header still fails label-content-name-mismatch on the brand link (outside this task). Not pushed; waits for the owner's approval.
 
+## 2026-12-19 20:10 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Homepage ending, promise colours, contact map card
+
+- Task: the owner asked to rename the hero's “Talk to the factory” to “Contact us” linking to the contact page, to make “Đúng” in the promise scene white, to drop “Ảnh: Dony” under the awards, and to give the homepage an ending that sends visitors on to the catalogue or the contact page. On the contact page: move the quote tips above the map, redesign the map card, and open directions in a new tab.
+- Changed:
+  - `apps/storefront/src/app/page.tsx`: new chapter 07 “Your next step” with catalogue and contact cards; the award photo credit removed; `Hl` keeps a word joined by a no-break space on the key's line.
+  - `apps/storefront/src/app/home/copy.ts`: hero button text, the ending copy, the map card labels; the award credit removed.
+  - `apps/storefront/src/app/home/content.ts`: promise keys are the nouns only, joined to “Right”/“On”/“Đúng” by no-break spaces.
+  - `apps/storefront/src/app/home/story.css`: the ending's running thread and card lift.
+  - `apps/storefront/src/app/contact/page.tsx`: tips above the map; new map card with photo header, icon rows and Directions and Call buttons.
+  - Docs: EFFECTS.md (Revision 6).
+- Checks:
+  - Typecheck and production build pass.
+  - At 1440×900 in English and Vietnamese with wheel scrolling: the promise line breaks as “Đúng giá. Đúng hẹn. / Đúng chất lượng.”; the ending and the map card show no overflow; the hero's second button reads “Contact us”/“Liên hệ” and links to `/contact`; no award credit remains.
+  - “Get directions” opens Google Maps in a new tab and the contact page stays open (checked in Chrome; the link already had `target="_blank"`, now with `rel="noopener noreferrer"` and a screen-reader “opens in a new tab” note).
+  - Lighthouse desktop on localhost: home 98/100, contact 99/100, CLS 0.001.
+  - Mobile and tablet not checked (out of scope).
+- Service usage: none.
+- Remaining: the open items in SOURCES.md. Not pushed; waits for the owner's approval.
+

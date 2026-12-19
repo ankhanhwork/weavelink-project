@@ -6,7 +6,7 @@ const en = {
   hero: {
     line1: "One thread.", line2a: "Every ", line2b: "uniform.",
     lead: "From a workshop in Bình Chánh, Dony sews uniforms for gyms, taxis, resorts and factories. Turn the garment, pick a colour, then design your own team's uniform in WeaveLink.",
-    design: "Design your uniform", talk: "Talk to the factory",
+    design: "Design your uniform", talk: "Contact us",
     stats: [["100+", "garment workers"], ["4", "production lines"], ["30", "pieces minimum"]],
   },
   outfit: {
@@ -38,12 +38,18 @@ const en = {
     lead: (n: number) => `${n} projects from Dony's own posts.`, turn: "Scroll or drag to turn.",
     partner: "Partner today", past: "Past client", prev: "Previous project", next: "Next project",
   },
-  awards: { name: "Recognition", title: "Thanked for standing with the community.", photo: "Photo: Dony" },
+  awards: { name: "Recognition", title: "Thanked for standing with the community." },
   voices: { name: "What customers say", title: "Heard on the factory floor.", outOf: " out of 5", reviews: (n: number) => `${n} reviews`, on: "on Google Maps", original: "Original" },
   make: {
     name: "Make yours", title: "Your team is next on the thread.",
     lead: "Try it here: pick a Dony garment, dye the fabric and stitch on a logo. In WeaveLink you add your real logo and colours, approve the digital mockup and a physical sample, and Dony sews the rest, from 30 pieces.",
     start: "Start designing in WeaveLink", ask: "Ask Dony to design it",
+  },
+  end: {
+    name: "Your next step", title: "The thread is ready. Where do we start?",
+    lead: "Choose a garment from the catalogue and design it in WeaveLink, or tell Dony what your team needs and the uniform team will get back to you.",
+    catalog: { kicker: "Design it yourself", title: "Choose from the catalogue", text: "Browse Dony's garments, pick one and add your logo and colours in WeaveLink.", cta: "Browse the catalogue" },
+    contact: { kicker: "Let Dony help", title: "Talk to the uniform team", text: "Send a short brief, call the hotline or message us on Zalo.", cta: "Contact us", hotline: "Hotline · Zalo" },
   },
   studio: {
     garments: ["T-shirt", "Polo", "Office shirt", "Work shirt", "Work jacket", "Windbreaker", "Safety vest", "Apron", "Cap"],
@@ -73,7 +79,8 @@ const en = {
     mailSubject: (type: string, name: string) => `${type} – ${name}`,
     mail: { name: "Name", company: "Company", phone: "Phone/Zalo", email: "Email", type: "Topic" },
     visit: "Visit the workshop", visitLead: "See fabrics, samples and the sewing lines before you order.",
-    place: "Dony Garment Manufacturing", directions: "Get directions",
+    place: "Dony Garment Manufacturing", directions: "Get directions", newTab: "opens in a new tab",
+    addressLabel: "Address", hoursLabel: "Opening hours", call: "Call us",
     mapTitle: "Dony's workshop on Google Maps",
     prepTitle: "What helps us quote faster",
     prep: [["Product", "T-shirts, polos, shirts, jackets, caps or aprons, or a garment you have in mind."], ["Quantity", "A rough number of pieces and sizes. Orders start from 30 pieces."], ["Logo & colours", "Your logo file, brand colours and where the logo should go."]],
@@ -84,7 +91,7 @@ const vi: typeof en = {
   hero: {
     line1: "Một\nđường chỉ.", line2a: "Mọi bộ\n", line2b: "đồng phục.",
     lead: "Từ xưởng may ở Bình Chánh, Dony may đồng phục cho phòng gym, hãng taxi, khu nghỉ dưỡng và nhà máy. Xoay thử chiếc áo, chọn màu, rồi tự thiết kế đồng phục cho đội của bạn trên WeaveLink.",
-    design: "Thiết kế đồng phục", talk: "Liên hệ xưởng may",
+    design: "Thiết kế đồng phục", talk: "Liên hệ",
     stats: [["100+", "công nhân may"], ["4", "chuyền sản xuất"], ["30", "sản phẩm tối thiểu"]],
   },
   outfit: {
@@ -116,12 +123,18 @@ const vi: typeof en = {
     lead: (n: number) => `${n} dự án từ chính các bài viết của Dony.`, turn: "Cuộn hoặc kéo để xoay.",
     partner: "Đối tác hiện tại", past: "Đã hợp tác", prev: "Dự án trước", next: "Dự án tiếp theo",
   },
-  awards: { name: "Ghi nhận", title: "Được ghi nhận vì đồng hành cùng cộng đồng.", photo: "Ảnh: Dony" },
+  awards: { name: "Ghi nhận", title: "Được ghi nhận vì đồng hành cùng cộng đồng." },
   voices: { name: "Khách hàng nói gì", title: "Lời khen từ chính khách hàng.", outOf: " trên 5", reviews: (n: number) => `${n} đánh giá`, on: "trên Google Maps", original: "Nguyên văn" },
   make: {
     name: "Tự thiết kế", title: "Đến lượt đồng phục của đội bạn.",
     lead: "Thử ngay tại đây: chọn một sản phẩm của Dony, đổi màu vải và thêu logo. Trên WeaveLink, bạn dùng logo và màu thật của mình, duyệt mockup và mẫu may thực tế, rồi Dony may phần còn lại, từ 30 sản phẩm.",
     start: "Thiết kế trên WeaveLink", ask: "Nhờ Dony thiết kế",
+  },
+  end: {
+    name: "Bước tiếp theo", title: "Đường chỉ đã sẵn sàng. Bắt đầu từ đâu?",
+    lead: "Chọn một sản phẩm trong danh mục để thiết kế trên WeaveLink, hoặc cho Dony biết đội của bạn cần gì, bộ phận đồng phục sẽ liên hệ lại.",
+    catalog: { kicker: "Tự thiết kế", title: "Chọn sản phẩm trong danh mục", text: "Xem các mẫu đồng phục của Dony, chọn một mẫu rồi thêm logo và màu sắc trên WeaveLink.", cta: "Xem danh mục sản phẩm" },
+    contact: { kicker: "Để Dony hỗ trợ", title: "Trao đổi với bộ phận đồng phục", text: "Gửi yêu cầu ngắn, gọi hotline hoặc nhắn Zalo cho Dony.", cta: "Liên hệ", hotline: "Hotline · Zalo" },
   },
   studio: {
     garments: ["Áo thun", "Áo polo", "Sơ mi", "Sơ mi bảo hộ", "Áo khoác", "Áo gió", "Áo phản quang", "Tạp dề", "Mũ"],
@@ -151,7 +164,8 @@ const vi: typeof en = {
     mailSubject: (type: string, name: string) => `${type} – ${name}`,
     mail: { name: "Họ tên", company: "Công ty", phone: "Điện thoại/Zalo", email: "Email", type: "Nội dung cần hỗ trợ" },
     visit: "Ghé thăm xưởng may", visitLead: "Xem vải, hàng mẫu và chuyền may trước khi đặt hàng.",
-    place: "Xưởng may đồng phục Dony", directions: "Chỉ đường",
+    place: "Xưởng may đồng phục Dony", directions: "Chỉ đường", newTab: "mở trong tab mới",
+    addressLabel: "Địa chỉ", hoursLabel: "Giờ làm việc", call: "Gọi xưởng",
     mapTitle: "Xưởng may Dony trên Google Maps",
     prepTitle: "Thông tin giúp báo giá nhanh hơn",
     prep: [["Sản phẩm", "Áo thun, polo, sơ mi, áo khoác, mũ, tạp dề hoặc mẫu bạn đang hình dung."], ["Số lượng", "Số lượng và size ước tính. Dony nhận đơn từ 30 sản phẩm."], ["Logo & màu sắc", "File logo, màu thương hiệu và vị trí muốn đặt logo."]],

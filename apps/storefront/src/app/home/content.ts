@@ -16,7 +16,7 @@ export const rating = { score: "5.0", count: 6 };
 const en = {
   belief: [
     { tag: "Mission", text: "To create and give the greatest benefit to customers, employees, shareholders and society.", keys: ["greatest benefit", "customers", "employees", "society"] },
-    { tag: "Our promise", text: "Right price. On time. Right quality.", keys: ["Right price", "On time", "Right quality"] },
+    { tag: "Our promise", text: "Right\u00a0price. On\u00a0time. Right\u00a0quality.", keys: ["price", "time", "quality"] },
     { tag: "Vision", text: "To become Vietnam's number one garment company in customer satisfaction, employee welfare, revenue and taxes paid for the national good.", keys: ["number one", "customer satisfaction", "employee welfare"], values: "Core values: |Worthy · Always growing" },
     { tag: "Where we are heading", text: "Modern production technology, highly skilled people, wider export markets, research and new products.", keys: ["Modern production technology", "highly skilled people", "wider export markets", "research and new products"] },
   ] as Scene[],
@@ -55,7 +55,7 @@ const en = {
 const vi: typeof en = {
   belief: [
     { tag: "Sứ mệnh", text: "Tạo ra và trao đi lợi ích tối đa cho khách hàng, nhân viên, cổ đông và xã hội.", keys: ["lợi ích tối đa", "khách hàng", "nhân viên", "xã hội"] },
-    { tag: "Cam kết", text: "Đúng giá. Đúng hẹn. Đúng chất lượng.", keys: ["Đúng giá", "Đúng hẹn", "Đúng chất lượng"] },
+    { tag: "Cam kết", text: "Đúng\u00a0giá. Đúng\u00a0hẹn. Đúng\u00a0chất\u00a0lượng.", keys: ["giá", "hẹn", "chất\u00a0lượng"] },
     { tag: "Tầm nhìn", text: "Trở thành công ty số 1 về may mặc tại Việt Nam về độ hài lòng của khách hàng, chế độ cho nhân viên, doanh thu và đóng thuế cho lợi ích quốc gia.", keys: ["số 1", "độ hài lòng của khách hàng", "chế độ cho nhân viên"], values: "Giá trị cốt lõi: |Xứng đáng · Liên tục phát triển" },
     { tag: "Định hướng phát triển", text: "Đầu tư công nghệ sản xuất hiện đại, phát triển nguồn nhân lực chất lượng cao, mở rộng thị trường xuất khẩu, nghiên cứu sản phẩm mới.", keys: ["công nghệ sản xuất hiện đại", "nguồn nhân lực chất lượng cao", "thị trường xuất khẩu", "sản phẩm mới"] },
   ],
