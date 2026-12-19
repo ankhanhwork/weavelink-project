@@ -6506,3 +6506,15 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: none.
 - Remaining: mobile and tablet tuning; the old `.catalog-*` rules in `globals.css` stay for the search panel, and the unused ones were not removed. Not pushed; waits for the owner's approval.
 
+## 2026-12-19 23:40 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Catalog help card as a stitched patch with a hang tag
+
+- Task: the owner asked for a more creative "Can't find the right garment?" card on the catalog.
+- Changed:
+  - `apps/storefront/src/app/catalog/catalog-grid.tsx`: the help card is now a stitched patch with the quote-prep chips, the hotline, a framed workshop photo and the contact link as a swinging hang tag.
+  - `apps/storefront/src/app/catalog/copy.tsx`: split title, "Or call", the tag line and the photo alt text, in EN and VI.
+  - `apps/storefront/src/app/home/story.css`: stitch border and the tag sway, off under reduced motion.
+  - Docs: EFFECTS.md (Catalog revision 1).
+- Checks: typecheck and production build pass. Captured at 1440×900 in EN and VI: the tag links to `/contact`. Lighthouse desktop on `/catalog`: 97/100.
+- Service usage: none.
+- Remaining: not pushed; waits for the owner's approval.
+

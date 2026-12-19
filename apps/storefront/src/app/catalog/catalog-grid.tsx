@@ -262,19 +262,35 @@ export function CatalogGrid({lang}:{lang:Lang}) {
     </li>;
   }
 
+  // "Let Dony help": a stitched fabric patch with a real photo of Dony's team, and the contact link as a swinging hang tag.
   function helpTile() {
-    return <li className={`cat-card bg-deep grain relative isolate flex overflow-hidden rounded-[1.75rem] text-paper ${spanClass} ${wide?"min-h-[28rem] flex-col justify-between gap-6 p-7 xl:min-h-0 xl:flex-row xl:items-end xl:gap-12 xl:p-12 xl:pt-24":"min-h-[28rem] flex-col justify-between gap-6 p-7"}`} style={delay(helpAt)}>
-      <svg viewBox="0 0 300 120" aria-hidden="true" preserveAspectRatio="none" className={`pointer-events-none absolute inset-x-0 -z-10 w-full ${wide?"top-24 h-28 xl:top-4 xl:h-16":"top-24 h-28"}`}><path d="M-10 70 C 60 10, 120 120, 190 60 S 280 20, 320 60" fill="none" stroke="#FFF110" strokeWidth="2.5" strokeDasharray="10 8" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="seam-thread" /></svg>
-      <div className={`flex flex-1 flex-col gap-6 ${wide?"xl:gap-4":""}`}>
-        <p className="font-mono text-xs tracking-[.2em] text-thread uppercase">{help.kicker}</p>
-        <div className={`mt-auto ${wide?"xl:mt-10":""}`}>
-          <h3 className={`text-[1.9rem] leading-[1.1] font-extrabold tracking-[-.03em] ${wide?"xl:text-[2.6rem]":""}`}>{t.help}</h3>
-          <p className="mt-3 max-w-md text-paper/80">{help.text}</p>
+    const c=homeCopy(lang).contact, [before,key,after]=t.help;
+    return <li className={`cat-card bg-deep grain relative isolate overflow-hidden rounded-[1.75rem] text-paper ${spanClass} ${wide?"xl:grid xl:grid-cols-[1.1fr_1fr]":""}`} style={delay(helpAt)}>
+      <span aria-hidden="true" className="patch-stitch pointer-events-none absolute inset-3 z-[2] rounded-[1.25rem]" />
+      <div className={`relative z-[1] flex flex-col gap-5 p-9 ${wide?"xl:py-14 xl:pr-6 xl:pl-14":""}`}>
+        <p className="flex items-center gap-3 font-mono text-xs tracking-[.2em] text-thread uppercase">
+          <svg viewBox="0 0 40 12" aria-hidden="true" className="h-3 w-10 fill-none stroke-thread stroke-[1.5]"><path d="M1 6h30" /><ellipse cx="34" cy="6" rx="5" ry="2.4" /><path d="M1 6c3-4 6 4 9 0" className="stroke-paper/60" /></svg>{help.kicker}</p>
+        <h3 className={`text-[1.9rem] leading-[1.1] font-extrabold tracking-[-.035em] ${wide?"xl:text-[2.9rem]":""}`}>{before}<span className="relative inline-block text-thread">{key}<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true" className="absolute -bottom-2.5 left-0 h-3.5 w-full overflow-visible"><path d="M2 12 C 40 2, 70 18, 100 10 S 160 3, 198 12" fill="none" stroke="#FFF110" strokeWidth="3" strokeDasharray="7 6" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="seam-thread" /></svg></span>{after}</h3>
+        <p className="max-w-md text-paper/80">{help.text}</p>
+        <div className="mt-1">
+          <p className="mb-2.5 text-xs font-bold tracking-[.12em] text-paper/60 uppercase">{c.prepTitle}</p>
+          <ol className="flex flex-wrap gap-2">{c.prep.map(([title],i)=><li key={title} className="inline-flex items-center gap-2 rounded-full bg-paper/10 py-1 pr-3.5 pl-1 text-sm font-semibold ring-1 ring-paper/15 backdrop-blur"><span className="grid size-6 place-items-center rounded-full bg-thread font-mono text-[11px] font-bold text-ink">{i+1}</span>{title}</li>)}</ol>
         </div>
+        <a href={`tel:${phone.number}`} className="mt-1 w-fit text-paper/80 no-underline hover:text-thread">{t.orCall} <span className="text-lg font-extrabold text-paper">{phone.display}</span> <span className="text-sm text-paper/60">· {help.hotline}</span></a>
       </div>
-      <div className={`flex flex-col gap-4 ${wide?"xl:w-80 xl:shrink-0":""}`}>
-        <a href="/contact" className="group inline-flex min-h-12 items-center justify-between rounded-full bg-thread px-6 font-extrabold text-ink no-underline shadow-[0_0_40px_#FFF11044] transition-[translate] hover:-translate-y-0.5">{help.cta}<span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></a>
-        <a href={`tel:${phone.number}`} className="text-paper no-underline hover:text-thread"><span className="text-lg font-extrabold">{phone.display}</span> <span className="text-sm text-paper/70">· {help.hotline}</span></a>
+      <div className={`relative min-h-[22rem] ${wide?"xl:min-h-0":""}`}>
+        <figure className="absolute top-10 right-10 bottom-10 left-10 rotate-[2.5deg] overflow-hidden rounded-2xl border-[6px] border-paper shadow-[0_34px_60px_-24px_#000] transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] hover:rotate-0">
+          <img src="/images/dony/factory-floor.webp" alt={t.photoAlt} width="1231" height="924" loading="lazy" decoding="async" className="size-full object-cover" />
+        </figure>
+        <div className="hang-tag absolute top-0 left-2 z-[3] w-56">
+          <span aria-hidden="true" className="absolute -top-8 left-1/2 h-[8.4rem] w-0.5 -translate-x-1/2 bg-[repeating-linear-gradient(#FFFFFFcc_0_6px,transparent_6px_10px)]" />
+          <a href="/contact" className="group relative mt-20 block bg-thread px-6 pt-11 pb-5 text-ink no-underline shadow-[0_26px_40px_-18px_#000] [clip-path:polygon(20%_0,80%_0,100%_18%,100%_100%,0_100%,0_18%)]">
+            <span aria-hidden="true" className="absolute top-3.5 left-1/2 size-4 -translate-x-1/2 rounded-full bg-abyss ring-[3px] ring-ink/15" />
+            <span className="block font-mono text-[10px] tracking-[.2em] uppercase opacity-70">{t.tagTop}</span>
+            <span className="mt-1.5 flex items-center justify-between gap-3 text-[1.6rem] leading-tight font-extrabold tracking-[-.03em]">{help.cta}<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1.5">→</span></span>
+            <span aria-hidden="true" className="mt-3 block pt-2 font-mono text-[10px] tracking-[.15em] uppercase opacity-70 [border-top:1.5px_dashed_#0B103059]">WeaveLink × Dony</span>
+          </a>
+        </div>
       </div>
     </li>;
   }

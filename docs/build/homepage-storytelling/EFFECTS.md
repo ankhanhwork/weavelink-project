@@ -90,3 +90,10 @@ The catalog now uses the homepage's look. Research was done in the browser and o
 | Empty state with a moving thread mark; skeleton cards while loading | Grid | — |
 
 Under reduced motion, the entrances, the glow fade-in and the hover tilts are off.
+
+**Catalog revision 1 (19 Dec 2026, owner's request: make the help card more creative).** The "Can't find the right garment?" card is now a stitched fabric patch:
+- A dashed hand stitch runs around its edge, and a needle-and-thread mark sits beside the kicker.
+- The key word ("garment" / "mẫu") is in thread yellow with a moving stitched underline.
+- The three "What helps us quote faster" items from the contact page appear as numbered chips, with the hotline below them.
+- A real photo of Dony's team packing uniforms (`factory-floor.webp`) sits in a tilted white frame that straightens on hover.
+- The contact link is a yellow garment hang tag. It hangs on a dashed string from the card's top edge and sways slowly; it stops while hovered or focused, and stays still under reduced motion.

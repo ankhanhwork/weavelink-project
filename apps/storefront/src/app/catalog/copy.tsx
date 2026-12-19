@@ -40,7 +40,8 @@ const en = {
   best: (price: string, qty: number) => `${price} ₫ from ${qty} pieces · excluding printing`,
   moq: (n: number) => `Min. ${n} pcs`,
   sizes: "Sizes", colours: "Colours", view: "View details", noImage: "Image unavailable",
-  help: "Can't find the right garment?",
+  help: ["Can't find the right ", "garment", "?"],
+  orCall: "Or call", tagTop: "Dony uniform team", photoAlt: "Dony's team folding and packing finished uniforms in the workshop",
   pages: "Catalog pages", prev: "Previous", next: "Next", page: (n: number, of: number) => `Page ${n} of ${of}`,
 };
 
@@ -82,7 +83,8 @@ const vi: typeof en = {
   best: (price: string, qty: number) => `${price} ₫ từ ${qty} sản phẩm · chưa gồm in`,
   moq: (n: number) => `Tối thiểu ${n}`,
   sizes: "Cỡ", colours: "Màu", view: "Xem chi tiết", noImage: "Chưa có ảnh",
-  help: "Chưa thấy mẫu phù hợp?",
+  help: ["Chưa thấy ", "mẫu", " phù hợp?"],
+  orCall: "Hoặc gọi", tagTop: "Bộ phận đồng phục Dony", photoAlt: "Đội ngũ Dony xếp và đóng gói đồng phục tại xưởng",
   pages: "Trang danh mục", prev: "Trước", next: "Sau", page: (n: number, of: number) => `Trang ${n} / ${of}`,
 };
 

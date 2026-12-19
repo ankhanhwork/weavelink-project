@@ -137,8 +137,14 @@ html.lenis, html.lenis body { height: auto; }
 .cat-crumbs .store-breadcrumb li + li::before { color: #ffffff59; }
 @keyframes cat-in { from { opacity: 0; translate: 0 28px; } }
 .cat-card, .cat-tile { animation: cat-in .9s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+/* Help patch: a running hand stitch around the edge and a hang tag that sways on its string (still while hovered). */
+.patch-stitch { border: 2px dashed #FFF11073; }
+@keyframes tag-sway { 0%, 100% { rotate: -7deg; } 50% { rotate: 3deg; } }
+.hang-tag { transform-origin: 50% 0; animation: tag-sway 5s ease-in-out infinite; }
+.hang-tag:hover, .hang-tag:focus-within { animation-play-state: paused; }
+.hang-tag a:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 /* The glowing second line fades in instead of rising: a clipping mask would cut its glow into a box. */
 @keyframes cat-glow { from { opacity: 0; filter: blur(12px); } }
 .cat-glow { animation: cat-glow 1.4s .25s cubic-bezier(.16, 1, .3, 1) both; }
-@media (prefers-reduced-motion: reduce) { .cat-card, .cat-tile, .cat-glow { animation: none; } .cat-v2 .group:hover * { translate: none; rotate: none; scale: none; } }
+@media (prefers-reduced-motion: reduce) { .cat-card, .cat-tile, .cat-glow, .hang-tag { animation: none; } .cat-v2 .group:hover * { translate: none; rotate: none; scale: none; } }
 
