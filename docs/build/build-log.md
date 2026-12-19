@@ -6421,3 +6421,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck (staff, storefront, auth), `npm test` 464/464. Browser check on localhost at 1440, 1024 and 375 px in a separate test tab with a synthetic logo: Centre chest (X 180, Y 114 on the 430 × 570 mm area), Place in Design and Mockups, closing and reopening both panels, dragging the left (304 → 417 px) and right (320 → 410 px) edges, spinner while a new colour loads, tips opening downwards, the download button inside the model photo and on a try-on result (try-on request faked, no provider call), and no page wider than 375 px. Save stayed on the page twice (v1, then v2 after an edit), the address gained `design_id`, Versions listed both, and the try-on result was still there. Save & order was not clicked; its code path is unchanged.
 - Service usage: two design saves of a synthetic test design (design `e6047de0-ecf0-48d5-9635-ddc7770614dc`, v1–v2) in the signed-in local account on the class database, plus reads. No n8n, migration or Vercel calls.
 - Remaining: run `npm run build` when the dev servers are stopped. Check real camera capture and a real try-on in Chrome or Edge. Save a design that has text (the saved test design has a logo only). Owner review of the four decisions on this branch. Review and merge through `dev`.
+
+## 2026-12-19 - Thanh - dev-thanh-button-plus-align - centre the "+" on two storefront buttons
+
+- Task: the "+" in "New design" (My designs) and "Create order" (My orders) sat below the middle of the label.
+- Changed: `apps/storefront/src/app/globals.css` (`.dg-plus` raises the glyph by 0.1em), `designs/gallery.tsx`, `orders/orders.tsx`.
+- Checks: visual check on localhost using the same button classes injected into the storefront page (the signed-in pages themselves were not opened); typecheck run.
+- Service usage: none.
+- Remaining: none.
