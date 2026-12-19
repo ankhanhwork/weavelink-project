@@ -6514,7 +6514,7 @@ Verification on the integrated branch: workspace typecheck and production builds
   - `apps/storefront/src/app/catalog/copy.tsx`: split title, "Or call", the tag line and the photo alt text, in EN and VI.
   - `apps/storefront/src/app/home/story.css`: stitch border and the tag sway, off under reduced motion.
   - Docs: EFFECTS.md (Catalog revision 1).
-- Checks: typecheck and production build pass. Captured at 1440×900 in EN and VI: the tag links to `/contact`. Lighthouse desktop on `/catalog`: 97/100.
+- Checks: typecheck and production build pass. Captured at 1440×900 in EN and VI: the tag links to `/contact`. Lighthouse desktop on `/catalog`: 99/100, CLS 0.002.
 - Service usage: none.
 - Remaining: not pushed; waits for the owner's approval.
 
