@@ -6349,3 +6349,7 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Vietnamese wording added to `vi-dictionary.ts` / `vi-translate.ts`. The old rules list on the page was removed.
 - Checks: typecheck clean; build clean; `npm test` 467/467 (new rules test). Localhost browser run (staff 3101, shared DB): real Settings load; saved a holiday (version 2, DB confirmed) then restored defaults (version 3); capacity save and revert 200; stale version 409 VERSION_CONFLICT. Overview, Board, Table and drawer were checked with mocked batch data because all real test batches are cancelled. Not exercised: storefront quote/batch join with non-default rules (code path is `loadRules` + the unit-tested policy), Cards view, mobile layout.
 - Known limits: changing the minimum share applies to existing open batches at once; existing batches keep their old target; max order for a batch is derived from the largest size (≤300, DB check). `docs/spec` MFG-10 S46 was not edited in this slice.
+
+## 2026-12-19 — Nguyễn Hải Minh — dev-nhm-batch-merge — Batch drawer order links
+
+- Orders listed in a batch's detail drawer now link to the staff order detail (`/admin/pipeline/case/<order_id>?view=board`); `listBatches` members carry `order_id`. Typecheck clean; link target not clicked in the browser this round.

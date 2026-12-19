@@ -2136,7 +2136,7 @@ a.cust-name:hover strong { color: #2b5aa0; text-decoration: underline; }
 .pp-tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:.75rem;background:#fff}
 .pp-table{width:100%;border-collapse:collapse}.pp-table th{padding:.6rem .8rem;background:var(--surface);color:var(--muted);font-size:.72rem;letter-spacing:.05em;text-align:left;text-transform:uppercase;white-space:nowrap}
 .pp-table td{padding:.6rem .8rem;border-top:1px solid var(--border);vertical-align:middle}.pp-table input{width:6rem;min-height:2.1rem;padding:0 .5rem;border:1px solid var(--border-strong);border-radius:.4rem}
-.pp-table.is-small th,.pp-table.is-small td{padding:.4rem .5rem;font-size:.85rem}.pp-cellmeter{display:grid;gap:.2rem;min-width:9rem}.pp-cellmeter small{color:var(--muted)}
+.pp-orderlink{color:var(--navy-700);font-weight:700;text-decoration:underline}.pp-table.is-small th,.pp-table.is-small td{padding:.4rem .5rem;font-size:.85rem}.pp-cellmeter{display:grid;gap:.2rem;min-width:9rem}.pp-cellmeter small{color:var(--muted)}
 .pp-overlay{position:fixed;inset:0;z-index:50;display:flex;justify-content:flex-end;background:rgba(12,27,58,.45)}
 .pp-drawer{display:grid;gap:.9rem;align-content:start;width:min(30rem,100%);height:100%;padding:1.3rem;overflow-y:auto;background:#fff;box-shadow:-12px 0 32px rgba(12,27,58,.25)}
 .pp-drawer header{display:flex;justify-content:space-between;gap:1rem}.pp-drawer h2{margin:.4rem 0 0;color:var(--navy)}.pp-drawer header p{margin:.15rem 0 0;color:var(--muted)}.pp-drawer h3{margin:.4rem 0 0;color:var(--navy);font-size:.9rem}

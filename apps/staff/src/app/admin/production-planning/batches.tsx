@@ -81,7 +81,7 @@ export function Drawer({b,act,busy,close}:{b:Batch;act:Act;busy:string;close:()=
   </dl>
   <h3>Orders in this batch</h3>
   {!b.members.length?<p className="pp-muted">No active orders.</p>:<table className="pp-table is-small"><thead><tr><th>Order</th><th>Qty</th><th>State</th><th>Needed by</th></tr></thead><tbody>
-   {b.members.map(m=><tr key={m.order_number}><td>{m.order_number}</td><td>{m.quantity}</td><td>{m.state==="Reserved"?"Waiting for sample":m.state}</td><td>{day(m.needed_by)}</td></tr>)}</tbody></table>}
+   {b.members.map(m=><tr key={m.order_id}><td><a className="pp-orderlink" href={`/admin/pipeline/case/${m.order_id}?view=board`}>{m.order_number}</a></td><td>{m.quantity}</td><td>{m.state==="Reserved"?"Waiting for sample":m.state}</td><td>{day(m.needed_by)}</td></tr>)}</tbody></table>}
   {!!b.members.length&&<dl className="pp-dates"><div><dt>Revenue</dt><dd>{money(revenue)} VND</dd></div><div><dt>Customer savings</dt><dd>{money(saving)} VND</dd></div></dl>}
  </aside></div>;
 }
