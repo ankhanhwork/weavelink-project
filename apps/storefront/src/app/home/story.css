@@ -1,0 +1,163 @@
+/* Homepage "One Thread". Utilities are unlayered so the older unlayered globals (p, h1, main, button) cannot override them;
+   source(none) keeps Tailwind from generating classes for other pages. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none);
+@source "./";
+@source "../page.tsx";
+@source "../contact";
+@source "../catalog";
+
+@theme {
+  /* Dony logo colours, pixel-picked from dony.vn LOGO-DONY-NEW-1.png (see docs/build/homepage-storytelling/SOURCES.md). */
+  --color-dony: #0000FE;
+  --color-dony-deep: #0000C8;
+  --color-dony-night: #0B1030;
+  /* Darker steps of the Dony blue for large backgrounds (the pure #0000FE glares on big areas). */
+  --color-abyss: #030723;
+  --color-midnight: #06104A;
+  --color-mist: #EEF0FA;
+  --color-thread: #FFF110;
+  --color-thread-ink: #7A6A00;
+  --color-paper: #FFFFFF;
+  --color-paper-alt: #F5F6FC;
+  --color-ink: #0B1030;
+  --color-ink-muted: #4A4F6A;
+  --color-ok: #0B7A3B;
+  --color-warn: #8A5A00;
+  --color-err: #C21F1F;
+}
+
+.story { overflow-x: clip; }
+.story main, main.story { max-width: none; padding: 0; }
+.story p:where(:not([class*="max-w-"])) { max-width: none; } /* beats the global p rule, but leaves max-w-* utilities to work; margins below have zero specificity so utilities still win */
+:where(.story) :where(h1, h2, h3, p, blockquote, figure, ul, ol, dl) { margin: 0; }
+:where(.story) :where(ul, ol) { list-style: none; padding: 0; }
+.story :focus-visible { outline: 3px solid var(--color-thread); outline-offset: 3px; }
+.story .on-paper :focus-visible { outline-color: var(--color-dony); }
+
+
+/* Deep gradient background with a soft Dony-blue light, plus film grain so large areas never look flat. */
+.bg-deep { background: radial-gradient(70% 60% at 85% 10%, #1B2BFF55, transparent 60%), radial-gradient(60% 50% at 0% 100%, #0000FE40, transparent 65%), linear-gradient(180deg, #030723, #06104A); }
+.grain::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .06; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+/* Glowing keywords. */
+.glow { color: var(--color-thread); text-shadow: 0 0 18px #FFF11080, 0 0 48px #FFF11040; }
+.glow-strong { color: var(--color-thread); text-shadow: 0 0 24px #FFF110aa, 0 0 70px #FFF11066, 0 0 120px #0000FE; }
+
+/* Floating objects bob gently (transform only). */
+@keyframes story-float { 50% { transform: translate3d(0, -14px, 0) rotate(1.5deg); } }
+/* Loops run only on large mouse screens, only while their section is on screen, and only after load (see story-motion).
+   Phones keep the same objects, still. */
+@media (hover: hover) and (min-width: 768px) {
+  .float { animation: story-float 6s ease-in-out infinite paused; }
+  .in-view .float, .in-view .ghost { animation-play-state: running; }
+}
+.chip { transition: transform .6s cubic-bezier(.16, 1, .3, 1); }
+@keyframes story-hint { from { opacity: 0; } }
+.hint { animation: story-hint 1s 1.2s ease-out both; }
+
+/* Torn break: without JS (or with reduced motion) the sheet is already ripped open. */
+.tear-top { transform: translateY(-125%); }
+.tear-bottom { transform: translateY(125%); }
+.tear-seam { transform: scaleX(0); }
+
+/* Smooth scrolling (Lenis, started by story-motion). */
+html.lenis, html.lenis body { height: auto; }
+.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
+.lenis [data-lenis-prevent] { overscroll-behavior: contain; }
+
+/* Make-yours studio: the garment card leans towards the pointer. */
+.studio-card { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .8s cubic-bezier(.16, 1, .3, 1); will-change: transform; }
+
+/* Pinned belief scenes: stacked normally; motion stacks them on one screen. */
+.scenes.is-pinned { position: relative; height: 100svh; }
+.scenes.is-pinned .scene { position: absolute; inset: 0; min-height: 0; }
+
+/* Factory workflow: the active step gets a gradient ring. */
+.node-glow { background: linear-gradient(120deg, #0000FE, #8A5CFF, #FFF110); opacity: 0; filter: blur(.5px); z-index: -1; box-shadow: 0 0 30px #8A5CFF66; }
+[data-node] { isolation: isolate; }
+
+/* Review field. */
+@keyframes story-drift-y { 50% { transform: translateY(-10px); } }
+.ghost { animation: story-drift-y 7s ease-in-out infinite paused; filter: blur(1.5px); }
+.review-card { isolation: isolate; opacity: .72; transform: scale(.93); box-shadow: 0 14px 40px -22px #0B103066; transition: transform .9s cubic-bezier(.16, 1, .3, 1), opacity .7s cubic-bezier(.16, 1, .3, 1); z-index: 1; }
+.review-card[data-active="true"] { opacity: 1; transform: scale(1.06); z-index: 5; }
+.review-glow { background: conic-gradient(from 200deg, #0000FE, #8A5CFF, #4DA3FF, #0000FE); filter: blur(24px); opacity: 0; transition: opacity .7s; will-change: opacity; }
+.review-card[data-active="true"] .review-glow { opacity: .45; }
+.review-card:focus-visible { outline: 3px solid var(--color-dony); outline-offset: 4px; }
+
+/* Hero entrance: transform only, so the headline is painted (and counted for LCP) at once. */
+@keyframes story-rise { from { transform: translateY(105%); } }
+.rise { animation: story-rise 1.2s cubic-bezier(.16, 1, .3, 1) both; }
+
+/* Before GSAP loads, JS-animated items stay visible (no CLS, no blank page if JS fails). */
+@media (prefers-reduced-motion: reduce) {
+  .rise, .float, .ghost, .hint { animation: none; }
+  .studio-card { transition: none; transform: none; }
+  .tear { height: 100svh; }
+  .review-card { transition: opacity .3s; }
+}
+
+/* Section seams: the dashed thread between sections keeps running slowly. The next-step cards lift on hover. */
+@keyframes seam-thread { to { stroke-dashoffset: -240; } }
+.seam-thread { animation: seam-thread 8s linear infinite; }
+.end-card { transition: translate .5s cubic-bezier(.16, 1, .3, 1), box-shadow .5s; }
+.end-card:hover { translate: 0 -6px; box-shadow: 0 34px 60px -30px #030723aa; }
+@media (prefers-reduced-motion: reduce) { .seam-thread { animation: none; } .end-card:hover { translate: none; } }
+
+/* Contact page: a few quiet entrances only. The photo settles, the copy and the form rise once, and the map card and the
+   three tips fade up as they scroll into view. Everything is off under reduced motion. */
+@keyframes contact-zoom { from { transform: scale(1.08); } to { transform: none; } }
+@keyframes contact-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes contact-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+.contact-zoom { animation: contact-zoom 1.8s cubic-bezier(.16, 1, .3, 1) both; }
+.contact-rise { animation: contact-rise .9s cubic-bezier(.16, 1, .3, 1) both; }
+.contact-in { animation: contact-in 1s cubic-bezier(.16, 1, .3, 1) .2s both; }
+@supports (animation-timeline: view()) {
+  .contact-card, .contact-step { animation: contact-rise linear both; animation-timeline: view(); animation-range: entry 10% cover 30%; }
+}
+.contact-step { transition: translate .4s cubic-bezier(.16, 1, .3, 1), box-shadow .4s; }
+.contact-step:hover { translate: 0 -4px; box-shadow: 0 20px 40px -24px #0B103055; }
+@media (prefers-reduced-motion: reduce) {
+  .contact-zoom, .contact-rise, .contact-in, .contact-card, .contact-step { animation: none; }
+  .contact-step:hover { translate: none; }
+}
+
+/* Catalog (S14 redesign). The old global rules style bare buttons and the search box; these zero out the button look
+   inside the new panels (same specificity as the global rule, so utilities still win) and restyle the search for the
+   dark hero. The cards and tiles rise in turn when they appear or the results change. */
+:where(.cat-ui) button { border: 0; border-radius: 0; padding: 0; min-height: 0; background: none; color: inherit; }
+.cat-v2 .catalog-search { position: relative; top: auto; z-index: 6; display: block; padding: 0; background: none; }
+.cat-v2 .catalog-search input { min-height: 3.75rem; padding-left: 3.25rem; border: 0; background-color: #fff; background-position: 1.25rem center; font-size: 1.05rem; box-shadow: 0 0 0 1px #ffffff40, 0 24px 50px -24px #000; }
+.cat-v2 .catalog-search input:focus { box-shadow: 0 0 0 3px var(--color-thread), 0 24px 50px -24px #000; }
+.cat-v2 .catalog-search .finder-panel { color: var(--color-ink); }
+.cat-crumbs .store-breadcrumb { padding: 0; }
+.cat-crumbs .store-breadcrumb, .cat-crumbs .store-breadcrumb a { color: #ffffffb3; }
+.cat-crumbs .store-breadcrumb a:hover, .cat-crumbs .store-breadcrumb [aria-current=page] { color: #fff; }
+.cat-crumbs .store-breadcrumb li + li::before { color: #ffffff59; }
+@keyframes cat-in { from { opacity: 0; translate: 0 28px; } }
+.cat-card, .cat-tile { animation: cat-in .9s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+/* Category patches: no box. The photo lifts on hover while a blue running stitch fades in and turns around it; the
+   open category grows a Dony-blue disc behind it, stitched in yellow. */
+.tile-disc { scale: .6; opacity: 0; transition: scale .6s cubic-bezier(.16, 1, .3, 1), opacity .4s; }
+.tile.is-on .tile-disc { scale: 1; opacity: 1; }
+.tile-ring { opacity: 0; scale: .9; stroke: var(--color-dony); transition: opacity .4s, scale .6s cubic-bezier(.16, 1, .3, 1); }
+.tile:hover .tile-ring, .tile:focus-visible .tile-ring, .tile.is-on .tile-ring { opacity: 1; scale: 1; animation: tile-spin 16s linear infinite; }
+.tile.is-on .tile-ring { stroke: var(--color-thread); }
+@keyframes tile-spin { to { rotate: 360deg; } }
+.tile-photo { transition: translate .6s cubic-bezier(.16, 1, .3, 1), box-shadow .6s; }
+.tile:hover .tile-photo { translate: 0 -4px; box-shadow: 0 22px 30px -16px #0B1030aa; }
+.tile.is-on .tile-photo { box-shadow: 0 0 0 3px #fff; }
+.tile:focus-visible { outline: none; }
+.tile:focus-visible .tile-photo { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--color-dony); }
+/* Help patch: a running hand stitch around the edge and a hang tag that sways on its string (still while hovered). */
+.patch-stitch { border: 2px dashed #FFF11073; }
+@keyframes tag-sway { 0%, 100% { rotate: -7deg; } 50% { rotate: 3deg; } }
+.hang-tag { transform-origin: 50% 0; animation: tag-sway 5s ease-in-out infinite; }
+.hang-tag:hover, .hang-tag:focus-within { animation-play-state: paused; }
+.hang-tag a:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+/* The glowing second line fades in instead of rising: a clipping mask would cut its glow into a box. */
+@keyframes cat-glow { from { opacity: 0; filter: blur(12px); } }
+.cat-glow { animation: cat-glow 1.4s .25s cubic-bezier(.16, 1, .3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .cat-card, .cat-tile, .cat-glow, .hang-tag, .tile .tile-ring { animation: none !important; } .cat-v2 .group:hover * { translate: none; rotate: none; scale: none; } }
+

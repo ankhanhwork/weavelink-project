@@ -6421,3 +6421,245 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck (staff, storefront, auth), `npm test` 464/464. Browser check on localhost at 1440, 1024 and 375 px in a separate test tab with a synthetic logo: Centre chest (X 180, Y 114 on the 430 × 570 mm area), Place in Design and Mockups, closing and reopening both panels, dragging the left (304 → 417 px) and right (320 → 410 px) edges, spinner while a new colour loads, tips opening downwards, the download button inside the model photo and on a try-on result (try-on request faked, no provider call), and no page wider than 375 px. Save stayed on the page twice (v1, then v2 after an edit), the address gained `design_id`, Versions listed both, and the try-on result was still there. Save & order was not clicked; its code path is unchanged.
 - Service usage: two design saves of a synthetic test design (design `e6047de0-ecf0-48d5-9635-ddc7770614dc`, v1–v2) in the signed-in local account on the class database, plus reads. No n8n, migration or Vercel calls.
 - Remaining: run `npm run build` when the dev servers are stopped. Check real camera capture and a real try-on in Chrome or Edge. Save a design that has text (the saved test design has a logo only). Owner review of the four decisions on this branch. Review and merge through `dev`.
+
+## 2026-12-19 - Thanh - dev-thanh-button-plus-align - centre the "+" on two storefront buttons
+
+- Task: the "+" in "New design" (My designs) and "Create order" (My orders) sat below the middle of the label.
+- Changed: `apps/storefront/src/app/globals.css` (`.dg-plus` raises the glyph by 0.1em), `designs/gallery.tsx`, `orders/orders.tsx`.
+- Checks: visual check on localhost using the same button classes injected into the storefront page (the signed-in pages themselves were not opened); typecheck run.
+- Service usage: none.
+- Remaining: none.
+
+## 2026-12-19 - Thanh - dev-thanh-showroom-ui - showroom look for Catalog and product detail
+
+- Task: owner asked for a more striking Catalog (S14) and product detail (S15); look only, no business rule changed.
+- Changed: `catalog/page.tsx`, `catalog/catalog-grid.tsx`, `products/[id]/page.tsx`, `variant-view.tsx`, `material-pricing.tsx`, new `turntable.tsx`, `globals.css`; new `lib/showroom.ts`, `lib/spin-sets.ts` (moved out of `designs/new/spin-view.tsx`), `lib/showroom-crops.json`; `lib/catalog-query.ts` also returns `subcategory_code` for one product; Vietnamese wording in `packages/auth`.
+- Assets: `tools/build_showroom_cutouts.mjs` cuts 72 transparent images (12 garments x 3 colours x 2 sides) from the existing 360 photos into `public/images/showroom`. The 12 white fronts total 188 KB and are static files, so the cards no longer read the image API.
+- Also fixed: the product page scrolled itself down on load; on phones the sticky bar button overflowed.
+- Checks: localhost at 1440 px and 375 px, English and Vietnamese, three colours, category filter, filter panel, drag and button turning, quantity slider. Typecheck, build and `npm test` run. Not checked: signed-in flow, Safari/Firefox, the page-to-page garment animation was not watched, only confirmed to run without an error.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: none for this slice; owner approved the merge into `dev`.
+
+## 2026-12-19 - Thanh - dev-thanh-showroom-ui - clothes rack, hover and typed quantity (owner review round 2)
+
+- Changed: the Catalog stage is now a clothes rack with category signs; choosing a sign leaves only that category on the rack and in the grid, without reloading the page. Cards and rack garments lift and sway on hover instead of turning to the back, so the 36 back-view cut-outs were removed. The product page quantity can be typed as well as dragged; a number outside the limits shows no price and says why.
+- Files: `catalog-grid.tsx`, `material-pricing.tsx`, `globals.css`, `lib/showroom.ts`, `lib/showroom-crops.json`, `tools/build_showroom_cutouts.mjs`, `tests/showroom-assets.test.mjs`.
+- Found and fixed while checking: the rack was empty for a moment when going from one category straight to another.
+- Checks: localhost at 1440 px and 375 px; all seven signs; quantities 5, 12.5, 87, 120, 300, 800 and empty. Typecheck, build and `npm test` run.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: none for this slice; owner approved the merge into `dev`.
+
+## 2026-12-19 - Thanh - dev-thanh-rack-mascot - edge-on clothes rack and mascot (owner request)
+
+- Changed: garments on the Catalog rack now wait edge-on and turn to the front when pointed at, while their neighbours move aside. On a touch screen the first tap turns a garment and the second opens it. The "All" sign was removed; clicking the chosen category again shows every garment. The kangaroo mascot stands beside the rack: it names the garment in view with its price and minimum order, runs in with a box when the category changes, and picks a garment when clicked.
+- Files: `clothes-rack.tsx` (new, split out of `catalog-grid.tsx`), `catalog-grid.tsx`, `globals.css`, `lib/showroom.ts`, `lib/showroom-crops.json`, `tools/build_showroom_cutouts.mjs`, `tests/showroom-assets.test.mjs`, `vi-dictionary.ts`, 36 edge-on cut-outs (about 11 KB each) and 3 mascot pictures (84 KB together) in `public/images/showroom/`.
+- Mascot source: picture supplied by the owner in chat; the three poses were cut out by hand, so there is no script for them.
+- Checks: localhost in headless Edge at 1920, 1440, 1280, 1024 and 375 px; pointer swept across the whole rack; touch taps; EN and VN; three colours; no console errors. Typecheck, build and `npm test` run.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: none for this slice; owner approved the merge into `dev`.
+
+## 2026-12-19 - Thanh - dev-thanh-mascot-cutout - garments all face left, cleaner mascot (owner request)
+
+- Changed: every garment on the Catalog rack now faces left. The turntables do not all turn the same way, so the script names the sets that face left at 90 degrees (checked by eye) and uses 270 degrees for the rest (265 for the white vest, whose 270 matte has a filled armhole). The hook now sits at the garment's highest point, and the cap no longer overlaps the apron.
+- Mascot: the three poses were cut out again. The pose with the fabric sample had lost part of its cheek; its outline is now traced by hand, and all edges are smoothed with the old backdrop colour removed.
+- Files: `tools/build_showroom_cutouts.mjs`, `lib/showroom.ts`, `lib/showroom-crops.json`, `globals.css`, edge-on cut-outs and mascot pictures in `public/images/showroom/`.
+- Checks: localhost in headless Edge at 1920, 1440, 1280, 1024 and 375 px in all three colours; no console errors. Typecheck, build and `npm test` run.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: owner approved the merge into `dev`. The product page's 360 view of the white vest still shows the filled armhole at about 270 to 280 degrees (existing matte).
+
+## 2026-12-19 - Thanh - dev-thanh-apron-cutout - backdrop left inside the apron's neck strap (owner report)
+
+- Fixed: the white apron showed a pale patch of studio backdrop inside its neck strap. `tools/fix_apron_mattes.py` (new) gives the white apron the navy mattes (same photos, cleaner cut) and cuts the neck opening in frames 4-7 and 64, which were filled in all three colours.
+- Files: `tools/fix_apron_mattes.py`, apron mattes in `public/design-templates/apron-spin-v1/` (72 white, 5 navy, 5 black), the white apron cut-outs in `public/images/showroom/`, `lib/showroom-crops.json`.
+- Also affects: the product page's 360 view and the design tool, which use the same mattes. The design tool was not opened.
+- Checks: all 72 white frames and the repaired navy and black frames viewed on the stage colours; rack and product page 360 view on localhost in headless Edge; all 12 white front cut-outs viewed, no other patch found. Typecheck, build and `npm test` run.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: owner approved the merge into `dev`. The white vest's armhole in the 360 view is still open.
+
+## 2026-12-19 18:20 - Thanh - dev-thanh-vest-cutout - safety vest armholes and V-neck (owner request)
+
+- Fixed: the white vest's armhole was filled with studio backdrop when turned sideways (about 270 to 280 degrees), and smaller gaps were filled at other angles. Its V-neck was cut out although the photos show the inside of the back panel there. `tools/fix_vest_mattes.py` (new) keeps the outer outline and reopens only what shows the backdrop; nine white frames are traced by hand.
+- Also repaired in the same mattes: missed slits in the navy and black vests, and see-through reflective tape in navy frames 6-9 and black 65.
+- Files: `tools/fix_vest_mattes.py`, vest mattes in `public/design-templates/ppe-vest-spin-v1/`, vest cut-outs in `public/images/showroom/`, `lib/showroom-crops.json`, `tools/build_showroom_cutouts.mjs` (the white vest no longer needs its 265 degree exception).
+- Also affects: the design tool, which uses the same mattes. It was not opened.
+- Checks: repaired mattes viewed on contrast sheets; rack and product page 360 view (six angles, white) on localhost in headless Edge, no console errors. Typecheck and build pass; `npm test` 465/465.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: owner approved the merge into `dev`. In a few white frames (about 46-52) the edge of the narrow far gap is slightly uneven. The navy photos 51-54 have a shiny spot on the shoulder, which is in the photo itself.
+
+## 2026-12-19 19:10 - Thanh - dev-thanh-vest-turn - vest checked in the design tool; prints turned the wrong way on 12 photo sets (owner request)
+
+- Checked: the repaired vest mattes in the design tool's 360 component (`SpinView`) with test logos and polyester, in all three colours, next to the old mattes. The repaired mattes caused no fault. The check used a temporary local page, not committed, because `/designs/new` needs a sign-in; the signed-in page itself was not opened.
+- Fixed: on 12 photo sets, prints slid the opposite way to the garment when it turned (on the navy vest a chest logo landed on the armhole). `frames.json` recorded the wrong turning direction. Uniform jacket, windbreaker and workwear shirt (all three colours), navy vest and navy tee now have `direction: -1` and matching angles; the black sport top had it by mistake and no longer does. All 36 sets now face left at 270 degrees, so `tools/build_showroom_cutouts.mjs` needs no exceptions; its output came out unchanged.
+- Also affects: the product page's 360 view now turns every colour of a garment the same way. The navy tee's prints now use the cylinder fit, like the black tee, because `SpinView` applies `section.json` only to sets without `direction`.
+- Files: 12 `frames.json` files in `public/design-templates/`, `tools/build_showroom_cutouts.mjs`.
+- Checks: all 12 sets viewed with logos at 0, 45, 90, 135, 225 and 315 degrees; navy vest also on the rack and the product page. Typecheck and build pass; `npm test` 465/465.
+- Service usage: none beyond read-only catalogue queries from localhost.
+- Remaining: owner approved the merge into `dev`. A print placed high and near the centre of any vest shows across the V-neck opening; only the zip is blocked, and extending that needs a team decision. The black workwear shirt's 45 degree photo is turned less than 45 degrees (existing photo cut).
+
+## 2026-12-19 00:20 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Storytelling homepage, Concept A "One Thread"
+
+- Task: replace the storefront homepage (`/`) with the approved Concept A. A yellow thread from the Dony logo leads through belief, factory, brands, awards, reviews and contact to a WeaveLink design CTA. The concept and research are on the design canvas, Steps 1–2.
+- Changed: `apps/storefront/src/app/page.tsx` (new page) and new `apps/storefront/src/app/home/` (`content.ts` facts, `story-motion.tsx` GSAP scroll motion, `story-ui.tsx` award flip and uniform maker, `story.css` Dony tokens). Also `apps/storefront/postcss.config.mjs` and `apps/storefront/package.json` + `package-lock.json` (gsap 3.15.1, tailwindcss and @tailwindcss/postcss 4.3.5). Docs: `docs/build/homepage-storytelling/` (EFFECTS.md, SOURCES.md, media).
+- Tailwind is scoped to the homepage. There is no preflight; `source(none)` scans only the home files; utilities are unlayered so the older global element rules do not override them. Other pages are unchanged.
+- Checks: storefront typecheck and production build pass. Lighthouse on localhost: mobile Performance 81, Accessibility 100, LCP 4.5 s, CLS 0; desktop 99, 100, CLS 0.001. No horizontal overflow at 360px. Under reduced motion: 0 hidden blocks, 0 running animations. Award flip and colour picker were clicked in the browser. Screenshots at 1440/768/360 and a scroll video are in `docs/build/homepage-storytelling/media/`. The Chrome DevTools 60 fps trace was not run.
+- Service usage: none. The page reads no database. Award photos are hotlinked from dony.vn.
+- Remaining: the [CHỜ XÁC MINH] items listed in SOURCES.md. The shared header and footer still use the old navy and the old footer address (C2/1F Quách Điêu from `company-contacts.ts`); they are outside this task. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 04:00 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Calmer, less gimmicky homepage motion
+
+- Task: the owner said the effects looked fake and cheap. Removed the bounce and elastic easings, the orbiting garment bubbles, the spinning badge, the isometric factory with blinking machines, the brand constellation and marquee, the award flip card and the drifting blobs. The hero thread no longer crosses the buttons.
+- Added: a hero garment stage cycling the catalog bases; a factory process line that fills on scroll; a large brand index with hover underline; award photos that settle from a slight zoom. One `expo.out` ease throughout.
+- Changed: `apps/storefront/src/app/page.tsx`, `apps/storefront/src/app/home/story-motion.tsx`, `story-ui.tsx` (flip card removed), `story.css`; `docs/build/homepage-storytelling/EFFECTS.md` and media.
+- Checks: typecheck and production build pass. Lighthouse mobile Performance 83/83/83/70 over four runs (the 70 had a 520 ms TBT spike), Accessibility 100; desktop 99, 100. CLS 0 / 0.001. No horizontal overflow at 360px. Reduced motion: 0 hidden blocks, 0 running animations.
+- Remaining: as in the previous entry. Not pushed.
+
+## 2026-12-19 05:30 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Dark palette, 360° garment, pinned chapters, torn-paper breaks
+
+- Task: the owner sent three reference videos and eight points. The blue was too bright, the hero looked plastic, belief and factory had to be pinned scenes with photos and glowing keywords, chapters needed a torn-paper transition, and the reviews had to look like video 1. Dony gave permission to use its data and photos.
+- Changed: `apps/storefront/src/app/page.tsx` (hero, torn-paper chapter breaks, pinned belief scenes, factory order flow), new `apps/storefront/src/app/home/outfit-display.tsx` (360° garment from the existing spin frames, drag and keys, floating embroidery photos) and `review-field.tsx` (review card field), `story-motion.tsx` (pins and scrubbed timelines; GSAP starts on first input), `story.css` (dark tokens, glow, float, review field, paper), `content.ts` (unused export removed). New photos in `apps/storefront/public/images/dony/` from garment.dony.vn. Docs: EFFECTS.md, SOURCES.md (photo sources), media.
+- Checks: typecheck and production build pass. Lighthouse on localhost, last runs: mobile Performance 82/78/80, Accessibility 100, LCP about 4.1–4.6 s, CLS 0.011; desktop 93/98, Accessibility 100, CLS 0.001. Mobile scores on this machine varied (some earlier runs of the same build gave 50–58 while other sessions were using the CPU). No horizontal overflow at 360/390px. Reduced motion: 0 hidden blocks, no pins, 0 running animations. An idle page does no layout or style work per frame. The DevTools 60 fps trace was not run.
+- Service usage: none. Photos were downloaded once from garment.dony.vn; the page reads no database.
+- Remaining: the [CHỜ XÁC MINH] items in SOURCES.md. The shared header still fails one Lighthouse check (label-content-name-mismatch on the brand link); it is outside this task. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 16:10 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Carousel, split-rip breaks, uniform studio, Google map, smooth scroll
+
+- Task: the owner sent a screen recording and seven points. Chapter breaks had too much empty space and plain transitions. “Who we sew for” had too much text. They asked to reuse the recording's curved card carousel with the same smooth motion, to make all motion smooth, to replace the cartoon map with a real map of Dony's address, to redesign “Make yours” around Dony's garments with colour and logo interaction, and to move Find us to the end.
+- Changed:
+  - `apps/storefront/src/app/page.tsx`: split-rip `Tear`, the carousel in place of the brand index, new order with Make yours (06) before Find us (07), the Google Maps embed, smaller paddings.
+  - New `apps/storefront/src/app/home/work-gl.ts` (WebGL2 curved carousel) and `work-carousel.tsx` (sticky stage, caption, controls, grid fallback).
+  - `story-ui.tsx`: rewritten as `UniformStudio` (9 garments, dye, logo stitch, transitions). New `studio-slot.tsx` loads it near the viewport.
+  - `story-motion.tsx`: Lenis smooth scroll on the GSAP ticker, new tear timeline, and triggers measured again when the page height changes.
+  - `outfit-display.tsx`: continuous angle with a frame crossfade and drag inertia.
+  - `story.css`: tear halves, Lenis rules, studio tilt; review cards without blur; the map pin ring removed.
+  - `content.ts`: `work`, `alsoFor` and `mapQuery`.
+  - `apps/storefront/package.json` and `package-lock.json`: lenis 1.3.32.
+  - New photos in `apps/storefront/public/images/dony/work/`.
+  - Docs: EFFECTS.md (Revision 4), SOURCES.md (carousel photos, map, studio), media.
+- Checks:
+  - Typecheck and production build pass.
+  - Lighthouse on localhost: mobile Performance 78/71/84, Accessibility 100, CLS 0.011, LCP about 4.2–4.7 s; desktop 98/98, Accessibility 100, CLS 0.001.
+  - The studio's work was moved off page load after a run where it caused mobile Performance 51–70.
+  - Walked through with real wheel scrolling at 1440 and 390 px. The map pin shows “Công ty may mặc DONY”. The studio was clicked: colour, garment and logo all worked.
+  - Reduced motion: chapter sheets open, a grid of 12 linked cards, no Lenis.
+  - The DevTools 60 fps trace was not run.
+- Service usage: none. The photos were downloaded once from dony.vn and garment.dony.vn. The Google Maps embed loads from Google in the visitor's browser.
+- Remaining: the [CHỜ XÁC MINH] items in SOURCES.md. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 18:30 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Links removed, Vietnamese homepage, new contact page
+
+- Task: the owner asked to remove the source links and the [CHỜ XÁC MINH] marks from the homepage (belief, who we sew for, recognition, reviews), to drop the “Also sewn for” line and the “Dony × WeaveLink” pill, to move Find us to a redesigned contact page with few and simple effects (reference: the Anantara contact page), and to give the homepage a proper Vietnamese version that does not overflow. GS Battery and Taxi Dầu Khí are confirmed partners. From now on only laptop widths are in scope.
+- Changed:
+  - `apps/storefront/src/app/page.tsx`: reads the language cookie; links, marks, the hero pill and Find us removed; the hero button goes to `/contact`; smaller Vietnamese heading sizes.
+  - New `apps/storefront/src/app/home/copy.ts`: every interface string in English and Vietnamese.
+  - `apps/storefront/src/app/home/content.ts`: facts in both languages (Vietnamese uses Dony's own wording and the original testimonials), the `contact` data with social links; source URLs, pending flags and `alsoFor` removed.
+  - `work-carousel.tsx`, `work-gl.ts`, `review-field.tsx`, `outfit-display.tsx`, `studio-slot.tsx`, `story-ui.tsx`: take the language, no links or pending pills; the studio's garment labels keep two lines so the tiles line up.
+  - `story.css`: contact page effects; `@source "../contact"`; `.story p` no longer cancels `max-w-*` utilities.
+  - `apps/storefront/src/app/contact/page.tsx` rewritten, new `contact-form.tsx`: photo card with address, hours, social links, emails and phones; a short form (name, company, phone or Zalo, email, topic, message) that opens the visitor's email app with the message filled in, to dongphuc@dony.vn or, for export, info@dony.vn; nothing is stored, as the PRD makes Contact a static page. The Google map and three tips follow.
+  - Docs: EFFECTS.md (Revision 5), SOURCES.md.
+- Checks:
+  - Typecheck and production build pass.
+  - Walked through at 1440×900 in English and Vietnamese with wheel scrolling: no overlapping or clipped text found.
+  - The form: an empty submit is blocked by the three required fields; a filled one opens `mailto:` with the right address, subject and body in both languages.
+  - Lighthouse desktop on localhost: home Performance 98, Accessibility 100; contact 99/100. CLS 0.001 on both. An earlier run found low contrast on the review source line, which was fixed.
+  - Mobile and tablet were not checked (out of scope from now on).
+- Service usage: none. The Google Maps embed loads from Google in the visitor's browser.
+- Remaining: the open items in SOURCES.md. The shared header still fails label-content-name-mismatch on the brand link (outside this task). Not pushed; waits for the owner's approval.
+
+## 2026-12-19 20:10 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Homepage ending, promise colours, contact map card
+
+- Task: the owner asked to rename the hero's “Talk to the factory” to “Contact us” linking to the contact page, to make “Đúng” in the promise scene white, to drop “Ảnh: Dony” under the awards, and to give the homepage an ending that sends visitors on to the catalogue or the contact page. On the contact page: move the quote tips above the map, redesign the map card, and open directions in a new tab.
+- Changed:
+  - `apps/storefront/src/app/page.tsx`: new chapter 07 “Your next step” with catalogue and contact cards; the award photo credit removed; `Hl` keeps a word joined by a no-break space on the key's line.
+  - `apps/storefront/src/app/home/copy.ts`: hero button text, the ending copy, the map card labels; the award credit removed.
+  - `apps/storefront/src/app/home/content.ts`: promise keys are the nouns only, joined to “Right”/“On”/“Đúng” by no-break spaces.
+  - `apps/storefront/src/app/home/story.css`: the ending's running thread and card lift.
+  - `apps/storefront/src/app/contact/page.tsx`: tips above the map; new map card with photo header, icon rows and Directions and Call buttons.
+  - Docs: EFFECTS.md (Revision 6).
+- Checks:
+  - Typecheck and production build pass.
+  - At 1440×900 in English and Vietnamese with wheel scrolling: the promise line breaks as “Đúng giá. Đúng hẹn. / Đúng chất lượng.”; the ending and the map card show no overflow; the hero's second button reads “Contact us”/“Liên hệ” and links to `/contact`; no award credit remains.
+  - “Get directions” opens Google Maps in a new tab and the contact page stays open (checked in Chrome; the link already had `target="_blank"`, now with `rel="noopener noreferrer"` and a screen-reader “opens in a new tab” note).
+  - Lighthouse desktop on localhost: home 98/100, contact 99/100, CLS 0.001.
+  - Mobile and tablet not checked (out of scope).
+- Service usage: none.
+- Remaining: the open items in SOURCES.md. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 21:00 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Thread seams, header progress line, contact card photo
+
+- Task: the owner wanted sections separated by the yellow thread, with the backgrounds meeting on it instead of a box edge, the broken-looking photo in the “Talk to the uniform team” card fixed, and the yellow line on the left (it ran over the footer) redesigned.
+- Changed:
+  - `apps/storefront/src/app/page.tsx`: new `Seam` component used at 03→04, 04→05, 05→06 and 06→07, replacing the ending's own thread; the progress line moved under the header; the contact card photo in full colour with a blue fade; the yellow glow in 06 moved up so it does not reach the seam.
+  - `apps/storefront/src/app/home/story-motion.tsx`: measures the header height for the progress line.
+  - `apps/storefront/src/app/home/story.css`: progress line grows horizontally; seam thread animation (replaces the ending-only one).
+  - Docs: EFFECTS.md (Revision 7).
+- Checks: typecheck and production build pass. Each seam was captured at 1440×900 in Vietnamese with wheel scrolling: no colour band or straight edge next to the thread. The progress line sits at the header's bottom (68px) and grows with scrolling (0 → 684 → 1189 px). Lighthouse desktop on localhost: home 97/100, CLS 0.001. Mobile and tablet not checked (out of scope).
+- Service usage: none.
+- Remaining: the open items in SOURCES.md. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 21:40 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Hero seam, progress line removed, design button to contact
+
+- Task: the owner asked for “Ask Dony to design it” to go to the contact page and for the yellow progress line to be removed completely. The hero's thread ran under the colour buttons, did not match the dashed threads below, and the backgrounds above and below it did not meet on it.
+- Changed:
+  - `apps/storefront/src/app/page.tsx`: progress line removed; hero thread replaced by `<Seam color="#06104A" below />` with more bottom padding; the “Ask Dony to design it” link goes to `/contact` instead of `/design-requests/new`.
+  - `apps/storefront/src/app/home/story-motion.tsx`: the progress trigger and header measurement removed.
+  - `apps/storefront/src/app/home/story.css`: progress and hero-draw rules removed.
+  - Docs: EFFECTS.md (Revision 8).
+- Checks: typecheck and production build pass. At 1440×900 (EN, VI) and 1280×800: no hero control reaches the seam (seam top 916 px, last control above it), the area below the thread matches chapter 01, no progress element remains, and the button links to `/contact`. Lighthouse desktop: home 97/100, CLS 0.001.
+- Service usage: none.
+- Remaining: the open items in SOURCES.md. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 23:00 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Catalog (S14) redesign
+
+- Task: the owner asked to research catalog page design and redesign the whole catalog page. Scope is laptop; mobile and tablet were not tuned.
+- Research: Baymard product-list/filtering research; Awwwards listing pages (The Snowboard Asylum, Aarke, Dryrobe, Escape Coffee); B2B uniform sites (UniformMarket, Lands' End Business). Custom Ink blocked automated access. The findings and the effect list are in EFFECTS.md under "Catalog (S14) redesign".
+- Changed:
+  - `apps/storefront/src/app/catalog/page.tsx`: the page reads the language cookie and uses the homepage styles.
+  - `apps/storefront/src/app/catalog/catalog-grid.tsx`: rewritten view (hero with search and live figures, category picture tiles, filter panel, toolbar, cards, help card, pagination). Search, filter, sort and URL behaviour follow S14 and its two owner decisions. Category, type and chip clicks now reload results in place instead of navigating.
+  - `apps/storefront/src/app/catalog/copy.tsx`: new EN/VI wording; category and industry names use `name_en`/`name_vi`.
+  - `apps/storefront/src/app/home/seam.tsx`: the thread seam moved out of `page.tsx` so the catalog can share it.
+  - `apps/storefront/src/app/page.tsx`: imports the shared seam.
+  - `apps/storefront/src/app/home/story.css`: Tailwind sources include the catalog, plus catalog styles (button reset, dark-hero search, entrances, glow fade-in).
+  - Docs: EFFECTS.md.
+- Not changed: `product-finder.tsx`, `copilot.tsx`, the API and the data. The "Shop with Dony AI" button sends the same event as before.
+- Checks:
+  - Typecheck and production build pass.
+  - Scripted run at 1440×900 against the local build: category → Jackets (2), type → Windbreaker (1), back to all (12), industry Restaurant (4), gender chip added and removed, sort by price, max price 120000 (3), search "polo" with suggestions then Enter (2), hide filters, and opening a card goes to `/products/<id>`. No page errors.
+  - Visual check in EN and VI: the VI title fits on two lines.
+  - The homepage hero seam was rechecked after the move.
+  - Lighthouse desktop on `/catalog`: 97/100, CLS 0.006, LCP 0.8 s.
+- Service usage: none.
+- Remaining: mobile and tablet tuning; the old `.catalog-*` rules in `globals.css` stay for the search panel, and the unused ones were not removed. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 23:40 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Catalog help card as a stitched patch with a hang tag
+
+- Task: the owner asked for a more creative "Can't find the right garment?" card on the catalog.
+- Changed:
+  - `apps/storefront/src/app/catalog/catalog-grid.tsx`: the help card is now a stitched patch with the quote-prep chips, the hotline, a framed workshop photo and the contact link as a swinging hang tag.
+  - `apps/storefront/src/app/catalog/copy.tsx`: split title, "Or call", the tag line and the photo alt text, in EN and VI.
+  - `apps/storefront/src/app/home/story.css`: stitch border and the tag sway, off under reduced motion.
+  - Docs: EFFECTS.md (Catalog revision 1).
+- Checks: typecheck and production build pass. Captured at 1440×900 in EN and VI: the tag links to `/contact`. Lighthouse desktop on `/catalog`: 99/100, CLS 0.002.
+- Service usage: none.
+- Remaining: not pushed; waits for the owner's approval.
+
+## 2026-12-19 23:59 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Catalog category tiles as stitched round patches
+
+- Task: the owner asked to redesign the catalog category tiles with an effect other than borders.
+- Changed:
+  - `apps/storefront/src/app/catalog/catalog-grid.tsx`: tiles are now round photo patches with a stitch ring and a disc for the open category; no card or border.
+  - `apps/storefront/src/app/home/story.css`: tile disc, spinning stitch ring, photo lift and focus ring, with reduced motion handled.
+  - Docs: EFFECTS.md (Catalog revision 2).
+- Checks: typecheck and production build pass. Captured at 1440×900 at rest, on hover (Jackets) and after clicking Jackets: the URL becomes `?cat=cat03`, the disc and yellow stitch show, and the type pills appear.
+- Service usage: none.
+- Remaining: not pushed; waits for the owner's approval.
+
+
+## 2026-12-19 23:59 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Merge dev into the storytelling branch (PR 145)
+
+- Task: PR 145 conflicted with `dev`. On `dev`, the catalog had been rebuilt as a "showroom" (clothes rack, mascot). The owner chose to keep this branch's catalog design.
+- Changed:
+  - `apps/storefront/src/app/catalog/catalog-grid.tsx`, `apps/storefront/src/app/catalog/page.tsx`: kept this branch's version. `clothes-rack.tsx` and `lib/showroom.ts` from `dev` stay in the tree but are not used by the catalog.
+  - `apps/storefront/src/app/catalog/catalog-grid.tsx`, `apps/storefront/src/app/catalog/copy.tsx`: the page's `h1` is now "Product Catalog" (S14 element 1 and the scaffold test). The large line "Pick a base. We sew the rest." is display copy under it.
+  - `docs/build/build-log.md`: kept the entries from both sides.
+- Checks: typecheck; storefront and staff builds; `npm test` 465/465; scripted catalog run at 1440×900 with no page errors.
+- Remaining: the Vercel checks fail because the commit author has no access to the Vercel team, not because of the code.
