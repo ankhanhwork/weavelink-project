@@ -6372,6 +6372,130 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: reads and test sign-ins on the class database through the local app; no business data was written. No migration, n8n or Vercel calls.
 - Remaining: review and merge through `dev`. Other Staff lists (payments, contracts, production planning) still need a manual reload.
 
+### 2026-12-18 10:45 +07:00 — QA (Quốc Anh) — dev-qa-cycle3-final — Final regression C3-13
+
+- Task: rerun every Cycle 3 case on `dev` `b68bc51` (after PR 125), at the member's request; the owner's approval for one more Completed order was relayed.
+- Result: 32/32 PASS on that commit. 20 automated cases (typecheck, both builds, 457/457 tests; one known Staff build warning), SF-INT-001, SF-INT-002, ST-INT-001 to 004, SYS-INT-001 to 003, ST-SEC-001, SYS-E2E-001 and SYS-E2E-002. Reference data from the read-only SQL oracles, computed just before each case.
+- All eight Cycle 3 defects (BUG-17 to BUG-24) are verified on `dev`. The same member fixed and retested them; no independent retest.
+- Data written, all synthetic: `SO-2026-0097` to `SO-2026-0103`; `SO-2026-0101` stays Completed (6,530,000 VND, December revenue) and the others are Cancelled with every captured deposit refunded. Four design requests, one lead reassigned and returned (demo lead at Assigned, version 32), S47 snapshots.
+- Service usage: Supabase MCP read-only queries. No migration, n8n or Vercel calls.
+- Remaining: C3-14, the results and release recommendation.
+
+### 2026-12-19 — QA (Quốc Anh) — dev-qa-cycle3-final — Release review C3-14
+
+- Task: write the Cycle 3 results, gaps, risks and release recommendation (test plan step 21) in the system report's Release review.
+- Recommendation: classroom demonstration with synthetic data GO on three conditions (final regression on the release commit, the lead accepts or arranges an independent retest of BUG-17 to BUG-24, presenters know about the test orders in December revenue); release to real users NO-GO. Reviewer and decision are left for the lead.
+- Main gap: PRs #126 to #133 merged after C3-13, so `dev` `d09cd3c` is not covered by the final regression. As an observation only (no run folder): after `npm ci`, typecheck, both builds and `npm test` 464/464 pass at `d09cd3c`.
+- Other risks recorded: no independent retest, no UAT, Vercel deployments blocked for recent commits (author access), plaintext test passwords in `weavelink-guideline.md`, legal review of the citizen ID and contract layout, test orders in the class database (`SO-2026-0091` and `SO-2026-0101` Completed, 36 others in `SO-2026-0080` to `0117` Cancelled), untested areas 05/08/09/10, no performance run in Cycle 3.
+- Changed: `docs/testing/test_report.md`, `docs/testing/qa-tracker.md`, `docs/build/development-plan.md`, this log.
+- Service usage: one Supabase MCP read-only query (order statuses); GitHub commit statuses read. No writes, n8n or Vercel calls.
+- Remaining: the lead's decision; rerun the final regression on the release commit; work queue row A (evidence audit).
+
+## 2026-12-19 00:47 +07:00 — An Khanh — dev-ak-design-tool-ux — Design tool: rulers, locks, text, faster Mockups, camera try-on
+
+- Task: the owner asked for these changes, checked on the Short-sleeve crew-neck T-shirt. Rulers and a crosshair on the 2D canvas. Quick placement that can keep the size. A lock per artwork, on by default in Mockups. A text tool with font, size, bold, italic, underline and left/centre/right alignment. Smoother Mockups. Personal try-on on the right with a camera option. Spinners while content loads. A beginner-friendly UI review.
+- Owner decision (this prompt): S20 adds a text tool, which the spec had not included (S20 element 7). Text is drawn as a transparent PNG in the browser and is placed, printed, saved and counted toward the five-artwork limit like an uploaded image. After saving and reopening, text is an image and cannot be retyped. No schema or API change.
+- Changed: `apps/storefront/src/app/designs/new/` (`workspace.tsx`, `photo-preview.tsx`, `spin-view.tsx`, `personal-tryon.tsx`, `background-dialog.tsx`, new `text-tool.tsx` and `spinner.tsx`), `apps/storefront/src/app/globals.css`, `packages/domain/design/model.ts` (`shortcut` keepSize), `packages/domain/design/print-surface.js` (material kind memoised), `packages/auth/src/vi-dictionary.ts` (57 Vietnamese entries), `tests/design-model.test.mjs`.
+- Mockups lag, measured on localhost: dragging redrew all five 720 px spin views per pointer move (about 1.4 s each), and the background fabric preparation blocked the page for about 1.2 s per angle for over a minute. Now thumbnails refresh 350 ms after an edit pauses, logo shading reads only the print box, moves are applied once per frame, the weave is cached across angles and the fabric name lookup is memoised. Fabric preparation takes about 60 ms per angle (done in about 5 s), and a real logo drag shows one 88 ms task in total.
+- Locks are kept per mode: Design starts unlocked and Mockups starts locked. A locked artwork can be selected but not dragged, resized, nudged, quick-placed or deleted. Locked logos on the 360° view turn the shirt instead.
+- Checks: typecheck (staff, storefront, auth), `npm test` 464/464. Browser check on localhost with a synthetic logo: rulers and crosshair, Quick placement with and without Keep current size, lock and unlock in Design and Mockups, adding and restyling text (Vietnamese diacritics), Try on layout. The camera denial message was shown, because the in-app browser blocks cameras. Capture was not tested. Save was not run, so the class database was not written. `npm run build` was not run while the dev servers were in use.
+- Service usage: reads on the class database through the local app. No writes, migrations, n8n or Vercel calls.
+- Remaining: run `npm run build`. Check camera capture in Chrome or Edge, and saving a design with text. Get owner review of the text tool decision above. Review and merge through `dev`.
+
+## 2026-12-19 01:22 +07:00 — An Khanh — dev-ak-design-tool-ux — Design tool round 2: UI clean-up, autoplay spin, try-on gallery, phones
+
+- Task: owner review of round 1. Rulers move outside the garment and become lighter. Long helper text goes behind (i) tips. Download PNG moves. The line under the turn bar goes. The 360° button turns the shirt until stopped. Try-on no longer gives a wait time. Font and Size align in Add text. Check Remove Background. Try-on results survive Mockups and design edits, with several photos and left/right browsing and a "Try on again with new design" button. Everything works on phone and laptop.
+- Owner decision (this prompt): personal try-on results are kept while the design workspace is open, also after design edits. Earlier results are labelled "Earlier design" until the customer runs "Try on again with new design". This replaces S20 acceptance scenario 6 and the S23 rule that an edit invalidates earlier results. Results stay in the page only: they are cleared when the page is left, reloaded or saved, and removing a photo removes its results. Up to six photos are kept, each with its own consent.
+- Changed: `apps/storefront/src/app/designs/new/` (`workspace.tsx`, `photo-preview.tsx`, `spin-view.tsx`, `personal-tryon.tsx` with a `useTryOnSession` hook kept by the workspace, `background-dialog.tsx`, new `info.tsx`), `apps/storefront/src/app/globals.css`, `packages/auth/src/vi-dictionary.ts` (45 entries), `packages/auth/src/vi-translate.ts` ("n of 5 used" pattern).
+- Phone layout: the canvas comes before the tools, Save and Save & order sit side by side, mockup angles use a 3-column grid, the turn bar fits, and tips open as a bar at the bottom. Hidden tips had widened every phone page past 375 px; closed tips now take no space.
+- Checks: typecheck (staff, storefront, auth), `npm test` 464/464. Browser check on localhost at 1280 px and 375 px: Design, Text, Mockups (autoplay starts, a fixed angle stops it), Try on, and the Remove Background dialog. Remove Background: Solid background makes the border transparent and keeps the logo and placement; Subject segmentation (AI) returned a result in about 20 s. The try-on gallery was tested with the try-on request faked in the test tab, so there was no provider call: results stay after Mockups and back; a design edit shows "Earlier design" and "Try on again with new design"; a new result becomes 2 / 2; ‹ › browse. VN labels were spot-checked.
+- Service usage: one n8n subject-segmentation run (workflow `jiIdGg1V8xGlD9n1`, active, found read-only through the connected n8n MCP). Remaining trial time, executions and AI credit could not be read through the MCP and are unknown. Class database reads only; no save, migration or Vercel call.
+- Remaining: run `npm run build` when the dev servers are stopped. Check real camera capture and a real try-on in Chrome or Edge. Save a design that has text. Owner review of the two decisions on this branch. Review and merge through `dev`.
+
+## 2026-12-19 09:10 +07:00 — An Khanh — dev-ak-design-tool-ux — Design tool round 3: tips, downloads, side panels, Centre chest, Place, Save
+
+- Task: owner review of round 2. The (i) tip of "Try on with your photo" was hidden by the top bar, and the (i) next to "Show original" was off-centre. The download button sat outside the try-on photo. Personal try-on needs its own download. In Design and Mockups the side panels can be closed and resized by dragging. Quick placement gains Centre chest. The properties panel gets a Place button that hides the selection. Changing colour or fabric shows a spinner over the canvas. Save stays on the page; Save & order saves and opens the order page.
+- Owner decisions (this prompt): (1) Save keeps the customer in the editor and adds `design_id` to the address, instead of routing to the design gallery (S20 action 5). Save & order is unchanged. Try-on photos and results now survive Save as well. (2) A customer can download their own try-on preview or photo from the page. It is a personal image, not a manufacturing design, and nothing is stored by WeaveLink (S23 element 7).
+- Causes found: tips always opened upwards, under the sticky top bar; they now open downwards when there is no room above. The try-on photo canvas kept the column width and letterboxed the image, so the corner button sat outside the photo; the photo now has its own frame sized to the image. A CSS rule for the result counter also styled the "i" inside the tip icon.
+- Changed: `apps/storefront/src/app/designs/new/` (`workspace.tsx`, `photo-preview.tsx`, `personal-tryon.tsx`, `info.tsx`), `apps/storefront/src/app/globals.css`, `packages/domain/design/model.ts` (Centre chest: centred on the chest line, size kept), `tests/design-model.test.mjs`, `packages/auth/src/vi-dictionary.ts` (14 entries, 2 updated), `packages/auth/src/vi-translate.ts` ("Saved version n." pattern).
+- Checks: typecheck (staff, storefront, auth), `npm test` 464/464. Browser check on localhost at 1440, 1024 and 375 px in a separate test tab with a synthetic logo: Centre chest (X 180, Y 114 on the 430 × 570 mm area), Place in Design and Mockups, closing and reopening both panels, dragging the left (304 → 417 px) and right (320 → 410 px) edges, spinner while a new colour loads, tips opening downwards, the download button inside the model photo and on a try-on result (try-on request faked, no provider call), and no page wider than 375 px. Save stayed on the page twice (v1, then v2 after an edit), the address gained `design_id`, Versions listed both, and the try-on result was still there. Save & order was not clicked; its code path is unchanged.
+- Service usage: two design saves of a synthetic test design (design `e6047de0-ecf0-48d5-9635-ddc7770614dc`, v1–v2) in the signed-in local account on the class database, plus reads. No n8n, migration or Vercel calls.
+- Remaining: run `npm run build` when the dev servers are stopped. Check real camera capture and a real try-on in Chrome or Edge. Save a design that has text (the saved test design has a logo only). Owner review of the four decisions on this branch. Review and merge through `dev`.
+
+## 2026-12-19 - Thanh - dev-thanh-button-plus-align - centre the "+" on two storefront buttons
+
+- Task: the "+" in "New design" (My designs) and "Create order" (My orders) sat below the middle of the label.
+- Changed: `apps/storefront/src/app/globals.css` (`.dg-plus` raises the glyph by 0.1em), `designs/gallery.tsx`, `orders/orders.tsx`.
+- Checks: visual check on localhost using the same button classes injected into the storefront page (the signed-in pages themselves were not opened); typecheck run.
+- Service usage: none.
+- Remaining: none.
+
+## 2026-12-19 - Thanh - dev-thanh-showroom-ui - showroom look for Catalog and product detail
+
+- Task: owner asked for a more striking Catalog (S14) and product detail (S15); look only, no business rule changed.
+- Changed: `catalog/page.tsx`, `catalog/catalog-grid.tsx`, `products/[id]/page.tsx`, `variant-view.tsx`, `material-pricing.tsx`, new `turntable.tsx`, `globals.css`; new `lib/showroom.ts`, `lib/spin-sets.ts` (moved out of `designs/new/spin-view.tsx`), `lib/showroom-crops.json`; `lib/catalog-query.ts` also returns `subcategory_code` for one product; Vietnamese wording in `packages/auth`.
+- Assets: `tools/build_showroom_cutouts.mjs` cuts 72 transparent images (12 garments x 3 colours x 2 sides) from the existing 360 photos into `public/images/showroom`. The 12 white fronts total 188 KB and are static files, so the cards no longer read the image API.
+- Also fixed: the product page scrolled itself down on load; on phones the sticky bar button overflowed.
+- Checks: localhost at 1440 px and 375 px, English and Vietnamese, three colours, category filter, filter panel, drag and button turning, quantity slider. Typecheck, build and `npm test` run. Not checked: signed-in flow, Safari/Firefox, the page-to-page garment animation was not watched, only confirmed to run without an error.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: none for this slice; owner approved the merge into `dev`.
+
+## 2026-12-19 - Thanh - dev-thanh-showroom-ui - clothes rack, hover and typed quantity (owner review round 2)
+
+- Changed: the Catalog stage is now a clothes rack with category signs; choosing a sign leaves only that category on the rack and in the grid, without reloading the page. Cards and rack garments lift and sway on hover instead of turning to the back, so the 36 back-view cut-outs were removed. The product page quantity can be typed as well as dragged; a number outside the limits shows no price and says why.
+- Files: `catalog-grid.tsx`, `material-pricing.tsx`, `globals.css`, `lib/showroom.ts`, `lib/showroom-crops.json`, `tools/build_showroom_cutouts.mjs`, `tests/showroom-assets.test.mjs`.
+- Found and fixed while checking: the rack was empty for a moment when going from one category straight to another.
+- Checks: localhost at 1440 px and 375 px; all seven signs; quantities 5, 12.5, 87, 120, 300, 800 and empty. Typecheck, build and `npm test` run.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: none for this slice; owner approved the merge into `dev`.
+
+## 2026-12-19 - Thanh - dev-thanh-rack-mascot - edge-on clothes rack and mascot (owner request)
+
+- Changed: garments on the Catalog rack now wait edge-on and turn to the front when pointed at, while their neighbours move aside. On a touch screen the first tap turns a garment and the second opens it. The "All" sign was removed; clicking the chosen category again shows every garment. The kangaroo mascot stands beside the rack: it names the garment in view with its price and minimum order, runs in with a box when the category changes, and picks a garment when clicked.
+- Files: `clothes-rack.tsx` (new, split out of `catalog-grid.tsx`), `catalog-grid.tsx`, `globals.css`, `lib/showroom.ts`, `lib/showroom-crops.json`, `tools/build_showroom_cutouts.mjs`, `tests/showroom-assets.test.mjs`, `vi-dictionary.ts`, 36 edge-on cut-outs (about 11 KB each) and 3 mascot pictures (84 KB together) in `public/images/showroom/`.
+- Mascot source: picture supplied by the owner in chat; the three poses were cut out by hand, so there is no script for them.
+- Checks: localhost in headless Edge at 1920, 1440, 1280, 1024 and 375 px; pointer swept across the whole rack; touch taps; EN and VN; three colours; no console errors. Typecheck, build and `npm test` run.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: none for this slice; owner approved the merge into `dev`.
+
+## 2026-12-19 - Thanh - dev-thanh-mascot-cutout - garments all face left, cleaner mascot (owner request)
+
+- Changed: every garment on the Catalog rack now faces left. The turntables do not all turn the same way, so the script names the sets that face left at 90 degrees (checked by eye) and uses 270 degrees for the rest (265 for the white vest, whose 270 matte has a filled armhole). The hook now sits at the garment's highest point, and the cap no longer overlaps the apron.
+- Mascot: the three poses were cut out again. The pose with the fabric sample had lost part of its cheek; its outline is now traced by hand, and all edges are smoothed with the old backdrop colour removed.
+- Files: `tools/build_showroom_cutouts.mjs`, `lib/showroom.ts`, `lib/showroom-crops.json`, `globals.css`, edge-on cut-outs and mascot pictures in `public/images/showroom/`.
+- Checks: localhost in headless Edge at 1920, 1440, 1280, 1024 and 375 px in all three colours; no console errors. Typecheck, build and `npm test` run.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: owner approved the merge into `dev`. The product page's 360 view of the white vest still shows the filled armhole at about 270 to 280 degrees (existing matte).
+
+## 2026-12-19 - Thanh - dev-thanh-apron-cutout - backdrop left inside the apron's neck strap (owner report)
+
+- Fixed: the white apron showed a pale patch of studio backdrop inside its neck strap. `tools/fix_apron_mattes.py` (new) gives the white apron the navy mattes (same photos, cleaner cut) and cuts the neck opening in frames 4-7 and 64, which were filled in all three colours.
+- Files: `tools/fix_apron_mattes.py`, apron mattes in `public/design-templates/apron-spin-v1/` (72 white, 5 navy, 5 black), the white apron cut-outs in `public/images/showroom/`, `lib/showroom-crops.json`.
+- Also affects: the product page's 360 view and the design tool, which use the same mattes. The design tool was not opened.
+- Checks: all 72 white frames and the repaired navy and black frames viewed on the stage colours; rack and product page 360 view on localhost in headless Edge; all 12 white front cut-outs viewed, no other patch found. Typecheck, build and `npm test` run.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: owner approved the merge into `dev`. The white vest's armhole in the 360 view is still open.
+
+## 2026-12-19 18:20 - Thanh - dev-thanh-vest-cutout - safety vest armholes and V-neck (owner request)
+
+- Fixed: the white vest's armhole was filled with studio backdrop when turned sideways (about 270 to 280 degrees), and smaller gaps were filled at other angles. Its V-neck was cut out although the photos show the inside of the back panel there. `tools/fix_vest_mattes.py` (new) keeps the outer outline and reopens only what shows the backdrop; nine white frames are traced by hand.
+- Also repaired in the same mattes: missed slits in the navy and black vests, and see-through reflective tape in navy frames 6-9 and black 65.
+- Files: `tools/fix_vest_mattes.py`, vest mattes in `public/design-templates/ppe-vest-spin-v1/`, vest cut-outs in `public/images/showroom/`, `lib/showroom-crops.json`, `tools/build_showroom_cutouts.mjs` (the white vest no longer needs its 265 degree exception).
+- Also affects: the design tool, which uses the same mattes. It was not opened.
+- Checks: repaired mattes viewed on contrast sheets; rack and product page 360 view (six angles, white) on localhost in headless Edge, no console errors. Typecheck and build pass; `npm test` 465/465.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: owner approved the merge into `dev`. In a few white frames (about 46-52) the edge of the narrow far gap is slightly uneven. The navy photos 51-54 have a shiny spot on the shoulder, which is in the photo itself.
+
+## 2026-12-19 19:10 - Thanh - dev-thanh-vest-turn - vest checked in the design tool; prints turned the wrong way on 12 photo sets (owner request)
+
+- Checked: the repaired vest mattes in the design tool's 360 component (`SpinView`) with test logos and polyester, in all three colours, next to the old mattes. The repaired mattes caused no fault. The check used a temporary local page, not committed, because `/designs/new` needs a sign-in; the signed-in page itself was not opened.
+- Fixed: on 12 photo sets, prints slid the opposite way to the garment when it turned (on the navy vest a chest logo landed on the armhole). `frames.json` recorded the wrong turning direction. Uniform jacket, windbreaker and workwear shirt (all three colours), navy vest and navy tee now have `direction: -1` and matching angles; the black sport top had it by mistake and no longer does. All 36 sets now face left at 270 degrees, so `tools/build_showroom_cutouts.mjs` needs no exceptions; its output came out unchanged.
+- Also affects: the product page's 360 view now turns every colour of a garment the same way. The navy tee's prints now use the cylinder fit, like the black tee, because `SpinView` applies `section.json` only to sets without `direction`.
+- Files: 12 `frames.json` files in `public/design-templates/`, `tools/build_showroom_cutouts.mjs`.
+- Checks: all 12 sets viewed with logos at 0, 45, 90, 135, 225 and 315 degrees; navy vest also on the rack and the product page. Typecheck and build pass; `npm test` 465/465.
+- Service usage: none beyond read-only catalogue queries from localhost.
+- Remaining: owner approved the merge into `dev`. A print placed high and near the centre of any vest shows across the V-neck opening; only the zip is blocked, and extending that needs a team decision. The black workwear shirt's 45 degree photo is turned less than 45 degrees (existing photo cut).
+
 ## 2026-12-19 00:20 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Storytelling homepage, Concept A "One Thread"
 
 - Task: replace the storefront homepage (`/`) with the approved Concept A. A yellow thread from the Dony logo leads through belief, factory, brands, awards, reviews and contact to a WeaveLink design CTA. The concept and research are on the design canvas, Steps 1–2.
@@ -6529,3 +6653,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: none.
 - Remaining: not pushed; waits for the owner's approval.
 
+
+## 2026-12-19 23:59 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Merge dev into the storytelling branch (PR 145)
+
+- Task: PR 145 conflicted with `dev`. On `dev`, the catalog had been rebuilt as a "showroom" (clothes rack, mascot). The owner chose to keep this branch's catalog design.
+- Changed:
+  - `apps/storefront/src/app/catalog/catalog-grid.tsx`, `apps/storefront/src/app/catalog/page.tsx`: kept this branch's version. `clothes-rack.tsx` and `lib/showroom.ts` from `dev` stay in the tree but are not used by the catalog.
+  - `apps/storefront/src/app/catalog/catalog-grid.tsx`, `apps/storefront/src/app/catalog/copy.tsx`: the page's `h1` is now "Product Catalog" (S14 element 1 and the scaffold test). The large line "Pick a base. We sew the rest." is display copy under it.
+  - `docs/build/build-log.md`: kept the entries from both sides.
+- Checks: typecheck; storefront and staff builds; `npm test` 465/465; scripted catalog run at 1440×900 with no page errors.
+- Remaining: the Vercel checks fail because the commit author has no access to the Vercel team, not because of the code.

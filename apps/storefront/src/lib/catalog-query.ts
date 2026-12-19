@@ -78,7 +78,7 @@ export async function readCatalog(params: URLSearchParams) {
 export async function readProduct(productId: string) {
   if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(productId)) return null;
   return withCatalogConnection(async client => {
-    const result = await client.query(`select p.product_id,p.sku,p.current_version,v.product_version_id,v.name,v.description,v.category,v.branch,
+    const result = await client.query(`select p.product_id,p.sku,p.current_version,v.product_version_id,v.name,v.description,v.category,v.branch,v.subcategory_code,
       v.base_unit_price_vnd,v.min_order_quantity,v.max_units_per_order,
       coalesce((select jsonb_agg(s.size_label order by s.display_order,s.size_label) from app_private.product_sizes s where s.product_version_id=v.product_version_id),'[]') as sizes,
       coalesce((select jsonb_agg(c.color_label order by c.display_order,c.color_label) from app_private.product_colors c where c.product_version_id=v.product_version_id),'[]') as colors,

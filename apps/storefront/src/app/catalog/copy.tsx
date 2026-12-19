@@ -5,7 +5,7 @@ export type Lang = "en" | "vi";
 const en = {
   meta: "WeaveLink | Catalog",
   crumb: "Catalog",
-  kicker: "Product catalogue",
+  kicker: "Product Catalog",
   title: ["Pick a base.", "We sew the rest."],
   lead: "Every style here is a plain garment from Dony's workshop. Choose one, add your logo and colours in WeaveLink, and Dony sews it for your team.",
   searchLabel: "Search the catalogue",

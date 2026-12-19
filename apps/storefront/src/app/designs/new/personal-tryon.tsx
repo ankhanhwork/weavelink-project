@@ -1,5 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {Spinner} from "./spinner";
+import {Info} from "./info";
 
 const MAX_FILE=10485760,MAX_PIXELS=16000000,MAX_SENT=3000000;
 const toBase64=async(blob:Blob)=>{const bytes=new Uint8Array(await blob.arrayBuffer());let s="";for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s);};
@@ -20,46 +22,98 @@ async function preparePhoto(file:File){
   }finally{bitmap.close();}
 }
 
-// S23 personal photo: session-only, consent per photo, one explicit request; nothing is saved, stored or downloaded.
-export function PersonalTryOn({revision,garment}:{revision:number;garment:()=>Promise<Blob>}){
-  const [photo,setPhoto]=useState<{blob:Blob;url:string}|null>(null),[consent,setConsent]=useState(false),[result,setResult]=useState<string|null>(null);
-  const [showOriginal,setShowOriginal]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
-  const job=useRef(0),controller=useRef<AbortController|null>(null),urls=useRef<string[]>([]);
-  const keep=(blob:Blob)=>{const url=URL.createObjectURL(blob);urls.current.push(url);return url;};
-  const invalidate=()=>{job.current++;controller.current?.abort();controller.current=null;setBusy(false);};
-  // A design edit makes any pending or shown result stale.
-  useEffect(()=>{invalidate();setResult(null);},[revision]);
-  // Leaving the workspace destroys personal buffers.
-  useEffect(()=>()=>{invalidate();for(const url of urls.current)URL.revokeObjectURL(url);},[]);
-  async function choose(file:File|undefined){
-    invalidate();setResult(null);setConsent(false);setError("");
-    if(!file){setPhoto(null);return;}
-    try{const blob=await preparePhoto(file);setPhoto({blob,url:keep(blob)});}catch(e){setPhoto(null);setError(e instanceof Error?e.message:"This photo could not be used.");}
+// S23 personal photo: session-only, consent per photo, one explicit request; nothing is saved or stored by WeaveLink.
+// Owner request 2026-12-19: photos and results stay while the workspace is open (also across Mockups, design edits and Save);
+// several photos and results can be kept and browsed, and a result can be downloaded by the customer. They are cleared when the page is left or reloaded.
+type Photo={id:string;blob:Blob;url:string;consent:boolean};
+type Result={id:string;url:string;photoId:string;revision:number;ext:string};
+const MAX_PHOTOS=6;
+export type TryOnSession=ReturnType<typeof useTryOnSession>;
+export function useTryOnSession(){
+  const [photos,setPhotos]=useState<Photo[]>([]),[results,setResults]=useState<Result[]>([]),[current,setCurrent]=useState<string|null>(null),[index,setIndex]=useState(0);
+  const [busy,setBusy]=useState(false),[error,setError]=useState("");
+  const urls=useRef(new Set<string>()),controller=useRef<AbortController|null>(null),job=useRef(0);
+  const keep=(blob:Blob)=>{const url=URL.createObjectURL(blob);urls.current.add(url);return url;};
+  const drop=(url:string)=>{if(urls.current.delete(url))URL.revokeObjectURL(url);};
+  useEffect(()=>()=>{controller.current?.abort();for(const url of urls.current)URL.revokeObjectURL(url);urls.current.clear();},[]);
+  function cancel(){job.current++;controller.current?.abort();controller.current=null;setBusy(false);}
+  async function addPhoto(file:File){
+    setError("");
+    if(photos.length>=MAX_PHOTOS){setError(`Keep at most ${MAX_PHOTOS} photos. Remove one first.`);return;}
+    try{const blob=await preparePhoto(file),photo={id:crypto.randomUUID(),blob,url:keep(blob),consent:false};setPhotos(list=>[...list,photo]);setCurrent(photo.id);}
+    catch(e){setError(e instanceof Error?e.message:"This photo could not be used.");}
   }
-  async function run(){
-    if(!photo||!consent)return;
-    const id=++job.current,abort=new AbortController();controller.current=abort;setBusy(true);setError("");setResult(null);
+  function removePhoto(id:string){
+    const p=photos.find(x=>x.id===id);if(!p)return;
+    if(busy&&current===id)cancel();
+    drop(p.url);for(const r of results)if(r.photoId===id)drop(r.url);
+    const rest=photos.filter(x=>x.id!==id);setPhotos(rest);
+    setResults(list=>{const next=list.filter(r=>r.photoId!==id);setIndex(i=>Math.max(0,Math.min(i,next.length-1)));return next;});
+    if(current===id)setCurrent(rest.at(-1)?.id??null);
+  }
+  const setConsent=(id:string,consent:boolean)=>setPhotos(list=>list.map(p=>p.id===id?{...p,consent}:p));
+  function choose(id:string){setCurrent(id);const last=results.map(r=>r.photoId).lastIndexOf(id);if(last>=0)setIndex(last);}
+  async function generate(garment:()=>Promise<Blob>,revision:number){
+    const photo=photos.find(p=>p.id===current);if(!photo||!photo.consent||busy)return;
+    const id=++job.current,abort=new AbortController();controller.current=abort;setBusy(true);setError("");
     try{
       const response=await fetch("/api/designs/try-on",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",signal:abort.signal,
         body:JSON.stringify({consent:true,revision,person_base64:await toBase64(photo.blob),garment_base64:await toBase64(await garment())})});
       if(!response.ok){const body=await response.json().catch(()=>null);throw new Error(body?.error?.message??"Try-on failed. Your design is unchanged.");}
       const blob=await response.blob();
       if(id!==job.current||response.headers.get("X-Design-Revision")!==String(revision))return;
-      setResult(keep(blob));setShowOriginal(false);
+      const result={id:crypto.randomUUID(),url:keep(blob),photoId:photo.id,revision,ext:blob.type.includes("png")?"png":blob.type.includes("webp")?"webp":"jpg"};
+      setResults(list=>{setIndex(list.length);return [...list,result];});
     }catch(e){if(id===job.current&&!abort.signal.aborted)setError(e instanceof Error?e.message:"Try-on failed. Your design is unchanged.");}
     finally{if(id===job.current){setBusy(false);controller.current=null;}}
   }
+  return {photos,results,current,index,setIndex,busy,error,setError,addPhoto,removePhoto,setConsent,choose,generate,cancel};
+}
+
+export function PersonalTryOn({session,revision,garment}:{session:TryOnSession;revision:number;garment:()=>Promise<Blob>}){
+  const {photos,results,current,index,setIndex,busy,error,setError,addPhoto,removePhoto,setConsent,choose,generate,cancel}=session;
+  const [showOriginal,setShowOriginal]=useState(false);
+  // Owner request 2026-12-19: take the photo with this device's camera. The browser asks for permission; frames stay in the page.
+  const video=useRef<HTMLVideoElement>(null),stream=useRef<MediaStream|null>(null),[camera,setCamera]=useState<"off"|"starting"|"on">("off");
+  const stopCamera=()=>{stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;setCamera("off");};
+  async function startCamera(){
+    setError("");
+    if(!navigator.mediaDevices?.getUserMedia){setError("This browser cannot open the camera here. Choose a photo instead.");return;}
+    setCamera("starting");
+    try{stream.current=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280},height:{ideal:1280}},audio:false});setCamera("on");}
+    catch(e){stopCamera();const name=e instanceof DOMException?e.name:"";
+      setError(name==="NotAllowedError"?"Camera access was not allowed. Allow the camera in your browser's site settings, or choose a photo instead.":name==="NotFoundError"||name==="OverconstrainedError"?"No camera was found on this device. Choose a photo instead.":name==="NotReadableError"?"The camera is in use by another app. Close it and try again.":"The camera could not start. Choose a photo instead.");}
+  }
+  useEffect(()=>{if(camera==="on"&&video.current&&stream.current){video.current.srcObject=stream.current;void video.current.play().catch(()=>undefined);}},[camera]);
+  useEffect(()=>()=>stream.current?.getTracks().forEach(t=>t.stop()),[]);
+  async function capture(){
+    const v=video.current;if(!v||!v.videoWidth)return;
+    const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d")!.drawImage(v,0,0);
+    stopCamera();
+    const blob=await encode(c,"image/jpeg",.92).catch(()=>null);
+    if(blob)await addPhoto(new File([blob],"camera.jpg",{type:"image/jpeg"}));else setError("The camera photo could not be used. Try again.");
+  }
+  const photo=photos.find(p=>p.id===current),shown=results[Math.min(index,results.length-1)],shownPhoto=photos.find(p=>p.id===shown?.photoId);
+  const mine=results.filter(r=>r.photoId===current),label=!mine.length?"Try on me":mine.some(r=>r.revision===revision)?"Try on again":"Try on again with new design";
   return <section className="design-panel design-tryon" aria-label="Try on with your photo">
-    <h3>Try on with your photo</h3>
-    <p>Optional. Your photo stays in this page only: it is not saved to your account, the design or the order, and it disappears when you leave, reload or sign out.</p>
-    <label>Your photo (PNG, JPEG or WebP, up to 10 MiB)<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>void choose(e.target.files?.[0])}/></label>
-    {photo&&<div className="design-tryon-photo"><img src={photo.url} alt="Your photo, kept in this session only" width={96}/><button type="button" disabled={busy} onClick={()=>void choose(undefined)}>Remove photo</button></div>}
-    {photo&&<label className="design-tryon-consent"><input type="checkbox" checked={consent} disabled={busy} onChange={e=>{setConsent(e.target.checked);setResult(null);}}/>
-      <span>I am the person in this photo, or I have their permission. I agree that this photo and my polo design are sent to Dony&apos;s AI providers (n8n, then OpenAI) to create one preview. Those providers may keep the data for a limited time under their own policies. Each try-on uses Dony&apos;s AI credit.</span></label>}
-    <div className="design-actions"><button type="button" disabled={!photo||!consent||busy} onClick={()=>void run()}>{busy?"Creating preview…":"Try on me"}</button>{busy&&<button type="button" onClick={invalidate}>Cancel</button>}</div>
-    {busy&&<p role="status">Creating your preview. This can take up to two minutes. Cancelling hides the result here; the provider may still finish and bill the request.</p>}
+    <h3 className="dt-heading">Try on with your photo<Info align="end" label="About your photo">Optional. Your photos and previews stay in this page only: they are not saved to your account, the design or the order, and they disappear when you leave or reload this page.</Info></h3>
+    {shown&&<figure className="design-tryon-result">
+      <div className="design-tryon-stage"><img src={showOriginal&&shownPhoto?shownPhoto.url:shown.url} alt={showOriginal?"Your original photo":"AI preview of you wearing the design"}/>
+        {results.length>1&&<><button type="button" className="design-tryon-nav is-prev" aria-label="Previous preview" disabled={index<=0} onClick={()=>{setIndex(index-1);setShowOriginal(false);}}>‹</button>
+          <button type="button" className="design-tryon-nav is-next" aria-label="Next preview" disabled={index>=results.length-1} onClick={()=>{setIndex(index+1);setShowOriginal(false);}}>›</button></>}
+        <span className={`design-tryon-badge${shown.revision===revision?"":" is-old"}`}>{shown.revision===revision?"Current design":"Earlier design"}</span>
+        <a className="dt-icon-btn design-tryon-save" href={showOriginal&&shownPhoto?shownPhoto.url:shown.url} download={showOriginal?"my-photo.jpg":`try-on-preview-${Math.min(index,results.length-1)+1}.${shown.ext}`} aria-label={showOriginal?"Download your photo":"Download this preview"} title={showOriginal?"Download your photo":"Download this preview"}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg></a></div>
+      <figcaption><span>{Math.min(index,results.length-1)+1} / {results.length}</span><button type="button" className="dt-link" onClick={()=>setShowOriginal(v=>!v)}>{showOriginal?"Show preview":"Show original"}</button><Info align="end">AI preview for illustration only; not a size, fit or colour guarantee.</Info></figcaption>
+    </figure>}
+    {camera!=="off"?<div className="design-tryon-camera">{camera==="starting"?<div className="dt-loading"><Spinner label="Starting camera"/></div>:<video ref={video} playsInline muted aria-label="Camera preview"/>}
+      <div className="design-tryon-sources"><button type="button" className="dt-btn dt-primary" disabled={camera!=="on"} onClick={()=>void capture()}>Take photo</button><button type="button" className="dt-btn" onClick={stopCamera}>Cancel</button></div></div>
+    :<>{photos.length>0&&<div className="design-tryon-photos" role="list" aria-label="Your photos">{photos.map(p=><div key={p.id} role="listitem" className="design-tryon-thumb"><button type="button" aria-pressed={p.id===current} aria-label="Use this photo" onClick={()=>choose(p.id)}><img src={p.url} alt=""/></button><button type="button" className="dt-thumb-x" aria-label="Remove photo" title="Remove photo" onClick={()=>removePhoto(p.id)}>×</button></div>)}</div>}
+      <div className="design-tryon-sources"><label className="dt-btn design-tryon-pick">{photos.length?"Add photo":"Choose a photo"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={photos.length>=MAX_PHOTOS} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void addPhoto(f);}}/></label>
+        <button type="button" className="dt-btn" disabled={photos.length>=MAX_PHOTOS} onClick={()=>void startCamera()}>Use camera</button><Info align="end">PNG, JPEG or WebP, up to 10 MB, or take one with your camera (your browser asks for permission). Keep up to {MAX_PHOTOS} photos.</Info></div></>}
+    {photo&&!photo.consent&&<label className="design-tryon-consent"><input type="checkbox" checked={false} disabled={busy} onChange={e=>setConsent(photo.id,e.target.checked)}/>
+      <span>I am the person in this photo, or I have their permission. I agree that this photo and my design are sent to Dony&apos;s AI providers (n8n, then OpenAI) to create previews. Those providers may keep the data for a limited time under their own policies. Each try-on uses Dony&apos;s AI credit.</span></label>}
+    {photo&&<div className="design-actions">{busy?<><span className="design-tryon-wait"><Spinner small label="Creating preview"/>Creating your preview. Please wait a moment.</span><button type="button" className="dt-btn" title="The provider may still finish and bill the request." onClick={cancel}>Cancel</button></>
+      :<button type="button" className="dt-btn dt-primary" disabled={!photo.consent} onClick={()=>{setShowOriginal(false);void generate(garment,revision);}}>{label}</button>}</div>}
     {error&&<p role="alert">{error}</p>}
-    {result&&photo&&<figure className="design-tryon-result"><img src={showOriginal?photo.url:result} alt={showOriginal?"Your original photo":"AI preview of you wearing the current design"}/>
-      <figcaption>{showOriginal?"Original photo":"AI preview · illustration only, not a size, fit or colour guarantee"} <button type="button" onClick={()=>setShowOriginal(v=>!v)}>{showOriginal?"Show preview":"Show original"}</button></figcaption></figure>}
   </section>;
 }

@@ -2,8 +2,10 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import type {Configuration} from "../../../../../../packages/domain/design/model";
 import {decodeArtwork,printLookUrl,darkGarment,loadTemplates,renderPolo,renderPerson,views,photoTiles,people} from "../../../lib/design-preview/render.js";
-import {PersonalTryOn} from "./personal-tryon";
+import {PersonalTryOn,type TryOnSession} from "./personal-tryon";
+import {Info} from "./info";
 import {SpinView} from "./spin-view";
+import {Spinner} from "./spinner";
 import type {PhotoSet} from "../../../../../../packages/domain/design/calibration";
 
 type ImageSource={id:string;url:string};
@@ -27,8 +29,10 @@ function frontGarment(draft:RenderDraft,configuration:Configuration){
   renderPolo(canvas,draft,configuration.placements.some(p=>p.side==="Front")||!configuration.placements.length?0:4);
   return new Promise<Blob>((ok,fail)=>canvas.toBlob(b=>b?ok(b):fail(new Error("Garment rendering failed.")),"image/png"));
 }
-export function PhotoPreview({models,spin,method,configuration,artworks,colour,photos,surface,person=false,tryOnEnabled=false,revision,compact=false,previewId,validating=false,selected,onEdit}:{models?:{label:string;asset_id:string;frame:Frame;side?:string}[];spin?:string|null;method?:string|null;configuration:Configuration;artworks:ImageSource[];colour:string;photos?:PhotoSet;surface?:Surface;person?:boolean;tryOnEnabled?:boolean;revision:number;compact?:boolean;previewId?:string;validating?:boolean;selected?:string|null;onEdit?:(assetId:string,rect:{x:number;y:number;w:number;h:number},resize:boolean,shift:boolean)=>void}){
-  const [images,setImages]=useState<{key:string;values:Map<string,ImageBitmap>}|null>(null),[error,setError]=useState(""),[attempt,setAttempt]=useState(0),[angle,setAngle]=useState(spin?-1:0),[preset,setPreset]=useState(0);
+export function PhotoPreview({models,spin,method,configuration,artworks,colour,photos,surface,person=false,tryOnEnabled=false,revision,compact=false,previewId,validating=false,selected,locked,tryOn,onEdit}:{models?:{label:string;asset_id:string;frame:Frame;side?:string}[];spin?:string|null;method?:string|null;configuration:Configuration;artworks:ImageSource[];colour:string;photos?:PhotoSet;surface?:Surface;person?:boolean;tryOnEnabled?:boolean;revision:number;compact?:boolean;previewId?:string;validating?:boolean;selected?:string|null;locked?:string[];tryOn?:TryOnSession;onEdit?:(assetId:string,rect:{x:number;y:number;w:number;h:number},resize:boolean,shift:boolean)=>void}){
+  const [images,setImages]=useState<{key:string;values:Map<string,ImageBitmap>}|null>(null),[error,setError]=useState(""),[attempt,setAttempt]=useState(0),[angle,setAngleState]=useState(spin?-1:0),[playing,setPlaying]=useState(false),[preset,setPreset]=useState(0);
+  // Owner request 2026-12-19: the 360° button turns the shirt on its own until it is pressed again or a fixed view is chosen.
+  const setAngle=(a:number)=>{setPlaying(false);setAngleState(a);};
   const [templateMode,setTemplateMode]=useState<boolean|null>(null),[scale,setScale]=useState(1),zoomBox=useRef<HTMLDivElement>(null),pan=useRef<{x:number;y:number;left:number;top:number}|null>(null);
   const sources=JSON.stringify(artworks.map(a=>({id:a.id,url:a.url,method:method??"",gradient:configuration.artwork_gradient===true,colors:configuration.artwork_colors,mm:Math.max(5,Math.round((configuration.placements.find(p=>p.asset_id===a.id)?.width_mm??100)/5)*5)})));
   const photoKey=JSON.stringify(photos??{}),surfaceKey=JSON.stringify(surface??{});
@@ -42,10 +46,12 @@ export function PhotoPreview({models,spin,method,configuration,artworks,colour,p
     void (person&&modelSet?Promise.all([loadTemplates(false,photoSet),...modelSet.map(m=>loadTemplates(false,{front:m}))]):loadTemplates(person,photoSet)).then(()=>{if(active)setTemplateMode(person);}).catch(()=>{if(active)setError("Template read failed. Retry; your draft is retained.");});
     return()=>{active=false;};
   },[person,attempt,photoSet,modelSet]);
+  const shown=useRef<Map<string,ImageBitmap>|null>(null);
+  useEffect(()=>()=>{shown.current?.forEach(i=>i.close());shown.current=null;},[]);
   useEffect(()=>{
-    const controller=new AbortController(),decoded:ImageBitmap[]=[];let active=true;
+    const controller=new AbortController(),decoded:ImageBitmap[]=[];let active=true,committed=false;
     const timeout=setTimeout(()=>controller.abort(),30000);
-    setError("");setImages(null);
+    setError("");
     void (async()=>{
       try{
         const entries=await Promise.all((JSON.parse(sources) as (ImageSource&{method:string;gradient:boolean;mm:number;colors?:number})[]).map(async a=>{
@@ -56,28 +62,33 @@ export function PhotoPreview({models,spin,method,configuration,artworks,colour,p
           if(!active){image.close();throw new Error("Preview cancelled.");}
           decoded.push(image);return [a.id,image] as const;
         }));
-        if(active)setImages({key:sources,values:new Map(entries)});
+        if(active){const old=shown.current,next=new Map(entries);shown.current=next;committed=true;setImages({key:sources,values:next});
+          // Older bitmaps are released once the new ones are drawn.
+          if(old)setTimeout(()=>old.forEach(i=>{if(![...next.values()].includes(i))i.close();}),1000);}
       }catch(e){if(active){for(const image of decoded)image.close();setImages(null);setError(controller.signal.aborted?"Artwork read timed out. Retry; your draft is retained.":e instanceof Error?e.message:"Unable to load templates.");active=false;}}finally{clearTimeout(timeout);}
     })();
-    return()=>{active=false;clearTimeout(timeout);controller.abort();for(const image of decoded)image.close();};
+    return()=>{active=false;clearTimeout(timeout);controller.abort();if(!committed)for(const image of decoded)image.close();};
   },[sources,attempt]);
   // Each zoom step starts centred on the print area (about 50% across and 43% down the photo).
   useEffect(()=>{const b=zoomBox.current;if(!b||scale<=1)return;b.scrollLeft=b.scrollWidth*.5-b.clientWidth/2;b.scrollTop=b.scrollHeight*.43-b.clientHeight/2;},[scale]);
-  const draft=useMemo<RenderDraft|null>(()=>images?.key===sources?{colour,method,material:configuration.material,gradient:configuration.artwork_gradient===true,photos:photoSet,surface:surfaceSet,assets:configuration.placements.map(p=>({image:images.values.get(p.asset_id)!,x:p.x_mm,y:p.y_mm,w:p.width_mm,h:p.height_mm,side:p.side.toLowerCase()}))}:null,[images,sources,colour,method,configuration,photoSet,surfaceSet]);
+  const draft=useMemo<RenderDraft|null>(()=>images&&configuration.placements.every(p=>images.values.has(p.asset_id))?{colour,method,material:configuration.material,gradient:configuration.artwork_gradient===true,photos:photoSet,surface:surfaceSet,assets:configuration.placements.map(p=>({image:images.values.get(p.asset_id)!,x:p.x_mm,y:p.y_mm,w:p.width_mm,h:p.height_mm,side:p.side.toLowerCase()}))}:null,[images,colour,method,configuration,photoSet,surfaceSet]);
+  // Dragging redrew every thumbnail on each pointer move (over a second per step): thumbnails follow once the edit pauses.
+  const [thumbs,setThumbs]=useState<RenderDraft|null>(null);
+  useEffect(()=>{if(!draft)return;const t=setTimeout(()=>setThumbs(draft),thumbs?350:0);return()=>clearTimeout(t);},[draft]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tile=thumbs??draft;
   if(error)return <div role="alert"><p>{error}</p><button onClick={()=>setAttempt(n=>n+1)}>Retry preview</button></div>;
-  if(validating)return <p role="status">Checking current Published product rules…</p>;
-  if(!draft||templateMode!==person)return <p role="status">Loading photographic templates and private artwork…</p>;
+  if(validating)return <div className="dt-loading"><Spinner label="Checking current product rules"/></div>;
+  if(!draft||!tile||templateMode!==person)return <div className="dt-loading"><Spinner label="Loading mockup photos"/></div>;
   if(draft.assets.some(a=>!a.image))return <p role="alert">Artwork changed. Reopen the preview to load its current image.</p>;
   if(compact)return <Photo draft={draft} index={configuration.placements.some(p=>p.side==="Front")?0:4}/>;
-  return <section className="design-panel design-photo-panel" data-preview-id={previewId}><h2>{person?(modelSet?"Try on · model photos":"Try on you · synthetic presets"):"Product mockups"}</h2><p>{configuration.color} · {configuration.material} · revision {revision}</p>
-    <div className="design-photo-layout"><div className="design-photo-main"><div ref={zoomBox} className={scale>1&&!person?"design-photo-zoom":undefined} style={scale>1&&!person?{["--zoom" as string]:scale}:undefined}
+  return <section className={`design-panel design-photo-panel${person?" is-person":""}`} data-preview-id={previewId}><h2 className="dt-heading">{person?(modelSet?"Try on · model photos":"Try on you · synthetic presets"):"Product mockups"}<Info align="start">{`${configuration.color} · ${configuration.material}`}<br/>Deterministic 2D photo mockup: appearance only, not colour, size, fit or manufacturing proof. No AI request.</Info></h2>
+    <div className="design-photo-layout"><div className="design-photo-main"><div className="design-photo-frame"><div ref={zoomBox} className={scale>1&&!person?"design-photo-zoom":undefined} style={scale>1&&!person?{["--zoom" as string]:scale}:undefined}
       onPointerDown={e=>{const b=zoomBox.current;if(scale<=1||!b)return;e.preventDefault();pan.current={x:e.clientX,y:e.clientY,left:b.scrollLeft,top:b.scrollTop};}}
       onPointerMove={e=>{const p=pan.current,b=zoomBox.current;if(p&&b){b.scrollLeft=p.left-(e.clientX-p.x);b.scrollTop=p.top-(e.clientY-p.y);}}}
-      onPointerUp={()=>{pan.current=null;}} onPointerLeave={()=>{pan.current=null;}}>{!person&&spin&&angle===-1?<SpinView colour={spin??undefined} assets={draft.assets} surface={draft.surface} material={draft.material} selected={configuration.placements.findIndex(p=>p.asset_id===selected)} onEdit={onEdit&&((i,r,resize,shift)=>onEdit(configuration.placements[i].asset_id,r,resize,shift))}/>:!person&&spin&&angle>=1000?<SpinView fixed={angle-1000} colour={spin??undefined} assets={draft.assets} surface={draft.surface} material={draft.material}/>:person&&modelSet?(modelSet[preset]?<Photo draft={draft} index={0} model={modelSet[preset]}/>:<p className="design-note">Model photos for {configuration.color} are not ready yet. You can still try the design on your own photo below.</p>):<Photo draft={draft} index={person?preset:angle} person={person} big={!person}/>}</div>
-    <button type="button" className="design-photo-save" onClick={()=>{const c=zoomBox.current?.querySelector("canvas");if(!c)return;const a=document.createElement("a");a.download=`mockup-${configuration.color}.png`.replace(/\s+/g,"-").toLowerCase();a.href=c.toDataURL("image/png");a.click();}}>Download PNG</button>
-    {!person&&angle!==-1&&angle<1000&&<div className="dt-canvas-bottom design-photo-zoom-control"><div className="dt-zoom" aria-label="Zoom"><button type="button" aria-label="Zoom out" onClick={()=>setScale(z=>Math.max(1,z-.25))}>−</button><span>{Math.round(scale*100)}%</span><button type="button" aria-label="Zoom in" onClick={()=>setScale(z=>Math.min(4,z+.25))}>+</button></div><p className="design-note">{scale>1?"Drag the photo to move around.":""}</p></div>}</div>
-    <div className="design-photo-choices" aria-label={person?"Synthetic person presets":"Garment angles"}>{!person&&spin&&<button className="spin-choice" aria-pressed={angle===-1} onClick={()=>setAngle(-1)}><span className="spin-tile" aria-hidden="true">360°</span>Spin view</button>}{person&&modelSet?modelSet.map((m,i)=><button key={m.name} aria-pressed={preset===i} onClick={()=>setPreset(i)}><Photo draft={draft} index={0} model={m} small/>{m.name}</button>):person?people.map((p,i)=><button key={p.name} aria-pressed={preset===i} onClick={()=>setPreset(i)}><Photo draft={draft} index={i} person small/>{p.name} · synthetic</button>):views.map((v,i)=>photoTiles[i as 0|4]&&draft.photos[photoTiles[i as 0|4].side as "front"|"back"]?<button key={v.name} aria-pressed={angle===i} onClick={()=>setAngle(i)}><Photo draft={draft} index={i} small/>{photoTiles[i as 0|4].name}</button>:null)}{!person&&spin&&([[0,"Front · Shaped"],[180,"Back · Shaped"],[90,"Left · Shaped"],[270,"Right · Shaped"]] as const).map(([deg,name])=><button key={name} aria-pressed={angle===1000+deg} onClick={()=>setAngle(1000+deg)}><SpinView fixed={deg} thumb colour={spin??undefined} assets={draft.assets} surface={draft.surface} material={draft.material}/>{name}</button>)}</div></div>
-    <p className="design-note">Deterministic 2D photo mockup. Appearance only; not colour, size, fit or manufacturing proof. No AI request.</p>
-    {person&&(tryOnEnabled?<PersonalTryOn revision={revision} garment={()=>frontGarment(draft,configuration)}/>:<p role="status">Personal photo try-on is turned off. Synthetic presets above need no photo and send nothing to an AI provider.</p>)}
+      onPointerUp={()=>{pan.current=null;}} onPointerLeave={()=>{pan.current=null;}}>{!person&&spin&&angle===-1?<SpinView playing={playing} onStop={()=>setPlaying(false)} colour={spin??undefined} assets={draft.assets} surface={draft.surface} material={draft.material} selected={configuration.placements.findIndex(p=>p.asset_id===selected)} locked={configuration.placements.map(p=>!!locked?.includes(p.asset_id))} onEdit={onEdit&&((i,r,resize,shift)=>onEdit(configuration.placements[i].asset_id,r,resize,shift))}/>:!person&&spin&&angle>=1000?<SpinView fixed={angle-1000} colour={spin??undefined} assets={draft.assets} surface={draft.surface} material={draft.material}/>:person&&modelSet?(modelSet[preset]?<Photo draft={draft} index={0} model={modelSet[preset]}/>:<p className="design-note">Model photos for {configuration.color} are not ready yet. You can still try the design on your own photo below.</p>):<Photo draft={draft} index={person?preset:angle} person={person} big={!person}/>}</div>
+    <button type="button" className="dt-icon-btn design-photo-save" aria-label="Download PNG" title="Download PNG of this view" onClick={()=>{const c=zoomBox.current?.querySelector("canvas");if(!c)return;const a=document.createElement("a");a.download=`mockup-${configuration.color}.png`.replace(/\s+/g,"-").toLowerCase();a.href=c.toDataURL("image/png");a.click();}}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg></button></div>
+    {!person&&angle!==-1&&angle<1000&&<div className="dt-canvas-bottom design-photo-zoom-control"><div className="dt-zoom" aria-label="Zoom"><button type="button" aria-label="Zoom out" onClick={()=>setScale(z=>Math.max(1,z-.25))}>−</button><span>{Math.round(scale*100)}%</span><button type="button" aria-label="Zoom in" onClick={()=>setScale(z=>Math.min(4,z+.25))}>+</button></div></div>}</div>
+    <div className="design-photo-choices" aria-label={person?"Synthetic person presets":"Garment angles"}>{!person&&spin&&<button className="spin-choice" aria-pressed={angle===-1&&playing} title={playing?"Stop turning":"Turn the shirt automatically"} onClick={()=>{const on=!(angle===-1&&playing);setAngleState(-1);setPlaying(on);}}><span className="spin-tile" aria-hidden="true">{playing?"❚❚":"360°"}</span>{playing?"Stop 360° spin":"Play 360° spin"}</button>}{person&&modelSet?modelSet.map((m,i)=><button key={m.name} aria-pressed={preset===i} onClick={()=>setPreset(i)}><Photo draft={tile} index={0} model={m} small/>{m.name}</button>):person?people.map((p,i)=><button key={p.name} aria-pressed={preset===i} onClick={()=>setPreset(i)}><Photo draft={tile} index={i} person small/>{p.name} · synthetic</button>):views.map((v,i)=>photoTiles[i as 0|4]&&draft.photos[photoTiles[i as 0|4].side as "front"|"back"]?<button key={v.name} aria-pressed={angle===i} onClick={()=>setAngle(i)}><Photo draft={tile} index={i} small/>{photoTiles[i as 0|4].name}</button>:null)}{!person&&spin&&([[0,"Front · Shaped"],[180,"Back · Shaped"],[90,"Left · Shaped"],[270,"Right · Shaped"]] as const).map(([deg,name])=><button key={name} aria-pressed={angle===1000+deg} onClick={()=>setAngle(1000+deg)}><SpinView fixed={deg} thumb colour={spin??undefined} assets={tile.assets} surface={tile.surface} material={tile.material}/>{name}</button>)}</div></div>
+    {person&&<aside className="design-tryon-side">{tryOnEnabled&&tryOn?<PersonalTryOn session={tryOn} revision={revision} garment={()=>frontGarment(draft,configuration)}/>:<section className="design-panel design-tryon"><h3>Try on with your photo</h3><p>Personal photo try-on is turned off. The model photos need no photo and send nothing to an AI provider.</p></section>}</aside>}
   </section>;
 }

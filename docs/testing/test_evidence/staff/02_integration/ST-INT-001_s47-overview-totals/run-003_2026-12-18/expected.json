@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "label": "all",
+      "orders": 60,
+      "cash_vnd": 47030000,
+      "product_id": null,
+      "revenue_vnd": 8170000,
+      "cancellations": 30,
+      "new_customers": 1,
+      "design_fee_revenue_vnd": 0,
+      "refunds_after_completion": 0
+    },
+    {
+      "label": "product",
+      "orders": 33,
+      "cash_vnd": 6390000,
+      "product_id": "35f37346-e794-57d5-b077-84d35fa8d11f",
+      "revenue_vnd": 4610000,
+      "cancellations": 23,
+      "new_customers": 1,
+      "design_fee_revenue_vnd": 0,
+      "refunds_after_completion": 0
+    }
+  ],
+  "period": {
+    "end_date": "2026-12-01",
+    "start_date": "2026-11-01"
+  },
+  "computed_at": "2026-12-18T03:25:53.743085+00:00"
+}

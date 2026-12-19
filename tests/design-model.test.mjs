@@ -38,6 +38,9 @@ test("Wearer-relative chest shortcuts preserve aspect ratio, 70/90 limits and ph
   if(position!=="Centre"){assert.ok(result.width_mm<=70);assert.ok(result.height_mm<=90);}
  }
  assert.ok(shortcut(p,area,"Left chest").x_mm>shortcut(p,area,"Right chest").x_mm);
+ const chest=shortcut({...p,width_mm:100,height_mm:60},area,"Centre chest");assert.equal(chest.width_mm,100);assert.ok(Math.abs(chest.x_mm-(area.width_mm-100)/2)<1e-9);assert.ok(Math.abs(chest.y_mm-Math.min(area.height_mm*.2,area.height_mm-60))<1e-9);
+ const big={...p,width_mm:120,height_mm:100},kept=shortcut(big,area,"Left chest",true);
+ assert.equal(kept.width_mm,120);assert.equal(kept.height_mm,100);assert.ok(fits(kept,area));
 });
 test("S21 removes connected border pixels but preserves matching disconnected interior colour and source bytes",()=>{
  const input=new Uint8ClampedArray(5*5*4).fill(255);

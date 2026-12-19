@@ -88,11 +88,12 @@ export function CatalogGrid({lang}:{lang:Lang}) {
         <div className="cat-crumbs"><Breadcrumbs trail={[[t.crumb]]} /></div>
         <div className="mt-8 grid items-end gap-12 lg:grid-cols-[1.15fr_1fr]">
           <div className="flex flex-col gap-6">
-            <p className="flex items-center gap-3 font-mono text-xs tracking-[.2em] text-thread uppercase"><span aria-hidden="true" className="h-px w-10 bg-thread" />{t.kicker}</p>
-            <h1 className={`${lang==="vi"?"text-[clamp(2.4rem,3.5vw,3.25rem)] leading-[1.08] lg:whitespace-nowrap":"text-[clamp(3rem,5.4vw,5rem)] leading-[.98]"} font-extrabold tracking-[-.05em]`}>
+            {/* S14 element 1: the screen heading is "Product Catalog"; the large line below is display copy. */}
+            <h1 className="m-0 flex items-center gap-3 font-mono text-xs font-normal tracking-[.2em] text-thread uppercase"><span aria-hidden="true" className="h-px w-10 bg-thread" />{t.kicker}</h1>
+            <p className={`${lang==="vi"?"text-[clamp(2.4rem,3.5vw,3.25rem)] leading-[1.08] lg:whitespace-nowrap":"text-[clamp(3rem,5.4vw,5rem)] leading-[.98]"} font-extrabold tracking-[-.05em]`}>
               <span className="block overflow-hidden pb-1"><span className="rise block">{t.title[0]}</span></span>
               <span className="cat-glow glow-strong block pb-2">{t.title[1]}</span>
-            </h1>
+            </p>
             <p className="max-w-[34rem] text-lg leading-relaxed text-paper/80">{t.lead}</p>
           </div>
           <div className="flex flex-col gap-7">
