@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {ProductFinder} from "./product-finder";
 import {CopilotCompareButton} from "./copilot";
-import {SCENES,cutout,hangOffset,toScene} from "../../lib/showroom";
+import {ClothesRack} from "./clothes-rack";
+import {SCENES,cutout,toScene} from "../../lib/showroom";
 import type {Scene} from "../../lib/showroom";
 
 type Product = {subcategory?:string|null;subcategory_code?:string|null;category_code?:string|null;colors:string[];style_name?:string;variant_count?:number;price_from?:number;price_best?:number;best_qty?:number;style_materials?:string[];product_id:string; name:string; sku:string; category:string; branch:string; base_unit_price_vnd:number; min_order_quantity:number; sizes:string[]; materials:string[]; image_id:string|null;image_is_demo:boolean;catalog_image_url?:string};
@@ -79,6 +80,7 @@ export function CatalogGrid() {
   const shade=(p:Product)=>p.colors.includes(scene)?scene:p.colors[0]??"",garment=(p:Product)=>cutout(p.subcategory_code,shade(p));
   const photo=(p:Product)=>p.catalog_image_url??(p.image_id?`/api/catalog/images/${p.image_id}`:null);
   const tops=data?.tree.filter(c=>!c.parent_code)??[],openTop=tops.find(t=>t.code===cat||data?.tree.some(c=>c.code===sub&&c.parent_code===t.code));
+  // Clicking the chosen category again puts every garment back on the rack.
   // Categories change in place, so the rack can slide the new garments in; modified clicks still open the link.
   const pick=(nextCat:string,nextSub:string)=>(e:React.MouseEvent)=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();setCat(nextCat);setSub(nextSub);setCategory("");go({cat:nextCat,sub:nextSub,category:""});};
   const place=(p:Product)=>tops.findIndex(t=>t.code===p.category_code);
@@ -92,10 +94,8 @@ export function CatalogGrid() {
         <div><h1 id="catalog-title">Product Catalog</h1><p>Explore base garments to customize for your next order.</p></div>
         <div className="sr-scenes" role="radiogroup" aria-label="Garment colour">{SCENES.map(s=><button key={s} type="button" role="radio" aria-checked={s===scene} data-tone={s.toLowerCase()} onClick={()=>chooseScene(s)}><i aria-hidden="true"/>{s}</button>)}</div>
       </div>
-      <nav className="sr-wrap sr-signs" aria-label="Product categories"><a href={withTree("","")} onClick={pick("","")} aria-current={!cat&&!sub&&!category?"page":undefined}>All</a>{tops.map(top=><a key={top.code} href={withTree("cat",top.code)} onClick={pick(top.code,"")} aria-current={openTop?.code===top.code?"page":undefined}><span>{top.name_vi}</span> <small>{top.count}</small></a>)}</nav>
-      {/* Decorative: the same products, with full details, are listed in the grid below. */}
-      <div className="sr-rack" aria-hidden="true" data-few={hung.length<5||undefined}><div className="sr-rail" key={`${cat}|${sub}|${scene}`}>{hung.map((p,i)=><a key={p.product_id} className={i>0&&hung[i-1].category_code!==p.category_code?"is-next":undefined} href={href(p)} tabIndex={-1} onClick={carry} style={{"--i":i,"--hang":hangOffset(p.subcategory_code,shade(p))} as React.CSSProperties}>
-        <span className="sr-hanging"><svg viewBox="0 0 30 60"><path d="M15 60V34c0-5 11-7 11-18A11 11 0 0 0 4 16"/></svg><img data-garment src={garment(p)!} alt="" width="560" height="560"/></span><b>{p.style_name??p.name}</b></a>)}</div></div>
+      <nav className="sr-wrap sr-signs" aria-label="Product categories">{tops.map(top=>{const open=openTop?.code===top.code,chosen=open&&!sub;return <a key={top.code} href={chosen?withTree("",""):withTree("cat",top.code)} onClick={pick(chosen?"":top.code,"")} aria-current={open?"page":undefined}><span>{top.name_vi}</span> <small>{chosen?<><span aria-hidden="true">×</span><span className="visually-hidden">Show all garments</span></>:top.count}</small></a>;})}</nav>
+      <ClothesRack items={hung.map(p=>({id:p.product_id,name:p.style_name??p.name,group:p.category_code,style:p.subcategory_code,colour:shade(p),front:garment(p)!,side:cutout(p.subcategory_code,shade(p),"side")!,href:href(p),price:money(p.price_from??p.base_unit_price_vnd),minimum:p.min_order_quantity}))} category={`${cat}|${sub}`} scene={scene} onOpen={carry}/>
     </section>
     <section className="sr-wrap sr-body" aria-label="Product catalog">
       <div className="sr-bar">
