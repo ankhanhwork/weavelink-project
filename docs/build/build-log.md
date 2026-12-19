@@ -6372,6 +6372,25 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: reads and test sign-ins on the class database through the local app; no business data was written. No migration, n8n or Vercel calls.
 - Remaining: review and merge through `dev`. Other Staff lists (payments, contracts, production planning) still need a manual reload.
 
+### 2026-12-18 10:45 +07:00 — QA (Quốc Anh) — dev-qa-cycle3-final — Final regression C3-13
+
+- Task: rerun every Cycle 3 case on `dev` `b68bc51` (after PR 125), at the member's request; the owner's approval for one more Completed order was relayed.
+- Result: 32/32 PASS on that commit. 20 automated cases (typecheck, both builds, 457/457 tests; one known Staff build warning), SF-INT-001, SF-INT-002, ST-INT-001 to 004, SYS-INT-001 to 003, ST-SEC-001, SYS-E2E-001 and SYS-E2E-002. Reference data from the read-only SQL oracles, computed just before each case.
+- All eight Cycle 3 defects (BUG-17 to BUG-24) are verified on `dev`. The same member fixed and retested them; no independent retest.
+- Data written, all synthetic: `SO-2026-0097` to `SO-2026-0103`; `SO-2026-0101` stays Completed (6,530,000 VND, December revenue) and the others are Cancelled with every captured deposit refunded. Four design requests, one lead reassigned and returned (demo lead at Assigned, version 32), S47 snapshots.
+- Service usage: Supabase MCP read-only queries. No migration, n8n or Vercel calls.
+- Remaining: C3-14, the results and release recommendation.
+
+### 2026-12-19 — QA (Quốc Anh) — dev-qa-cycle3-final — Release review C3-14
+
+- Task: write the Cycle 3 results, gaps, risks and release recommendation (test plan step 21) in the system report's Release review.
+- Recommendation: classroom demonstration with synthetic data GO on three conditions (final regression on the release commit, the lead accepts or arranges an independent retest of BUG-17 to BUG-24, presenters know about the test orders in December revenue); release to real users NO-GO. Reviewer and decision are left for the lead.
+- Main gap: PRs #126 to #133 merged after C3-13, so `dev` `d09cd3c` is not covered by the final regression. As an observation only (no run folder): after `npm ci`, typecheck, both builds and `npm test` 464/464 pass at `d09cd3c`.
+- Other risks recorded: no independent retest, no UAT, Vercel deployments blocked for recent commits (author access), plaintext test passwords in `weavelink-guideline.md`, legal review of the citizen ID and contract layout, test orders in the class database (`SO-2026-0091` and `SO-2026-0101` Completed, 36 others in `SO-2026-0080` to `0117` Cancelled), untested areas 05/08/09/10, no performance run in Cycle 3.
+- Changed: `docs/testing/test_report.md`, `docs/testing/qa-tracker.md`, `docs/build/development-plan.md`, this log.
+- Service usage: one Supabase MCP read-only query (order statuses); GitHub commit statuses read. No writes, n8n or Vercel calls.
+- Remaining: the lead's decision; rerun the final regression on the release commit; work queue row A (evidence audit).
+
 ## 2026-12-19 00:47 +07:00 — An Khanh — dev-ak-design-tool-ux — Design tool: rulers, locks, text, faster Mockups, camera try-on
 
 - Task: the owner asked for these changes, checked on the Short-sleeve crew-neck T-shirt. Rulers and a crosshair on the 2D canvas. Quick placement that can keep the size. A lock per artwork, on by default in Mockups. A text tool with font, size, bold, italic, underline and left/centre/right alignment. Smoother Mockups. Personal try-on on the right with a camera option. Spinners while content loads. A beginner-friendly UI review.
@@ -6402,4 +6421,3 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck (staff, storefront, auth), `npm test` 464/464. Browser check on localhost at 1440, 1024 and 375 px in a separate test tab with a synthetic logo: Centre chest (X 180, Y 114 on the 430 × 570 mm area), Place in Design and Mockups, closing and reopening both panels, dragging the left (304 → 417 px) and right (320 → 410 px) edges, spinner while a new colour loads, tips opening downwards, the download button inside the model photo and on a try-on result (try-on request faked, no provider call), and no page wider than 375 px. Save stayed on the page twice (v1, then v2 after an edit), the address gained `design_id`, Versions listed both, and the try-on result was still there. Save & order was not clicked; its code path is unchanged.
 - Service usage: two design saves of a synthetic test design (design `e6047de0-ecf0-48d5-9635-ddc7770614dc`, v1–v2) in the signed-in local account on the class database, plus reads. No n8n, migration or Vercel calls.
 - Remaining: run `npm run build` when the dev servers are stopped. Check real camera capture and a real try-on in Chrome or Edge. Save a design that has text (the saved test design has a logo only). Owner review of the four decisions on this branch. Review and merge through `dev`.
-
