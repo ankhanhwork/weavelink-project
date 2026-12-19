@@ -1,6 +1,18 @@
 // Vietnamese interface wording keyed by the exact English text. Generated from the UI sources, then hand-reviewed.
 // Data from the database (names, addresses, notes) is never translated.
 export const viMessages: Record<string, string> = {
+  "Garment colour": "Màu áo",
+  "Turn 360°": "Xoay 360°",
+  "Stop": "Dừng",
+  "Drag to turn": "Kéo để xoay",
+  "Turn the garment": "Xoay sản phẩm",
+  "Loading 360° photos…": "Đang tải ảnh 360°…",
+  "Could not load the 360° photos. Try again.": "Không tải được ảnh 360°. Hãy thử lại.",
+  "Print methods on": "Kỹ thuật in trên",
+  "Default (A–Z)": "Mặc định (A–Z)",
+  "Full price table": "Bảng giá đầy đủ",
+  "Lowest price reached": "Đã đạt mức giá thấp nhất",
+  "Not available for this fabric and colour": "Không dùng được với vải và màu này",
   "Place order from this design": "Đặt hàng từ thiết kế này",
   "fabric": "vải",
   "tier": "mức SL",

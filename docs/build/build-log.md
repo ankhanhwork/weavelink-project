@@ -6429,3 +6429,22 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: visual check on localhost using the same button classes injected into the storefront page (the signed-in pages themselves were not opened); typecheck run.
 - Service usage: none.
 - Remaining: none.
+
+## 2026-12-19 - Thanh - dev-thanh-showroom-ui - showroom look for Catalog and product detail
+
+- Task: owner asked for a more striking Catalog (S14) and product detail (S15); look only, no business rule changed.
+- Changed: `catalog/page.tsx`, `catalog/catalog-grid.tsx`, `products/[id]/page.tsx`, `variant-view.tsx`, `material-pricing.tsx`, new `turntable.tsx`, `globals.css`; new `lib/showroom.ts`, `lib/spin-sets.ts` (moved out of `designs/new/spin-view.tsx`), `lib/showroom-crops.json`; `lib/catalog-query.ts` also returns `subcategory_code` for one product; Vietnamese wording in `packages/auth`.
+- Assets: `tools/build_showroom_cutouts.mjs` cuts 72 transparent images (12 garments x 3 colours x 2 sides) from the existing 360 photos into `public/images/showroom`. The 12 white fronts total 188 KB and are static files, so the cards no longer read the image API.
+- Also fixed: the product page scrolled itself down on load; on phones the sticky bar button overflowed.
+- Checks: localhost at 1440 px and 375 px, English and Vietnamese, three colours, category filter, filter panel, drag and button turning, quantity slider. Typecheck, build and `npm test` run. Not checked: signed-in flow, Safari/Firefox, the page-to-page garment animation was not watched, only confirmed to run without an error.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: none for this slice; owner approved the merge into `dev`.
+
+## 2026-12-19 - Thanh - dev-thanh-showroom-ui - clothes rack, hover and typed quantity (owner review round 2)
+
+- Changed: the Catalog stage is now a clothes rack with category signs; choosing a sign leaves only that category on the rack and in the grid, without reloading the page. Cards and rack garments lift and sway on hover instead of turning to the back, so the 36 back-view cut-outs were removed. The product page quantity can be typed as well as dragged; a number outside the limits shows no price and says why.
+- Files: `catalog-grid.tsx`, `material-pricing.tsx`, `globals.css`, `lib/showroom.ts`, `lib/showroom-crops.json`, `tools/build_showroom_cutouts.mjs`, `tests/showroom-assets.test.mjs`.
+- Found and fixed while checking: the rack was empty for a moment when going from one category straight to another.
+- Checks: localhost at 1440 px and 375 px; all seven signs; quantities 5, 12.5, 87, 120, 300, 800 and empty. Typecheck, build and `npm test` run.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: none for this slice; owner approved the merge into `dev`.

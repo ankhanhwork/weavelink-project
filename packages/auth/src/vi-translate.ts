@@ -8,6 +8,8 @@ const collapse = (s: string) => s.replace(/\s+/g, " ").trim();
 const patterns: [RegExp, (...m: string[]) => string][] = [
   [/^(\d[\d.,]*) pcs?$/, n => `${n} sản phẩm`],
   [/^(.+) \((\d[\d.,]*) pcs?\)$/, (a, n) => `${a} (${n} sản phẩm)`],
+  [/^Add (\d+) garments to pay (.+) each$/, (n, p) => `Thêm ${n} sản phẩm để còn ${p} mỗi sản phẩm`],
+  [/^(?:up to (\d+)|unlimited) colours( · gradients)?( · light colours only)?$/, (n, g, l) => `${n ? `tối đa ${n}` : "không giới hạn"} màu${g ? " · chuyển sắc" : ""}${l ? " · chỉ vải sáng màu" : ""}`],
   [/^Placed on(?: (.+))?$/, d => (d ? `Đặt ngày ${d}` : "Đặt ngày")],
   [/^Created (.+)$/, d => `Tạo lúc ${d}`],
   [/^Submitted (.+)$/, d => `Gửi lúc ${d}`],
