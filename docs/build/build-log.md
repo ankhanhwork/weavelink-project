@@ -6663,3 +6663,19 @@ Verification on the integrated branch: workspace typecheck and production builds
   - `docs/build/build-log.md`: kept the entries from both sides.
 - Checks: typecheck; storefront and staff builds; `npm test` 465/465; scripted catalog run at 1440×900 with no page errors.
 - Remaining: the Vercel checks fail because the commit author has no access to the Vercel team, not because of the code.
+
+## 2026-12-19 23:36 +07:00 — Codex and Luna — dev — Catalog print zones
+
+- Task: with owner approval, trace printable areas and button, zipper and pocket exclusions for all 12 published catalog products using calibrated Design photos.
+- Result: all 12 products advanced one version on the shared class database. Two were saved through localhost Staff. Its save endpoint returned 503 for several remaining products, so ten versions were copied without changing existing snapshot fields and updated in one Supabase MCP transaction after a rollback rehearsal. Previous versions remain in place.
+- Checks: product version fields match the previous snapshots. Staff reread and Customer Design rules matched the new shapes for all 12 SKUs. The existing validator accepted a test logo on each of the 22 configured sides and rejected a test point in each of the 17 blocked polygons. Captured all 22 sides in localhost Design and generated two overview images. The screenshots use black garments.
+- Changed files: this log only in the repository. Screenshot PNGs and their ZIP are local deliverables. No app source, baseline specifications, seed files or schema changes.
+- Service usage: localhost Staff and Storefront with synthetic demo accounts, plus Supabase MCP read-only checks and one committed catalog transaction. No n8n or Vercel calls.
+- Remaining: physical production sign-off and a visual check across every fabric and colour. No added exclusions for reflective tape or the centre seam of the cap.
+
+## 2026-12-19 23:44 +07:00 — ak (Codex) — dev-ak-print-zones — Catalog print-zone migration
+
+- Task: preserve the approved black-photo calibration in Git for all 12 published SKUs.
+- Changed: supabase/migrations/20261219234000_catalog_print_zones.sql stores 40 polygons (23 printable and 17 blocked) across 22 sides. It preserves prior product versions, skips an identical rollout, and stops on mismatched print dimensions or different custom shapes.
+- Checks: fast-forwarded dev before branching. Supabase MCP rollback rehearsal against the shared database found all 12 existing configurations unchanged and created zero versions. A second rollback rehearsal with shape-free product snapshots created 12 versions and all 40 polygons. No committed database writes, n8n calls or Vercel calls in this task.
+- Remaining: review and merge through dev. The shared database already serves the saved configuration.
