@@ -1,9 +1,10 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {sampleFeeVnd,sampleTerms} from "../packages/domain/orders/model.ts";
+import {sampleCostVnd,sampleFeeVnd,sampleTerms} from "../packages/domain/orders/model.ts";
 
 test("sample is required by buyer type and costs 2 x the 10-49 price plus surcharges and delivery", () => {
-  assert.equal(sampleFeeVnd(115000, 20000), 280000);
+  assert.equal(sampleFeeVnd(115000, 20000), 250000);
+  assert.equal(sampleCostVnd(115000, 20000), 135000);
   const t = (quantity, buyerType, requested=false) => sampleTerms({quantity, buyerType, requested, garmentFeeVnd: 280000, revision: null});
   assert.deepEqual(t(50, "BusinessBuyer"), {choice: "Required", fee: 0});
   assert.deepEqual(t(49, "BusinessBuyer", true), {choice: "Requested", fee: 280000});
