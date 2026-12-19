@@ -2,6 +2,10 @@
 // Data from the database (names, addresses, notes) is never translated.
 export const viMessages: Record<string, string> = {
   "Garment colour": "Màu áo",
+  "Point at a garment and I will take it out for you!": "Chỉ vào món nào, mình lấy ra cho bạn xem!",
+  "Coming right up!": "Có ngay đây!",
+  "Pick one for me": "Chọn giúp tôi",
+  "Show all garments": "Hiện tất cả sản phẩm",
   "Turn 360°": "Xoay 360°",
   "Stop": "Dừng",
   "Drag to turn": "Kéo để xoay",

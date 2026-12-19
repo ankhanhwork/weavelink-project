@@ -6,7 +6,7 @@ export const SCENES=["White","Navy","Black"] as const;
 export type Scene=typeof SCENES[number];
 export const toScene=(value:unknown)=>SCENES.find(s=>s===value);
 // shortcut: cut-outs are picked by garment type, as in the design tool; give a product its own set when two products of one type look different.
-export function cutout(style:string|null|undefined,colour:string){const set=spinFor(style,colour);return set?`/images/showroom/${set.replace("-spin-v1/","-")}-front.webp`:null;}
-export const cropFor=(set:string)=>(crops as unknown as Record<string,[left:number,top:number,size:number,hang:number]>)[set];
-// How far (share of the picture) the garment starts below the top of its cut-out.
-export const hangOffset=(style:string|null|undefined,colour:string)=>cropFor(spinFor(style,colour)??"")?.[3]??0;
+export function cutout(style:string|null|undefined,colour:string,view:"front"|"side"="front"){const set=spinFor(style,colour);return set?`/images/showroom/${set.replace("-spin-v1/","-")}-${view}.webp`:null;}
+export const cropFor=(set:string)=>(crops as unknown as Record<string,[left:number,top:number,size:number,hang:number,edgeLeft:number,edgeRight:number]>)[set];
+// Shares of the picture: how far the garment starts below its top, how wide it is edge-on, and the move that centres the edge-on view.
+export function rackFit(style:string|null|undefined,colour:string){const [,,,hang,l,r]=cropFor(spinFor(style,colour)??"")??[0,0,0,0,.3,.7];return {hang,wide:r-l,shift:.5-(l+r)/2};}

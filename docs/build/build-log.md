@@ -6448,3 +6448,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: localhost at 1440 px and 375 px; all seven signs; quantities 5, 12.5, 87, 120, 300, 800 and empty. Typecheck, build and `npm test` run.
 - Service usage: read-only catalogue queries from localhost.
 - Remaining: none for this slice; owner approved the merge into `dev`.
+
+## 2026-12-19 - Thanh - dev-thanh-rack-mascot - edge-on clothes rack and mascot (owner request)
+
+- Changed: garments on the Catalog rack now wait edge-on and turn to the front when pointed at, while their neighbours move aside. On a touch screen the first tap turns a garment and the second opens it. The "All" sign was removed; clicking the chosen category again shows every garment. The kangaroo mascot stands beside the rack: it names the garment in view with its price and minimum order, runs in with a box when the category changes, and picks a garment when clicked.
+- Files: `clothes-rack.tsx` (new, split out of `catalog-grid.tsx`), `catalog-grid.tsx`, `globals.css`, `lib/showroom.ts`, `lib/showroom-crops.json`, `tools/build_showroom_cutouts.mjs`, `tests/showroom-assets.test.mjs`, `vi-dictionary.ts`, 36 edge-on cut-outs (about 11 KB each) and 3 mascot pictures (84 KB together) in `public/images/showroom/`.
+- Mascot source: picture supplied by the owner in chat; the three poses were cut out by hand, so there is no script for them.
+- Checks: localhost in headless Edge at 1920, 1440, 1280, 1024 and 375 px; pointer swept across the whole rack; touch taps; EN and VN; three colours; no console errors. Typecheck, build and `npm test` run.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: none for this slice; owner approved the merge into `dev`.
