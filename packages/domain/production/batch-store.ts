@@ -2,12 +2,19 @@ import "server-only";
 import type {PoolClient} from "pg";
 import {DesignError} from "../design/model.ts";
 import {recordOrderEvent} from "../orders/events.ts";
-import {batchDelivery,batchFloor,batchMaximum,canConfirm,closingDate,eligibleTargets,extendedClosing,settleDecision,signingDeadline,today,type BatchStatus} from "./batch.ts";
+import {batchDelivery,batchFloor,batchMaximum,canConfirm,closingDate,eligibleTargets,extendedClosing,settleDecision,signingDeadline,today,type BatchRules,type BatchStatus} from "./batch.ts";
 
 // MFG-10 v5.0 Batch persistence. Callers run inside the order-role transaction (Customer or Sales Admin).
 type Key={product_id:string;material_profile_id:string;fabric_color:string};
 type Profile={capacity_profile_id:string;daily:number;finishing:number};
 const ACTIVE=["Reserved","Ready","Signed"];
+
+/** The saved batch rules and non-working days (Production planning > Settings). */
+export async function loadRules(client:PoolClient):Promise<BatchRules>{
+ const s=(await client.query("select targets,floor_percent,open_days,extension_workdays,signing_workdays,sample_response_workdays,max_sewing_days from app_private.batch_settings where singleton")).rows[0];
+ const h=(await client.query("select holiday_on::text d from app_private.production_holidays order by 1")).rows;
+ return {targets:s.targets.map(Number),floorPercent:s.floor_percent,openDays:s.open_days,extensionWorkdays:s.extension_workdays,signingWorkdays:s.signing_workdays,sampleResponseWorkdays:s.sample_response_workdays,maxSewingDays:s.max_sewing_days,holidays:h.map(x=>x.d)};
+}
 const plusDays=(date:string,n:number)=>{const d=new Date(`${date}T00:00:00Z`);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 
 /** The capacity profile of a batch-enabled product and fabric; null when batch is unavailable (BR-002). */
@@ -26,11 +33,11 @@ async function progress(client:PoolClient,batchId:string){
 
 /** US-3/US-4: close or mark shortfall every open batch that is due; safe to call on any read. */
 export async function settleBatches(client:PoolClient,onlyBatch?:string){
- const t=today();
+ const t=today(),r=await loadRules(client);
  const open=(await client.query(`select batch_id,target,closes_on::text,status from app_private.batches where status='Open'${onlyBatch?" and batch_id=$1":""}`,onlyBatch?[onlyBatch]:[])).rows;
  for(const b of open){
-  const p=await progress(client,b.batch_id),decision=settleDecision({status:b.status as BatchStatus,target:Number(b.target),closes_on:b.closes_on,ready:p.ready},t);
-  if(decision)await client.query("select app_private.batch_apply($1,$2,$3,$4,$5)",[b.batch_id,decision,t,signingDeadline(t),plusDays(t,7)]);
+  const p=await progress(client,b.batch_id),decision=settleDecision({status:b.status as BatchStatus,target:Number(b.target),closes_on:b.closes_on,ready:p.ready},t,r);
+  if(decision)await client.query("select app_private.batch_apply($1,$2,$3,$4,$5)",[b.batch_id,decision,t,signingDeadline(t,r),plusDays(t,7)]);
  }
 }
 
@@ -38,17 +45,17 @@ export type BatchOption={target:number;batch_id:string|null;ready:number;reserve
 /** US-1: open batches with the same key and new-batch targets for this quantity and needed-by date. */
 export async function batchOptions(client:PoolClient,key:Key,profile:Profile,quantity:number,neededBy:string):Promise<BatchOption[]>{
  await settleBatches(client);
- const targets=eligibleTargets(quantity,profile.daily),out:BatchOption[]=[],t=today();
+ const rules=await loadRules(client),targets=eligibleTargets(quantity,profile.daily,rules),out:BatchOption[]=[],t=today();
  for(const target of targets){
   const open=(await client.query("select batch_id,closes_on::text from app_private.batches where status='Open' and product_id=$1 and material_profile_id=$2 and fabric_color=$3 and target=$4 order by closes_on",[key.product_id,key.material_profile_id,key.fabric_color,target])).rows;
   let joined=false;
   for(const b of open){
-   const p=await progress(client,b.batch_id),garments=Math.max(target,p.ready+p.reserved+quantity),eta=batchDelivery(b.closes_on,garments,profile.daily,profile.finishing);
-   if(p.ready+p.reserved+quantity>batchMaximum(profile.daily)||eta>neededBy)continue;
+   const p=await progress(client,b.batch_id),garments=Math.max(target,p.ready+p.reserved+quantity),eta=batchDelivery(b.closes_on,garments,profile.daily,profile.finishing,rules);
+   if(p.ready+p.reserved+quantity>batchMaximum(profile.daily,rules)||eta>neededBy)continue;
    out.push({target,batch_id:b.batch_id,ready:p.ready,reserved:p.reserved,closes_on:b.closes_on,estimated_delivery:eta});joined=true;break;
   }
-  if(!joined){const closes=closingDate(t,neededBy,target,profile.daily,profile.finishing);
-   if(closes)out.push({target,batch_id:null,ready:0,reserved:0,closes_on:closes,estimated_delivery:batchDelivery(closes,target,profile.daily,profile.finishing)});}
+  if(!joined){const closes=closingDate(t,neededBy,target,profile.daily,profile.finishing,rules);
+   if(closes)out.push({target,batch_id:null,ready:0,reserved:0,closes_on:closes,estimated_delivery:batchDelivery(closes,target,profile.daily,profile.finishing,rules)});}
  }
  return out;
 }
@@ -97,8 +104,8 @@ export async function orderBatch(client:PoolClient,orderId:string){
   from app_private.batch_registrations r join app_private.batches b on b.batch_id=r.batch_id where r.order_id=$1`,[orderId])).rows[0];
  if(!r)return null;
  await settleBatches(client,r.batch_id);
- const b=(await client.query("select status,closes_on::text,signing_deadline::text from app_private.batches where batch_id=$1",[r.batch_id])).rows[0],p=await progress(client,r.batch_id);
- return {...r,status:b.status,closes_on:b.closes_on,signing_deadline:b.signing_deadline,floor:batchFloor(Number(r.target)),ready:p.ready,reserved:p.reserved,signed:p.signed,
+ const b=(await client.query("select status,closes_on::text,signing_deadline::text from app_private.batches where batch_id=$1",[r.batch_id])).rows[0],p=await progress(client,r.batch_id),rules=await loadRules(client);
+ return {...r,status:b.status,closes_on:b.closes_on,signing_deadline:b.signing_deadline,floor:batchFloor(Number(r.target),rules),ready:p.ready,reserved:p.reserved,signed:p.signed,
   can_order_alone:ACTIVE.includes(r.state)&&["Shortfall","Cancelled"].includes(b.status)};
 }
 
@@ -119,22 +126,24 @@ export async function orderAlone(client:PoolClient,actor:string,orderId:string){
 /** S46 Batch console. */
 export async function listBatches(client:PoolClient){
  await settleBatches(client);
+ const rules=await loadRules(client);
  const rows=(await client.query(`select b.batch_id,b.target,b.status,b.closes_on::text,b.closed_on::text,b.signing_deadline::text,b.extended,b.fabric_color,p.sku,pv.name,m.material_label_snapshot material,c.daily_output_capacity daily,coalesce(c.finishing_workdays,0) finishing
   from app_private.batches b join app_private.products p on p.product_id=b.product_id join app_private.product_versions pv on pv.product_id=p.product_id and pv.version=p.current_version
   left join app_private.product_materials m on m.product_version_id=pv.product_version_id and m.material_profile_id=b.material_profile_id
   join app_private.production_capacity_profiles c on c.capacity_profile_id=b.capacity_profile_id
   order by case b.status when 'Shortfall' then 0 when 'Signing' then 1 when 'Open' then 2 else 3 end,b.closes_on`)).rows;
  const t=today();
- return Promise.all(rows.map(async b=>{const p=await progress(client,b.batch_id),floor=batchFloor(Number(b.target));
-  return {...b,target:Number(b.target),floor,maximum:batchMaximum(Number(b.daily)),...p,
-   can_confirm:canConfirm({status:b.status,target:Number(b.target),signing_deadline:b.signing_deadline,signed:p.signed},t),
-   can_extend:!b.extended&&["Open","Shortfall"].includes(b.status)&&!!p.earliest_needed_by&&!!extendedClosing(b.closes_on<t?t:b.closes_on,Math.max(Number(b.target),p.ready+p.reserved),Number(b.daily),Number(b.finishing),p.earliest_needed_by),
+ const members=(await client.query(`select r.batch_id,o.order_number,r.quantity,r.state,r.needed_by::text,r.batch_subtotal_vnd,r.alone_subtotal_vnd from app_private.batch_registrations r join app_private.orders o on o.order_id=r.order_id where r.state=any($1) order by r.registered_at`,[ACTIVE])).rows;
+ return Promise.all(rows.map(async b=>{const p=await progress(client,b.batch_id),floor=batchFloor(Number(b.target),rules);
+  return {...b,target:Number(b.target),floor,maximum:batchMaximum(Number(b.daily),rules),...p,members:members.filter(m=>m.batch_id===b.batch_id).map(m=>({order_number:m.order_number,quantity:Number(m.quantity),state:m.state,needed_by:m.needed_by,batch_subtotal_vnd:Number(m.batch_subtotal_vnd),alone_subtotal_vnd:Number(m.alone_subtotal_vnd)})),
+   can_confirm:canConfirm({status:b.status,target:Number(b.target),signing_deadline:b.signing_deadline,signed:p.signed},t,rules),
+   can_extend:!b.extended&&["Open","Shortfall"].includes(b.status)&&!!p.earliest_needed_by&&!!extendedClosing(b.closes_on<t?t:b.closes_on,Math.max(Number(b.target),p.ready+p.reserved),Number(b.daily),Number(b.finishing),p.earliest_needed_by,rules),
    can_cancel:["Open","Shortfall","Signing"].includes(b.status)};}));
 }
 
 /** S46 actions: confirm the run (unsigned Ready orders expire and are cancelled), extend once, or cancel. */
 export async function batchAction(client:PoolClient,actor:string,batchId:string,action:unknown,cancel:(orderId:string)=>Promise<void>){
- const list=await listBatches(client),b=list.find(x=>x.batch_id===batchId);
+ const list=await listBatches(client),b=list.find(x=>x.batch_id===batchId),rules=await loadRules(client);
  if(!b)throw new DesignError(404,"NOT_FOUND","Batch not found.");
  if(action==="confirm"){
   if(!b.can_confirm)throw new DesignError(409,"BATCH_NOT_CONFIRMABLE","Confirm only after the signing window, with signed garments at or above the floor.");
@@ -147,7 +156,7 @@ export async function batchAction(client:PoolClient,actor:string,batchId:string,
  }
  if(action==="extend"){
   if(!b.can_extend)throw new DesignError(409,"BATCH_NOT_EXTENDABLE","A batch can be extended once, only while every member still receives by their date.");
-  const t=today(),closes=extendedClosing(b.closes_on<t?t:b.closes_on,Math.max(b.target,b.ready+b.reserved),Number(b.daily),Number(b.finishing),b.earliest_needed_by!)!;
+  const t=today(),closes=extendedClosing(b.closes_on<t?t:b.closes_on,Math.max(b.target,b.ready+b.reserved),Number(b.daily),Number(b.finishing),b.earliest_needed_by!,rules)!;
   await client.query("update app_private.batches set status='Open',closes_on=$2,extended=true,version=version+1 where batch_id=$1",[batchId,closes]);
   return {batch_id:batchId,status:"Open",closes_on:closes};
  }

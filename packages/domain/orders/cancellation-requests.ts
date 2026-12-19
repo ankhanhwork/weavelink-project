@@ -4,6 +4,7 @@ import {recordOrderEvent} from "./events.ts";
 import {cancelOrder} from "./cancellation.ts";
 import {canCancelOrder,type OrderState} from "./model.ts";
 import {sampleResponseDue,today} from "../production/batch.ts";
+import {loadRules} from "../production/batch-store.ts";
 
 // Owner decision 2026-12-18 (MFG-06/MFG-07): a Customer cancels on their own only while Dony has done nothing chargeable.
 // Otherwise the Customer sends a request, Sales Admin approves or rejects it, and when fees are due the cancellation only
@@ -70,7 +71,7 @@ export async function decideCancellation(client:PoolClient,actor:string,order:Or
   await recordOrderEvent(client,actor,order.order_id,"CancellationApproved",{request_id:requestId,fee_vnd:fee,retained_from_deposit_vnd:retained});
   return done;
  }
- const due=sampleResponseDue(today());
+ const due=sampleResponseDue(today(),await loadRules(client));
  const created=(await client.query("select app_private.create_service_fee($1) as fee",[order.order_id])).rows[0]?.fee;
  if(created===null||created===undefined)throw new DesignError(409,"FEE_NOT_AVAILABLE","The service fee could not be created for this order.");
  await client.query("update app_private.cancellation_requests set status='Approved',fee_vnd=$2,pay_due_at=$3,decided_by_user_id=$4,decided_at=now() where request_id=$1",[requestId,Number(created),due,actor]);

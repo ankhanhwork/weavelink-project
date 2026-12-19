@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {batchDelivery,batchFloor,batchMaximum,canConfirm,closingDate,eligibleTargets,extendedClosing,settleDecision,signingDeadline} from "../packages/domain/production/batch.ts";
+import {DEFAULT_RULES,batchDelivery,batchFloor,batchMaximum,canConfirm,closingDate,eligibleTargets,extendedClosing,sampleResponseDue,settleDecision,signingDeadline} from "../packages/domain/production/batch.ts";
 
 test("targets are above the order quantity and within five sewing days", () => {
   assert.deepEqual(eligibleTargets(20, 120), [50, 100, 300]);
@@ -45,4 +45,17 @@ test("a delivered sample must be answered by the end of the next working day", a
   const {sampleResponseDue} = await import("../packages/domain/production/batch.ts");
   assert.equal(sampleResponseDue("2026-12-17"), "2026-12-18T23:59:59+07:00"); // Thursday -> Friday
   assert.equal(sampleResponseDue("2026-12-18"), "2026-12-21T23:59:59+07:00"); // Friday -> Monday
+});
+
+test("saved rules change targets, floor, windows and non-working days", () => {
+  const r = { ...DEFAULT_RULES, targets: [30, 80], floorPercent: 60, signingWorkdays: 2, holidays: ["2027-01-04"] };
+  assert.deepEqual(eligibleTargets(20, 100, r), [30, 80]);
+  assert.deepEqual(eligibleTargets(80, 100, r), []);
+  assert.equal(batchFloor(80, r), 48);
+  assert.equal(batchMaximum(100, { ...r, maxSewingDays: 3 }), 300);
+  // Friday 2027-01-01 close: Mon 01-04 is a holiday, so the 2-day signing window ends Wed 01-06.
+  assert.equal(signingDeadline("2027-01-01", r), "2027-01-06");
+  assert.equal(signingDeadline("2027-01-01"), "2027-01-04");
+  assert.equal(sampleResponseDue("2027-01-01", r), "2027-01-05T23:59:59+07:00");
+  assert.ok(batchDelivery("2027-01-01", 50, 100, 1, r) > batchDelivery("2027-01-01", 50, 100, 1));
 });
