@@ -46,7 +46,7 @@ export function DesignGallery(){
   const key=(href:string|null)=>(e:React.KeyboardEvent)=>{if(href&&e.key==="Enter"){e.preventDefault();window.location.href=href;}};
   return <main className="design-page dg-page">
     <Breadcrumbs trail={[["My designs"]]}/>
-    <header className="dg-heading"><div><h1>My designs</h1><p>Each design keeps every saved version; orders keep the exact version they used.</p></div><a className="dg-btn dg-primary" href="/catalog">+ New design</a></header>
+    <header className="dg-heading"><div><h1>My designs</h1><p>Each design keeps every saved version; orders keep the exact version they used.</p></div><a className="dg-btn dg-primary" href="/catalog"><span className="dg-plus">+</span>New design</a></header>
     <div className="dg-toolbar">
       <nav className="dg-tabs" aria-label="Design provenance"><a href="/designs?tab=saved" aria-current={!requested?"page":undefined}>Saved</a><a href="/designs?tab=requested" aria-current={requested?"page":undefined}>Requested</a></nav>
       <div className="dg-view" role="group" aria-label="Layout"><button type="button" aria-pressed={layout==="grid"} aria-label="Card view" title="Card view" onClick={()=>chooseLayout("grid")}>▦</button><button type="button" aria-pressed={layout==="table"} aria-label="Table view" title="Table view" onClick={()=>chooseLayout("table")}>☰</button></div>
