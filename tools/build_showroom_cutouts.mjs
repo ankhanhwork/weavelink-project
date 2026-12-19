@@ -8,8 +8,7 @@ await mkdir(out,{recursive:true});
 // Every garment faces left on the rack. The turntables do not all turn the same way, so these sets (checked by eye) face left
 // at 90°; all others do at 270°.
 const leftAt90=/^(jacket-single|jacket-windbreaker|ppe-top)-|^ppe-vest-spin-v1\/navy|^sport-top-spin-v1\/black|^tee-spin-v1\/navy/;
-// The white vest's matte has a filled armhole at 270°, but not at 265°.
-const edgeAngle=set=>leftAt90.test(set)?90:set==="ppe-vest-spin-v1/white"?265:270;
+const edgeAngle=set=>leftAt90.test(set)?90:270;
 const crops={};
 for(const folder of (await readdir(src)).filter(f=>f.endsWith("-spin-v1")))for(const colour of ["white","navy","black"]){
   const dir=`${src}/${folder}/${colour}`,{frames}=JSON.parse(await readFile(`${dir}/frames.json`,"utf8"));
