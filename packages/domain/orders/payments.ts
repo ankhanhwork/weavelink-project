@@ -24,9 +24,9 @@ export async function settlePaymentAttempt(client:PoolClient,actor:string,o:Reco
 }
 
 /** S42 reconciliation panel: integer VND received, refunded and still to refund for one attempt. */
-export function reconciliationSummary(a:{status:string;amount_vnd:number|string},refunds:{status:string;amount_vnd:number|string}[],orderCancelled:boolean){
+export function reconciliationSummary(a:{status:string;amount_vnd:number|string},refunds:{status:string;amount_vnd:number|string}[],orderCancelled:boolean,retainedVnd=0){
  const received=a.status==="Succeeded"?Number(a.amount_vnd):0,refunded=refunds.filter(r=>r.status==="Succeeded").reduce((n,r)=>n+Number(r.amount_vnd),0);
- return {received_vnd:received,refunded_vnd:refunded,outstanding_refund_vnd:orderCancelled?Math.max(0,received-refunded):0};
+ return {received_vnd:received,refunded_vnd:refunded,outstanding_refund_vnd:orderCancelled?Math.max(0,received-retainedVnd-refunded):0};
 }
 /** Simulated payments have no provider secret; show a stable demo reference with only its last 4 characters. */
 export const maskedReference=(attemptId:string)=>`SIM••••••${attemptId.replace(/-/g,"").slice(-4).toUpperCase()}`;

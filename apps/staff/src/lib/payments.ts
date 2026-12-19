@@ -44,7 +44,7 @@ export async function paymentDetail(request:Request,id:string){try{if(!uuid.test
   client.query("select refund_id,amount_vnd,status,requested_at,settled_at,failure_reason from app_private.order_refunds where payment_attempt_id=$1 order by requested_at",[id]),
   // Timeline: this attempt's own events plus the order's cancellation, which decides whether a refund is owed.
   client.query("select event_type,details,created_at from app_private.order_events where order_id=$1 and (details->>'attempt_id'=$2 or details->>'payment_attempt_id'=$2 or event_type in ('OrderCancelled','RefundSucceeded','RefundFailed')) order by created_at",[a.order_id,id])]);
- const o=order.rows[0],summary=reconciliationSummary(a,refunds.rows,o.status==="Cancelled");
+ const o=order.rows[0],retained=a.purpose==="DEPOSIT"?Number((await client.query("select coalesce(sum(retained_from_deposit_vnd),0) as n from app_private.cancellation_requests where order_id=$1 and status='Completed'",[a.order_id])).rows[0].n):0,summary=reconciliationSummary(a,refunds.rows,o.status==="Cancelled",retained);
  return Response.json({payment:{...a,amount_vnd:Number(a.amount_vnd),provider_reference:maskedReference(a.payment_attempt_id)},order:o,refunds:refunds.rows.map(r=>({...r,amount_vnd:Number(r.amount_vnd)})),events:events.rows,summary,
   can_reconcile:a.status==="Pending",can_request_refund:o.status==="Cancelled"&&summary.outstanding_refund_vnd>0&&!refunds.rows.some(r=>r.status==="Pending")},{headers});
 });}catch(e){return errorResponse(e);}}
