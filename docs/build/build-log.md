@@ -6518,3 +6518,14 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: none.
 - Remaining: not pushed; waits for the owner's approval.
 
+## 2026-12-19 23:59 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Catalog category tiles as stitched round patches
+
+- Task: the owner asked to redesign the catalog category tiles with an effect other than borders.
+- Changed:
+  - `apps/storefront/src/app/catalog/catalog-grid.tsx`: tiles are now round photo patches with a stitch ring and a disc for the open category; no card or border.
+  - `apps/storefront/src/app/home/story.css`: tile disc, spinning stitch ring, photo lift and focus ring, with reduced motion handled.
+  - Docs: EFFECTS.md (Catalog revision 2).
+- Checks: typecheck and production build pass. Captured at 1440×900 at rest, on hover (Jackets) and after clicking Jackets: the URL becomes `?cat=cat03`, the disc and yellow stitch show, and the type pills appear.
+- Service usage: none.
+- Remaining: not pushed; waits for the owner's approval.
+

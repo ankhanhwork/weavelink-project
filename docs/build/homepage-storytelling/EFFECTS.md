@@ -97,3 +97,9 @@ Under reduced motion, the entrances, the glow fade-in and the hover tilts are of
 - The three "What helps us quote faster" items from the contact page appear as numbered chips, with the hotline below them.
 - A real photo of Dony's team packing uniforms (`factory-floor.webp`) sits in a tilted white frame that straightens on hover.
 - The contact link is a yellow garment hang tag. It hangs on a dashed string from the card's top edge and sways slowly; it stops while hovered or focused, and stays still under reduced motion.
+
+**Catalog revision 2 (19 Dec 2026, owner's request: replace the bordered category boxes with another effect).** The category tiles no longer have boxes. Each category is a round photo patch:
+- On hover the photo lifts and zooms, and a dashed Dony-blue running stitch fades in and turns slowly around it.
+- The open category sits on a Dony-blue disc that grows in behind it, stitched in yellow, with a blue label and a yellow count chip.
+- Keyboard focus shows a blue ring around the photo.
+- Under reduced motion the stitch does not turn.

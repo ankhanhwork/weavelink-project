@@ -120,14 +120,18 @@ export function CatalogGrid({lang}:{lang:Lang}) {
           const on=c.code?openTop?.code===c.code:!v.cat&&!v.sub&&!v.category;
           return <li key={c.code||"all"} className="cat-tile" style={delay(i)}>
             <a href={href({cat:c.code,sub:"",category:""})} onClick={pick({cat:c.code,sub:"",category:""})} aria-current={on?"page":undefined}
-              className={`group relative flex h-full flex-col gap-3 rounded-2xl bg-paper p-2.5 pb-4 text-ink no-underline ring-1 transition-[translate,box-shadow] duration-500 hover:-translate-y-1 hover:shadow-[0_22px_40px_-24px_#0000FE66] ${on?"ring-2 ring-dony":"ring-ink/8"}`}>
-              <span className="relative grid aspect-square place-items-center overflow-hidden rounded-xl bg-[radial-gradient(75%_70%_at_50%_35%,#FFFFFF,#E3E7F6)]">
-                {c.img?<img src={c.img} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-110" />
-                  :<svg viewBox="0 0 48 48" aria-hidden="true" className="size-12 fill-none stroke-dony stroke-2"><rect x="6" y="6" width="15" height="15" rx="4" /><rect x="27" y="6" width="15" height="15" rx="4" /><rect x="6" y="27" width="15" height="15" rx="4" /><rect x="27" y="27" width="15" height="15" rx="4" className="fill-thread stroke-ink" /></svg>}
+              className={`tile group flex h-full flex-col items-center gap-2.5 text-center no-underline ${on?"is-on text-dony":"text-ink"}`}>
+              {/* A round fabric patch: on hover a dashed stitch circles it; the open category sits on a Dony-blue disc stitched in yellow. */}
+              <span className="relative mb-1 block aspect-square w-full max-w-[9.25rem]">
+                <span aria-hidden="true" className="tile-disc absolute inset-0 rounded-full bg-dony shadow-[0_18px_34px_-16px_#0000FE]" />
+                <svg viewBox="0 0 100 100" aria-hidden="true" className="tile-ring absolute inset-0 size-full"><circle cx="50" cy="50" r="45.5" fill="none" strokeWidth="2" strokeDasharray="5 4" strokeLinecap="round" /></svg>
+                <span className="tile-photo absolute inset-[11%] grid place-items-center overflow-hidden rounded-full bg-[radial-gradient(75%_70%_at_50%_35%,#FFFFFF,#E3E7F6)] shadow-[0_14px_26px_-16px_#0B1030aa]">
+                  {c.img?<img src={c.img} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-110" />
+                    :<svg viewBox="0 0 48 48" aria-hidden="true" className="size-11 fill-none stroke-dony stroke-2"><rect x="6" y="6" width="15" height="15" rx="4" /><rect x="27" y="6" width="15" height="15" rx="4" /><rect x="6" y="27" width="15" height="15" rx="4" /><rect x="27" y="27" width="15" height="15" rx="4" className="fill-thread stroke-ink" /></svg>}
+                </span>
               </span>
-              <span className="px-1 text-sm leading-tight font-bold">{c.label}</span>
-              <span className="mt-auto px-1 font-mono text-[11px] text-ink-muted">{t.styles(c.count)}</span>
-              {on&&<span aria-hidden="true" className="absolute inset-x-5 -bottom-px h-1 rounded-full bg-thread" />}
+              <span className="text-sm leading-tight font-bold">{c.label}</span>
+              <span className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] transition-colors ${on?"bg-thread text-ink":"bg-paper text-ink-muted group-hover:text-ink"}`}>{t.styles(c.count)}</span>
             </a>
           </li>;
         })}
