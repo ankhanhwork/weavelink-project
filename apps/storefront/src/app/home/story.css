@@ -5,6 +5,7 @@
 @source "./";
 @source "../page.tsx";
 @source "../contact";
+@source "../catalog";
 
 @theme {
   /* Dony logo colours, pixel-picked from dony.vn LOGO-DONY-NEW-1.png (see docs/build/homepage-storytelling/SOURCES.md). */
@@ -121,3 +122,23 @@ html.lenis, html.lenis body { height: auto; }
   .contact-zoom, .contact-rise, .contact-in, .contact-card, .contact-step { animation: none; }
   .contact-step:hover { translate: none; }
 }
+
+/* Catalog (S14 redesign). The old global rules style bare buttons and the search box; these zero out the button look
+   inside the new panels (same specificity as the global rule, so utilities still win) and restyle the search for the
+   dark hero. The cards and tiles rise in turn when they appear or the results change. */
+:where(.cat-ui) button { border: 0; border-radius: 0; padding: 0; min-height: 0; background: none; color: inherit; }
+.cat-v2 .catalog-search { position: relative; top: auto; z-index: 6; display: block; padding: 0; background: none; }
+.cat-v2 .catalog-search input { min-height: 3.75rem; padding-left: 3.25rem; border: 0; background-color: #fff; background-position: 1.25rem center; font-size: 1.05rem; box-shadow: 0 0 0 1px #ffffff40, 0 24px 50px -24px #000; }
+.cat-v2 .catalog-search input:focus { box-shadow: 0 0 0 3px var(--color-thread), 0 24px 50px -24px #000; }
+.cat-v2 .catalog-search .finder-panel { color: var(--color-ink); }
+.cat-crumbs .store-breadcrumb { padding: 0; }
+.cat-crumbs .store-breadcrumb, .cat-crumbs .store-breadcrumb a { color: #ffffffb3; }
+.cat-crumbs .store-breadcrumb a:hover, .cat-crumbs .store-breadcrumb [aria-current=page] { color: #fff; }
+.cat-crumbs .store-breadcrumb li + li::before { color: #ffffff59; }
+@keyframes cat-in { from { opacity: 0; translate: 0 28px; } }
+.cat-card, .cat-tile { animation: cat-in .9s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+/* The glowing second line fades in instead of rising: a clipping mask would cut its glow into a box. */
+@keyframes cat-glow { from { opacity: 0; filter: blur(12px); } }
+.cat-glow { animation: cat-glow 1.4s .25s cubic-bezier(.16, 1, .3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .cat-card, .cat-tile, .cat-glow { animation: none; } .cat-v2 .group:hover * { translate: none; rotate: none; scale: none; } }
+

@@ -69,3 +69,24 @@ Library choice: **GSAP 3 + ScrollTrigger**. It is free, including its plugins. I
 **Revision 7 (19 Dec 2026, owner's request).** Sections that meet without a torn-paper chapter break (03→04, 04→05, 05→06, 06→07) are now joined by a dashed yellow thread. The two backgrounds meet exactly on the thread's wave, with no straight box edge. The thread runs slowly, except under reduced motion. Implementation: the `Seam` SVG in `page.tsx` (`preserveAspectRatio="none"`, `vector-effect: non-scaling-stroke`). It fills from the thread up to the upper section's bottom colour, or, where the upper section ends in a gradient (06), from the thread down to the lower section's colour. The reading-progress thread down the left edge (it ran over the footer) is replaced by a 3px yellow line along the bottom edge of the sticky site header, which grows from left to right. The contact card in chapter 07 shows its photo in full colour under a blue fade; the earlier grey blend looked broken.
 
 **Revision 8 (19 Dec 2026, owner's request).** The reading-progress line is removed entirely: under the site header it was left floating mid-page when the header hid on scroll. The hero's solid drawn thread is replaced by the same dashed `Seam` as the other sections. It sits below every hero control (the hero has extra bottom padding), and below the thread it fills with the colour of chapter 01's sheet (`#06104A`), so the two backgrounds meet on it. “Ask Dony to design it” in Make yours now goes to `/contact`.
+
+## Catalog (S14) redesign — 19 Dec 2026, owner's request
+
+The catalog now uses the homepage's look. Research was done in the browser and on the web:
+- Baymard's product-list and filtering research: applied-filter chips that stay visible, option counts, a price filter.
+- Awwwards listing pages from The Snowboard Asylum (category pills with product thumbnails, product-card hover), Aarke (clean cards with an action on hover), Dryrobe (a category banner above the grid) and Escape Coffee (an oversized "all products" title with a count).
+- B2B uniform sites (UniformMarket's B2B guide, Lands' End Business): paths by industry and role.
+
+| Effect | Where | Inspired by |
+|---|---|---|
+| Deep-blue hero with grain, a headline that rises in, and a glowing second line that fades in from blur (no clipping mask, so the glow stays soft) | Hero | Homepage hero; Escape Coffee |
+| Search inside the hero, plus three live figures (styles with product thumbnails, minimum order, lowest price), computed from the unfiltered catalogue | Hero | Dryrobe |
+| Dashed thread seam into the page (the shared `Seam`, now in `home/seam.tsx`) | Hero → categories | Homepage seams |
+| Picture tiles for the six level-1 categories that rise in turn, with an image zoom on hover and a thread underline on the active tile; type pills for the open category | Categories | The Snowboard Asylum |
+| Filter panel with industry chips (with counts), a gender segmented control, a material radio list and a price range; it stays in view on scroll | Sidebar | Baymard |
+| Active-filter chips in thread yellow, each removing its filter | Toolbar | Baymard |
+| Product cards that rise in turn whenever results change. On hover the card lifts, the photo zooms and tilts, and a "View details" bar slides up | Grid | Aarke, The Snowboard Asylum |
+| "Can't find the right garment?" help card that fills the grid's empty cells; with 12 styles it becomes a wide band after the second row, with a moving dashed thread | Grid | Dryrobe banner, homepage chapter 07 |
+| Empty state with a moving thread mark; skeleton cards while loading | Grid | — |
+
+Under reduced motion, the entrances, the glow fade-in and the hover tilts are off.

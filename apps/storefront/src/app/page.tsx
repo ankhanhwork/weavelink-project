@@ -9,6 +9,7 @@ import { ReviewField } from "./home/review-field";
 import { StoryMotion } from "./home/story-motion";
 import { StudioSlot } from "./home/studio-slot";
 import { WorkCarousel } from "./home/work-carousel";
+import { Seam } from "./home/seam";
 
 // Concept A "One Thread", second pass. Dark Dony-blue gradients, a real 360° garment display, chapters pinned as
 // scroll-driven scenes, and torn-fabric transitions between chapters. Photos: garment.dony.vn, used with Dony's permission.
@@ -16,15 +17,6 @@ const Words = ({ text }: { text: string }) => <>{text.split(" ").map((w, i) => <
 const Chapter = ({ n, name, dark }: { n: string; name: string; dark?: boolean }) => <p data-reveal className={`flex items-center gap-3 text-xs font-extrabold uppercase tracking-[.2em] ${dark ? "text-thread" : "text-dony"}`}><span className={`grid size-9 place-items-center rounded-full border-2 ${dark ? "border-thread" : "border-dony"}`}>{n}</span>{name}</p>;
 const Source = ({ href, label }: { href: string; label: string }) => <a href={href} target="_blank" rel="noreferrer" className="text-xs text-ink-muted underline underline-offset-4 hover:text-dony">{label}: {new URL(href).hostname.replace("www.", "")}</a>;
 
-/** The seam between two sections: a dashed yellow thread where the two backgrounds meet. By default it sits at the
- *  top of the lower section and fills down to the thread with `color`, the bottom colour of the section above. With
- *  `below` it sits at the bottom of the upper section and fills up to the thread with the top colour of the section
- *  below; use that when the upper section ends in a gradient. */
-const wave = (flip?: boolean) => flip ? "M0 40 C 200 72, 400 8, 600 40 S 1000 72, 1200 40" : "M0 40 C 200 8, 400 72, 600 40 S 1000 8, 1200 40";
-const Seam = ({ color, flip, below }: { color: string; flip?: boolean; below?: boolean }) => <svg aria-hidden="true" viewBox="0 0 1200 80" preserveAspectRatio="none" className={`pointer-events-none absolute inset-x-0 z-[1] h-20 w-full ${below ? "bottom-0" : "top-0"}`}>
-  <path d={`${wave(flip)} ${below ? "V80" : "V0"} H0 Z`} fill={color} />
-  <path d={wave(flip)} fill="none" stroke="#FFF110" strokeWidth="3" strokeDasharray="14 10" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="seam-thread" />
-</svg>;
 
 /** Highlights key phrases: a glowing yellow word over a marker stroke that sweeps in. A word joined to a key by a
  *  no-break space ("Đúng\u00a0giá") stays on the same line as it. */

@@ -6484,3 +6484,25 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: none.
 - Remaining: the open items in SOURCES.md. Not pushed; waits for the owner's approval.
 
+## 2026-12-19 23:00 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Catalog (S14) redesign
+
+- Task: the owner asked to research catalog page design and redesign the whole catalog page. Scope is laptop; mobile and tablet were not tuned.
+- Research: Baymard product-list/filtering research; Awwwards listing pages (The Snowboard Asylum, Aarke, Dryrobe, Escape Coffee); B2B uniform sites (UniformMarket, Lands' End Business). Custom Ink blocked automated access. The findings and the effect list are in EFFECTS.md under "Catalog (S14) redesign".
+- Changed:
+  - `apps/storefront/src/app/catalog/page.tsx`: the page reads the language cookie and uses the homepage styles.
+  - `apps/storefront/src/app/catalog/catalog-grid.tsx`: rewritten view (hero with search and live figures, category picture tiles, filter panel, toolbar, cards, help card, pagination). Search, filter, sort and URL behaviour follow S14 and its two owner decisions. Category, type and chip clicks now reload results in place instead of navigating.
+  - `apps/storefront/src/app/catalog/copy.tsx`: new EN/VI wording; category and industry names use `name_en`/`name_vi`.
+  - `apps/storefront/src/app/home/seam.tsx`: the thread seam moved out of `page.tsx` so the catalog can share it.
+  - `apps/storefront/src/app/page.tsx`: imports the shared seam.
+  - `apps/storefront/src/app/home/story.css`: Tailwind sources include the catalog, plus catalog styles (button reset, dark-hero search, entrances, glow fade-in).
+  - Docs: EFFECTS.md.
+- Not changed: `product-finder.tsx`, `copilot.tsx`, the API and the data. The "Shop with Dony AI" button sends the same event as before.
+- Checks:
+  - Typecheck and production build pass.
+  - Scripted run at 1440×900 against the local build: category → Jackets (2), type → Windbreaker (1), back to all (12), industry Restaurant (4), gender chip added and removed, sort by price, max price 120000 (3), search "polo" with suggestions then Enter (2), hide filters, and opening a card goes to `/products/<id>`. No page errors.
+  - Visual check in EN and VI: the VI title fits on two lines.
+  - The homepage hero seam was rechecked after the move.
+  - Lighthouse desktop on `/catalog`: 97/100, CLS 0.006, LCP 0.8 s.
+- Service usage: none.
+- Remaining: mobile and tablet tuning; the old `.catalog-*` rules in `globals.css` stay for the search panel, and the unused ones were not removed. Not pushed; waits for the owner's approval.
+
