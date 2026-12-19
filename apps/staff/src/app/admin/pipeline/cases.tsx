@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {useSearchParams} from "next/navigation";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,type ReactNode} from "react";
 import type {OrderState} from "../../../../../../packages/domain/orders/model";
 import {DateRangeChip,TableFooter} from "../../table-kit";
 import {ViewSwitch} from "../../view-switch";
@@ -51,20 +51,46 @@ async function read(url:string,signal:AbortSignal){
     throw new Error("Please sign in.");
   }
   const data=await r.json();
-  if(!r.ok)throw new Error(data.error?.message??"Could not load the case.");
+  if(!r.ok)throw Object.assign(new Error(data.error?.message??"Could not load the case."),{status:r.status});
   return data;
+}
+const refreshMs=15_000,idleMs=5*60_000;
+/** Keeps an open pipeline current with changes made elsewhere: every 15 s while visible, and at once on return to the tab.
+ *  Pauses after 5 minutes without input, because each read renews the 30-minute idle session (MFG-01 BR-004). */
+function useAutoRefresh(){
+  useEffect(()=>{
+    let lastInput=Date.now();
+    const refresh=()=>window.dispatchEvent(new Event("lead:refresh"));
+    const idle=()=>Date.now()-lastInput>=idleMs;
+    const input=()=>{const resume=idle();lastInput=Date.now();if(resume)refresh();};
+    const visible=()=>{if(!document.hidden){lastInput=Date.now();refresh();}};
+    const timer=window.setInterval(()=>{if(!document.hidden&&!idle())refresh();},refreshMs);
+    const inputs=["pointermove","pointerdown","keydown","wheel"];
+    for(const name of inputs)window.addEventListener(name,input,{passive:true});
+    document.addEventListener("visibilitychange",visible);
+    return ()=>{
+      clearInterval(timer);
+      for(const name of inputs)window.removeEventListener(name,input);
+      document.removeEventListener("visibilitychange",visible);
+    };
+  },[]);
 }
 function useCase(id:string|null, salesView:boolean, byOrder=false){
   const [state,setState]=useState<{id:string;record?:SalesCase;error?:string}>();
   useEffect(()=>{
     if(!id)return;
-    const c=new AbortController();
+    let c=new AbortController();
     const query=new URLSearchParams();
     if(salesView)query.set("scope","sales");
     if(byOrder)query.set("by","order");
-    const load=()=>void read(`/api/sales/pipeline/case/${id}?${query}`,c.signal)
-      .then(record=>{if(!c.signal.aborted)setState({id,record});})
-      .catch(e=>{if(!c.signal.aborted)setState({id,error:e.message});});
+    const load=()=>{
+      c.abort();c=new AbortController();
+      const {signal}=c;
+      void read(`/api/sales/pipeline/case/${id}?${query}`,signal)
+        .then(record=>{if(!signal.aborted)setState({id,record});})
+        // A network or server failure keeps the case on screen, with any unsaved input; lost access still replaces it.
+        .catch(e=>{if(!signal.aborted)setState(s=>s?.id===id&&s.record&&!(e.status<500)?s:{id,error:e.message});});
+    };
     load();
     window.addEventListener("lead:refresh",load);
     window.addEventListener("pipeline:refresh",load);
@@ -74,6 +100,7 @@ function useCase(id:string|null, salesView:boolean, byOrder=false){
 }
 
 export function SalesPipeline({salesView=false}:{salesView?:boolean}){
+  useAutoRefresh();
   const params=useSearchParams();
   const initial=useRef(params);
   const [view,setView]=useState<"board"|"table">(initial.current.get("view")==="list"?"table":"board");
@@ -126,15 +153,18 @@ export function SalesPipeline({salesView=false}:{salesView?:boolean}){
   },[salesView]);
 
   useEffect(()=>{
-    const c=new AbortController();
-    const timer=window.setTimeout(()=>{
-      setLoading(true);setError("");
-      void read(`/api/sales/pipeline?${query}`,c.signal)
-        .then(result=>{if(!c.signal.aborted)setData(result);})
-        .catch(e=>{if(!c.signal.aborted)setError(e.message);})
-        .finally(()=>{if(!c.signal.aborted)setLoading(false);});
-    },250);
-    return ()=>{clearTimeout(timer);c.abort();};
+    let c=new AbortController();
+    const load=()=>{
+      c.abort();c=new AbortController();
+      const {signal}=c;
+      void read(`/api/sales/pipeline?${query}`,signal)
+        .then(result=>{if(!signal.aborted){setData(result);setError("");}})
+        .catch(e=>{if(!signal.aborted)setError(e.message);})
+        .finally(()=>{if(!signal.aborted)setLoading(false);});
+    };
+    const timer=window.setTimeout(()=>{setLoading(true);load();},250);
+    window.addEventListener("lead:refresh",load);
+    return ()=>{clearTimeout(timer);c.abort();window.removeEventListener("lead:refresh",load);};
   },[query]);
   useEffect(()=>{
     const p=new URLSearchParams(boardQuery);
@@ -251,6 +281,7 @@ function CaseSummary({record}:{record:SalesCase}){
 }
 
 export function SalesCasePage({id,salesView}:{id:string;salesView:boolean}){
+  useAutoRefresh();
   const params=useSearchParams();
   const state=useCase(id,salesView);
   const record=state?.record;
@@ -258,14 +289,16 @@ export function SalesCasePage({id,salesView}:{id:string;salesView:boolean}){
   back.set("case",id);
   return <main className="sales-pipeline pipeline-case-page">
     <Link className="pipeline-link" href={`${base(salesView)}?${back}`}>Back to Sales Pipeline</Link>
-    <h1>{record?.reference??"Sales case"}</h1>
-    {state?.error?<p role="alert">{state.error}</p>:record?<>
-      <CaseSummary record={record}/>
-      {record.order_id&&<section className="pipeline-order-details" aria-label="Order details">
-        <h2>Order details</h2><PipelineOrderDetail id={record.order_id} salesView={salesView}/>
-      </section>}
-      {record.consultation_id&&<SalesCaseCrm key={record.case_id} id={record.consultation_id} requestId={record.request_id} admin={record.can_assign===true} salesView={salesView} converted={!!record.order_id}/>}
-      {record.request_id&&!record.consultation_id&&!salesView&&record.can_assign&&<Link href="/admin/design-requests">Review design request</Link>}
+    {state?.error?<><h1>Sales case</h1><p role="alert">{state.error}</p></>:record?<>
+      {(()=>{
+        const head=(badge:ReactNode)=><header className="case-head"><h1>{record.reference}</h1>
+          <p>{!record.consultation_id&&<><span>{record.customer_name}</span>{record.product&&<span>{record.product}</span>}</>}<span className="pipeline-badge">{stageLabel[record.stage]??record.stage}</span>{!record.order_id&&<CaseStatus record={record}/>}<MergeStatus record={record}/>{badge}</p>
+        </header>;
+        const body=(top:ReactNode,orderTab:ReactNode)=>record.consultation_id
+          ?<SalesCaseCrm key={record.case_id} id={record.consultation_id} requestId={record.request_id} admin={record.can_assign===true} salesView={salesView} converted={!!record.order_id} top={top} orderTab={orderTab}/>
+          :<>{top}{orderTab}{record.request_id&&!salesView&&record.can_assign&&<Link href="/admin/design-requests">Review design request</Link>}</>;
+        return record.order_id?<PipelineOrderDetail id={record.order_id} salesView={salesView} render={(top,orderTab,badge)=><>{head(badge)}{body(top,orderTab)}</>}/>:<>{head(null)}{body(null,null)}</>;
+      })()}
     </>:<p role="status">Loading case…</p>}
   </main>;
 }

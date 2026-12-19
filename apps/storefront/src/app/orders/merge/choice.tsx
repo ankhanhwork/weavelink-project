@@ -3,7 +3,7 @@ import {Breadcrumbs} from "../../breadcrumbs";
 import {useEffect,useState} from "react";
 import {UnsavedGuard,leaveTo} from "@weavelink/auth/unsaved-guard";
 import {flexibleIncentiveVnd,POLICY_VERSION} from "../../../../../../packages/domain/production/planning";
-type Quote={quote_id:string;request_json:Record<string,any>;merchandise_subtotal_vnd:number;shipping_vnd:number;tax_vnd:number;design_fee_vnd:number;total_vnd:number;expires_at:string;merge_opt_in:boolean};
+type Quote={quote_id:string;request_json:Record<string,any>;merchandise_subtotal_vnd:number;shipping_vnd:number;tax_vnd:number;design_fee_vnd:number;sample_fee_vnd:number;total_vnd:number;expires_at:string;merge_opt_in:boolean};
 type Offer={eligible:boolean;policy_version:string;incentive_vnd:number;quantity:number};
 const vnd=(n:unknown)=>`${Number(n??0).toLocaleString("vi-VN")} VND`;
 
@@ -18,8 +18,8 @@ export function ProductionChoice({quoteId}:{quoteId:string}){
  useEffect(()=>{fetch(`/api/orders/quote/${quoteId}`,{cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(`${b.error.code}: ${b.error.message}`);setQ(b.quote);setOffer(b.flexible_offer);}).catch(e=>setError(e.message));},[quoteId]);
  async function save(flexible:boolean){setBusy(true);setError("");try{const r=await fetch(`/api/orders/quote/${quoteId}/production-choice`,{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":crypto.randomUUID()},body:JSON.stringify(flexible?{merge_opt_in:true,accepted_policy_version:POLICY_VERSION}:{merge_opt_in:false})}),b=await r.json();if(!r.ok)throw Error(b.error?.message??"Could not save your production choice.");leaveTo(`/orders/summary?quote_id=${b.quote_id}${keep()}`);}catch(e){setError(e instanceof Error?e.message:"Could not save your production choice.");}finally{setBusy(false);}}
  if(!q||!offer)return <main className="order-create"><p role={error?"alert":"status"}>{error||"Loading production options…"}</p><a href="/orders">My orders</a></main>;
- const sub=Number(q.merchandise_subtotal_vnd),base=sub+Number(q.shipping_vnd)+Number(q.tax_vnd)+Number(q.design_fee_vnd),discount=offer.eligible?flexibleIncentiveVnd(sub):0;
- const rows=(flexible:boolean)=><dl className="order-money"><div><dt>Merchandise subtotal</dt><dd>{vnd(sub)}</dd></div>{flexible&&<div className="is-discount"><dt>Flexible discount (5%, max 250,000)</dt><dd>− {vnd(discount)}</dd></div>}<div><dt>Design fee</dt><dd>{vnd(q.design_fee_vnd)}</dd></div><div><dt>Shipping</dt><dd>{vnd(q.shipping_vnd)}</dd></div><div><dt>Tax (demo)</dt><dd>{vnd(q.tax_vnd)}</dd></div><div className="is-total"><dt>Total</dt><dd>{vnd(flexible?base-discount:base)}</dd></div></dl>;
+ const sub=Number(q.merchandise_subtotal_vnd),base=sub+Number(q.shipping_vnd)+Number(q.tax_vnd)+Number(q.design_fee_vnd)+Number(q.sample_fee_vnd),discount=offer.eligible?flexibleIncentiveVnd(sub):0;
+ const rows=(flexible:boolean)=><dl className="order-money"><div><dt>Merchandise subtotal</dt><dd>{vnd(sub)}</dd></div>{flexible&&<div className="is-discount"><dt>Flexible discount (5%, max 250,000)</dt><dd>− {vnd(discount)}</dd></div>}<div><dt>Design fee</dt><dd>{vnd(q.design_fee_vnd)}</dd></div>{Number(q.sample_fee_vnd)>0&&<div><dt>Sample fee</dt><dd>{vnd(q.sample_fee_vnd)}</dd></div>}<div><dt>Shipping</dt><dd>{vnd(q.shipping_vnd)}</dd></div><div><dt>Tax (demo)</dt><dd>{vnd(q.tax_vnd)}</dd></div><div className="is-total"><dt>Total</dt><dd>{vnd(flexible?base-discount:base)}</dd></div></dl>;
  const terms=`/orders/merge/terms?design_id=${q.request_json.design_id}&quote_id=${quoteId}${keep()}`;
  return <main className="order-detail order-choice"><UnsavedGuard dirty={!!pick&&!busy}/>
   <Breadcrumbs trail={[["My orders","/orders"],["Create order",`/orders/new?design_id=${q.request_json.design_id}&quote_id=${quoteId}${keep()}`],["Choose production option"]]}/>

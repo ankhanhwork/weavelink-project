@@ -178,6 +178,13 @@ The repository DBIZ2 baseline is [`docs/spec/docs/function-list.md`](../docs/fun
 | 5–6 FRs and entities | `F-CONTR-001`–`F-CONTR-009` | Function List MFG-09 |
 | 7 Screens | S43, S44, S45, S39, S38, S13 | Screen List and module contract |
 
+## Owner decisions 2026-12-18: Party A details
+
+- Party A shows the buyer's own phone and email. The recipient's name and phone are on the recipient line. Before this decision the contract printed the recipient's phone as Party A's.
+- A Business Buyer contract shows the signer's position; an Individual contract shows the full citizen ID. The stored contract snapshot keeps only its last four digits; only the PDF has the full number.
+- Contracts for older orders without these details keep the earlier layout.
+- Open: legal review of collecting the citizen ID before real use.
+
 ## Completion checklist
 
 - [x] All nine MFG-09 functions have FR rows and contracts.

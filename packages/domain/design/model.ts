@@ -55,8 +55,11 @@ export function validateConfiguration(c:Configuration,r:Rules,sizes?:string[]) {
     if(shape)throw new DesignError(422,"OUTSIDE_PRINT_SHAPE","Artwork must stay inside the printable shape (green outline). Move or resize it.",{placements:"Outside the printable shape"});
   }
 }
-export function shortcut(p:Placement,a:Area,position:"Left chest"|"Right chest"|"Centre"):Placement {
-  const scale=Math.min(70/p.width_mm,90/p.height_mm,a.width_mm/p.width_mm,a.height_mm/p.height_mm);
-  const width=position==="Centre"?p.width_mm:p.width_mm*scale,height=position==="Centre"?p.height_mm:p.height_mm*scale;
-  return {...p,width_mm:width,height_mm:height,x_mm:Math.max(0,Math.min(a.width_mm-width,position==="Centre"?(a.width_mm-width)/2:position==="Left chest"?a.width_mm*.75-width/2:a.width_mm*.25-width/2)),y_mm:Math.max(0,Math.min(a.height_mm-height,position==="Centre"?(a.height_mm-height)/2:a.height_mm*.2))};
+// keepSize (owner request 2026-12-19): move only; the size changes only if it would not fit the area.
+// Owner request 2026-12-19: "Centre chest" centres the artwork across the chest line and keeps its size, like Centre.
+export function shortcut(p:Placement,a:Area,position:"Left chest"|"Right chest"|"Centre chest"|"Centre",keepSize=false):Placement {
+  const centred=position==="Centre"||position==="Centre chest";
+  const scale=Math.min(keepSize?1:70/p.width_mm,keepSize?1:90/p.height_mm,a.width_mm/p.width_mm,a.height_mm/p.height_mm);
+  const width=centred?p.width_mm:p.width_mm*scale,height=centred?p.height_mm:p.height_mm*scale;
+  return {...p,width_mm:width,height_mm:height,x_mm:Math.max(0,Math.min(a.width_mm-width,centred?(a.width_mm-width)/2:position==="Left chest"?a.width_mm*.75-width/2:a.width_mm*.25-width/2)),y_mm:Math.max(0,Math.min(a.height_mm-height,position==="Centre"?(a.height_mm-height)/2:a.height_mm*.2))};
 }

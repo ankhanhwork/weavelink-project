@@ -6131,3 +6131,293 @@ Verification on the integrated branch: workspace typecheck and production builds
   - `apps/storefront/public/brand/dony-mark.png`: yellow rounded badge (header and footer brand).
 - Checks: localhost 3000 — header mark loads (256 px) and the favicon serves the new file. Staff unchanged.
 - Service usage: none.
+
+### 2026-12-17 22:34 +07:00 — Thanh — dev-thanh-reorder-list — Reorder from the My orders list, with a reason when it is not possible
+
+- Task: the member could not find "Order this design again". It existed only inside an order, and most old orders showed neither the button nor a reason.
+- Changed: each Completed or Cancelled order in My orders now has an action: "Order again", "Re-save design" (opens the editor), "Contact Dony" for a Dony design, or the text "No longer sold". The order page shows the same action with a full sentence. The server decides the state with the order form's own rules.
+- Fixed: My orders rows were cut off on narrow screens, hiding status and buttons. They now use the existing stacked layout below 901 px, and the action column has a fixed width so rows line up.
+- Checks: typecheck, both builds and 448/448 tests passed. On localhost with the demo Customer: 12 orders can be reordered, 18 need a re-save, 7 need Dony and 9 are no longer sold; no state disagreed with the order form. All four states were opened, in English; the list was also checked in Vietnamese and at 375 px. No order or design was changed.
+- Observed: the one old design opened through "Re-save design" (order SO-2026-0059) has artwork over the button placket, so the Customer must move it before saving.
+- Service usage: read-only Supabase queries. No migration, n8n or Vercel calls.
+- Remaining: review and merge through `dev`.
+
+### 2026-12-17 16:30 +07:00 — Ngọc Ánh — dev-na-design-request-ux — Design request, buyer type and notification UX
+
+- Task: owner requests of 2026-12-17, implemented locally for owner review. Nothing committed or pushed.
+- Buyer type: the request form takes an optional phone/Zalo number, expected quantity and company name; Staff see them per request; the order form pre-fills from the request that produced the design; Staff order detail flags a buyer type that differs from that request.
+- Design flow: Staff upload a customer preview and a separate print file, with one "Save and share" action (also covers BUG-22) and one collapsible row per version. The Customer opens the revision form on demand, approves in an in-page dialog and sees approved Dony designs in My designs.
+- Notifications: the whole row opens the target and marks the notice read; per-row Mark read and the email state are no longer shown. S13 updated at the owner's request.
+- Changed: see the branch diff; new migration `20261217094303_design_request_contact_and_proof_mockup.sql`; SYS-E2E-002 script adapted to the new controls.
+- Migration: applied to the shared class database with owner approval; the file carries the recorded version `20261217094303`. Additive only.
+- Checks: typecheck, `npm test` 451/451, both builds (before the last test-selector and flag-position edits). Browser run on localhost with Edge and the demo accounts passed every step of the owner's A-F scenario (request fields, Staff display, two-file proof and share, revision, reply, approval, My designs, order pre-fill, Sales flag, notifications), over several runs while the script was corrected. SYS-E2E-002 passed 14/14 after its reply selector was updated. Evidence was kept outside the repository.
+- Data written, all synthetic on the demo Customer: four design requests (three Delivered, one left InProgress by the first e2e attempt), their designs and notifications, and orders `SO-2026-0074` and `SO-2026-0075`, both Cancelled. The demo Customer's notifications were marked read.
+- Service usage: Supabase MCP (one migration, read-only queries) and the local apps. No n8n or Vercel calls.
+- Remaining: owner review before commit and PR. `dev` moved to `0f133d7` (PR #115); a simulated merge conflicts only in this log file. Free-form Customer messaging is a proposal only.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Second owner review round
+
+- Task: owner feedback after manual localhost testing. Fee acceptance no longer asks for a second confirmation; one message after design approval; Customer order page columns rebalanced (Payment schedule moved to the main column); S29 workspace regrouped into a request summary plus colour-coded version cards with an unanswered-feedback dot, replies shown under the Customer message; share returns to the case; Simple/Complex tiles; prominent buyer-type mismatch warning.
+- Changed: storefront `design-requests/[id]/request-detail.tsx`, `orders/[id]/detail.tsx`; staff `consultant/design-workspace/workspace.tsx`, `admin/pipeline/lead-requests.tsx`, `admin/orders/[id]/detail.tsx`, `globals.css`; `packages/auth/src/vi-dictionary.ts`; `tests/e2e/sys-e2e-002.e2e.mjs`.
+- Applied to the shared database after owner approval: `supabase/migrations/20261217124819_notify_staff_of_design_feedback.sql` (notifies the lead owner when a Customer requests design changes). Verified on localhost: one notification, addressed to the lead owner, with an openable case link. One post-apply browser run failed at the Staff reply step with no reply stored; the cause was not identified and the rerun passed 21/21 (test orders SO-2026-0078, -0079 cancelled).
+- Checks: typecheck pass; `npm test` 451/451; SYS-E2E-002 pass on localhost; 21/21 localhost browser checks for this round.
+- Service usage: synthetic demo requests and orders on the shared class database (UAT order SO-2026-0077 cancelled). No n8n or Vercel usage.
+- Remaining: owner review, then commit and PR to `dev`.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Requested tab thumbnails
+
+- Task: My designs > Requested cards showed a hardcoded "Designed by Dony" placeholder. They now show the latest version shared with the Customer (mockup first, else print file); drafts are never used, and requests with no shared version keep the placeholder.
+- Changed: `apps/storefront/src/lib/design-requests.ts`, `apps/storefront/src/app/designs/gallery.tsx`.
+- Checks: typecheck pass; `npm test` 451/451; localhost browser check: 11 of 11 available images rendered, 1 request without a shared version kept the placeholder.
+- Service usage: read-only page loads against the shared class database.
+- Remaining: owner review, then commit and PR to `dev`.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — S27 case page layout preview
+
+- Task: owner asked to see the proposed View detail layout before deciding, and to fix the misleading version number on Requested cards. Case page is now main column (order status and next step, then Design / Order / Communication tabs) plus a facts column; the workspace names the product and Customer and links back to the case reference; Requested cards show the shared design version instead of the request row version. No server rules, permissions or database changes.
+- Changed: staff `admin/pipeline/{cases,pipeline,lead-designs,lead-requests}.tsx`, `admin/orders/[id]/detail.tsx`, `consultant/design-workspace/workspace.tsx`, `globals.css`; storefront `designs/gallery.tsx`, `lib/design-requests.ts`; `packages/auth/src/vi-dictionary.ts`; `tests/e2e/sys-e2e-002.e2e.mjs`.
+- Checks: typecheck pass; `npm test` 451/451; localhost screenshots of the three tabs and the workspace; SYS-E2E-002 passed on the third run (first two failed on a 12.6 s image load and a 422 upload validation after 10.9 s).
+- Service usage: synthetic e2e data on the shared class database.
+- Remaining: owner review of the layout (not yet approved); not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Case page review fixes
+
+- Task: owner review of the case page preview. Vietnamese label for the design state `Delivered` is now "Đã duyệt thiết kế" (display only); text-style buttons no longer fill on hover; Lead profile edits in place; quotation checklist aligned.
+- Changed: `packages/auth/src/vi-dictionary.ts`, staff `admin/pipeline/pipeline.tsx`, staff `globals.css`.
+- Checks: typecheck pass; `npm test` 451/451; read-only localhost browser check of all four.
+- Service usage: read-only page loads against the shared class database.
+- Remaining: owner decision on the Next step card and the proposed Design tab restructure; not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Design tab restructure
+
+- Task: owner-approved proposal. Next step card shows only when staff has an action (otherwise a short line by the status, shipment facts move to the Order tab); Design tab shows a short request summary first, then version cards with images and feedback; contact details only in the Customer column; the proof form leads the workspace while a request is open.
+- Fix found while testing: the staff design image route held its transaction (and the session row lock taken by `resolve_session`) during the Storage download, so a reply sent while images loaded hit the 5s statement timeout (503). The route now commits before downloading.
+- Changed: staff `admin/orders/[id]/detail.tsx`, `admin/pipeline/{pipeline,lead-requests,lead-designs}.tsx`, `consultant/design-workspace/workspace.tsx`, `lib/design-workspace.ts`, `globals.css`; `packages/auth/src/vi-dictionary.ts`; `tests/e2e/sys-e2e-002.e2e.mjs`.
+- Checks: typecheck pass; `npm test` 451/451; localhost check of the Design tab and an in-progress workspace; SYS-E2E-002 failed once on the lock above, passed after the fix.
+- Service usage: two SYS-E2E-002 runs wrote synthetic records to the shared class database.
+- Remaining: owner review; the upload `finish` step still reads Storage inside its transaction (not changed). Not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Case page readability
+
+- Task: owner review. Order progress is a numbered stepper with the current step marked; the Design tab shows one block per request in three titled sections (product, customer's request, design versions); request facts are label/value rows with the due-date form clearly separated. Communication tab: proposal only, not changed.
+- Changed: staff `admin/orders/[id]/detail.tsx`, `admin/pipeline/{pipeline,lead-requests,lead-designs}.tsx`, `globals.css`; `packages/auth/src/vi-dictionary.ts`.
+- Checks: typecheck pass; `npm test` 451/451; localhost screenshots of an order case and an in-progress request case; SYS-E2E-002 passed.
+- Service usage: one SYS-E2E-002 run wrote synthetic records to the shared class database.
+- Remaining: owner review and decision on the Communication tab proposal. Not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Communication tab as a conversation
+
+- Task: owner-approved proposal and review. Case header and order line no longer repeat customer, product, created time, version or "Waiting for the customer."; workspace detail facts fit on one row; the Communication tab's Activity log is replaced by a conversation (customer feedback and Dony replies for this case's designs, plus logged interactions of the lead), without system events or filter chips. No data removed.
+- Changed: staff `admin/orders/[id]/detail.tsx`, `admin/pipeline/{cases,pipeline}.tsx`, `globals.css`; `packages/auth/src/vi-dictionary.ts`.
+- Checks: typecheck pass; `npm test` 451/451; read-only localhost check of header, conversation tab and workspace.
+- Service usage: read-only page loads against the shared class database.
+- Remaining: owner review. Not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Case badges and admin reviews
+
+- Task: owner review. The order status badge sits on the same row as the other case badges; the stepper drops the "Current step" label; admin reviews render as cards (who asked, what, why, who answered) without ids.
+- Changed: staff `admin/orders/[id]/detail.tsx`, `admin/pipeline/{cases,pipeline}.tsx`, `globals.css`; `packages/auth/src/vi-dictionary.ts`.
+- Checks: typecheck pass; `npm test` 451/451; read-only localhost check of all three.
+- Service usage: read-only page loads against the shared class database.
+- Remaining: owner review. Not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Staff notification noise
+
+- Task: owner-approved proposal. Accepting a design fee now sends "Design fee accepted" (it reused the "Design request submitted" text; existing rows render correctly too). The Staff inbox hides order updates for steps staff perform themselves and shows one row per order with the latest update; opening or reading that row reads the order's updates. Customer inbox unchanged. No rows deleted, no migration.
+- Changed: `packages/auth/src/{notifications.ts,notification-panel.tsx,vi-dictionary.ts}`, `apps/storefront/src/lib/design-requests.ts`, `tests/notifications.test.mjs`.
+- Checks: typecheck pass; `npm test` 455/455; read-only localhost check as Sales Admin: 682 stored notices render as 150 rows.
+- Service usage: read-only queries and page loads against the shared class database.
+- Remaining: owner review; S13 does not describe the hiding/grouping yet (spec not edited). Not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Design tab headings and wording
+
+- Task: owner review. Each Design tab section is its own card with the section title as the largest text on top; the design fee and assessment lines use plain wording (no proposal version or repeated date). SYS-E2E-002 now types ordinary sentences instead of test ids and timestamps.
+- Changed: staff `admin/pipeline/lead-requests.tsx`, `globals.css`; `packages/auth/src/vi-dictionary.ts`; `tests/e2e/sys-e2e-002.e2e.mjs`.
+- Checks: typecheck pass; `npm test` 455/455; SYS-E2E-002 failed once on a slow image load and passed on the retry; localhost screenshot of DR-FB7D6D2E.
+- Service usage: two SYS-E2E-002 runs wrote synthetic records to the shared class database.
+- Remaining: owner review; older synthetic records still carry the old test text. Not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Duplicate stage message and My orders alignment
+
+- Task: owner review. A lead case shows one message for a blocked stage move (the error replaces the reminder) and Move to Contacted is disabled while the lead has no logged interaction. My orders rows share fixed column positions (the actions column no longer sizes to its buttons).
+- Changed: staff `admin/pipeline/pipeline.tsx`; storefront `globals.css`.
+- Checks: typecheck pass; `npm test` 455/455; localhost: error case checked with a mocked 422 (no write), 50 My orders rows measure identical column positions.
+- Service usage: read-only page loads against the shared class database.
+- Remaining: owner review and decision on the other Sales Pipeline findings. Not committed, no PR.
+
+## 2026-12-17 — Dinhthingocanh — dev-na-design-request-ux — Merge latest dev before the pull request
+
+- Task: merge `origin/dev` (f347196) into the branch before opening the PR.
+- Resolution: My orders grid keeps the version from #121 (it reserves room for Reorder); both sides' build-log entries kept; removed a duplicate `"Approved"` key that both sides had added to `vi-dictionary.ts`.
+- Checks: typecheck pass; `npm test` 456/456; both apps build; localhost: 50 My orders rows measure identical column positions with the Reorder action.
+
+### 2026-12-18 02:00 +07:00 — QA (Quốc Anh) — dev-qa-cycle3-approved — Sales separation, cancellation and refund
+
+- Task: C3-9 (ST-SEC-001) and C3-10 (SYS-E2E-001) on `dev` `97b68bb`, with owner approval relayed by the member on 2026-12-18. No application code, migration, spec or `data/` file changed.
+- ST-SEC-001: FAIL 21/22 (run-003). Two Sales users with one customer each cannot see or change the other's lead, orders, designs or customer page, in the API and in the browser; access ends as soon as the lead is reassigned. Runs 001 and 002 also held test errors and are kept.
+- **BUG-24 (Medium, Staff):** a Sales user can log an interaction on a lead that has no owner yet. The check in `sales_log_interaction` is skipped when the owner is empty. It needs a small migration.
+- SYS-E2E-001: PASS 14/14 (run-002) with 12 screenshots. A failed deposit takes nothing; a paid deposit of 665,000 VND is refunded in full after the Customer cancels, also after a first refund failure; a deposit that arrives after cancellation is recorded and refunded without reopening the order. Run-001 stopped on a label the script expected wrongly.
+- Changed: new `tests/integration/ST-SEC-001.mjs`, `tests/integration/ST-SEC-001.expected.sql`, `tests/e2e/sys-e2e-001.e2e.mjs`; two accounts in `tests/integration/lib.mjs`; evidence, registers, reports, QA tracker and development plan.
+- Data written, all synthetic: on the UAT Customer, orders `SO-2026-0080` to `SO-2026-0086` (Cancelled, captured deposits refunded), four design requests (Cancelled), three designs and four leads (two Closed Lost, two Closed Won); three probe interactions from BUG-24. The demo lead was lent to the UAT Sales three times and is back with its owner at Assigned, version 24.
+- Checks before the pull request: typecheck, both builds and `npm test` 456/456 on this branch.
+- Service usage: Supabase MCP read-only queries. No n8n or Vercel calls, no email, no bank.
+- Remaining: C3-11 needs owner approval; C3-12 and C3-13 wait for fixes. The 20 automated cases have no separate runs at `97b68bb`.
+
+### 2026-12-18 02:40 +07:00 — QA (Quốc Anh) — dev-qa-sample-fee-fix — Sample fee fixes, BUG-22 retest and the order to Completed
+
+- Task: at the member's request, fix BUG-18 and BUG-19, retest BUG-22 and run C3-11, whose owner approval the member relayed on 2026-12-18.
+- Cause: `20261216150000` added `orders.sample_fee_vnd`, but the order role could not update it, the total check left it out, and `allocate_design_fee` recomputed the total without it.
+- Migration `20261217191055_order_sample_fee_total.sql`: grants the column right, replaces the total check (`orders_total_with_fees_check`) and corrects that function. Tried in a rolled-back transaction, then applied to `weavelink-database`. No stored row changed.
+- Pages: the Customer order page offers approval again after a revision quote is accepted. The order, payment, production choice, Staff order and Staff contract pages show a "Sample fee" line when there is one.
+- Results: SYS-INT-002 31/33 (BUG-18 and BUG-19 verified; BUG-20 and BUG-21 still open). SYS-E2E-002 15/15 with a direct check that verifies BUG-22. SYS-INT-003, new: an order with a paid sample and one revision goes from quote to Completed; deposit plus balance equals 6,530,000 VND, cancellation is refused from InProduction, and S47 revenue and cash grow by exactly that amount. Its step 4 failed on a script error and passed when repeated read-only.
+- Checks: typecheck, both builds, `npm test` 456/456. The production choice page was checked by typecheck only.
+- Data written, all synthetic: `SO-2026-0087` to `SO-2026-0090` (Cancelled) and two Delivered design requests on the demo Customer; `SO-2026-0091` (Completed, stays in December revenue) on the UAT Customer; designs, contracts and S47 snapshots.
+- Service usage: Supabase MCP (one migration, one rolled-back trial, read-only queries). No n8n or Vercel calls, no email, no bank.
+- Remaining: review and merge through `dev`. BUG-17, BUG-20, BUG-21, BUG-23 and BUG-24 are open. The S47 orders export has no sample fee column, so its parts do not add up to the total for such orders; the columns come from the MFG-11 spec, so the owner decides.
+
+### 2026-12-18 02:50 +07:00 — QA (Quốc Anh) — dev-qa-order-lead-guards — BUG-20, BUG-21 and BUG-24
+
+- Task: at the member's request, fix the three defects, retest them and report progress against the test plan.
+- BUG-20: `approve-digital` answers 409 `REVISED_DESIGN_REQUIRED` while the order still uses the design whose sample was sent back.
+- BUG-21: `createOrder` answers 409 `QUOTE_UNAVAILABLE` for a quote already replaced by a production choice. Both messages have Vietnamese text.
+- BUG-24: migration `20261217192959_sales_log_interaction_owner_check.sql` uses the same owner and Lead In check as the other Sales writes. Applied to `weavelink-database`; no stored row changed.
+- Results: SYS-INT-002 PASS 33/33 for the first time; ST-SEC-001 PASS 22/22 (run-005). Run-004 failed on an error in the reference query and is kept. The owner Sales and the Sales Admin can still log an interaction (200 each).
+- Checks: typecheck, both builds, `npm test` 456/456. The new messages were not viewed on screen.
+- Data written, all synthetic: `SO-2026-0092` to `SO-2026-0096` (Cancelled), two cancelled design requests, two leads (one Closed Lost, one open) and two interactions on the UAT Customer. The demo lead was lent to the UAT Sales twice and is back with its owner at Assigned, version 28.
+- Service usage: Supabase MCP (one migration, read-only queries). No n8n or Vercel calls.
+- Remaining: review and merge through `dev`; BUG-17 and BUG-23; then the final regression (C3-13) and the release recommendation (C3-14).
+
+### 2026-12-18 10:25 +07:00 — QA (Quốc Anh) — dev-qa-order-lead-guards — BUG-17 and BUG-23
+
+- BUG-17: the catalog API sorted by creation date when asked to sort by price, because of operator precedence in `catalog-query.ts`. Parenthesised; a new unit test in `tests/catalog-query.test.mjs` fails without the fix. SF-INT-002 PASS 10/10 (run-003).
+- BUG-23: the design request form now says Dony designs from scratch for companies and individual buyers, with Vietnamese text. Checked in both languages on localhost. S24 §5 still describes Reseller Shops; the spec is not edited.
+- Checks: typecheck, both builds, `npm test` 457/457, test mapping valid.
+- Service usage: Supabase MCP read-only query for the SF-INT-002 reference data. No writes.
+- Remaining: review and merge through `dev`; then C3-13 and C3-14.
+
+## 2026-12-18 — Thanh — dev-thanh-contract-format — Contracts read like formal Vietnamese contracts
+
+- Task: owner request. Contract PDF rebuilt in the usual contract form: national heading and motto, contract number, legal bases, full party blocks, bordered goods table with unit price and total in words, articles, signature block; Times-style font (Tinos replaces Noto Sans). The four Active templates get longer bodies (B2B 17 articles, B2C 12) with no new commercial terms: no penalty rate, deadlines and refund rules unchanged.
+- Changed: staff `lib/{contract-pdf,contract-terms,contract-templates,order-operations,money-words}.ts`, `next.config.mjs`, `package.json`; `docs/build/contract-templates/*.txt`; migration `20261218090000_contract_templates_formal_layout.sql`; `tests/{contract-pdf,contract-template}.test.mjs`.
+- Checks: typecheck pass; `npm test` 457/457; Staff build pass; localhost preview PDFs (nothing saved) for the fixed sample, SO-2026-0041 (B2B, flexible) and SO-2026-0076 (B2C, vi and en), read page by page.
+- Service usage: read-only queries and previews against the shared class database.
+- Database: migration applied to the shared class database on merge (owner approval 2026-12-18). Active versions are now B2B vi v3, B2C vi v3, B2B en v2 and B2C en v2; each stored body matches its file in docs/build/contract-templates.
+- Remaining: Dony's tax ID, representative and position print as dotted lines until Dony confirms them. No real contract was generated or signed with the new form. Legal review before real use.
+
+## 2026-12-18 22:30 +07:00 — Thanh — dev-thanh-order-form-ux — Order form redesign, buyer contact and citizen ID
+
+- Task: owner request. New S30 form and S33 confirmation page; the contract shows the buyer's own contact, the signer's position and, for an Individual, the citizen ID. It previously printed the recipient's phone as Party A's and left the position blank.
+- Changed: storefront `orders/new/{form,unit-combobox}.tsx`, `orders/summary/summary.tsx`, `orders/[id]/detail.tsx`, `globals.css`, `lib/orders.ts`; staff `contract-pdf.ts`, `contract-terms.ts`, `order-operations.ts`, `customer-profile.{ts,tsx}`, order `detail.tsx`; `packages/domain/{address/*,orders/buyer-input.ts,design/request.ts}`; Vietnamese text; tests and the scripts that post quotes; S30, S33, MFG-06, MFG-09.
+- Database: migration `20261218220000_order_buyer_contact.sql` applied to `weavelink-database`: three nullable columns on `orders` and the table `order_buyer_ids` (row-level security, read and insert for the order role only). No stored row changed.
+- Address list: provinces.open-api.vn v2, read 2026-12-18, 34 provinces and 3,321 communes. Ten Đồng Nai communes were changed to wards per the Government news page on Resolution 237/NQ-UBTVQH16. A news article gives Bắc Ninh 45 wards; the source lists 33, and no list of the changed names was found.
+- Checks: typecheck, both builds, `npm test` 463/463. On localhost in Edge: both buyer types from form to order and contract PDF, field errors, edit links, a server refusal without a citizen ID, Vietnamese, 375 px width, Staff delivery details. The full citizen ID was found in the PDF only, not in quotes, API responses or the stored snapshot.
+- SYS-INT-002 was run from a temporary copy that used the new sample-revision form: 32 of 33 steps match. The other step needs the UAT Sales account, whose sign-in failed with the password in the local `.env`; it was skipped, not retested. No evidence folder was added. ST-SEC-001, SYS-INT-003, SYS-E2E-001 and the three `tools/` scripts were updated but not run.
+- Data written, all synthetic: `SO-2026-0107` to `SO-2026-0117` on the demo Customer, all Cancelled, with their designs, quotes, samples, contracts and notices.
+- Service usage: Supabase MCP (one migration, read-only queries); one download of the public address list. No n8n or Vercel calls.
+- Remaining: review and merge through `dev`; `data/` model update; legal review of the citizen ID; Bắc Ninh ward names; the UAT Sales password.
+
+## 2026-12-18 23:05 +07:00 — Thanh — dev-thanh-business-address — Contract address entered as province, ward and street
+
+- Task: owner request, after merging PR 127 into `dev`. The registered business address, and an Individual's separate contract address, use the same fields as delivery: province and ward on one row, street below. Delivery has the same layout; narrow screens stack the fields.
+- Storage is unchanged: one text, "street, ward, province". An older free-text address is split where the parts match the list; the rest stays in the street field for the Customer to check.
+- Changed: storefront `orders/new/form.tsx`, `globals.css`; `packages/domain/{address/units,orders/buyer-input}.ts`; Vietnamese text; `tests/order-buyer-input.test.mjs`; S30.
+- Checks: typecheck, Storefront build, `npm test` 464/464. On localhost in Edge: older address, field errors, confirmation page, edit link, both buyer types, Vietnamese, 375 px width.
+- Data written: synthetic quotes only, no order. Service usage: none beyond the class database through the local app.
+- Remaining: the contract address is checked against the list in the form only; the server checks its length. Review and merge through `dev`.
+
+## 2026-12-18 22:51 +07:00 — Thanh — dev-thanh-data-order-buyer — Data package follows the new order details
+
+- Task: the owner approved updating `data/` for the buyer contact, signer position, citizen ID table, Individual buyers and sample fee.
+- Changed: `data/01` to `07`; `data/data-model-MFG-06.md`, `data-model-MFG-09.md`; `data/schema/schema-MFG-06.sql`, `schema-MFG-09.sql`; `data/seed/generate_seed.py`, `seed-order.json` and CSV files; `data/tools/check_data_package.py`, `generate_sqlite_artifacts.py`. The package has 75 tables and 98 relationships. CSV files 67 to 74 became 68 to 75.
+- Also fixed: the ERD file and its embedded copy differed in one label since 2026-11-25, so `check_data_package.py` failed before this change; seed orders pointed to samples of other orders.
+- Checks: `generate_seed.py` (repeated, same output), `check_data_package.py`, `check_end_to_end_traceability.py` and `load_seed.py` pass; `npm test` 464/464. No app code changed, so no browser check.
+- Service usage: none. The class database was not touched.
+- Remaining: review and merge through `dev`. CSV number prefixes in `data/06` and `data/07` are out of date since 2026-11-23; `design_requests.buyer_type` and the Individual consultation model are not in `data/`; seed unit prices do not follow the volume tiers.
+
+## 2026-12-18 23:05 +07:00 — Thanh — dev-thanh-bac-ninh-wards — Address list checked for all 34 provinces
+
+- Task: the owner supplied `Danh-muc-Phuong-xa_moi.xlsx` (tax authority list, saved 2025-07-08; not added to the repository) and asked to check every province.
+- Result: both lists have 34 provinces and 3,321 units, with the same count in each province. 3,290 names match apart from the position of a tone mark. Nine differ in spelling; the app's forms were kept. Resolutions 1664, 1671 and 1687/NQ-UBTVQH15 confirm Al Bá, Lang Biang - Đà Lạt and Lục Sĩ Thành; five Đắk Lắk names differ only in the apostrophe or a capital; Đào Duy Từ agrees with the address source.
+- The other 22 are later changes that the file does not have: ten Đồng Nai wards, already in the app, and twelve Bắc Ninh communes that became wards on 2026-09-20 (Resolution 388/NQ-UBTVQH16, names from two news reports that agree). The app still showed the twelve as communes; fixed. Bắc Ninh now has 45 wards and 54 communes.
+- Changed: `packages/domain/address/vn-units.ts`, `tests/order-buyer-input.test.mjs`. An address stored with an old commune name is matched to the new ward in the form. Stored orders are unchanged.
+- Checks: typecheck, Storefront build, `npm test` 464/464. The form was not opened in a browser; only list data changed.
+- Service usage: public web pages and the public address list. No database, n8n or Vercel calls.
+- Remaining: review and merge through `dev`. Ward proposals in six more provinces are not in force as far as was found.
+
+## 2026-12-18 23:14 +07:00 — Thanh — dev-thanh-data-prices-buyer-type — Declared buyer type and price tiers in the data package
+
+- Task: the owner approved two `data/` changes, the Individual type on design requests and leads and sample order prices that match the price list, and then also the update of the old price list itself.
+- Changed: `data/04` to `07`; `data/data-model-MFG-05.md`; `data/schema/schema-MFG-05.sql`; `data/seed/generate_seed.py` and the CSV files it writes.
+- Price tiers follow the later owner decision of 2026-12-16 (MOQ 10, maximum 499, 100/95/90/85%), as in the live catalogue. MFG-04 §5.6.2 still describes the earlier rule for the higher tiers; the spec is not edited.
+- Order unit price is tier plus material and print surcharge. Orders for jackets and protective wear now use a material that the product offers.
+- Checks: `generate_seed.py` (repeated, same output; a deliberately wrong price is rejected), `check_data_package.py`, `check_end_to_end_traceability.py`, `load_seed.py` and `npm test` pass. No app code changed.
+- Service usage: none. The class database was not touched.
+- Remaining: review and merge through `dev`; the owner decides whether to update MFG-04 §5.6.2. Some sample orders use a design made for another product.
+
+## 2026-12-18 23:19 +07:00 — Thanh — dev-thanh-spec-price-tiers — MFG-04 price tiers match the later owner decision
+
+- Task: the owner approved updating MFG-04 §5.6.2. The sentence on the higher tiers now gives 95%, 90% and 85% of the 10–49 price, decided on 2026-12-16 and already used by the live catalogue and `data/`.
+- Changed: `docs/spec/specs/spec-MFG-04.md` (one sentence); `data/05-review.md` (the note that the spec was out of date).
+- Checks: `check_end_to_end_traceability.py` and `check_data_package.py` pass. Documents only; no app test was run.
+- Service usage: none.
+- Remaining: review and merge through `dev`.
+
+## 2026-12-18 23:32 +07:00 — Thanh — dev-thanh-pipeline-auto-refresh — Sales Pipeline updates without a manual reload
+
+- Task: the owner reported that a stage change only appeared after reloading the Staff pipeline. The screens read data on opening, on a filter change and after the user's own action only.
+- Changed: `apps/staff/src/app/admin/pipeline/cases.tsx`, `pipeline.tsx`, `apps/staff/src/app/admin/orders/[id]/detail.tsx`. The board, table, case preview and case page (S27, S28) refresh every 15 seconds while the tab is visible, and at once on return to the tab.
+- Refreshing pauses after 5 minutes without input and resumes on the next input, because each read renews the 30-minute idle session (MFG-01 BR-004). An unattended open pipeline can therefore stay signed in for up to about 35 minutes.
+- Also fixed: a version conflict said that the board had been reloaded, but nothing was reloaded (S27 TR-09). Saving Edit lead after a colleague changed the same fields still gives a conflict instead of overwriting them. A server failure during a refresh keeps the case and unsaved input on screen.
+- Checks: typecheck, both builds and `npm test` 464/464. A browser check on localhost in Edge as the demo Sales Admin passes 19/19: board, lead case and order case. Changes made elsewhere were simulated in the API responses. The Sales view uses the same component and was not opened separately.
+- Service usage: reads and test sign-ins on the class database through the local app; no business data was written. No migration, n8n or Vercel calls.
+- Remaining: review and merge through `dev`. Other Staff lists (payments, contracts, production planning) still need a manual reload.
+
+### 2026-12-18 10:45 +07:00 — QA (Quốc Anh) — dev-qa-cycle3-final — Final regression C3-13
+
+- Task: rerun every Cycle 3 case on `dev` `b68bc51` (after PR 125), at the member's request; the owner's approval for one more Completed order was relayed.
+- Result: 32/32 PASS on that commit. 20 automated cases (typecheck, both builds, 457/457 tests; one known Staff build warning), SF-INT-001, SF-INT-002, ST-INT-001 to 004, SYS-INT-001 to 003, ST-SEC-001, SYS-E2E-001 and SYS-E2E-002. Reference data from the read-only SQL oracles, computed just before each case.
+- All eight Cycle 3 defects (BUG-17 to BUG-24) are verified on `dev`. The same member fixed and retested them; no independent retest.
+- Data written, all synthetic: `SO-2026-0097` to `SO-2026-0103`; `SO-2026-0101` stays Completed (6,530,000 VND, December revenue) and the others are Cancelled with every captured deposit refunded. Four design requests, one lead reassigned and returned (demo lead at Assigned, version 32), S47 snapshots.
+- Service usage: Supabase MCP read-only queries. No migration, n8n or Vercel calls.
+- Remaining: C3-14, the results and release recommendation.
+
+### 2026-12-19 — QA (Quốc Anh) — dev-qa-cycle3-final — Release review C3-14
+
+- Task: write the Cycle 3 results, gaps, risks and release recommendation (test plan step 21) in the system report's Release review.
+- Recommendation: classroom demonstration with synthetic data GO on three conditions (final regression on the release commit, the lead accepts or arranges an independent retest of BUG-17 to BUG-24, presenters know about the test orders in December revenue); release to real users NO-GO. Reviewer and decision are left for the lead.
+- Main gap: PRs #126 to #133 merged after C3-13, so `dev` `d09cd3c` is not covered by the final regression. As an observation only (no run folder): after `npm ci`, typecheck, both builds and `npm test` 464/464 pass at `d09cd3c`.
+- Other risks recorded: no independent retest, no UAT, Vercel deployments blocked for recent commits (author access), plaintext test passwords in `weavelink-guideline.md`, legal review of the citizen ID and contract layout, test orders in the class database (`SO-2026-0091` and `SO-2026-0101` Completed, 36 others in `SO-2026-0080` to `0117` Cancelled), untested areas 05/08/09/10, no performance run in Cycle 3.
+- Changed: `docs/testing/test_report.md`, `docs/testing/qa-tracker.md`, `docs/build/development-plan.md`, this log.
+- Service usage: one Supabase MCP read-only query (order statuses); GitHub commit statuses read. No writes, n8n or Vercel calls.
+- Remaining: the lead's decision; rerun the final regression on the release commit; work queue row A (evidence audit).
+
+## 2026-12-19 00:47 +07:00 — An Khanh — dev-ak-design-tool-ux — Design tool: rulers, locks, text, faster Mockups, camera try-on
+
+- Task: the owner asked for these changes, checked on the Short-sleeve crew-neck T-shirt. Rulers and a crosshair on the 2D canvas. Quick placement that can keep the size. A lock per artwork, on by default in Mockups. A text tool with font, size, bold, italic, underline and left/centre/right alignment. Smoother Mockups. Personal try-on on the right with a camera option. Spinners while content loads. A beginner-friendly UI review.
+- Owner decision (this prompt): S20 adds a text tool, which the spec had not included (S20 element 7). Text is drawn as a transparent PNG in the browser and is placed, printed, saved and counted toward the five-artwork limit like an uploaded image. After saving and reopening, text is an image and cannot be retyped. No schema or API change.
+- Changed: `apps/storefront/src/app/designs/new/` (`workspace.tsx`, `photo-preview.tsx`, `spin-view.tsx`, `personal-tryon.tsx`, `background-dialog.tsx`, new `text-tool.tsx` and `spinner.tsx`), `apps/storefront/src/app/globals.css`, `packages/domain/design/model.ts` (`shortcut` keepSize), `packages/domain/design/print-surface.js` (material kind memoised), `packages/auth/src/vi-dictionary.ts` (57 Vietnamese entries), `tests/design-model.test.mjs`.
+- Mockups lag, measured on localhost: dragging redrew all five 720 px spin views per pointer move (about 1.4 s each), and the background fabric preparation blocked the page for about 1.2 s per angle for over a minute. Now thumbnails refresh 350 ms after an edit pauses, logo shading reads only the print box, moves are applied once per frame, the weave is cached across angles and the fabric name lookup is memoised. Fabric preparation takes about 60 ms per angle (done in about 5 s), and a real logo drag shows one 88 ms task in total.
+- Locks are kept per mode: Design starts unlocked and Mockups starts locked. A locked artwork can be selected but not dragged, resized, nudged, quick-placed or deleted. Locked logos on the 360° view turn the shirt instead.
+- Checks: typecheck (staff, storefront, auth), `npm test` 464/464. Browser check on localhost with a synthetic logo: rulers and crosshair, Quick placement with and without Keep current size, lock and unlock in Design and Mockups, adding and restyling text (Vietnamese diacritics), Try on layout. The camera denial message was shown, because the in-app browser blocks cameras. Capture was not tested. Save was not run, so the class database was not written. `npm run build` was not run while the dev servers were in use.
+- Service usage: reads on the class database through the local app. No writes, migrations, n8n or Vercel calls.
+- Remaining: run `npm run build`. Check camera capture in Chrome or Edge, and saving a design with text. Get owner review of the text tool decision above. Review and merge through `dev`.
+
+## 2026-12-19 01:22 +07:00 — An Khanh — dev-ak-design-tool-ux — Design tool round 2: UI clean-up, autoplay spin, try-on gallery, phones
+
+- Task: owner review of round 1. Rulers move outside the garment and become lighter. Long helper text goes behind (i) tips. Download PNG moves. The line under the turn bar goes. The 360° button turns the shirt until stopped. Try-on no longer gives a wait time. Font and Size align in Add text. Check Remove Background. Try-on results survive Mockups and design edits, with several photos and left/right browsing and a "Try on again with new design" button. Everything works on phone and laptop.
+- Owner decision (this prompt): personal try-on results are kept while the design workspace is open, also after design edits. Earlier results are labelled "Earlier design" until the customer runs "Try on again with new design". This replaces S20 acceptance scenario 6 and the S23 rule that an edit invalidates earlier results. Results stay in the page only: they are cleared when the page is left, reloaded or saved, and removing a photo removes its results. Up to six photos are kept, each with its own consent.
+- Changed: `apps/storefront/src/app/designs/new/` (`workspace.tsx`, `photo-preview.tsx`, `spin-view.tsx`, `personal-tryon.tsx` with a `useTryOnSession` hook kept by the workspace, `background-dialog.tsx`, new `info.tsx`), `apps/storefront/src/app/globals.css`, `packages/auth/src/vi-dictionary.ts` (45 entries), `packages/auth/src/vi-translate.ts` ("n of 5 used" pattern).
+- Phone layout: the canvas comes before the tools, Save and Save & order sit side by side, mockup angles use a 3-column grid, the turn bar fits, and tips open as a bar at the bottom. Hidden tips had widened every phone page past 375 px; closed tips now take no space.
+- Checks: typecheck (staff, storefront, auth), `npm test` 464/464. Browser check on localhost at 1280 px and 375 px: Design, Text, Mockups (autoplay starts, a fixed angle stops it), Try on, and the Remove Background dialog. Remove Background: Solid background makes the border transparent and keeps the logo and placement; Subject segmentation (AI) returned a result in about 20 s. The try-on gallery was tested with the try-on request faked in the test tab, so there was no provider call: results stay after Mockups and back; a design edit shows "Earlier design" and "Try on again with new design"; a new result becomes 2 / 2; ‹ › browse. VN labels were spot-checked.
+- Service usage: one n8n subject-segmentation run (workflow `jiIdGg1V8xGlD9n1`, active, found read-only through the connected n8n MCP). Remaining trial time, executions and AI credit could not be read through the MCP and are unknown. Class database reads only; no save, migration or Vercel call.
+- Remaining: run `npm run build` when the dev servers are stopped. Check real camera capture and a real try-on in Chrome or Edge. Save a design that has text. Owner review of the two decisions on this branch. Review and merge through `dev`.
+
+## 2026-12-19 09:10 +07:00 — An Khanh — dev-ak-design-tool-ux — Design tool round 3: tips, downloads, side panels, Centre chest, Place, Save
+
+- Task: owner review of round 2. The (i) tip of "Try on with your photo" was hidden by the top bar, and the (i) next to "Show original" was off-centre. The download button sat outside the try-on photo. Personal try-on needs its own download. In Design and Mockups the side panels can be closed and resized by dragging. Quick placement gains Centre chest. The properties panel gets a Place button that hides the selection. Changing colour or fabric shows a spinner over the canvas. Save stays on the page; Save & order saves and opens the order page.
+- Owner decisions (this prompt): (1) Save keeps the customer in the editor and adds `design_id` to the address, instead of routing to the design gallery (S20 action 5). Save & order is unchanged. Try-on photos and results now survive Save as well. (2) A customer can download their own try-on preview or photo from the page. It is a personal image, not a manufacturing design, and nothing is stored by WeaveLink (S23 element 7).
+- Causes found: tips always opened upwards, under the sticky top bar; they now open downwards when there is no room above. The try-on photo canvas kept the column width and letterboxed the image, so the corner button sat outside the photo; the photo now has its own frame sized to the image. A CSS rule for the result counter also styled the "i" inside the tip icon.
+- Changed: `apps/storefront/src/app/designs/new/` (`workspace.tsx`, `photo-preview.tsx`, `personal-tryon.tsx`, `info.tsx`), `apps/storefront/src/app/globals.css`, `packages/domain/design/model.ts` (Centre chest: centred on the chest line, size kept), `tests/design-model.test.mjs`, `packages/auth/src/vi-dictionary.ts` (14 entries, 2 updated), `packages/auth/src/vi-translate.ts` ("Saved version n." pattern).
+- Checks: typecheck (staff, storefront, auth), `npm test` 464/464. Browser check on localhost at 1440, 1024 and 375 px in a separate test tab with a synthetic logo: Centre chest (X 180, Y 114 on the 430 × 570 mm area), Place in Design and Mockups, closing and reopening both panels, dragging the left (304 → 417 px) and right (320 → 410 px) edges, spinner while a new colour loads, tips opening downwards, the download button inside the model photo and on a try-on result (try-on request faked, no provider call), and no page wider than 375 px. Save stayed on the page twice (v1, then v2 after an edit), the address gained `design_id`, Versions listed both, and the try-on result was still there. Save & order was not clicked; its code path is unchanged.
+- Service usage: two design saves of a synthetic test design (design `e6047de0-ecf0-48d5-9635-ddc7770614dc`, v1–v2) in the signed-in local account on the class database, plus reads. No n8n, migration or Vercel calls.
+- Remaining: run `npm run build` when the dev servers are stopped. Check real camera capture and a real try-on in Chrome or Edge. Save a design that has text (the saved test design has a logo only). Owner review of the four decisions on this branch. Review and merge through `dev`.

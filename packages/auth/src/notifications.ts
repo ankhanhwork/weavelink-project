@@ -24,14 +24,39 @@ function targetId(route:unknown,portal:Portal,actor:Actor){
   if(portal==="Staff"&&actor.capability==="SalesAdmin"){const m=route.match(/^\/admin\/(design-requests\?request_id=|orders\/|production-planning\?order=)([a-f0-9-]{36})$/i);return m?[m[1],m[2]]:null;}
   return null;
 }
+// Staff inbox. Order steps that Dony staff perform themselves are not news to them, and every other update of one order
+// shares a single row (newest first). Rows stay in the table; this only shapes what the Staff bell shows.
+const staffOrderTitle="Đơn hàng cần theo dõi";
+const staffOwnSteps=["Dony bắt đầu chuẩn bị mẫu vật.","Mẫu vật đã được gửi.","Đơn hàng đã bắt đầu sản xuất.","Đơn hàng đã được gửi đi.","Kế hoạch sản xuất của đơn hàng đã được chốt.","Dony đã lên lịch sản xuất cho đơn hàng của bạn.","Dony đã ghi nhận chứng từ giao hàng."];
+const staffGroups=`with mine as (select n.*,case when n.title=$2 then n.target_route else n.notification_id::text end as grp
+    from app_private.notifications n where n.recipient_user_id=$1 and not (n.title=$2 and n.body=any($3::text[]))),
+  latest as (select distinct on (grp) *,count(*) over(partition by grp) as size,count(*) filter(where read_at is null) over(partition by grp) as unread_in
+    from mine order by grp,created_at desc,notification_id desc)`;
+async function staffPage(client:PoolClient,actor:Actor,unreadOnly:boolean,page:number){
+  const base=[actor.user_id,staffOrderTitle,staffOwnSteps];
+  const counts=(await client.query(`${staffGroups} select count(*)::integer as total,count(*) filter(where unread_in>0)::integer as unread from latest`,base)).rows[0];
+  const rows=(await client.query(`${staffGroups} select l.notification_id,
+      case when l.type='DesignFeeAccepted' then 'Design fee accepted' else coalesce(o.order_number||' · '||o.buyer_legal_name,l.title) end as title,
+      case when l.type='DesignFeeAccepted' then 'The Customer accepted the design fee. Work on the design can start.' else l.body end as body,
+      l.target_route,l.email_delivery_state,l.created_at,case when l.unread_in=0 then l.read_at end as read_at,(l.size-1)::integer as earlier
+    from latest l left join app_private.orders o on l.title=$2 and '/admin/orders/'||o.order_id::text=l.target_route
+    where $4::boolean=false or l.unread_in>0 order by l.created_at desc,l.notification_id desc limit 20 offset $5`,[...base,unreadOnly,(page-1)*20])).rows;
+  return {counts,rows};
+}
+// Reading or opening the row of an order reads all of that order's updates.
+async function markStaffGroup(client:PoolClient,actor:Actor,id:string){
+  await client.query(`update app_private.notifications u set read_at=now() from app_private.notifications n
+    where n.notification_id=$1 and n.recipient_user_id=$2 and n.title=$3 and u.recipient_user_id=$2 and u.title=$3 and u.target_route=n.target_route and u.read_at is null`,[id,actor.user_id,staffOrderTitle]);
+}
 export async function notificationList(request:Request,portal:Portal){
   const p=new URL(request.url).searchParams,page=Number(p.get("page")??1),unread=p.get("unread");
   if([...p.keys()].some(k=>!["page","unread"].includes(k)||p.getAll(k).length!==1)||!Number.isInteger(page)||page<1||page>10000||(unread!==null&&unread!=="1"))return failure(422,"INVALID_FILTER","Choose All or Unread and a valid page.");
   return recipient(request,portal,async(client,actor)=>{
-    const counts=(await client.query("select count(*)::integer as total,count(*) filter(where read_at is null)::integer as unread from app_private.notifications where recipient_user_id=$1",[actor.user_id])).rows[0];
-    const rows=(await client.query(`select notification_id,title,body,target_route,email_delivery_state,created_at,read_at
+    const {counts,rows}=portal==="Staff"?await staffPage(client,actor,unread==="1",page):{
+      counts:(await client.query("select count(*)::integer as total,count(*) filter(where read_at is null)::integer as unread from app_private.notifications where recipient_user_id=$1",[actor.user_id])).rows[0],
+      rows:(await client.query(`select notification_id,title,body,target_route,email_delivery_state,created_at,read_at
       from app_private.notifications where recipient_user_id=$1 and ($2::boolean=false or read_at is null)
-      order by created_at desc,notification_id desc limit 20 offset $3`,[actor.user_id,unread==="1",(page-1)*20])).rows;
+      order by created_at desc,notification_id desc limit 20 offset $3`,[actor.user_id,unread==="1",(page-1)*20])).rows};
     const targets=rows.map(n=>targetId(n.target_route,portal,actor)).filter((target):target is [string,string]=>!!target&&uuid.test(target[1]));
     const requestIds=targets.filter(([kind])=>kind==="design-requests"||kind.startsWith("design-requests?")).map(([,id])=>id);
     const orderIds=targets.filter(([kind])=>kind==="orders"||kind==="orders/"||kind==="production-planning?order=").map(([,id])=>id);
@@ -52,6 +77,7 @@ export async function notificationMark(request:Request,portal:Portal){
   return recipient(request,portal,async(client,actor)=>{
     if(all){const {rowCount}=await client.query("update app_private.notifications set read_at=now() where recipient_user_id=$1 and read_at is null",[actor.user_id]);return Response.json({marked:rowCount??0},{headers});}
     const row=(await client.query("update app_private.notifications set read_at=coalesce(read_at,now()) where notification_id=$1 and recipient_user_id=$2 returning notification_id,read_at",[body.notification_id,actor.user_id])).rows[0];
+    if(row&&portal==="Staff")await markStaffGroup(client,actor,body.notification_id as string);
     return row?Response.json(row,{headers}):failure(404,"NOT_FOUND","Notification not found.");
   });
 }
@@ -61,6 +87,9 @@ export async function notificationOpen(request:Request,id:string,portal:Portal){
     const row=(await client.query("select target_route from app_private.notifications where notification_id=$1 and recipient_user_id=$2",[id,actor.user_id])).rows[0];
     const target=targetId(row?.target_route,portal,actor);
     if(!target||!uuid.test(target[1])||!(await client.query(target[0]==="pipeline"?"select consultation_id from app_private.sales_consultations where consultation_id=$1":target[0].startsWith("design-requests")?"select design_request_id from app_private.design_requests where design_request_id=$1":"select order_id from app_private.orders where order_id=$1",[target[1]])).rows[0])return failure(404,"NOT_FOUND","This notification target is unavailable or no longer accessible.");
+    // S13: opening a notification is what marks it read.
+    await client.query("update app_private.notifications set read_at=coalesce(read_at,now()) where notification_id=$1 and recipient_user_id=$2",[id,actor.user_id]);
+    if(portal==="Staff")await markStaffGroup(client,actor,id);
     return new Response(null,{status:303,headers:{...headers,Location:originFor(portal)+row.target_route}});
   });
   if(portal==="Staff"&&response.status===401&&request.headers.get("accept")?.includes("text/html")){

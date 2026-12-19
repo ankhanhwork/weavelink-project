@@ -26,7 +26,7 @@ OWNERS = {
     "MFG-03": ["staff_accounts", "staff_invitations"],
     "MFG-04": ["compare_groups", "catalog_categories", "industries", "product_industries", "fabric_colors", "product_material_colors", "material_print_overrides", "size_charts", "products", "product_versions", "product_sizes", "product_colors", "material_profiles", "product_materials", "print_methods", "volume_pricing_tiers", "product_options", "print_areas", "product_images", "search_synonym_sets"],
     "MFG-05": ["assets", "designs", "design_versions", "design_placements", "design_requests", "design_request_assets", "design_feedback", "design_feedback_assets", "staff_replies", "staff_reply_assets", "customer_approvals", "customer_provided_confirmations", "product_mockup_templates"],
-    "MFG-06": ["quotes", "quote_size_quantities", "orders", "order_size_quantities", "order_quote_cycles", "production_samples", "payment_transactions", "refund_records", "order_timeline_events"],
+    "MFG-06": ["quotes", "quote_size_quantities", "orders", "order_size_quantities", "order_buyer_ids", "order_quote_cycles", "production_samples", "payment_transactions", "refund_records", "order_timeline_events"],
     "MFG-07": [],
     "MFG-08": ["customer_assignments", "consultations", "lead_design_links", "stage_histories", "interaction_logs", "internal_notes", "admin_reviews"],
     "MFG-09": ["contract_templates", "contracts", "signature_evidence"],
@@ -39,6 +39,8 @@ OWNERS = {
 # values with significant formatting from being inferred as numeric values.
 TYPE_OVERRIDES = {
     "phone": "TEXT",
+    "contact_phone": "TEXT",
+    "citizen_id": "TEXT",
 }
 
 # These constraints are explicitly declared by the data model and are safe to
@@ -59,6 +61,7 @@ NOT_NULL_COLUMNS = {
     "products": {"sku", "status", "current_version", "created_at", "updated_at"},
     "quotes": {"customer_id", "product_version_id", "design_version_id", "phone", "total_vnd", "created_at"},
     "orders": {"order_number", "customer_id", "product_version_id", "design_version_id", "phone", "total_vnd", "status", "created_at", "updated_at"},
+    "order_buyer_ids": {"citizen_id", "created_at"},
     "payment_transactions": {"order_id", "customer_id", "purpose", "amount_vnd", "currency", "status", "created_at"},
     "system_configs": {"version", "public_company_contacts_json", "smtp_secret_reference", "vnpay_secret_reference", "activated_at", "actor_id"},
 }

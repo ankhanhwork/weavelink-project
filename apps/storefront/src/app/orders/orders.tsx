@@ -2,8 +2,9 @@
 import {Breadcrumbs} from "../breadcrumbs";
 import { StatusBadge } from "@weavelink/auth/status-badge";
 import {useEffect,useState} from "react";
+import {ReorderAction,type Reorder} from "./reorder";
 import { TableFooter } from "@weavelink/auth/table-footer";
-type Row={order_id:string;order_number:string;product_name_snapshot:string;sku_snapshot:string;size_quantities:Record<string,number>;status:string;total_vnd:number;created_at:string;design_id:string;can_cancel:boolean;can_revise:boolean};
+type Row={order_id:string;order_number:string;product_name_snapshot:string;sku_snapshot:string;size_quantities:Record<string,number>;status:string;total_vnd:number;created_at:string;design_id:string;product_id:string;reorder:Reorder;can_cancel:boolean;can_revise:boolean};
 const statuses=["AwaitingDigitalApproval","DigitalDesignApproved","SampleInPreparation","SampleShipped","PendingContract","AwaitingDeposit","Confirmed","InProduction","Shipped","DeliveredAwaitingBalance","Completed","Cancelled"];
 // QA #11: customers see a plain message; codes and request IDs stay in the network response for support.
 const friendly=(code?:string)=>code==="INVALID_FILTER"||code==="INVALID_INPUT"?"This filter could not be applied. Clear filters and try again.":code==="AUTHENTICATION_REQUIRED"?"Your session has ended. Please sign in again.":"We couldn't load your orders. Check your connection and try again.";
@@ -27,6 +28,6 @@ export function OrderList(){const[rows,setRows]=useState<Row[]>([]),[status,setS
   {rows.map(o=><div className="orders-row is-clickable" key={o.order_id} onClick={e=>{if(!(e.target as HTMLElement).closest("a,button,summary,.row-menu"))open(o);}}>
    <a className="orders-number" href={`/orders/${o.order_id}`}>{o.order_number}</a><span><b>{o.product_name_snapshot}</b><small>{Object.values(o.size_quantities).reduce((a,b)=>a+Number(b),0)} pcs · {o.sku_snapshot}</small></span><time>{new Date(o.created_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})}</time><StatusBadge status={o.status}/><b>{Number(o.total_vnd).toLocaleString("vi-VN")} VND</b>
    {/* Owner 2026-11-29: the row opens the detail; Edit/Cancel show inline only when the server allows them. */}
-   <span className="orders-actions">{o.can_revise&&<a className="orders-action" href={`/orders/new?design_id=${o.design_id}&order_id=${o.order_id}`}>Edit</a>}
+   <span className="orders-actions"><ReorderAction order={o} compact/>{o.can_revise&&<a className="orders-action" href={`/orders/new?design_id=${o.design_id}&order_id=${o.order_id}`}>Edit</a>}
     {o.can_cancel&&<a className="orders-action is-danger" href={`/orders/${o.order_id}#cancel`} onClick={e=>{if(!window.confirm(`Cancel order ${o.order_number}? You will be asked for a reason on the next screen before it is cancelled.`))e.preventDefault();}}>Cancel</a>}</span></div>)}
   <TableFooter page={page} pageSize={size} total={total} onPage={setPage} sizes={PAGE_SIZES} onSize={n=>{setSize(n);setPage(1);}} busy={busy}/></>}</section></main>;}

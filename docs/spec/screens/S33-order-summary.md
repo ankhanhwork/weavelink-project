@@ -108,3 +108,10 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 - [x] Navigation and acceptance scenarios are explicit.
 - [x] Responsive and accessibility requirements are documented in this screen.
 - [x] No unresolved screen-level decisions remain.
+
+## Owner decisions 2026-12-18 — confirmation page
+
+- "Submit order" is now **Place order**. Above it the page shows two blocks, each with its own edit link back to that part of S30; the other values are kept and the order is quoted again.
+  - **Information printed in the contract:** name, address, phone and email; for a company also tax ID, signer and position.
+  - **Delivery:** recipient, recipient phone and address, for both buyer types; "(you)" marks a Customer who receives the goods.
+- **Citizen ID (CCCD), Individual only:** required, exactly 12 digits, leading zeros kept. It is sent only with Place order, so quotes never hold it, and it is never prefilled. No photo, issue date or place of issue is asked. Missing or invalid: 422 `INVALID_CITIZEN_ID`.

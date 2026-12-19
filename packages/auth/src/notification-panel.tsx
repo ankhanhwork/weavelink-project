@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
-type Notice={notification_id:string;title:string;body:string;email_delivery_state:string;can_open:boolean;created_at:string;read_at:string|null};
+type Notice={notification_id:string;title:string;body:string;email_delivery_state:string;can_open:boolean;created_at:string;read_at:string|null;earlier?:number};
 export function NotificationPanel({back,portal,inline=false,id,onClose}:{back?:string;portal:"Customer"|"Staff";inline?:boolean;id?:string;onClose?:()=>void}){
   const [items,setItems]=useState<Notice[]>([]),[unread,setUnread]=useState(false),[count,setCount]=useState(0),[total,setTotal]=useState(0),[page,setPage]=useState(1),[busy,setBusy]=useState(true),[pending,setPending]=useState<string|null>(null),[error,setError]=useState(""),[attempt,setAttempt]=useState(0);
   useEffect(()=>{const c=new AbortController();setBusy(true);setError("");fetch(`/api/notifications?${new URLSearchParams({page:String(page),...(unread?{unread:"1"}:{})})}`,{signal:c.signal,cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw new Error(`${b.error.code}: ${b.error.message} · ${b.error.request_id}`);setItems(b.notifications);setCount(b.unread);setTotal(b.total);}).catch(e=>{if(!c.signal.aborted)setError(e.message);}).finally(()=>{if(!c.signal.aborted)setBusy(false);});return()=>c.abort();},[page,unread,attempt]);
@@ -15,12 +15,13 @@ export function NotificationPanel({back,portal,inline=false,id,onClose}:{back?:s
       {count>0&&<button type="button" className="notification-link" disabled={pending!==null} onClick={()=>mark("all")}>{pending==="all"?"Saving…":"Mark all read"}</button>}</div>
     {error?<div role="alert" className="notification-error"><p>{error}</p><button onClick={()=>setAttempt(n=>n+1)}>Retry</button><a href={`${portal==="Customer"?"/login":"/staff/login"}?return_to=${encodeURIComponent(window.location.pathname+window.location.search)}`}>Sign in again</a></div>
     :busy?<p role="status" className="notification-empty">Loading notifications…</p>
-    :<>{items.length?<ul className="notification-list">{items.map(n=><li key={n.notification_id} className={n.read_at?"":"notification-unread"}>
-        <i className="notification-dot" aria-hidden="true"/>
-        <div><h2>{n.title}{!n.read_at&&<span className="visually-hidden"> (unread)</span>}</h2><p>{n.body}</p>
-          <small><time dateTime={n.created_at}>{new Date(n.created_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",dateStyle:"short",timeStyle:"short"})}</time> · Email: {n.email_delivery_state}</small></div>
-        <span className="notification-actions">{portal==="Staff"&&n.can_open&&<a href={`/api/notifications/${n.notification_id}/open`}>Open</a>}{!n.read_at&&<button type="button" className="notification-link" disabled={pending!==null} onClick={()=>mark(n.notification_id)}>{pending===n.notification_id?"Saving…":"Mark read"}</button>}</span>
-      </li>)}</ul>:<p className="notification-empty">You are all caught up.</p>}
+    :<>{items.length?<ul className="notification-list">{items.map(n=>{const content=<><i className="notification-dot" aria-hidden="true"/>
+        <span className="notification-text"><strong>{n.title}{!n.read_at&&<span className="visually-hidden"> (unread)</span>}</strong><span className="notification-body">{n.body}</span>
+          <small><time dateTime={n.created_at}>{new Date(n.created_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",dateStyle:"short",timeStyle:"short"})}</time>{!!n.earlier&&<> · <span>Earlier updates:</span> {n.earlier}</>}</small></span></>;
+      // The open endpoint marks the notice read and redirects; a notice with no reachable target is marked read in place.
+      return <li key={n.notification_id} className={n.read_at?"":"notification-unread"}>{n.can_open
+        ?<a className="notification-row" href={`/api/notifications/${n.notification_id}/open`}>{content}</a>
+        :<button type="button" className="notification-row" disabled={pending!==null} onClick={()=>{if(!n.read_at)void mark(n.notification_id);}}>{content}</button>}</li>;})}</ul>:<p className="notification-empty">You are all caught up.</p>}
       {pages>1&&<nav className="notification-pager" aria-label="Notification pages"><button aria-label="Previous page" disabled={page===1} onClick={()=>setPage(n=>n-1)}>‹</button><span>Page {page} of {pages}</span><button aria-label="Next page" disabled={page>=pages} onClick={()=>setPage(n=>n+1)}>›</button></nav>}</>}
   </section>;
   return inline?<div className="notification-popover" id={id} role="region" aria-label="Notifications">{panel}</div>:<main className="notification-page">{panel}</main>;

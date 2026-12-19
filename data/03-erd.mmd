@@ -1,6 +1,6 @@
 erDiagram
     %% citation: spec-MFG-01.md §6 StaffAccount; approved D3
-    USER ||--o| STAFF_ACCOUNT : "may hold employee role"
+    USER ||--o| STAFF_ACCOUNT : "may hold employee account"
     %% citation: spec-MFG-01.md §6 Session
     USER ||--o{ SESSION : "opens"
     %% citation: spec-MFG-01.md §6 OneTimeToken
@@ -118,6 +118,8 @@ erDiagram
     DESIGN_VERSION ||..o{ ORDER : "is frozen into"
     %% citation: S35-customer-order-detail.md §3 item_snapshot; approved D2
     ORDER ||--|{ ORDER_SIZE_QUANTITY : "freezes size quantities"
+    %% citation: spec-MFG-06.md Owner decisions 2026-12-18
+    ORDER ||--o| ORDER_BUYER_ID : "may keep citizen ID"
     %% citation: spec-MFG-06.md §5.2 BR-015; approved D5
     ORDER ||--|{ ORDER_QUOTE_CYCLE : "retains revision cycles"
     %% citation: spec-MFG-06.md §5.2 BR-015; approved D5
