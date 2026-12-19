@@ -30,7 +30,8 @@ export function StoryMotion() {
       const seen = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("in-view", e.isIntersecting)));
       root.querySelectorAll(":scope > section").forEach(s => seen.observe(s));
 
-      // Progress thread down the left edge: one CSS variable feeding a scaleY transform.
+      // Reading progress: a thin thread along the bottom edge of the sticky site header, fed by one CSS variable.
+      root.style.setProperty("--hh", `${document.querySelector("header")?.getBoundingClientRect().height ?? 0}px`);
       const progress = ScrollTrigger.create({ trigger: root, start: "top top", end: "bottom bottom", onUpdate: s => root.style.setProperty("--p", s.progress.toFixed(4)) });
 
       mm.add("(prefers-reduced-motion: reduce)", () => {

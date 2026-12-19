@@ -6460,3 +6460,15 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: none.
 - Remaining: the open items in SOURCES.md. Not pushed; waits for the owner's approval.
 
+## 2026-12-19 21:00 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Thread seams, header progress line, contact card photo
+
+- Task: the owner wanted sections separated by the yellow thread, with the backgrounds meeting on it instead of a box edge, the broken-looking photo in the “Talk to the uniform team” card fixed, and the yellow line on the left (it ran over the footer) redesigned.
+- Changed:
+  - `apps/storefront/src/app/page.tsx`: new `Seam` component used at 03→04, 04→05, 05→06 and 06→07, replacing the ending's own thread; the progress line moved under the header; the contact card photo in full colour with a blue fade; the yellow glow in 06 moved up so it does not reach the seam.
+  - `apps/storefront/src/app/home/story-motion.tsx`: measures the header height for the progress line.
+  - `apps/storefront/src/app/home/story.css`: progress line grows horizontally; seam thread animation (replaces the ending-only one).
+  - Docs: EFFECTS.md (Revision 7).
+- Checks: typecheck and production build pass. Each seam was captured at 1440×900 in Vietnamese with wheel scrolling: no colour band or straight edge next to the thread. The progress line sits at the header's bottom (68px) and grows with scrolling (0 → 684 → 1189 px). Lighthouse desktop on localhost: home 97/100, CLS 0.001. Mobile and tablet not checked (out of scope).
+- Service usage: none.
+- Remaining: the open items in SOURCES.md. Not pushed; waits for the owner's approval.
+

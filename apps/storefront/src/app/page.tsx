@@ -16,6 +16,16 @@ const Words = ({ text }: { text: string }) => <>{text.split(" ").map((w, i) => <
 const Chapter = ({ n, name, dark }: { n: string; name: string; dark?: boolean }) => <p data-reveal className={`flex items-center gap-3 text-xs font-extrabold uppercase tracking-[.2em] ${dark ? "text-thread" : "text-dony"}`}><span className={`grid size-9 place-items-center rounded-full border-2 ${dark ? "border-thread" : "border-dony"}`}>{n}</span>{name}</p>;
 const Source = ({ href, label }: { href: string; label: string }) => <a href={href} target="_blank" rel="noreferrer" className="text-xs text-ink-muted underline underline-offset-4 hover:text-dony">{label}: {new URL(href).hostname.replace("www.", "")}</a>;
 
+/** The seam between two sections: a dashed yellow thread where the two backgrounds meet. By default it sits at the
+ *  top of the lower section and fills down to the thread with `color`, the bottom colour of the section above. With
+ *  `below` it sits at the bottom of the upper section and fills up to the thread with the top colour of the section
+ *  below; use that when the upper section ends in a gradient. */
+const wave = (flip?: boolean) => flip ? "M0 40 C 200 72, 400 8, 600 40 S 1000 72, 1200 40" : "M0 40 C 200 8, 400 72, 600 40 S 1000 8, 1200 40";
+const Seam = ({ color, flip, below }: { color: string; flip?: boolean; below?: boolean }) => <svg aria-hidden="true" viewBox="0 0 1200 80" preserveAspectRatio="none" className={`pointer-events-none absolute inset-x-0 z-[1] h-20 w-full ${below ? "bottom-0" : "top-0"}`}>
+  <path d={`${wave(flip)} ${below ? "V80" : "V0"} H0 Z`} fill={color} />
+  <path d={wave(flip)} fill="none" stroke="#FFF110" strokeWidth="3" strokeDasharray="14 10" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="seam-thread" />
+</svg>;
+
 /** Highlights key phrases: a glowing yellow word over a marker stroke that sweeps in. A word joined to a key by a
  *  no-break space ("Đúng\u00a0giá") stays on the same line as it. */
 const Hl = ({ text, keys }: { text: string; keys: string[] }) => {
@@ -78,7 +88,7 @@ export default async function Home() {
   const steps = [...f.floors].reverse();
   return <main data-no-translate className="story font-[family-name:var(--font-sans)] text-ink">
     <StoryMotion />
-    <div aria-hidden="true" className="pointer-events-none fixed top-0 left-2 z-40 h-svh w-[3px] bg-paper/10 md:left-5"><div className="story-progress size-full rounded-full bg-thread shadow-[0_0_12px_#FFF110]" /></div>
+    <div aria-hidden="true" className="story-progress pointer-events-none fixed inset-x-0 top-[var(--hh,0px)] z-50 h-[3px] bg-thread" />
 
     {/* HERO — a real 360° garment on a lit turntable */}
     <section className="bg-deep grain relative isolate overflow-hidden text-paper">
@@ -169,6 +179,7 @@ export default async function Home() {
 
     {/* 04 RECOGNITION — Dony's own photos of the certificates */}
     <section className="on-paper relative bg-paper px-6 py-20 md:px-12 md:py-28">
+      <Seam color="#020414" />
       <div className="mx-auto flex max-w-6xl flex-col gap-10">
         <Chapter n="04" name={t.awards.name} />
         <h2 data-words className="max-w-3xl text-[clamp(2rem,4vw,3.4rem)] leading-[1.08] font-extrabold tracking-[-.03em]"><Words text={t.awards.title} /></h2>
@@ -186,7 +197,8 @@ export default async function Home() {
     </section>
 
     {/* 05 VOICES — a field of reviews; the one in focus comes forward and glows */}
-    <section className="on-paper bg-mist px-6 py-20 md:px-12 md:py-28">
+    <section className="on-paper relative bg-mist px-6 py-20 md:px-12 md:py-28">
+      <Seam color="#FFFFFF" flip />
       <div className="mx-auto flex max-w-6xl flex-col gap-10">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="flex flex-col gap-4">
@@ -204,7 +216,8 @@ export default async function Home() {
 
     {/* 06 MAKE YOURS — try a Dony garment: fabric colour, logo, position */}
     <section className="grain relative isolate overflow-hidden bg-abyss px-6 py-20 text-paper md:px-12 md:py-28">
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(70%_60%_at_15%_0%,#0000FE77,transparent_70%),radial-gradient(50%_50%_at_100%_100%,#FFF11022,transparent_70%)]" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(70%_60%_at_15%_0%,#0000FE77,transparent_70%),radial-gradient(50%_40%_at_100%_70%,#FFF11022,transparent_70%)]" />
+      <Seam color="#EEF0FA" />
       <div className="mx-auto flex max-w-7xl flex-col gap-12">
         <div className="grid items-end gap-8 lg:grid-cols-[1.1fr_1fr]">
           <div className="flex flex-col gap-5">
@@ -221,11 +234,11 @@ export default async function Home() {
         </div>
         <div data-reveal className="rounded-[2rem] border border-paper/10 bg-[linear-gradient(160deg,#ffffff0d,#ffffff03)] p-5 md:p-10"><StudioSlot lang={lang} /></div>
       </div>
+      <Seam color="#FFFFFF" flip below />
     </section>
 
     {/* 07 NEXT STEP — the story ends where the order begins: pick from the catalogue, or talk to Dony */}
     <section className="on-paper relative isolate overflow-hidden bg-paper px-6 py-20 md:px-12 md:py-28">
-      <svg aria-hidden="true" viewBox="0 0 1200 120" preserveAspectRatio="none" className="end-thread absolute inset-x-0 top-0 -z-10 h-28 w-full"><path d="M0 60 C 200 10, 400 110, 600 60 S 1000 10, 1200 60" fill="none" stroke="#FFF110" strokeWidth="3" strokeDasharray="14 10" /></svg>
       <div className="mx-auto flex max-w-6xl flex-col gap-12">
         <div className="flex flex-col items-center gap-5 text-center">
           <Chapter n="07" name={t.end.name} />
@@ -242,8 +255,8 @@ export default async function Home() {
             <span className="mt-4 inline-flex min-h-12 w-fit items-center gap-2 rounded-full bg-thread px-6 font-extrabold text-ink shadow-[0_0_40px_#FFF11055] transition-shadow group-hover:shadow-[0_0_60px_#FFF11099]">{t.end.catalog.cta} <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></span>
           </a>
           <a data-reveal href="/contact" className="end-card group relative isolate flex min-h-[28rem] flex-col justify-end gap-3 overflow-hidden rounded-[2rem] bg-dony p-9 text-paper no-underline">
-            <img src="/images/dony/workshop-folding.webp" alt="" width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 -z-20 size-full object-cover opacity-25 mix-blend-luminosity transition-transform duration-700 ease-out group-hover:scale-105" />
-            <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#0000FE33_10%,#0000FEf0_80%)]" />
+            <img src="/images/dony/workshop-folding.webp" alt="" width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
+            <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#0000FE00_15%,#0000FEcc_55%,#0000FE_80%)]" />
             <span className="font-mono text-sm tracking-[.14em] text-thread uppercase">02 · {t.end.contact.kicker}</span>
             <span className="text-3xl font-extrabold tracking-[-.025em]">{t.end.contact.title}</span>
             <span className="max-w-md leading-relaxed text-paper/85">{t.end.contact.text}</span>
