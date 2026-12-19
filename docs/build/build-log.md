@@ -6353,3 +6353,7 @@ Verification on the integrated branch: workspace typecheck and production builds
 ## 2026-12-19 — Nguyễn Hải Minh — dev-nhm-batch-merge — Batch drawer order links
 
 - Orders listed in a batch's detail drawer now link to the staff order detail (`/admin/pipeline/case/<order_id>?view=board`); `listBatches` members carry `order_id`. Typecheck clean; link target not clicked in the browser this round.
+
+## 2026-12-19 — Nguyễn Hải Minh — dev-nhm-batch-merge — Business value shown as two figures
+
+- Overview "Business value" no longer shows a single net number: it shows "Saved for Dony" (setup cost avoided, setups and hours) beside "Given to customers" (batch discount), plus revenue in batches. The API still returns `net_vnd` (unused by the screen). Typecheck clean; not re-checked in the browser.

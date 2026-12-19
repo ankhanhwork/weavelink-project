@@ -34,13 +34,12 @@ export function Overview({rows,value,act,busy,open,go}:{rows:Batch[];value:Value
    </section>
    <section className="pp-panel pp-value"><header><h2>Business value</h2></header>
     {!value||!value.orders?<p className="pp-muted">Value appears once customers join a batch.</p>:<>
-     <p className="pp-net" data-negative={value.net_vnd<0}><span>Net benefit</span><strong>{value.net_vnd<0?"−":""}{money(Math.abs(value.net_vnd))} VND</strong></p>
+     <div className="pp-pair">
+      <p><span>Saved for Dony</span><strong>{money(value.setup_saved_vnd)} VND</strong><small>{value.avoided_setups} setups · {value.labor_hours} h</small></p>
+      <p><span>Given to customers</span><strong>{money(value.customer_saving_vnd)} VND</strong><small>{value.orders} orders</small></p>
+     </div>
      <dl>
       <div><dt>Revenue in batches</dt><dd>{money(value.revenue_vnd)} VND</dd></div>
-      <div><dt>Setup cost avoided</dt><dd>{money(value.setup_saved_vnd)} VND</dd></div>
-      <div><dt>Customer savings given</dt><dd>{money(value.customer_saving_vnd)} VND</dd></div>
-      <div><dt>Sewing setups avoided</dt><dd>{value.avoided_setups} · {value.labor_hours} h</dd></div>
-      <div><dt>Orders grouped</dt><dd>{value.orders}</dd></div>
      </dl></>}
    </section>
   </div>

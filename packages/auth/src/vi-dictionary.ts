@@ -2631,4 +2631,6 @@ export const viMessages: Record<string, string> = {
   "Each size must be between 11 and 300 garments.": "Mỗi quy mô từ 11 đến 300 áo.",
   "%": "%",
   "working days": "ngày làm việc",
+  "Saved for Dony": "Dony tiết kiệm được",
+  "Given to customers": "Khách được giảm",
 };
