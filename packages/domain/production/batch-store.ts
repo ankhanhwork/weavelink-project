@@ -11,9 +11,9 @@ const ACTIVE=["Reserved","Ready","Signed"];
 
 /** The saved batch rules and non-working days (Production planning > Settings). */
 export async function loadRules(client:PoolClient):Promise<BatchRules>{
- const s=(await client.query("select targets,floor_percent,open_days,extension_workdays,signing_workdays,sample_response_workdays,max_sewing_days from app_private.batch_settings where singleton")).rows[0];
+ const s=(await client.query("select targets,floor_percent,open_days,extension_workdays,signing_workdays,sample_response_workdays,max_sewing_days,min_orders,customer_share_pct,setup_cost_vnd,cutting_cost_vnd,coordination_cost_vnd,fabric_saving_pct from app_private.batch_settings where singleton")).rows[0];
  const h=(await client.query("select holiday_on::text d from app_private.production_holidays order by 1")).rows;
- return {targets:s.targets.map(Number),floorPercent:s.floor_percent,openDays:s.open_days,extensionWorkdays:s.extension_workdays,signingWorkdays:s.signing_workdays,sampleResponseWorkdays:s.sample_response_workdays,maxSewingDays:s.max_sewing_days,holidays:h.map(x=>x.d)};
+ return {targets:s.targets.map(Number),floorPercent:s.floor_percent,openDays:s.open_days,extensionWorkdays:s.extension_workdays,signingWorkdays:s.signing_workdays,sampleResponseWorkdays:s.sample_response_workdays,maxSewingDays:s.max_sewing_days,holidays:h.map(x=>x.d),minOrders:s.min_orders,customerSharePct:s.customer_share_pct,setupCostVnd:Number(s.setup_cost_vnd),cuttingCostVnd:Number(s.cutting_cost_vnd),coordinationCostVnd:Number(s.coordination_cost_vnd),fabricSavingPct:Number(s.fabric_saving_pct)};
 }
 const plusDays=(date:string,n:number)=>{const d=new Date(`${date}T00:00:00Z`);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 
@@ -28,7 +28,9 @@ export async function batchProfile(client:PoolClient,productVersionId:string,mat
 
 async function progress(client:PoolClient,batchId:string){
  const p=(await client.query("select reserved,ready,signed,earliest_needed_by::text from app_private.batch_progress($1)",[batchId])).rows[0];
- return {reserved:Number(p.reserved),ready:Number(p.ready),signed:Number(p.signed),earliest_needed_by:p.earliest_needed_by as string|null};
+ const n=(await client.query(`select count(*) filter (where r.state in ('Ready','Signed'))::int ready_orders,count(*) filter (where r.state in ('Ready','Signed') and o.status in ('Confirmed','InProduction','Shipped','DeliveredAwaitingBalance','Completed'))::int signed_orders
+  from app_private.batch_registrations r join app_private.orders o on o.order_id=r.order_id where r.batch_id=$1`,[batchId])).rows[0];
+ return {reserved:Number(p.reserved),ready:Number(p.ready),signed:Number(p.signed),ready_orders:Number(n.ready_orders),signed_orders:Number(n.signed_orders),earliest_needed_by:p.earliest_needed_by as string|null};
 }
 
 /** US-3/US-4: close or mark shortfall every open batch that is due; safe to call on any read. */
@@ -36,7 +38,7 @@ export async function settleBatches(client:PoolClient,onlyBatch?:string){
  const t=today(),r=await loadRules(client);
  const open=(await client.query(`select batch_id,target,closes_on::text,status from app_private.batches where status='Open'${onlyBatch?" and batch_id=$1":""}`,onlyBatch?[onlyBatch]:[])).rows;
  for(const b of open){
-  const p=await progress(client,b.batch_id),decision=settleDecision({status:b.status as BatchStatus,target:Number(b.target),closes_on:b.closes_on,ready:p.ready},t,r);
+  const p=await progress(client,b.batch_id),decision=settleDecision({status:b.status as BatchStatus,target:Number(b.target),closes_on:b.closes_on,ready:p.ready,ready_orders:p.ready_orders},t,r);
   if(decision)await client.query("select app_private.batch_apply($1,$2,$3,$4,$5)",[b.batch_id,decision,t,signingDeadline(t,r),plusDays(t,7)]);
  }
 }
@@ -127,7 +129,7 @@ export async function orderAlone(client:PoolClient,actor:string,orderId:string){
 export async function listBatches(client:PoolClient){
  await settleBatches(client);
  const rules=await loadRules(client);
- const rows=(await client.query(`select b.batch_id,b.target,b.status,b.closes_on::text,b.closed_on::text,b.signing_deadline::text,b.extended,b.fabric_color,p.sku,pv.name,m.material_label_snapshot material,c.daily_output_capacity daily,coalesce(c.finishing_workdays,0) finishing
+ const rows=(await client.query(`select b.batch_id,pv.unit_cost_vnd,b.target,b.status,b.closes_on::text,b.closed_on::text,b.signing_deadline::text,b.extended,b.fabric_color,p.sku,pv.name,m.material_label_snapshot material,c.daily_output_capacity daily,coalesce(c.finishing_workdays,0) finishing
   from app_private.batches b join app_private.products p on p.product_id=b.product_id join app_private.product_versions pv on pv.product_id=p.product_id and pv.version=p.current_version
   left join app_private.product_materials m on m.product_version_id=pv.product_version_id and m.material_profile_id=b.material_profile_id
   join app_private.production_capacity_profiles c on c.capacity_profile_id=b.capacity_profile_id
@@ -136,7 +138,7 @@ export async function listBatches(client:PoolClient){
  const members=(await client.query(`select r.batch_id,r.order_id,o.order_number,r.quantity,r.state,r.needed_by::text,r.batch_subtotal_vnd,r.alone_subtotal_vnd from app_private.batch_registrations r join app_private.orders o on o.order_id=r.order_id where r.state=any($1) order by r.registered_at`,[ACTIVE])).rows;
  return Promise.all(rows.map(async b=>{const p=await progress(client,b.batch_id),floor=batchFloor(Number(b.target),rules);
   return {...b,target:Number(b.target),floor,maximum:batchMaximum(Number(b.daily),rules),...p,members:members.filter(m=>m.batch_id===b.batch_id).map(m=>({order_id:m.order_id,order_number:m.order_number,quantity:Number(m.quantity),state:m.state,needed_by:m.needed_by,batch_subtotal_vnd:Number(m.batch_subtotal_vnd),alone_subtotal_vnd:Number(m.alone_subtotal_vnd)})),
-   can_confirm:canConfirm({status:b.status,target:Number(b.target),signing_deadline:b.signing_deadline,signed:p.signed},t,rules),
+   can_confirm:canConfirm({status:b.status,target:Number(b.target),signing_deadline:b.signing_deadline,signed:p.signed,signed_orders:p.signed_orders},t,rules),
    can_extend:!b.extended&&["Open","Shortfall"].includes(b.status)&&!!p.earliest_needed_by&&!!extendedClosing(b.closes_on<t?t:b.closes_on,Math.max(Number(b.target),p.ready+p.reserved),Number(b.daily),Number(b.finishing),p.earliest_needed_by,rules),
    can_cancel:["Open","Shortfall","Signing"].includes(b.status)};}));
 }

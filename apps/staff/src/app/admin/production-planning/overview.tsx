@@ -35,7 +35,7 @@ export function Overview({rows,value,act,busy,open,go}:{rows:Batch[];value:Value
    <section className="pp-panel pp-value"><header><h2>Business value</h2></header>
     {!value||!value.orders?<p className="pp-muted">Value appears once customers join a batch.</p>:<>
      <div className="pp-pair">
-      <p><span>Saved for Dony</span><strong>{money(value.setup_saved_vnd)} VND</strong><small>{value.avoided_setups} setups · {value.labor_hours} h</small></p>
+      <p><span>Saved for Dony</span><strong>{money(value.dony_saving_vnd)} VND</strong><small>{`${value.avoided_setups} setups avoided`}</small></p>
       <p><span>Given to customers</span><strong>{money(value.customer_saving_vnd)} VND</strong><small>{value.orders} orders</small></p>
      </div>
      <dl>

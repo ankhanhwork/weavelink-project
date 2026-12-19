@@ -16,7 +16,7 @@ import {cancelOrder,cancellationReason} from "../../../../packages/domain/orders
 import {flexibleIncentiveVnd,POLICY_VERSION,quoteTotals} from "../../../../packages/domain/production/planning.ts";
 import {attributeQuote,attributeOrder} from "./analytics-checkout-attribution.ts";
 import {flexibleOffer} from "../../../../packages/domain/production/flexible-offer.ts";
-import {eligibleTargets} from "../../../../packages/domain/production/batch.ts";
+import {eligibleTargets,sharedGap} from "../../../../packages/domain/production/batch.ts";
 import {batchOptions,batchProfile,loadRules,markBatchReady,orderAlone,orderBatch,registerBatch} from "../../../../packages/domain/production/batch-store.ts";
 import {cleanName} from "./catalog-presentation.ts";
 import {designOwner} from "./design-server.ts";
@@ -92,11 +92,12 @@ async function quoteBatch(client:PoolClient,q:{quote_purpose:string;design_versi
  const d=(await client.query("select d.product_id,v.configuration_json from app_private.design_versions v join app_private.designs d on d.design_id=v.design_id where v.design_version_id=$1",[q.design_version_id])).rows[0];
  const cfg=(d?.configuration_json??{}) as {material?:string;color?:string},prof=d&&cfg.color?await batchProfile(client,q.product_version_id,String(cfg.material??"")):null;
  const n=Object.values((q.request_json.size_quantities??{}) as Record<string,unknown>).reduce((a:number,x)=>a+Number(x||0),0);
- if(!prof||!eligibleTargets(n,prof.daily,await loadRules(client)).length)return none;
+ const rules=await loadRules(client);
+ if(!prof||!eligibleTargets(n,prof.daily,rules).length)return none;
  const tierPrice=async(qty:number)=>Number((await client.query("select unit_price_vnd from app_private.volume_pricing_tiers where product_version_id=$1 and quantity_from<=$2 and (quantity_to is null or quantity_to>=$2) order by quantity_from desc limit 1",[q.product_version_id,qty])).rows[0]?.unit_price_vnd);
  const own=await tierPrice(n),alone=Number(q.merchandise_subtotal_vnd),key={product_id:d.product_id as string,material_profile_id:prof.material_profile_id,fabric_color:String(cfg.color)};
  const opts=neededBy&&/^\d{4}-\d{2}-\d{2}$/.test(neededBy)?await batchOptions(client,key,prof,n,neededBy):[];
- return {eligible:true,quantity:n,alone_subtotal_vnd:alone,options:await Promise.all(opts.map(async o=>({...o,batch_subtotal_vnd:alone+((await tierPrice(o.target))-own)*n})))};
+ return {eligible:true,quantity:n,alone_subtotal_vnd:alone,options:await Promise.all(opts.map(async o=>({...o,batch_subtotal_vnd:alone+sharedGap(((await tierPrice(o.target))-own)*n,rules)})))};
 }
 export async function chooseProductionTerms(request:Request,id:string){try{origin(request);if(!uuid.test(id))throw new DesignError(404,"NOT_FOUND","Quote not found.");return await owner(request,async(client,actor)=>{
  const b=await body(request),key=idempotency(request),date=/^\d{4}-\d{2}-\d{2}$/;

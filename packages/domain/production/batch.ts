@@ -5,9 +5,14 @@ import {localDate} from "./planning.ts";
 export type BatchRules = {
   targets: number[]; floorPercent: number; openDays: number; extensionWorkdays: number;
   signingWorkdays: number; sampleResponseWorkdays: number; maxSewingDays: number; holidays: string[];
+  minOrders: number; customerSharePct: number;
+  // Dony-side costs behind the Business value figures (spec MFG-10 §5.4).
+  setupCostVnd: number; cuttingCostVnd: number; coordinationCostVnd: number; fabricSavingPct: number;
 };
-export const DEFAULT_RULES: BatchRules = { targets: [50, 100, 300], floorPercent: 70, openDays: 7, extensionWorkdays: 5, signingWorkdays: 1, sampleResponseWorkdays: 1, maxSewingDays: 5, holidays: [] };
+export const DEFAULT_RULES: BatchRules = { targets: [50, 100, 300], floorPercent: 70, openDays: 7, extensionWorkdays: 5, signingWorkdays: 1, sampleResponseWorkdays: 1, maxSewingDays: 5, holidays: [], minOrders: 3, customerSharePct: 60, setupCostVnd: 780_000, cuttingCostVnd: 250_000, coordinationCostVnd: 90_000, fabricSavingPct: 3 };
 export type BatchTarget = number;
+/** The customer keeps this share of the tier price gap between ordering alone and the batch target. */
+export const sharedGap = (gapVnd: number, r: BatchRules = DEFAULT_RULES) => Math.round(gapVnd * r.customerSharePct / 100);
 export const BATCH_TARGETS = DEFAULT_RULES.targets;
 export const BATCH_MAX_ORDER = 299;
 
@@ -46,10 +51,11 @@ export function closingDate(today: string, neededBy: string, garments: number, d
 
 export type BatchStatus = "Open" | "Shortfall" | "Signing" | "Confirmed" | "Cancelled" | "Completed";
 /** US-3/US-4: what an open batch should do now. Ready counts only orders without a pending sample (BR-008). */
-export function settleDecision(b: { status: BatchStatus; target: number; closes_on: string; ready: number }, today: string, r: BatchRules = DEFAULT_RULES): "close" | "shortfall" | null {
+export function settleDecision(b: { status: BatchStatus; target: number; closes_on: string; ready: number; ready_orders: number }, today: string, r: BatchRules = DEFAULT_RULES): "close" | "shortfall" | null {
   if (b.status !== "Open") return null;
-  if (b.ready >= b.target) return "close";
-  if (today > b.closes_on) return b.ready >= batchFloor(b.target, r) ? "close" : "shortfall";
+  const enough = b.ready_orders >= r.minOrders;
+  if (b.ready >= b.target && enough) return "close";
+  if (today > b.closes_on) return enough && b.ready >= batchFloor(b.target, r) ? "close" : "shortfall";
   return null;
 }
 
@@ -60,8 +66,8 @@ export const signingDeadline = (closedOn: string, r: BatchRules = DEFAULT_RULES)
 export const sampleResponseDue = (deliveredOn: string, r: BatchRules = DEFAULT_RULES) => `${nextWorking(deliveredOn, r.sampleResponseWorkdays, r)}T23:59:59+07:00`;
 
 /** BR-009/US-3.4: a run is confirmed only after the signing window, at or above the floor. */
-export function canConfirm(b: { status: BatchStatus; target: number; signing_deadline: string | null; signed: number }, today: string, r: BatchRules = DEFAULT_RULES) {
-  return b.status === "Signing" && !!b.signing_deadline && today > b.signing_deadline && b.signed >= batchFloor(b.target, r);
+export function canConfirm(b: { status: BatchStatus; target: number; signing_deadline: string | null; signed: number; signed_orders: number }, today: string, r: BatchRules = DEFAULT_RULES) {
+  return b.status === "Signing" && !!b.signing_deadline && today > b.signing_deadline && b.signed >= batchFloor(b.target, r) && b.signed_orders >= r.minOrders;
 }
 
 /** BR-011: one extension, only if every member still receives by their needed-by date. */

@@ -6361,3 +6361,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 ## 2026-12-20 — Nguyễn Hải Minh — dev-nhm-batch-merge — Compact planning layout
 
 - Production planning spacing, type sizes and control heights reduced (CSS only, `apps/staff/src/app/globals.css`); Overview now fits about one screen. Checked in the browser with mock batches; Cards view, Settings and mobile not re-checked.
+
+## 2026-12-20 — Nguyễn Hải Minh — dev-nhm-batch-merge — Minimum orders, customer share and editable Dony costs
+
+- Owner decision: a batch needs at least 3 orders; the customer keeps 60% of the tier price gap between ordering alone and the batch target; Dony-side costs are edited in Settings. Migration `batch_economics` (applied) adds `min_orders` (3), `customer_share_pct` (60), `setup_cost_vnd` (780,000), `cutting_cost_vnd` (250,000), `coordination_cost_vnd` (90,000), `fabric_saving_pct` (3) to `batch_settings` and replaces `save_batch_rules` with the wider signature. The cost figures are estimates (360k setup was about 6 labour hours; a real 8–10 person line changeover is about 2–4 h), not measured Dony values.
+- Rules: `settleDecision` closes or falls short only with enough Ready orders; `canConfirm` needs enough signed orders; `sharedGap` scales the quote batch price (storefront `quoteBatch`). Existing registrations keep their stored price.
+- Business value now follows spec MFG-10 §5.4: Dony saving = (orders − 1) × (setup + cutting) + fabric lot saving (unit cost × % × garments) − one coordination cost per batch, shown beside the customer discount. The earlier figure omitted cutting and fabric.
+- Checks: typecheck clean; build clean; `npm test` 467/467 (new min-orders and share cases). Localhost: real Settings load with the new fields; save round trip 200 (version 4) and out-of-range share 422; real `/api/admin/batches` value returns with the new schema. Not exercised: the storefront quote with the 60% share (customer session was signed out), a real batch closing/confirming under the 3-order rule.
+- `docs/spec` MFG-10 not edited: §5.4 and the price rule (batch price = target tier) still describe 100% of the gap and no minimum order count.

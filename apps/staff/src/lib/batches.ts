@@ -6,26 +6,27 @@ import {ProductError,uuid} from "./product-input.ts";
 import {orderAuthorized} from "./order-operations.ts";
 import {DesignError} from "../../../../packages/domain/design/model.ts";
 import {batchAction,listBatches,loadRules} from "../../../../packages/domain/production/batch-store.ts";
-import {runEconomics} from "../../../../packages/domain/production/planning.ts";
+import type {BatchRules} from "../../../../packages/domain/production/batch.ts";
 import {cancelOrder} from "../../../../packages/domain/orders/cancellation.ts";
 
 // MFG-10 v5.0 S46 Batch console: Sales Admin lists batches and confirms, extends once or cancels them.
 function fail(e:unknown){if(e instanceof ProductError)return errorResponse(e);if(e instanceof DesignError)return errorResponse(new ProductError(e.status,e.code,e.message));console.error(e);return errorResponse(new ProductError(500,"INTERNAL_ERROR","Something went wrong. Try again."));}
 const admin=(role:string)=>{if(role!=="SalesAdmin")throw new ProductError(403,"FORBIDDEN","Only Sales Admin manages batches.");};
 
-type M={batch_subtotal_vnd:number;alone_subtotal_vnd:number};
+type M={quantity:number;batch_subtotal_vnd:number;alone_subtotal_vnd:number};
 type Listed=Awaited<ReturnType<typeof listBatches>>;
-/** What batching is worth: revenue and customer savings of live batches, and the sewing setups avoided (spec MFG-10 §5.4 model). */
-function valueOf(batches:Listed){
- const t={revenue_vnd:0,customer_saving_vnd:0,orders:0,avoided_setups:0,labor_hours:0,setup_saved_vnd:0};
+/** What batching is worth (spec MFG-10 §5.4): Dony saves (orders − 1) × (setup + cutting) plus the fabric lot saving, minus one coordination cost per batch. */
+function valueOf(batches:Listed,r:BatchRules){
+ const t={revenue_vnd:0,customer_saving_vnd:0,orders:0,avoided_setups:0,dony_saving_vnd:0,fabric_saving_vnd:0};
  for(const b of batches.filter(x=>["Open","Signing","Confirmed"].includes(x.status)&&x.members.length)){
-  const revenue=b.members.reduce((n:number,m:M)=>n+m.batch_subtotal_vnd,0),saving=b.members.reduce((n:number,m:M)=>n+m.alone_subtotal_vnd-m.batch_subtotal_vnd,0),e=runEconomics({kind:"BaseRun",members:b.members.length,incentives:[saving]});
-  t.revenue_vnd+=revenue;t.customer_saving_vnd+=saving;t.orders+=b.members.length;t.avoided_setups+=e.avoided_setups;t.labor_hours+=e.avoided_labor_hours;t.setup_saved_vnd+=e.gross_vnd-e.coordination_vnd;
+  const n=b.members.length,garments=b.members.reduce((a:number,m:M)=>a+m.quantity,0),fabric=Math.round(r.fabricSavingPct/100*Number(b.unit_cost_vnd??0)*garments);
+  t.revenue_vnd+=b.members.reduce((a:number,m:M)=>a+m.batch_subtotal_vnd,0);t.customer_saving_vnd+=b.members.reduce((a:number,m:M)=>a+m.alone_subtotal_vnd-m.batch_subtotal_vnd,0);
+  t.orders+=n;t.avoided_setups+=n-1;t.fabric_saving_vnd+=fabric;t.dony_saving_vnd+=(n-1)*(r.setupCostVnd+r.cuttingCostVnd)+fabric-(n>1?r.coordinationCostVnd:0);
  }
- return {...t,net_vnd:t.setup_saved_vnd-t.customer_saving_vnd};
+ return t;
 }
 
-export async function staffBatches(request:Request){try{return await orderAuthorized(request,async(client,_actor,role)=>{admin(role);const batches=await listBatches(client);return Response.json({batches,value:valueOf(batches)},{headers});});}catch(e){return fail(e);}}
+export async function staffBatches(request:Request){try{return await orderAuthorized(request,async(client,_actor,role)=>{admin(role);const batches=await listBatches(client);return Response.json({batches,value:valueOf(batches,await loadRules(client))},{headers});});}catch(e){return fail(e);}}
 
 export async function staffBatchAction(request:Request,id:string){try{
  if(!sameOrigin(request.headers.get("origin"),originFor("Staff")))throw new ProductError(403,"ORIGIN_DENIED","This request is not allowed.");
@@ -40,6 +41,8 @@ export async function staffBatchAction(request:Request,id:string){try{
 }catch(e){return fail(e);}}
 
 const int=(v:unknown,lo:number,hi:number,what:string)=>{if(!Number.isSafeInteger(v)||(v as number)<lo||(v as number)>hi)throw new ProductError(422,"INVALID_INPUT",`${what} must be a whole number from ${lo} to ${hi}.`);return v as number;};
+
+const dec=(v:unknown,lo:number,hi:number,what:string)=>{if(typeof v!=="number"||!Number.isFinite(v)||v<lo||v>hi)throw new ProductError(422,"INVALID_INPUT",`${what} must be from ${lo} to ${hi}.`);return Math.round(v*10)/10;};
 
 /** S46 Settings: the saved batch rules, non-working days and capacity profiles. */
 export async function staffBatchSettings(request:Request){try{return await orderAuthorized(request,async(client,_actor,role)=>{admin(role);
@@ -64,7 +67,7 @@ export async function staffBatchSettingsSave(request:Request){try{
    if(targets.length<1||targets.length>6)throw new ProductError(422,"INVALID_INPUT","Use 1 to 6 batch sizes.");
    targets.forEach((t:unknown)=>int(t,11,300,"Batch size"));
    const holidays=(Array.isArray(b.holidays)?b.holidays:[]).slice(0,400).map((h:any)=>{if(typeof h?.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(h.date)||Number.isNaN(Date.parse(h.date)))throw new ProductError(422,"INVALID_INPUT","Use valid holiday dates.");return {date:h.date,label:String(h.label??"").trim().slice(0,80)||"Day off"};});
-   const version=(await client.query("select app_private.save_batch_rules($1,$2,$3,$4,$5,$6,$7,$8,$9) v",[int(b.expected_version,1,1e9,"Version"),targets,int(r.floor_percent,1,100,"Minimum share"),int(r.open_days,1,30,"Open days"),int(r.extension_workdays,1,15,"Extension"),int(r.signing_workdays,1,5,"Signing window"),int(r.sample_response_workdays,1,5,"Sample response"),int(r.max_sewing_days,1,14,"Sewing days"),JSON.stringify(holidays)])).rows[0].v;
+   const version=(await client.query("select app_private.save_batch_rules($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) v",[int(b.expected_version,1,1e9,"Version"),targets,int(r.floor_percent,1,100,"Minimum share"),int(r.open_days,1,30,"Open days"),int(r.extension_workdays,1,15,"Extension"),int(r.signing_workdays,1,5,"Signing window"),int(r.sample_response_workdays,1,5,"Sample response"),int(r.max_sewing_days,1,14,"Sewing days"),int(r.min_orders,1,20,"Minimum orders"),int(r.customer_share_pct,0,100,"Customer share"),int(r.setup_cost_vnd,0,1e8,"Setup cost"),int(r.cutting_cost_vnd,0,1e8,"Cutting cost"),int(r.coordination_cost_vnd,0,1e8,"Coordination cost"),dec(r.fabric_saving_pct,0,50,"Fabric saving"),JSON.stringify(holidays)])).rows[0].v;
    return Response.json({version:Number(version)},{headers});
   }catch(e){if((e as {code?:string}).code==="40001")throw new ProductError(409,"VERSION_CONFLICT","Someone else changed the settings. Reload and try again.");throw e;}
  });
