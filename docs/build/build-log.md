@@ -6396,3 +6396,27 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck and production build pass. Lighthouse on localhost, last runs: mobile Performance 82/78/80, Accessibility 100, LCP about 4.1–4.6 s, CLS 0.011; desktop 93/98, Accessibility 100, CLS 0.001. Mobile scores on this machine varied (some earlier runs of the same build gave 50–58 while other sessions were using the CPU). No horizontal overflow at 360/390px. Reduced motion: 0 hidden blocks, no pins, 0 running animations. An idle page does no layout or style work per frame. The DevTools 60 fps trace was not run.
 - Service usage: none. Photos were downloaded once from garment.dony.vn; the page reads no database.
 - Remaining: the [CHỜ XÁC MINH] items in SOURCES.md. The shared header still fails one Lighthouse check (label-content-name-mismatch on the brand link); it is outside this task. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 16:10 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Carousel, split-rip breaks, uniform studio, Google map, smooth scroll
+
+- Task: the owner sent a screen recording and seven points. Chapter breaks had too much empty space and plain transitions. “Who we sew for” had too much text. They asked to reuse the recording's curved card carousel with the same smooth motion, to make all motion smooth, to replace the cartoon map with a real map of Dony's address, to redesign “Make yours” around Dony's garments with colour and logo interaction, and to move Find us to the end.
+- Changed:
+  - `apps/storefront/src/app/page.tsx`: split-rip `Tear`, the carousel in place of the brand index, new order with Make yours (06) before Find us (07), the Google Maps embed, smaller paddings.
+  - New `apps/storefront/src/app/home/work-gl.ts` (WebGL2 curved carousel) and `work-carousel.tsx` (sticky stage, caption, controls, grid fallback).
+  - `story-ui.tsx`: rewritten as `UniformStudio` (9 garments, dye, logo stitch, transitions). New `studio-slot.tsx` loads it near the viewport.
+  - `story-motion.tsx`: Lenis smooth scroll on the GSAP ticker, new tear timeline, and triggers measured again when the page height changes.
+  - `outfit-display.tsx`: continuous angle with a frame crossfade and drag inertia.
+  - `story.css`: tear halves, Lenis rules, studio tilt; review cards without blur; the map pin ring removed.
+  - `content.ts`: `work`, `alsoFor` and `mapQuery`.
+  - `apps/storefront/package.json` and `package-lock.json`: lenis 1.3.32.
+  - New photos in `apps/storefront/public/images/dony/work/`.
+  - Docs: EFFECTS.md (Revision 4), SOURCES.md (carousel photos, map, studio), media.
+- Checks:
+  - Typecheck and production build pass.
+  - Lighthouse on localhost: mobile Performance 78/71/84, Accessibility 100, CLS 0.011, LCP about 4.2–4.7 s; desktop 98/98, Accessibility 100, CLS 0.001.
+  - The studio's work was moved off page load after a run where it caused mobile Performance 51–70.
+  - Walked through with real wheel scrolling at 1440 and 390 px. The map pin shows “Công ty may mặc DONY”. The studio was clicked: colour, garment and logo all worked.
+  - Reduced motion: chapter sheets open, a grid of 12 linked cards, no Lenis.
+  - The DevTools 60 fps trace was not run.
+- Service usage: none. The photos were downloaded once from dony.vn and garment.dony.vn. The Google Maps embed loads from Google in the visitor's browser.
+- Remaining: the [CHỜ XÁC MINH] items in SOURCES.md. Not pushed; waits for the owner's approval.

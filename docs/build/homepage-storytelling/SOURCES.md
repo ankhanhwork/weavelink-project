@@ -70,6 +70,29 @@ The 360° garment frames come from the repository's existing `public/design-temp
 
 The factory chapter shows “Example order: 120 navy polos, our logo embroidered on the chest.” It is labelled as an example and is not a real Dony order.
 
+## “Who we sew for” carousel photos (added 19 Dec 2026)
+Downloaded once on 19 Dec 2026 from Dony's own posts, resized to 960×640 WebP in `apps/storefront/public/images/dony/work/`. Every card links to the post its photo comes from (see `work` in `apps/storefront/src/app/home/content.ts`). The brand names on the cards are the names in Dony's posts or the logo that can be read in the photo; nothing was added.
+| File | Original | Card |
+|---|---|---|
+| california.webp | dony.vn wp-content/uploads/2024/04/phong-tap-california-fitness-5.jpg | California Fitness & Yoga, partner today |
+| gs-battery.webp | dony.vn wp-content/uploads/2021/07/18-file-ac-quy-1.jpg | GS Battery Vietnam, partner **[CHỜ XÁC MINH]** |
+| taxi-dau-khi.webp | dony.vn wp-content/uploads/2021/07/10-nen-dat-may-tai-dony-khong.jpg (the customer's letter) | Taxi Dầu Khí, partner **[CHỜ XÁC MINH]** |
+| pnj.webp | dony.vn wp-content/uploads/2021/07/2-may-khau-trang-vai-khang-khuan-in-logo-cho-pnj-gia-re.jpg | PNJ, past client |
+| truaire.webp | dony.vn wp-content/uploads/2021/07/24-non-TRUAIRE.jpg | Truaire, past client |
+| fiperhouse.webp | dony.vn wp-content/uploads/2021/07/11-dony-lien-he-va-danh-gia.jpg (the customer's letter) | FIPERHOUSE, past client |
+| dong-nam.webp | dony.vn wp-content/uploads/2021/07/6-dony-co-tot-khong.jpg (the customer's letter) | Đông Nam Co., past client |
+| lion.webp | garment.dony.vn LION-Championship-11.jpg | LION Championship 2022, past client |
+| la-petite-ecole.webp | garment.dony.vn wp-content/uploads/2026/09/lpe-1.jpg (school logo visible) | La Petite Ecole HCMC, past client |
+| gointolife.webp | garment.dony.vn wp-content/uploads/2026/10/hoodie-france-5.jpg (GOINTOLIFE embroidery visible) | GOINTOLIFE, past client |
+| vina-kyoei.webp | garment.dony.vn wp-content/uploads/2026/10/thep-nhat-3.jpg (Vina Kyoei Steel logo visible) | Vina Kyoei Steel, past client |
+| sport-france.webp | garment.dony.vn wp-content/uploads/2026/11/ctrinh-the-thao-1.png | “Sportswear client, France” (the post does not name the brand) |
+
+TANABATA, Karaoke iBox Q7, DaPa Hill and The Island Lodge have no usable photo, so they are named in one “Also sewn for” line under the carousel.
+
+## Map and studio (added 19 Dec 2026)
+- Find us embeds Google Maps for the query “F5/2B Liên Ấp 2-6, Vĩnh Lộc, Bình Chánh, Hồ Chí Minh” (the address already on the page). On 19 Dec 2026 the map showed the pin “Công ty may mặc DONY”. The directions button uses the existing link https://maps.app.goo.gl/2NzhLwSha6f2FrBo6.
+- The Make yours studio uses the garment photos already in the repository (`public/design-templates/*-spin-v1/white/00.webp` + masks) and the Dony logo `public/brand/dony-mark.png`, shown as “Dony logo (demo)”. The fabric colours are examples, not Dony's fabric list.
+
 ## Colours
 Pixel-picked from https://dony.vn/wp-content/uploads/2021/07/LOGO-DONY-NEW-1.png: blue `#0000FE` and yellow `#FFF110`. The dark page backgrounds (`#030723`, `#06104A`) and the light `#EEF0FA` are shades of the logo blue, chosen at the owner's request; they are not Dony brand colours. The tokens are in `apps/storefront/src/app/home/story.css` (`@theme`).
 

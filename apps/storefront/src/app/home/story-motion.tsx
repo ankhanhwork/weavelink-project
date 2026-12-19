@@ -7,10 +7,20 @@ export function StoryMotion() {
   useEffect(() => {
     let undo: (() => void) | undefined, dead = false;
     const start = async () => {
-      const [{ gsap }, { ScrollTrigger }] = await Promise.all([import("gsap"), import("gsap/ScrollTrigger")]);
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const [{ gsap }, { ScrollTrigger }, lenisMod] = await Promise.all([import("gsap"), import("gsap/ScrollTrigger"), reduce ? null : import("lenis")]);
       if (dead) return;
       gsap.registerPlugin(ScrollTrigger);
       ScrollTrigger.config({ ignoreMobileResize: true });
+      // Smooth, weighted wheel scrolling (Lenis) driven by GSAP's ticker, so scroll and scrubbed motion share one frame.
+      // Touch scrolling stays native. Off under reduced motion.
+      let lenis: InstanceType<NonNullable<typeof lenisMod>["default"]> | undefined;
+      const tick = (t: number) => lenis?.raf(t * 1000);
+      if (lenisMod) {
+        lenis = new lenisMod.default({ lerp: .085, anchors: true, autoRaf: false });
+        lenis.on("scroll", ScrollTrigger.update);
+        gsap.ticker.add(tick); gsap.ticker.lagSmoothing(0);
+      }
       const root = document.querySelector<HTMLElement>(".story");
       if (!root) return;
       const mm = gsap.matchMedia();
@@ -32,13 +42,18 @@ export function StoryMotion() {
         if (!ctx.conditions?.full) return;
         const wide = ctx.conditions.wide, ease = "expo.out";
 
-        // Torn-fabric breaks: the previous colour rips upwards, the photo develops from grey and the title rises.
+        // Torn breaks: the thread cuts across the sheet, the two halves rip apart (up and down, with a slight twist),
+        // the photo behind develops from grey into colour and the chapter title rises.
         q("[data-tear]").forEach(el => {
-          gsap.timeline({ scrollTrigger: { trigger: el, start: "top 75%", end: "bottom bottom", scrub: .5 } })
-            .fromTo(el.querySelector("[data-tear-paper]"), { y: 0, yPercent: 0 }, { y: 0, yPercent: -140, ease: "power1.in", duration: 1 })
-            .fromTo(el.querySelector("[data-tear-img]"), { scale: 1.3 }, { scale: 1, ease: "none", duration: 2 }, 0)
-            .fromTo(el.querySelector("[data-tear-grey]"), { autoAlpha: 1 }, { autoAlpha: 0, ease: "none", duration: 1 }, .6)
-            .from(el.querySelector("[data-tear-title]"), { yPercent: 60, autoAlpha: 0, ease: "power3.out", duration: 1 }, .5);
+          const get = (k: string) => el.querySelector(`[data-tear-${k}]`);
+          gsap.timeline({ scrollTrigger: { trigger: el, start: "top 45%", end: "bottom bottom", scrub: .6 } })
+            .fromTo(get("seam"), { scaleX: 0, autoAlpha: 1 }, { scaleX: 1, duration: .35, ease: "power2.inOut" }, 0)
+            .fromTo(get("top"), { y: 0, yPercent: 0, rotate: 0 }, { y: 0, yPercent: -122, rotate: -2.5, duration: 1, ease: "power2.in" }, .32)
+            .fromTo(get("bottom"), { y: 0, yPercent: 0, rotate: 0 }, { y: 0, yPercent: 122, rotate: 2, duration: 1, ease: "power2.in" }, .32)
+            .to(get("seam"), { autoAlpha: 0, duration: .2 }, .38)
+            .fromTo(get("img"), { scale: 1.35 }, { scale: 1, duration: 1.5, ease: "none" }, .2)
+            .fromTo(get("grey"), { autoAlpha: 1 }, { autoAlpha: 0, duration: .7, ease: "none" }, .8)
+            .from(get("title"), { yPercent: 60, autoAlpha: 0, duration: .7, ease: "power3.out" }, .85);
         });
 
         // Belief: one screen stays in place while four scenes play through it.
@@ -104,7 +119,12 @@ export function StoryMotion() {
         ScrollTrigger.refresh();
         return () => stage?.classList.remove("is-pinned");
       });
-      undo = () => { mm.revert(); progress.kill(); seen.disconnect(); };
+      // Sections that change height after load (the carousel swapping its list for the 3D stage, images) move every
+      // later trigger, so re-measure once the page height settles.
+      let h = root.offsetHeight, wait = 0;
+      const grow = new ResizeObserver(() => { if (root.offsetHeight === h) return; h = root.offsetHeight; clearTimeout(wait); wait = window.setTimeout(() => { ScrollTrigger.refresh(); lenis?.resize(); }, 150); });
+      grow.observe(root);
+      undo = () => { mm.revert(); progress.kill(); seen.disconnect(); grow.disconnect(); clearTimeout(wait); gsap.ticker.remove(tick); lenis?.destroy(); };
     };
     // The hero needs none of this, so set up the scroll story at the first sign of a reader
     // (scroll, wheel, touch, mouse move, key), after load. Nothing below the fold is hidden while it waits.

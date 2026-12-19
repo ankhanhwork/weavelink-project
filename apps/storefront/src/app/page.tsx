@@ -1,10 +1,11 @@
 import "./home/story.css";
 import { Fragment } from "react";
-import { awards, belief, clients, contact, factorySource, floors, partners, PENDING, rating, reviews } from "./home/content";
+import { alsoFor, awards, belief, contact, factorySource, floors, PENDING, rating, reviews, work } from "./home/content";
 import { OutfitDisplay } from "./home/outfit-display";
 import { ReviewField } from "./home/review-field";
 import { StoryMotion } from "./home/story-motion";
-import { UniformMaker } from "./home/story-ui";
+import { StudioSlot } from "./home/studio-slot";
+import { WorkCarousel } from "./home/work-carousel";
 
 // Concept A "One Thread", second pass. Dark Dony-blue gradients, a real 360° garment display, chapters pinned as
 // scroll-driven scenes, and torn-fabric transitions between chapters. Photos: garment.dony.vn, used with Dony's permission.
@@ -22,11 +23,19 @@ const Hl = ({ text, keys }: { text: string; keys: string[] }) => {
     : <Fragment key={i}>{p}</Fragment>)}</>;
 };
 
-/** Torn-fabric chapter break: the previous colour is ripped away upwards and the chapter's photo develops from grey to colour. */
-const edge = (() => { let s = 7, d = "M0 0V40"; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280; for (let x = 0; x <= 1200; x += 14) d += `L${x} ${30 + r() * 44 - (x % 98 < 14 ? 20 : 0)}`; return d + "L1200 0Z"; })();
-const fibres = Array.from({ length: 46 }, (_, i) => { const x = (i * 263) % 1200, y = 40 + ((i * 37) % 30); return `M${x} ${y}q${(i % 5) - 2} ${8 + (i % 7) * 3} ${(i % 9) - 4} ${16 + (i % 6) * 4}`; }).join("");
-function Tear({ n, title, line, photo, alt, paper }: { n: string; title: string; line: string; photo: string; alt: string; paper: string }) {
-  return <section data-tear className="tear relative h-[190svh]">
+/** Torn chapter break: the yellow thread cuts across the previous colour, the sheet rips in two (top half up, bottom half
+ *  down) and the chapter's photo develops from grey into colour behind it. The closed sheet already shows the chapter number. */
+const jag = (() => { let s = 7; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280, pts: string[] = []; for (let x = 0; x <= 1200; x += 14) pts.push(`${x} ${36 + r() * 46 - (x % 98 < 14 ? 22 : 0)}`); return pts; })();
+const edgeFill = `M0 0V40L${jag.join("L")}L1200 0Z`, edgeLine = `M${jag.join("L")}`;
+const fibres = Array.from({ length: 46 }, (_, i) => { const x = (i * 263) % 1200, y = 44 + ((i * 37) % 30); return `M${x} ${y}q${(i % 5) - 2} ${8 + (i % 7) * 3} ${(i % 9) - 4} ${16 + (i % 6) * 4}`; }).join("");
+function Edge({ paper, rim, up }: { paper: string; rim: string; up?: boolean }) {
+  return <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className={`absolute left-0 h-[clamp(3rem,9vw,7rem)] w-full ${up ? "bottom-full -scale-y-100" : "top-full"}`}>
+    <path d={edgeFill} fill={paper} /><path d={edgeLine} stroke={rim} strokeWidth="3" fill="none" /><path d={fibres} stroke={rim} strokeWidth="1.2" fill="none" />
+  </svg>;
+}
+function Tear({ n, title, line, photo, alt, paper, light }: { n: string; title: string; line: string; photo: string; alt: string; paper: string; light?: boolean }) {
+  const rim = light ? "#0000FE26" : "#ffffff40", ink = light ? "text-dony" : "text-thread", stroke = light ? "[-webkit-text-stroke:2px_#0000FE55]" : "[-webkit-text-stroke:2px_#FFF11055]";
+  return <section data-tear className="tear relative h-[170svh]">
     <div className="sticky top-0 h-svh overflow-hidden bg-abyss">
       <img data-tear-img src={photo} alt={alt} width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
       <img data-tear-grey src={photo} alt="" aria-hidden="true" width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover [filter:grayscale(1)_contrast(1.6)_brightness(.6)]" />
@@ -36,9 +45,15 @@ function Tear({ n, title, line, photo, alt, paper }: { n: string; title: string;
         <h2 className="text-[clamp(3.2rem,11vw,10rem)] leading-[.88] font-extrabold tracking-[-.055em]">{title}</h2>
         <p className="mt-5 max-w-xl text-lg text-paper/85">{line}</p>
       </div>
-      <div data-tear-paper aria-hidden="true" className="tear-paper absolute inset-0" style={{ background: paper }}>
-        <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="absolute top-full left-0 h-[clamp(3rem,9vw,7rem)] w-full"><path d={edge} fill={paper} /><path d={fibres} stroke={paper} strokeWidth="1.4" fill="none" opacity=".9" /></svg>
+      <div data-tear-top aria-hidden="true" className="tear-top absolute inset-x-0 top-0 h-1/2" style={{ background: paper }}>
+        <span className={`absolute bottom-[6%] left-6 text-[clamp(9rem,30vw,26rem)] leading-[.8] font-extrabold tracking-[-.06em] text-transparent md:left-12 ${stroke}`}>{n}</span>
+        <Edge paper={paper} rim={rim} />
       </div>
+      <div data-tear-bottom aria-hidden="true" className="tear-bottom absolute inset-x-0 bottom-0 h-1/2" style={{ background: paper }}>
+        <Edge paper={paper} rim={rim} up />
+        <p className={`absolute top-[22%] left-6 font-mono text-sm tracking-[.2em] uppercase md:left-12 ${ink}`}>Chapter {n} — {title}</p>
+      </div>
+      <span data-tear-seam aria-hidden="true" className="tear-seam absolute inset-x-0 top-1/2 h-[3px] origin-left bg-thread shadow-[0_0_14px_#FFF110,0_0_40px_#FFF110aa]" />
     </div>
   </section>;
 }
@@ -146,28 +161,15 @@ export default function Home() {
       </div>
     </section>
 
-    <Tear n="03" title="Who we sew for" line="Gyms, taxis, resorts, restaurants and factories wear Dony." photo="/images/dony/jerseys-rack.webp" alt="A rack of blue sports jerseys made by Dony" paper="#EEF0FA" />
+    <Tear n="03" title="Who we sew for" line="Gyms, taxis, resorts, restaurants and factories wear Dony." photo="/images/dony/jerseys-rack.webp" alt="A rack of blue sports jerseys made by Dony" paper="#EEF0FA" light />
 
-    {/* 03 BRANDS — one index of every team, partners first */}
-    <section className="bg-deep grain relative px-6 py-24 text-paper md:px-12 md:py-32">
-      <div className="mx-auto flex max-w-6xl flex-col gap-10">
-        <Chapter n="03" name="Who we sew for" dark />
-        <h2 data-words className="max-w-3xl text-[clamp(2rem,4vw,3.4rem)] leading-[1.05] font-extrabold tracking-[-.03em]"><Words text="One thread, many teams." /></h2>
-        <ul data-rows className="border-b border-paper/15">
-          {[...partners.map(b => ({ ...b, now: true })), ...clients.map(b => ({ ...b, now: false }))].map(b => <li key={b.name} className="border-t border-paper/15">
-            <a href={b.source} target="_blank" rel="noreferrer" className="group relative grid gap-1 py-5 text-paper no-underline md:grid-cols-[1fr_auto] md:items-baseline md:gap-8">
-              <span className="text-[clamp(1.6rem,4vw,3rem)] leading-none font-extrabold tracking-[-.03em] transition-[transform,color] duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:translate-x-3 group-hover:text-thread">{b.name}{b.now && <span className="ml-3 align-middle text-xs font-bold tracking-[.18em] text-thread uppercase">Partner today</span>}</span>
-              <span className="text-sm text-paper/75">{b.work}{b.note && <> · {pendingText(b.note)}</>}</span>
-              <span aria-hidden="true" className="absolute bottom-0 left-0 h-[2px] w-full origin-left scale-x-0 bg-thread shadow-[0_0_12px_#FFF110] transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-x-100" />
-            </a>
-          </li>)}
-        </ul>
-        <p className="text-xs text-paper/75">Names come from Dony's own project posts. Brand logos are shown once Dony supplies approved files <Pending /></p>
-      </div>
+    {/* 03 WHO WE SEW FOR — real projects on a curved carousel that turns as you scroll or drag */}
+    <section aria-label="Who we sew for" className="grain relative bg-[radial-gradient(80%_45%_at_50%_62%,#1B2BFF33,transparent_70%),linear-gradient(180deg,#030723,#020414)] text-paper">
+      <WorkCarousel work={work} alsoFor={alsoFor} />
     </section>
 
     {/* 04 RECOGNITION — Dony's own photos of the certificates */}
-    <section className="on-paper relative bg-paper px-6 py-24 md:px-12 md:py-32">
+    <section className="on-paper relative bg-paper px-6 py-20 md:px-12 md:py-28">
       <div className="mx-auto flex max-w-6xl flex-col gap-10">
         <Chapter n="04" name="Recognition" />
         <h2 data-words className="max-w-3xl text-[clamp(2rem,4vw,3.4rem)] leading-[1.05] font-extrabold tracking-[-.03em]"><Words text="Thanked for standing with the community." /></h2>
@@ -186,7 +188,7 @@ export default function Home() {
     </section>
 
     {/* 05 VOICES — a field of reviews; the one in focus comes forward and glows */}
-    <section className="on-paper bg-mist px-6 py-24 md:px-12 md:py-32">
+    <section className="on-paper bg-mist px-6 py-20 md:px-12 md:py-28">
       <div className="mx-auto flex max-w-6xl flex-col gap-10">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="flex flex-col gap-4">
@@ -202,11 +204,32 @@ export default function Home() {
       </div>
     </section>
 
-    {/* 06 FIND US — the thread pins the workshop */}
-    <section id="find-us" className="bg-deep grain relative overflow-hidden px-6 py-24 text-paper md:px-12 md:py-32">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1fr_1fr]">
+    {/* 06 MAKE YOURS — try a Dony garment: fabric colour, logo, position */}
+    <section className="grain relative isolate overflow-hidden bg-abyss px-6 py-20 text-paper md:px-12 md:py-28">
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(70%_60%_at_15%_0%,#0000FE77,transparent_70%),radial-gradient(50%_50%_at_100%_100%,#FFF11022,transparent_70%)]" />
+      <div className="mx-auto flex max-w-7xl flex-col gap-12">
+        <div className="grid items-end gap-8 lg:grid-cols-[1.1fr_1fr]">
+          <div className="flex flex-col gap-5">
+            <Chapter n="06" name="Make yours" dark />
+            <h2 data-words className="text-[clamp(2.4rem,5vw,4.4rem)] leading-[1] font-extrabold tracking-[-.04em]"><Words text="Your team is next on the thread." /></h2>
+          </div>
+          <div data-reveal className="flex flex-col gap-5">
+            <p className="text-lg leading-relaxed text-paper/85">Try it here: pick a Dony garment, dye the fabric and stitch on a logo. In WeaveLink you add your real logo and colours, approve the digital mockup and a physical sample, and Dony sews the rest, from 30 pieces.</p>
+            <div className="flex flex-wrap gap-3">
+              <a href="/catalog" className="group inline-flex min-h-12 items-center gap-2 rounded-full bg-thread px-6 font-extrabold text-ink no-underline shadow-[0_0_40px_#FFF11055] transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-[0_0_60px_#FFF11088] active:scale-95">Start designing in WeaveLink <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></a>
+              <a href="/design-requests/new" className="inline-flex min-h-12 items-center rounded-full border border-paper/40 px-6 font-bold text-paper no-underline transition-colors hover:border-thread hover:text-thread">Ask Dony to design it</a>
+            </div>
+          </div>
+        </div>
+        <div data-reveal className="rounded-[2rem] border border-paper/10 bg-[linear-gradient(160deg,#ffffff0d,#ffffff03)] p-5 md:p-10"><StudioSlot /></div>
+      </div>
+    </section>
+
+    {/* 07 FIND US — the real map, last stop of the story */}
+    <section id="find-us" className="bg-deep grain relative overflow-hidden px-6 py-20 text-paper md:px-12 md:py-28">
+      <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[.9fr_1.1fr]">
         <div className="flex flex-col gap-6">
-          <Chapter n="06" name="Find us" dark />
+          <Chapter n="07" name="Find us" dark />
           <h2 data-words className="text-[clamp(2rem,4vw,3.4rem)] leading-[1.05] font-extrabold tracking-[-.03em]"><Words text="Come and see the thread in person." /></h2>
           <address data-reveal className="text-lg not-italic">{contact.address}</address>
           <ul data-reveal className="grid gap-3 sm:grid-cols-2">
@@ -215,33 +238,10 @@ export default function Home() {
           </ul>
           <p data-reveal className="text-sm text-paper/80">Hours: {pendingText(contact.hours)} · {contact.sites.join(" · ")} · <Source href={contact.source} dark /></p>
         </div>
-        <a href={contact.map} target="_blank" rel="noreferrer" className="group relative block aspect-square w-full max-w-md justify-self-center no-underline">
-          <svg viewBox="0 0 400 400" aria-hidden="true" className="size-full">
-            {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M0 ${40 + i * 40}H400M${40 + i * 40} 0V400`} stroke="#ffffff1a" />)}
-            <path d="M0 260C80 240 120 300 200 280s120-80 200-60" stroke="#ffffff33" strokeWidth="14" fill="none" />
-            <path data-draw d="M20 380C80 300 60 220 140 200s60-60 60-90" stroke="#FFF110" strokeWidth="5" strokeLinecap="round" fill="none" />
-            <path d="M200 40c-24 0-42 18-42 41 0 31 42 69 42 69s42-38 42-69c0-23-18-41-42-41z" fill="#FFF110" className="origin-[200px_150px] transition-transform group-hover:-translate-y-2" /><circle cx="200" cy="82" r="14" fill="#06104A" />
-          </svg>
-          <span aria-hidden="true" className="pin-ring pointer-events-none absolute top-[27.5%] left-1/2 -ml-[4.5%] -mt-[4.5%] size-[9%] rounded-full border-[3px] border-thread" />
-          <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-paper px-4 py-2 text-sm font-bold whitespace-nowrap text-dony shadow-lg">Open in Google Maps ↗</span>
-        </a>
-      </div>
-    </section>
-
-    {/* 07 MAKE YOURS — the thread becomes the visitor's uniform */}
-    <section className="grain relative isolate overflow-hidden bg-abyss px-6 py-24 text-paper md:px-12 md:py-32">
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(70%_60%_at_15%_0%,#0000FE77,transparent_70%),radial-gradient(50%_50%_at_100%_100%,#FFF11022,transparent_70%)]" />
-      <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1fr_1.1fr]">
-        <div className="flex flex-col gap-6">
-          <Chapter n="07" name="Make yours" dark />
-          <h2 data-words className="text-[clamp(2.4rem,5vw,4.4rem)] leading-[1] font-extrabold tracking-[-.04em]"><Words text="Your team is next on the thread." /></h2>
-          <p data-reveal className="text-lg leading-relaxed text-paper/85">Pick a garment base in WeaveLink, add your logo and colours, approve the digital mockup and a physical sample. Dony sews the rest, from 30 pieces.</p>
-          <div data-reveal className="flex flex-wrap gap-3">
-            <a href="/catalog" className="group inline-flex min-h-12 items-center gap-2 rounded-full bg-thread px-6 font-extrabold text-ink no-underline shadow-[0_0_40px_#FFF11055] transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-[0_0_60px_#FFF11088] active:scale-95">Start designing in WeaveLink <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></a>
-            <a href="/design-requests/new" className="inline-flex min-h-12 items-center rounded-full border border-paper/40 px-6 font-bold text-paper no-underline transition-colors hover:border-thread hover:text-thread">Ask Dony to design it</a>
-          </div>
+        <div data-reveal className="map-frame relative overflow-hidden rounded-[2rem] border border-paper/15 shadow-[0_40px_80px_-30px_#000,0_0_80px_#0000FE44]">
+          <iframe title="Dony's workshop on Google Maps" src={`https://www.google.com/maps?q=${encodeURIComponent(contact.mapQuery)}&z=16&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="block aspect-[4/3] w-full border-0 [filter:invert(.9)_hue-rotate(190deg)_saturate(.8)_contrast(.95)]" />
+          <a href={contact.map} target="_blank" rel="noreferrer" className="absolute bottom-4 left-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-thread px-5 text-sm font-extrabold text-ink no-underline shadow-[0_0_30px_#FFF11066] transition-transform hover:-translate-y-0.5">Directions in Google Maps ↗</a>
         </div>
-        <div data-reveal className="rounded-3xl border border-paper/15 bg-paper/5 p-6 backdrop-blur-sm md:p-10"><UniformMaker /></div>
       </div>
     </section>
   </main>;

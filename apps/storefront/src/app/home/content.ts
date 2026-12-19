@@ -37,6 +37,28 @@ export const clients: Brand[] = [
   { name: "Truaire", work: "14,000 caps, Đồng Nai", source: "https://dony.vn/may-va-giao-14-000-non-truaire-tai-dong-nai/" },
 ];
 
+// Who we sew for: one card per project, each photo taken from the Dony post that names the client
+// (dony.vn / garment.dony.vn, used with Dony's permission). Names on the garment.dony.vn projects are read from the logo
+// visible in Dony's own photo. Files live in public/images/dony/work/.
+export type Work = { name: string; what: string; img: string; status: "Partner today" | "Past client"; source: string; pending?: boolean };
+const g = "https://garment.dony.vn/";
+export const work: Work[] = [
+  { name: "California Fitness & Yoga", what: "Staff uniforms since 2019", img: "california", status: "Partner today", source: partners[0].source },
+  { name: "La Petite Ecole HCMC", what: "Uniforms for a French international school", img: "la-petite-ecole", status: "Past client", source: g + "passing-an-extremely-rigorous-quality-inspection-to-produce-uniforms-for-a-french-international-school-system/" },
+  { name: "PNJ", what: "Logo-printed fabric masks", img: "pnj", status: "Past client", source: clients[0].source },
+  { name: "GS Battery Vietnam", what: "Embroidered caps, tech pack by Dony", img: "gs-battery", status: "Partner today", source: partners[1].source, pending: true },
+  { name: "Vina Kyoei Steel", what: "Protective workwear jackets", img: "vina-kyoei", status: "Past client", source: g + "not-just-t-shirts-dony-delivers-top-quality-protective-workwear-as-always/" },
+  { name: "Truaire", what: "14,000 caps for Đồng Nai", img: "truaire", status: "Past client", source: clients[8].source },
+  { name: "Taxi Dầu Khí", what: "Driver uniforms · their letter to Dony", img: "taxi-dau-khi", status: "Partner today", source: partners[2].source, pending: true },
+  { name: "GOINTOLIFE", what: "Embroidered hoodies for France", img: "gointolife", status: "Past client", source: g + "completing-the-hoodie-order-for-clients-in-france/" },
+  { name: "LION Championship 2022", what: "Event T-shirts", img: "lion", status: "Past client", source: clients[5].source },
+  { name: "FIPERHOUSE", what: "Full staff uniform set · their letter", img: "fiperhouse", status: "Past client", source: clients[3].source },
+  { name: "Sportswear client, France", what: "Export sports tees", img: "sport-france", status: "Past client", source: g + "continuing-export-sportswear-t-shirts-to-client-in-france/" },
+  { name: "Đông Nam Co.", what: "Company uniforms · their letter", img: "dong-nam", status: "Past client", source: clients[4].source },
+];
+/** Clients named by Dony with no project photo yet. */
+export const alsoFor = [clients[1], clients[2], clients[6], clients[7]];
+
 export const awards = [
   {
     title: "Certificate of Merit, Military Region 7 Command",
@@ -73,6 +95,7 @@ export const reviews: Review[] = [
 export const contact = {
   address: "F5/2B Liên Ấp 2-6, Vĩnh Lộc, Bình Chánh, Ho Chi Minh City",
   map: "https://maps.app.goo.gl/2NzhLwSha6f2FrBo6",
+  mapQuery: "F5/2B Liên Ấp 2-6, Vĩnh Lộc, Bình Chánh, Hồ Chí Minh",
   phones: [
     { label: "Uniform hotline / Zalo", number: "0902977756", display: "0902 977 756" },
     { label: "Hotline / Zalo", number: "0901893234", display: "0901 893 234" },
