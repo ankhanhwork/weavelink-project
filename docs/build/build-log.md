@@ -6369,3 +6369,7 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Business value now follows spec MFG-10 §5.4: Dony saving = (orders − 1) × (setup + cutting) + fabric lot saving (unit cost × % × garments) − one coordination cost per batch, shown beside the customer discount. The earlier figure omitted cutting and fabric.
 - Checks: typecheck clean; build clean; `npm test` 467/467 (new min-orders and share cases). Localhost: real Settings load with the new fields; save round trip 200 (version 4) and out-of-range share 422; real `/api/admin/batches` value returns with the new schema. Not exercised: the storefront quote with the 60% share (customer session was signed out), a real batch closing/confirming under the 3-order rule.
 - `docs/spec` MFG-10 not edited: §5.4 and the price rule (batch price = target tier) still describe 100% of the gap and no minimum order count.
+
+## 2026-12-20 — Nguyễn Hải Minh — dev-nhm-batch-merge — Spec MFG-10 v5.1
+
+- Owner asked for this exact change: `docs/spec/specs/spec-MFG-10.md` updated to v5.1 for the minimum order count (BR-016), customer price share (BR-017), editable settings, and the §5.4 economics formula with coordination cost and new default parameters. No code changed.

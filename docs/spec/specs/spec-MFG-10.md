@@ -4,9 +4,9 @@
 | --- | --- |
 | Module ID | `MFG-10` |
 | Module name | Order Optimization (Merge) — Batch |
-| Spec version | v5.0 |
+| Spec version | v5.1 |
 | Author (team member) | Group B |
-| Date | 2026-12-17 |
+| Date | 2026-12-20 |
 | Status | Owner-agreed Group B policy (2026-12-17); classroom figures, not Dony-measured operating data |
 | Approved by (Client role) | Owner decision in the 2026-12-16/17 design review; replaces v4.2 |
 | DBIZ2 source | Function List MFG-10, `F-MER-001`–`F-MER-007`; UC-C06, UC-C17, UC-C18, UC-C16; screens S30, S33, S35, S37, S13, S46 |
@@ -17,15 +17,17 @@
 
 Small orders are expensive because Dony cuts and sews each one separately. A **Batch** gathers several small orders with the **same garment model, fabric and fabric colour** into one shared cutting and sewing run. Each order keeps its own print or embroidery, applied separately after sewing.
 
-- **Customer:** pays the price tier of the batch target (5–15% cheaper than ordering alone) in exchange for waiting until the batch closes (at most 7 days).
+- **Customer:** pays a price between the order-alone tier and the batch-target tier (the customer keeps 60% of the gap by default, BR-017) in exchange for waiting until the batch closes (at most 7 days).
 - **Dony:** wins small orders it would otherwise lose, buys fabric by lot, sets up the line once per batch, and keeps at least a 30% margin on every tier (MFG-04).
 - **Key rules:**
   - Joining a batch is a free registration. No contract is signed and no money is taken before the batch closes.
   - After the batch closes, the customer signs the contract and pays the 50% deposit within 1 working day. The contract carries the official delivery date.
   - Dony buys fabric only after counting the signed orders.
   - A batch never waits for anyone's sample.
+  - A batch needs at least 3 orders (default) as well as enough garments (BR-016).
+  - Sales Admin edits batch sizes, minimums, windows, holidays, capacity and the Dony cost estimates in **Production planning → Settings**; no code change is needed.
 
-v5.0 replaces the v4.2 flexible-order model entirely: the 5% / 250,000 VND incentive, the 7 + 8–14 working-day calendar, S31/S32 production terms and human-approved merge recommendations are retired. Orders created under v4.2 keep their stored terms.
+v5.1 (2026-12-20) adds the minimum order count (BR-016), the customer price share (BR-017), editable settings and the full economics formula with a coordination cost (§5.4). v5.0 replaces the v4.2 flexible-order model entirely: the 5% / 250,000 VND incentive, the 7 + 8–14 working-day calendar, S31/S32 production terms and human-approved merge recommendations are retired. Orders created under v4.2 keep their stored terms.
 
 ## 1. Purpose and scope (mandatory)
 
@@ -61,16 +63,16 @@ The commercial principle is **a better quantity tier in exchange for waiting for
 
 ### US-3: Close the batch, sign and run
 
-1. The batch closes early when **Ready** quantity reaches the target, or at T.
+1. The batch closes early when **Ready** quantity reaches the target and at least the minimum number of orders (default 3) are Ready, or at T.
 2. At close, orders still waiting for a sample move to the next batch with the same key (opened if needed).
 3. Each Ready order then has 1 working day to sign the contract and pay the 50% deposit. The contract carries the batch price and the official delivery date.
-4. After the signing window, the system counts signed garments. At or above the floor, Sales Admin confirms the run (fabric and line availability) within 1 working day and Dony buys fabric.
+4. After the signing window, the system counts signed garments and signed orders. At or above the floor and the minimum order count, Sales Admin confirms the run (fabric and line availability) within 1 working day and Dony buys fabric.
 5. Production cuts and sews the batch together; print and embroidery, QC, packing and delivery are per order. Balance is collected after receipt as in MFG-06.
 
 ### US-4: Shortfalls
 
-1. At T with Ready quantity below the floor, the system notifies the registered Customers and Sales. Each Customer chooses: **wait** (the batch is extended once, only if every member's needed-by date still fits) or **order alone** at their own tier price. No money is at stake yet.
-2. After the signing window, if signed garments are below the floor, each signed Customer chooses: wait for the next batch, order alone (pay the tier difference, production starts immediately) or cancel with a full deposit refund. These options are written in the contract.
+1. At T with Ready quantity below the floor, or fewer Ready orders than the minimum, the system notifies the registered Customers and Sales. Each Customer chooses: **wait** (the batch is extended once, only if every member's needed-by date still fits) or **order alone** at their own tier price. No money is at stake yet.
+2. After the signing window, if signed garments are below the floor or signed orders are fewer than the minimum, each signed Customer chooses: wait for the next batch, order alone (pay the tier difference, production starts immediately) or cancel with a full deposit refund. These options are written in the contract.
 3. A Customer who registers and then does not sign twice within 30 days cannot join batches for the next 30 days.
 
 ### Edge cases
@@ -125,13 +127,13 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
   [*] --> Open: first customer joins
-  Open --> Signing: Ready >= target, or closing date T passed with Ready >= floor
-  Open --> Shortfall: T passed with Ready < floor (70% of target)
+  Open --> Signing: (Ready >= target, or closing date T passed with Ready >= floor) and Ready orders >= minimum
+  Open --> Shortfall: T passed with Ready < floor (70% of target) or Ready orders < minimum
   Shortfall --> Open: Sales Admin extends (once)
   Open --> Cancelled: Sales Admin cancels
   Shortfall --> Cancelled: Sales Admin cancels
   Signing --> Cancelled: Sales Admin cancels
-  Signing --> Confirmed: signing window over and signed garments >= floor (Sales Admin confirms)
+  Signing --> Confirmed: signing window over, signed garments >= floor and signed orders >= minimum (Sales Admin confirms)
   Confirmed --> Completed: later (state exists, no transition built yet)
   Cancelled --> [*]
   Completed --> [*]
@@ -191,18 +193,20 @@ stateDiagram-v2
 | BR-001 | Batch key = garment model (product) + fabric (material profile) + fabric colour |
 | BR-002 | Eligible orders: 10–299 garments, batch enabled on the product, an active capacity profile, latest delivery date ≤ needed-by date. Business Buyers and Individuals are both eligible |
 | BR-003 | Targets: Batch 50 accepts 10–49 garments at the 50–99 tier; Batch 100 accepts 10–99 at the 100–299 tier; Batch 300 accepts 10–299 at the 300–499 tier. An order may join only a target above its own quantity |
-| BR-004 | Floor = 70% of target (35 / 70 / 210) |
+| BR-004 | Floor = 70% of target (35 / 70 / 210). Targets and the floor percentage are Staff-editable settings (targets 11–300 garments) |
 | BR-005 | Maximum = garments the profile sews in 5 working days; orders are never split. Products whose maximum is below 300 do not offer Batch 300 |
 | BR-006 | Closing date T ≤ 7 calendar days after opening and ≤ earliest member needed-by date − (sewing days + finishing days + 1 buffer working day) |
 | BR-007 | No contract, deposit or payment before close. Registration is free |
 | BR-008 | Early close counts only Ready orders (no sample needed, or sample approved) |
 | BR-009 | Signing window: 1 working day after close. Dony buys fabric only after counting signed garments |
-| BR-010 | Signed price is the batch tier price and never changes, even when the batch exceeds its target |
+| BR-010 | Signed price is the batch price shown at registration (BR-017) and never changes, even when the batch exceeds its target or settings are edited later |
 | BR-011 | A batch is extended at most once and never for a sample |
 | BR-012 | Shortfall and fallback options follow US-4; a cancelled signed order is refunded in full under MFG-06 |
 | BR-013 | Two unsigned registrations within 30 days block batch joining for 30 days |
 | BR-014 | A batch never waits for a sample; sample timing follows US-2 and MFG-06 |
 | BR-015 | After confirmation, cancellation follows the normal MFG-06 rules (deposit not refunded) |
+| BR-016 | Minimum orders per batch = 3 (Staff-editable). A batch closes early, closes at T or is confirmed only with at least this many Ready (respectively signed) orders; otherwise it is a Shortfall |
+| BR-017 | Batch price per garment = order-alone tier price + customer share × (batch-target tier price − order-alone tier price). Customer share = 60% by default (Staff-editable, 0–100%); the result is rounded to whole VND |
 
 ### 5.3 Dates and capacity
 
@@ -221,13 +225,14 @@ stateDiagram-v2
 
 ### 5.4 Economics shown to Staff
 
-All figures are estimates from Staff-entered parameters (setup cost per run, cutting cost per run, fabric lot saving %, unit cost) and are labelled "estimate from saved parameters".
+All figures are estimates from Staff-entered parameters (setup cost per run, cutting cost per run, coordination cost per batch, fabric lot saving %, unit cost) and are labelled "estimate from saved parameters". They are edited in Production planning → Settings (screen S49 is merged there) and count Open, Signing and Confirmed batches.
 
 - Customer saving = (order-alone tier price − batch price) × garments.
-- Dony saving = (members − 1) × (setup + cutting) + fabric lot saving.
-- Net = Dony saving − total customer saving.
+- Fabric lot saving = fabric lot saving % × unit cost × garments in the batch.
+- Dony saving = (members − 1) × (setup + cutting) + fabric lot saving − coordination cost (once per batch with two or more members).
+- Net = Dony saving − total customer saving. The console shows Dony saving and customer saving as two separate figures beside revenue in batches.
 
-Illustration with classroom parameters (setup 390,000, cutting 150,000, fabric 5% of 40,000 per garment): 4 customers, 60 polos → +1,620,000 + 120,000 − 360,000 ≈ **+1,380,000 VND**.
+Illustration with the default parameters (setup 780,000, cutting 250,000, coordination 90,000, fabric 3% of 40,000 per garment): 4 customers, 60 polos → 3 × 1,030,000 + 72,000 − 90,000 = 3,072,000 Dony saving; customer saving 216,000 (60% of a 360,000 tier gap) → net ≈ **+2,856,000 VND**. The defaults are estimates: setup is about 2–4 hours of changeover for an 8–10 person line, and must be replaced by Dony-measured values.
 
 ### Analytics evidence integration (MFG-11)
 
@@ -242,7 +247,7 @@ MFG-11 may report batch fill rate, early-close rate, shortfall rate, signing con
 | BatchShortfallChoice | registration, choice (wait, alone, cancel), chosen_at | Drives MFG-06 order and refund changes |
 | BatchJoinBlock | customer_id, until | From BR-013 |
 | ProductionCapacityProfile | production type, material, daily capacity, finishing days | Shared with MFG-04/S19 |
-| BatchEconomicsSettings | setup cost, cutting cost, fabric lot saving % | Staff-entered, S49 |
+| BatchSettings | targets, floor %, open days, extension, signing window, sample-response window, longest sewing run, minimum orders, customer share %, setup cost, cutting cost, coordination cost, fabric lot saving %, version | Staff-entered singleton (Production planning → Settings); holidays are a separate list |
 
 ## 7. Screens involved
 
@@ -275,7 +280,7 @@ MFG-11 may report batch fill rate, early-close rate, shortfall rate, signing con
 
 | # | Question | Blocking? | Status |
 | --- | --- | --- | --- |
-| 1 | Measured Dony throughput and setup, cutting and fabric costs | Before operational use | Open; classroom values in use |
+| 1 | Measured Dony throughput and setup, cutting and fabric costs | Before operational use | Open; classroom values in use; defaults raised on 2026-12-20 to web-researched estimates |
 
 ## 11. Traceability to DBIZ2
 
