@@ -6904,3 +6904,17 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks:
   - Typecheck, build and `npm test` (476/476) pass.
   - Walked the whole page at 1440×900 with no page errors. Homepage height is about 8.4k px, down from about 9.3k px.
+
+## 2026-12-20 +07:00 — Claude (for Tester 2) — feat/compact-layout — Contact page read-only, per S03
+
+- Task: the owner had held back the contact form and map because they did not fit the flow, and asked to finish them. Spec S03-001 says the page is read-only with no contact form. S03-003 says no precise map pin until the location is confirmed.
+- Changed:
+  - `app/contact/page.tsx`: the enquiry form and the live Google Maps embed are gone, and so is the "Get directions" link.
+    - The photo card now has the heading, two direct actions (call the uniform team, message on Zalo) and a details panel: workshop, phones, emails, website, social.
+    - "Visit the workshop" shows a photo of the workshop with the address card and a call button, in place of the map.
+  - `home/content.ts`: added Dony's public website (`dongphuc.dony.vn`, listed in S03).
+  - `home/copy.ts`: the contact lead no longer implies that Dony will reply to a submission. The homepage contact card no longer says "send a short brief".
+- Not changed: `app/contact/contact-form.tsx` is now unused. It is left in place until the owner agrees to delete it.
+- Checks:
+  - Typecheck, build and `npm test` (476/476) pass.
+  - Captured `/contact` at 1440×900: no form, input, iframe or maps link on the page, and no page errors.
