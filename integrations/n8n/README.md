@@ -2,7 +2,22 @@
 
 Codex execution runbook: [Move to another n8n account](account-migration.vi.md). Read after the owner connects the destination MCP; discover current state, resume safely, migrate credentials/configuration, verify within the authorized budget and synchronize portable local JSON. Historical test evidence lives in development-plan section 47 and build-log entries 44–45.
 
-## Current account — 6 December 2026
+The 20 December 2026 [migration inventory](account-migration.vi.md#2-bản-đồ-tham-chiếu--luôn-kiểm-tra-lại) covers six workflows read from `group-b-3`. The main Dony AI backup uses the published graph. The older Copilot has a [six-node published backup](weavelink-mfg04-copilot-published-v1.json) for its v1 endpoint and a [21-node draft](weavelink-mfg04-copilot.json). Keep the draft unpublished. The owner excluded the Pinecone document uploader.
+
+## Destination drafts — 20 December 2026
+
+The five webhook workflows in the `group-b-final` Personal project are published. All five returned 200 with authenticated synthetic inputs and 403 with missing or incorrect authentication. Local Storefront uses Dony AI v2, segmentation and Personal-photo Try-on. Storefront Preview on `dev` uses Dony AI v2. Storefront Production uses Copilot v1 and Personal-photo Try-on. Staff uses Analytics Explainer on localhost, Preview on `dev` and Production. All listed environments use `group-b-final`. Synthetic Try-on remains inactive.
+
+| Workflow | Nodes | Webhook path |
+|---|---:|---|
+| [Dony AI](https://group-b-final.app.n8n.cloud/workflow/tsqdiy9xLrW2JTmU) | 29 | `weavelink-mfg04-copilot-local-v2` |
+| [Catalogue Copilot v1](https://group-b-final.app.n8n.cloud/workflow/jCfX1yOlIO9yEkGY) | 6 | `weavelink-mfg04-copilot-v1` |
+| [Analytics Explainer](https://group-b-final.app.n8n.cloud/workflow/iKXHwHI3XTvhVXVJ) | 6 | `weavelink-mfg11-analytics-v1` |
+| [Personal-photo Try-on](https://group-b-final.app.n8n.cloud/workflow/wWc4JMsrYgvUntdu) | 5 | `weavelink-mfg05-tryon-v1` |
+| [Subject segmentation](https://group-b-final.app.n8n.cloud/workflow/C5NtkjNSMha0XE8W) | 5 | `weavelink-mfg05-segmentation-v1` |
+| [Synthetic Try-on](https://group-b-final.app.n8n.cloud/workflow/jzNHJmsbFw18yWvu) | 4 | None |
+
+## Source account restored on 6 December 2026
 
 The owner reported that `group-b-2` expired. The following workflows were restored in the `group-b-3` Personal project from the repository backups. Four webhooks are published with Header Auth and have matching URL/secret pairs in the local `.env`. Gateway credentials were assigned. The existing Vercel pairs were switched for Copilot (Storefront Preview and Production) and Analytics (Staff Production). See the build log for deployment status. Full model checks are pending.
 
@@ -40,7 +55,7 @@ Migration on 3 November 2026, handover checked on 5 November: the six-node backu
 
 The migration temporarily capped the backend at two attempts, then restored the previous operating limit of five; two attempts were consumed by this migration, leaving three at handover unless later traffic consumes them. This is the application's allowance, not the n8n credit balance. Final Preview redeploy `dpl_EGDabz6qjGz3AcGd85vxTJ2VQDPn` is Ready on unchanged commit `fae4a851c046cedd810adbd770791ab4ead27063`. Production variables were updated, but no Production deployment was released: the inspected Production deployment was already in Error on older scaffold code. The 29 October evidence above belongs to the former account.
 
-`weavelink-mfg04-copilot.json` is the portable import backup. Credential IDs are omitted. `weavelink-mfg04-copilot.sdk.ts` is the validated SDK source. Import into another n8n account before the trial expires, reconnect the model credential and configure webhook Header Auth with header name `X-WeaveLink-Secret`. Put the matching secret only in backend `MFG04_AI_SECRET`; set `MFG04_AI_URL` to the HTTPS production webhook. Gateway credits were automatically attached to the model on the current account; availability on another account is not guaranteed.
+`weavelink-mfg04-copilot.json` and `weavelink-mfg04-copilot.sdk.ts` hold the current 21-node draft. To restore the published v1 endpoint, import `weavelink-mfg04-copilot-published-v1.json`, reconnect the model credential and configure webhook Header Auth with header name `X-WeaveLink-Secret`. Put the matching secret in backend `MFG04_AI_SECRET` and set `MFG04_AI_URL` to the HTTPS production webhook for the version used by that environment. Verify Gateway availability on the destination.
 
 The portable backup remains inactive and omits credential IDs; reconnect credentials before publishing an imported copy. Workflow settings disable success/error/manual payload retention and execution-progress saving, and enforce 15 seconds; the model has 14 seconds and zero retries. No database credentials, user IDs, email addresses or auth tokens are passed to the workflow.
 
