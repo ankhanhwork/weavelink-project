@@ -41,7 +41,7 @@ R6-1 · 11 Storefront checks passed. See [shared defects](../staff/bug_report.md
 | UI and accessibility | 5 | 0 | 5 | 0 | 0 | Cycle 4 at `8e1c2d7` (2026-12-21): SF-UI-002 to 006 FAIL on BUG-25 to BUG-33 ([defects](bug_report.md)); no page scrolls sideways, contrast passes and keyboard reach is complete. SF-UI-001 is N/A pending lead review (S02 removed by the owner on 2026-12-20) and not counted. Scanner: [tools/ui_scan.mjs](../../../../tools/ui_scan.mjs) |
 | Authorization | Pending | — | — | — | — | Awaiting baseline |
 | Performance | Pending | — | — | — | — | Awaiting baseline |
-| Reliability | 3 | 0 | 0 | 0 | 3 | Cycle 4 cases SF-REL-001 to 003 written, not run. SYS-REL-001 is counted under Staff |
+| Reliability | 3 | 0 | 1 | 0 | 2 | Cycle 4 at `8e1c2d7`: SF-REL-001 FAIL on BUG-39 (no visible sign-in after the session ends); the server side holds (401, nothing written). SF-REL-002 and 003 not run. SYS-REL-001 is counted under Staff |
 | AI | 4 | 0 | 0 | 0 | 4 | Cycle 4 cases SF-AI-001 to 004 written, not run; they wait for the `group-b-final` webhook secret on the tester's machine. Older Copilot history in the [cases](test_cases.md#ai-history) |
 | Monitoring | Pending | — | — | — | — | Awaiting baseline |
 

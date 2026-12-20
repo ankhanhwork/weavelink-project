@@ -38,7 +38,7 @@ R6-1 · 10 Staff checks passed including the [ST-07 correction](bug_report.md#r6
 | UI and accessibility | 5 | 1 | 3 | 0 | 1 | Cycle 4 at `8e1c2d7` (2026-12-21): ST-UI-001 PASS; ST-UI-002 to ST-UI-004 FAIL on BUG-34 to BUG-38 ([defects](bug_report.md)). ST-UI-005 not run, waiting for the lead (System Admin scope). Staff pages with customer data are scanned with `--private` |
 | Authorization | 1 | 1 | 0 | 0 | 0 | ST-SEC-001 PASS 22/22 at `b68bc51`: two Sales users cannot see or change each other's customer, nor a lead without an owner. Other roles are covered only by refusals inside the integration cases |
 | Performance | Pending | — | — | — | — | Awaiting baseline |
-| Reliability | 3 | 0 | 0 | 0 | 3 | Cycle 4 cases ST-REL-001, ST-REL-002 and SYS-REL-001 written, not run |
+| Reliability | 3 | 0 | 1 | 0 | 2 | Cycle 4 at `8e1c2d7`: ST-REL-001 FAIL on BUG-40 (no reason shown at sign-in); the save is refused and nothing is written. ST-REL-002 and SYS-REL-001 not run |
 | AI | 1 | 0 | 0 | 0 | 1 | ST-AI-001 written, not run; waits for the `group-b-final` webhook secret |
 | Monitoring | Pending | — | — | — | — | Awaiting baseline |
 

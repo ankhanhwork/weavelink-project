@@ -7211,3 +7211,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - New `tests/ui/staff-chart-checks.mjs` (counts charts, labels and nearby tables; prints no figures).
 - Service usage: local Staff reads and sign-ins; nothing saved; no n8n, Vercel or email.
 - Remaining: ST-UI-005 after the lead's answer; C4-8 onward (reliability).
+
+### 2026-12-21 04:50 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Session ends during a form (C4-8)
+
+- Task: C4-8, SF-REL-001 and ST-REL-001 on the local apps at `8e1c2d7`. The session was ended as a second tab would end it (same session signed out through `/api/auth/logout`) while the form stayed open; idle expiry was not waited for.
+- Results: both FAIL on the user message only. Storefront: the design request (S24) and Place order (S33) are refused with 401, nothing is created (98 orders before and after), the message "Your session has ended. Sign in again." appears and the typed text stays; but there is no visible sign-in link and the header still looks signed in, and after signing in the typed text is gone (BUG-39, Low). Staff: saving Edit lead is refused with 401, the lead stays at version 37, and the page goes to sign-in with a return path, but without saying why (BUG-40, Low). The Staff order part was not run: no order is in a state a test may act on.
+- New `tests/reliability/session-revoked.mjs`. Three trial starts of the Staff part did not reach the Edit lead form (it sits in the folded Lead profile card) and pressed nothing.
+- Data written: one synthetic quote `19573a64-…` (expires on its own). No request, order or lead change.
+- Service usage: local apps only; no n8n, Vercel or email.
+- Remaining: C4-9 (connection lost, server errors, uploads).
