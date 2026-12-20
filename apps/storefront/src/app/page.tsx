@@ -9,7 +9,6 @@ import { ReviewField } from "./home/review-field";
 import { StoryMotion } from "./home/story-motion";
 import { StudioSlot } from "./home/studio-slot";
 import { WorkCarousel } from "./home/work-carousel";
-import { Seam } from "./home/seam";
 import { ChapterRail } from "./home/chapter-rail";
 
 // Concept A "One Thread", second pass. Dark Dony-blue gradients, a real 360° garment display, chapters pinned as
@@ -41,33 +40,24 @@ function Edge({ paper, rim, up }: { paper: string; rim: string; up?: boolean }) 
     <path d={edgeFill} fill={paper} /><path d={edgeLine} stroke={rim} strokeWidth="3" fill="none" /><path d={fibres} stroke={rim} strokeWidth="1.2" fill="none" />
   </svg>;
 }
-// The sheet tears open and both halves fly off: the top half (the colour of the section above) under the thread at the
-// top of the break, the bottom half (the colour of the section below) under the thread at its foot. What stays is the
-// photo between two threads, joined to both neighbours like every other section.
-function Tear({ n, title, line, photo, alt, paper, light, next, nextLight, chapter, vi }: { n: string; title: string; line: string; photo: string; alt: string; paper: string; light?: boolean; next: string; nextLight?: boolean; chapter: string; vi: boolean }) {
-  const rim = light ? "#0000FE26" : "#ffffff40", rimNext = nextLight ? "#0000FE26" : "#ffffff40", ink = nextLight ? "text-dony" : "text-thread", stroke = light ? "[-webkit-text-stroke:2px_#0000FE55]" : "[-webkit-text-stroke:2px_#FFF11055]";
+// The one chapter break (dark act 01 into light act 02). A single sheet in the colour of act 01 covers the photo; the
+// thread tears across its foot and the sheet flies up out of the frame, torn edge and all. The photo fades into the
+// mist of act 02 at its foot, so there is no line on either side.
+function Tear({ n, title, line, photo, alt, paper, below }: { n: string; title: string; line: string; photo: string; alt: string; paper: string; below: string }) {
   return <section data-tear className="tear relative">
-    <div className="relative h-[min(100svh,42rem)] overflow-hidden bg-abyss">
+    <div className="relative h-[min(70svh,38rem)] overflow-hidden" style={{ background: below }}>
       <img data-tear-img src={photo} alt={alt} width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
       <img data-tear-grey src={photo} alt="" aria-hidden="true" width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover [filter:grayscale(1)_contrast(1.6)_brightness(.6)]" />
-      <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,#03072333,#030723cc_85%)]" />
-      <div data-tear-title className="absolute inset-x-0 top-1/2 -translate-y-1/2 px-6 text-paper md:px-12 lg:px-28">
+      <div aria-hidden="true" className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${paper}, #03072380 18%, #03072366 55%, ${below})` }} />
+      <div data-tear-title className="absolute inset-x-0 top-[44%] -translate-y-1/2 px-6 text-paper md:px-12 lg:px-28">
         <p className="mb-3 font-mono text-sm text-thread">{n}</p>
-        <h2 className={`${vi ? "text-[clamp(2.4rem,5.6vw,5rem)] leading-[.95]" : "text-[clamp(2.6rem,7vw,6rem)] leading-[.9]"} font-extrabold tracking-[-.05em]`}>{title}</h2>
-        <p className="mt-5 max-w-xl text-lg text-paper/85">{line}</p>
+        <h2 className="text-[clamp(2.4rem,5.6vw,4.6rem)] leading-[.95] font-extrabold tracking-[-.05em]">{title}</h2>
+        <p className="mt-4 max-w-xl text-lg text-paper/85">{line}</p>
       </div>
-      <div data-tear-top aria-hidden="true" className="tear-top absolute inset-x-0 top-0 h-1/2" style={{ background: paper }}>
-        <span className={`absolute bottom-[6%] left-6 text-[clamp(5rem,12vw,10rem)] leading-[.8] font-extrabold tracking-[-.06em] text-transparent md:left-12 lg:left-28 ${stroke}`}>{n}</span>
-        <Edge paper={paper} rim={rim} />
+      <div data-tear-top aria-hidden="true" className="tear-top absolute inset-x-0 top-0 h-full" style={{ background: paper }}>
+        <Edge paper={paper} rim="#ffffff40" />
+        <span data-tear-seam className="tear-seam absolute inset-x-0 bottom-0 h-[3px] origin-left bg-thread shadow-[0_0_14px_#FFF110,0_0_40px_#FFF110aa]" />
       </div>
-      <div data-tear-bottom aria-hidden="true" className="tear-bottom absolute inset-x-0 bottom-0 h-1/2" style={{ background: next }}>
-        <Edge paper={next} rim={rimNext} up />
-        <p className={`absolute bottom-[18%] left-6 font-mono text-sm tracking-[.2em] uppercase md:left-12 lg:left-28 ${ink}`}>{chapter} {n} — {title}</p>
-      </div>
-      {/* The thread between the section above and this break, as between every other pair of sections. */}
-      <Seam color={paper} light={light} />
-      <Seam color={next} below light={nextLight} />
-      <span data-tear-seam aria-hidden="true" className="tear-seam absolute inset-x-0 top-1/2 h-[3px] origin-left bg-thread shadow-[0_0_14px_#FFF110,0_0_40px_#FFF110aa]" />
     </div>
   </section>;
 }
@@ -89,7 +79,7 @@ export default async function Home() {
 
     {/* HERO — a real 360° garment on a lit turntable */}
     <section className="bg-deep grain relative isolate overflow-hidden text-paper">
-      <div className="mx-auto grid min-h-[calc(100svh-5rem)] max-w-7xl items-center gap-10 px-6 pt-10 pb-24 md:px-12 lg:grid-cols-[1fr_1.05fr]">
+      <div className="mx-auto grid min-h-[calc(88svh-5rem)] max-w-7xl items-center gap-10 px-6 pt-10 pb-16 md:px-12 lg:grid-cols-[1fr_1.05fr]">
         <div className="flex flex-col gap-5">
           <h1 className={`${vi ? "text-[clamp(2.4rem,4.6vw,3.9rem)] leading-[1] whitespace-pre-line" : "text-[clamp(2.6rem,5.6vw,4.6rem)] leading-[.9]"} font-extrabold tracking-[-.05em]`}>
             <span className="block overflow-hidden pb-2"><span className="rise block">{t.hero.line1}</span></span>
@@ -106,14 +96,13 @@ export default async function Home() {
         </div>
         <OutfitDisplay lang={lang} />
       </div>
-      {/* The hero settles into flat midnight at its foot, the colour the first break's thread fills with. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[linear-gradient(180deg,transparent,#06104A)]" />
+      {/* The hero settles into the abyss of the beliefs at its foot: act 01 is one dark run with no line in it. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[linear-gradient(180deg,transparent,#030723)]" />
     </section>
 
-    <Tear n="01" {...t.tears[0]} chapter={t.chapter} vi={vi} photo="/images/dony/workshop-folding.webp" paper="#06104A" next="#030723" />
-
-    {/* 01 BELIEF — four scenes that play by themselves in one screen */}
+    {/* ACT 01 · BELIEF — four scenes that play by themselves in one screen; its label peeks in under the hero */}
     <section id="belief" aria-label={t.tears[0].title} className="relative bg-abyss text-paper">
+      <div className="mx-auto max-w-6xl px-6 pt-8 md:px-12"><Chapter n="01" name={t.tears[0].title} dark /></div>
       <div data-scenes className="scenes">
         {f.belief.map((s, i) => <article data-scene key={s.tag} className="scene relative isolate flex min-h-[min(100svh,46rem)] items-center overflow-hidden px-6 py-16 md:px-12">
           <img data-scene-img src={`/images/dony/${scenePhotos[i]}.webp`} alt={t.scenes.alts[i]} width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 -z-20 size-full object-cover opacity-40" />
@@ -139,13 +128,13 @@ export default async function Home() {
       </div>
     </section>
 
-    <Tear n="02" {...t.tears[1]} chapter={t.chapter} vi={vi} photo="/images/dony/factory-floor.webp" paper="#030723" next="#EEF0FA" nextLight />
+    {/* ACT 02 opens with the page's only chapter break: dark into light. */}
+    <Tear n="02" {...t.tears[1]} photo="/images/dony/factory-floor.webp" paper="#030723" below="#EEF0FA" />
 
     {/* 02 FACTORY — an order becomes a workflow, step by step */}
     <section id="factory" className="on-paper bg-mist">
       <div data-flow className="flow mx-auto grid max-w-7xl items-center gap-10 px-6 py-14 md:px-12 lg:grid-cols-[.8fr_1.2fr]">
         <div className="flex flex-col gap-6">
-          <Chapter n="02" name={t.tears[1].title} />
           <h2 className="text-[clamp(1.75rem,3vw,2.6rem)] leading-[1.08] font-extrabold tracking-[-.03em]">{t.factory.title}</h2>
           <p className="text-lg leading-relaxed text-ink-muted">{t.factory.lead}</p>
         </div>
@@ -155,7 +144,10 @@ export default async function Home() {
               <p className="text-sm text-ink"><span className="sr-only">{t.factory.order}</span>{t.factory.order.split("").map((c, i) => <span key={i} aria-hidden="true" className="ch">{c}</span>)}</p>
               <p className="mt-3 flex items-center justify-end gap-2 text-xs text-ink-muted"><span>WeaveLink</span><span aria-hidden="true" className="grid size-6 place-items-center rounded-full bg-dony text-paper">↑</span></p>
             </div>
-            <ol data-workflow className="relative mx-auto mt-6 flex max-w-md flex-col gap-3 rounded-2xl bg-[linear-gradient(135deg,#E8EBFF,#F3EEFF_50%,#FFFBD6)] p-4">
+            <ol data-workflow className="relative mx-auto mt-6 flex max-w-md flex-col gap-3 rounded-2xl bg-[linear-gradient(135deg,#E8EBFF,#F3EEFF_50%,#FFFBD6)] p-4 pl-11">
+              {/* The thread of act 02: a running stitch down the steps, sewn in Dony blue as the visitor reads on. */}
+              <li aria-hidden="true" className="pointer-events-none absolute top-7 bottom-7 left-5 w-0 list-none [border-left:2px_dashed_#06104A4D]" />
+              <li aria-hidden="true" data-grow className="pointer-events-none absolute top-7 bottom-7 left-[19px] w-[3px] origin-top list-none rounded-full bg-dony shadow-[0_0_10px_#0000FE66]" />
               {steps.map((f, i) => <li data-node key={f.id} className="relative rounded-xl shadow-sm">
                 <span data-node-glow aria-hidden="true" className="node-glow pointer-events-none absolute -inset-[3px] rounded-[.9rem]" />
                 <div className="relative flex items-start gap-3 rounded-xl bg-paper p-4">
@@ -173,19 +165,24 @@ export default async function Home() {
       </div>
     </section>
 
-    <Tear n="03" {...t.tears[2]} chapter={t.chapter} vi={vi} photo="/images/dony/jerseys-rack.webp" paper="#EEF0FA" light next="#030723" />
-
-    {/* 03 WHO WE SEW FOR — real projects on a curved carousel that turns as you scroll or drag */}
-    <section id="work" aria-label={t.work.name} className="grain relative bg-[radial-gradient(80%_45%_at_50%_62%,#1B2BFF33,transparent_70%),linear-gradient(180deg,#030723,#020414)] text-paper">
-      <WorkCarousel work={f.work} lang={lang} />
-    </section>
-
-    {/* 04 RECOGNITION — Dony's own photos of the certificates */}
-    <section id="awards" className="on-paper relative bg-paper px-6 py-14 md:px-12 md:py-14">
-      <Seam color="#020414" />
+    {/* ACT 02 · PROOF — what the factory earns: the rating, Dony's own certificate photos, then the reviews. Same mist
+        as the factory, parted from it by space only; act 03 slides over its foot. */}
+    <section id="proof" className="on-paper relative bg-mist px-6 pt-10 pb-40 md:px-12">
       <div className="mx-auto flex max-w-6xl flex-col gap-10">
-        <Chapter n="04" name={t.awards.name} />
-        <h2 data-words className="max-w-3xl text-[clamp(1.75rem,3vw,2.6rem)] leading-[1.08] font-extrabold tracking-[-.03em]"><Words text={t.awards.title} /></h2>
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div className="flex flex-col gap-4">
+            <p data-reveal className="font-mono text-xs tracking-[.2em] uppercase text-dony">{t.voices.name}</p>
+            <h2 data-words className="text-[clamp(1.75rem,3vw,2.6rem)] leading-[1.08] font-extrabold tracking-[-.03em]"><Words text={t.voices.title} /></h2>
+          </div>
+          <div className="flex items-center gap-5">
+            <p className="text-[clamp(3rem,5vw,4.4rem)] leading-none font-extrabold tracking-[-.05em] text-dony"><span data-count={rating.score}>{rating.score}</span><span className="sr-only">{t.voices.outOf}</span></p>
+            <div><p className="text-xl text-thread-ink" aria-hidden="true">★★★★★</p><p><strong>{t.voices.reviews(rating.count)}</strong> {t.voices.on}</p></div>
+          </div>
+        </div>
+        <div className="flex flex-col gap-4 pt-2">
+          <p data-reveal className="font-mono text-xs tracking-[.2em] uppercase text-dony">{t.awards.name}</p>
+          <h2 data-words className="max-w-3xl text-[clamp(1.75rem,3vw,2.6rem)] leading-[1.08] font-extrabold tracking-[-.03em]"><Words text={t.awards.title} /></h2>
+        </div>
         <div className="grid items-start gap-12 md:grid-cols-2">
           {f.awards.map(a => <article key={a.title} className="flex flex-col gap-5">
             <div data-reveal className="overflow-hidden rounded-xl bg-mist"><img data-zoom src={a.image} alt={a.alt} width={a.width} height={a.height} loading="lazy" decoding="async" className="aspect-[4/3] h-auto w-full object-cover object-top" /></div>
@@ -196,60 +193,38 @@ export default async function Home() {
             </div>
           </article>)}
         </div>
-      </div>
-    </section>
-
-    {/* 05 VOICES — a field of reviews; the one in focus comes forward and glows */}
-    <section id="reviews" className="on-paper relative bg-mist px-6 py-14 md:px-12 md:py-14">
-      <Seam color="#FFFFFF" flip />
-      <div className="mx-auto flex max-w-6xl flex-col gap-10">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <div className="flex flex-col gap-4">
-            <Chapter n="05" name={t.voices.name} />
-            <h2 data-words className="text-[clamp(1.75rem,3vw,2.6rem)] leading-[1.08] font-extrabold tracking-[-.03em]"><Words text={t.voices.title} /></h2>
-          </div>
-          <div className="flex items-center gap-5">
-            <p className="text-[clamp(3rem,5vw,4.4rem)] leading-none font-extrabold tracking-[-.05em] text-dony"><span data-count={rating.score}>{rating.score}</span><span className="sr-only">{t.voices.outOf}</span></p>
-            <div><p className="text-xl text-thread-ink" aria-hidden="true">★★★★★</p><p><strong>{t.voices.reviews(rating.count)}</strong> {t.voices.on}</p></div>
-          </div>
-        </div>
         <ReviewField reviews={f.reviews} originalLabel={t.voices.original} />
       </div>
     </section>
 
-    {/* 06 MAKE YOURS — try a Dony garment: fabric colour, logo, position */}
-    <section id="studio" className="grain relative isolate overflow-hidden bg-abyss px-6 py-14 text-paper md:px-12 md:py-14">
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(70%_60%_at_15%_0%,#0000FE77,transparent_70%),radial-gradient(50%_40%_at_100%_70%,#FFF11022,transparent_70%)]" />
-      <Seam color="#EEF0FA" />
+    {/* ACT 03 slides over the foot of act 02 as one dark sheet with rounded shoulders: the page's second and last
+        change of background. */}
+    <div data-act3 className="relative z-10 -mt-28 -mb-12 overflow-hidden rounded-t-[2.5rem] bg-abyss shadow-[0_-30px_60px_-30px_#0B103080] md:rounded-t-[4rem]">
+    {/* ACT 03 · WHO WE SEW FOR — real projects on a curved carousel */}
+    <section id="work" aria-label={t.work.name} className="grain relative bg-[radial-gradient(80%_45%_at_50%_62%,#1B2BFF33,transparent_70%),linear-gradient(180deg,#030723,#030723)] text-paper">
+      <WorkCarousel work={f.work} lang={lang} />
+    </section>
+    {/* ACT 03 · MAKE YOURS — try a Dony garment, then take the next step */}
+    <section id="studio" className="grain relative isolate overflow-hidden px-6 pt-16 pb-20 text-paper md:px-12">
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(70%_50%_at_15%_40%,#0000FE55,transparent_70%),radial-gradient(50%_40%_at_100%_70%,#FFF11022,transparent_70%)]" />
       <div className="mx-auto flex max-w-7xl flex-col gap-12">
         <div className="grid items-end gap-8 lg:grid-cols-[1.1fr_1fr]">
           <div className="flex flex-col gap-5">
-            <Chapter n="06" name={t.make.name} dark />
+            <p data-reveal className="font-mono text-xs tracking-[.2em] uppercase text-thread">{t.make.name}</p>
             <h2 data-words className={`${vi ? "text-[clamp(1.8rem,3vw,2.7rem)] leading-[1.08]" : "text-[clamp(1.9rem,3.4vw,3rem)] leading-[1]"} font-extrabold tracking-[-.035em]`}><Words text={t.make.title} /></h2>
           </div>
           <div data-reveal className="flex flex-col gap-5">
             <p className="text-lg leading-relaxed text-paper/85">{t.make.lead}</p>
-            <div className="flex flex-wrap gap-3">
-              <a href="/catalog" className="group inline-flex min-h-12 items-center gap-2 rounded-full bg-thread px-6 font-extrabold text-ink no-underline shadow-[0_0_40px_#FFF11055] transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-[0_0_60px_#FFF11088] active:scale-95">{t.make.start} <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></a>
-              <a href="/contact" className="inline-flex min-h-12 items-center rounded-full border border-paper/40 px-6 font-bold text-paper no-underline transition-colors hover:border-thread hover:text-thread">{t.make.ask}</a>
-            </div>
           </div>
         </div>
         <div data-reveal className="rounded-[2rem] border border-paper/10 bg-[linear-gradient(160deg,#ffffff0d,#ffffff03)] p-5 md:p-10"><StudioSlot lang={lang} /></div>
-      </div>
-      <Seam color="#FFFFFF" flip below />
-    </section>
-
-    {/* 07 NEXT STEP — the story ends where the order begins: pick from the catalogue, or talk to Dony */}
-    <section id="next" className="on-paper relative isolate overflow-hidden bg-paper px-6 py-14 md:px-12 md:py-14">
-      <div className="mx-auto flex max-w-6xl flex-col gap-12">
-        <div className="flex flex-col items-center gap-5 text-center">
-          <Chapter n="07" name={t.end.name} />
+        {/* The next step closes this block: pick from the catalogue, or talk to Dony. */}
+        <div id="next" className="flex flex-col items-center gap-5 pt-6 text-center">
           <h2 data-words className={`max-w-4xl ${vi ? "text-[clamp(1.8rem,3vw,2.7rem)] leading-[1.1]" : "text-[clamp(1.9rem,3.4vw,3rem)] leading-[1.04]"} font-extrabold tracking-[-.04em]`}><Words text={t.end.title} /></h2>
-          <p data-reveal className="max-w-2xl text-lg leading-relaxed text-ink-muted">{t.end.lead}</p>
+          <p data-reveal className="max-w-2xl text-lg leading-relaxed text-paper/80">{t.end.lead}</p>
         </div>
         <div className="grid gap-6 md:grid-cols-2">
-          <a data-reveal href="/catalog" className="end-card group relative isolate flex min-h-[28rem] flex-col justify-end gap-3 overflow-hidden rounded-[2rem] p-9 text-paper no-underline">
+          <a data-reveal href="/catalog" className="end-card group relative isolate flex min-h-[22rem] flex-col justify-end gap-3 overflow-hidden rounded-[2rem] p-9 text-paper no-underline">
             <img src="/images/dony/sport-tees.webp" alt="" width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
             <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#03072310_15%,#030723f0_80%)]" />
             <span className="font-mono text-sm tracking-[.14em] text-thread uppercase">01 · {t.end.catalog.kicker}</span>
@@ -257,7 +232,7 @@ export default async function Home() {
             <span className="max-w-md leading-relaxed text-paper/85">{t.end.catalog.text}</span>
             <span className="mt-4 inline-flex min-h-12 w-fit items-center gap-2 rounded-full bg-thread px-6 font-extrabold text-ink shadow-[0_0_40px_#FFF11055] transition-shadow group-hover:shadow-[0_0_60px_#FFF11099]">{t.end.catalog.cta} <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></span>
           </a>
-          <a data-reveal href="/contact" className="end-card group relative isolate flex min-h-[28rem] flex-col justify-end gap-3 overflow-hidden rounded-[2rem] bg-dony p-9 text-paper no-underline">
+          <a data-reveal href="/contact" className="end-card group relative isolate flex min-h-[22rem] flex-col justify-end gap-3 overflow-hidden rounded-[2rem] bg-dony p-9 text-paper no-underline">
             <img src="/images/dony/workshop-folding.webp" alt="" width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
             <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#0000FE00_15%,#0000FEcc_55%,#0000FE_80%)]" />
             <span className="font-mono text-sm tracking-[.14em] text-thread uppercase">02 · {t.end.contact.kicker}</span>
@@ -269,6 +244,7 @@ export default async function Home() {
         </div>
       </div>
     </section>
+    </div>
 
   </main>;
 }

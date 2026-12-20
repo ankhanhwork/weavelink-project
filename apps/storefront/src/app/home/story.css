@@ -57,7 +57,7 @@
 .hint { animation: story-hint 1s 1.2s ease-out both; }
 
 /* Torn break: without JS (or with reduced motion) the sheet is already ripped open. */
-.tear-top { transform: translateY(-150%); }
+.tear-top { transform: translateY(-125%); }
 .tear-bottom { transform: translateY(150%); }
 .tear-seam { transform: scaleX(0); }
 

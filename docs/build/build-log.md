@@ -6887,3 +6887,20 @@ Verification on the integrated branch: workspace typecheck and production builds
     - The belief photo fades over less height (12% instead of 20%).
   - `home/seam.tsx`: new `light` option draws a dark cord under the yellow thread on pale fills or photos. It is used above break 03 and below break 02.
 - Checks: typecheck and build. Captured all three breaks and the joins below them at 1440×900: no leftover torn paper or empty band, and every thread is visible. No page errors.
+
+## 2026-12-20 +07:00 — Claude (for Tester 2) — feat/compact-layout — Homepage in three acts, one running thread
+
+- Task: the owner felt the threads cut the homepage into too many parts. Research report `reports/Chuyển cảnh giữa các phần.md` (outside the repo); the owner approved its three-act proposal.
+- Changed:
+  - `app/page.tsx`: the page is now three acts with two background changes in total.
+    - Act 01 (dark): hero, then the beliefs. The hero is shorter, so the "01" label peeks in under it.
+    - Act 02 (light): one torn break, then the factory, then recognition and reviews merged into one block (`#proof`).
+    - Act 03 (dark): one sheet with rounded top corners that slides over the end of act 02. It holds the client carousel, then "Make yours", which now ends with the two next-step cards.
+    - All ten `Seam` lines are gone, and so are breaks 01 and 03. Chapter numbers 04–07 are gone too. `home/seam.tsx` stays, because the catalog uses it.
+    - The remaining break is a single sheet in the act-01 colour. The thread glows across its foot and the sheet flies up out of the frame, torn edge and all. The photo fades into the act-02 mist at its foot, so there is no line on either side.
+    - Beside the factory steps, a dashed stitch is sewn in Dony blue as the reader scrolls.
+  - `home/chapter-rail.tsx`: five entries instead of seven, grouped by act, with a yellow thread that is sewn down the rail as the reader goes down the page.
+  - `home/story-motion.tsx`, `home/story.css`: a new break animation (`once`, no pin) and the scrubbed factory stitch. Under reduced motion the sheet is already gone and the stitch is fully drawn.
+- Checks:
+  - Typecheck, build and `npm test` (476/476) pass.
+  - Walked the whole page at 1440×900 with no page errors. Homepage height is about 8.4k px, down from about 9.3k px.

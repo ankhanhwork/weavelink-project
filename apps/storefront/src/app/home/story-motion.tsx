@@ -40,20 +40,21 @@ export function StoryMotion() {
         if (!ctx.conditions?.full) return;
         const wide = ctx.conditions.wide, ease = "expo.out";
 
-        // Torn breaks: the thread cuts across the sheet, the two halves rip apart (up and down, with a slight twist),
-        // the photo behind develops from grey into colour and the chapter title rises.
-        // It plays by itself once the break is well in view; the page never holds the scroll for it.
+        // The chapter break: the thread glows across the foot of the act-01 sheet, the sheet tears off and flies up out of
+        // the frame (torn edge too), the photo behind develops from grey into colour and the title rises. It plays by
+        // itself once the break is well in view; the page never holds the scroll for it.
         q("[data-tear]").forEach(el => {
           const get = (k: string) => el.querySelector(`[data-tear-${k}]`);
-          gsap.timeline({ defaults: { duration: 1 }, scrollTrigger: { trigger: el, start: "top 55%", once: true } }).timeScale(.55)
-            .fromTo(get("seam"), { scaleX: 0, autoAlpha: 1 }, { scaleX: 1, duration: .35, ease: "power2.inOut" }, 0)
-            .fromTo(get("top"), { y: 0, yPercent: 0, rotate: 0 }, { y: 0, yPercent: -150, rotate: 0, duration: 1, ease: "power3.inOut" }, .32)
-            .fromTo(get("bottom"), { y: 0, yPercent: 0, rotate: 0 }, { y: 0, yPercent: 150, rotate: 0, duration: 1, ease: "power3.inOut" }, .32)
-            .to(get("seam"), { autoAlpha: 0, duration: .2 }, .38)
-            .fromTo(get("img"), { scale: 1.35 }, { scale: 1, duration: 1.5, ease: "none" }, .2)
-            .fromTo(get("grey"), { autoAlpha: 1 }, { autoAlpha: 0, duration: .7, ease: "none" }, .8)
-            .from(get("title"), { yPercent: 60, autoAlpha: 0, duration: .7, ease: "power3.out" }, .85);
+          gsap.timeline({ scrollTrigger: { trigger: el, start: "top 60%", once: true } }).timeScale(.6)
+            .fromTo(get("seam"), { scaleX: 0 }, { scaleX: 1, duration: .4, ease: "power2.inOut" }, 0)
+            .fromTo(get("top"), { yPercent: 0 }, { yPercent: -125, duration: 1.1, ease: "power3.in" }, .4)
+            .fromTo(get("img"), { scale: 1.3 }, { scale: 1, duration: 1.6, ease: "power2.out" }, .4)
+            .fromTo(get("grey"), { autoAlpha: 1 }, { autoAlpha: 0, duration: .8, ease: "none" }, .9)
+            .from(get("title"), { yPercent: 40, autoAlpha: 0, duration: .8, ease: "power3.out" }, 1);
         });
+
+        // Threads that are sewn as the reader goes on (the running stitch beside the factory steps).
+        q("[data-grow]").forEach(el => gsap.fromTo(el, { scaleY: 0 }, { scaleY: 1, ease: "none", scrollTrigger: { trigger: el.parentElement ?? el, start: "top 75%", end: "bottom 55%", scrub: .6 } }));
 
         // Belief: four scenes take turns in one screen by themselves while it is on screen (no scroll pin),
         // and pause while the visitor points at them.
