@@ -1,5 +1,6 @@
 "use client";
 import {Breadcrumbs} from "../../breadcrumbs";
+import {contactTimes,type ContactTime} from "../../../../../../packages/domain/design/request";
 import {useEffect,useRef,useState} from "react";
 import type {FormEvent} from "react";
 import {artworkMime} from "../../../../../../packages/domain/design/image-type";
@@ -7,7 +8,7 @@ async function call(url:string,init?:RequestInit){const r=await fetch(url,{...in
 type Card={name:string;detail:string;image:string|null};
 const MAX_FILES=5;
 export function RequestForm({productId,card}:{productId:string;card:Card|null}){
-  const [name,setName]=useState(""),[requirements,setRequirements]=useState(""),[buyerType,setBuyerType]=useState(""),[company,setCompany]=useState(""),[phone,setPhone]=useState(""),[quantity,setQuantity]=useState(""),[files,setFiles]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[dragging,setDragging]=useState(false);
+  const [name,setName]=useState(""),[requirements,setRequirements]=useState(""),[buyerType,setBuyerType]=useState(""),[company,setCompany]=useState(""),[phone,setPhone]=useState(""),[quantity,setQuantity]=useState(""),[files,setFiles]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[dragging,setDragging]=useState(false),[sentTo,setSentTo]=useState(""),[contactTime,setContactTime]=useState<ContactTime>("Anytime");
   const staged=useRef<{id:string;ticket:string}[]|null>(null),mutation=useRef<{payload:string;key:string}|null>(null);
   useEffect(()=>{const c=new AbortController();call(`/api/designs/workspace?product_id=${productId}`,{signal:c.signal}).then(b=>setName(b.rules.name)).catch(e=>{if(!c.signal.aborted)setError(e.message);});return()=>c.abort();},[productId]);
   async function submit(e:FormEvent<HTMLFormElement>){
@@ -21,14 +22,16 @@ export function RequestForm({productId,card}:{productId:string;card:Card|null}){
         for(const [i,u] of uploads.entries()){const r=await fetch(u.url,{method:"PUT",headers:{"Content-Type":descriptors[i].mime,"x-upsert":"false"},body:files[i]});if(!r.ok)throw new Error("Reference upload failed. Retry submission; your requirements are preserved.");}
         staged.current=uploads.map((u:{id:string;ticket:string})=>({id:u.id,ticket:u.ticket}));
       }
-      const payload=JSON.stringify({product_id:productId,buyer_type:buyerType,estimated_quantity:quantity?Number(quantity):null,contact_phone:phone||null,company_name:buyerType==="BusinessBuyer"?company||null:null,requirements,requested_deadline:selectedDeadline||null,attachment_ids:(staged.current??[]).map(u=>u.id),upload_tickets:(staged.current??[]).map(u=>u.ticket)});
+      const payload=JSON.stringify({product_id:productId,buyer_type:buyerType,estimated_quantity:quantity?Number(quantity):null,contact_phone:phone,preferred_contact_time:contactTime,company_name:buyerType==="BusinessBuyer"?company||null:null,requirements,requested_deadline:selectedDeadline||null,attachment_ids:(staged.current??[]).map(u=>u.id),upload_tickets:(staged.current??[]).map(u=>u.ticket)});
       if(mutation.current?.payload!==payload)mutation.current={payload,key:crypto.randomUUID()};
-      const b=await call("/api/design-requests",{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":mutation.current.key},body:payload});window.location.assign(b.target_route);
+      const b=await call("/api/design-requests",{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":mutation.current.key},body:payload});setSentTo(b.target_route);
     }catch(e){const message=e instanceof Error?e.message:"Request could not be submitted.";setError(message);if(message.startsWith("INVALID_UPLOAD:")){staged.current=null;mutation.current=null;}}finally{setBusy(false);}
   }
   function pick(list:FileList|null){const next=[...files,...Array.from(list??[])];if(next.length>MAX_FILES){setError(`Choose up to ${MAX_FILES} reference images.`);return;}setError("");setFiles(next);staged.current=null;mutation.current=null;}
   function remove(i:number){setFiles(files.filter((_,n)=>n!==i));staged.current=null;mutation.current=null;}
   const count=[...requirements.trim()].length;
+  // In-page dialog: embedded browsers auto-answer window.alert.
+  const sent=sentTo&&<dialog className="dr-dialog" aria-labelledby="sent-title" ref={node=>{if(node&&!node.open)node.showModal();}} onCancel={e=>e.preventDefault()}><h2 id="sent-title">Request sent!</h2><p><span>Dony will contact you at</span> <b>{phone}</b>.</p><div className="dr-actions"><button type="button" className="dr-btn dr-primary" onClick={()=>window.location.assign(sentTo)}>View my request</button></div></dialog>;
   return <main className="design-page dr-page"><Breadcrumbs trail={[["Catalog","/catalog"],[card?.name||name||"Product",`/products/${productId}`],["Request a design"]]}/>
     <header className="dr-heading"><span/><h1>Request a design</h1><p>Share your ideas and let our design team turn them into a production-ready design.</p></header>
     <div className="dr-layout"><form className="dr-card dr-form" onSubmit={submit}>
@@ -36,9 +39,9 @@ export function RequestForm({productId,card}:{productId:string;card:Card|null}){
         <div className="dr-product">{card?.image?<img src={card.image} alt=""/>:<span className="dr-product-img"/>}<div><strong>{card?.name||name||"Loading product…"}</strong>{card?.detail&&<small>{card.detail}</small>}</div><a href={`/products/${productId}`}>Change</a></div></div>
       <label className="dr-field"><span className="dr-label">Ordering for <i>*</i></span><select required disabled={busy} value={buyerType} onChange={e=>setBuyerType(e.target.value)}><option value="" disabled>Choose one</option><option value="BusinessBuyer">My company (uniforms for staff)</option><option value="Individual">Myself (individual, B2C)</option></select></label>
       {buyerType==="BusinessBuyer"&&<label className="dr-field"><span className="dr-label">Company name (optional)</span><input maxLength={200} disabled={busy} value={company} onChange={e=>setCompany(e.target.value)} autoComplete="organization"/></label>}
-      <label className="dr-field"><span className="dr-label">Phone or Zalo number (optional)</span><input type="tel" maxLength={20} disabled={busy} value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></label>
+      <label className="dr-field"><span className="dr-label">Phone or Zalo number <i>*</i></span><input type="tel" required maxLength={20} disabled={busy} value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/><small className="dr-hint">Our staff contact you on this number to discuss the design.</small></label><label className="dr-field"><span className="dr-label">Best time to contact you</span><select value={contactTime} onChange={e=>setContactTime(e.target.value as ContactTime)}>{Object.entries(contactTimes).map(([value,text])=><option key={value} value={value}>{text}</option>)}</select></label>
       <label className="dr-field"><span className="dr-label">Expected quantity (optional)</span><input type="number" min={1} max={100000} step={1} disabled={busy} value={quantity} onChange={e=>setQuantity(e.target.value)}/><small className="dr-hint">An estimate is enough. You set sizes and exact quantities when you order.</small></label>
-      <label className="dr-field"><span className="dr-label">2. Requirements <i>*</i></span><span className="dr-textarea"><textarea required maxLength={10000} rows={6} disabled={busy} value={requirements} onChange={e=>setRequirements(e.target.value)} placeholder="Describe your design idea, style, colours, logo placement or inspiration…" aria-describedby="requirements-count"/><small id="requirements-count" className={count>0&&(count<20||count>5000)?"is-off":""}>{count} / 5000</small></span><small className="dr-hint">At least 20 characters.</small></label>
+      <label className="dr-field"><span className="dr-label">2. Requirements <i>*</i></span><span className="dr-textarea"><textarea required maxLength={10000} rows={6} disabled={busy} value={requirements} onChange={e=>setRequirements(e.target.value)} placeholder="Describe your design idea, style, colours, logo placement or inspiration…" aria-describedby="requirements-count"/><small id="requirements-count" className={count>5000?"is-off":""}>{count} / 5000</small></span></label>
       <label className="dr-field"><span className="dr-label">3. Requested deadline (optional)</span><input type="date" name="requested_deadline" disabled={busy}/><small className="dr-hint">Must be at least 3 calendar days ahead. Not guaranteed.</small></label>
       <div className="dr-field"><span className="dr-label">4. Reference images (optional)</span>
         <label className={`dr-drop${dragging?" is-over":""}`} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);if(!busy)pick(e.dataTransfer.files);}}>
@@ -47,11 +50,12 @@ export function RequestForm({productId,card}:{productId:string;card:Card|null}){
           <input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{pick(e.target.files);e.target.value="";}}/></label>
         {files.length>0&&<ul className="dr-files">{files.map((f,i)=><li key={`${i}-${f.name}`}><span>{f.name}</span><small>{(f.size/1048576).toFixed(1)} MB</small><button type="button" aria-label={`Remove ${f.name}`} disabled={busy} onClick={()=>remove(i)}>×</button></li>)}</ul>}</div>
       {error&&<p role="alert" className="design-alert">{error}</p>}
+      <p className="dr-hint">A design fee, if any, applies only after you confirm it.</p>
       <div className="dr-actions"><a className="dr-btn" href={`/products/${productId}`} onClick={e=>{if((requirements||files.length)&&!window.confirm("Discard this unsubmitted request?"))e.preventDefault();}}>Cancel</a><button className="dr-btn dr-primary" disabled={busy||!name} type="submit">{busy?"Submitting…":"Submit request"}</button></div>
     </form>
     <aside className="dr-card dr-side"><h2>How it works</h2>
-      <ol className="dr-steps"><li><b>Submit your request</b><span>Tell us about your design idea and upload reference images if you have them.</span></li><li><b>Our team reviews</b><span>Dony assesses the request and gets back to you with the design and next steps.</span></li><li><b>Simple work is free</b><span>A Complex request has a separate fee that is proposed later and needs your acceptance. It is collected only with your first eligible production order.</span></li><li><b>Start production</b><span>After you approve the design, order it like any saved design. Nothing is paid at submission.</span></li></ol>
-      <div className="dr-note"><b>Important notes</b><ul><li>Dony can design from scratch for companies and for individual buyers, or rework artwork you already have.</li><li>Reference images stay references; they never become an approved design automatically.</li><li>After submitting, track the request in My designs → Requested.</li></ul></div>
-    </aside></div>
+      <ol className="dr-steps"><li><b>Submit your request</b><span>Tell us your idea and leave your phone or Zalo number.</span></li><li><b>We contact you</b><span>Our staff discuss the details with you by phone or Zalo.</span></li><li><b>Get your final design</b><span>Once agreed, the final design appears in My designs.</span></li><li><b>Order when ready</b><span>A Complex design has a separate fee you accept first. It is collected only with your first production order.</span></li></ol>
+      <div className="dr-note"><b>Important notes</b><ul><li>Dony can design from scratch for companies and for individual buyers, or rework artwork you already have.</li><li>Reference images stay references; they never become an approved design automatically.</li><li>Changes are discussed directly with our staff, not on this website.</li></ul></div>
+    </aside></div>{sent}
   </main>;
 }

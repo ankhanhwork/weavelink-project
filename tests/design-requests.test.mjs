@@ -10,13 +10,13 @@ const actor=crypto.randomUUID(),product=crypto.randomUUID(),pv=crypto.randomUUID
 process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
 process.env.STOREFRONT_ORIGIN="https://store.example.invalid";
 const cookie="__Host-weavelink_customer="+"a".repeat(64),staffCookie="__Host-weavelink_staff="+"b".repeat(64);
-const input={product_id:product,buyer_type:"Individual",requirements:"Synthetic garment design request",requested_deadline:"2026-11-03",attachment_ids:[asset]};
+const input={product_id:product,buyer_type:"Individual",requirements:"Synthetic garment design request",requested_deadline:"2026-11-03",attachment_ids:[asset],contact_phone:"0900000000"};
 const req=(body,path="/api/design-requests",session=cookie,key=crypto.randomUUID())=>new Request("https://store.example.invalid"+path,{method:body?"POST":"GET",headers:{Origin:"https://store.example.invalid",Cookie:session,"Content-Type":"application/json","Idempotency-Key":key},...(body?{body:JSON.stringify(body)}:{})});
 function db(t,override=()=>undefined){const calls=[];t.mock.method(Pool.prototype,"connect",async()=>({async query(sql,args){calls.push({sql,args});const custom=override(sql,args);if(custom!==undefined)return {rows:custom};if(sql.includes("resolve_session"))return {rows:[{user_id:actor,capability:"Customer"}]};if(sql.includes("as today"))return {rows:[{today:"2026-10-31"}]};if(sql.includes("for share of p"))return {rows:[{product_id:product,product_version_id:pv}]};if(sql.includes("as colors"))return {rows:[{}]};if(sql.startsWith("select asset_id"))return {rows:[{asset_id:asset}]};if(sql.startsWith("insert into app_private.outbox_events"))return {rows:[{outbox_event_id:crypto.randomUUID()}]};if(sql.startsWith("select state,version"))return {rows:[{state:"Submitted",version:1,assignee_staff_id:null}]};if(sql.includes("count(*)::integer as total"))return {rows:[{total:0}]};return {rows:[]};},release(){}}));return calls;}
 test("Request fields use calendar dates, Unicode character bounds, distinct owned references and no client fee/actor",()=>{
  assert.equal(requestInput(input,"2026-10-31").requested_deadline,"2026-11-03");
  assert.equal(requestInput({...input,requirements:"😀".repeat(20)},"2026-10-31").requirements.length,40);
- for(const extra of [{requested_deadline:"2026-11-02"},{requested_deadline:"2027-02-29"},{requirements:"😀".repeat(10)},{requirements:"x".repeat(5001)},{attachment_ids:[asset,asset]},{attachment_ids:Array.from({length:6},()=>crypto.randomUUID())},{fee_vnd:0},{customer_id:actor}])assert.throws(()=>requestInput({...input,...extra},"2026-10-31"));
+ for(const extra of [{requested_deadline:"2026-11-02"},{requested_deadline:"2027-02-29"},{requirements:"   "},{contact_phone:undefined},{contact_phone:""},{requirements:"x".repeat(5001)},{attachment_ids:[asset,asset]},{attachment_ids:Array.from({length:6},()=>crypto.randomUUID())},{fee_vnd:0},{customer_id:actor}])assert.throws(()=>requestInput({...input,...extra},"2026-10-31"));
  assert.equal(requestInput({...input,requested_deadline:"2028-02-29"},"2028-02-26").requested_deadline,"2028-02-29");
  for(const state of ["Submitted","UnderReview","FeeProposed","Approved"])assert.ok(canCancelRequest(state,null));
  for(const state of ["Assigned","InProgress","Delivered","Cancelled","Rejected"])assert.ok(!canCancelRequest(state,null));
@@ -44,9 +44,9 @@ test("Exact replay bypasses changed rules, changed key payload conflicts and for
  replay.same=false;assert.equal((await submitRequest(req(input))).status,409);replay=null;foreign=true;
  assert.equal((await submitRequest(req(input))).status,422);assert.ok(!calls.some(c=>c.sql.startsWith("insert into app_private.design_requests")));
 });
-test("Request detail resolves its owned request to the design before recording S26 feedback",async t=>{
- const design=crypto.randomUUID(),calls=db(t,sql=>sql.includes("select d.design_id from app_private.designs")?[{design_id:design}]:sql.includes("review_shared_design")?[{result:{design_id:design,decision:"RevisionRequested"}}]:undefined);
- const response=await reviewSharedDesign(req({action:"revision",expected_version:1,feedback:{change_request_text:"Please change the collar color."}},`/api/design-requests/${id}/review`),id);
+test("Request detail resolves its owned request to the design before recording an S26 approval",async t=>{
+ const design=crypto.randomUUID(),calls=db(t,sql=>sql.includes("select d.design_id from app_private.designs")?[{design_id:design}]:sql.includes("review_shared_design")?[{result:{design_id:design,decision:"Approved"}}]:undefined);
+ const response=await reviewSharedDesign(req({action:"approve",expected_version:1},`/api/design-requests/${id}/review`),id);
  assert.equal(response.status,200);
  const lookup=calls.find(c=>c.sql.includes("select d.design_id from app_private.designs"));
  assert.deepEqual(lookup.args,[id,actor]);
@@ -83,15 +83,12 @@ test("Owned detail/list enforce safe IDs and filters, and Admin triage denies Cu
  assert.equal(safeReturnTo(detailReturn,"Customer"),detailReturn);
  assert.equal(safeReturnTo("/admin/design-requests?role=SalesAdmin","Staff"),"/admin/orders");
 });
-test("S26 revision attachments are limited to three distinct images and rejected on approval",async t=>{
+// Owner decision 2026-12-19: design changes are discussed by phone or Zalo, not on the website.
+test("S26 no longer accepts revision requests or attachments",async t=>{
  const design=crypto.randomUUID(),calls=db(t,sql=>sql.includes("select d.design_id from app_private.designs")?[{design_id:design}]:sql.includes("review_shared_design")?[{result:{design_id:design}}]:undefined);
- const revision={action:"revision",expected_version:1,feedback:{change_request_text:"Please change the collar color."}},ids=[1,2,3,4].map(()=>crypto.randomUUID());
- assert.equal((await reviewSharedDesign(req({...revision,attachment_ids:ids,upload_tickets:[]},`/api/design-requests/${id}/review`),id)).status,422);
- assert.equal((await reviewSharedDesign(req({...revision,attachment_ids:[ids[0],ids[0]],upload_tickets:[]},`/api/design-requests/${id}/review`),id)).status,422);
- assert.equal((await reviewSharedDesign(req({action:"approve",expected_version:1,attachment_ids:[ids[0]],upload_tickets:[]},`/api/design-requests/${id}/review`),id)).status,422);
- assert.ok(!calls.some(c=>c.sql.includes("review_shared_design")||c.sql.includes("update app_private.design_feedback")));
- assert.equal((await reviewSharedDesign(req(revision,`/api/design-requests/${id}/review`),id)).status,200);
- assert.ok(!calls.some(c=>c.sql.includes("update app_private.design_feedback")),"no attachments means no attachment write");
+ for(const body of [{action:"revision",expected_version:1,feedback:{change_request_text:"Please change the collar color."}},{action:"approve",expected_version:1,attachment_ids:[crypto.randomUUID()]}])
+  assert.equal((await reviewSharedDesign(req(body,`/api/design-requests/${id}/review`),id)).status,422);
+ assert.ok(!calls.some(c=>c.sql.includes("review_shared_design")));
 });
 
 test("Staff plan 1.2 / S27: committed due shows Missing, Overdue or Set only for eligible requests", async () => {
@@ -114,12 +111,15 @@ test("retired Reseller Shop is not accepted on new design requests", ()=>{
   assert.throws(()=>requestInput({...input,buyer_type:"ResellerShop"}),{status:422});
 });
 
-test("Optional contact fields are validated and a company name is kept only for a company",()=>{
+test("The phone number is required, other contact fields are validated and a company name is kept only for a company",()=>{
  const extra={estimated_quantity:120,contact_phone:"0901 234 567",company_name:"  Synthetic Co  "};
  const company=requestInput({...input,...extra,buyer_type:"BusinessBuyer"},"2026-10-31");
  assert.deepEqual([company.estimated_quantity,company.contact_phone,company.company_name],[120,"0901234567","Synthetic Co"]);
  assert.equal(requestInput({...input,...extra},"2026-10-31").company_name,null);
- assert.equal(requestInput(input,"2026-10-31").contact_phone,null);
+ assert.equal(requestInput(input,"2026-10-31").estimated_quantity,null);
+ assert.equal(requestInput(input,"2026-10-31").preferred_contact_time,"Anytime");
+ assert.equal(requestInput({...input,preferred_contact_time:"Evening"},"2026-10-31").preferred_contact_time,"Evening");
+ assert.throws(()=>requestInput({...input,preferred_contact_time:"Midnight"},"2026-10-31"),{status:422});
  for(const bad of [{estimated_quantity:0},{estimated_quantity:1.5},{contact_phone:"abc"},{contact_phone:12345678},{company_name:"x".repeat(201)}])assert.throws(()=>requestInput({...input,...bad},"2026-10-31"),{status:422});
 });
 test("Order pre-fill takes the source request first and never carries buyer identity to another buyer",()=>{

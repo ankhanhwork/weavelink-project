@@ -2,13 +2,17 @@ import {DesignError,object,uuid} from "./model.ts";
 
 export const requestStates:readonly string[]=["Submitted","UnderReview","FeeProposed","Approved","Assigned","InProgress","Delivered","Cancelled","Rejected"];
 
+// Owner decision 2026-12-19: the Customer says when Staff should call. Vietnam time.
+export const contactTimes={Anytime:"Any time",Morning:"Morning (8:00–12:00)",Afternoon:"Afternoon (13:00–17:00)",Evening:"Evening (18:00–21:00)"} as const;
+export type ContactTime=keyof typeof contactTimes;
+
 export function requestInput(value:unknown,today:string){
-  const b=object(value,["product_id","requirements","attachment_ids","requested_deadline","upload_tickets","buyer_type","estimated_quantity","contact_phone","company_name"]);
+  const b=object(value,["product_id","requirements","attachment_ids","requested_deadline","upload_tickets","buyer_type","estimated_quantity","contact_phone","company_name","preferred_contact_time"]);
   // Owner decision 2026-12-16: the Customer declares who the garments are for; Sales Admin may reclassify the lead.
   // Owner decision 2026-12-17: Reseller Shop is retired; existing records keep their stored type.
   if(!["BusinessBuyer","Individual"].includes(b.buyer_type as string))throw new DesignError(422,"INVALID_BUYER_TYPE","Choose who the garments are for.",{buyer_type:"Choose company or individual."});
   if(typeof b.product_id!=="string"||!uuid.test(b.product_id))throw new DesignError(422,"INVALID_PRODUCT","Choose a Published product.");
-  if(typeof b.requirements!=="string"||[...b.requirements.trim()].length<20||[...b.requirements.trim()].length>5000)throw new DesignError(422,"INVALID_REQUIREMENTS","Requirements must contain 20–5000 characters.",{requirements:"Use 20–5000 trimmed characters."});
+  if(typeof b.requirements!=="string"||!b.requirements.trim()||[...b.requirements.trim()].length>5000)throw new DesignError(422,"INVALID_REQUIREMENTS","Describe your requirements (at most 5000 characters).",{requirements:"Required; at most 5000 characters."});
   const ids=b.attachment_ids??[];
   if(!Array.isArray(ids)||ids.length>5||ids.some(id=>typeof id!=="string"||!uuid.test(id))||new Set(ids).size!==ids.length)throw new DesignError(422,"INVALID_ATTACHMENTS","Choose up to five distinct private image references.");
   const deadline=b.requested_deadline??null;
@@ -21,11 +25,14 @@ export function requestInput(value:unknown,today:string){
   const quantity=b.estimated_quantity??null;
   if(quantity!==null&&(!Number.isSafeInteger(quantity)||Number(quantity)<1||Number(quantity)>100000))throw new DesignError(422,"INVALID_QUANTITY","Enter the expected quantity as a whole number.",{estimated_quantity:"Use a whole number from 1."});
   const phone=typeof b.contact_phone==="string"?b.contact_phone.replace(/[\s.-]/g,"")||null:b.contact_phone??null;
-  if(phone!==null&&(typeof phone!=="string"||!/^\+?\d{8,15}$/.test(phone)))throw new DesignError(422,"INVALID_PHONE","Enter a phone or Zalo number of 8–15 digits.",{contact_phone:"Use 8–15 digits, optionally starting with +."});
+  // Owner decision 2026-12-19: Staff discuss the design by phone, so the number is required.
+  if(typeof phone!=="string"||!/^\+?\d{8,15}$/.test(phone))throw new DesignError(422,"INVALID_PHONE","Enter a phone or Zalo number of 8–15 digits.",{contact_phone:"Use 8–15 digits, optionally starting with +."});
+  const time=b.preferred_contact_time??"Anytime";
+  if(typeof time!=="string"||!Object.hasOwn(contactTimes,time))throw new DesignError(422,"INVALID_CONTACT_TIME","Choose when we should contact you.",{preferred_contact_time:"Choose one from the list."});
   const rawCompany=b.company_name??null;
   if(rawCompany!==null&&(typeof rawCompany!=="string"||rawCompany.trim().length>200))throw new DesignError(422,"INVALID_COMPANY","Use a company name of at most 200 characters.",{company_name:"At most 200 characters."});
   const company=b.buyer_type==="BusinessBuyer"&&typeof rawCompany==="string"?rawCompany.trim()||null:null;
-  return {estimated_quantity:quantity as number|null,contact_phone:phone as string|null,company_name:company,buyer_type:b.buyer_type as string,product_id:b.product_id,requirements:b.requirements.trim(),attachment_ids:ids as string[],requested_deadline:deadline as string|null,upload_tickets:tickets};
+  return {preferred_contact_time:time as ContactTime,estimated_quantity:quantity as number|null,contact_phone:phone as string,company_name:company,buyer_type:b.buyer_type as string,product_id:b.product_id,requirements:b.requirements.trim(),attachment_ids:ids as string[],requested_deadline:deadline as string|null,upload_tickets:tickets};
 }
 type Declared={buyer_type:string;contact_phone:string|null;company_name:string|null};
 /** S30 pre-fill for a design that came from a request: that request wins over the latest order. */
