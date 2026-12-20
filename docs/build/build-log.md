@@ -6834,3 +6834,142 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Merged 63 dev commits (buyer contact/signer/citizen ID form, quote summary redesign, print zones, catalog) into the batch work. Conflicts in the order form, quote request/create code, order operations, payment page, quote summary, order detail, translations and three docs were resolved by keeping both sides: the new buyer fields stay, and batch choice, sample thresholds by buyer type, batch price share and cancellation requests are re-applied. `batch` was added to the allowed order-input keys because a batch quote stores it.
 - Checks after the merge: `npm ci`, typecheck clean, `npm run build` ok, `npm test` 476/476. Not exercised in a browser: the merged order form and quote summary flow, and a batch registration end to end.
+
+## 2026-12-19 — Ngọc Anh — dev-na-design-service-offline — Design service agreed by phone/Zalo; order keeps its own design files
+
+- Owner decisions (this prompt): no in-app exchange in the design service (no proof review, revision request or reply); Staff publish only the agreed final design (front, back, logo); phone is required and requirements have no minimum length; an order stores front and back stills, logo, a later Staff technical drawing and the order information. These replace the review flow in S24, S26 and S29 (baseline files unchanged).
+- Changed: request form and popup; Customer request and design screens; Staff design workspace and case design view; order form (captures front/back), quote summary, My orders list and detail, Staff order detail (files and drawing upload); order and design APIs; two image routes; Vietnamese strings; tests; migration `20261219090000_design_service_offline_and_order_files.sql`.
+- Checks: `npm run typecheck`, `npm test` 464/464, `npm run build` passed. Not checked: the migration has not run on any database, and no screen was checked in a browser.
+- Service usage: none.
+- Remaining: owner review; apply the migration to the class database after owner approval (the changed screens fail without it); then check on localhost. Orders placed earlier have no design files. The technical drawing accepts images only (no PDF). The unmerged `dev-ak-tech-drawing` branch edits some of the same files and will need reconciling. `lib/feedback-upload.ts` is now unused.
+
+## 2026-12-19 — Ngọc Anh — dev-na-design-service-offline — Call time, progress bar, no version history or customer conversation
+
+- Owner decisions (this prompt): the request form takes a preferred call time; the request page shows Sent → Discussing → Final design ready; the design service shows only the final design (no version list) and no customer conversation. Open: how a customer cancellation with fee/sample payment and shop approval works, and who records fabric, colour, print method and print placement. Neither is implemented.
+- Changed: request form, request domain and server, unapplied migration `20261219090000` (new column), request and design screens, My designs, staff case panel (the Communication tab is now "Internal" with notes and Admin Reviews), staff design workspace, Vietnamese strings, one test.
+- Checks: typecheck, `npm test`, `npm run build`. No browser check; the migration is still not applied.
+- Service usage: none.
+
+## 2026-12-19 — Ngọc Anh — dev-na-design-service-offline — Print specs, replacing the final design, cancel requests
+
+- Owner decisions (this prompt): Staff record fabric, colour, print method and print side once with the final design; the four millimetre fields are removed (position and size belong to the technical drawing); Customer and Staff see these specs read-only; Staff may replace a wrong final design and placed orders keep theirs. After design or sample work, a Customer cancellation is a request: Sales Admin states the amount (design + sample fee), the Customer pays it (simulated), Sales Admin approves; a zero amount is approved directly; unassigned design requests and orders with no design service or sample still cancel directly. The sample revision button is removed (the server path for existing data stays).
+- Changed: unapplied migration `20261219090000` (spec function, replacement, `cancellation_requests` with functions and hold triggers), storefront and staff cancel screens and routes, spec display, publish form, menu, Vietnamese strings, tests.
+- Checks: typecheck, `npm test` (465), `npm run build`. **The migration SQL has never been executed** (no local database); no browser check.
+- Service usage: none.
+- Remaining: apply the migration with owner approval, then walk publish → order → cancel on localhost. `docs/spec/` still describes the old cancellation and revision flow.
+
+## 2026-12-19 — Ngọc Anh — dev-na-design-service-offline — Shop notices and notification codes
+
+- Owner decisions (this prompt): Sales Admin is notified of a new cancel request; every notification names the order (order number) or the design request (`YC-xxxxxxxx`, lead notices `KH-xxxxxxxx`).
+- Changed: unapplied migration `20261219090000` (notices on request and on fee payment), `packages/auth` notification list and panel, request code on the customer request page, staff request card and cancel list, Vietnamese strings, one test.
+- Checks: typecheck, `npm test` (466), `npm run build`. The migration SQL has still never been executed; no browser check.
+
+## 2026-12-19 — Ngọc Anh — dev-na-design-service-offline — Fee wording, unaccepted fee
+
+- Owner decisions (this prompt): shorter submit popup and a fee line under the submit button; "Accept this fee" and "Cancel request" side by side; Sales Admin may change a design fee the Customer has not accepted yet.
+- Changed: request form and detail, assessment rule (`assess` also from `FeeProposed`), triage notice, staff request card, Vietnamese strings, one test.
+- Checks: typecheck, `npm test`, `npm run build`.
+- Service usage: none.
+
+## 2026-12-19 — Ngọc Anh — dev-na-design-service-offline — Migration held: overlapping fee rule in the shared database
+
+- Owner approved applying `20261219090000`. Read-only checks first: the shared database holds migrations that no remote branch contains, including `service_fee_on_decline` and `sample_overdue_warning` (`SERVICE_FEE` payment of design + sample fee after a cancelled order, `create_service_fee`). This overlaps the pay-before-cancel flow here and could charge a Customer twice.
+- Not applied. Needs a team decision on one fee rule.
+- Fixed a syntax error in the unapplied migration (`end $;`). Checks: `npm test` 466.
+- Service usage: Supabase read-only (project list, migration list, one query of migration statements).
+
+## 2026-12-19 — Ngọc Anh — dev-na-design-service-offline — Other final files
+
+- Owner decision (this prompt): all design-service talk happens outside; Staff upload every final file after agreement, including whatever Dony chooses (for example a technical drawing), and the Customer sees them before ordering and on the order.
+- Changed: unapplied migration `20261219090000` (`extra_asset_ids` on the final design and the order files), publish form (optional, up to 5 images), request, order form and order detail screens, staff case and order screens, Vietnamese strings.
+- Not supported: PDF. Migration still not applied (shared-database fee overlap).
+
+## 2026-12-19 — Ngọc Anh — dev-na-design-service-offline — Other final files, database part
+
+- The application code for the previous entry was present but the migration lacked `extra_asset_ids`; added it (columns, publish function, read access, order copy) and a test.
+- Checks: typecheck, `npm test`, `npm run build`. The migration SQL has still never been executed; no browser check.
+
+## 2026-12-19 — Ngọc Anh — dev-na-design-service-offline — PDF final files, database split
+
+- Owner decision (this prompt): do both offered items. Staff may upload other final files and the order drawing as PDF (front, back and logo stay images).
+- Changed: PDF in the staff upload, storage key check, image routes and screens; cancellation SQL moved to `20261219090100_cancellation_requests.sql`; direct cancellation keeps working while that file is not applied.
+- Checks: typecheck, `npm test` (466), `npm run build`. Read-only check of the shared database: every anchor `20261219090000` patches is present and none of its objects exist. **Neither file is applied**; the SQL has never been executed; no browser check.
+- Next: owner reviews the flow, then apply `20261219090000` only. `20261219090100` waits for the team's decision on the fee rule.
+- Service usage: Supabase read-only (one query).
+
+## 2026-12-19 — Ngọc Anh — dev-na-design-service-offline — Cancel fee by stage
+
+- Owner decisions (this prompt): a cancellation is charged only for the step reached; follow the agreed cancel flow regardless of the other service-fee work; keep the digital-design approval step for both order paths.
+- Changed: unapplied `20261219090100` (sample fee suggested only once a sample was started), customer and staff wording, Vietnamese strings.
+- Checks: typecheck, `npm test`, `npm run build`. No SQL applied, no browser check.
+- Open: how a Customer edits a self-designed order's images/fabric/colour/print from the order page.
+
+## 2026-12-19 — Ngọc Anh — dev-na-design-service-offline — Edit design from the order form
+
+- Owner decision (this prompt): prefilled design fields are editable through an "Edit design" button, for self-made designs only; agreed Dony finals stay locked.
+- Changed: order form (button, typed details kept in sessionStorage), design tool (`from=order` returns to the order after saving), Vietnamese strings.
+- Checks: typecheck, `npm test`, `npm run build`. No browser check; no SQL applied.
+
+## 2026-12-19 — Ngọc Anh — dev-na-design-service-offline — Editable order fields, database applied
+
+- Owner decisions (this prompt): in both order paths the Customer may click and change the prefilled fabric, colour, print method, side, front, back and logo; apply both database files and open localhost.
+- Changed: order form, order pages, quote/order server code, `20261219090000` (order spec and customer changes), clearer print-combination errors, Vietnamese strings.
+- Database (shared, project teuzimpjbapkmovepmlc): applied `20261219165327 design_service_offline_and_order_files` and `20261219165511 design_service_cancellations`; stored SQL matches the repository files. The first cancel attempt failed (nothing changed) because another member's `20261219152953 cancellation_requests` already owns that table name, so ours is `design_service_cancellations`.
+- Checks: typecheck, `npm test` (466), `npm run build`; a rolled-back SQL smoke test of the design-request cancel flow and the order file/spec functions passed. Signed-in browser flows and the publish-final function have not been exercised.
+- Open: the team must choose one cancel flow before merging.
+
+## 2026-12-20 — Ngọc Anh — dev-na-design-service-offline — Sticky estimate
+
+- Owner decisions (this prompt): use this branch's cancel flow, not the other member's; show a running estimate fixed at the bottom of the order form.
+- Changed: order form and `orders.ts` (shipping and design fee for the estimate), storefront CSS, Vietnamese strings.
+- Read-only database check: this branch calls none of the other cancel flow's functions and that flow adds no trigger on orders or requests; nothing of theirs was changed.
+- Checks: typecheck, `npm test` (466), `npm run build`; sticky position checked with a mock page only.
+
+## 2026-12-20 — Ngọc Anh — dev-na-design-service-offline — Merge latest dev for local testing
+
+- Fast-forwarded the branch to `origin/dev` 44b6615e (31 commits) and reapplied the uncommitted design-service work; kept both sides of the two append conflicts (storefront CSS, this log). Nothing committed or pushed.
+- Checks: `npm ci`, typecheck, `npm test` 467/467, `npm run build`. Signed-in screens still untested.
+- Safety copy of the pre-merge work: `git stash` entry "design-service before pulling dev 2026-12-20".
+
+## 2026-12-20 — Ngọc Anh — dev-na-design-service-offline — Pay-and-cancel, staff design card, print side
+
+- Owner decisions (this prompt), replacing the earlier quote-and-approve cancel flow: Customer confirms the fee in a popup and cancels at once; Staff are only notified and see it on the order or request (Cancel requests page removed). Side field removed from the Staff form; running estimate removed; design card simplified.
+- Routine choice to confirm: without a Staff print side, the Customer chooses it on the order form (it changes the price).
+- Database: applied `design_service_pay_and_cancel` (file `20261220090000_cancel_pay_and_cancel.sql`) to the shared project; it changes only this branch's cancellation and design-spec functions and withdraws open requests of the old flow.
+- Checks: rolled-back SQL run of `cancellation_confirm` for one request and one order; typecheck, `npm test` 467/467, `npm run build`. Signed-in screens not tested.
+
+## 2026-12-20 — Ngọc Anh — dev-na-design-service-offline — Keep the side field as "Print side"
+
+- Owner decision (this prompt): keep the Staff field, renamed Side → Print side; the order form is prefilled with it again. Supersedes the Customer-chooses-side change in the previous entry.
+- Database: applied `design_service_restore_print_side` (file `20261220100000_restore_design_print_side.sql`), restoring the print side in the design spec.
+- Checks: typecheck, `npm test`, `npm run build`. Signed-in screens not tested.
+
+## 2026-12-20 — Ngọc Anh — dev-na-design-service-offline — Print side kept on the Staff form
+
+- Owner decision (this prompt), replacing the removal of the Side field: Staff keep recording it, renamed Print side; the order form is prefilled from it again.
+- Database: `design_service_restore_print_side` (file `20261220100000_restore_design_print_side.sql`) is applied to the shared project.
+- Checks: typecheck, `npm test`, `npm run build`. Signed-in screens not tested.
+
+## 2026-12-20 — Ngọc Anh — dev-na-design-service-offline — Print side "Both", final-design naming
+
+- Owner decisions (this prompt): Staff keep a "Print side" field with Front, Back, Both; rename to Add final design / View final design / Sales / Final design / Final design details; remove the empty "No final design yet." blocks.
+- Database (shared project): applied `design_service_restore_print_side`, `design_service_publish_both_sides` and `design_service_both_sides_flag` (files `20261220100000`–`20261220120000`). The last adds `design_version_mockups.both_sides`, because a design holds one placement per artwork file.
+- Checks: typecheck, `npm test` 467/467, `npm run build`. Publishing with "Both" and the signed-in screens are not tested.
+
+## 2026-12-20 — Ngọc Anh — dev-na-design-service-offline — Layout fixes from localhost testing
+
+- "Complete assessment" showed a catalog error once: no database error was logged; the later retry succeeded, so it was a slow or dropped connection. The handler now says the system is slow instead of naming the catalog.
+- Changed: customer request page (columns, no empty preview box), order form design card and sticky quote, red cancel button, Staff design request summary.
+- Checks: typecheck, `npm test` 467/467, `npm run build`; the order card, sticky quote and request page viewed with mock markup. Staff summary and signed-in pages not viewed.
+
+## 2026-12-20 — Ngọc Anh — dev-na-design-service-offline — Merged dev (Batch production, order cancellation requests)
+
+- Owner decision: orders use the team's cancellation flow (MFG-06/07 request and Sales Admin decision). The pay-and-cancel flow applies to design requests only; the app no longer sends an order to it.
+- Changed for this: order pages, `/api/cancellations`, merged `order-operations`, order input keys, styles and translations.
+- The earlier database function still accepts an order id; no app code passes one.
+- Checks after the merge: typecheck, `npm test` 478/478, `npm run build`, both apps answer on localhost. Signed-in cancel screens not run.
+
+## 2026-12-20 — Ngọc Anh — dev-na-design-service-offline — Specifications updated
+
+- Owner asked for `docs/spec` to match the offline design service: MFG-05 (v1.5), S24, S25, S26, S29, S30, S35, S37 and the function list. Older text is kept and marked as superseded by the dated sections.
+- Documentation only; no application tests rerun.

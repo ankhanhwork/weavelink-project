@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
-type Notice={notification_id:string;title:string;body:string;email_delivery_state:string;can_open:boolean;created_at:string;read_at:string|null;earlier?:number};
+type Notice={notification_id:string;title:string;reference?:string|null;body:string;email_delivery_state:string;can_open:boolean;created_at:string;read_at:string|null;earlier?:number};
 export function NotificationPanel({back,portal,inline=false,id,onClose}:{back?:string;portal:"Customer"|"Staff";inline?:boolean;id?:string;onClose?:()=>void}){
   const [items,setItems]=useState<Notice[]>([]),[unread,setUnread]=useState(false),[count,setCount]=useState(0),[total,setTotal]=useState(0),[page,setPage]=useState(1),[busy,setBusy]=useState(true),[pending,setPending]=useState<string|null>(null),[error,setError]=useState(""),[attempt,setAttempt]=useState(0);
   useEffect(()=>{const c=new AbortController();setBusy(true);setError("");fetch(`/api/notifications?${new URLSearchParams({page:String(page),...(unread?{unread:"1"}:{})})}`,{signal:c.signal,cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw new Error(`${b.error.code}: ${b.error.message} · ${b.error.request_id}`);setItems(b.notifications);setCount(b.unread);setTotal(b.total);}).catch(e=>{if(!c.signal.aborted)setError(e.message);}).finally(()=>{if(!c.signal.aborted)setBusy(false);});return()=>c.abort();},[page,unread,attempt]);
@@ -16,7 +16,7 @@ export function NotificationPanel({back,portal,inline=false,id,onClose}:{back?:s
     {error?<div role="alert" className="notification-error"><p>{error}</p><button onClick={()=>setAttempt(n=>n+1)}>Retry</button><a href={`${portal==="Customer"?"/login":"/staff/login"}?return_to=${encodeURIComponent(window.location.pathname+window.location.search)}`}>Sign in again</a></div>
     :busy?<p role="status" className="notification-empty">Loading notifications…</p>
     :<>{items.length?<ul className="notification-list">{items.map(n=>{const content=<><i className="notification-dot" aria-hidden="true"/>
-        <span className="notification-text"><strong>{n.title}{!n.read_at&&<span className="visually-hidden"> (unread)</span>}</strong><span className="notification-body">{n.body}</span>
+        <span className="notification-text"><strong>{n.reference&&<span className="notification-ref">{n.reference} · </span>}{n.title}{!n.read_at&&<span className="visually-hidden"> (unread)</span>}</strong><span className="notification-body">{n.body}</span>
           <small><time dateTime={n.created_at}>{new Date(n.created_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",dateStyle:"short",timeStyle:"short"})}</time>{!!n.earlier&&<> · <span>Earlier updates:</span> {n.earlier}</>}</small></span></>;
       // The open endpoint marks the notice read and redirects; a notice with no reachable target is marked read in place.
       return <li key={n.notification_id} className={n.read_at?"":"notification-unread"}>{n.can_open

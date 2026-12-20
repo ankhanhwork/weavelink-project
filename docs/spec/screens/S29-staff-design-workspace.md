@@ -12,6 +12,15 @@
 | Status | Revised specification 2026-09-27 (decision D-06 in S27). Narrowed from Consultation Detail to Design Workspace; CRM status, notes and reopen moved to S27/S28. Integrated with MFG-05 section 5.4 and S26. |
 
 
+## Owner decision 2026-12-20: design service agreed outside the website
+
+Where this section differs from the text below, this section applies.
+
+- The screen publishes the agreed final design; there is no Draft sharing, customer feedback or reply.
+- A summary shows the Customer's requirements, classification, request status, quantity, company, phone or Zalo number, contact time, needed-by date, assessment, design fee and committed due date.
+- Final design details: fabric, fabric colour, print method, print side (Front, Back, Both), front image (required), back image, logo file, up to five other files (PNG, JPEG, WebP, PDF), note, "Publish final design". Publishing again replaces the current final design; earlier versions remain.
+- A cancelled request shows that the Customer cancelled, the reason and any amount paid.
+
 ## 1. Purpose
 
 **Shown when:** The Sales who owns the lead a design belongs to, or the Sales Admin, does the actual design work for **one specific design** (for example Polo uniform; a Jacket on the same lead has its own workspace): imports a design the customer provided outside WeaveLink, records the customer's confirmation of an imported version, uploads a technical adjustment, uploads new versions for a design service request, shares versions with the customer and reads the customer's feedback per version. This is the only staff screen that writes design assets, DesignVersions, customer-visible replies and staff-recorded version confirmation data (MFG-05); Sales Admin DesignRequest assessment/reject/committed-due administration remains in S27. Every important event here (version shared, feedback received, version approved or superseded, confirmation recorded) is projected to S27/S28; detailed file data stays here. Pipeline stage, design readiness, interactions, internal notes and Admin Reviews stay in S27/S28; logged CRM interactions are shown here read-only. All identifiers and permissions come from the server session; recoverable failures preserve entered values and selected files.

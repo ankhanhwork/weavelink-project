@@ -48,6 +48,13 @@ async function markStaffGroup(client:PoolClient,actor:Actor,id:string){
   await client.query(`update app_private.notifications u set read_at=now() from app_private.notifications n
     where n.notification_id=$1 and n.recipient_user_id=$2 and n.title=$3 and u.recipient_user_id=$2 and u.title=$3 and u.target_route=n.target_route and u.read_at is null`,[id,actor.user_id,staffOrderTitle]);
 }
+/** The code that tells the reader which order or design request a notification is about. */
+export function notificationReference(target:string[]|null,orderNumber?:string){
+  if(!target)return null;
+  const [kind,id]=target;
+  if(kind.startsWith("design-requests"))return `YC-${id.slice(0,8).toUpperCase()}`;
+  return kind==="pipeline"?`KH-${id.slice(0,8).toUpperCase()}`:orderNumber??null;
+}
 export async function notificationList(request:Request,portal:Portal){
   const p=new URL(request.url).searchParams,page=Number(p.get("page")??1),unread=p.get("unread");
   if([...p.keys()].some(k=>!["page","unread"].includes(k)||p.getAll(k).length!==1)||!Number.isInteger(page)||page<1||page>10000||(unread!==null&&unread!=="1"))return failure(422,"INVALID_FILTER","Choose All or Unread and a valid page.");
@@ -64,8 +71,11 @@ export async function notificationList(request:Request,portal:Portal){
     const leadIds=targets.filter(([kind])=>kind==="pipeline").map(([,id])=>id);
     if(leadIds.length)(await client.query("select consultation_id as id from app_private.sales_consultations where consultation_id=any($1::uuid[])",[leadIds])).rows.forEach(r=>allowed.add(r.id));
     if(requestIds.length)(await client.query("select design_request_id as id from app_private.design_requests where design_request_id=any($1::uuid[])",[requestIds])).rows.forEach(r=>allowed.add(r.id));
-    if(orderIds.length)(await client.query("select order_id as id from app_private.orders where order_id=any($1::uuid[])",[orderIds])).rows.forEach(r=>allowed.add(r.id));
-    return Response.json({notifications:rows.map(({target_route,...n})=>({...n,can_open:allowed.has(targetId(target_route,portal,actor)?.[1]??"")})),total:unread==="1"?counts.unread:counts.total,unread:counts.unread,page,page_size:20},{headers});
+    const numbers=new Map<string,string>();
+    if(orderIds.length)(await client.query("select order_id as id,order_number from app_private.orders where order_id=any($1::uuid[])",[orderIds])).rows.forEach(r=>{allowed.add(r.id);numbers.set(r.id,r.order_number);});
+    return Response.json({notifications:rows.map(({target_route,...n})=>{const target=targetId(target_route,portal,actor),number=numbers.get(target?.[1]??"");
+      // The grouped Staff order row already starts its title with the order number.
+      return {...n,reference:number&&String(n.title).startsWith(number)?null:notificationReference(target,number),can_open:allowed.has(target?.[1]??"")};}),total:unread==="1"?counts.unread:counts.total,unread:counts.unread,page,page_size:20},{headers});
   });
 }
 export async function notificationMark(request:Request,portal:Portal){

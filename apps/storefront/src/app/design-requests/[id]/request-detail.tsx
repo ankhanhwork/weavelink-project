@@ -1,68 +1,59 @@
 "use client";
 import {Breadcrumbs} from "../../breadcrumbs";
 import {useEffect,useRef,useState} from "react";
-import {stageImages} from "../../../lib/feedback-upload";
-type SharedVersion={design_id:string;design_version_id:string;version:number;source:string;review_state:string;is_current:boolean;orderable:boolean;change_note:string|null;created_at:string;configuration?:{material:string|null;color:string|null;print_method:string|null};assets:{asset_id:string;side:string}[];feedback:{change_request_text:string;preferred_colour:string|null;additional_notes:string|null;attachment_ids?:string[]}|null;approval:{approved_at:string}|null;replies:{staff_reply_id:string;reply_text:string;created_at:string}[]};
-type Detail={request_id:string;product_id:string;name:string;requirements:string;requested_deadline:string|null;committed_due_at:string|null;state:string;version:number;fee_vnd:string|null;complexity:string|null;proposal_version:number|null;accepted_fee_version:number|null;can_cancel:boolean;attachment_ids:string[];shared_versions:SharedVersion[]};
+import {CancelRequest} from "../../cancel-request";
+import {DesignSpec,OrderStepper,type DesignSpecData} from "@weavelink/auth/order-parts";
+import {contactTimes,type ContactTime} from "../../../../../../packages/domain/design/request";
+type FinalDesign={design_id:string;design_version_id:string;orderable:boolean;created_at:string;configuration?:DesignSpecData|null;images:{front:string;back:string|null;extras:string[]}|null;logos:string[]};
+type Detail={request_id:string;product_id:string;name:string;requirements:string;requested_deadline:string|null;committed_due_at:string|null;state:string;version:number;fee_vnd:string|null;complexity:string|null;accepted_fee_version:number|null;can_cancel:boolean;contact_phone:string|null;preferred_contact_time:ContactTime|null;attachment_ids:string[];shared_versions:FinalDesign[]};
+// Owner decision 2026-12-19: design changes are discussed by phone or Zalo, so this page only shows progress and the agreed final design.
 export function RequestDetail({id,back}:{id:string;back:string}){
-  const [value,setValue]=useState<Detail|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0),[tab,setTab]=useState<"versions"|"references"|"request">("versions"),[shown,setShown]=useState<string|null>(null),[revising,setRevising]=useState(false),[approvedNow,setApprovedNow]=useState(false);
-  const confirmDialog=useRef<HTMLDialogElement>(null);
-  const cancel=useRef<{version:number;key:string}|null>(null),accept=useRef<{version:number;key:string}|null>(null),review=useRef(new Map<string,string>());
+  const [value,setValue]=useState<Detail|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0),[tab,setTab]=useState<"request"|"references">("request"),[shown,setShown]=useState<string|null>(null);
+  const cancel=useRef<{version:number;key:string}|null>(null),accept=useRef<{version:number;key:string}|null>(null);
   useEffect(()=>{const c=new AbortController();setError("");fetch(`/api/design-requests/${id}`,{signal:c.signal,cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw new Error(`${b.error.code}: ${b.error.message} · ${b.error.request_id}`);setValue(b.request);}).catch(e=>{if(!c.signal.aborted)setError(e.message);});return()=>c.abort();},[id,attempt]);
   async function cancelRequest(){if(!value||busy||!window.confirm("Cancel this unassigned request? No payment or refund is involved."))return;if(cancel.current?.version!==value.version)cancel.current={version:value.version,key:crypto.randomUUID()};setBusy(true);setError("");try{const r=await fetch(`/api/design-requests/${id}/cancel`,{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":cancel.current.key},body:JSON.stringify({expected_version:value.version})}),b=await r.json();if(!r.ok)throw new Error(`${b.error.code}: ${b.error.message} · ${b.error.request_id}`);setAttempt(n=>n+1);}catch(e){setError(e instanceof Error?e.message:"Cancellation failed.");}finally{setBusy(false);}}
   async function acceptFee(){if(!value||busy)return;if(accept.current?.version!==value.version)accept.current={version:value.version,key:crypto.randomUUID()};setBusy(true);setError("");try{const r=await fetch(`/api/design-requests/${id}/accept-fee`,{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":accept.current.key},body:JSON.stringify({expected_version:value.version})}),b=await r.json();if(!r.ok)throw new Error(`${b.error.code}: ${b.error.message} · ${b.error.request_id}`);setAttempt(n=>n+1);}catch(e){setError(e instanceof Error?e.message:"Fee acceptance failed.");}finally{setBusy(false);}}
-  async function decide(version:SharedVersion,action:"approve"|"revision",form?:HTMLFormElement){if(!value||busy)return;let feedback:Record<string,string>={};if(action==="revision"&&form){const f=new FormData(form);feedback={change_request_text:String(f.get("change_request_text")??""),preferred_colour:String(f.get("preferred_colour")??""),additional_notes:String(f.get("additional_notes")??"")};}let key=review.current.get(version.design_version_id);if(!key){key=crypto.randomUUID();review.current.set(version.design_version_id,key);}const picked=action==="revision"&&form?[...((form.elements.namedItem("attachments") as HTMLInputElement|null)?.files??[])]:[];if(picked.length>3){setError("Attach up to three images.");return;}setBusy(true);setError("");try{const staged=await stageImages(picked);const r=await fetch(`/api/design-requests/${id}/review`,{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":key},body:JSON.stringify({action,expected_version:version.version,...(action==="revision"?{feedback,...(picked.length?staged:{})}:{})})}),b=await r.json();if(!r.ok)throw new Error(`${b.error.code}: ${b.error.message} · ${b.error.request_id}`);setRevising(false);setApprovedNow(action==="approve");setAttempt(n=>n+1);}catch(e){setError(e instanceof Error?e.message:"Review action failed.");}finally{setBusy(false);}}
   const when=(t:string)=>new Date(t).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",dateStyle:"short",timeStyle:"short"});
   const label=(state:string)=>state.replace(/([a-z])([A-Z])/g,"$1 $2");
-  const img=(v:SharedVersion,a:string)=>`/api/design-requests/${id}/versions/${v.design_version_id}/images/${a}`;
+  const money=(n:string)=>`${Number(n).toLocaleString("vi-VN")} ₫`;
   if(!value)return <main className="design-page dr-page"><Breadcrumbs trail={[["My designs",back],["Design request"]]}/>{error?<div role="alert" className="design-alert"><p>{error}</p><button onClick={()=>setAttempt(n=>n+1)}>Reload request</button></div>:<p role="status">Loading your request…</p>}</main>;
-  const versions=[...value.shared_versions].sort((a,b)=>b.version-a.version),current=versions.find(v=>v.is_current)??versions[0];
-  const undecided=!!current&&current.review_state==="SharedForReview"&&!current.feedback&&!current.approval;
-  const approved=versions.find(v=>v.is_current&&v.approval);
-  const hero=current&&(current.assets.find(a=>a.asset_id===shown)??current.assets[0]);
-  // One conversation, oldest first: each version's revision request, then Dony's replies to it.
-  const thread=versions.slice().reverse().flatMap(v=>[...(v.feedback?[{key:`f${v.design_version_id}`,mine:true,v:v.version,text:[v.feedback.change_request_text,v.feedback.preferred_colour&&`Preferred colour: ${v.feedback.preferred_colour}`,v.feedback.additional_notes].filter(Boolean).join("\n"),at:null as string|null,files:v.feedback.attachment_ids??[]}]:[]),...v.replies.map(r=>({key:r.staff_reply_id,mine:false,v:v.version,text:r.reply_text,at:r.created_at as string|null,files:[] as string[]}))]);
+  // Newest first from the server: only the agreed final design is ever shown.
+  const final=value.shared_versions[0];
+  const files=final?[...(final.images?[{id:final.images.front,name:"Front"},...(final.images.back?[{id:final.images.back,name:"Back"}]:[])]:[]),...final.logos.map(a=>({id:a,name:"Logo / print file"})),...(final.images?.extras??[]).map(a=>({id:a,name:"Other file"}))]:[];
+  const hero=files.find(f=>f.id===shown)??files[0];
+  const img=(a:string)=>`/api/design-requests/${id}/versions/${final?.design_version_id}/images/${a}`;
+  const feeDue=value.state==="FeeProposed"&&value.complexity==="Complex"&&value.accepted_fee_version===null;
+  const next=final?final.orderable?"This is the design you agreed with Dony. You can place your order now.":"The product changed after this design was agreed, so it can no longer be ordered as is. Contact Dony for an updated version.":value.state==="Cancelled"?"This request is cancelled.":value.state==="Rejected"?"Dony could not accept this request.":feeDue?"This design has a separate fee. Accept it so Dony can start.":"Our staff will contact you on your phone or Zalo to discuss the design. The final design appears here once agreed.";
   return <main className="design-page dr-page"><Breadcrumbs trail={[["My designs",back],[value.name]]}/>
     {error&&<div role="alert" className="design-alert"><p>{error}</p><button onClick={()=>setAttempt(n=>n+1)}>Reload request</button></div>}
-    <div className="dr-detail">
-      <div className="dr-main">
-        <section className="dr-card dr-hero">
-          <div className="dr-gallery">{current&&current.assets.length>1&&<div className="dr-thumbs">{current.assets.map(a=><button type="button" key={a.asset_id} aria-pressed={hero?.asset_id===a.asset_id} onClick={()=>setShown(a.asset_id)}><img src={img(current,a.asset_id)} alt={`${a.side} thumbnail`}/></button>)}</div>}
-            <div className="dr-preview">{current&&hero?<a href={img(current,hero.asset_id)} target="_blank" rel="noreferrer"><img src={img(current,hero.asset_id)} alt={`${hero.side} of design version ${current.version}`}/></a>:<p>No shared design yet.<br/><small>Dony shares a proof here after review.</small></p>}</div></div>
-          <div className="dr-summary">
-            <span className={`dr-pill is-${(current?.review_state??value.state).toLowerCase()}`}>{label(current?current.review_state:value.state)}</span>
-            <h1>{value.name}</h1>
-            <p className="dr-meta">Request {label(value.state)}{current?` · Design v${current.version}`:""}</p>
-            {current&&<p className="dr-meta">Shared {when(current.created_at)}{current.approval?` · Approved ${when(current.approval.approved_at)}`:""}</p>}
-            {approvedNow&&approved&&<p className="dr-success" role="status">You approved this design. You can place your order now.</p>}
-            {undecided&&<><button className="dr-btn dr-primary" disabled={busy} onClick={()=>confirmDialog.current?.showModal()}>✓ Approve this version</button>{!revising&&<button type="button" className="dr-btn" disabled={busy} onClick={()=>setRevising(true)}>Request revision</button>}
-              {/* In-page dialog: embedded browsers auto-answer window.confirm. */}
-              <dialog ref={confirmDialog} className="dr-dialog" aria-labelledby="approve-title"><h2 id="approve-title">Approve design V{current.version}?</h2><p>This exact version becomes the delivered design.</p><div className="dr-actions"><button type="button" className="dr-btn" onClick={()=>confirmDialog.current?.close()}>Cancel</button><button type="button" className="dr-btn dr-primary" disabled={busy} onClick={()=>{confirmDialog.current?.close();void decide(current,"approve");}}>Approve</button></div></dialog></>}
-            {approved?.orderable&&<a className="dr-btn dr-primary" href={`/orders/new?design_id=${approved.design_id}`}>Place order from this design</a>}
-            {!(approvedNow&&approved?.orderable)&&<p className="dr-info">{undecided?"After you approve, this exact version becomes your delivered design. If Dony shares a new proof later, you review and approve it again.":approved?!approved.orderable?"The product changed after this version was approved, so it can no longer be ordered as is. Contact Dony for an updated version.":"This version is approved. Ordering re-checks the current product rules.":value.state==="Cancelled"?"This request is cancelled.":"No action is needed from you right now. You will be notified when Dony shares a proof."}</p>}
-          </div>
-        </section>
-        <section className="dr-card dr-tabs-card">
-          <nav className="dr-tabs" role="tablist">{([["versions","Design versions"],["references","Original references"],["request","Request details"]] as const).map(([k,l])=><button key={k} type="button" role="tab" aria-selected={tab===k} onClick={()=>setTab(k)}>{l}</button>)}</nav>
-          {tab==="versions"&&(versions.length?<ul className="dr-versions">{versions.map(v=><li key={v.design_version_id}>{v.assets[0]?<img src={img(v,v.assets[0].asset_id)} alt=""/>:<span className="dr-product-img"/>}<div><p><span className="dr-chip">{v.is_current?"Current":"Previous"} version (v{v.version})</span><span className={`dr-pill is-${v.review_state.toLowerCase()}`}>{label(v.review_state)}</span></p><strong>{v.source==="DonyDesign"?"Dony design":"Technical adjustment"} v{v.version}</strong><small>{when(v.created_at)}</small>{v.configuration?.material&&<p>{[v.configuration.material,v.configuration.color&&`${v.configuration.color} fabric`,v.configuration.print_method].filter(Boolean).join(" · ")}</p>}{v.change_note&&<p>{v.change_note}</p>}</div>{v.assets[0]&&<a className="dr-btn dr-small" href={img(v,v.assets[0].asset_id)} target="_blank" rel="noreferrer">View image</a>}</li>)}</ul>:<p className="dr-empty">No shared versions yet. Private staff drafts are never shown here.</p>)}
-          {tab==="references"&&(value.attachment_ids.length?<><div className="dr-refs">{value.attachment_ids.map((a,i)=><a key={a} href={`/api/designs/images/${a}`} target="_blank" rel="noreferrer"><img src={`/api/designs/images/${a}`} alt={`Original reference ${i+1}`}/></a>)}</div><p className="dr-empty">Your original references stay separate from design versions.</p></>:<p className="dr-empty">No reference images were attached.</p>)}
-          {tab==="request"&&<div className="dr-request"><h3>Original requirements</h3><p className="design-request-text">{value.requirements}</p>
-            <dl><div><dt>Status</dt><dd>{label(value.state)}</dd></div><div><dt>Requested deadline</dt><dd>{value.requested_deadline??"Not requested"}</dd></div><div><dt>Committed delivery</dt><dd>{value.committed_due_at?when(value.committed_due_at):"Not set yet"}</dd></div><div><dt>Design fee</dt><dd>{value.fee_vnd===null?"Not assessed yet":`${Number(value.fee_vnd).toLocaleString("vi-VN")} ₫`}</dd></div></dl>
-            <p className="dr-hint">No standalone payment is required. An accepted Complex fee is collected only with your first eligible production order.</p>
-            <div className="dr-actions dr-left">{value.state==="FeeProposed"&&value.complexity==="Complex"&&value.accepted_fee_version===null&&<button className="dr-btn dr-primary" disabled={busy} onClick={acceptFee}>{busy?"Accepting…":"Accept this fee"}</button>}{value.can_cancel&&<button className="dr-btn dr-danger" disabled={busy} onClick={cancelRequest}>{busy?"Cancelling…":"Cancel request"}</button>}<a className="dr-btn" href={`/design-requests/new?product_id=${value.product_id}`}>Request new service</a></div></div>}
-        </section>
+    <div className="dr-main">
+      {!["Cancelled","Rejected"].includes(value.state)&&<OrderStepper className="order-stepper" steps={[["sent","Sent"],["discussing","Discussing"],["final","Final design ready"]]} current={final?3:1}/>}
+      <div className={`dr-layout${final?" has-final":""}`}>
+      {final&&<section className="dr-card"><div className="dr-gallery">{files.length>1&&<div className="dr-thumbs">{files.map(f=><button type="button" key={f.id} aria-label={f.name} aria-pressed={hero.id===f.id} onClick={()=>setShown(f.id)}><img src={img(f.id)} alt="" onError={e=>e.currentTarget.parentElement!.classList.add("is-file")}/></button>)}</div>}
+          <div className="dr-preview">{hero?<a key={hero.id} href={img(hero.id)} target="_blank" rel="noreferrer"><img key={hero.id} src={img(hero.id)} alt={hero.name} onError={e=>e.currentTarget.parentElement!.classList.add("is-file")}/></a>:<p><small>Dony uploads it here once you have agreed it together.</small></p>}</div></div></section>}
+      <section className="dr-card dr-summary">
+          <span className={`dr-pill is-${(final?"approved":value.state).toLowerCase()}`}>{final?"Final design":label(value.state)}</span>
+          <h1>{value.name}</h1>
+          <p className="dr-meta">Request code: <b>{`YC-${value.request_id.slice(0,8).toUpperCase()}`}</b></p>
+          {hero&&<p className="dr-meta">{hero.name}</p>}
+          {final&&<p className="dr-meta">Uploaded {when(final.created_at)}</p>}
+          <DesignSpec spec={final?.configuration}/>
+          <p className="dr-info">{next}</p>
+          {!final&&value.contact_phone&&<p className="dr-meta">Contact number: <b>{value.contact_phone}</b></p>}
+          {!final&&value.preferred_contact_time&&<p className="dr-meta">Best time to contact you: <b>{contactTimes[value.preferred_contact_time]}</b></p>}
+          {feeDue&&value.fee_vnd!==null&&<><p className="dr-meta">Design fee: <b>{money(value.fee_vnd)}</b></p><div className="dr-actions dr-left"><button className="dr-btn dr-primary" disabled={busy} onClick={acceptFee}>{busy?"Accepting…":"Accept this fee"}</button>{value.can_cancel&&<button className="dr-btn dr-danger" disabled={busy} onClick={cancelRequest}>Cancel request</button>}</div></>}
+          {final?.orderable&&<a className="dr-btn dr-primary" href={`/orders/new?design_id=${final.design_id}`}>Place order from this design</a>}
+          <CancelRequest requestId={id}/>
+      </section>
+      <section className="dr-card dr-tabs-card">
+        <nav className="dr-tabs" role="tablist">{([["request","Request details"],["references","Original references"]] as const).map(([k,l])=><button key={k} type="button" role="tab" aria-selected={tab===k} onClick={()=>setTab(k)}>{l}</button>)}</nav>
+        {tab==="references"&&(value.attachment_ids.length?<><div className="dr-refs">{value.attachment_ids.map((a,i)=><a key={a} href={`/api/designs/images/${a}`} target="_blank" rel="noreferrer"><img src={`/api/designs/images/${a}`} alt={`Original reference ${i+1}`}/></a>)}</div><p className="dr-empty">Your original references stay separate from design versions.</p></>:<p className="dr-empty">No reference images were attached.</p>)}
+        {tab==="request"&&<div className="dr-request"><h3>Original requirements</h3><p className="design-request-text">{value.requirements}</p>
+          <dl><div><dt>Status</dt><dd>{label(value.state)}</dd></div><div><dt>Requested deadline</dt><dd>{value.requested_deadline??"Not requested"}</dd></div><div><dt>Committed delivery</dt><dd>{value.committed_due_at?when(value.committed_due_at):"Not set yet"}</dd></div><div><dt>Design fee</dt><dd>{value.fee_vnd===null?"Not assessed yet":money(value.fee_vnd)}</dd></div></dl>
+          <p className="dr-hint">No standalone payment is required. An accepted Complex fee is collected only with your first eligible production order.</p>
+          <div className="dr-actions dr-left">{value.can_cancel&&!feeDue&&<button className="dr-btn dr-danger" disabled={busy} onClick={cancelRequest}>{busy?"Cancelling…":"Cancel request"}</button>}<a className="dr-btn" href={`/design-requests/new?product_id=${value.product_id}`}>Request new service</a></div></div>}
+      </section>
       </div>
-      <aside className="dr-side-col">
-        {undecided&&revising&&<form id="revision" ref={node=>node?.scrollIntoView({block:"nearest"})} className="dr-card dr-revision" onSubmit={e=>{e.preventDefault();void decide(current,"revision",e.currentTarget);}}>
-          <h2>Request a revision</h2><p className="dr-callout">Tell us what you want changed. The more detail you give, the closer the next proof.</p>
-          <label className="dr-field"><span className="dr-label">Change request <i>*</i></span><textarea name="change_request_text" minLength={10} maxLength={500} required rows={4} placeholder="Describe changes (10–500 characters)"/></label>
-          <label className="dr-field"><span className="dr-label">Preferred colour (optional)</span><input name="preferred_colour" maxLength={500} placeholder="e.g. navy blue, black…"/></label>
-          <label className="dr-field"><span className="dr-label">Additional notes (optional)</span><textarea name="additional_notes" maxLength={500} rows={3} placeholder="e.g. size, material, placement…"/></label>
-<label className="dr-field"><span className="dr-label">Attachments (optional)</span><input name="attachments" type="file" multiple accept="image/png,image/jpeg,image/webp"/><small className="dr-hint">Up to 3 files · PNG, JPEG, WebP · max 10 MiB each.</small></label>
-          <div className="dr-actions"><button type="button" className="dr-btn" disabled={busy} onClick={()=>setRevising(false)}>Cancel</button><button className="dr-btn dr-primary" disabled={busy}>{busy?"Sending…":"Submit revision request"}</button></div></form>}
-        <section className="dr-card dr-thread"><h2>Conversation</h2>{thread.length?<ol>{thread.map(m=><li key={m.key} className={m.mine?"is-mine":""}><span className="dr-avatar" aria-hidden="true">{m.mine?"You":"D"}</span><div><b>{m.mine?"You":"Dony design team"} · v{m.v}</b>{m.at&&<small>{when(m.at)}</small>}<p>{m.text}</p>{m.files.length>0&&<div className="dr-attach">{m.files.map(a=><a key={a} href={`/api/designs/images/${a}`} target="_blank" rel="noreferrer"><img src={`/api/designs/images/${a}`} alt="Attachment"/></a>)}</div>}</div></li>)}</ol>:<p className="dr-empty">Your revision requests and Dony’s replies appear here.</p>}</section>
-      </aside>
     </div>
   </main>;
 }
-

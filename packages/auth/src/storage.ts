@@ -12,7 +12,7 @@ export async function storageRequest(path:string,init:RequestInit={}) {
   return fetch(`${origin}/storage/v1${path}`,{...init,headers:requestHeaders,signal:AbortSignal.timeout(15000),redirect:"error",cache:"no-store"});
 }
 export async function readStorageImage(key:string) {
-  if(!/^(product-images|design-images)\/[a-f0-9-]{36}\.(png|jpg|webp)$/.test(key))throw new Error("Invalid object key");
+  if(!/^(product-images\/[a-f0-9-]{36}\.(png|jpg|webp)|design-images\/[a-f0-9-]{36}\.(png|jpg|webp|pdf))$/.test(key))throw new Error("Invalid object key");
   const response=await storageRequest(`/object/authenticated/${key}`);
   if(!response.ok||!response.body)throw new Error("Object unavailable");
   const parts:Uint8Array[]=[];let length=0;const reader=response.body.getReader();

@@ -12,6 +12,14 @@
 | Status | Resolved implementation specification |
 
 
+## Owner decision 2026-12-20: design service agreed outside the website
+
+Where this section differs from the text below, this section applies.
+
+- Phone or Zalo number is required and marked with a red asterisk (8–15 digits, optional leading +). Preferred contact time: Anytime by default.
+- Requirements are required (red asterisk), at most 5000 characters, with no minimum length.
+- After a successful submission a popup says the request was sent and that Dony will contact the Customer on the number given; "View my request" opens S26.
+
 ## 1. Purpose
 
 **Shown when:** The customer submits a DesignRequest against a Published Dony garment base, with the Business Buyer's uniform requirements or the Reseller Shop's own artwork, branding and specifications, optional safe attachments and a deadline at least three calendar days ahead. Dony will manufacture only after design, sample and order approval; this is not a ready-made-stock request. No fee is displayed or snapshotted at submission; Sales Admin assesses complexity afterward. All identifiers and permissions come from the server session; list filters are allowlisted and recoverable failures preserve entered values.
