@@ -1,6 +1,7 @@
 "use client";
+import {CustomerCancelled} from "../../../customer-cancelled";
 import { StatusBadge } from "../../../staff-status-badge";
-import { MoneySummary } from "@weavelink/auth/order-parts";
+import { DesignFiles, DesignSpec, MoneySummary,CustomerChanges} from "@weavelink/auth/order-parts";
 import {useEffect,useState,type ReactNode} from "react";
 import {autoConfirmAt,balanceOverdue} from "../../../../../../../packages/domain/orders/model";
 
@@ -39,9 +40,12 @@ export function PipelineOrderDetail({id,salesView=false,render}:{id:string;sales
  // Once the order is shown, a failed background refresh keeps it on screen; the next one tries again.
  useEffect(()=>{const c=new AbortController(),first=!data;fetch(`/api/admin/orders/${id}${salesView?"?scope=sales":""}`,{cache:"no-store",signal:c.signal}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(`${b.error?.code??r.status}: ${b.error?.message??"Could not load order."}`);setData(b);if(first)setError("");}).catch(e=>{if(first&&!c.signal.aborted)setError(e.message);});return()=>c.abort();},[id,refresh,salesView]);
  async function act(action:string,extra:Record<string,unknown>={}){if(!data?.can_operate||salesView)return;setBusy(true);setError("");try{const r=await fetch(`/api/admin/orders/${id}/actions`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,expected_version:data.order.version,...form,...extra})}),b=await r.json();if(!r.ok){if(r.status===409)window.dispatchEvent(new Event("lead:refresh"));throw Error(`${b.error.code}: ${b.error.message}`);}setForm({});setCancelOpen(false);window.dispatchEvent(new Event("lead:refresh"));}catch(e){setError(e instanceof Error?e.message:"Action failed.");}finally{setBusy(false);}}
+ // Reuses the design workspace upload, which checks and registers a Dony-owned image.
+ async function attachDrawing(f:File){setBusy(true);setError("");try{const send=async(body:unknown)=>{const r=await fetch("/api/consultant/design-workspace/uploads",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}),b=await r.json();if(!r.ok)throw Error(b.error?.message??"Upload failed.");return b;};const u=await send({action:"start",files:[{mime:f.type,size:f.size}]});if(!(await fetch(u.url,{method:"PUT",headers:{"Content-Type":f.type,"x-upsert":"false"},body:f})).ok)throw Error("Upload failed.");const registered=await send({action:"finish",ticket:u.ticket});await act("attach-drawing",{asset_id:registered.asset_id});}catch(e){setError(e instanceof Error?e.message:"Upload failed.");setBusy(false);}}
  const field=(text:string,key:string,required=false,type="text")=><label><span>{text}{required&&<i aria-hidden="true"> *</i>}</span><input type={type} required={required} value={form[key]??""} onChange={e=>setForm({...form,[key]:e.target.value})}/></label>;
  if(!data)return render(<p role={error?"alert":"status"}>{error||"Loading order…"}</p>,null);
  const o=data.order,latest=data.contracts[0],total=Number(o.contract_total_vnd??o.total_vnd),percent=Number(o.deposit_percent??50),deposit=Math.floor(total*percent/100),balance=o.balance_due_vnd===null?total-deposit:Number(o.balance_due_vnd);
+ const file=(asset:string|null)=>asset?{id:asset,url:`/api/admin/orders/${id}/images/${asset}${salesView?"?scope=sales":""}`}:null;
  const current=steps.findIndex(([s])=>s===(o.status==="Cancelled"?o.cancelled_from_status:o.status)),sizes=Object.entries(o.size_quantities as Record<string,number>),qty=sizes.reduce((n,[,q])=>n+Number(q),0);
  const depositAttempt=data.payments.filter(p=>p.purpose==="DEPOSIT").at(-1),balanceAttempt=data.payments.filter(p=>p.purpose==="BALANCE").at(-1);
  const refundRetry=o.status==="Cancelled"&&data.payments.some(p=>p.status==="Succeeded"&&!data.refunds.some(r=>r.payment_attempt_id===p.payment_attempt_id&&r.status!=="Failed"));
@@ -73,6 +77,7 @@ const lang=form.contract_language==="en"?"en":"vi",ts=(data?.templates??[]).filt
   {error&&<p role="alert" className="staff-order-alert">{error}</p>}
   {o.declared_buyer_type&&o.declared_buyer_type!==o.buyer_type&&<div className="staff-order-warning" role="alert"><span aria-hidden="true">!</span><div><strong>Buyer type changed — confirm with the customer</strong><p>{o.declared_buyer_type==="Individual"?"The design request said Individual, but this order is placed as a Company. Check with the customer before preparing the contract.":"The design request said Company, but this order is placed as an Individual. Check with the customer before preparing the contract."}</p></div></div>}
   {o.status==="Cancelled"&&<p className="staff-order-banner" role="status">Cancelled {when(o.cancelled_at)} from {o.cancelled_from_status??"—"} · Reason: {o.cancellation_reason??"Not recorded"}</p>}
+  {o.status==="Cancelled"&&<CustomerCancelled orderId={id}/>}
   <OrderProgress current={current} stopped={o.status==="Cancelled"} completed={o.status==="Completed"}/>
     {actionable&&step&&<section className="staff-order-card case-next"><h4>Next step</h4>
      <p className="staff-order-muted">Only the next step is allowed. Shipping requires carrier and tracking number.</p><p className="staff-order-transition"><StatusBadge status={step.from}/>{step.to&&<> → <StatusBadge status={step.to}/></>}</p><div className="staff-order-form">{step.body}</div>
@@ -81,6 +86,11 @@ const lang=form.contract_language==="en"?"en":"vi",ts=(data?.templates??[]).filt
  </>;
  const details=<div className="pipeline-order-sections">
     {!actionable&&shipment&&<section className="staff-order-card"><h4>Shipment</h4>{shipment}</section>}
+    <details className="staff-order-card" open><summary>Design files</summary>
+     <DesignSpec spec={o.design_spec}/><CustomerChanges changed={o.design_files?.customer_changed}/>
+     {o.design_files?<DesignFiles front={file(o.design_files.front_asset_id)} back={file(o.design_files.back_asset_id)} logos={(o.design_files.logo_asset_ids as string[]).map(a=>file(a)!)} drawing={file(o.design_files.drawing_asset_id)} others={((o.design_files.extra_asset_ids??[]) as string[]).map(a=>file(a)!)}/>:<p className="staff-order-muted">This order was placed before design files were saved with orders.</p>}
+     {!salesView&&data.can_operate&&o.status!=="Cancelled"&&<div className="staff-order-form"><label><span>{o.design_files?.drawing_asset_id?"Replace technical drawing":"Upload technical drawing"}</span><input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void attachDrawing(f);}}/></label></div>}
+    </details>
     <details className="staff-order-card"><summary>Order items</summary><p className="staff-order-muted">Price, design and address are snapshots and can’t be edited.</p>
      <div className="staff-order-item"><div><strong>{o.product_name_snapshot}</strong> <code>{o.sku_snapshot}</code><p className="staff-order-muted">design {o.design_version_id}</p><p className="staff-order-sizes">{sizes.map(([s,q])=><span key={s}>{s} {q}</span>)}</p></div><b>{vnd(o.merchandise_subtotal_vnd)}</b></div>
      <MoneySummary className="staff-order-money" totalLabel="Total" total={vnd(total)} rows={[[`Subtotal (merchandise, ${qty} pcs)`,vnd(o.merchandise_subtotal_vnd)],["Design fee",vnd(o.design_fee_vnd)],...(Number(o.sample_fee_vnd)>0?[["Sample fee",vnd(o.sample_fee_vnd)] as const]:[]),[o.merge_opt_in?"Flexible discount":"Discount",o.merge_opt_in?`− ${vnd(o.merge_discount_vnd)}`:vnd(0)],["Shipping",vnd(o.shipping_vnd)],["Tax (demo)",vnd(o.tax_vnd)]]}/></details>

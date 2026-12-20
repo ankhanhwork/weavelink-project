@@ -4,16 +4,20 @@ import {useEffect,useState} from "react";
 import type {FormEvent,InputHTMLAttributes} from "react";
 import {CheckoutJourney} from "./journey";
 import {UnitCombobox} from "./unit-combobox";
+import {useDesignFiles,type ProductFiles} from "./design-files";
+import {DesignFiles,DesignSpec,type DesignSpecData} from "@weavelink/auth/order-parts";
 import {currentCheckoutJourney} from "../../../lib/design-journey-client";
 import {buyerLabel,sizesLabel} from "../../../lib/order-format";
 import {addressErrors,buyerInputErrors,buyerTypes,cleanPhone,fullAddress} from "../../../../../../packages/domain/orders/buyer-input";
 import {findUnit,provinces,splitAddress,wardsOf} from "../../../../../../packages/domain/address/units";
 
 type Details=Record<string,any>;
-type Product={product_id:string;name:string;color?:string|null;material?:string|null;image_url?:string|null;sizes:string[];min_order_quantity:number;max_units_per_order:number;default_buyer_type?:string|null;source_design_request_id?:string|null;estimated_quantity?:number|null;last_order_details?:Details|null;account:{full_name:string;email:string}};
+type Choices={materials:string[];colors:string[];material_colors:Record<string,string[]>;methods:{id:string;name:string;sides:string[]}[]};
+type Priced={surcharge_vnd:number};
+type Product=ProductFiles&{tiers?:{from:number;to:number|null;unit_price_vnd:number}[];materials?:({label:string}&Priced)[];options?:({type:string;value:string;print_method_id:string|null}&Priced)[];shipping_vnd?:number|null;design_fee_vnd?:number;choices?:Choices|null;print_method_id?:string|null;spec?:DesignSpecData|null;product_id:string;name:string;color?:string|null;material?:string|null;image_url?:string|null;sizes:string[];min_order_quantity:number;max_units_per_order:number;default_buyer_type?:string|null;source_design_request_id?:string|null;estimated_quantity?:number|null;last_order_details?:Details|null;account:{full_name:string;email:string}};
 type Props={designId:string;orderId?:string;quoteId?:string;trackingEnabled?:boolean};
 // QA #12: customers read a plain sentence; the error code stays in the API response for support.
-const friendly:Record<string,string>={REVISED_DESIGN_REQUIRED:"Save a changed design before requesting its replacement sample quote.",REVISION_QUOTE_PENDING:"A revision quote is already pending. Open that quote from your order.",DESIGN_FEE_ORDER_PENDING:"This design's service fee is on another order that has not started production yet. Finish or cancel that order first.",INVALID_INPUT:"Some details are missing or invalid. Check the highlighted fields.",MOQ_NOT_MET:"The total quantity is below the minimum order for this product.",CAPACITY_EXCEEDED:"The total quantity is above the maximum for one order.",DESIGN_UNAVAILABLE:"This saved design can no longer be ordered. Choose a current saved design.",NOT_FOUND:"This saved design can no longer be ordered. Choose a current saved design.",RATE_LIMITED:"Too many requests. Please wait a moment and try again.",AUTHENTICATION_REQUIRED:"Your session has ended. Please sign in again."};
+const friendly:Record<string,string>={INCOMPATIBLE_PRINT_METHOD:"This print method does not work with the selected fabric and colour. Choose another combination.",COLOUR_NOT_ON_FABRIC:"This colour is not offered on the selected fabric. Choose another colour.",DESIGN_OPTIONS_INVALID:"This product does not offer that print method on the selected side. Choose another combination.",REVISED_DESIGN_REQUIRED:"Save a changed design before requesting its replacement sample quote.",REVISION_QUOTE_PENDING:"A revision quote is already pending. Open that quote from your order.",DESIGN_FEE_ORDER_PENDING:"This design's service fee is on another order that has not started production yet. Finish or cancel that order first.",INVALID_INPUT:"Some details are missing or invalid. Check the highlighted fields.",MOQ_NOT_MET:"The total quantity is below the minimum order for this product.",CAPACITY_EXCEEDED:"The total quantity is above the maximum for one order.",DESIGN_UNAVAILABLE:"This saved design can no longer be ordered. Choose a current saved design.",NOT_FOUND:"This saved design can no longer be ordered. Choose a current saved design.",RATE_LIMITED:"Too many requests. Please wait a moment and try again.",AUTHENTICATION_REQUIRED:"Your session has ended. Please sign in again."};
 const problem=(code?:string)=>friendly[code??""]??"We couldn't calculate your quote. Please try again.";
 class QuoteError extends Error{fields:Record<string,string>;constructor(message:string,fields:Record<string,string>={}){super(message);this.fields=fields;}}
 async function requestQuote(body:Details,journey:string|null){
@@ -23,9 +27,13 @@ async function requestQuote(body:Details,journey:string|null){
   location.assign(b.flexible_offer?.eligible?`/orders/merge?design_id=${b.design_id}&quote_id=${b.quote_id}${keep}`:`/orders/summary?quote_id=${b.quote_id}${keep}`);
 }
 
+const draftKey=(designId:string)=>`order-draft:${designId}`;
+
 export function CreateOrder({designId,orderId,quoteId,trackingEnabled=false}:Props){
   const [product,setProduct]=useState<Product|null>(null),[existing,setExisting]=useState<Details|null>(null),[draftReady,setDraftReady]=useState(!quoteId),[error,setError]=useState("");
   useEffect(()=>{fetch(`/api/orders/new?design_id=${designId}`,{cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(problem(b.error?.code));return b.design;}).then(setProduct).catch(e=>setError(e instanceof TypeError?problem():e.message));},[designId]);
+  // Back from "Edit design": restore what had been typed.
+  useEffect(()=>{const kept=sessionStorage.getItem(draftKey(designId));if(kept&&!orderId&&!quoteId){sessionStorage.removeItem(draftKey(designId));setExisting(JSON.parse(kept));}},[quoteId,orderId,designId]);
   useEffect(()=>{if(orderId)fetch(`/api/orders/${orderId}`,{cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error?.message??"Order unavailable.");setExisting(b.order);}).catch(e=>setError(e.message));},[orderId]);
   // S33 #10: "Edit" reopens this form with the quote's own inputs; an expired or foreign quote just leaves it blank.
   useEffect(()=>{if(quoteId&&!orderId)fetch(`/api/orders/quote/${quoteId}`,{cache:"no-store"}).then(async r=>{const b=await r.json();if(r.ok&&b.quote.request_json?.design_id===designId)setExisting(b.quote.request_json);}).catch(()=>{}).finally(()=>setDraftReady(true));},[quoteId,orderId,designId]);
@@ -40,15 +48,17 @@ export function CreateOrder({designId,orderId,quoteId,trackingEnabled=false}:Pro
 
 // A sample revision cannot change the order snapshot, so there is nothing to fill in.
 function RevisionQuote({product,order:o,designId,orderId}:{product:Product;order:Details;designId:string;orderId:string}){
-  const [busy,setBusy]=useState(false),[error,setError]=useState("");
+  const [busy,setBusy]=useState(false),[error,setError]=useState(""),design=useDesignFiles(product);
   async function submit(){
     setBusy(true);setError("");
     const same=["recipient_name","phone","address_line","ward","province","country","buyer_type","buyer_legal_name","buyer_tax_id","billing_address"];
-    try{await requestQuote({design_id:designId,order_id:orderId,...Object.fromEntries(same.map(k=>[k,o[k]])),size_quantities:Object.fromEntries(product.sizes.map(s=>[s,Number(o.size_quantities?.[s]??0)]))},null);}
-    catch(e){setError(e instanceof QuoteError?e.message:problem());setBusy(false);}
+    try{await requestQuote({...await design.upload(),design_id:designId,order_id:orderId,...Object.fromEntries(same.map(k=>[k,o[k]])),size_quantities:Object.fromEntries(product.sizes.map(s=>[s,Number(o.size_quantities?.[s]??0)]))},null);}
+    catch(e){setError(e instanceof QuoteError?e.message:e instanceof Error&&!(e instanceof TypeError)?e.message:problem());setBusy(false);}
   }
   return <section className="order-card quote-summary"><dl className="order-facts quote-facts"><div><dt>Product</dt><dd>{product.name}</dd></div><div><dt>Quantities</dt><dd>{sizesLabel(o.size_quantities)}</dd></div><div><dt>Buyer</dt><dd>{o.buyer_legal_name} · {buyerLabel(o.buyer_type)}</dd></div><div><dt>Recipient</dt><dd>{o.recipient_name} · {o.phone}</dd></div><div><dt>Delivery address</dt><dd>{fullAddress(o)}</dd></div></dl>
-    <button type="button" className="order-primary" disabled={busy} onClick={submit}>{busy?"Calculating…":"Get quote"}</button>{error&&<p role="alert" className="order-quote-error">{error}</p>}</section>;
+    <DesignSpec spec={product?.spec}/><DesignFiles {...design.files}/><p className="order-quote-hint">These files are saved with your order. Editing the design in My designs later does not change the order.</p>
+      {design.error&&<p role="alert" className="order-quote-error">{design.error} <button type="button" className="order-link" onClick={design.retry}>Try again</button></p>}
+    <button type="button" className="order-primary" disabled={busy||design.creating} onClick={submit}>{busy?"Calculating…":"Get quote"}</button>{error&&<p role="alert" className="order-quote-error">{error}</p>}</section>;
 }
 
 const legalKeys=["buyer_legal_name","buyer_tax_id","billing_province","billing_ward","billing_street","signer_position"];
@@ -71,12 +81,18 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
   const [type,setType]=useState(initial.type),[v,setV]=useState(initial.values),[billingSame,setBillingSame]=useState(initial.billingSame(initial.type)),[recipientSame,setRecipientSame]=useState(initial.recipientSame);
   const [sizes,setSizes]=useState<Record<string,string>>(()=>Object.fromEntries(product.sizes.map(s=>[s,String(draft?.size_quantities?.[s]||"")]))),[sample,setSample]=useState(draft?.sample_requested===true);
   const [touched,setTouched]=useState<string[]>([]),[submitted,setSubmitted]=useState(false),[server,setServer]=useState<Record<string,string>>({}),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+  const design=useDesignFiles(product,draft);
+  // Prefilled from the design; the Customer may change them, and only what differs is sent.
+  const designed={material:product.material??"",color:product.color??"",print_method:product.print_method_id??"",sides:(product.spec?.sides??[]).join("+")};
+  const [chosen,setChosen]=useState(()=>({material:String(draft?.material??designed.material),color:String(draft?.color??designed.color),print_method:String(draft?.print_method??designed.print_method),sides:draft?.print_sides?(draft.print_sides as string[]).join("+"):designed.sides}));
+  const options=product.choices,method=options?.methods.find(m=>m.id===chosen.print_method),shades=(material:string)=>options?.material_colors[material]?.length?options.material_colors[material]:options?.colors??[];
+  const changes={...(chosen.material!==designed.material?{material:chosen.material}:{}),...(chosen.color!==designed.color?{color:chosen.color}:{}),...(chosen.print_method!==designed.print_method?{print_method:chosen.print_method}:{}),...(chosen.sides!==designed.sides?{print_sides:chosen.sides.split("+")}:{})};
   const company=type==="BusinessBuyer",min=product.min_order_quantity,max=product.max_units_per_order,qty=product.sizes.reduce((n,s)=>n+Number(sizes[s]||0),0);
   const self=company?product.account.full_name:v.buyer_legal_name;
 
   const body={design_id:designId,country:"VN",buyer_type:type,buyer_legal_name:v.buyer_legal_name.trim(),buyer_tax_id:company?v.buyer_tax_id.trim():"",billing_address:fullAddress(billingSame?v:billingOf(v)),...(company?{signer_position:v.signer_position.trim()}:{}),
     contact_phone:cleanPhone(v.contact_phone),contact_email:v.contact_email.trim(),recipient_name:(recipientSame?self:v.recipient_name).trim(),phone:cleanPhone(recipientSame?v.contact_phone:v.phone),address_line:v.address_line.trim(),ward:v.ward,province:v.province,
-    sample_requested:sample&&qty<50,size_quantities:Object.fromEntries(product.sizes.map(s=>[s,Number(sizes[s]||0)]))};
+    ...changes,sample_requested:sample&&qty<50,size_quantities:Object.fromEntries(product.sizes.map(s=>[s,Number(sizes[s]||0)]))};
   const errors:Record<string,string>={...buyerInputErrors(body),...server};
   if(product.sizes.some(s=>!/^\d{0,5}$/.test(sizes[s])||Number(sizes[s])>10000))errors.sizes="Enter whole numbers only.";
   else if(qty<min)errors.sizes=`Add ${min-qty} more pieces to reach the minimum of ${min}.`;
@@ -97,8 +113,8 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
     const form=e.currentTarget;
     if(Object.keys(errors).length){setError(friendly.INVALID_INPUT);requestAnimationFrame(()=>{const first=form.querySelector<HTMLElement>("[aria-invalid=true]");first?.focus({preventScroll:true});first?.scrollIntoView({block:"center"});});return;}
     setBusy(true);
-    try{await requestQuote(body,trackingEnabled?currentCheckoutJourney(product.product_id,designId):null);}
-    catch(x){setError(x instanceof QuoteError?x.message:problem());if(x instanceof QuoteError)setServer(x.fields);setBusy(false);}
+    try{await requestQuote({...body,...await design.upload()},trackingEnabled?currentCheckoutJourney(product.product_id,designId):null);}
+    catch(x){setError(x instanceof QuoteError?x.message:x instanceof Error&&!(x instanceof TypeError)?x.message:problem());if(x instanceof QuoteError)setServer(x.fields);setBusy(false);}
   }
   const field=(name:string,label:string,attrs:InputHTMLAttributes<HTMLInputElement>={},hint="")=>{const message=shown(name);return <div className="order-field" key={name}><label htmlFor={name}>{label}</label>
     <input id={name} name={name} value={v[name]} onChange={e=>set({[name]:e.target.value})} onBlur={()=>touch(name)} aria-required="true" aria-invalid={!!message} aria-describedby={[hint&&`hint_${name}`,message&&`err_${name}`].filter(Boolean).join(" ")||undefined} {...attrs}/>
@@ -112,7 +128,16 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
   const typeError=shown("buyer_type"),sizeError=shown("sizes"),over=qty>max;
 
   return <form className="order-create-grid" onSubmit={submit} noValidate><div className="order-create-fields">
-    <section className="order-card"><h2><i>1</i> Your design</h2><div className="order-design">{product.image_url?<img src={product.image_url} alt=""/>:null}<div><strong>{product.name}</strong><small>{[product.material,product.color].filter(Boolean).join(" · ")}</small></div><a href="/designs">Change design</a></div></section>
+    <section className="order-card order-design-card"><h2><i>1</i> Your design</h2><div className="order-design-head"><strong>{product.name}</strong><span>{!product.source_design_request_id&&<a href={`/designs/new?${new URLSearchParams({product_id:product.product_id,design_id:designId,from:"order"})}`} onClick={()=>sessionStorage.setItem(draftKey(designId),JSON.stringify(body))}>Edit design</a>}<a href="/designs">Choose another design</a></span></div>
+      <DesignFiles {...design.files} onReplace={design.replace}/>{design.replacing&&<p role="status">Uploading…</p>}{design.replaceError&&<p role="alert" className="order-quote-error">{design.replaceError}</p>}
+      {design.creating&&<p role="status">Creating the front and back images…</p>}{options?<div className="design-choices">{([
+        ["Fabric","material",options.materials.map(m=>[m,m])],
+        ["Fabric colour","color",shades(chosen.material).map(c=>[c,c])],
+        ["Print method","print_method",options.methods.map(m=>[m.id,m.name])],
+        ["Print side","sides",["Front","Back","Front+Back"].filter(v=>v.split("+").every(side=>method?.sides.includes(side)??true)).map(v=>[v,v==="Front+Back"?"Both":v])],
+      ] as [string,keyof typeof chosen,string[][]][]).map(([label,key,list])=><label key={key}>{label}<select value={chosen[key]} onChange={e=>{const value=e.target.value;setChosen(old=>({...old,[key]:value,...(key==="material"&&!shades(value).includes(old.color)?{color:shades(value)[0]??old.color}:{})}));setServer({});}}>{!list.some(([v])=>v===chosen[key])&&<option value={chosen[key]}>{chosen[key]}</option>}{list.map(([v,name])=><option key={v} value={v}>{name}</option>)}</select></label>)}</div>:<DesignSpec spec={product.spec}/>}
+      {(Object.keys(changes).length>0)&&<p className="order-quote-hint">You changed the print choices. The garment images still show the saved design, so Dony checks your changes before production.</p>}
+      {design.error&&<p role="alert" className="order-quote-error">{design.error} <button type="button" className="order-link" onClick={design.retry}>Try again</button></p>}</section>
 
     <section className="order-card"><fieldset className="order-types"><legend><i>2</i> Who is this order for? *</legend><div>{[["BusinessBuyer","Company or organization","Uniforms for your staff"],["Individual","Individual","For yourself, family or a group"]].map(([value,label,hint])=><label key={value} className={type===value?"is-selected":undefined}><input type="radio" name="buyer_type" value={value} checked={type===value} onChange={()=>chooseType(value)} aria-invalid={!!typeError} aria-describedby={typeError?"err_buyer_type":undefined}/><span><strong>{label}</strong><small>{hint}</small></span></label>)}</div></fieldset>{typeError&&<small id="err_buyer_type" className="field-error">Choose one.</small>}</section>
 
@@ -144,5 +169,5 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
       <label className="order-check"><input type="checkbox" checked={recipientSame} onChange={e=>setRecipientSame(e.target.checked)}/> <span>I will receive the goods</span></label>
       {!recipientSame&&<>{field("recipient_name","Recipient name *",{autoComplete:"off"})}{field("phone","Recipient phone *",{type:"tel",autoComplete:"off"})}</>}</section>
   </div>
-  <aside className="order-card order-quote"><h2>Your quote</h2><p>Total quantity <b>{`${qty||0} pcs`}</b></p><p>Dony calculates the price from your product, design options and quantity.</p><button className="order-primary" disabled={busy}>{busy?"Calculating…":"Get quote"}</button>{error&&(error!==friendly.INVALID_INPUT||Object.keys(errors).length>0)&&<p role="alert" className="order-quote-error">{error}</p>}<small>No order or payment is created until you review and submit the quote.</small></aside></form>;
+  <aside className="order-card order-quote"><h2>Your quote</h2><p>Total quantity <b>{`${qty||0} pcs`}</b></p><p>Dony calculates the price from your product, design options and quantity.</p><button className="order-primary" disabled={busy||design.creating}>{busy?"Calculating…":"Get quote"}</button>{error&&(error!==friendly.INVALID_INPUT||Object.keys(errors).length>0)&&<p role="alert" className="order-quote-error">{error}</p>}<small>No order or payment is created until you review and submit the quote.</small></aside></form>;
 }
