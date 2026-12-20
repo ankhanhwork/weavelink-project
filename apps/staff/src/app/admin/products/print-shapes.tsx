@@ -1,4 +1,5 @@
 "use client";
+import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import {useEffect,useRef,useState} from "react";
 import {inside,type Shape} from "../../../../../../packages/domain/design/shapes";
 import {noPrintZones} from "../../../../../../packages/domain/design/no-print";
@@ -91,7 +92,7 @@ export function PrintShapes({side,area,photos,shapes,suggest,onChange}:{side:"Fr
       <label><input type="radio" checked={mode==="allow"} onChange={()=>setMode("allow")}/> New shape: printable</label><label><input type="radio" checked={mode==="block"} onChange={()=>setMode("block")}/> no printing</label>
       {tool==="line"&&<label>Line thickness (mm) <input type="number" min={5} max={500} value={thick} onChange={e=>setThick(e.target.valueAsNumber||30)}/></label>}</div>
     <div className="print-shapes-bar">{photos.length>1&&<label>Photo <select value={photo?.asset_id} onChange={e=>setPick(e.target.value)}>{photos.map(x=><option key={x.asset_id} value={x.asset_id}>{x.material} · {x.color}</option>)}</select></label>}<button type="button" onClick={()=>refit.current()}>Fit to view</button>
-      <button type="button" onClick={()=>{if(!shapes.length||window.confirm(`Replace the ${side.toLowerCase()} shapes with the machine proposal?`)){setSel(null);onChange(suggest());}}}>{shapes.length?"Reset to machine proposal":"Start from machine proposal"}</button>
+      <button type="button" onClick={async ()=>{if(!shapes.length||await confirmDialog(`Replace the ${side.toLowerCase()} shapes with the machine proposal?`)){setSel(null);onChange(suggest());}}}>{shapes.length?"Reset to machine proposal":"Start from machine proposal"}</button>
       {picked&&<><label>Name <input value={picked.label} maxLength={60} onChange={e=>patch({label:e.target.value})}/></label><button type="button" onClick={()=>patch({mode:picked.mode==="allow"?"block":"allow"})}>{picked.mode==="allow"?"Printable → make no-print":"No-print → make printable"}</button><button type="button" onClick={()=>{setSel(null);onChange(shapes.filter((_,i)=>i!==sel));}}>Delete shape</button></>}</div>
     <canvas ref={canvas} className="print-shapes-canvas" style={{cursor:tool==="edit"?"default":"crosshair"}} role="img" aria-label={`${side} print shapes: ${shapes.filter(s=>s.mode==="allow").length} printable, ${shapes.filter(s=>s.mode==="block").length} no-print`}/>
     <p className="pe-hint">{shapes.length?"":"No shapes drawn for this side yet: customers keep the standard rules for this garment style. "}Green = printable, red = no printing, dashed orange = print area ({area.w} × {area.h} mm). Customers can print inside the print area and a green shape, never on red. Wheel zooms; drag empty space to move. Click a shape to select; drag a dot to reshape; double-click an edge to add a dot; right-click a dot to remove it. Polygon: click each corner, double-click to finish.</p>
