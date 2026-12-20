@@ -41,13 +41,13 @@ function Edge({ paper, rim, up }: { paper: string; rim: string; up?: boolean }) 
     <path d={edgeFill} fill={paper} /><path d={edgeLine} stroke={rim} strokeWidth="3" fill="none" /><path d={fibres} stroke={rim} strokeWidth="1.2" fill="none" />
   </svg>;
 }
-// The sheet tears open and stays open. Its top half (the colour of the section above) rips all the way up to the
-// thread at the top of the break, so the photo meets the thread; its bottom half keeps the colour of the section below,
-// so the break joins both neighbours without a hard edge.
+// The sheet tears open and both halves fly off: the top half (the colour of the section above) under the thread at the
+// top of the break, the bottom half (the colour of the section below) under the thread at its foot. What stays is the
+// photo between two threads, joined to both neighbours like every other section.
 function Tear({ n, title, line, photo, alt, paper, light, next, nextLight, chapter, vi }: { n: string; title: string; line: string; photo: string; alt: string; paper: string; light?: boolean; next: string; nextLight?: boolean; chapter: string; vi: boolean }) {
   const rim = light ? "#0000FE26" : "#ffffff40", rimNext = nextLight ? "#0000FE26" : "#ffffff40", ink = nextLight ? "text-dony" : "text-thread", stroke = light ? "[-webkit-text-stroke:2px_#0000FE55]" : "[-webkit-text-stroke:2px_#FFF11055]";
   return <section data-tear className="tear relative">
-    <div className="relative h-[min(100svh,50rem)] overflow-hidden bg-abyss">
+    <div className="relative h-[min(100svh,42rem)] overflow-hidden bg-abyss">
       <img data-tear-img src={photo} alt={alt} width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
       <img data-tear-grey src={photo} alt="" aria-hidden="true" width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover [filter:grayscale(1)_contrast(1.6)_brightness(.6)]" />
       <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,#03072333,#030723cc_85%)]" />
@@ -65,7 +65,8 @@ function Tear({ n, title, line, photo, alt, paper, light, next, nextLight, chapt
         <p className={`absolute bottom-[18%] left-6 font-mono text-sm tracking-[.2em] uppercase md:left-12 lg:left-28 ${ink}`}>{chapter} {n} — {title}</p>
       </div>
       {/* The thread between the section above and this break, as between every other pair of sections. */}
-      <Seam color={paper} />
+      <Seam color={paper} light={light} />
+      <Seam color={next} below light={nextLight} />
       <span data-tear-seam aria-hidden="true" className="tear-seam absolute inset-x-0 top-1/2 h-[3px] origin-left bg-thread shadow-[0_0_14px_#FFF110,0_0_40px_#FFF110aa]" />
     </div>
   </section>;
@@ -118,7 +119,7 @@ export default async function Home() {
           <img data-scene-img src={`/images/dony/${scenePhotos[i]}.webp`} alt={t.scenes.alts[i]} width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 -z-20 size-full object-cover opacity-40" />
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(70%_80%_at_20%_50%,#030723ee,#030723aa_60%,#0307234d)]" />
           {/* The photo fades into the abyss at the top and bottom, so the scene joins the torn breaks around it. */}
-          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#030723,transparent_20%,transparent_80%,#030723)]" />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#030723,transparent_12%,transparent_86%,#030723)]" />
           <div className="mx-auto w-full max-w-6xl">
             <div data-scene-copy className="flex max-w-4xl flex-col gap-6">
               <p className="flex items-center gap-3 font-mono text-sm text-thread"><span>0{i + 1} / 0{f.belief.length}</span><span className="h-px w-10 bg-thread" />{s.tag}</p>

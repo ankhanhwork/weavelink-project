@@ -6877,3 +6877,13 @@ Verification on the integrated branch: workspace typecheck and production builds
     - The bottom torn half stays, in the colour of the section below.
     - The hero's own bottom seam is gone. The hero now fades to flat midnight at its foot, so the first thread joins it without a line.
 - Checks: typecheck and build. Captured all three breaks at 1440×900 after the rip: each photo meets a full-width thread at the top and a torn edge in the next section's colour at the bottom. No page errors.
+
+## 2026-12-20 +07:00 — Claude (for Tester 2) — feat/compact-layout — Breaks framed by two threads
+
+- Task: the owner reported empty space and leftover torn edges below each break, and a yellow thread that disappeared over the pale factory colour.
+- Changed:
+  - `app/page.tsx`, `home/story-motion.tsx`, `home/story.css`: both halves of the sheet now rip fully away.
+    - Each break is a photo band, 42rem tall at most, between two full-width threads: the top one is filled with the colour of the section above, the bottom one with the colour of the section below.
+    - The belief photo fades over less height (12% instead of 20%).
+  - `home/seam.tsx`: new `light` option draws a dark cord under the yellow thread on pale fills or photos. It is used above break 03 and below break 02.
+- Checks: typecheck and build. Captured all three breaks and the joins below them at 1440×900: no leftover torn paper or empty band, and every thread is visible. No page errors.

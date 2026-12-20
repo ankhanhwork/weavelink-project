@@ -48,7 +48,7 @@ export function StoryMotion() {
           gsap.timeline({ defaults: { duration: 1 }, scrollTrigger: { trigger: el, start: "top 55%", once: true } }).timeScale(.55)
             .fromTo(get("seam"), { scaleX: 0, autoAlpha: 1 }, { scaleX: 1, duration: .35, ease: "power2.inOut" }, 0)
             .fromTo(get("top"), { y: 0, yPercent: 0, rotate: 0 }, { y: 0, yPercent: -150, rotate: 0, duration: 1, ease: "power3.inOut" }, .32)
-            .fromTo(get("bottom"), { y: 0, yPercent: 0, rotate: 0 }, { y: 0, yPercent: 50, rotate: 0, duration: 1, ease: "power3.inOut" }, .32)
+            .fromTo(get("bottom"), { y: 0, yPercent: 0, rotate: 0 }, { y: 0, yPercent: 150, rotate: 0, duration: 1, ease: "power3.inOut" }, .32)
             .to(get("seam"), { autoAlpha: 0, duration: .2 }, .38)
             .fromTo(get("img"), { scale: 1.35 }, { scale: 1, duration: 1.5, ease: "none" }, .2)
             .fromTo(get("grey"), { autoAlpha: 1 }, { autoAlpha: 0, duration: .7, ease: "none" }, .8)

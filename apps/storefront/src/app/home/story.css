@@ -58,7 +58,7 @@
 
 /* Torn break: without JS (or with reduced motion) the sheet is already ripped open. */
 .tear-top { transform: translateY(-150%); }
-.tear-bottom { transform: translateY(50%); }
+.tear-bottom { transform: translateY(150%); }
 .tear-seam { transform: scaleX(0); }
 
 /* Smooth scrolling (Lenis, started by story-motion). */
