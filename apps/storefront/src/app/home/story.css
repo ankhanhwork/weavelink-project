@@ -122,10 +122,13 @@ html.lenis, html.lenis body { height: auto; }
 @supports (animation-timeline: view()) {
   .contact-card, .contact-step { animation: contact-rise linear both; animation-timeline: view(); animation-range: entry 10% cover 30%; }
 }
+/* Contact area illustration: the stitches run slowly along the thread and round the district patch. */
+@keyframes area-sew { to { stroke-dashoffset: -64; } }
+.area-stitch { animation: area-sew 4s linear infinite; }
 .contact-step { transition: translate .4s cubic-bezier(.16, 1, .3, 1), box-shadow .4s; }
 .contact-step:hover { translate: 0 -4px; box-shadow: 0 20px 40px -24px #0B103055; }
 @media (prefers-reduced-motion: reduce) {
-  .contact-zoom, .contact-rise, .contact-in, .contact-card, .contact-step { animation: none; }
+  .contact-zoom, .contact-rise, .contact-in, .contact-card, .contact-step, .area-stitch { animation: none; }
   .contact-step:hover { translate: none; }
 }
 

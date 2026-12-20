@@ -83,9 +83,26 @@ export default async function Contact() {
           <p className="max-w-md text-right text-ink-muted">{t.visitLead}</p>
         </div>
         <div className="relative h-[32rem] overflow-hidden rounded-[2rem] border border-ink/10 bg-mist">
-          {/* A photo of the workshop instead of a map: no precise pin until the location is confirmed (S03-003). */}
-          <img src="/images/dony/workshop-folding.webp" alt="" width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
-          <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,#03072300_30%,#030723aa)]" />
+          {/* No map and no pin until the location is confirmed (S03-003): a neutral, district-level illustration. The
+              district is a stitched patch west of the city centre, joined to it by a running thread. Not to scale. */}
+          <figure className="absolute inset-0 m-0 bg-[radial-gradient(60%_80%_at_40%_45%,#0B1A8A,#06104A_60%,#030723)]">
+            <svg viewBox="0 0 1280 512" role="img" aria-label={t.area.alt} preserveAspectRatio="xMidYMid slice" className="size-full">
+              <defs><pattern id="area-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#ffffff1f" /></pattern></defs>
+              <rect width="1280" height="512" fill="url(#area-dots)" />
+              {[90, 170, 250, 330].map(r => <circle key={r} cx="600" cy="220" r={r} fill="none" stroke="#ffffff1a" strokeDasharray="4 8" />)}
+              <g className="area-patch">
+                <path d="M188 300c22-46 92-64 146-50 50 13 92 4 112 34 22 32-6 74-40 96-38 25-98 30-146 18-50-12-92-52-72-98z" fill="#FFF1102e" />
+                <path className="area-stitch" d="M188 300c22-46 92-64 146-50 50 13 92 4 112 34 22 32-6 74-40 96-38 25-98 30-146 18-50-12-92-52-72-98z" fill="none" stroke="#FFF110" strokeWidth="2.5" strokeDasharray="9 7" strokeLinecap="round" />
+              </g>
+              <path className="area-stitch" d="M600 220C530 232 490 266 452 288" fill="none" stroke="#FFF110" strokeOpacity=".8" strokeWidth="2" strokeDasharray="6 8" strokeLinecap="round" />
+              <circle cx="600" cy="220" r="7" fill="#EEF0FA" /><circle cx="600" cy="220" r="15" fill="none" stroke="#EEF0FA66" />
+              <text x="626" y="214" fill="#EEF0FAcc" fontSize="16" fontWeight="600">{t.area.centre}</text>
+              <text x="317" y="342" textAnchor="middle" fill="#FFF110" fontSize="34" fontWeight="800" letterSpacing="-1">{t.area.district}</text>
+              <text x="317" y="444" textAnchor="middle" fill="#EEF0FAd9" fontSize="15">{t.area.note}</text>
+              <g transform="translate(64 64)" fill="none" stroke="#EEF0FA99" strokeWidth="2"><path d="M0 18 8 -6 16 18 8 12z" fill="#EEF0FA33" /><text x="3" y="40" fill="#EEF0FA99" stroke="none" fontSize="14" fontWeight="700">N</text></g>
+            </svg>
+            <figcaption className="absolute bottom-5 left-6 rounded-full bg-[#030723b3] px-4 py-1.5 text-xs text-paper/75 backdrop-blur">{t.area.caption}</figcaption>
+          </figure>
           <div className="contact-card absolute top-6 right-6 w-[24rem] overflow-hidden rounded-[1.5rem] bg-paper shadow-[0_30px_60px_-24px_#0B103088] ring-1 ring-ink/5">
             <div className="relative h-28">
               <img src="/images/dony/factory-floor.webp" alt="" width="1600" height="1200" loading="lazy" className="size-full object-cover" />

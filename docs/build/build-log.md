@@ -6918,3 +6918,16 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks:
   - Typecheck, build and `npm test` (476/476) pass.
   - Captured `/contact` at 1440×900: no form, input, iframe or maps link on the page, and no page errors.
+
+## 2026-12-20 +07:00 — Claude (for Tester 2) — feat/compact-layout — Contact area illustration
+
+- Task: the owner asked for an illustration of where Dony is, in place of a map. S03-003 allows no precise pin, and element 6 of S03 asks for a neutral location illustration.
+- Changed:
+  - `app/contact/page.tsx`: "Visit the workshop" now shows an SVG illustration in place of the workshop photo. Bình Chánh is a stitched yellow patch west of the "Ho Chi Minh City centre" dot, joined to it by a running thread.
+    - It has a north arrow, faint rings around the centre, and the caption "Illustration, not to scale. No exact location shown."
+    - There is no pin and no street detail. Both of Dony's known addresses are in Bình Chánh.
+  - `home/copy.ts`: illustration labels, caption and alt text, in English and Vietnamese.
+  - `home/story.css`: the stitches run slowly along the thread and the patch. This is turned off under reduced motion.
+- Checks:
+  - Typecheck, build and `npm test` (476/476) pass.
+  - Captured the section at 1440×900; the labels clear the thread and the address card.
