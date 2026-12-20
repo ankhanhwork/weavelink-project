@@ -154,7 +154,13 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
   let invalid="";if(rules)try{validateConfiguration(draft,rules);}catch(e){invalid=e instanceof Error?e.message:"Invalid draft";}
   // A logo on a no-print zone stays visible so the customer can drag it off; other problems hide the artwork.
   const onZone=!!rules&&draft.placements.some(p=>regionProblem(p,region(rules.shapes,rules.style,p.side,Math.max(...rules.areas.filter(a=>a.side===p.side).map(a=>Number(a.width_mm))),Math.max(...rules.areas.filter(a=>a.side===p.side).map(a=>Number(a.height_mm))))));
-  function replace(p:Placement){change({...draft,placements:draft.placements.map(x=>x.asset_id===p.asset_id?p:x)});}
+  // Owner request 2026-12-17: a logo cannot be moved or resized into a no-print zone (Design canvas, Mockups and the
+  // panel alike); it stays at its last allowed place. A logo already on a zone (an older draft) can still be moved off it.
+  function zoneOf(p:Placement){if(!rules)return null;const a=rules.areas.filter(x=>x.side===p.side);return regionProblem(p,region(rules.shapes,rules.style,p.side as Side,Math.max(...a.map(x=>Number(x.width_mm))),Math.max(...a.map(x=>Number(x.height_mm)))));}
+  function replace(p:Placement){
+    const old=draft.placements.find(x=>x.asset_id===p.asset_id),problem=zoneOf(p);
+    if(problem&&old&&!zoneOf(old)){const text="blocked" in problem?`${problem.blocked} is a no-print area. The logo stays where it was.`:"That spot is outside the printable area. The logo stays where it was.";if(message!==text)setMessage(text);return;}
+    change({...draft,placements:draft.placements.map(x=>x.asset_id===p.asset_id?p:x)});}
   function remember(blob:Blob){const url=URL.createObjectURL(blob);urls.current.add(url);return url;}
   function release(url:string){if(urls.current.delete(url))URL.revokeObjectURL(url);}
   async function addFiles(files:FileList|null){

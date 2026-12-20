@@ -113,7 +113,7 @@ export function SpinView({colour="tee-spin-v1/white",assets,surface,material="",
     for(const [ai,a] of assets.entries()){
       const area=a.side==="back"?surface.back:surface.front;if(!area)continue;
       const side=a.side==="back"?"back":"front",angle=f.angle??frame*5;
-      const strips=data.section&&!data.box?sectionStrips({angle,side,placement:a,area,frame:f,front:ref,chestMm:data.chest_mm,printTopMm:data.print_top_mm,section:data.section})
+      const strips=data.section?sectionStrips({angle,side,placement:a,area,frame:f,front:ref,chestMm:data.chest_mm,printTopMm:data.print_top_mm,section:data.section})
         :spinLogoStrips({angle,side,placement:a,area,frame:f,front:ref,profile,chestMm:data.chest_mm,box:data.box,printTopMm:data.print_top_mm});
       // Draw from a copy already reduced to about the on-screen size (high-quality halving), not the 1024 px look image.
       const img=strips.length?fitted(a.image,strips.reduce((s:number,t:{dw:number})=>s+t.dw,0),strips[0].dh):a.image;

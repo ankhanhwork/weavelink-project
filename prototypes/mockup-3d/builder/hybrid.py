@@ -15,16 +15,24 @@ import numpy as np
 from build_shirt import three_files
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--mesh", type=Path, required=True); ap.add_argument("--params", type=Path, required=True)
+ap.add_argument("--mesh", type=Path, help="mesh.npz from build_shirt.py; without it the axis and scale come from the photos")
+ap.add_argument("--params", type=Path, help="params JSON; or give --armpit-y")
+ap.add_argument("--armpit-y", type=int, help="photo row of the armpit in the front frame; found from the front outline when not given")
 ap.add_argument("--photos", required=True); ap.add_argument("--frames", type=Path, required=True); ap.add_argument("--out", type=Path, required=True)
 ap.add_argument("--section-out", type=Path, help="also write the carved section for the storefront 360° view (section.json)")
 o = ap.parse_args()
-m = np.load(o.mesh); v, f, n, c, axis = m["v"], m["f"], m["n"], m["c"], float(m["axis"])
-P = json.loads(o.params.read_text(encoding="utf-8"))
-ring = v[np.abs(v[:, 1] - P["measure_y"]) < 3][:, [0, 2]]  # same chest-girth scale as the 3D page
-a = np.arctan2(ring[:, 1], ring[:, 0])
-pts = np.array([p[np.argmax((p ** 2).sum(1))] for p in (ring[(a >= t) & (a < t + .1)] for t in np.arange(-np.pi, np.pi, .1)) if len(p)])
-mm = P["flat_chest_mm"] * 2 / np.linalg.norm(pts - np.roll(pts, 1, 0), axis=1).sum()
+P = json.loads(o.params.read_text(encoding="utf-8")) if o.params else {}
+if o.armpit_y: P["armpit_y"] = o.armpit_y
+meta = json.loads((o.frames / "frames.json").read_text(encoding="utf-8"))
+if o.mesh:
+    m = np.load(o.mesh); v, f, n, c, axis = m["v"], m["f"], m["n"], m["c"], float(m["axis"])
+    ring = v[np.abs(v[:, 1] - P["measure_y"]) < 3][:, [0, 2]]  # same chest-girth scale as the 3D page
+    a = np.arctan2(ring[:, 1], ring[:, 0])
+    pts = np.array([p[np.argmax((p ** 2).sum(1))] for p in (ring[(a >= t) & (a < t + .1)] for t in np.arange(-np.pi, np.pi, .1)) if len(p)])
+    mm = P["flat_chest_mm"] * 2 / np.linalg.norm(pts - np.roll(pts, 1, 0), axis=1).sum()
+else:  # scale as the storefront uses it (frames.json chest_mm across the front torso); axis fixed below from the outlines
+    v = np.zeros((0, 3)); f = np.zeros((0, 3), int); n = v; c = v; axis = None
+    mm = meta.get("chest_mm", 425) / meta["frames"][0]["torso"]
 # Body section per photo row, carved from all 72 outlines with a perspective camera at distance D (photo px).
 # The mesh hull assumed a far (orthographic) camera, which leaves it a few cm wide at oblique angles; with the
 # best-fitting D the carved section fills every outline to about 2 px a side. Sleeves are excluded by using the
@@ -49,8 +57,17 @@ def underfill(y, D):
     for k in range(72):
         C, N = np.cos(TH[k]), np.sin(TH[k]); u = axis + (x * C + z * N) * D / (D - (-x * N + z * C)); s += edges[k, y, 1] - edges[k, y, 0] - (u.max() - u.min())
     return s / 72
+if "armpit_y" not in P:  # armpit: first row where the front outline splits into sleeve | body | sleeve
+    front = np.asarray(Image.open(o.frames / "m00.png").convert("L")) > 127
+    split = [y for y in range(720) if (np.diff(np.r_[0, front[y].astype(int), 0]) == 1).sum() >= 3]
+    P["armpit_y"] = split[0] if split else int(np.mean(np.where(front.any(1))[0]))  # no sleeves (cap, apron): mid-height
+    print(f"armpit row {P['armpit_y']} ({'outline split' if split else 'no sleeves found, mid-height'}); check it, or pass --armpit-y")
 ref = int(P["armpit_y"]) + 15
-probe = range(ref, ref + 120, 20)
+if axis is None:  # turn axis: over a full turn the outline's midpoint swings evenly about it
+    axis = float(np.mean([(edges[k, y, 0] + edges[k, y, 1]) / 2 for k in range(72) for y in range(ref, ref + 120, 10) if edges[k, y, 0] >= 0]))
+    print(f"axis {axis:.1f} px (from the outlines)")
+probe = [y for y in range(ref, ref + 120, 20) if (edges[:, y, 0] >= 0).all()]  # rows seen in every photo
+if not probe: raise SystemExit(f"no row below {ref} is visible in all 72 photos: pass a smaller --armpit-y")
 Dbest = min((1200, 1600, 2000, 2500, 3000, 4000, 1e6), key=lambda D: np.mean([underfill(y, D) for y in probe]))
 sec = np.zeros((720, 180), np.uint16)
 base = carve(ref, Dbest)
@@ -65,7 +82,7 @@ data = b"".join([np.array([len(v), f.size], np.uint32).tobytes(), f.astype(np.ui
 uri = lambda s: "data:text/javascript;base64," + base64.b64encode(s.encode()).decode()
 html = Path(__file__).with_name("hybrid_template.html").read_text(encoding="utf-8")
 for k, val in {"@@SEC@@": base64.b64encode(sec.tobytes()).decode(), "@@D@@": f"{Dbest:.0f}", "@@MM@@": f"{mm:.4f}", "@@AXIS@@": f"{axis:.2f}",
-               "@@PHOTOS@@": o.photos, "@@CHEST@@": str(P.get("print_y", (P["shoulder_y"] + P["armpit_y"]) / 2))}.items():
+               "@@PHOTOS@@": o.photos, "@@CHEST@@": str(P.get("print_y", (P["shoulder_y"] + P["armpit_y"]) / 2 if "shoulder_y" in P else meta["frames"][0]["top"] + (meta.get("print_top_mm", 116) + 130) / mm))}.items():
     html = html.replace(k, val)
 o.out.write_text(html, encoding="utf-8")
 if o.section_out:  # rows: 720 photo rows x 180 angles (front = +z, angle -180..178), radius in quarter pixels

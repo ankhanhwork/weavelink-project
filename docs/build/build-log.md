@@ -6115,3 +6115,30 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Template editor (`editor.tsx`, `globals.css`): while the preview PDF is being rendered, a spinner and "The PDF is loading… / Please wait a few seconds." (VN: "PDF đang được tải… / Vui lòng chờ vài giây.") cover the PDF frame. It appears as soon as the name, terms, language or preview record changes (not only after the 800 ms debounce) and the "Open PDF in new tab" link is hidden until the new PDF is ready. Slower spin under reduced-motion settings.
 - Checks: typecheck, both builds, `npm test` 442/442. Localhost 3011 (VN mode): overlay with spinning indicator on page load, gone with the PDF shown after rendering, shown again after an edit.
 - Service usage: none.
+- 2026-12-17 · Nguyễn Hải Minh · `dev-nhm-3d-mockup` · split the remaining 360° sets for two people. `hybrid.py` now runs from the photos alone: `--mesh`/`--params` are optional. The turn axis comes from the outlines, the scale from `frames.json`, and the armpit row from the first front row that splits into sleeve | body | sleeve, or `--armpit-y`. Rows not seen in all 72 photos are skipped when choosing the camera distance. On the tee, photo-only output differs from the mesh-based `section.json` by a mean 0.36 px (axis 360.8 vs 360.3, same D 2000). `spin-view.tsx` now uses `section.json` for boxed sets (`box`) too. First auto runs, outline gap:
+  - polo 5.2 px (good)
+  - shirt-office 13.8 px (needs armpit tuning)
+  - jacket-single 17.0 px (armpit found at 478, wrong)
+  - apron 36.1 px (no sleeves; armpit must be given)
+  - cap −49.7 px (not a body; keep the old model)
+
+  New guide `prototypes/mockup-3d/builder/HUONG-DAN-THAN-AO.md` (Vietnamese) holds the split, the step-by-step run, the gap thresholds and the checks:
+  - Person 1: polo, polo-band, shirt-short, sport-top, ppe-vest, apron.
+  - Person 2: shirt-office, jacket-single, jacket-windbreaker, ppe-top, cap-baseball.
+
+  Storefront typecheck passes. No new `section.json` is committed in this step.
+- 2026-12-17 · Nguyễn Hải Minh · `dev-nhm-3d-mockup` · owner asked to block moving a logo into a no-print zone. `workspace.tsx` `replace()` now checks the edited placement with `regionProblem`, using the same zones as the canvas overlay (Sales Admin shapes, else the style's built-in zones). If the move or resize enters a block zone, or leaves an allow area, the change is refused, the logo stays at its last allowed place, and a status message names the zone. This applies to every edit: Design canvas drag and resize, Mockups 360° drag, Quick placement, size controls and X/Y/W/H fields. A logo already on a zone (older draft) can still be moved off. Checked on localhost (polo, anonymous draft, synthetic PNG): X=180 mm was refused with "Button placket is a no-print area…" and the fields stayed at 0; X=40 mm was accepted and the message cleared. Storefront typecheck passes. Not changed: a new upload or library drop is still placed at the top-left without this check.
+- 2026-12-17 · Nguyễn Hải Minh · `dev-nhm-3d-mockup` · first-pass carved sections for the 11 remaining 360° sets (owner: build all first, tune each later). `hybrid.py` was run from the photos with armpit rows 200/260/300/330/360/400 per set. Each candidate was scored by outline gap plus an offline check of a 45 % and an 18 % chest print over 36 angles (share of print points outside the cloth, average and worst frame). The best was installed as `public/design-templates/<set>/section.json`, with trial pages `public/mockup-3d/<set>-hybrid.html` (local, untracked). Results (armpit, gap px, outside % avg / worst frame):
+  - polo 400, 3.3, 0/0
+  - polo-band 360, 2.6, 0.05/1.7
+  - sport-top 330, 3.5, 0/0
+  - cap-baseball 260, 5.1, 0/0
+  - shirt-short 200, 9.2, 0.01/4.3
+  - jacket-windbreaker 260, 10.3, 0.02/3.1
+  - jacket-single 200, 11.3, 0/0
+  - ppe-top 330, 13.6, 0.05/16.7
+  - shirt-office 200, 11.4, 0.24/72
+  - ppe-vest 360, 8.4, 7.1/100
+  - apron 400, 31.7, 0/0 (no sleeves; loose fit)
+
+  Weak sets that need owner tuning: ppe-vest, shirt-office, ppe-top, apron. The trial pages' default print sits high on some sets (their chest row is estimated from `frames.json`); the Design page uses its own calibrated print top. Not committed.
