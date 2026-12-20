@@ -2,7 +2,7 @@ import "./home/story.css";
 import { Fragment } from "react";
 import { cookies } from "next/headers";
 import { LANG_COOKIE, toLang } from "@weavelink/auth/language";
-import { contact, facts, factorySource, rating } from "./home/content";
+import { contact, facts, rating } from "./home/content";
 import { copy } from "./home/copy";
 import { OutfitDisplay } from "./home/outfit-display";
 import { ReviewField } from "./home/review-field";
@@ -15,7 +15,6 @@ import { Seam } from "./home/seam";
 // scroll-driven scenes, and torn-fabric transitions between chapters. Photos: garment.dony.vn, used with Dony's permission.
 const Words = ({ text }: { text: string }) => <>{text.split(" ").map((w, i) => <span key={i} className="inline-block overflow-hidden pb-[.12em] align-bottom"><span className="w inline-block">{w}&nbsp;</span></span>)}</>;
 const Chapter = ({ n, name, dark }: { n: string; name: string; dark?: boolean }) => <p data-reveal className={`flex items-center gap-3 text-xs font-extrabold uppercase tracking-[.2em] ${dark ? "text-thread" : "text-dony"}`}><span className={`grid size-9 place-items-center rounded-full border-2 ${dark ? "border-thread" : "border-dony"}`}>{n}</span>{name}</p>;
-const Source = ({ href, label }: { href: string; label: string }) => <a href={href} target="_blank" rel="noreferrer" className="text-xs text-ink-muted underline underline-offset-4 hover:text-dony">{label}: {new URL(href).hostname.replace("www.", "")}</a>;
 
 
 /** Highlights key phrases: a glowing yellow word over a marker stroke that sweeps in. A word joined to a key by a
@@ -43,18 +42,18 @@ function Edge({ paper, rim, up }: { paper: string; rim: string; up?: boolean }) 
 }
 function Tear({ n, title, line, photo, alt, paper, light, chapter, vi }: { n: string; title: string; line: string; photo: string; alt: string; paper: string; light?: boolean; chapter: string; vi: boolean }) {
   const rim = light ? "#0000FE26" : "#ffffff40", ink = light ? "text-dony" : "text-thread", stroke = light ? "[-webkit-text-stroke:2px_#0000FE55]" : "[-webkit-text-stroke:2px_#FFF11055]";
-  return <section data-tear className="tear relative h-[170svh]">
-    <div className="sticky top-0 h-svh overflow-hidden bg-abyss">
+  return <section data-tear className="tear relative">
+    <div className="relative h-[min(100svh,46rem)] overflow-hidden bg-abyss">
       <img data-tear-img src={photo} alt={alt} width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
       <img data-tear-grey src={photo} alt="" aria-hidden="true" width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover [filter:grayscale(1)_contrast(1.6)_brightness(.6)]" />
       <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,#03072333,#030723cc_85%)]" />
       <div data-tear-title className="absolute inset-x-0 bottom-[10%] px-6 text-paper md:px-12">
         <p className="mb-3 font-mono text-sm text-thread">{n}</p>
-        <h2 className={`${vi ? "text-[clamp(3rem,8.4vw,8rem)] leading-[.95]" : "text-[clamp(3.2rem,11vw,10rem)] leading-[.88]"} font-extrabold tracking-[-.05em]`}>{title}</h2>
+        <h2 className={`${vi ? "text-[clamp(2.4rem,5.6vw,5rem)] leading-[.95]" : "text-[clamp(2.6rem,7vw,6rem)] leading-[.9]"} font-extrabold tracking-[-.05em]`}>{title}</h2>
         <p className="mt-5 max-w-xl text-lg text-paper/85">{line}</p>
       </div>
       <div data-tear-top aria-hidden="true" className="tear-top absolute inset-x-0 top-0 h-1/2" style={{ background: paper }}>
-        <span className={`absolute bottom-[6%] left-6 text-[clamp(9rem,30vw,26rem)] leading-[.8] font-extrabold tracking-[-.06em] text-transparent md:left-12 ${stroke}`}>{n}</span>
+        <span className={`absolute bottom-[6%] left-6 text-[clamp(7rem,20vw,16rem)] leading-[.8] font-extrabold tracking-[-.06em] text-transparent md:left-12 ${stroke}`}>{n}</span>
         <Edge paper={paper} rim={rim} />
       </div>
       <div data-tear-bottom aria-hidden="true" className="tear-bottom absolute inset-x-0 bottom-0 h-1/2" style={{ background: paper }}>
@@ -105,16 +104,16 @@ export default async function Home() {
 
     <Tear n="01" {...t.tears[0]} chapter={t.chapter} vi={vi} photo="/images/dony/workshop-folding.webp" paper="#06104A" />
 
-    {/* 01 BELIEF — pinned scenes, one idea per screen */}
+    {/* 01 BELIEF — four scenes that play by themselves in one screen */}
     <section aria-label={t.tears[0].title} className="bg-abyss text-paper">
       <div data-scenes className="scenes">
-        {f.belief.map((s, i) => <article data-scene key={s.tag} className="scene relative isolate flex min-h-svh items-center overflow-hidden px-6 py-24 md:px-12">
+        {f.belief.map((s, i) => <article data-scene key={s.tag} className="scene relative isolate flex min-h-[min(100svh,46rem)] items-center overflow-hidden px-6 py-16 md:px-12">
           <img data-scene-img src={`/images/dony/${scenePhotos[i]}.webp`} alt={t.scenes.alts[i]} width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 -z-20 size-full object-cover opacity-40" />
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(70%_80%_at_20%_50%,#030723ee,#030723aa_60%,#0307234d)]" />
           <div className="mx-auto w-full max-w-6xl">
             <div data-scene-copy className="flex max-w-4xl flex-col gap-6">
               <p className="flex items-center gap-3 font-mono text-sm text-thread"><span>0{i + 1} / 0{f.belief.length}</span><span className="h-px w-10 bg-thread" />{s.tag}</p>
-              <p className={`${vi ? "text-[clamp(1.9rem,4.2vw,3.8rem)] leading-[1.14]" : "text-[clamp(2rem,5vw,4.4rem)] leading-[1.06]"} font-extrabold tracking-[-.03em]`}><Hl text={s.text} keys={s.keys} /></p>
+              <p className={`${vi ? "text-[clamp(1.6rem,3vw,2.7rem)] leading-[1.16]" : "text-[clamp(1.75rem,3.4vw,3.1rem)] leading-[1.08]"} font-extrabold tracking-[-.03em]`}><Hl text={s.text} keys={s.keys} /></p>
               {s.values && <p className="text-paper/80">{s.values.split("|")[0]}<strong className="text-paper">{s.values.split("|")[1]}</strong></p>}
             </div>
           </div>
@@ -130,12 +129,11 @@ export default async function Home() {
 
     {/* 02 FACTORY — an order becomes a workflow, step by step */}
     <section className="on-paper bg-mist">
-      <div data-flow className="flow mx-auto grid min-h-svh max-w-7xl items-center gap-10 px-6 py-20 md:px-12 lg:grid-cols-[.8fr_1.2fr]">
+      <div data-flow className="flow mx-auto grid max-w-7xl items-center gap-10 px-6 py-14 md:px-12 lg:grid-cols-[.8fr_1.2fr]">
         <div className="flex flex-col gap-6">
           <Chapter n="02" name={t.tears[1].title} />
-          <h2 className="text-[clamp(2rem,4vw,3.4rem)] leading-[1.08] font-extrabold tracking-[-.03em]">{t.factory.title}</h2>
+          <h2 className="text-[clamp(1.75rem,3vw,2.6rem)] leading-[1.08] font-extrabold tracking-[-.03em]">{t.factory.title}</h2>
           <p className="text-lg leading-relaxed text-ink-muted">{t.factory.lead}</p>
-          <p><Source href={factorySource} label={t.factory.source} /></p>
         </div>
         <div className="relative mx-auto w-full max-w-xl">
           <div className="rounded-3xl border border-ink/10 bg-paper/70 p-5 shadow-[0_40px_80px_-40px_#0B103066] [background-image:radial-gradient(#0B103022_1px,transparent_1px)] [background-size:18px_18px] md:p-8">

@@ -35,7 +35,7 @@ const en = {
   },
   work: {
     name: "Who we sew for", title: "One thread, many teams.",
-    lead: (n: number) => `${n} projects from Dony's own posts.`, turn: "Scroll or drag to turn.",
+    lead: (n: number) => `${n} projects from Dony's own posts.`, turn: "Drag or use the arrows to turn.",
     partner: "Partner today", past: "Past client", prev: "Previous project", next: "Next project",
   },
   awards: { name: "Recognition", title: "Thanked for standing with the community." },
@@ -120,7 +120,7 @@ const vi: typeof en = {
   },
   work: {
     name: "Khách hàng của Dony", title: "Một đường chỉ, nhiều đội ngũ.",
-    lead: (n: number) => `${n} dự án từ chính các bài viết của Dony.`, turn: "Cuộn hoặc kéo để xoay.",
+    lead: (n: number) => `${n} dự án từ chính các bài viết của Dony.`, turn: "Kéo hoặc bấm mũi tên để xoay.",
     partner: "Đối tác hiện tại", past: "Đã hợp tác", prev: "Dự án trước", next: "Dự án tiếp theo",
   },
   awards: { name: "Ghi nhận", title: "Được ghi nhận vì đồng hành cùng cộng đồng." },
