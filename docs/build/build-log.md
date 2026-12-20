@@ -7193,3 +7193,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Privacy: the demo Customer account shows a person's name and phone and photos of printed documents as design files; screenshots of S25, S30, S33, S34, S35 and S11 are kept outside Git (`.local/ui-raw/`). Raised for the lead in the QA tracker.
 - Service usage: Supabase MCP read-only queries to find fixtures (quotes, orders, contracts, payments). No n8n, Vercel or email.
 - Remaining: C4-6 (Staff screens).
+
+### 2026-12-21 03:05 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Staff sign-in, pipeline and order screens (C4-6)
+
+- Task: C4-6, ST-UI-001 to ST-UI-003 on local Staff at `8e1c2d7`: guest, demo Sales Admin and the second synthetic Sales `demo.user02`, 1440 and 360 px.
+- Results: ST-UI-001 PASS (first Cycle 4 pass). ST-UI-002 and ST-UI-003 FAIL. New open defects: BUG-34 low contrast (language button, empty board column, inactive Contracts tab; Low), BUG-35 page scrolls sideways at 360 px on the pipeline table view, contract detail and template edit (Medium), BUG-36 Sales board not keyboard-scrollable (Low), BUG-37 faint or missing focus on the payment filter and template preview (Low). Pass: all pages load, keyboard reach is complete, and the Reassign dialog takes and returns focus. `/admin/orders` and `/admin/orders/<id>` redirect to the Sales Pipeline as designed.
+- ST-UI-002 run-001 was a test fixture error (case opened by consultation id instead of request or order id).
+- `tools/ui_scan.mjs` gained `--private`: screenshots stay in `.local/ui-raw/`, element text is not recorded and attribute values in scanner targets are blanked. Used for every Staff page that shows customer data. New `tests/ui/staff-dialog-checks.mjs`.
+- Service usage: Supabase MCP read-only queries for fixture ids; local Staff reads and sign-ins. Nothing saved; no n8n, Vercel or email.
+- Remaining: C4-7 (ST-UI-004; ST-UI-005 waits for the lead).

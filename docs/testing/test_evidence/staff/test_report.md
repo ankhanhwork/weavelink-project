@@ -35,11 +35,11 @@ R6-1 · 10 Staff checks passed including the [ST-07 correction](bug_report.md#r6
 | Integration | 4 | 4 | 0 | 0 | 0 | ST-INT-001 to 004 PASS at `b68bc51` (C3-13). Shared SYS-INT-001 to 003 PASS there too. Scripts in [tests/integration/](../../../../tests/integration/) |
 | E2E | 0 | 0 | 0 | 0 | 0 | Shared cases, counted under SYS: SYS-E2E-001 and SYS-E2E-002 PASS at `b68bc51` (C3-13). Scripts in [tests/e2e/](../../../../tests/e2e/) |
 | UAT | Pending | — | — | — | — | Awaiting baseline |
-| UI and accessibility | Pending | — | — | — | — | Awaiting baseline |
+| UI and accessibility | 5 | 1 | 2 | 0 | 2 | Cycle 4 at `8e1c2d7` (2026-12-21): ST-UI-001 PASS; ST-UI-002 and ST-UI-003 FAIL on BUG-34 to BUG-37 ([defects](bug_report.md)). ST-UI-004 not run; ST-UI-005 waits for the lead (System Admin scope). Staff pages with customer data are scanned with `--private` |
 | Authorization | 1 | 1 | 0 | 0 | 0 | ST-SEC-001 PASS 22/22 at `b68bc51`: two Sales users cannot see or change each other's customer, nor a lead without an owner. Other roles are covered only by refusals inside the integration cases |
 | Performance | Pending | — | — | — | — | Awaiting baseline |
-| Reliability | Pending | — | — | — | — | Awaiting baseline |
-| AI | Pending | — | — | — | — | Awaiting baseline |
+| Reliability | 3 | 0 | 0 | 0 | 3 | Cycle 4 cases ST-REL-001, ST-REL-002 and SYS-REL-001 written, not run |
+| AI | 1 | 0 | 0 | 0 | 1 | ST-AI-001 written, not run; waits for the `group-b-final` webhook secret |
 | Monitoring | Pending | — | — | — | — | Awaiting baseline |
 
 ## Cycle snapshots

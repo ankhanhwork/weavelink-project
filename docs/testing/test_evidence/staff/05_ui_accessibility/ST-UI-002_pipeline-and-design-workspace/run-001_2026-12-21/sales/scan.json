@@ -1,0 +1,369 @@
+{
+ "app": "staff",
+ "role": "salesB",
+ "origin": "http://localhost:3001",
+ "widths": [
+  1440,
+  360
+ ],
+ "private": true,
+ "tags": [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22aa"
+ ],
+ "scannedAt": "2026-12-20T18:43:39.254Z",
+ "screenshots": "JPEG quality 60, pages wider than 960 px resampled to 960 px; full-resolution PNGs kept outside Git under .local/ui-raw/",
+ "results": [
+  {
+   "path": "/consultant/pipeline",
+   "width": 1440,
+   "role": "salesB",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/consultant/pipeline",
+   "title": "WeaveLink | Staff CRM",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": [
+     "div.s36-pop (1651px)",
+     "label (1478px)",
+     "input (1478px)",
+     "label (1637px)",
+     "input (1637px)"
+    ]
+   },
+   "screenshot": "outside Git: .local/ui-raw/docs/testing/test_evidence/staff/05_ui_accessibility/ST-UI-002_pipeline-and-design-workspace/run-001_2026-12-21/sales/01_consultant-pipeline_1440.png",
+   "axe": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": 8,
+     "targets": [
+      ".language-toggle > button[type=\"…\"]:nth-child(2)",
+      ".stage-assigned > .pipeline-empty",
+      ".stage-contacted > .pipeline-empty"
+     ]
+    },
+    {
+     "id": "scrollable-region-focusable",
+     "impact": "serious",
+     "help": "Scrollable region must have keyboard access",
+     "nodes": 1,
+     "targets": [
+      ".pipeline-board"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 22,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a.staff-sidebar-brand",
+     "button.staff-nav-group-toggle",
+     "a",
+     "a",
+     "a",
+     "a",
+     "button.staff-collapse-toggle",
+     "button",
+     "button",
+     "button.account-notifications",
+     "button.account-avatar",
+     "button",
+     "button",
+     "button",
+     "button",
+     "button",
+     "button",
+     "input",
+     "summary.tb-chip",
+     "summary",
+     "button.pipeline-today",
+     "div.pipeline-board"
+    ]
+   }
+  },
+  {
+   "path": "/consultant/pipeline/case/2c2eef92-3378-4ea3-af66-4d5de69cf2f2",
+   "width": 1440,
+   "role": "salesB",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/consultant/pipeline/case/2c2eef92-3378-4ea3-af66-4d5de69cf2f2",
+   "title": "WeaveLink | Staff CRM",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "outside Git: .local/ui-raw/docs/testing/test_evidence/staff/05_ui_accessibility/ST-UI-002_pipeline-and-design-workspace/run-001_2026-12-21/sales/02_consultant-pipeline-case-2c2eef92-3378-4ea3-af66-4d5de69cf2f_1440.png",
+   "axe": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": 1,
+     "targets": [
+      ".language-toggle > button[type=\"…\"]:nth-child(2)"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 12,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a.staff-sidebar-brand",
+     "button.staff-nav-group-toggle",
+     "a",
+     "a",
+     "a",
+     "a",
+     "button.staff-collapse-toggle",
+     "button",
+     "button",
+     "button.account-notifications",
+     "button.account-avatar",
+     "a.pipeline-link"
+    ]
+   }
+  },
+  {
+   "path": "/consultant/design-workspace",
+   "width": 1440,
+   "role": "salesB",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/consultant/design-workspace",
+   "title": "WeaveLink | Staff CRM",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "outside Git: .local/ui-raw/docs/testing/test_evidence/staff/05_ui_accessibility/ST-UI-002_pipeline-and-design-workspace/run-001_2026-12-21/sales/03_consultant-design-workspace_1440.png",
+   "axe": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": 1,
+     "targets": [
+      ".language-toggle > button[type=\"…\"]:nth-child(2)"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 12,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a.staff-sidebar-brand",
+     "button.staff-nav-group-toggle",
+     "a",
+     "a",
+     "a",
+     "a",
+     "button.staff-collapse-toggle",
+     "button",
+     "button",
+     "button.account-notifications",
+     "button.account-avatar",
+     "a"
+    ]
+   }
+  },
+  {
+   "path": "/consultant/pipeline",
+   "width": 360,
+   "role": "salesB",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/consultant/pipeline",
+   "title": "WeaveLink | Staff CRM",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": [
+     "div.s36-pop (367px)",
+     "label (497px)",
+     "input (497px)",
+     "label (650px)",
+     "input (650px)"
+    ]
+   },
+   "screenshot": "outside Git: .local/ui-raw/docs/testing/test_evidence/staff/05_ui_accessibility/ST-UI-002_pipeline-and-design-workspace/run-001_2026-12-21/sales/04_consultant-pipeline_360.png",
+   "axe": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": 8,
+     "targets": [
+      ".language-toggle > button[type=\"…\"]:nth-child(2)",
+      ".stage-assigned > .pipeline-empty",
+      ".stage-contacted > .pipeline-empty"
+     ]
+    },
+    {
+     "id": "scrollable-region-focusable",
+     "impact": "serious",
+     "help": "Scrollable region must have keyboard access",
+     "nodes": 1,
+     "targets": [
+      ".pipeline-board"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 22,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a.staff-sidebar-brand",
+     "button.staff-nav-group-toggle",
+     "a",
+     "a",
+     "a",
+     "a",
+     "button.staff-menu-toggle",
+     "button",
+     "button",
+     "button.account-notifications",
+     "button.account-avatar",
+     "button",
+     "button",
+     "button",
+     "button",
+     "button",
+     "button",
+     "input",
+     "summary.tb-chip",
+     "summary",
+     "button.pipeline-today",
+     "div.pipeline-board"
+    ]
+   }
+  },
+  {
+   "path": "/consultant/pipeline/case/2c2eef92-3378-4ea3-af66-4d5de69cf2f2",
+   "width": 360,
+   "role": "salesB",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/consultant/pipeline/case/2c2eef92-3378-4ea3-af66-4d5de69cf2f2",
+   "title": "WeaveLink | Staff CRM",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "outside Git: .local/ui-raw/docs/testing/test_evidence/staff/05_ui_accessibility/ST-UI-002_pipeline-and-design-workspace/run-001_2026-12-21/sales/05_consultant-pipeline-case-2c2eef92-3378-4ea3-af66-4d5de69cf2f_360.png",
+   "axe": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": 1,
+     "targets": [
+      ".language-toggle > button[type=\"…\"]:nth-child(2)"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 12,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a.staff-sidebar-brand",
+     "button.staff-nav-group-toggle",
+     "a",
+     "a",
+     "a",
+     "a",
+     "button.staff-menu-toggle",
+     "button",
+     "button",
+     "button.account-notifications",
+     "button.account-avatar",
+     "a.pipeline-link"
+    ]
+   }
+  },
+  {
+   "path": "/consultant/design-workspace",
+   "width": 360,
+   "role": "salesB",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/consultant/design-workspace",
+   "title": "WeaveLink | Staff CRM",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "outside Git: .local/ui-raw/docs/testing/test_evidence/staff/05_ui_accessibility/ST-UI-002_pipeline-and-design-workspace/run-001_2026-12-21/sales/06_consultant-design-workspace_360.png",
+   "axe": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": 1,
+     "targets": [
+      ".language-toggle > button[type=\"…\"]:nth-child(2)"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 12,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a.staff-sidebar-brand",
+     "button.staff-nav-group-toggle",
+     "a",
+     "a",
+     "a",
+     "a",
+     "button.staff-menu-toggle",
+     "button",
+     "button",
+     "button.account-notifications",
+     "button.account-avatar",
+     "a"
+    ]
+   }
+  }
+ ]
+}

@@ -13,9 +13,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { accounts, signIn, signOutAll, staff, store } from "../tests/integration/lib.mjs";
 
 const args = process.argv.slice(2), opt = name => { const i = args.indexOf(`--${name}`); return i < 0 ? undefined : args.splice(i, 2)[1]; };
+// --private: for pages that show customer data, screenshots stay outside Git (.local/ui-raw) and control names are not recorded.
+const isPrivate = args.includes("--private"); if (isPrivate) args.splice(args.indexOf("--private"), 1);
 const app = opt("app"), role = opt("role") ?? "guest", out = opt("out"), widths = (opt("widths") ?? "1440,360").split(",").map(Number), paths = args;
 const origin = { storefront: store, staff }[app];
-if (!origin || !out || !paths.length || (role !== "guest" && !accounts[role])) { console.error("Usage: --app storefront|staff --role guest|customer|salesAdmin|sales --out <new folder> /path ..."); process.exit(2); }
+if (!origin || !out || !paths.length || (role !== "guest" && !accounts[role])) { console.error("Usage: --app storefront|staff --role guest|customer|salesAdmin|sales|salesB [--private] --out <new folder> /path ..."); process.exit(2); }
 if (existsSync(out)) { console.error(`Folder exists; never overwrite: ${out}`); process.exit(2); }
 mkdirSync(out, { recursive: true });
 
@@ -60,11 +62,14 @@ try {
         const name = `${String(results.length + 1).padStart(2, "0")}_${slug(path)}_${width}`, raw = `.local/ui-raw/${out}/${name}.png`;
         mkdirSync(dirname(raw), { recursive: true });
         writeFileSync(raw, await page.screenshot({ fullPage: true }));
-        try { execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "60", ...(width > 960 ? ["--resampleWidth", "960"] : []), raw, "--out", `${out}/${name}.jpg`], { stdio: "ignore" }); }
-        catch { writeFileSync(`${out}/${name}.jpg`, await page.screenshot({ fullPage: true, type: "jpeg", quality: 60 })); }
-        entry.screenshot = `${name}.jpg`;
+        if (isPrivate) entry.screenshot = `outside Git: ${raw}`;
+        else {
+          try { execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "60", ...(width > 960 ? ["--resampleWidth", "960"] : []), raw, "--out", `${out}/${name}.jpg`], { stdio: "ignore" }); }
+          catch { writeFileSync(`${out}/${name}.jpg`, await page.screenshot({ fullPage: true, type: "jpeg", quality: 60 })); }
+          entry.screenshot = `${name}.jpg`;
+        }
         const axe = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-        entry.axe = axe.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length, targets: v.nodes.slice(0, 3).map(n => n.target.join(" ")) }));
+        entry.axe = axe.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length, targets: v.nodes.slice(0, 3).map(n => { const t = n.target.join(" "); return isPrivate ? t.replace(/="[^"]*"/g, "=\"…\"") : t; }) }));
         entry.axeVersion = axe.testEngine.version;
         // Keyboard: Tab through the page; a focus indicator is any visible style change on the focused element.
         await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
@@ -72,7 +77,7 @@ try {
         const seen = [], noIndicator = [], hidden = [];
         for (let i = 0; i < 150; i++) {
           await page.keyboard.press("Tab");
-          const f = await page.evaluate(async () => {
+          const f = await page.evaluate(async isPrivate => {
             // The Next.js development overlay (nextjs-portal) is not part of the app and is skipped.
             const el = document.activeElement; if (!el || el === document.body || el.tagName === "NEXTJS-PORTAL") return null;
             if (el.dataset.uiScanSeen) return { repeat: true };
@@ -85,9 +90,10 @@ try {
             let changed = on !== off;
             if (!changed) { await new Promise(res => setTimeout(res, 450)); changed = pick() !== off; }
             const name = (el.getAttribute("aria-label") || el.innerText || el.getAttribute("placeholder") || el.getAttribute("name") || el.getAttribute("title") || "").trim().replace(/\s+/g, " ").slice(0, 50);
-            const key = `${el.tagName.toLowerCase()}${el.getAttribute("role") ? `[role=${el.getAttribute("role")}]` : ""} "${name}"`;
+            const cls = typeof el.className === "string" && el.className.trim() ? `.${el.className.trim().split(/\s+/)[0]}` : "";
+            const key = `${el.tagName.toLowerCase()}${el.getAttribute("role") ? `[role=${el.getAttribute("role")}]` : ""}${isPrivate ? cls : ` "${name}"`}`;
             return { key, indicator: changed, visible: r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" };
-          });
+          }, isPrivate);
           if (!f) continue;
           if (f.repeat) break;
           seen.push(f.key);
@@ -105,4 +111,4 @@ try {
   await browser.close();
   await signOutAll();
 }
-writeFileSync(`${out}/scan.json`, JSON.stringify({ app, role, origin, widths, tags: TAGS, scannedAt: new Date().toISOString(), screenshots: "JPEG quality 60, pages wider than 960 px resampled to 960 px; full-resolution PNGs kept outside Git under .local/ui-raw/", results }, null, 1));
+writeFileSync(`${out}/scan.json`, JSON.stringify({ app, role, origin, widths, private: isPrivate, tags: TAGS, scannedAt: new Date().toISOString(), screenshots: "JPEG quality 60, pages wider than 960 px resampled to 960 px; full-resolution PNGs kept outside Git under .local/ui-raw/", results }, null, 1));
