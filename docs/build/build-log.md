@@ -6834,3 +6834,10 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Merged 63 dev commits (buyer contact/signer/citizen ID form, quote summary redesign, print zones, catalog) into the batch work. Conflicts in the order form, quote request/create code, order operations, payment page, quote summary, order detail, translations and three docs were resolved by keeping both sides: the new buyer fields stay, and batch choice, sample thresholds by buyer type, batch price share and cancellation requests are re-applied. `batch` was added to the allowed order-input keys because a batch quote stores it.
 - Checks after the merge: `npm ci`, typecheck clean, `npm run build` ok, `npm test` 476/476. Not exercised in a browser: the merged order form and quote summary flow, and a batch registration end to end.
+
+## 2026-12-20 — Nguyễn Hải Minh (Claude) — dev-nhm-sample-threshold — Sample required from 50 garments for every buyer
+
+- Task: owner decision of 2026-12-20: a sample is required and free from 50 garments for both Business Buyers and Individuals (before: 100 for Individuals); below 50 it is optional and a Customer who requests one pays the fee. The fee is already part of the contract total and is collected separately only on cancellation, which the existing decline and cancellation flows already do, so no payment logic changed.
+- Changed: `packages/domain/orders/model.ts` (one threshold of 50 for all buyers), `tests/sample-terms.test.mjs`, `apps/storefront/src/app/orders/new/form.tsx` (the 50 threshold now comes from the shared constant; copy says every buyer and that the fee is in the contract total).
+- Checks: typecheck clean; `npm test` 476/476. Not checked in a browser (the tab was in use). Not changed: `docs/spec/specs/spec-MFG-06.md` still states 100 for Individuals and a "fee paid first" wording; the owner has not yet asked for a spec edit.
+- Remaining: update MFG-06 once the owner confirms; existing orders keep the terms they were created with.
