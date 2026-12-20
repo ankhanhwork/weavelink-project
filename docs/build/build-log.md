@@ -6995,3 +6995,55 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Every `window.confirm` question is replaced by a centred dialog (`packages/auth/src/confirm-dialog.ts`); the "email verified" toast is centred.
 - Checks: typecheck clean, `npm test` 481/481, both apps built; frame and dialog checked on localhost with injected sample markup only. No database or external service change.
 - Open: S13 spec still describes the full inbox; signed-in flows not clicked through by the agent; not committed.
+
+## 2026-12-20 23:08 +07:00 — ak (Codex) — dev-ak-n8n-migration-prep — Source workflow audit
+
+- Fast-forwarded `dev` to `origin/dev` at `7fd85cf6`. Created the preparation branch from that commit because `dev-ak-n8n-migration` already exists.
+- Source: read-only MCP on `group-b-3`. Seven workflows were listed. The owner excluded the inactive `Upload Document to Pinecone` workflow. The other six had readable graphs, with five published and Synthetic Try-on inactive.
+- Changed: `integrations/n8n/weavelink-mfg04-copilot-local.json` and its SDK match the 29-node published graph and layout. Removed a stray top-level policy model timeout from both representations and retained the live `options.timeout` of 14000 ms. `weavelink-mfg04-copilot.json` and its SDK match the 21-node draft. New `weavelink-mfg04-copilot-published-v1.json` preserves the six-node published rollback version and the v1 webhook path. `weavelink-mfg05-tryon.json` matches the inactive source settings. The Analytics, Personal-photo Try-on and Subject segmentation backups already matched the published graph and execution settings. Updated the n8n README, migration runbook and development plan with the restore map.
+- Checks: compared seven inactive JSON files against the selected source versions, including nodes, connections, parameters, groups and execution settings. Verified n8n defaults where values are explicit in only one copy. The primary Copilot and Analytics drafts are equivalent in execution behavior to their published versions. Confirmed credential bindings, instance metadata and pin data are absent. n8n validated both edited SDK files. Focused local tests passed 52/52.
+- Service usage: read-only n8n metadata and SDK validation. Zero workflow executions or AI requests. No changes to n8n, app environment variables or hosting.
+- Remaining: connect and verify the destination MCP, import inactive, attach credentials and read back the resulting graphs. Publish and update endpoint pairs within the approved rollout scope after the destination is ready.
+
+## 2026-12-20 23:12 +07:00 — ak (Codex) — dev-ak-n8n-migration-prep — Destination MCP preflight
+
+- The owner requested six inactive imports. The only n8n MCP connection exposed to this session still returned the seven source workflows, including published `InWn1NtPCeutDvSh` with a `group-b-3.app.n8n.cloud` production URL. Project listing returned one Personal project. Destination access is pending.
+- Parsed the six selected portable JSON backups and confirmed all are inactive. The node counts are 29, 6, 6, 5, 5 and 4. The 6-node Copilot v1 backup is the selected import. No workflow was created, executed or published and no endpoint was changed.
+- Changed this log only for the preflight. Reconnect MCP to the new instance in this Codex session and verify its hostname before importing.
+
+## 2026-12-20 23:17 +07:00 — ak (Codex) — dev-ak-n8n-migration-prep — Inactive restore on group-b-final
+
+- Verified the fresh local Codex OAuth MCP connection against the empty `group-b-final.app.n8n.cloud` Personal project. The previous connection in this conversation still resolved to the source. Used the connected destination MCP through a local app-server client without starting a model turn.
+- Imported six inactive drafts and read them back. IDs: Dony AI `tsqdiy9xLrW2JTmU`, Copilot v1 `jCfX1yOlIO9yEkGY`, Analytics `iKXHwHI3XTvhVXVJ`, Personal-photo Try-on `wWc4JMsrYgvUntdu`, Segmentation `C5NtkjNSMha0XE8W`, Synthetic Try-on `jzNHJmsbFw18yWvu`. Final inventory had six workflows and zero active versions.
+- n8n validated all six SDK inputs. The read-back matched the portable nodes, connections, parameters, groups and supported execution settings. The destination MCP does not expose the source `binaryMode` value for the three text workflows. Kept the source field in the portable snapshots. No pin data or credential bindings were added to those files.
+- n8n reported assigning managed Gateway credentials to OpenAI nodes during create. The five webhook nodes retain the Header Auth requirement and still need a credential. Pinecone remains unassigned on Dony AI. Zero executions or AI calls. No publication, endpoint or hosting changes. Trial and credit balances were not checked.
+- Changed: development plan records the next gate, n8n README lists the six draft links, the migration runbook links to that checkpoint, and MFG05 records the new inactive synthetic draft. Next: configure credentials, verify remaining trial and applicable AI credits, then agree the publication and endpoint cutover scope.
+
+## 2026-12-20 23:24 +07:00 — ak (Codex) — dev-ak-n8n-migration-prep — Destination credential bindings
+
+- Generated a 32-byte random secret directly into the local clipboard. The owner confirmed saving Header Auth and Pinecone in the verified `group-b-final` Personal project. No secret value was read from n8n or recorded in Git.
+- Bound Header Auth to Dony AI, Copilot v1, Analytics, Personal-photo Try-on and Subject Segmentation. Bound Pinecone to `Retrieve Dony policy` on Dony AI for the existing `weavelink-policy-classic` index.
+- Read back all five bindings and confirmed unchanged node parameters, connections, groups and execution settings. All six destination workflows are inactive. Rechecked the six portable JSON backups and confirmed that they remain inactive and omit credentials and pin data.
+- Changed the development plan, n8n README and migration runbook to record credential setup. Zero workflow executions or AI calls. No publication or app endpoint changes. Credential behavior, trial and credit balance still need verification before the approved cutover.
+
+## 2026-12-20 23:30 +07:00 — ak (Codex) — dev-ak-n8n-migration-prep — Webhook publication checkpoint
+
+- The owner authorized testing and publication and reported a fresh trial with no prior usage. Used one synthetic draft execution per webhook workflow. n8n reported success for all five (execution IDs 1–5). Provider request and credit consumption were not independently measured. Focused local tests passed 52/52.
+- Published and read back the five tested workflows on `group-b-final`. All five Production URLs returned 403 with missing and invalid headers. Synthetic Try-on remained inactive.
+- The currently configured local app secrets were rejected by the destination. Authenticated production smoke checks and the local endpoint/secret switch are pending the newly saved credential value. No hosting configuration changed. The plan, n8n README and runbook record the published status and the remaining cutover step.
+
+## 2026-12-20 23:35 +07:00 — ak (Codex) — dev-ak-n8n-migration-prep — Local n8n endpoint cutover
+
+- Generated a new 32-byte secret into the Windows clipboard and held it in local process memory. The owner replaced the Header Auth Value on `group-b-final`. A signed malformed Dony AI request reached input validation and returned 400 before AI.
+- All five published destination webhooks returned HTTP 200 with authenticated synthetic inputs. Dony AI returned a policy citation from Pinecone, Copilot v1 returned one evidence reference, and Analytics selected the expected revenue action. Segmentation returned a 1024 × 1024 transparent PNG. Personal-photo Try-on returned a 1024 × 1536 PNG from a synthetic mannequin and garment.
+- Updated four URL/secret pairs in the ignored root `.env` for local Dony AI, Analytics, segmentation and Personal-photo Try-on. Started both local apps. Signed-in Storefront returned a cited policy answer and signed-in Staff returned an explanation attached to the requested saved report. Both guest requests returned 401 and both test sessions logged out with 200.
+- Updated the n8n host guard in `tools/check_catalog_services_live.mjs`, the development plan, n8n README and migration runbook. The guard passed syntax validation and all 52 focused tests passed. The fixture-mutating catalog service script was not run.
+- Cutover checks used five authenticated fixture executions and two additional authenticated localhost application requests expected to call n8n once each. Exact credit consumption was not measured. Preview and Production endpoint pairs were not changed. Synthetic Try-on remains inactive.
+
+## 2026-12-20 23:50 +07:00 — ak (Codex) — dev-ak-n8n-migration-prep — Vercel n8n cutover
+
+- Verified the Storefront and Staff projects under the same Vercel team, with Preview on `dev` and Production on `main`. Both latest `dev` builds on `7fd85cf6` were BLOCKED. Redeployed the most recent Ready Preview commit `44b6615e` for the configuration test. The explicit Preview target was rejected by the redeploy API, so the successful requests inherited the original Preview target.
+- Storefront Preview uses `MFG04_AI_URL` and a sensitive `MFG04_AI_SECRET` override for `dev`. Added the matching Analytics pair for Staff Preview on `dev`. Both redeploys were Ready and served by the dev aliases: Storefront `dpl_6gEeLcGMwAftREhWgVnvoFDTz6Ho`, Staff `dpl_9GUgeU5PckDFmFestHza8fKo8npf`. Using temporary Vercel access, the signed-in Storefront returned a cited policy answer and Staff returned an explanation attached to the requested report. Guest requests returned 401 and test sessions logged out.
+- After both Preview checks passed, updated the existing Production URL/secret pairs on Storefront (Copilot v1 and Personal-photo Try-on) and Staff (Analytics). Kept the original shared scope of the general Copilot pair and the separate `dev` override. Secrets remained sensitive. Redeployed the active Production commit `e362d228` from `main` for both apps. Storefront `dpl_DBe3HcHhpSUn7RwgynaUsZsyJKSc` and Staff `dpl_DrQocBTswVNR8icirMFxMpkC483a` reached Ready, and each public Production alias resolved to its new deployment.
+- Production checks passed. Storefront Copilot returned 200 with six catalogue evidence references. Try-on rejected missing consent with 422 and returned a 1024 × 1536 PNG for the explicitly consented synthetic mannequin fixture. Staff Analytics returned 200 with an explanation tied to the saved report. All synthetic test sessions logged out with 200.
+- No hosted Segmentation pair previously existed. Its local configuration remains available. Synthetic Try-on stays inactive. Tests made two authenticated Preview and three authenticated Production requests expected to call n8n. Remaining credits and exact consumption were not independently measured. No repository code, local environment, deployment protection settings or source branches changed. The development plan, n8n README and migration runbook record the verified environment mapping.
