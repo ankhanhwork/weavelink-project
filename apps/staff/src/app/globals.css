@@ -2160,3 +2160,20 @@ a.cust-name:hover strong { color: #2b5aa0; text-decoration: underline; }
 @media(max-width:1000px){.pp-two{grid-template-columns:1fr}.pp-board{grid-template-columns:repeat(4,16rem)}}
 
 .pp-table .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* Lead case page: header card, customer card and product card. */
+.case-hero{padding:1.25rem 1.35rem;border:1px solid #e6eaf1;border-radius:1rem;background:#fff;box-shadow:0 1px 3px #10234a14}
+.case-hero .case-head{margin:0}.sales-pipeline .case-hero .case-head h1{font-size:1.85rem;line-height:1.2}
+.case-hero .pipeline-hint{display:flex;gap:.65rem;align-items:center;margin:1rem 0 0;max-width:none;padding:.75rem 1rem;border:1px solid #e6eaf1;border-radius:.75rem;background:#f8fafc;color:#3b4a66;font-size:.9rem}
+.case-hero .pipeline-hint::before{content:"i";flex:none;display:grid;place-items:center;width:1.15rem;height:1.15rem;border:1.5px solid #4f46e5;border-radius:999px;color:#4f46e5;font-size:.75rem;font-weight:700}
+.case-hero .pipeline-actions{margin:1rem 0 0}.case-hero .pipeline-actions:empty{display:none}
+.sales-pipeline .case-hero .pipeline-actions > button{min-height:2.75rem;padding:.6rem 1.2rem;border-radius:.65rem;font-size:.88rem}
+.pipeline-case-page > a.pipeline-link::before{content:"\2039";margin-right:.45rem;font-size:1.2em}
+.case-customer > header{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.9rem;padding-bottom:.75rem;border-bottom:1px solid #eef1f6}
+.sales-pipeline .case-customer h3{margin:0;font-size:1.05rem}
+.case-card.case-customer dl{gap:.85rem}
+.case-customer dd{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.sales-pipeline .case-customer button.case-copy{flex:none;min-height:1.9rem;padding:.2rem .65rem;font-size:.72rem}
+.sales-pipeline .case-customer button.case-copy:hover{background:#f1f5fb}
+.case-main .case-sec.case-product > h3{border-bottom:0;background:none;padding-bottom:0;font-size:1.1rem}
+.case-product .case-design{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.75rem;padding:.8rem 1rem;border:1px solid #e6eaf1;border-radius:.75rem;background:#f8fafc}
+.case-product .case-design .lead-designs-meta{margin:0}
