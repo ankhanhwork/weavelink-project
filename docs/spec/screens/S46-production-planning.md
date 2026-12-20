@@ -1,5 +1,8 @@
 # Screen Spec: S46 Merge Recommendations and Batch Console
 
+> **Superseded by MFG-10 v5.0 (owner decision 2026-12-17).** S46 becomes the Batch console: list of open and closed batches with Ready / Waiting / Signed quantities, closing date, empty batches, confirm run, extend once, cancel, and estimated economics. Merge recommendations and flexible fallback below apply only to v4.2 orders.
+
+
 | Field | Value |
 | --- | --- |
 | Screen ID | `S46` |

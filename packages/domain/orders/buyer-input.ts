@@ -2,7 +2,9 @@ import {provinces,wardsOf} from "../address/units.ts";
 
 // S30/S33 buyer, contact and delivery fields: one set of rules for the form and the server.
 export const buyerTypes=["BusinessBuyer","Individual"]; // Owner decision 2026-12-17: Reseller Shop is retired for new orders.
-export const orderInputKeys=["design_id","order_id","recipient_name","phone","address_line","ward","province","country","size_quantities","buyer_type","buyer_legal_name","buyer_tax_id","billing_address","contact_phone","contact_email","signer_position","sample_requested"];
+export const orderInputKeys=["design_id","order_id","recipient_name","phone","address_line","ward","province","country","size_quantities","buyer_type","buyer_legal_name","buyer_tax_id","billing_address","contact_phone","contact_email","signer_position",
+"sample_requested","front_asset_id","back_asset_id","logo_asset_ids","replaced_files","material","color","print_method","print_sides","batch"];
+
 /** Phone numbers may be typed with spaces, dots, dashes or brackets. */
 export const cleanPhone=(v:unknown)=>typeof v==="string"?v.replace(/[\s.()-]/g,""):"";
 export const cleanCitizenId=(v:unknown)=>typeof v==="string"?v.replace(/[\s.]/g,""):"";

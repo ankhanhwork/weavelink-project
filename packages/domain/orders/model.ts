@@ -71,11 +71,11 @@ export function canCancelOrder(state: OrderState) {
   ].includes(state);
 }
 
-type Payment = {payment_attempt_id: string; status: string; amount_vnd: number | string};
+type Payment = {payment_attempt_id: string; status: string; amount_vnd: number | string; purpose?: string};
 type Refund = {payment_attempt_id: string; status: string};
 // Each captured payment is refunded in full once; only a failed refund may be retried.
 export function refundsDue(payments: Payment[], refunds: Refund[]) {
-  return payments.filter(p => p.status === "Succeeded" && !refunds.some(r => r.payment_attempt_id === p.payment_attempt_id && r.status !== "Failed"))
+  return payments.filter(p => p.status === "Succeeded" && p.purpose !== "SERVICE_FEE" && !refunds.some(r => r.payment_attempt_id === p.payment_attempt_id && r.status !== "Failed"))
     .map(p => ({payment_attempt_id: p.payment_attempt_id, amount_vnd: Number(p.amount_vnd)}));
 }
 
@@ -106,10 +106,16 @@ export function balanceOverdue(o: { status?: unknown; balance_due_vnd?: unknown;
 
 // Owner decision 2026-12-16: a physical sample is required (free) from 50 garments; below that it is optional and costs
 // one garment at the smallest-tier price. The first revision (cycle 2) is free; each later revision adds one more fee.
-export const SAMPLE_REQUIRED_FROM = 50;
+// MFG-06 owner decision 2026-12-17: a sample is required (and credited back, so free) from 100 garments for
+// Individuals and from 50 for Business Buyers; below that it is optional and paid. Its fee is 2 x the 10–49 tier
+// price plus the order's material and print surcharges (delivery is paid by the Customer, 2026-12-18). The first revision is free.
+export const sampleRequiredFrom = (buyerType: string) => (buyerType === "Individual" ? 100 : 50);
+export const sampleFeeVnd = (smallTierVnd: number, surchargesVnd: number) => 2 * smallTierVnd + surchargesVnd;
+// Cost of a free sample the Customer walks away from: one garment at the 10–49 price plus the same surcharges.
+export const sampleCostVnd = (smallTierVnd: number, surchargesVnd: number) => smallTierVnd + surchargesVnd;
 export type SampleChoice = "Required" | "Requested" | "Skipped";
-export function sampleTerms(p: { quantity: number; requested: boolean; garmentFeeVnd: number; revision: { choice: string; fee: number; cycle: number } | null }): { choice: SampleChoice; fee: number } {
+export function sampleTerms(p: { quantity: number; buyerType: string; requested: boolean; garmentFeeVnd: number; revision: { choice: string; fee: number; cycle: number } | null }): { choice: SampleChoice; fee: number } {
   if (p.revision) return { choice: p.revision.choice as SampleChoice, fee: p.revision.fee + (p.revision.cycle >= 3 ? p.garmentFeeVnd : 0) };
-  if (p.quantity >= SAMPLE_REQUIRED_FROM) return { choice: "Required", fee: 0 };
+  if (p.quantity >= sampleRequiredFrom(p.buyerType)) return { choice: "Required", fee: 0 };
   return p.requested ? { choice: "Requested", fee: p.garmentFeeVnd } : { choice: "Skipped", fee: 0 };
 }

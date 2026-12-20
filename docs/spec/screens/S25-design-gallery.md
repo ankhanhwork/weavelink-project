@@ -12,6 +12,12 @@
 | Status | Final user revision 2026-09-28 |
 
 
+## Owner decision 2026-12-20: design service agreed outside the website
+
+Where this section differs from the text below, this section applies.
+
+- A Dony-assisted design appears once Staff publish the final design; it is orderable at once. There are no pending shared versions to review.
+
 ## 1. Purpose
 
 One owned-design gallery with exactly two top-level tabs: **Saved** and **Requested**. Saved contains designs the Customer created and saved themselves. Requested contains designs and work the Customer has asked Dony to help with, whether in progress or historical, and requests that do not yet have a delivered design. [S26](S26-design-request-detail.md) is the separate detail screen for request status, exact fee acceptance/cancellation, versions, feedback and owner approval.

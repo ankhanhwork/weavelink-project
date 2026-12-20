@@ -1,0 +1,67 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {DEFAULT_RULES,sharedGap,batchDelivery,batchFloor,batchMaximum,canConfirm,closingDate,eligibleTargets,extendedClosing,sampleResponseDue,settleDecision,signingDeadline} from "../packages/domain/production/batch.ts";
+
+test("targets are above the order quantity and within five sewing days", () => {
+  assert.deepEqual(eligibleTargets(20, 120), [50, 100, 300]);
+  assert.deepEqual(eligibleTargets(60, 120), [100, 300]);
+  assert.deepEqual(eligibleTargets(150, 120), [300]);
+  assert.deepEqual(eligibleTargets(20, 50), [50, 100]);
+  assert.deepEqual(eligibleTargets(9, 120), []);
+  assert.deepEqual(eligibleTargets(300, 120), []);
+  assert.equal(batchFloor(100), 70);
+  assert.equal(batchMaximum(50), 250);
+});
+
+test("delivery and closing dates fit the needed-by date", () => {
+  // Fri 2026-12-25 close: sign Mon 28, sew 1 day Tue 29, finish 1 day Wed 30.
+  assert.equal(batchDelivery("2026-12-25", 100, 120, 1), "2026-12-30");
+  assert.equal(signingDeadline("2026-12-25"), "2026-12-28");
+  assert.equal(closingDate("2026-12-18", "2027-01-31", 100, 120, 1), "2026-12-25");
+  const t = closingDate("2026-12-18", "2026-12-28", 100, 120, 1);
+  assert.ok(t && batchDelivery(t, 100, 120, 1) <= "2026-12-28");
+  assert.equal(closingDate("2026-12-18", "2026-12-21", 100, 120, 1), null);
+});
+
+test("batches close on ready quantity or at the deadline, else fall short", () => {
+  const b = (ready, closes_on="2026-12-25", ready_orders=3) => ({status: "Open", target: 100, closes_on, ready, ready_orders});
+  assert.equal(settleDecision(b(100), "2026-12-20"), "close");
+  assert.equal(settleDecision(b(80), "2026-12-20"), null);
+  assert.equal(settleDecision(b(70), "2026-12-26"), "close");
+  assert.equal(settleDecision(b(69), "2026-12-26"), "shortfall");
+  assert.equal(settleDecision({...b(100), status: "Signing"}, "2026-12-26"), null);
+  // Fewer than the minimum number of orders never closes a batch, even at the target, and falls short at the deadline.
+  assert.equal(settleDecision(b(100, "2026-12-25", 2), "2026-12-20"), null);
+  assert.equal(settleDecision(b(100, "2026-12-25", 2), "2026-12-26"), "shortfall");
+});
+
+test("runs are confirmed only after signing at or above the floor; one extension must fit", () => {
+  const s = (signed, today, signed_orders = 3) => canConfirm({status: "Signing", target: 100, signing_deadline: "2026-12-28", signed, signed_orders}, today);
+  assert.equal(s(70, "2026-12-28"), false);
+  assert.equal(s(70, "2026-12-29"), true);
+  assert.equal(s(69, "2026-12-29"), false);
+  assert.equal(s(70, "2026-12-29", 2), false);
+  assert.equal(extendedClosing("2026-12-25", 80, 120, 1, "2027-01-31"), "2027-01-01");
+  assert.equal(extendedClosing("2026-12-25", 80, 120, 1, "2026-12-31"), null);
+});
+
+test("a delivered sample must be answered by the end of the next working day", async () => {
+  const {sampleResponseDue} = await import("../packages/domain/production/batch.ts");
+  assert.equal(sampleResponseDue("2026-12-17"), "2026-12-18T23:59:59+07:00"); // Thursday -> Friday
+  assert.equal(sampleResponseDue("2026-12-18"), "2026-12-21T23:59:59+07:00"); // Friday -> Monday
+});
+
+test("saved rules change targets, floor, windows and non-working days", () => {
+  const r = { ...DEFAULT_RULES, targets: [30, 80], floorPercent: 60, signingWorkdays: 2, holidays: ["2027-01-04"] };
+  assert.deepEqual(eligibleTargets(20, 100, r), [30, 80]);
+  assert.deepEqual(eligibleTargets(80, 100, r), []);
+  assert.equal(batchFloor(80, r), 48);
+  assert.equal(batchMaximum(100, { ...r, maxSewingDays: 3 }), 300);
+  // Friday 2027-01-01 close: Mon 01-04 is a holiday, so the 2-day signing window ends Wed 01-06.
+  assert.equal(signingDeadline("2027-01-01", r), "2027-01-06");
+  assert.equal(signingDeadline("2027-01-01"), "2027-01-04");
+  assert.equal(sampleResponseDue("2027-01-01", r), "2027-01-05T23:59:59+07:00");
+  assert.ok(batchDelivery("2027-01-01", 50, 100, 1, r) > batchDelivery("2027-01-01", 50, 100, 1));
+  assert.equal(sharedGap(-10000), -6000);
+  assert.equal(sharedGap(-10000, { ...r, customerSharePct: 100 }), -10000);
+});

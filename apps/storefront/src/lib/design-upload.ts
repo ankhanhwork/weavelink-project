@@ -5,6 +5,8 @@ import sharp from "sharp";
 import {storageConfig,readStorageImage} from "@weavelink/auth/storage";
 import {DesignError,uuid} from "../../../../packages/domain/design/model.ts";
 export const formats:Record<string,{extension:string;db:string;format:string}>={"image/png":{extension:"png",db:"PNG",format:"png"},"image/jpeg":{extension:"jpg",db:"JPEG",format:"jpeg"},"image/webp":{extension:"webp",db:"WebP",format:"webp"}};
+// Staff may also send final files (a technical drawing, for example) as PDF; Customer uploads stay images only.
+export const finalFileFormats:typeof formats={...formats,"application/pdf":{extension:"pdf",db:"PDF",format:"pdf"}};
 export type Upload={id:string;actor:string;mime:string;size:number;key:string;expires:number};
 const sign=(value:string)=>createHmac("sha256",storageConfig().secret).update(value).digest("base64url");
 export function ticket(u:Upload){const raw=Buffer.from(JSON.stringify(u)).toString("base64url");return `${raw}.${sign(raw)}`;}
