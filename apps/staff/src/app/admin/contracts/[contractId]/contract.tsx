@@ -1,4 +1,5 @@
 "use client";
+import {confirmDialog} from "../../../../../../../packages/auth/src/confirm-dialog";
 import {useEffect,useState} from "react";
 import { StatusBadge } from "../../../staff-status-badge";
 import {depositDueVnd} from "../../../../../../../packages/domain/orders/model";
@@ -17,7 +18,7 @@ export function ContractDetail({contractId}:{contractId:string}){
  if(!data)return <p role={error?"alert":"status"}>{error||"Loading contract…"}</p>;
  const {contract:c,order:o,sample,history}=data,current=history[0]?.contract_id===c.contract_id,canReplace=current&&c.status==="Ready"&&o.status==="PendingContract";
  const tpl=data.templates.find(t=>t.template_id===templateId)??data.templates[0],deposit=depositDueVnd(Number(c.contract_total_vnd),Number(c.deposit_percent));
- async function replace(){if(!tpl||!window.confirm("Replace the unsigned contract? The current version becomes Superseded and the Customer must sign the new one."))return;
+ async function replace(){if(!tpl||!await confirmDialog("Replace the unsigned contract? The current version becomes Superseded and the Customer must sign the new one."))return;
   setBusy(true);setError("");try{const r=await fetch(`/api/admin/orders/${o.order_id}/actions`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"generate-contract",expected_version:o.version,template_id:tpl.template_id,template_version:tpl.active_version})}),b=await r.json();if(!r.ok)throw Error(`${b.error.code}: ${b.error.message}`);location.assign(`/admin/contracts/${b.contract_id}`);}
   catch(e){setError(e instanceof Error?e.message:"Replacement failed.");setBusy(false);}}
  return <>

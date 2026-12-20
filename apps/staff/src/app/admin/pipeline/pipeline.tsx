@@ -1,4 +1,5 @@
 "use client";
+import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import {useCallback,useEffect,useRef,useState,type ReactNode} from "react";
 import { useGlidingInk } from "../../ink-tabs";
 import { LeadRequests, buyerLabel, type LeadRequest } from "./lead-requests";
@@ -264,5 +265,5 @@ function ReviewsTab({detail,admin,busy,command}:{detail:Detail;admin:boolean;bus
    {due&&r.status==="Approved"&&<p className="case-review-next">Approving does not change the date by itself. The Sales Admin sets the new date in the Design tab.</p>}
    {admin&&r.status==="Pending"&&<div className="pipeline-edit"><label>Decision note (required to reject)<textarea maxLength={1000} rows={2} value={notes[r.review_id]??""} onChange={e=>setNotes(x=>({...x,[r.review_id]:e.target.value}))}/></label>
     <div className="pipeline-dialog-actions"><button type="button" disabled={busy} onClick={()=>void command({action:"review_decide",consultation_id:id,review_id:r.review_id,decision:"Approved",decision_note:notes[r.review_id]??""})}>Approve</button>
-     <button type="button" className="is-danger" disabled={busy||!(notes[r.review_id]??"").trim()} onClick={()=>{if(window.confirm("Reject this Admin Review?"))void command({action:"review_decide",consultation_id:id,review_id:r.review_id,decision:"Rejected",decision_note:notes[r.review_id]??""});}}>Reject</button></div></div>}</li>;})}</ul>:<p className="case-chat-empty">No one has asked the Sales Admin for approval yet.</p>}</section>;
+     <button type="button" className="is-danger" disabled={busy||!(notes[r.review_id]??"").trim()} onClick={async ()=>{if(await confirmDialog("Reject this Admin Review?"))void command({action:"review_decide",consultation_id:id,review_id:r.review_id,decision:"Rejected",decision_note:notes[r.review_id]??""});}}>Reject</button></div></div>}</li>;})}</ul>:<p className="case-chat-empty">No one has asked the Sales Admin for approval yet.</p>}</section>;
 }

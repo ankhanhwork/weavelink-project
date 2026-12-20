@@ -1,4 +1,5 @@
 "use client";
+import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import { TableFooter } from "../../table-kit";
 import {useEffect,useRef,useState} from "react";
 import {useGlidingInk} from "../../ink-tabs";
@@ -53,7 +54,7 @@ export function ProductList() {
   function pickStatus(next:string){const href=statusHref(next);setStatus(next);history.pushState(null,"",href);setSearch(new URL(href,window.location.origin).search);}
   useEffect(()=>{const back=()=>{setStatus(new URLSearchParams(window.location.search).get("status")??"");setSearch(window.location.search);};window.addEventListener("popstate",back);return()=>window.removeEventListener("popstate",back);},[]);
   async function action(product:Product,action:string){
-    if(busy||!window.confirm(action==="archive"?"Archive permanently? The product immediately leaves the public catalog; historical references remain.":action==="delete"?"Permanently delete this never-published Draft?":`${action==="publish"?"Publish":"Hide"} ${product.name??product.sku}?`))return;
+    if(busy||!await confirmDialog(action==="archive"?"Archive permanently? The product immediately leaves the public catalog; historical references remain.":action==="delete"?"Permanently delete this never-published Draft?":`${action==="publish"?"Publish":"Hide"} ${product.name??product.sku}?`))return;
     const identity=`${product.product_id}:${product.current_version}:${action}`;
     const key=attempts.current[identity]??crypto.randomUUID();attempts.current[identity]=key;setBusy(true);setError("");
     try{const r=await fetch(`/api/admin/products/${product.product_id}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key,expected_version:product.current_version,action,confirmed:true})});const b=await r.json();if(!r.ok)throw new Error(`${b.error.code}: ${b.error.message} [${b.error.request_id}]`);window.location.reload();}catch(e){setError(e instanceof Error?e.message:"Action failed.");}finally{setBusy(false);}
