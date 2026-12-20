@@ -1,4 +1,5 @@
 "use client";
+import {confirmDialog} from "../../../../../packages/auth/src/confirm-dialog";
 import {Breadcrumbs} from "../breadcrumbs";
 import { StatusBadge } from "@weavelink/auth/status-badge";
 import {useEffect,useState} from "react";
@@ -29,5 +30,5 @@ export function OrderList(){const[rows,setRows]=useState<Row[]>([]),[status,setS
    <a className="orders-number" href={`/orders/${o.order_id}`}>{o.order_number}</a><span className={o.front_asset_id?"orders-product has-thumb":undefined}>{o.front_asset_id&&<img src={`/api/orders/${o.order_id}/images/${o.front_asset_id}`} alt="" loading="lazy"/>}<b>{o.product_name_snapshot}</b><small>{Object.values(o.size_quantities).reduce((a,b)=>a+Number(b),0)} pcs · {o.sku_snapshot}</small></span><time>{new Date(o.created_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})}</time><StatusBadge status={o.status}/><b>{Number(o.total_vnd).toLocaleString("vi-VN")} VND</b>
    {/* Owner 2026-11-29: the row opens the detail; Edit/Cancel show inline only when the server allows them. */}
    <span className="orders-actions"><ReorderAction order={o} compact/>{o.can_revise&&<a className="orders-action" href={`/orders/new?design_id=${o.design_id}&order_id=${o.order_id}`}>Edit</a>}
-    {o.can_cancel&&<a className="orders-action is-danger" href={`/orders/${o.order_id}#cancel`} onClick={e=>{if(!window.confirm(`Cancel order ${o.order_number}? You will be asked for a reason on the next screen before it is cancelled.`))e.preventDefault();}}>Cancel</a>}</span></div>)}
+    {o.can_cancel&&<a className="orders-action is-danger" href={`/orders/${o.order_id}#cancel`} onClick={e=>{e.preventDefault();const href=e.currentTarget.href;void confirmDialog(`Cancel order ${o.order_number}? You will be asked for a reason on the next screen before it is cancelled.`).then(ok=>{if(ok)window.location.assign(href);});}}>Cancel</a>}</span></div>)}
   <TableFooter page={page} pageSize={size} total={total} onPage={setPage} sizes={PAGE_SIZES} onSize={n=>{setSize(n);setPage(1);}} busy={busy}/></>}</section></main>;}

@@ -1,4 +1,5 @@
 "use client";
+import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import { useViewMode, ViewSwitch } from "../../view-switch";
 import { useGlidingInk } from "../../ink-tabs";
 import { RowMenu, TableFooter } from "../../table-kit";
@@ -22,7 +23,7 @@ export function ContractsBoard({initialTab,sales=false}:{initialTab:"templates"|
   fetch(`/api/admin/contracts?${p}`,{cache:"no-store",signal:c.signal}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(`${b.error.code}: ${b.error.message} · ${b.error.request_id}`);setData(b);}).catch(e=>{if(!c.signal.aborted)setError(e.message);});return()=>c.abort();},[status,q,page,refresh]);
  function switchTab(next:"templates"|"contracts"){setTab(next);setStatus("");setPage(1);history.replaceState(null,"",`${base}?tab=${next}`);}
  async function act(action:"publish"|"archive",t:Template){
-  if(action==="archive"&&!window.confirm(`Archive "${t.name}"? It can no longer be used for new contracts; existing contracts keep their version.`))return;
+  if(action==="archive"&&!await confirmDialog(`Archive "${t.name}"? It can no longer be used for new contracts; existing contracts keep their version.`))return;
   setBusy(true);setError("");try{const r=await fetch("/api/admin/contracts/templates",{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({action,template_id:t.template_id,expected_version:t.version})}),b=await r.json();if(!r.ok)throw Error(`${b.error.code}: ${b.error.message}`);setRefresh(x=>x+1);}
   catch(e){setError(e instanceof Error?e.message:"Template action failed.");setRefresh(x=>x+1);}finally{setBusy(false);}}
  const [mode,setMode]=useViewMode("staff-contract-templates","table");

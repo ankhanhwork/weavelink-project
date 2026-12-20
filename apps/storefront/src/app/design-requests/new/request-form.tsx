@@ -1,4 +1,5 @@
 "use client";
+import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import {Breadcrumbs} from "../../breadcrumbs";
 import {contactTimes,type ContactTime} from "../../../../../../packages/domain/design/request";
 import {useEffect,useRef,useState} from "react";
@@ -51,7 +52,7 @@ export function RequestForm({productId,card}:{productId:string;card:Card|null}){
         {files.length>0&&<ul className="dr-files">{files.map((f,i)=><li key={`${i}-${f.name}`}><span>{f.name}</span><small>{(f.size/1048576).toFixed(1)} MB</small><button type="button" aria-label={`Remove ${f.name}`} disabled={busy} onClick={()=>remove(i)}>×</button></li>)}</ul>}</div>
       {error&&<p role="alert" className="design-alert">{error}</p>}
       <p className="dr-hint">A design fee, if any, applies only after you confirm it.</p>
-      <div className="dr-actions"><a className="dr-btn" href={`/products/${productId}`} onClick={e=>{if((requirements||files.length)&&!window.confirm("Discard this unsubmitted request?"))e.preventDefault();}}>Cancel</a><button className="dr-btn dr-primary" disabled={busy||!name} type="submit">{busy?"Submitting…":"Submit request"}</button></div>
+      <div className="dr-actions"><a className="dr-btn" href={`/products/${productId}`} onClick={e=>{if(!(requirements||files.length))return;e.preventDefault();const href=e.currentTarget.href;void confirmDialog("Discard this unsubmitted request?").then(ok=>{if(ok)window.location.assign(href);});}}>Cancel</a><button className="dr-btn dr-primary" disabled={busy||!name} type="submit">{busy?"Submitting…":"Submit request"}</button></div>
     </form>
     <aside className="dr-card dr-side"><h2>How it works</h2>
       <ol className="dr-steps"><li><b>Submit your request</b><span>Tell us your idea and leave your phone or Zalo number.</span></li><li><b>We contact you</b><span>Our staff discuss the details with you by phone or Zalo.</span></li><li><b>Get your final design</b><span>Once agreed, the final design appears in My designs.</span></li><li><b>Order when ready</b><span>A Complex design has a separate fee you accept first. It is collected only with your first production order.</span></li></ol>

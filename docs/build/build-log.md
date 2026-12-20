@@ -6979,3 +6979,19 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Title, status, hint and stage actions are one header card; Customer card has a "CRM Profile" tag and copy buttons for phone and email; Product card restyled. Actions and their rules are unchanged.
 - Checks: typecheck, `npm test` 478/478, `npm run build`; layout viewed with mock markup only (signed-in page not run).
 - Follow-up (owner approved): removed the inline Final design section (the "View final design" button stays), duplicate status badges on a request case, "Assigned to", an empty "Committed due", and the merge status before an order exists. Checks rerun after this change.
+
+## 2026-12-20 — Ngọc Anh — dev-na-request-layout — Customer request page layout
+
+- Stepper in a card; three equal-height cards; "Final design" tag and file caption on the gallery card; "Zoom" label, copy button for the request code, print choices as tiles. Actions are unchanged.
+- Branch starts from `dev-na-lead-header` (PR 150 still open) so localhost shows both changes.
+- Checks: typecheck, `npm test` 478/478, `npm run build`; layout viewed with mock markup only. Not committed.
+- Follow-up: gallery card now has the large image on top with tag, zoom label and file caption over it, thumbnails below. Checks rerun.
+- Follow-up: removed the zoom label; the tag is above the image and the caption is a small chip below it. Checks rerun.
+
+## 2026-12-20 — dinhthingocanh — dev-na-request-layout — Quieter notifications, centred popups, request image frame
+
+- Request page image frame: no "Zoom" label, "Final design" sits on the white card area, the small caption is below the image.
+- Notification panel (both portals): hides own-action and minor events at read time (stored rows are kept); cancel notices now open the order or request screen instead of the missing `/admin/cancellations` page; legacy design review links open; new cancel/batch events and design fee notices have specific text.
+- Every `window.confirm` question is replaced by a centred dialog (`packages/auth/src/confirm-dialog.ts`); the "email verified" toast is centred.
+- Checks: typecheck clean, `npm test` 481/481, both apps built; frame and dialog checked on localhost with injected sample markup only. No database or external service change.
+- Open: S13 spec still describes the full inbox; signed-in flows not clicked through by the agent; not committed.

@@ -1,0 +1,7 @@
+/* Yes/no question (Storefront and Staff), centred on the screen. */
+.confirm-dialog{position:fixed;inset:0;margin:auto;width:min(28rem,calc(100vw - 2rem));height:fit-content;padding:1.3rem 1.4rem;border:0;border-radius:1rem;background:#fff;color:#10234a;box-shadow:0 20px 50px #0b183040}
+.confirm-dialog::backdrop{background:#0b183080}
+.confirm-dialog p{margin:0 0 1.2rem;line-height:1.5}
+.confirm-dialog div{display:flex;justify-content:flex-end;gap:.6rem}
+.confirm-dialog button{min-height:2.4rem;width:auto;margin:0;padding:0 1.1rem;border:1px solid #d6dde8;border-radius:.6rem;background:#fff;color:#10234a;font:inherit;font-weight:700;cursor:pointer}
+.confirm-dialog button[value="yes"]{border-color:#10234a;background:#10234a;color:#fff}
