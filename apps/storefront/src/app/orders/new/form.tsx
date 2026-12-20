@@ -1,5 +1,6 @@
 "use client";
 import {Breadcrumbs} from "../../breadcrumbs";
+import {sampleRequiredFrom} from "../../../../../../packages/domain/orders/model.ts";
 import {useEffect,useState} from "react";
 import type {FormEvent,InputHTMLAttributes} from "react";
 import {CheckoutJourney} from "./journey";
@@ -24,7 +25,7 @@ async function requestQuote(body:Details,journey:string|null){
   const r=await fetch("/api/orders/quote",{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":crypto.randomUUID(),...(journey?{"X-WeaveLink-Journey":journey}:{})},body:JSON.stringify(body)}),b=await r.json();
   if(!r.ok)throw new QuoteError(problem(b.error?.code),b.error?.field_errors??{});
   const keep=journey?`&journey_id=${encodeURIComponent(journey)}`:"";
-  location.assign(b.flexible_offer?.eligible?`/orders/merge?design_id=${b.design_id}&quote_id=${b.quote_id}${keep}`:`/orders/summary?quote_id=${b.quote_id}${keep}`);
+  location.assign(b.batch_eligible?`/orders/merge?design_id=${b.design_id}&quote_id=${b.quote_id}${keep}`:`/orders/summary?quote_id=${b.quote_id}${keep}`);
 }
 
 const draftKey=(designId:string)=>`order-draft:${designId}`;
@@ -88,6 +89,7 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
   const options=product.choices,method=options?.methods.find(m=>m.id===chosen.print_method),shades=(material:string)=>options?.material_colors[material]?.length?options.material_colors[material]:options?.colors??[];
   const changes={...(chosen.material!==designed.material?{material:chosen.material}:{}),...(chosen.color!==designed.color?{color:chosen.color}:{}),...(chosen.print_method!==designed.print_method?{print_method:chosen.print_method}:{}),...(chosen.sides!==designed.sides?{print_sides:chosen.sides.split("+")}:{})};
   const company=type==="BusinessBuyer",min=product.min_order_quantity,max=product.max_units_per_order,qty=product.sizes.reduce((n,s)=>n+Number(sizes[s]||0),0);
+  const sampleFrom=sampleRequiredFrom(type);
   const self=company?product.account.full_name:v.buyer_legal_name;
 
   const body={design_id:designId,country:"VN",buyer_type:type,buyer_legal_name:v.buyer_legal_name.trim(),buyer_tax_id:company?v.buyer_tax_id.trim():"",billing_address:fullAddress(billingSame?v:billingOf(v)),...(company?{signer_position:v.signer_position.trim()}:{}),
@@ -146,7 +148,7 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
       <div className="order-steppers">{product.sizes.map(s=><div key={s} role="group" aria-label={`Size ${s}`}><label htmlFor={`size_${s}`}>{s}</label><span><button type="button" aria-label={`Remove one ${s}`} onClick={()=>{setSizes({...sizes,[s]:String(Math.max(0,(Number(sizes[s])||0)-1)||"")});touch("sizes");}}>−</button><input id={`size_${s}`} aria-label={`${s} quantity`} inputMode="numeric" placeholder="0" maxLength={5} value={sizes[s]} aria-invalid={!!sizeError} aria-describedby="order-pieces" onChange={e=>setSizes({...sizes,[s]:e.target.value.trim()})} onBlur={()=>{if(qty>0)touch("sizes");}}/><button type="button" aria-label={`Add one ${s}`} onClick={()=>setSizes({...sizes,[s]:String((Number(sizes[s])||0)+1)})}>+</button></span></div>)}</div>
       <p id="order-pieces" className={`order-pieces${sizeError||over?" is-off":""}`} aria-live="polite"><strong>{`${qty||0} pcs`}</strong> <span>{`Minimum ${min} · Maximum ${max}`}</span>{(sizeError||over)&&<span className="order-pieces-error">{errors.sizes}</span>}</p>
       {over&&<p className="order-contact">Larger orders are quoted directly by Dony. <a href="/contact">Contact Dony for a quote</a></p>}
-      {qty<50?<label className="order-check"><input type="checkbox" checked={sample} onChange={e=>setSample(e.target.checked)}/> <span>Make a physical sample first (fee: the price of one garment)</span></label>:<p className="order-quote-hint">A free physical sample is made before production for 50 pieces or more.</p>}
+      {qty<sampleFrom?<label className="order-check"><input type="checkbox" checked={sample} onChange={e=>setSample(e.target.checked)}/> <span>Make a physical sample first (optional below {sampleFrom} pieces; fee = 2 × the 10–49 price plus fabric and print surcharges and delivery, added to the order)</span></label>:<p className="order-quote-hint">A free physical sample is required before production from {sampleFrom} pieces ({type==="Individual"?"individual buyers":"business buyers"}).</p>}
       {type==="Individual"&&qty>99&&<p className="order-quote-hint">Dony Sales will contact you to confirm this large individual order.</p>}</section>
 
     <section className="order-card" id="contract"><h2><i>4</i> Contract details</h2>

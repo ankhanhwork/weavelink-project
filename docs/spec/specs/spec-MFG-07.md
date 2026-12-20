@@ -42,9 +42,9 @@ As a Customer, I can list and inspect my own orders, status timeline, immutable 
 
 An owning Customer or Sales Admin can cancel in an allowed state. A Sales Admin supplies a reason. Sales employees cannot cancel. **MVP:** only criterion 1 applies; `Confirmed` orders return 409 and criteria 2–3 are post-MVP (MFG-06 BR-019).
 
-1. **Given** an order is in a pre-deposit state from `AwaitingDigitalApproval` through `AwaitingDeposit`, **when** an authorized actor cancels it, **then** it becomes `Cancelled`; sample revision itself is not cancellation.
+1. **Given** an order is in a pre-deposit state from `AwaitingDigitalApproval` through `AwaitingDeposit`, **when** an authorized actor cancels it, **then** it becomes `Cancelled` (a Customer needs an approved cancellation request once Dony has done chargeable work, see MFG-06 owner decision 2026-12-18); sample revision itself is not cancellation.
 2. **Given** an order is `Confirmed`, **when** production has not started, **then** an authorized actor may cancel; any scheduled/locked assignment is released atomically and the affected plan requires revalidation.
-3. **Given** a deposit was captured before cancellation commits, **then** the order remains `Cancelled` and MFG-06 requests a 100% refund of all accepted captured order payments to the original method, without a cancellation deduction, under MFG-06 BR-013; the order and made-to-order evidence are retained.
+3. **Given** a deposit was captured before cancellation commits, **then** the order remains `Cancelled` and MFG-06 requests a refund of all accepted captured order payments to the original method under MFG-06 BR-013, reduced by the design and sample fees incurred when the cancellation was approved through a cancellation request (MFG-06 owner decision 2026-12-18; the refund is never below 1 VND); the order and made-to-order evidence are retained.
 4. **Given** an order is `InProduction`, `Shipped`, `DeliveredAwaitingBalance` or `Completed`, **when** cancellation is attempted, **then** reject with 409. A recommendation reserves nothing; scheduled/locked membership alone is not InProduction and follows the preproduction cancellation rule.
 5. **Given** cancellation races with production or batch assignment, **when** both mutations contend, **then** one commits and the other returns 409.
 

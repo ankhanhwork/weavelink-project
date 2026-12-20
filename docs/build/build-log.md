@@ -6115,6 +6115,33 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Template editor (`editor.tsx`, `globals.css`): while the preview PDF is being rendered, a spinner and "The PDF is loading… / Please wait a few seconds." (VN: "PDF đang được tải… / Vui lòng chờ vài giây.") cover the PDF frame. It appears as soon as the name, terms, language or preview record changes (not only after the 800 ms debounce) and the "Open PDF in new tab" link is hidden until the new PDF is ready. Slower spin under reduced-motion settings.
 - Checks: typecheck, both builds, `npm test` 442/442. Localhost 3011 (VN mode): overlay with spinning indicator on page load, gone with the PDF shown after rendering, shown again after an edit.
 - Service usage: none.
+- 2026-12-17 · Nguyễn Hải Minh · `dev-nhm-3d-mockup` · split the remaining 360° sets for two people. `hybrid.py` now runs from the photos alone: `--mesh`/`--params` are optional. The turn axis comes from the outlines, the scale from `frames.json`, and the armpit row from the first front row that splits into sleeve | body | sleeve, or `--armpit-y`. Rows not seen in all 72 photos are skipped when choosing the camera distance. On the tee, photo-only output differs from the mesh-based `section.json` by a mean 0.36 px (axis 360.8 vs 360.3, same D 2000). `spin-view.tsx` now uses `section.json` for boxed sets (`box`) too. First auto runs, outline gap:
+  - polo 5.2 px (good)
+  - shirt-office 13.8 px (needs armpit tuning)
+  - jacket-single 17.0 px (armpit found at 478, wrong)
+  - apron 36.1 px (no sleeves; armpit must be given)
+  - cap −49.7 px (not a body; keep the old model)
+
+  New guide `prototypes/mockup-3d/builder/HUONG-DAN-THAN-AO.md` (Vietnamese) holds the split, the step-by-step run, the gap thresholds and the checks:
+  - Person 1: polo, polo-band, shirt-short, sport-top, ppe-vest, apron.
+  - Person 2: shirt-office, jacket-single, jacket-windbreaker, ppe-top, cap-baseball.
+
+  Storefront typecheck passes. No new `section.json` is committed in this step.
+- 2026-12-17 · Nguyễn Hải Minh · `dev-nhm-3d-mockup` · owner asked to block moving a logo into a no-print zone. `workspace.tsx` `replace()` now checks the edited placement with `regionProblem`, using the same zones as the canvas overlay (Sales Admin shapes, else the style's built-in zones). If the move or resize enters a block zone, or leaves an allow area, the change is refused, the logo stays at its last allowed place, and a status message names the zone. This applies to every edit: Design canvas drag and resize, Mockups 360° drag, Quick placement, size controls and X/Y/W/H fields. A logo already on a zone (older draft) can still be moved off. Checked on localhost (polo, anonymous draft, synthetic PNG): X=180 mm was refused with "Button placket is a no-print area…" and the fields stayed at 0; X=40 mm was accepted and the message cleared. Storefront typecheck passes. Not changed: a new upload or library drop is still placed at the top-left without this check.
+- 2026-12-17 · Nguyễn Hải Minh · `dev-nhm-3d-mockup` · first-pass carved sections for the 11 remaining 360° sets (owner: build all first, tune each later). `hybrid.py` was run from the photos with armpit rows 200/260/300/330/360/400 per set. Each candidate was scored by outline gap plus an offline check of a 45 % and an 18 % chest print over 36 angles (share of print points outside the cloth, average and worst frame). The best was installed as `public/design-templates/<set>/section.json`, with trial pages `public/mockup-3d/<set>-hybrid.html` (local, untracked). Results (armpit, gap px, outside % avg / worst frame):
+  - polo 400, 3.3, 0/0
+  - polo-band 360, 2.6, 0.05/1.7
+  - sport-top 330, 3.5, 0/0
+  - cap-baseball 260, 5.1, 0/0
+  - shirt-short 200, 9.2, 0.01/4.3
+  - jacket-windbreaker 260, 10.3, 0.02/3.1
+  - jacket-single 200, 11.3, 0/0
+  - ppe-top 330, 13.6, 0.05/16.7
+  - shirt-office 200, 11.4, 0.24/72
+  - ppe-vest 360, 8.4, 7.1/100
+  - apron 400, 31.7, 0/0 (no sleeves; loose fit)
+
+  Weak sets that need owner tuning: ppe-vest, shirt-office, ppe-top, apron. The trial pages' default print sits high on some sets (their chest row is estimated from `frames.json`); the Design page uses its own calibrated print top. Not committed.
 
 ### 2026-12-17 18:30 +07:00 — An Khánh — dev-ak-brand-logo — Dony logo marks and favicons
 
@@ -6250,6 +6277,129 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Task: merge `origin/dev` (f347196) into the branch before opening the PR.
 - Resolution: My orders grid keeps the version from #121 (it reserves room for Reorder); both sides' build-log entries kept; removed a duplicate `"Approved"` key that both sides had added to `vi-dictionary.ts`.
 - Checks: typecheck pass; `npm test` 456/456; both apps build; localhost: 50 My orders rows measure identical column positions with the Reorder action.
+
+### 2026-12-17 — Nguyễn Hải Minh — dev-nhm-batch-merge — Batch merge spec
+
+- Rewrote `docs/spec/specs/spec-MFG-10.md` as v5.0, Batch production for small orders, with a summary at the top. It replaces the v4.2 flexible-order model.
+- Rules recorded: batch key, targets 50/100/300, floor 70%, maximum of 5 sewing days, free registration with no contract or money before close, contract and 50% deposit within 1 working day after close, fabric bought after the signed count, shortfall options and default capacity profiles.
+- MFG-06 "Owner decisions 2026-12-17": sample definition, required thresholds by buyer type, fee of 2× the 10–49 price, 1-working-day response with auto-close, and the Batch contract timing.
+- S30 note added; S31/S32 marked retired; S46 marked as the Batch console. Development plan updated.
+- No code, DB or service changes. Remaining: implementation.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — MFG-10 v5.0 Batch implementation
+
+- Domain: `packages/domain/production/batch.ts` (targets 50/100/300, 70% floor, max = daily capacity × 5, closing ≤7 days, settle/confirm/extend rules) and `batch-store.ts` (lazy settlement, options, free registration, Ready on sample approval, leave on cancel, contract/production gates, order-alone reprice, S46 console actions).
+- Sample rules: required and free from 100 (Individual) / 50 (Business); fee below = 2 × 10–49 price + surcharges + 30,000 delivery (`orders/model.ts`, order form text).
+- Storefront: quote returns `batch_eligible`; `/orders/merge` rewritten as order alone vs join/start batch with needed-by date; `createOrder` prices at the batch target tier and registers; `/api/orders/[id]/batch` (status, order alone).
+- Staff: `generate-contract` blocked until the batch closes (BATCH_NOT_CLOSED); `start-production` needs a Confirmed batch; new `/admin/batches` console (confirm run, extend once, cancel) and menu link.
+- DB (applied on `teuzimpjbapkmovepmlc`): `batch_production` (tables), `batch_access` (RLS, grants, `batch_progress`, `batch_apply`, `batch_expired_count`). Role smoke check passed.
+- Checks: typecheck clean; `npm test` 460/460; build exit 0. Not yet exercised end-to-end on localhost with a real order.
+- Remaining: Customer order-detail batch panel UI (API ready); 1-working-day sample-response auto-close; notifications to customer/Sales on shortfall; economics settings (S49); only WL-POLO-101 has a capacity profile, so only it offers batches; old v4.2 flexible-offer code is no longer reached but not removed.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Batch panel on customer order detail
+
+- Added `apps/storefront/src/app/orders/[id]/batch-panel.tsx` (batch status, counts, prices, "Order alone instead" when the batch is short or cancelled) and mounted it in `detail.tsx`.
+- Checks: typecheck clean; `npm test` 460/460.
+- Not done: end-to-end run on localhost (the worktree has no `.env`, and a full run needs a synthetic customer and staff login against the shared Supabase project); sample-response auto-close; shortfall notifications; S49 settings; capacity profiles beyond WL-POLO-101.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Batch enabled on 8 published products
+
+- Migration `20261218100000_batch_products.sql` (applied as `batch_products`): new product versions with `production_type_key` + `merge_enabled` for WL-TEE-001 (TSHIRT 200/day), WL-POLO-002 and WL-POLO-BAND (POLO 120), WL-SHIRT-003 and WL-SHIRT-SHORT (SHIRT 80), WL-JACKET-108 and WL-JACKET-WINDBREAKER (JACKET 50, max 250), WL-CAP-BASEBALL (CAP 150); capacity profiles added per type × fabric (finishing 1 day, shirts and jackets 2). Verified: 9 batch products (incl. hidden WL-POLO-101), 4 tiers each, 5 types.
+- Apron, PPE, sport top and work shirt stay without batch (no capacity profile in spec §5.3).
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Localhost run of a batch order (WL-TEE-001)
+
+- Ran on localhost (storefront 3000) with the synthetic UAT customer against the shared Supabase project: new design → quote → `/orders/merge` showed order alone vs Batch 50/100/300 with savings, closing date and estimated delivery → joined a new Batch 50 → order SO-2026-0104 created at the batch tier (3,720,000 vs 3,900,000 alone), registration Ready, Batch box shown on the order.
+- Closing date moved to the past (test data): batch settled lazily to Shortfall (30 < floor 35); "order alone" repriced to 3,900,000 and the registration became Left. Test order was cancelled through the app and the test batch set to Cancelled.
+- Bug found and fixed: `createOrder` rejected the stored quote because `batch` was not in its request allowlist (422 INVALID_INPUT). Summary and order-detail wording is now batch-aware instead of "Standard: 7 calendar days".
+- Not exercised: staff Batches console and the contract/production gates (no staff session); the Signing → Confirmed path with ≥ floor signed garments; sample-approval → Ready.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Staff gates checked on localhost
+
+- Order SO-2026-0105 (50 garments, Batch 100, Ready). With the batch Open, staff `generate-contract` returned 409 BATCH_NOT_CLOSED. With the batch set to Signing (test data), the contract was generated (200). Staff `/api/admin/batches` listed the batch; `confirm` returned 409 BATCH_NOT_CONFIRMABLE (0 signed, window open); `cancel` returned 200; the customer's Batch box then offered order alone. Test order cancelled through the app. Dev servers stopped.
+- Not exercised: `start-production` gate (needs a Confirmed order), the confirm path with ≥ floor signed garments, sample approval → Ready.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Batch console becomes Production planning
+
+- Owner decision: the Batch console replaces the old Production planning screen and keeps its name. `/admin/production-planning` now shows six stat cards first (open batches, needs attention, waiting for signatures, confirmed to produce, average fill, active batches), filter tabs with counts plus search, and one card per batch (fill meter with floor marker, ready/waiting/signed counts, closing or signing date, advice line, confirm/extend/cancel). Styles `.pp-*` in `apps/staff/src/app/globals.css` reuse the navy/gold tokens and card look of the customer order pages.
+- Removed the temporary `/admin/batches` page and its menu entry; `/api/admin/batches` stays as the data source. The old v4.2 planning API route is no longer used by the UI.
+- Checks: typecheck clean, `npm test` 460/460, build exit 0. Visual check pending a staff sign-in (session expired after the dev server restart).
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — State machine diagrams in spec MFG-10
+
+- At the owner's request added §4.3 (Batch) and §4.4 (registration) mermaid state diagrams to `docs/spec/specs/spec-MFG-10.md`, matching the implemented transitions. Noted as not built: Completed transition, manual cancel of an under-signed Signing batch.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Sample response timer (auto-close)
+
+- Owner rule (MFG-06, 2026-12-17): the Customer answers a delivered sample within 1 working day, otherwise the order closes. The system had no sample-receipt moment, so Sales Admin now records "sample delivered" (new staff action `record-sample-delivered`, shown on `SampleShipped` orders); it sets `orders.sample_delivered_at` and `sample_response_due_at` = 23:59 of the next working day (`sampleResponseDue` in `batch.ts`, tested).
+- Customer approve/revision after the due time returns 409 `SAMPLE_RESPONSE_EXPIRED`; the sample card shows "Answer by". A new dispatch (revision cycle) clears the record.
+- Migrations `sample_response_timer` and `sample_response_timer_fix` (applied): two columns, `SampleResponseExpired` allowed as system event, `run_order_timers` (existing 5-minute pg_cron job) cancels due orders, marks the batch registration Left and notifies Customer and Sales Admin. First version failed in a rolled-back test (`release_production_assignment` needs a human actor); removed from the scheduler. Rolled-back test: 1 order processed, system event, notices sent, nothing persisted.
+- Checks: typecheck clean; `npm test` 461/461. Not run in the browser; build not re-run.
+- Not built: paid-sample fee collected before shipping (nothing to keep today) and 30-day sample validity for a new order.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Service fee when the Customer does not order
+
+- Owner decision: design and paid-sample fees are charged on their own only if the Customer decides not to order; if they continue, both stay in the contract total.
+- Migration `service_fee_on_decline` (applied): new payment purpose `SERVICE_FEE`; the sample-response timer creates a Pending fee for the closed order; a charged design fee is no longer released to another order.
+- Code: `chargeServiceFee` runs in `cancelOrder` (customer-initiated, no captured payment, fee > 0); `refundsDue` skips SERVICE_FEE; settlement accepts it on Cancelled orders; storefront `pay` action, payment page and cancelled-order banner ("Pay service fee"); staff payment filter accepts SERVICE_FEE. Spec MFG-06 amended (BR-009 note).
+- Checks: typecheck clean; `npm test` 462/462; timer case verified in a rolled-back transaction (Pending 300,000 SERVICE_FEE created). Customer pay page and cancel-with-fee not exercised in the browser; build not re-run.
+- Not built: analytics cash/revenue for SERVICE_FEE, reminders for unpaid fees, fee for orders cancelled after a deposit.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Sample silence: warn only, Dony cancels
+
+- Owner decision: a Customer silent for more than 1 working day after a delivered sample is not auto-closed; the system only warns and Dony cancels by hand.
+- Migration `sample_overdue_warning` (applied): `run_order_timers` now records one `SampleResponseOverdue` warning (unique per order) instead of cancelling; new `create_service_fee` SECURITY DEFINER function so Sales Admin cancellations can create the Customer's fee. Customer answers are no longer refused after the due time.
+- Staff: "Cancel: customer did not respond (charge service fee)" button on an overdue `SampleShipped` order (`cancel-order` with `charge_service_fee`). Customer self-cancel still charges the fee; other staff cancels do not.
+- Checks: typecheck clean; `npm test` 462/462; rolled-back DB test: first timer run 1 warning, second run 0, order stays `SampleShipped`, fee function returns 300,000. Not run in the browser.
+- Still open from the case table (owner has not answered): free-sample cost on cancel, fee deduction from deposit refund after deposit, deadline to pay the fee, and the Shopee-style request → Dony approval → pay → cancelled flow. Current behaviour: customer cancel is immediate and the fee is due afterwards.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Cancellation request flow, free-sample cost, no sample delivery fee
+
+- Owner decisions: Shopee-style cancellation (request → Sales Admin approves/rejects → Customer pays fees within 1 working day → cancelled; otherwise the order continues); immediate cancel only when nothing chargeable happened; with a deposit the design/sample fees are kept out of the refund; free sample already dispatched costs 1 garment at the 10–49 price + surcharges; sample delivery fee (30,000) removed, Customer pays shipping.
+- Migration `cancellation_requests` (applied): `cancellation_requests` table (RLS, one open request per order), `orders.sample_cost_vnd` / `order_quotes.sample_cost_vnd`, `cancellation_fee_vnd()`, `create_service_fee()` reworked, timer reminds Sales Admin once after 1 day and expires unpaid approved requests (attempt → Failed, order continues).
+- Code: `packages/domain/orders/cancellation-requests.ts` (submit, withdraw, decide, complete); `cancelOrder` settles open requests and keeps the design fee consumed when a fee is charged; refunds can retain fees; service-fee payment completes the cancellation; staff panel (approve/reject), customer panel (request status, pay, withdraw); `start-production` blocked while a request is open; `sampleFeeVnd` no longer adds delivery.
+- Localhost run (storefront 3100, staff 3101, shared DB, signed-in test accounts): SO-2026-0118 (sample fee 245,000): request → Sales Admin approve (due 2026-12-21 23:59) → service-fee payment page → Cancelled, request Completed, no refund. SO-2026-0119 (no fees) cancelled at once. SO-2026-0120: duplicate request 409, reject without note 422, reject with note keeps the order, then cancelled by Dony at no charge. Rolled-back DB test: approved request past due → Expired + attempt Failed; pending request older than 1 day → one reminder.
+- Checks: typecheck clean; `npm test` run after the last code change (see commit); new unit tests for refund retention and the sample fee/cost; build not re-run.
+- Not exercised in the browser: deposit-paid cancellation (retention covered by unit tests only), withdraw button, Dony-silence cancel button. Not built: analytics for SERVICE_FEE, unpaid-fee reminders, 30-day sample validity.
+
+## 2026-12-18 — Nguyễn Hải Minh — dev-nhm-batch-merge — Deposit-paid cancellation run and partial-refund fix
+
+- Browser run on localhost (storefront 3100, staff 3101, shared DB): SO-2026-0121 (sample fee 245,000) was put in a Confirmed state with a Succeeded deposit of 1,437,500 by direct SQL on this synthetic order (the contract-signing step needs the user's password, so it was not driven through the app). The customer panel showed "refunded minus design and sample fees (245,000)"; the cancellation request reached the staff panel; approving it first failed with `REFUND_NOT_ELIGIBLE`.
+- Root cause: DB trigger `order_refund_guard` required a refund to equal the captured payment. Migration `partial_refund_retained_fees` (applied) allows 1 VND up to the payment amount. After the fix: order Cancelled, request Completed (fee 245,000, retained 245,000), one Pending refund of 1,192,500.
+- `reconciliationSummary` takes the retained amount so the S42 panel does not show kept fees as an outstanding refund (staff payments passes it for DEPOSIT attempts); new unit test.
+- Checks: typecheck clean; build clean; `npm test` 466/466. Refund settlement of the 1,192,500 and the customer's refund view were not exercised. Test orders SO-2026-0118..0121 are all Cancelled; their data stays in the shared DB.
+
+## 2026-12-19 — Nguyễn Hải Minh — dev-nhm-batch-merge — Production planning redesign and editable settings
+
+- Redesigned S46 into three tabs. **Overview**: "Needs your decision" queue with inline Confirm/Extend/Cancel, four KPIs, Closing soon, and a Business value card (revenue in batches, customer savings, sewing setups avoided, net benefit; estimate from the MFG-10 §5.4 model, live batches only). **Batches**: Board / Cards / Table views (choice remembered), status filters with counts, search, sort, and a detail drawer (facts, dates, member orders, batch revenue/savings, actions). **Settings**: batch sizes, minimum share, open days, signing window, extension, sample response window, longest sewing run, days off, and capacity per garment/fabric (output per day, finishing days).
+- Rules are no longer code: migration `batch_settings` (applied) adds `batch_settings`, `production_holidays`, SECURITY DEFINER `save_batch_rules` (version-checked) and `save_capacity_profile` (Sales Admin only), and widens `batches_target_check` from (50,100,300) to 11–300. `batch.ts` functions take a `BatchRules` (defaults equal the old constants); `batch-store.loadRules` feeds storefront eligibility/options and staff settle/confirm/extend, sample-response and cancellation-payment due dates.
+- Vietnamese wording added to `vi-dictionary.ts` / `vi-translate.ts`. The old rules list on the page was removed.
+- Checks: typecheck clean; build clean; `npm test` 467/467 (new rules test). Localhost browser run (staff 3101, shared DB): real Settings load; saved a holiday (version 2, DB confirmed) then restored defaults (version 3); capacity save and revert 200; stale version 409 VERSION_CONFLICT. Overview, Board, Table and drawer were checked with mocked batch data because all real test batches are cancelled. Not exercised: storefront quote/batch join with non-default rules (code path is `loadRules` + the unit-tested policy), Cards view, mobile layout.
+- Known limits: changing the minimum share applies to existing open batches at once; existing batches keep their old target; max order for a batch is derived from the largest size (≤300, DB check). `docs/spec` MFG-10 S46 was not edited in this slice.
+
+## 2026-12-19 — Nguyễn Hải Minh — dev-nhm-batch-merge — Batch drawer order links
+
+- Orders listed in a batch's detail drawer now link to the staff order detail (`/admin/pipeline/case/<order_id>?view=board`); `listBatches` members carry `order_id`. Typecheck clean; link target not clicked in the browser this round.
+
+## 2026-12-19 — Nguyễn Hải Minh — dev-nhm-batch-merge — Business value shown as two figures
+
+- Overview "Business value" no longer shows a single net number: it shows "Saved for Dony" (setup cost avoided, setups and hours) beside "Given to customers" (batch discount), plus revenue in batches. The API still returns `net_vnd` (unused by the screen). Typecheck clean; not re-checked in the browser.
+
+## 2026-12-20 — Nguyễn Hải Minh — dev-nhm-batch-merge — Compact planning layout
+
+- Production planning spacing, type sizes and control heights reduced (CSS only, `apps/staff/src/app/globals.css`); Overview now fits about one screen. Checked in the browser with mock batches; Cards view, Settings and mobile not re-checked.
+
+## 2026-12-20 — Nguyễn Hải Minh — dev-nhm-batch-merge — Minimum orders, customer share and editable Dony costs
+
+- Owner decision: a batch needs at least 3 orders; the customer keeps 60% of the tier price gap between ordering alone and the batch target; Dony-side costs are edited in Settings. Migration `batch_economics` (applied) adds `min_orders` (3), `customer_share_pct` (60), `setup_cost_vnd` (780,000), `cutting_cost_vnd` (250,000), `coordination_cost_vnd` (90,000), `fabric_saving_pct` (3) to `batch_settings` and replaces `save_batch_rules` with the wider signature. The cost figures are estimates (360k setup was about 6 labour hours; a real 8–10 person line changeover is about 2–4 h), not measured Dony values.
+- Rules: `settleDecision` closes or falls short only with enough Ready orders; `canConfirm` needs enough signed orders; `sharedGap` scales the quote batch price (storefront `quoteBatch`). Existing registrations keep their stored price.
+- Business value now follows spec MFG-10 §5.4: Dony saving = (orders − 1) × (setup + cutting) + fabric lot saving (unit cost × % × garments) − one coordination cost per batch, shown beside the customer discount. The earlier figure omitted cutting and fabric.
+- Checks: typecheck clean; build clean; `npm test` 467/467 (new min-orders and share cases). Localhost: real Settings load with the new fields; save round trip 200 (version 4) and out-of-range share 422; real `/api/admin/batches` value returns with the new schema. Not exercised: the storefront quote with the 60% share (customer session was signed out), a real batch closing/confirming under the 3-order rule.
+- `docs/spec` MFG-10 not edited: §5.4 and the price rule (batch price = target tier) still describe 100% of the gap and no minimum order count.
+
+## 2026-12-20 — Nguyễn Hải Minh — dev-nhm-batch-merge — Spec MFG-10 v5.1
+
+- Owner asked for this exact change: `docs/spec/specs/spec-MFG-10.md` updated to v5.1 for the minimum order count (BR-016), customer price share (BR-017), editable settings, and the §5.4 economics formula with coordination cost and new default parameters. No code changed.
 
 ### 2026-12-18 02:00 +07:00 — QA (Quốc Anh) — dev-qa-cycle3-approved — Sales separation, cancellation and refund
 
@@ -6680,6 +6830,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: fast-forwarded dev before branching. Supabase MCP rollback rehearsal against the shared database found all 12 existing configurations unchanged and created zero versions. A second rollback rehearsal with shape-free product snapshots created 12 versions and all 40 polygons. No committed database writes, n8n calls or Vercel calls in this task.
 - Remaining: review and merge through dev. The shared database already serves the saved configuration.
 
+## 2026-12-20 — Nguyễn Hải Minh — dev-nhm-batch-merge — Merge origin/dev into the batch branch
+
+- Merged 63 dev commits (buyer contact/signer/citizen ID form, quote summary redesign, print zones, catalog) into the batch work. Conflicts in the order form, quote request/create code, order operations, payment page, quote summary, order detail, translations and three docs were resolved by keeping both sides: the new buyer fields stay, and batch choice, sample thresholds by buyer type, batch price share and cancellation requests are re-applied. `batch` was added to the allowed order-input keys because a batch quote stores it.
+- Checks after the merge: `npm ci`, typecheck clean, `npm run build` ok, `npm test` 476/476. Not exercised in a browser: the merged order form and quote summary flow, and a batch registration end to end.
+
 ## 2026-12-19 — Ngọc Anh — dev-na-design-service-offline — Design service agreed by phone/Zalo; order keeps its own design files
 
 - Owner decisions (this prompt): no in-app exchange in the design service (no proof review, revision request or reply); Staff publish only the agreed final design (front, back, logo); phone is required and requirements have no minimum length; an order stores front and back stills, logo, a later Staff technical drawing and the order information. These replace the review flow in S24, S26 and S29 (baseline files unchanged).
@@ -6806,3 +6961,10 @@ Verification on the integrated branch: workspace typecheck and production builds
 - "Complete assessment" showed a catalog error once: no database error was logged; the later retry succeeded, so it was a slow or dropped connection. The handler now says the system is slow instead of naming the catalog.
 - Changed: customer request page (columns, no empty preview box), order form design card and sticky quote, red cancel button, Staff design request summary.
 - Checks: typecheck, `npm test` 467/467, `npm run build`; the order card, sticky quote and request page viewed with mock markup. Staff summary and signed-in pages not viewed.
+
+## 2026-12-20 — Ngọc Anh — dev-na-design-service-offline — Merged dev (Batch production, order cancellation requests)
+
+- Owner decision: orders use the team's cancellation flow (MFG-06/07 request and Sales Admin decision). The pay-and-cancel flow applies to design requests only; the app no longer sends an order to it.
+- Changed for this: order pages, `/api/cancellations`, merged `order-operations`, order input keys, styles and translations.
+- The earlier database function still accepts an order id; no app code passes one.
+- Checks after the merge: typecheck, `npm test` 478/478, `npm run build`, both apps answer on localhost. Signed-in cancel screens not run.
