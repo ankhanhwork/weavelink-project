@@ -6834,3 +6834,25 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Merged 63 dev commits (buyer contact/signer/citizen ID form, quote summary redesign, print zones, catalog) into the batch work. Conflicts in the order form, quote request/create code, order operations, payment page, quote summary, order detail, translations and three docs were resolved by keeping both sides: the new buyer fields stay, and batch choice, sample thresholds by buyer type, batch price share and cancellation requests are re-applied. `batch` was added to the allowed order-input keys because a batch quote stores it.
 - Checks after the merge: `npm ci`, typecheck clean, `npm run build` ok, `npm test` 476/476. Not exercised in a browser: the merged order form and quote summary flow, and a batch registration end to end.
+
+## 2026-12-20 +07:00 — Claude (for Tester 2) — feat/compact-layout — Compact layout, homepage without scroll pins, About removed
+
+- Task: the owner approved the plan built from the team's comments (option A, compact type and spacing).
+- Changed:
+  - `app/about/page.tsx`: About Dony removed; `/about` now redirects home. About is also out of the header and footer menus (`store-navigation.tsx`, `layout.tsx`). Contact stays in the menu.
+  - `app/page.tsx`, `home/story-motion.tsx`: no scroll pins on the homepage.
+    - The torn chapter breaks, the four belief scenes and the factory workflow now play by themselves when they come into view.
+    - The belief scenes loop and pause on hover.
+    - The factory source link is removed. Headings and section spacing are smaller.
+  - `home/work-carousel.tsx`, `home/copy.ts`: "Who we sew for" no longer holds the scroll.
+    - It turns by itself every 4.2 s while on screen and pauses on hover or focus.
+    - Larger glass arrow buttons sit on the stage edges, with dot progress and a caption below.
+  - `home/chapter-rail.tsx`: new chapter rail on the left (laptop and up). It has one stitch per chapter, a yellow needle on the active chapter, labels on hover or focus, and anchor jumps. It is hidden over the hero and the footer.
+  - `catalog/catalog-grid.tsx`: help band removed. The hero, title, category tiles and results heading are compact, so the product cards start in the first 1440×900 screen.
+  - `app/account-lists.css` (new), `orders/page.tsx`, `designs/page.tsx`: My orders and My designs styled like the catalog (deep-blue header band with a seam, pill filters, rounded lifting cards and rows). Logic unchanged.
+- Checks: storefront typecheck and build. Captured at 1440×900: catalog first screen, belief, factory, carousel and tear. There were no page errors.
+- Remaining:
+  - The product detail page is not compacted yet.
+  - The My orders and My designs styling has not been checked signed in.
+  - The Contact page is untouched, waiting for the owner.
+  - Not pushed.

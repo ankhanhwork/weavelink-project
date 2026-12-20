@@ -48,18 +48,18 @@ function Tear({ n, title, line, photo, alt, paper, light, chapter, vi }: { n: st
       <img data-tear-img src={photo} alt={alt} width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
       <img data-tear-grey src={photo} alt="" aria-hidden="true" width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover [filter:grayscale(1)_contrast(1.6)_brightness(.6)]" />
       <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,#03072333,#030723cc_85%)]" />
-      <div data-tear-title className="absolute inset-x-0 bottom-[10%] px-6 text-paper md:px-12">
+      <div data-tear-title className="absolute inset-x-0 bottom-[10%] px-6 text-paper md:px-12 lg:px-28">
         <p className="mb-3 font-mono text-sm text-thread">{n}</p>
         <h2 className={`${vi ? "text-[clamp(2.4rem,5.6vw,5rem)] leading-[.95]" : "text-[clamp(2.6rem,7vw,6rem)] leading-[.9]"} font-extrabold tracking-[-.05em]`}>{title}</h2>
         <p className="mt-5 max-w-xl text-lg text-paper/85">{line}</p>
       </div>
       <div data-tear-top aria-hidden="true" className="tear-top absolute inset-x-0 top-0 h-1/2" style={{ background: paper }}>
-        <span className={`absolute bottom-[6%] left-6 text-[clamp(7rem,20vw,16rem)] leading-[.8] font-extrabold tracking-[-.06em] text-transparent md:left-12 ${stroke}`}>{n}</span>
+        <span className={`absolute bottom-[6%] left-6 text-[clamp(7rem,20vw,16rem)] leading-[.8] font-extrabold tracking-[-.06em] text-transparent md:left-12 lg:left-28 ${stroke}`}>{n}</span>
         <Edge paper={paper} rim={rim} />
       </div>
       <div data-tear-bottom aria-hidden="true" className="tear-bottom absolute inset-x-0 bottom-0 h-1/2" style={{ background: paper }}>
         <Edge paper={paper} rim={rim} up />
-        <p className={`absolute top-[22%] left-6 font-mono text-sm tracking-[.2em] uppercase md:left-12 ${ink}`}>{chapter} {n} — {title}</p>
+        <p className={`absolute top-[22%] left-6 font-mono text-sm tracking-[.2em] uppercase md:left-12 lg:left-28 ${ink}`}>{chapter} {n} — {title}</p>
       </div>
       <span data-tear-seam aria-hidden="true" className="tear-seam absolute inset-x-0 top-1/2 h-[3px] origin-left bg-thread shadow-[0_0_14px_#FFF110,0_0_40px_#FFF110aa]" />
     </div>
