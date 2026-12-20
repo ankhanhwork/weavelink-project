@@ -455,6 +455,17 @@ details.order-panel>summary{cursor:pointer;list-style:none}details.order-panel>s
 .order-choice-info h2{margin:.9rem 0 .35rem;font-size:.98rem}.order-choice-info h2:first-child{margin-top:0}.order-choice-info ul{padding-left:1.1rem}
 .order-terms{margin:.6rem 0 0}.order-terms div{display:flex;justify-content:space-between;gap:1rem;padding:.4rem 0;border-top:1px solid #edf0f5;font-size:.86rem}.order-terms dt{color:var(--muted)}.order-terms dd{margin:0;text-align:right;font-weight:600}
 @media(max-width:900px){.order-choice-options{grid-template-columns:1fr}}
+.bp-date{display:grid;gap:.5rem}.bp-date input{max-width:16rem}
+.bp-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem}
+.bp-card{position:relative;display:grid;gap:.4rem;align-content:start;padding:1.1rem 1.1rem 1.1rem 3rem;border:2px solid #d9e1ee;border-radius:.75rem;background:#fff;cursor:pointer}
+.bp-card:hover{border-color:#9db0cf}.bp-card.is-picked{border-color:var(--navy);box-shadow:0 0 0 3px #10234a1f;background:#f7faff}
+.bp-card input{position:absolute;left:1.05rem;top:1.2rem;width:1.2rem;height:1.2rem;min-height:0;margin:0}
+.bp-name{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;font-weight:800;font-size:1.05rem;color:var(--navy)}
+.bp-save{font-style:normal;font-size:.75rem;font-weight:800;padding:.15rem .55rem;border-radius:99px;background:#e3f5ea;color:#17603a}
+.bp-price{font-size:1.45rem;font-weight:800}.bp-meta{font-size:.84rem;color:var(--muted)}
+.bp-policy h2{margin:0}.bp-policy-body{max-height:22rem;overflow:auto;padding:1rem 1.2rem;border:1px solid #d9e1ee;border-radius:.5rem;background:#fbfcfe;margin:.75rem 0}
+.bp-policy-body h3{margin:1rem 0 .35rem;font-size:.95rem;color:var(--navy)}.bp-policy-body h3:first-child{margin-top:0}.bp-policy-body ul{margin:0;padding-left:1.2rem;display:grid;gap:.35rem;font-size:.88rem;line-height:1.5}
+.bp-side-name{margin:.2rem 0 0;font-weight:700}.bp-side-price{margin:0 0 .2rem;font-size:1.5rem;font-weight:800;color:var(--navy)}
 .order-money dd{white-space:nowrap}.order-money dd small{white-space:normal}
 .design-tryon-photo{display:flex;align-items:center;gap:12px;margin:12px 0}.design-tryon-photo img{border-radius:8px;object-fit:cover;max-height:128px}.design-tryon-consent{display:flex;gap:10px;align-items:flex-start;margin:12px 0;line-height:1.5}.design-tryon-consent input{margin-top:4px;min-width:18px;min-height:18px}.design-tryon-result{margin:16px 0}.design-tryon-result img{width:100%;max-width:420px;height:auto;border-radius:12px;display:block}.design-tryon-result figcaption{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 
