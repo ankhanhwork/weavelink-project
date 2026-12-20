@@ -41,25 +41,27 @@ function Edge({ paper, rim, up }: { paper: string; rim: string; up?: boolean }) 
     <path d={edgeFill} fill={paper} /><path d={edgeLine} stroke={rim} strokeWidth="3" fill="none" /><path d={fibres} stroke={rim} strokeWidth="1.2" fill="none" />
   </svg>;
 }
-function Tear({ n, title, line, photo, alt, paper, light, chapter, vi }: { n: string; title: string; line: string; photo: string; alt: string; paper: string; light?: boolean; chapter: string; vi: boolean }) {
-  const rim = light ? "#0000FE26" : "#ffffff40", ink = light ? "text-dony" : "text-thread", stroke = light ? "[-webkit-text-stroke:2px_#0000FE55]" : "[-webkit-text-stroke:2px_#FFF11055]";
+// The sheet tears open into a band and stays open: its top half keeps the colour of the section above and its bottom
+// half the colour of the section below, so the break joins both neighbours without a hard edge.
+function Tear({ n, title, line, photo, alt, paper, light, next, nextLight, chapter, vi }: { n: string; title: string; line: string; photo: string; alt: string; paper: string; light?: boolean; next: string; nextLight?: boolean; chapter: string; vi: boolean }) {
+  const rim = light ? "#0000FE26" : "#ffffff40", rimNext = nextLight ? "#0000FE26" : "#ffffff40", ink = nextLight ? "text-dony" : "text-thread", stroke = light ? "[-webkit-text-stroke:2px_#0000FE55]" : "[-webkit-text-stroke:2px_#FFF11055]";
   return <section data-tear className="tear relative">
-    <div className="relative h-[min(100svh,46rem)] overflow-hidden bg-abyss">
+    <div className="relative h-[min(100svh,50rem)] overflow-hidden bg-abyss">
       <img data-tear-img src={photo} alt={alt} width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
       <img data-tear-grey src={photo} alt="" aria-hidden="true" width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover [filter:grayscale(1)_contrast(1.6)_brightness(.6)]" />
       <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,#03072333,#030723cc_85%)]" />
-      <div data-tear-title className="absolute inset-x-0 bottom-[10%] px-6 text-paper md:px-12 lg:px-28">
+      <div data-tear-title className="absolute inset-x-0 top-1/2 -translate-y-1/2 px-6 text-paper md:px-12 lg:px-28">
         <p className="mb-3 font-mono text-sm text-thread">{n}</p>
         <h2 className={`${vi ? "text-[clamp(2.4rem,5.6vw,5rem)] leading-[.95]" : "text-[clamp(2.6rem,7vw,6rem)] leading-[.9]"} font-extrabold tracking-[-.05em]`}>{title}</h2>
         <p className="mt-5 max-w-xl text-lg text-paper/85">{line}</p>
       </div>
       <div data-tear-top aria-hidden="true" className="tear-top absolute inset-x-0 top-0 h-1/2" style={{ background: paper }}>
-        <span className={`absolute bottom-[6%] left-6 text-[clamp(7rem,20vw,16rem)] leading-[.8] font-extrabold tracking-[-.06em] text-transparent md:left-12 lg:left-28 ${stroke}`}>{n}</span>
+        <span className={`absolute bottom-[6%] left-6 text-[clamp(5rem,12vw,10rem)] leading-[.8] font-extrabold tracking-[-.06em] text-transparent md:left-12 lg:left-28 ${stroke}`}>{n}</span>
         <Edge paper={paper} rim={rim} />
       </div>
-      <div data-tear-bottom aria-hidden="true" className="tear-bottom absolute inset-x-0 bottom-0 h-1/2" style={{ background: paper }}>
-        <Edge paper={paper} rim={rim} up />
-        <p className={`absolute top-[22%] left-6 font-mono text-sm tracking-[.2em] uppercase md:left-12 lg:left-28 ${ink}`}>{chapter} {n} — {title}</p>
+      <div data-tear-bottom aria-hidden="true" className="tear-bottom absolute inset-x-0 bottom-0 h-1/2" style={{ background: next }}>
+        <Edge paper={next} rim={rimNext} up />
+        <p className={`absolute bottom-[18%] left-6 font-mono text-sm tracking-[.2em] uppercase md:left-12 lg:left-28 ${ink}`}>{chapter} {n} — {title}</p>
       </div>
       <span data-tear-seam aria-hidden="true" className="tear-seam absolute inset-x-0 top-1/2 h-[3px] origin-left bg-thread shadow-[0_0_14px_#FFF110,0_0_40px_#FFF110aa]" />
     </div>
@@ -103,14 +105,16 @@ export default async function Home() {
       <Seam color="#06104A" below />
     </section>
 
-    <Tear n="01" {...t.tears[0]} chapter={t.chapter} vi={vi} photo="/images/dony/workshop-folding.webp" paper="#06104A" />
+    <Tear n="01" {...t.tears[0]} chapter={t.chapter} vi={vi} photo="/images/dony/workshop-folding.webp" paper="#06104A" next="#030723" />
 
     {/* 01 BELIEF — four scenes that play by themselves in one screen */}
-    <section id="belief" aria-label={t.tears[0].title} className="scroll-mt-0 bg-abyss text-paper">
+    <section id="belief" aria-label={t.tears[0].title} className="relative bg-abyss text-paper">
       <div data-scenes className="scenes">
         {f.belief.map((s, i) => <article data-scene key={s.tag} className="scene relative isolate flex min-h-[min(100svh,46rem)] items-center overflow-hidden px-6 py-16 md:px-12">
           <img data-scene-img src={`/images/dony/${scenePhotos[i]}.webp`} alt={t.scenes.alts[i]} width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 -z-20 size-full object-cover opacity-40" />
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(70%_80%_at_20%_50%,#030723ee,#030723aa_60%,#0307234d)]" />
+          {/* The photo fades into the abyss at the top and bottom, so the scene joins the torn breaks around it. */}
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#030723,transparent_20%,transparent_80%,#030723)]" />
           <div className="mx-auto w-full max-w-6xl">
             <div data-scene-copy className="flex max-w-4xl flex-col gap-6">
               <p className="flex items-center gap-3 font-mono text-sm text-thread"><span>0{i + 1} / 0{f.belief.length}</span><span className="h-px w-10 bg-thread" />{s.tag}</p>
@@ -124,9 +128,13 @@ export default async function Home() {
           </figure>)}
         </article>)}
       </div>
+      {/* Step dots: shown once the scenes play in one screen; each opens its belief straight away. */}
+      <div className="scene-dots absolute inset-x-0 bottom-6 z-10 justify-center gap-2.5" role="group" aria-label={t.tears[0].title}>
+        {f.belief.map((s, i) => <button key={s.tag} type="button" data-scene-dot={i} aria-label={`${i + 1} / ${f.belief.length}: ${s.tag}`} className="scene-dot" />)}
+      </div>
     </section>
 
-    <Tear n="02" {...t.tears[1]} chapter={t.chapter} vi={vi} photo="/images/dony/factory-floor.webp" paper="#030723" />
+    <Tear n="02" {...t.tears[1]} chapter={t.chapter} vi={vi} photo="/images/dony/factory-floor.webp" paper="#030723" next="#EEF0FA" nextLight />
 
     {/* 02 FACTORY — an order becomes a workflow, step by step */}
     <section id="factory" className="on-paper bg-mist">
@@ -160,7 +168,7 @@ export default async function Home() {
       </div>
     </section>
 
-    <Tear n="03" {...t.tears[2]} chapter={t.chapter} vi={vi} photo="/images/dony/jerseys-rack.webp" paper="#EEF0FA" light />
+    <Tear n="03" {...t.tears[2]} chapter={t.chapter} vi={vi} photo="/images/dony/jerseys-rack.webp" paper="#EEF0FA" light next="#030723" />
 
     {/* 03 WHO WE SEW FOR — real projects on a curved carousel that turns as you scroll or drag */}
     <section id="work" aria-label={t.work.name} className="grain relative bg-[radial-gradient(80%_45%_at_50%_62%,#1B2BFF33,transparent_70%),linear-gradient(180deg,#030723,#020414)] text-paper">

@@ -47,8 +47,8 @@ export function StoryMotion() {
           const get = (k: string) => el.querySelector(`[data-tear-${k}]`);
           gsap.timeline({ defaults: { duration: 1 }, scrollTrigger: { trigger: el, start: "top 55%", once: true } }).timeScale(.55)
             .fromTo(get("seam"), { scaleX: 0, autoAlpha: 1 }, { scaleX: 1, duration: .35, ease: "power2.inOut" }, 0)
-            .fromTo(get("top"), { y: 0, yPercent: 0, rotate: 0 }, { y: 0, yPercent: -122, rotate: -2.5, duration: 1, ease: "power2.in" }, .32)
-            .fromTo(get("bottom"), { y: 0, yPercent: 0, rotate: 0 }, { y: 0, yPercent: 122, rotate: 2, duration: 1, ease: "power2.in" }, .32)
+            .fromTo(get("top"), { y: 0, yPercent: 0, rotate: 0 }, { y: 0, yPercent: -50, rotate: 0, duration: 1, ease: "power3.inOut" }, .32)
+            .fromTo(get("bottom"), { y: 0, yPercent: 0, rotate: 0 }, { y: 0, yPercent: 50, rotate: 0, duration: 1, ease: "power3.inOut" }, .32)
             .to(get("seam"), { autoAlpha: 0, duration: .2 }, .38)
             .fromTo(get("img"), { scale: 1.35 }, { scale: 1, duration: 1.5, ease: "none" }, .2)
             .fromTo(get("grey"), { autoAlpha: 1 }, { autoAlpha: 0, duration: .7, ease: "none" }, .8)
@@ -63,7 +63,16 @@ export function StoryMotion() {
           const scenes = q("[data-scene]", stage), n = scenes.length;
           stage.classList.add("is-pinned");
           gsap.set(scenes.slice(1), { autoAlpha: 0 });
-          const tl = beliefTl = gsap.timeline({ paused: true, repeat: -1 });
+          const dots = q<HTMLButtonElement>("[data-scene-dot]"), at: number[] = [0];
+          const mark = (k: number) => dots.forEach((d, j) => d.setAttribute("aria-current", String(j === k)));
+          const tl = beliefTl = gsap.timeline({ paused: true, repeat: -1, onUpdate: () => {
+            // The dot follows the scene coming in, from the start of its fade.
+            const t = tl.time();
+            let k = 0;
+            at.forEach((x, j) => { if (t >= x - 1.4) k = j; });
+            mark(k % n);
+          } });
+          mark(0);
           scenes.forEach((prev, i) => {
             const s = scenes[(i + 1) % n];
             tl.to(prev.querySelectorAll("[data-scene-copy] > *"), { y: -60, autoAlpha: 0, stagger: .05, duration: .5, ease: "power2.in" }, "+=4")
@@ -74,12 +83,20 @@ export function StoryMotion() {
               .fromTo(s.querySelectorAll("[data-scene-copy] > *"), { y: 70, autoAlpha: 0 }, { y: 0, autoAlpha: 1, stagger: .12, duration: .8, ease: "power3.out", immediateRender: false }, "<")
               .fromTo(s.querySelectorAll(".key-hl"), { scaleX: 0 }, { scaleX: 1, stagger: .15, duration: .5, ease: "power2.out", immediateRender: false }, "<.4")
               .fromTo(s.querySelectorAll("[data-float]"), { y: 180, autoAlpha: 0, rotate: 8 }, { y: 0, autoAlpha: 1, rotate: 0, stagger: .15, duration: 1, ease: "power3.out", immediateRender: false }, "<-.2");
+            at.push(tl.duration());
           });
+          // A dot opens its scene at once (the moment it is fully in), then the loop carries on from there.
+          dots.forEach((d, j) => d.addEventListener("click", () => {
+            tl.time(j ? at[j] : 0);
+            gsap.fromTo(stage, { autoAlpha: .35 }, { autoAlpha: 1, duration: .45, ease: "power2.out" });
+            mark(j); sync();
+          }));
           let inView = false, hover = false;
           const sync = () => { if (inView && !hover && !document.hidden) tl.play(); else tl.pause(); };
           ScrollTrigger.create({ trigger: stage, start: "top 75%", end: "bottom 25%", onToggle: self => { inView = self.isActive; sync(); } });
-          stage.addEventListener("pointerenter", () => { hover = true; sync(); });
-          stage.addEventListener("pointerleave", () => { hover = false; sync(); });
+          const area = stage.parentElement ?? stage;
+          area.addEventListener("pointerenter", () => { hover = true; sync(); });
+          area.addEventListener("pointerleave", () => { hover = false; sync(); });
           // The first scene's highlights and photos arrive with the stage.
           const first = { trigger: stage, start: "top 60%", once: true };
           gsap.from(scenes[0].querySelectorAll(".key-hl"), { scaleX: 0, stagger: .15, duration: .9, ease, scrollTrigger: first });

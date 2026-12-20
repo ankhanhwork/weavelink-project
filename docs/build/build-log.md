@@ -6856,3 +6856,14 @@ Verification on the integrated branch: workspace typecheck and production builds
   - The My orders and My designs styling has not been checked signed in.
   - The Contact page is untouched, waiting for the owner.
   - Not pushed.
+
+## 2026-12-20 +07:00 — Claude (for Tester 2) — feat/compact-layout — Seamless torn breaks, belief step dots
+
+- Task: the owner reported hard joins around the torn chapter breaks and asked for small round buttons to open beliefs 1–4.
+- Changed:
+  - `app/page.tsx`, `home/story-motion.tsx`, `home/story.css`:
+    - Each break now rips open into a band and stays open. Its top half keeps the colour of the section above and its bottom half the colour of the section below, so no photo edge meets a neighbour.
+    - The belief photos fade into the abyss at the top and bottom.
+    - The title sits in the middle of the band.
+    - Step dots at the bottom centre of "What we believe" open a belief at once. The active dot follows the loop. Hovering the section pauses it. The dots only show while the scenes share one screen.
+- Checks: typecheck and build. Captured all three breaks at 1440×900 before and after: the halves meet each neighbour in its own colour. Clicking dot 3 marks it current. No page errors.
