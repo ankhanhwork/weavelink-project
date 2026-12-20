@@ -7182,3 +7182,14 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Changed: storefront `test_cases.md`, `bug_report.md`, `test_report.md`; `docs/testing/test_report.md`; `docs/testing/qa-tracker.md`; `tools/ui_scan.mjs`; `tests/ui/storefront-public-checks.mjs`; six run folders under `05_ui_accessibility`; this log.
 - Service usage: local Storefront only (two demo Customer sign-ins, page reads). No database writes beyond the app's own page-view analytics, no n8n, Vercel or email.
 - Remaining: owner decision on BUG-30; lead review of SF-UI-001 N/A; C4-5 onward.
+
+### 2026-12-21 02:15 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Customer design, order and profile screens (C4-5)
+
+- Task: C4-5, SF-UI-004 to SF-UI-006 on local Storefront at `8e1c2d7` as the demo Customer, 1440 and 360 px.
+- Results: all three FAIL. New open defects: BUG-31 design tool resize handles without value or focus (Medium), BUG-32 small "Edit order details" link on S33 (Low), BUG-33 S35 steps not keyboard-scrollable at 360 px (Low); BUG-29 also seen on S35; BUG-25 everywhere. Pass: no horizontal scroll, contrast, keyboard reach, the order form's empty-submit errors (fields marked invalid, summary alert, focus on the first), design request and change-password validation.
+- Run-001 of each was a tool limitation (S30 captured while loading); `tools/ui_scan.mjs` now waits for loading text to go and records `loadingAtCapture`.
+- New `tests/ui/storefront-customer-checks.mjs` (one synthetic quote; empty form submits; design tool Tab walk). The profile form is never submitted.
+- Data written: one synthetic quote `44109c1c-…` (50 garments, expires on its own); no order. Two demo Customer sign-ins per script run.
+- Privacy: the demo Customer account shows a person's name and phone and photos of printed documents as design files; screenshots of S25, S30, S33, S34, S35 and S11 are kept outside Git (`.local/ui-raw/`). Raised for the lead in the QA tracker.
+- Service usage: Supabase MCP read-only queries to find fixtures (quotes, orders, contracts, payments). No n8n, Vercel or email.
+- Remaining: C4-6 (Staff screens).

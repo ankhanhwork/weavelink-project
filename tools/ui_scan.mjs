@@ -42,6 +42,10 @@ try {
         await page.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += window.innerHeight) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 150)); } window.scrollTo(0, 0); });
         await page.waitForFunction(() => [...document.images].every(i => i.complete), null, { timeout: 15_000 }).catch(() => {});
         entry.imagesPending = await page.evaluate(() => [...document.images].filter(i => !i.complete || !i.naturalWidth).length);
+        // Pages that load their data in the browser show a "Loading" line first; wait up to 20 s for it to go.
+        await page.waitForFunction(() => !/\bLoading\b|Đang tải/i.test(document.querySelector("main")?.innerText ?? document.body.innerText), null, { timeout: 20_000 }).catch(() => {});
+        await page.waitForTimeout(500);
+        entry.loadingAtCapture = await page.evaluate(() => /\bLoading\b|Đang tải/i.test(document.querySelector("main")?.innerText ?? document.body.innerText));
         entry.status = res?.status(); entry.finalPath = new URL(page.url()).pathname; entry.title = await page.title();
         entry.overflow = await page.evaluate(() => {
           const w = window.innerWidth, wide = [];

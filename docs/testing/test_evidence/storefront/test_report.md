@@ -38,7 +38,7 @@ R6-1 · 11 Storefront checks passed. See [shared defects](../staff/bug_report.md
 | Integration | 2 | 2 | 0 | 0 | 0 | SF-INT-001 and SF-INT-002 PASS at `b68bc51` (C3-13). Scripts in [tests/integration/](../../../../tests/integration/) |
 | E2E | Pending | — | — | — | — | Awaiting baseline |
 | UAT | Pending | — | — | — | — | Awaiting baseline |
-| UI and accessibility | 5 | 0 | 2 | 0 | 3 | Cycle 4 at `8e1c2d7` (2026-12-21): SF-UI-002 and SF-UI-003 FAIL on BUG-25 to BUG-30 ([defects](bug_report.md)). SF-UI-001 is N/A pending lead review (S02 removed by the owner on 2026-12-20) and not counted. SF-UI-004 to 006 not run. Scanner: [tools/ui_scan.mjs](../../../../tools/ui_scan.mjs) |
+| UI and accessibility | 5 | 0 | 5 | 0 | 0 | Cycle 4 at `8e1c2d7` (2026-12-21): SF-UI-002 to 006 FAIL on BUG-25 to BUG-33 ([defects](bug_report.md)); no page scrolls sideways, contrast passes and keyboard reach is complete. SF-UI-001 is N/A pending lead review (S02 removed by the owner on 2026-12-20) and not counted. Scanner: [tools/ui_scan.mjs](../../../../tools/ui_scan.mjs) |
 | Authorization | Pending | — | — | — | — | Awaiting baseline |
 | Performance | Pending | — | — | — | — | Awaiting baseline |
 | Reliability | 3 | 0 | 0 | 0 | 3 | Cycle 4 cases SF-REL-001 to 003 written, not run. SYS-REL-001 is counted under Staff |
