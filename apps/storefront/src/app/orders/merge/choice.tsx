@@ -41,8 +41,8 @@ export function ProductionChoice({quoteId}:{quoteId:string}){
     {options.map(o=>{const saving=Number(batch.alone_subtotal_vnd)-o.batch_subtotal_vnd;return <label key={key(o)} className={`bp-card${pick===key(o)?" is-picked":""}`}><input type="radio" name="choice" checked={pick===key(o)} onChange={()=>select(key(o))}/>
      <span className="bp-name">{o.batch_id?`Join Batch ${o.target}`:`Start a new Batch ${o.target}`}{saving>0&&<em className="bp-save">Save {vnd(saving)}</em>}</span>
      <span className="bp-price">{vnd(o.batch_subtotal_vnd+extras)}</span>
-     <span className="bp-meta">{o.batch_id?`${o.ready} garments ready · ${o.reserved} waiting for sample · target ${o.target}`:`You open this batch · target ${o.target}`}</span>
-     <span className="bp-meta">Closes {day(o.closes_on)} · estimated delivery {day(o.estimated_delivery)}</span></label>;})}
+     <span className="bp-meta">{o.batch_id?`${o.ready} ready · ${o.reserved} waiting · target ${o.target}`:`New batch · target ${o.target}`}</span>
+     <span className="bp-meta">Closes {day(o.closes_on)} · delivery ~{day(o.estimated_delivery)}</span></label>;})}
    </div>
    {neededBy&&!options.length&&<p className="order-muted">No batch can deliver by this date. Order alone, or choose a later date.</p>}
    {chosen&&batch.policy&&<section className="order-card order-panel bp-policy" aria-labelledby="bp-policy-title"><h2 id="bp-policy-title">Batch policy</h2>
