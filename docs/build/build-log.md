@@ -6834,3 +6834,16 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Merged 63 dev commits (buyer contact/signer/citizen ID form, quote summary redesign, print zones, catalog) into the batch work. Conflicts in the order form, quote request/create code, order operations, payment page, quote summary, order detail, translations and three docs were resolved by keeping both sides: the new buyer fields stay, and batch choice, sample thresholds by buyer type, batch price share and cancellation requests are re-applied. `batch` was added to the allowed order-input keys because a batch quote stores it.
 - Checks after the merge: `npm ci`, typecheck clean, `npm run build` ok, `npm test` 476/476. Not exercised in a browser: the merged order form and quote summary flow, and a batch registration end to end.
+
+## 2026-12-20 — Nguyễn Hải Minh (Claude) — dev-nhm-batch-policy — Batch policy, batch choice redesign, stale batch quote fix
+
+- Task: the owner reported that placing an order after joining a batch failed with `QUOTE_STALE`, that the batch choice page looked poor, and asked for a detailed Batch policy that must be accepted before joining.
+- Cause: a batch quote prices the customer at the order-alone tier plus the customer share (60% by default, MFG-10 BR-017) of the tier gap, but the order-creation check recomputed the full target-tier price, so every batch quote looked stale.
+- Changed:
+  - `apps/storefront/src/lib/orders.ts`: the order-creation subtotal for a batch quote now uses the same shared-gap formula as the quote; the production-choice API rejects a batch choice without the current policy version (`POLICY_NOT_ACCEPTED`) and stores the policy version and time on the quote; the batch info returns the live settings used in the policy text.
+  - `packages/domain/production/batch-policy.ts` (new): policy version `batch-2026-12-20` and nine policy sections drawn from MFG-10 v5.1, with figures from the Staff settings.
+  - `apps/storefront/src/app/orders/merge/choice.tsx`, `apps/storefront/src/app/globals.css`: option cards, a "Your choice" panel, the scrollable policy and a required "read and agree" tick before a batch can be joined.
+  - `apps/storefront/src/app/orders/summary/summary.tsx`: `QUOTE_STALE` now shows a "Refresh quote" link back to the order details.
+- Checks: typecheck clean; `tests/batch-policy.test.mjs` 6/6. Not run: full `npm test`, a build, and the changed pages in a browser (they need a signed-in Customer). The stale-quote fix has no automated test and was not exercised with a real batch order.
+- Service usage: none (no Supabase writes, n8n or Vercel calls).
+- Remaining: test a batch order end to end on localhost with a synthetic Customer; Vietnamese text for the policy (it is English only); a quote already saved before this fix stays stale and must be refreshed from its order details.
