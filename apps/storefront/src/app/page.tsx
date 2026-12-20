@@ -41,8 +41,9 @@ function Edge({ paper, rim, up }: { paper: string; rim: string; up?: boolean }) 
     <path d={edgeFill} fill={paper} /><path d={edgeLine} stroke={rim} strokeWidth="3" fill="none" /><path d={fibres} stroke={rim} strokeWidth="1.2" fill="none" />
   </svg>;
 }
-// The sheet tears open into a band and stays open: its top half keeps the colour of the section above and its bottom
-// half the colour of the section below, so the break joins both neighbours without a hard edge.
+// The sheet tears open and stays open. Its top half (the colour of the section above) rips all the way up to the
+// thread at the top of the break, so the photo meets the thread; its bottom half keeps the colour of the section below,
+// so the break joins both neighbours without a hard edge.
 function Tear({ n, title, line, photo, alt, paper, light, next, nextLight, chapter, vi }: { n: string; title: string; line: string; photo: string; alt: string; paper: string; light?: boolean; next: string; nextLight?: boolean; chapter: string; vi: boolean }) {
   const rim = light ? "#0000FE26" : "#ffffff40", rimNext = nextLight ? "#0000FE26" : "#ffffff40", ink = nextLight ? "text-dony" : "text-thread", stroke = light ? "[-webkit-text-stroke:2px_#0000FE55]" : "[-webkit-text-stroke:2px_#FFF11055]";
   return <section data-tear className="tear relative">
@@ -63,6 +64,8 @@ function Tear({ n, title, line, photo, alt, paper, light, next, nextLight, chapt
         <Edge paper={next} rim={rimNext} up />
         <p className={`absolute bottom-[18%] left-6 font-mono text-sm tracking-[.2em] uppercase md:left-12 lg:left-28 ${ink}`}>{chapter} {n} — {title}</p>
       </div>
+      {/* The thread between the section above and this break, as between every other pair of sections. */}
+      <Seam color={paper} />
       <span data-tear-seam aria-hidden="true" className="tear-seam absolute inset-x-0 top-1/2 h-[3px] origin-left bg-thread shadow-[0_0_14px_#FFF110,0_0_40px_#FFF110aa]" />
     </div>
   </section>;
@@ -102,7 +105,8 @@ export default async function Home() {
         </div>
         <OutfitDisplay lang={lang} />
       </div>
-      <Seam color="#06104A" below />
+      {/* The hero settles into flat midnight at its foot, the colour the first break's thread fills with. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[linear-gradient(180deg,transparent,#06104A)]" />
     </section>
 
     <Tear n="01" {...t.tears[0]} chapter={t.chapter} vi={vi} photo="/images/dony/workshop-folding.webp" paper="#06104A" next="#030723" />

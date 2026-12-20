@@ -6867,3 +6867,13 @@ Verification on the integrated branch: workspace typecheck and production builds
     - The title sits in the middle of the band.
     - Step dots at the bottom centre of "What we believe" open a belief at once. The active dot follows the loop. Hovering the section pauses it. The dots only show while the scenes share one screen.
 - Checks: typecheck and build. Captured all three breaks at 1440×900 before and after: the halves meet each neighbour in its own colour. Clicking dot 3 marks it current. No page errors.
+
+## 2026-12-20 +07:00 — Claude (for Tester 2) — feat/compact-layout — Torn breaks rip up to a thread
+
+- Task: the owner asked for the rip to reach the thread and fit it, and for the same full-width thread above breaks 02 and 03.
+- Changed:
+  - `app/page.tsx`, `home/story-motion.tsx`, `home/story.css`: every torn break now starts with the shared dashed thread (`Seam`), filled with the colour of the section above.
+    - The top half of the sheet rips all the way up under that thread, so the photo meets it.
+    - The bottom torn half stays, in the colour of the section below.
+    - The hero's own bottom seam is gone. The hero now fades to flat midnight at its foot, so the first thread joins it without a line.
+- Checks: typecheck and build. Captured all three breaks at 1440×900 after the rip: each photo meets a full-width thread at the top and a torn edge in the next section's colour at the bottom. No page errors.
