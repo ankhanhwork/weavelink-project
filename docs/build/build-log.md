@@ -7152,3 +7152,14 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Production checks passed. Storefront Copilot returned 200 with six catalogue evidence references. Try-on rejected missing consent with 422 and returned a 1024 × 1536 PNG for the explicitly consented synthetic mannequin fixture. Staff Analytics returned 200 with an explanation tied to the saved report. All synthetic test sessions logged out with 200.
 - No hosted Segmentation pair previously existed. Its local configuration remains available. Synthetic Try-on stays inactive. Tests made two authenticated Preview and three authenticated Production requests expected to call n8n. Remaining credits and exact consumption were not independently measured. No repository code, local environment, deployment protection settings or source branches changed. The development plan, n8n README and migration runbook record the verified environment mapping.
 - Merged dev again after PR #152 (n8n migration) landed; same build-log-only conflict, both sides kept. Typecheck clean, `npm test` 481/481.
+
+### 2026-12-21 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Cycle 4 opened (C4-1, C4-2)
+
+- Task: the lead assigned evidence folders 05 (interface and accessibility), 08 (reliability) and 09 (AI) on 2026-12-21. Monitoring (10) is outside the member's scope. Plan C4-1 to C4-18 is in `docs/testing/qa-tracker.md`.
+- C4-1: Cycle 4 frozen at `dev` `8e1c2d7` (after PR #148). 21 new cases written with requirement links: SF-UI-002 to 006, ST-UI-001 to 005, SF-REL-001 to 003, ST-REL-001, ST-REL-002, SYS-REL-001, SF-AI-001 to 004, ST-AI-001; SF-UI-001 already existed. Expectations come from each screen contract's §8 (360 px to desktop, keyboard, focus, labels, contrast 4.5:1, 24 px targets, data kept after recoverable failures, no duplicate submit), MFG-01 BR-004, MFG-04 SC-007, MFG-05 SC-004 and SC-006, MFG-11 SC-002 and SC-007, and PRD §3.
+- C4-2 (sanity check, not a case run): `npm ci`, typecheck, builds (Storefront 40/40 pages, Staff 50/50 with the known file-tracing warning) and `npm test` 481/481 pass at `8e1c2d7`.
+- Decisions relayed by the member: `@axe-core/playwright` may be added as a development dependency; one try-on and one background-removal image generation are approved; System Admin screens (ST-UI-005) wait for the lead.
+- Blocker for 09: this machine's `.env` still points AI to `group-b-2`. The `group-b-final` webhooks need the Header Auth secret set by AK on 2026-12-20; n8n does not show a saved secret again.
+- Changed: `docs/testing/qa-tracker.md`, both `test_cases.md`, `docs/testing/test_report.md` (Cycle 4 manifest), this log.
+- Service usage: none (no database, n8n or Vercel calls).
+- Remaining: C4-3 onward.

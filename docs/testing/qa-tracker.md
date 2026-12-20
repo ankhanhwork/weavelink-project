@@ -4,7 +4,39 @@ Owner: Quốc Anh (QA, sole tester). Follows the [test plan](test_plan.md); resu
 
 Legend: ✅ done · 🔄 in progress · ⬜ not started · ⏸ waiting on someone else
 
-## Now · Cycle 3 plan (2026-12-17)
+## Now · Cycle 4 plan (2026-12-21): interface and accessibility, reliability, AI
+
+Assigned by the lead on 2026-12-21: evidence folders 05_ui_accessibility, 08_reliability and 09_ai. Target: `dev` `8e1c2d7` (after PR #148), branch `dev-qa-ui-reliability-ai`, local apps only. The Cycle 3 final regression on the current `dev` (risk R1 in the [release review](test_report.md#release-review)) is a separate task and is not part of this plan.
+
+Method per folder, from [test plan §3](test_plan.md#method-and-evidence-matrix):
+- **05:** compare each screen with its mockup in `docs/spec/screens/img` and with its screen contract at 360 px and 1440 px. Check the keyboard path, visible focus, labels, contrast and horizontal scrolling, with an automatic accessibility scan.
+- **08:** cause failures on purpose on this machine (expired session, lost connection, failed upload, slow or failing server, AI service down). Check what the user sees and that nothing is lost or saved twice.
+- **09:** check the AI answers against allowed facts, prices, sources, role and fallback. Run the checks without the AI service first; every call to the live service costs one n8n execution and some AI credit.
+
+| # | Step | Folder | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| C4-1 | Freeze Cycle 4 (target, scope, environment); reserve case IDs and write each case in the registers | all | — | Cycle 4 row in the [system report](test_report.md); cases listed below are in `test_cases.md` with requirement links | ✅ 2026-12-21: target `8e1c2d7`; 22 cases written (12 in the [Storefront register](test_evidence/storefront/test_cases.md), 9 new in the [Staff register](test_evidence/staff/test_cases.md), plus the existing SF-UI-001) |
+| C4-2 | Typecheck, both builds and `npm test` on the target, as a sanity check before the manual work | — | C4-1 | Results recorded in the Cycle 4 manifest | ✅ 2026-12-21 at `8e1c2d7`: `npm ci`, typecheck, builds (Storefront 40/40, Staff 50/50, known file-tracing warning) and `npm test` 481/481 pass. Not a case run |
+| C4-3 | Accessibility scanner: add `@axe-core/playwright` as a development dependency (downloads one npm package, changes `package.json` and the lock file) | 05 | Member approval, given 2026-12-21 | Scanner runs on one page | ⬜ |
+| C4-4 | SF-UI-001 (exists): S02 business-area cards. SF-UI-002: public pages S01–S03, S14, S15. SF-UI-003: sign-up, login and password pages S04–S07 | 05 | C4-3 | Run folders with screenshots at both widths, scan results and findings | ⬜ |
+| C4-5 | SF-UI-004: design tool and design requests S20, S24–S26. SF-UI-005: order path S30–S35, S38, S40. SF-UI-006: profile, password, notifications S11–S13 | 05 | C4-4 | As above, signed in as the demo Customer | ⬜ |
+| C4-6 | ST-UI-001: Staff login S08–S10. ST-UI-002: pipeline, lead case and design workspace S27–S29. ST-UI-003: orders, contracts, payments, templates S36–S45 | 05 | C4-4 | As above, as Sales Admin and Sales | ⬜ |
+| C4-7 | ST-UI-004: products and design rules S16–S19, production planning S46, analytics S47. ST-UI-005: System Admin S48–S50 | 05 | C4-6; ST-UI-005 waits for the lead to say whether System Admin is in scope | As above | ⬜ |
+| C4-8 | SF-REL-001: Customer session expires or is revoked during the order form and the design request form. ST-REL-001: the same for a Staff action on a lead and an order | 08 | C4-2 | Sent to sign-in with a clear message; no partial record; behaviour compared with MFG-01 session rules | ⬜ |
+| C4-9 | SF-REL-002: connection lost or server error while placing an order and submitting a design request. SF-REL-003: failed artwork and reference uploads (wrong type, too large, upload aborted) | 08 | C4-2 | Visible error, input kept where the spec requires, a retry creates exactly one record | ⬜ |
+| C4-10 | ST-REL-002: the pipeline's 15-second refresh fails or meets a version conflict while a form is open (PR 133) | 08 | C4-2 | Unsaved input kept; conflict reported instead of overwriting | ⬜ |
+| C4-11 | SYS-REL-001: AI services unreachable (local app started with the AI addresses pointing nowhere). Catalog, design tool and S47 keep working; the AI parts show a safe error (PRD §3) | 08, 09 | C4-2 | Each AI entry point checked on both apps, no AI cost | ⬜ |
+| C4-12 | n8n preflight: connect the n8n tool to `group-b-final`, read remaining trial days, executions and AI credit; put the new AI addresses and secret in this machine's `.env` | 09 | ⏸ The member can sign in to `group-b-final`, but n8n does not show a saved secret again. The webhook secret (header `X-WeaveLink-Secret`) is held by AK, who set it on 2026-12-20 | Budget written below; this `.env` still points to `group-b-2`, which is no longer used | ⬜ |
+| C4-13 | SF-AI-001: replay the 34 P0 Copilot cases from the [AI history](test_evidence/storefront/test_cases.md#ai-history) with `tools/check_copilot_p0_live.mjs` (answer format, language, grounding, compare, scope, safety, access, errors) | 09 | C4-12 | Each P0 case has a verdict; about 30 executions | ⬜ |
+| C4-14 | SF-AI-002: AI Compare (SH-1), 2–3 Published products of one garment type, guest view, and policy answers that cite a verified Dony policy; unknown questions get the standard fallback | 09 | C4-12 | Verdicts recorded; about 10 executions | ⬜ |
+| C4-15 | SF-AI-003: virtual try-on (SH-3) refuses without consent, uses a synthetic preset, keeps nothing after the session. SF-AI-004: background removal (SH-4) review, apply and cancel, placement unchanged | 09 | C4-12; image generations approved by the member 2026-12-21 | One image call each; images cost more credit than text | ⬜ |
+| C4-16 | ST-AI-001: S47 AI explanation uses only the saved report's figures, is limited to permitted roles and falls back safely; golden questions in `tools/check_analytics_explain_golden.mjs` | 09 | C4-12 | Verdicts recorded; about 10 executions | ⬜ |
+| C4-17 | Defects found in C4-4 to C4-16: report, and retest after any fix | all | Fixes by the team or on request | Each defect Verified or left open with a reason | ⬜ |
+| C4-18 | Update the app and system reports and the release review with Cycle 4 | all | C4-17 | Counts, gaps and risks refreshed | ⬜ |
+
+Budget for C4-13 to C4-16: at most about 60 n8n executions and two image generations, checked against the balance read in C4-12. Data: synthetic orders and requests on the demo Customer, cancelled at the end of each case; no Completed order and no account change.
+
+## Cycle 3 plan (2026-12-17, done)
 
 Steps 1–21 below: when Cycle 3 was planned, 15 were done and 6 open. The open ones (14, 17–21) continue here in execution order. Cycle 3 is needed because `dev` moved from `7294951` to `1e977f7` with new order, price, sample, contract and design rules, so Cycle 2 results do not describe the current build.
 
@@ -25,7 +57,7 @@ Steps 1–21 below: when Cycle 3 was planned, 15 were done and 6 open. The open 
 | C3-13 | Final regression (step 20): all code-based cases on the release commit | F | Team confirms fixes are merged | Every case has a run on that commit | ✅ 2026-12-18 at `b68bc51`: 32/32 PASS. `SO-2026-0101` left Completed with owner approval |
 | C3-14 | Results, gaps, risks and release recommendation (step 21) | I | C3-13 | Release review written in the system report | ✅ 2026-12-19: [release review](test_report.md#release-review). Classroom demo GO on conditions, real users NO-GO; decision pending with the lead. `dev` moved to `d09cd3c` after C3-13, so the final regression must be rerun on the release commit |
 
-Not covered by this plan: interface and accessibility (05), reliability (08), AI (09) and monitoring (10) cases. They stay listed as gaps in C3-14 unless the lead assigns them.
+Not covered by the Cycle 3 plan: interface and accessibility (05), reliability (08), AI (09) and monitoring (10) cases. The lead assigned 05, 08 and 09 on 2026-12-21 (Cycle 4 above). Monitoring (10) is not part of the member's scope of work.
 
 ## Progress against the test plan (2026-12-19)
 
@@ -105,4 +137,5 @@ Rows of [test plan §2](test_plan.md). The checkboxes there belong to the lead.
 
 - ⏸ UAT: on hold at the lead's request until the current fixes are merged.
 - ⏸ Performance (`SF-PERF`): Thanh.
-- ⏸ Row A historical evidence audit, monitoring: later.
+- ⏸ Row A historical evidence audit: later.
+- Monitoring (10): outside the member's scope of work.
