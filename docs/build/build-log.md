@@ -7163,3 +7163,22 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Changed: `docs/testing/qa-tracker.md`, both `test_cases.md`, `docs/testing/test_report.md` (Cycle 4 manifest), this log.
 - Service usage: none (no database, n8n or Vercel calls).
 - Remaining: C4-3 onward.
+
+### 2026-12-21 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Accessibility scanner (C4-3)
+
+- Task: C4-3, approved by the member. Added `@axe-core/playwright` 4.14.1 as an exact development dependency (brings `axe-core` 4.14.1, MPL-2.0). `npm install` reformatted the `overrides` line in `package.json`; it was restored to its original one-line form.
+- New `tools/ui_scan.mjs`: for given paths, role and widths (default 1440 and 360 px) it saves full-page screenshots, axe findings for WCAG 2.0/2.1/2.2 A and AA, page-level horizontal scrolling with the widest unclipped elements, and a Tab walk recording reachable controls, controls without a visible focus change and hidden focus targets. Signs in through `tests/integration/lib.mjs`; never records cookies or passwords; refuses to overwrite a folder. Mockup comparison stays manual.
+- Checks: `node --check`; trial on local Storefront `/about` as guest (both widths) and `/orders` as the demo Customer (360 px): pages load signed in, findings recorded. Trial output stayed in the session scratch folder, not in evidence.
+- Service usage: two sign-ins and page reads on the local Storefront (shared class database through the app); no n8n or Vercel calls.
+- Remaining: C4-4 onward.
+
+### 2026-12-21 01:30 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Public and sign-in screens (C4-4)
+
+- Task: C4-4, SF-UI-001 to SF-UI-003 on local Storefront at `8e1c2d7`, guest and demo Customer, 1440 and 360 px.
+- Results: SF-UI-002 FAIL and SF-UI-003 FAIL; SF-UI-001 N/A pending lead review because the owner removed S02 on 2026-12-20 (`/about` redirects home). No page scrolls sideways; contrast and target size pass; every control is reachable by Tab with a visible focus change; the Finder works by keyboard; sign-up, sign-in and password forms block empty and invalid input at the field.
+- New defects, all open: BUG-25 brand link name (Low), BUG-26 product ratings not announced (Medium), BUG-27 hidden sticky bar in the Tab order (Medium), BUG-28 AI panel does not take focus (Low), BUG-29 floating buttons over the product action at 360 px (Low), BUG-30 Contact and Home show a hard-coded workshop address, hotline and a 30-piece minimum that differ from the configured contacts and the 10-piece rule (Medium; owner decision needed).
+- Run-001 of each case was a test tool error (the Tab walk stopped at a repeated name); the tool was corrected and run-002 is the result. Also corrected in `tools/ui_scan.mjs` after review: focus changes on child elements or after a transition count as visible (9 catalogue controls had been flagged wrongly), images are scrolled into view and awaited before capture, the Next.js development overlay is skipped, and evidence keeps a JPEG (1440 px pages resampled to 960 px) while full PNGs stay in the ignored `.local/ui-raw/`.
+- New `tests/ui/storefront-public-checks.mjs`: product action overlap at 360 px, Finder keyboard, category focus, AI panel focus, and auth form errors with empty or invalid values only.
+- Changed: storefront `test_cases.md`, `bug_report.md`, `test_report.md`; `docs/testing/test_report.md`; `docs/testing/qa-tracker.md`; `tools/ui_scan.mjs`; `tests/ui/storefront-public-checks.mjs`; six run folders under `05_ui_accessibility`; this log.
+- Service usage: local Storefront only (two demo Customer sign-ins, page reads). No database writes beyond the app's own page-view analytics, no n8n, Vercel or email.
+- Remaining: owner decision on BUG-30; lead review of SF-UI-001 N/A; C4-5 onward.
