@@ -12,6 +12,12 @@
 | Status | Resolved implementation specification |
 
 
+## Owner decision 2026-12-20: design service agreed outside the website
+
+Where this section differs from the text below, this section applies.
+
+- The order shows its own front, back and logo files, print choices, changes the Customer made from the agreed design, and the technical drawing once Staff add it. Order cancellation is unchanged (MFG-06/MFG-07).
+
 ## 1. Purpose
 
 **Shown when:** The customer sees one owned made-to-order order’s immutable design, physical-sample, quantity, delivery, price, contract, deposit, balance and production snapshots, with only the action owned by the current lifecycle state enabled. All identifiers and permissions come from the server session; list filters are allowlisted and recoverable failures preserve entered values.

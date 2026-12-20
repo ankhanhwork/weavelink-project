@@ -6968,3 +6968,8 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Changed for this: order pages, `/api/cancellations`, merged `order-operations`, order input keys, styles and translations.
 - The earlier database function still accepts an order id; no app code passes one.
 - Checks after the merge: typecheck, `npm test` 478/478, `npm run build`, both apps answer on localhost. Signed-in cancel screens not run.
+
+## 2026-12-20 — Ngọc Anh — dev-na-design-service-offline — Specifications updated
+
+- Owner asked for `docs/spec` to match the offline design service: MFG-05 (v1.5), S24, S25, S26, S29, S30, S35, S37 and the function list. Older text is kept and marked as superseded by the dated sections.
+- Documentation only; no application tests rerun.
