@@ -7,6 +7,9 @@ CREATE TABLE IF NOT EXISTS "quotes" (
     "buyer_legal_name" TEXT,
     "buyer_tax_id" TEXT,
     "billing_address" TEXT,
+    "contact_phone" TEXT,
+    "contact_email" TEXT,
+    "signer_position" TEXT,
     "product_version_id" UUID NOT NULL REFERENCES "product_versions" ("product_version_id") DEFERRABLE INITIALLY DEFERRED,
     "design_version_id" UUID NOT NULL REFERENCES "design_versions" ("design_version_id") DEFERRABLE INITIALLY DEFERRED,
     "recipient_name" TEXT,
@@ -20,6 +23,8 @@ CREATE TABLE IF NOT EXISTS "quotes" (
     "shipping_vnd" BIGINT,
     "tax_vnd" BIGINT,
     "design_fee_vnd" BIGINT,
+    "sample_choice" TEXT,
+    "sample_fee_vnd" BIGINT,
     "total_vnd" BIGINT NOT NULL,
     "deposit_preview_vnd" BIGINT,
     "merge_opt_in" BOOLEAN,
@@ -43,6 +48,9 @@ CREATE TABLE IF NOT EXISTS "orders" (
     "buyer_legal_name" TEXT,
     "buyer_tax_id" TEXT,
     "billing_address" TEXT,
+    "contact_phone" TEXT,
+    "contact_email" TEXT,
+    "signer_position" TEXT,
     "product_name_snapshot" TEXT,
     "sku_snapshot" TEXT,
     "material_snapshot" TEXT,
@@ -60,6 +68,8 @@ CREATE TABLE IF NOT EXISTS "orders" (
     "shipping_vnd" BIGINT,
     "tax_vnd" BIGINT,
     "design_fee_vnd" BIGINT,
+    "sample_choice" TEXT,
+    "sample_fee_vnd" BIGINT,
     "total_vnd" BIGINT NOT NULL,
     "status" TEXT NOT NULL,
     "current_quote_cycle" BIGINT,
@@ -91,6 +101,11 @@ CREATE TABLE IF NOT EXISTS "order_size_quantities" (
     "order_id" UUID REFERENCES "orders" ("order_id") DEFERRABLE INITIALLY DEFERRED,
     "size_label" TEXT,
     "quantity" BIGINT
+);
+CREATE TABLE IF NOT EXISTS "order_buyer_ids" (
+    "order_id" UUID PRIMARY KEY REFERENCES "orders" ("order_id") DEFERRABLE INITIALLY DEFERRED,
+    "citizen_id" TEXT NOT NULL,
+    "created_at" TIMESTAMPTZ NOT NULL
 );
 CREATE TABLE IF NOT EXISTS "order_quote_cycles" (
     "order_quote_cycle_id" UUID PRIMARY KEY,

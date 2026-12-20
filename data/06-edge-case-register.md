@@ -2,14 +2,16 @@
 
 This register records the edge-case evidence required for the Session 7 seed review. It does not replace the canonical entity definitions in `data/04-data-model.md` or the deterministic assertions in `data/seed/generate_seed.py`. The generator validates the in-memory package before it writes any CSV file.
 
+Number prefixes of CSV files in this document date from before 2026-11-23, except in rows added on 2026-12-18. Match a file by its table name; `data/seed/seed-order.json` has the current numbers.
+
 ## Current verified evidence
 
 | Requirement | Seed evidence | Automated check | Checked by |
 |---|---|---|---|
-| Referential integrity | All 66 numerically ordered CSV files | `generate_seed.py` checks every declared FK before writing; SQLite checks the same references at commit. | Đinh An Khánh |
-| Deterministic regeneration | All 66 generated CSV files | Fixed UUID namespace, timestamps, seed order and sorted PKs; generation succeeds before files are written. | Đinh An Khánh |
+| Referential integrity | All 75 numerically ordered CSV files | `generate_seed.py` checks every declared FK before writing; SQLite checks the same references at commit. | Đinh An Khánh |
+| Deterministic regeneration | All 75 generated CSV files | Fixed UUID namespace, timestamps, seed order and sorted PKs; generation succeeds before files are written. | Đinh An Khánh |
 | Unique identity and business keys | `09_users.csv`, `07_products.csv`, `61_orders.csv` | Unique normalized email, SKU, and immutable order-number assertions; the validation schema also has matching unique constraints. | Đinh An Khánh |
-| Order money formula | `61_orders.csv` | Every row satisfies merchandise subtotal minus discount plus shipping plus tax plus design fee equals total. | Đinh An Khánh |
+| Order money formula | `61_orders.csv` | Every row satisfies merchandise subtotal minus discount plus shipping plus tax plus design fee plus sample fee equals total. | Đinh An Khánh |
 | Lifecycle edge cases | Product, staff, design request/version, contract, payment and order CSVs | The generator asserts required lifecycle values, including Archived Product, Deleted StaffAccount, Approved/Assigned DesignRequest and Superseded DesignVersion. | Đinh An Khánh |
 | Empty state | `09_users.csv` | A verified Customer with no Design, DesignRequest, Consultation, or Order is asserted. | Đinh An Khánh |
 | Date boundary/order | `09_users.csv`, `61_orders.csv`, `64_payment_transactions.csv`, `16_one_time_tokens.csv` | Created timestamps do not exceed updated or paid timestamps; verification/email-change/reset/invitation TTLs are asserted against their specification durations. | Đinh An Khánh |
@@ -28,11 +30,15 @@ The rows below record currently verified enum and boundary coverage. Each filena
 | Catalogue branch and printable side | `18_product_versions.csv`; `25_print_areas.csv` | All `product_version_id` and `print_area_id` rows | Covers both garment branches and `Front`/`Back` placement. | Đinh An Khánh |
 | Design request and version lifecycle | `50_design_requests.csv`; `51_designs.csv`; `52_design_versions.csv` | All design request, design, and design-version IDs | Covers request `Submitted`/`UnderReview`/`FeeProposed`/`Approved`/`Assigned`/`InProgress`/`Delivered`/`Cancelled`/`Rejected` and version `Draft`/`SharedForReview`/`Approved`/`Superseded`. | Đinh An Khánh |
 | Contract and payment lifecycle | `40_contracts.csv`; `64_payment_transactions.csv`; `66_refund_records.csv` | All contract, payment, and refund IDs | Covers contract lifecycle, both `DEPOSIT`/`BALANCE` purposes, payment `Pending`/`Succeeded`/`Failed`/`Expired`, and refund states. | Đinh An Khánh |
+| Buyer type, buyer contact and citizen ID | `70_orders.csv`; `67_order_buyer_ids.csv` | All `order_id` rows | Covers `BusinessBuyer`, `Individual` and a stored `ResellerShop` without contact; an Individual has no tax ID or signer position and exactly one fake 12-digit citizen ID with leading zeros. | Thanh |
+| Declared buyer type and lead model | `58_design_requests.csv`; `15_consultations.csv` | All `design_request_id` and `consultation_id` rows | Covers `BusinessBuyer`, `ResellerShop`, `Individual` and an older request without a type; leads cover `B2B`, `B2B2C`, `Individual` and `Unclassified`. | Thanh |
+| Price tiers | `45_volume_pricing_tiers.csv`; `70_orders.csv` | All `tier_id` and `order_id` rows | Orders at the two lower boundaries 10 and 50; unit price equals tier plus material and print surcharge. | Thanh |
+| Sample choice and fee | `70_orders.csv`; `71_order_size_quantities.csv`; `69_production_samples.csv` | All `order_id` rows | Covers `Required` at exactly 50 garments with no fee, `Requested` at 10 garments with a fee of one garment, and `Skipped` with no sample and no fee. | Thanh |
 | Order lifecycle | `61_orders.csv`; `63_order_timeline_events.csv` | All `order_id` and `event_id` rows | Covers active lifecycle states plus `Cancelled` and `Completed`; timeline records include Customer and Staff actors. | Đinh An Khánh |
 | Production sample and batch lifecycle | `60_production_samples.csv`; `37_production_batches.csv`; `58_individual_production_plans.csv` | All sample, batch, and individual-plan IDs | Covers sample, batch, and fallback-plan states, including revision and locked/in-production cases. | Đinh An Khánh |
 | Analytics and export state | `14_export_requests.csv`; `38_analytics_events.csv` | All export-request and analytics-event IDs | Covers `CSV`/`XLSX`, all supported datasets, queued/running/succeeded/failed exports, and both analytics source kinds. | Đinh An Khánh |
 | Audit, backup, and restore outcome | `10_audit_events.csv`; `11_backups.csv`; `33_restore_journals.csv` | All audit-event, backup, and restore-journal IDs | Covers `INFO`/`WARN`/`ERROR`, succeeded/failed outcomes, and backup/restore `Succeeded`/`Failed`/`Running`. | Đinh An Khánh |
-| Numeric and date boundaries | `18_product_versions.csv`; `25_print_areas.csv`; `55_quotes.csv`; `61_orders.csv`; `64_payment_transactions.csv` | All rows in the cited files | Covers MOQ 10, capacity 10,000, positive placement dimensions, text phone values retaining a leading zero, order-money reconciliation, payment expiry and timestamp ordering. | Đinh An Khánh |
+| Numeric and date boundaries | `18_product_versions.csv`; `25_print_areas.csv`; `55_quotes.csv`; `61_orders.csv`; `64_payment_transactions.csv` | All rows in the cited files | Covers MOQ 10, at most 499 garments per order, positive placement dimensions, text phone values retaining a leading zero, order-money reconciliation, payment expiry and timestamp ordering. | Đinh An Khánh |
 
 ## Data-rule fixture coverage
 
@@ -63,6 +69,6 @@ The rows below cover business rules that create, constrain or prohibit persisted
 - Generator: `data/seed/generate_seed.py`
 - Deterministic basis: fixed UUID namespace, fixed timestamps, sorted primary keys and `seed-order.json`; no pseudorandom input is used.
 - Regeneration command: `uv run data/seed/generate_seed.py`
-- Expected output: 66 CSV files and 597 rows; validation runs before write and reports every assertion as `PASS`.
+- Expected output: 75 CSV files and 744 rows; validation runs before write and reports every assertion as `PASS`.
 - Load command: `uv run data/schema/load_seed.py --database data/schema/weavelink-midterm.db`
 - Cross-artifact command: `uv run data/tools/check_data_package.py` and `uv run data/tools/check_end_to_end_traceability.py`

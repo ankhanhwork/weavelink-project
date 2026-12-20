@@ -1,0 +1,145 @@
+{
+  "published": [
+    {
+      "sizes": [
+        "Free size"
+      ],
+      "category": "Phụ kiện",
+      "price_from": 49000,
+      "product_id": "01a98202-56c0-636c-1d85-061ad67dbe02"
+    },
+    {
+      "sizes": [
+        "L",
+        "M",
+        "S",
+        "XL"
+      ],
+      "category": "Bảo hộ",
+      "price_from": 196000,
+      "product_id": "04c5703f-b759-45c5-b86e-f16e3440d582"
+    },
+    {
+      "sizes": [
+        "L",
+        "M",
+        "S",
+        "XL"
+      ],
+      "category": "Khoác",
+      "price_from": 219000,
+      "product_id": "08e5da6f-bb87-402e-aab4-2df40d80001d"
+    },
+    {
+      "sizes": [
+        "Free size"
+      ],
+      "category": "Mũ nón",
+      "price_from": 49000,
+      "product_id": "0f0d44f6-f6c7-edb3-15d4-b61b4fbccc72"
+    },
+    {
+      "sizes": [
+        "L",
+        "M",
+        "S",
+        "XL"
+      ],
+      "category": "Polo",
+      "price_from": 130000,
+      "product_id": "235c792d-1c3a-457a-88a1-547000f234a1"
+    },
+    {
+      "sizes": [
+        "L",
+        "M",
+        "S",
+        "XL"
+      ],
+      "category": "Sơ mi",
+      "price_from": 253000,
+      "product_id": "3236c429-4b10-5647-8a55-fe5e58b006db"
+    },
+    {
+      "sizes": [
+        "L",
+        "M",
+        "S",
+        "XL"
+      ],
+      "category": "Sơ mi",
+      "price_from": 283000,
+      "product_id": "3510748d-7d2d-4b9e-9692-91b7f97fd267"
+    },
+    {
+      "sizes": [
+        "L",
+        "M",
+        "S",
+        "XL"
+      ],
+      "category": "Polo",
+      "price_from": 115000,
+      "product_id": "35f37346-e794-57d5-b077-84d35fa8d11f"
+    },
+    {
+      "sizes": [
+        "L",
+        "M",
+        "S",
+        "XL"
+      ],
+      "category": "Thun",
+      "price_from": 115000,
+      "product_id": "5c164018-f3c8-5a17-a8ac-71770c0d0e75"
+    },
+    {
+      "sizes": [
+        "L",
+        "M",
+        "S",
+        "XL"
+      ],
+      "category": "Khoác",
+      "price_from": 219000,
+      "product_id": "64f29281-81a2-f574-6d19-3f64db61d78c"
+    },
+    {
+      "sizes": [
+        "L",
+        "M",
+        "S",
+        "XL"
+      ],
+      "category": "Bảo hộ",
+      "price_from": 196000,
+      "product_id": "6c7a5770-77d1-01a9-5a1a-2cab9867a9aa"
+    },
+    {
+      "sizes": [
+        "L",
+        "M",
+        "S",
+        "XL"
+      ],
+      "category": "Thể thao",
+      "price_from": 115000,
+      "product_id": "fa4e5ef2-1192-70b6-51d5-849f028f8dc3"
+    }
+  ],
+  "computed_at": "2026-12-18T03:25:56.056539+00:00",
+  "unpublished": [
+    {
+      "status": "Archived",
+      "product_id": "09a1bfb0-813c-48de-b39f-432a674f6c2c"
+    },
+    {
+      "status": "Draft",
+      "product_id": "21124a4c-1e1c-5a53-80f4-33ce5433da2b"
+    },
+    {
+      "status": "Hidden",
+      "product_id": "010ec0e1-a314-4f51-b871-5085c8144af0"
+    }
+  ]
+}

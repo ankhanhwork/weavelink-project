@@ -40,7 +40,7 @@ export async function contractTemplate(request:Request,id:string){try{if(!uuid.t
 
 // S39: one contract with its order terms, approved sample and the template version it was rendered from.
 export async function contractDetail(request:Request,id:string){try{if(!uuid.test(id))throw new ProductError(404,"NOT_FOUND","Contract not found.");return await orderAuthorized(request,async(client,_actor,role)=>{admin(role);
- const c=(await client.query(`select c.contract_id,c.order_id,c.version,c.status,c.content_sha256,c.generated_at,c.signed_at,c.voided_at,c.template_version,c.template_id,c.contract_total_vnd,c.deposit_percent,c.design_fee_vnd,c.approved_sample_id,c.sample_cycle,c.pdf_storage_key is not null has_pdf,t.name template_name
+ const c=(await client.query(`select c.contract_id,c.order_id,c.version,c.status,c.content_sha256,c.generated_at,c.signed_at,c.voided_at,c.template_version,c.template_id,c.contract_total_vnd,c.deposit_percent,c.design_fee_vnd,c.sample_fee_vnd,c.approved_sample_id,c.sample_cycle,c.pdf_storage_key is not null has_pdf,t.name template_name
   from app_private.order_contracts c left join app_private.contract_templates t on t.template_id=c.template_id where c.contract_id=$1`,[id])).rows[0];if(!c)throw new ProductError(404,"NOT_FOUND","Contract not found.");
  const [order,sample,history,templates]=await Promise.all([
   client.query("select order_id,order_number,status,version,buyer_legal_name,buyer_type,merchandise_subtotal_vnd,shipping_vnd,tax_vnd,design_fee_vnd,merge_discount_vnd,total_vnd,design_version_id,created_at from app_private.orders where order_id=$1",[c.order_id]),
@@ -70,10 +70,10 @@ export async function contractTemplateAction(request:Request){try{
    if(!fixed&&(typeof b.order_id!=="string"||!uuid.test(b.order_id)))throw new ProductError(422,"INVALID_INPUT","Choose an order to preview.");
    const o=fixed?samplePreviewOrder(lang):(await client.query("select * from app_private.orders where order_id=$1",[b.order_id])).rows[0];if(!o)throw new ProductError(404,"NOT_FOUND","Order not found.");
    const sample=fixed?SAMPLE_PREVIEW_SAMPLE:(await client.query("select sample_id,cycle from app_private.order_samples where order_id=$1 and status='Approved' order by cycle desc limit 1",[o.order_id])).rows[0]??null;
-   const text=renderTemplate(body,fixed?samplePreviewValues(lang):await templateValues(client,o,sample?{sample_id:sample.sample_id,cycle:Number(sample.cycle)}:null,lang));
+   const values=fixed?samplePreviewValues(lang):await templateValues(client,o,sample?{sample_id:sample.sample_id,cycle:Number(sample.cycle)}:null,lang),text=renderTemplate(body,values);
    if(b.format!=="pdf")return Response.json({text},{headers});
    // Same snapshot mapping and renderer as contract generation (50% deposit), so Staff see exactly what the Customer gets.
-   const pdf=await renderContractPdf(orderContractSnapshot(o,sample,Number(o.total_vnd),50,{name:String(b.name??"").trim()||"Preview",version:Number(b.version)||1,text},{language:lang,preview:true})).catch(()=>{throw new ProductError(422,"PREVIEW_UNAVAILABLE","This order cannot be previewed as a contract. Choose another order.");});
+   const pdf=await renderContractPdf(orderContractSnapshot(o,sample,Number(o.total_vnd),50,{name:String(b.name??"").trim()||"Preview",version:Number(b.version)||1,text},{language:lang,representative:values["customer.full_name"],preview:true})).catch(()=>{throw new ProductError(422,"PREVIEW_UNAVAILABLE","This order cannot be previewed as a contract. Choose another order.");});
    return new Response(new Uint8Array(pdf),{headers:{...headers,"content-type":"application/pdf","content-disposition":"inline; filename=contract-preview.pdf"}});}
   admin(role);
   const key=request.headers.get("Idempotency-Key");if(!key||!uuid.test(key))throw new ProductError(422,"INVALID_KEY","Supply a UUID Idempotency-Key.");

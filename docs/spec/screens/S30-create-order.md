@@ -124,3 +124,30 @@ Applies MFG-04 section 5.6; where this differs from text above, this section app
 
 - Order type is prefilled from the Customer's latest order, else latest design request; the Customer may change it.
 - Below 50 garments, an optional **Make a physical sample first** checkbox adds a sample fee of one garment at the 10–49 price to the quote. From 50 garments the sample is required and free. See MFG-06 "Owner decisions 2026-12-16".
+
+## Owner decisions 2026-12-18 — order form
+
+Where these differ from the text above, they apply. The sample-revision form (an order already exists) asks for nothing: it shows the stored order details read-only.
+
+- **Order of sections:** design, who the order is for, sizes and quantities, contract details, contact, delivery.
+- **Delivery is in Vietnam only.** There is no country field; the server still receives and checks `VN`.
+
+| Field | Type and limits | Company or organization | Individual |
+|---|---|---|---|
+| buyer_type | Business Buyer or Individual | Required | Required |
+| quantity_by_size | Whole numbers; total from the product minimum to its maximum | Required | Required |
+| buyer_legal_name | 1–200 characters | Required: exact legal name, printed in the contract | Required: full name as on the citizen ID |
+| buyer_tax_id | 1–50 characters | Required | Not asked |
+| billing_address | Province, ward and street, entered like the delivery address, or "same as delivery"; stored as one text of 1–250 characters | Required (not ticked by default) | Required ("same" ticked by default) |
+| signer name | The account's full name, read-only | Shown | — |
+| signer_position | 1–100 characters | Required | Not asked |
+| contact_phone | 8–15 digits, optional leading +; spaces, dots, dashes and brackets are removed | Required | Required |
+| contact_email | Email, up to 254 characters | Required, prefilled from the account | Same |
+| province, ward | Chosen from the list of 34 provinces and 3,321 communes; search works without accents | Required | Required |
+| address_line | 1–250 characters | Required | Required |
+| recipient_name, phone | 1–100 characters; phone as above | Asked only when "I will receive the goods" is unticked | Same |
+
+- Changing the buyer type clears the contract details of the other type and keeps quantities, contact and delivery.
+- "Get quote" stays available; pressing it with a problem marks each field and moves to the first one.
+- Details from the latest order are prefilled. An older province or ward that is not in the list is left blank for the Customer to choose.
+- The citizen ID is not asked here; see S33.

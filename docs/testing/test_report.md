@@ -1,6 +1,6 @@
 # WeaveLink system test report
 
-**Draft · 2026-12-13 · No current release decision.** Documentation base 2d4ebd7d. No application tests executed in this migration. Historical observations below do not establish results on the current build.
+**Draft · 2026-12-13 · Release recommendation written 2026-12-19 (C3-14); no release decision yet.** Documentation base 2d4ebd7d. No application tests executed in this migration. Historical observations below do not establish results on the current build.
 
 [Execution plan](test_plan.md) · [Storefront report](test_evidence/storefront/test_report.md) · [Staff report](test_evidence/staff/test_report.md) · [Project history](../build/build-log.md)
 
@@ -10,17 +10,19 @@
 |---|---|---|---|---|
 | Cycle 1 · local baseline | QA (Quốc Anh): sole tester and editor of the registers and reports. AI agent executes on request | `07b9a1b` (latest `dev` on 2026-12-15), local macOS, Node 24.21.0; no shared database or provider reachable | Automated baseline (typecheck, unit/boundary suite, builds) for both apps. No data fixtures | Started 2026-12-15. Excludes UI, UAT, performance (Thanh's `SF-PERF` runs stay on their own SHAs), Production Planning changes, real email and payment |
 | Cycle 2 · local regression | QA (Quốc Anh); AI agent executes on request | `7294951` (`dev` on 2026-12-16), local macOS, Node 24.21.0; automated only, no database | Automated cases SF-AUT, ST-AUT, SYS-AUT (ST-AUT-009 new). Integration cases are not rerun yet | Started 2026-12-16. UAT on hold at the lead's request; integration paused where it depends on the drifted shared database |
-| Cycle 3 · local regression | QA (Quốc Anh); AI agent executes on request | `1e977f7` (`dev` on 2026-12-17), local macOS, Node 24.21.0; automated cases without a database, integration and E2E on local apps with the shared class Supabase `weavelink-database` | All automated cases, the seven integration cases, then SYS-INT-002, SYS-E2E-002 and the approval-gated cases in the [QA tracker](qa-tracker.md) | Started 2026-12-17. Excludes UAT (on hold at the lead's request), performance (Thanh), real email and payment |
+| Cycle 3 · local regression | QA (Quốc Anh); AI agent executes on request | `1e977f7` (`dev` on 2026-12-17), local macOS, Node 24.21.0; automated cases without a database, integration and E2E on local apps with the shared class Supabase `weavelink-database` | All automated cases, the seven integration cases, then SYS-INT-002, SYS-E2E-002 and the approval-gated cases in the [QA tracker](qa-tracker.md). ST-SEC-001 and SYS-E2E-001 ran at `97b68bb` (2026-12-18) | Started 2026-12-17. Excludes UAT (on hold at the lead's request), performance (Thanh), real email and payment |
 
 ## Current results
 
 | Scope | Applicable | Pass | Fail | Blocked | Not run | Attempts | Pass rate | Execution coverage |
 |---|---|---|---|---|---|---|---|---|
-| Storefront | 8 | 7 | 1 | 0 | 0 | 8 | 7/8 = 88% | 8/8 = 100% |
-| Staff | 13 | 13 | 0 | 0 | 0 | 14 | 13/13 = 100% | 13/13 = 100% |
-| Shared SYS | 8 | 7 | 1 | 0 | 0 | 10 | 7/8 = 88% | 8/8 = 100% |
+| Storefront | 8 | 8 | 0 | 0 | 0 | 17 | 8/8 = 100% | 8/8 = 100% |
+| Staff | 14 | 14 | 0 | 0 | 0 | 33 | 14/14 = 100% | 14/14 = 100% |
+| Shared SYS | 10 | 10 | 0 | 0 | 0 | 28 | 10/10 = 100% | 10/10 = 100% |
 
-The table above is Cycle 3 at `1e977f7`: the 20 automated cases ran there (446/446 tests, 85 files). All seven integration cases were rerun there the same day: six pass and SF-INT-002 fails on the open defect [BUG-17](test_evidence/storefront/bug_report.md). ST-INT-003 ran twice because its skip step used a retired stage. The new SYS-INT-002 runs the order flow up to the deposit and fails on four new defects, [BUG-18 to BUG-21](test_evidence/storefront/bug_report.md): BUG-18 and BUG-19 (High) block sample revisions and orders with a paid sample. The browser journey SYS-E2E-002 (design request from submission to approved design) passes; it also showed two Low defects, BUG-22 and BUG-23. Full coverage here means the cases scoped so far: payment, refund and the two-Sales permission check are still to come (C3-9 to C3-11 in the [QA tracker](qa-tracker.md)) and join the table when first run.
+**Final regression (C3-13), 2026-12-18, `dev` `b68bc51` (after PR 125): all 32 cases pass on that one commit.** That is 20 automated cases (457/457 tests), 9 integration cases, ST-SEC-001 and the two browser journeys. Every Cycle 3 defect, BUG-17 to BUG-24, is verified. The run wrote synthetic data to the shared class database: `SO-2026-0097` to `SO-2026-0103`, of which `SO-2026-0101` stays Completed (6,530,000 VND, owner approval), and the rest are Cancelled with every captured deposit refunded. Attempts include the earlier runs listed below.
+
+How the cycle got there. The table first described Cycle 3 at `1e977f7`: the 20 automated cases ran there (446/446 tests, 85 files). All seven integration cases were rerun there the same day: six pass and SF-INT-002 fails on the open defect [BUG-17](test_evidence/storefront/bug_report.md). ST-INT-003 ran twice because its skip step used a retired stage. The new SYS-INT-002 runs the order flow up to the deposit and fails on four new defects, [BUG-18 to BUG-21](test_evidence/storefront/bug_report.md): BUG-18 and BUG-19 (High) block sample revisions and orders with a paid sample. The browser journey SYS-E2E-002 (design request from submission to approved design) passes; it also showed two Low defects, BUG-22 and BUG-23. On 2026-12-18 two P0 cases ran at a later `dev`, `97b68bb`, so the table mixes two commits until the final regression (C3-13). SYS-E2E-001 passes: a paid deposit is refunded in full after cancellation, including a deposit that arrives late. ST-SEC-001 shows that two Sales users cannot see or change each other's customer, but fails on [BUG-24](test_evidence/staff/bug_report.md): a Sales can log an interaction on a lead without an owner. The same day, on branch `dev-qa-sample-fee-fix` over `d1f27fe`, BUG-18 and BUG-19 were fixed and verified, BUG-22 was verified, and SYS-INT-003 took an order with a paid sample and a revision to Completed: deposit plus balance equals the contract total, and S47 revenue and cash grew by exactly that amount. Later that day, on branch `dev-qa-order-lead-guards` over `335d9c0`, BUG-20, BUG-21 and BUG-24 were fixed, and SYS-INT-002 (33/33) and ST-SEC-001 (22/22) passed in full. Then BUG-17 and BUG-23 were fixed on the same branch and SF-INT-002 passed, so every case in this cycle has passed at least once. These passes are spread over several commits; the final regression (C3-13) reruns them on one. Full coverage here means the cases scoped so far; UAT, interface, reliability, AI and monitoring cases are outside this cycle.
 
 Cycle 1 counts only the automated cases at `07b9a1b`: the typecheck/build gates SF-AUT-001 and ST-AUT-001, the whole-suite gate SYS-AUT-001, and 16 requirement cases mapping all 80 test files (409 tests) through [tools/aut_cases.mjs](../../tools/aut_cases.mjs). Integration cases (02_integration) joined the cycle on 2026-12-15: SF-INT-001, ST-INT-001–003 and SYS-INT-001, scripts in [tests/integration/](../../tests/integration/). They run on local apps backed by the shared class Supabase and record what they write. ST-INT-002 was BLOCKED on 2026-12-15 (UAT Sales password out of date) and passed on retest 2026-12-16; ST-INT-001 passed on 2026-12-16 against an independent read-only SQL oracle. Other starter cases stay outside this cycle until scoped. SYS-AUT-001 run-001 failed on a stale build artifact (test fixture error) and passed on retest; both runs are kept. Automated requirement coverage, module level: 12/12 modules (MFG-01 to MFG-12) have at least one passing automated case. This is unit and boundary coverage, not acceptance: screens still need integration, E2E and UAT cases. Exclude SYS from individual totals. Report requirement coverage separately. Refresh this table for each target. Append a snapshot below before switching builds.
 
@@ -35,11 +37,54 @@ The 47 migrated image and JSON artifacts are grouped provisionally by filename a
 | Cycle and SHA | Scope change | Executed / applicable | Pass / fail | Blocked / not run | Defects opened / verified / reopened | Evidence and reviewer |
 |---|---|---|---|---|---|---|
 | Cycle 1 · `07b9a1b` (integration at `dev` up to `e773c5e`), closed 2026-12-16 | Automated baseline and five integration cases | 24 / 24 (Storefront 7, Staff 11, SYS 6) | 24 / 0 | 0 / 0 | 0 / 0 / 0. Two FAIL attempts were test errors (stale build; repeated cancel) | Registers and run folders; merged by the lead in PRs #96, #104 |
+| Cycle 3 · `1e977f7`, final regression at `b68bc51`, closed 2026-12-18 | New cases ST-SEC-001, SYS-INT-002, SYS-INT-003, SYS-E2E-001, SYS-E2E-002 | 32 / 32 | 32 / 0 at `b68bc51` | 0 / 0 | 8 / 8 / 0 (BUG-17 to BUG-24) | Registers and run folders; merged in PRs #114, #123, #124, #125 and #134 |
 | Cycle 2 · `7294951` (SF-INT-002 and ST-INT-004 at `4e90c08`), closed 2026-12-17 | Automated regression and two new integration cases | 22 / 27 (Storefront 7/8, Staff 10/13, SYS 5/6) | 21 / 1 | 0 / 5 | 1 / 0 / 0 (BUG-17) | Registers and run folders; merged by the lead in PRs #106, #107 |
 
 ## Release review
 
-Pending build-log cross-checks, current execution, S31 clarification, cross-app data checks and performance evidence. Record critical and high risks, untested requirements, service limitations, residual risks, reviewer, decision and date here. Keep classroom and external release decisions separate.
+**C3-14 · 2026-12-19 · written by QA (Quốc Anh) · a recommendation, not a decision.** The lead or the owner records the reviewer, the decision, the date and the residual risk they accept in the last table. Classroom and real-user release are judged separately, as the [test plan §9](test_plan.md#9-reporting-automation-and-release-review) requires.
+
+### Results in short
+
+- Cycle 3 ends with 32/32 cases passing on one commit, `dev` `b68bc51` (C3-13). The full order flows reconcile across both apps. An order with a paid sample and a revision reaches Completed: deposit plus balance equals the contract total, and S47 revenue and cash grow by exactly that amount (SYS-INT-003). A cancelled order refunds every captured deposit, including a deposit that arrives late (SYS-E2E-001). Two Sales users cannot see or change each other's customers (ST-SEC-001).
+- 8 defects were found in Cycle 3 (BUG-17 to BUG-24, two High). All 8 are fixed and verified; none is open.
+- `dev` has moved on since then. Eight pull requests merged after `b68bc51` (#126 to #133) bring it to `d09cd3c`. They change the order form and buyer details, the contract layout and the address list, add two database migrations and edit four test scripts. **The final regression does not describe this commit.** Checked on 2026-12-19 as an observation, with no run folder and not in the counts: after `npm ci` (the merges add a font package), typecheck, both builds (same Staff warning) and `npm test` 464/464 pass on `d09cd3c`. The integration, security and browser cases were not rerun there.
+
+### Exit criteria (test plan §9)
+
+| Criterion | Status | Evidence or gap |
+|---|---|---|
+| All applicable P0 paths pass on the target | ⚠️ Partly | All 32 scoped cases pass at `b68bc51`, but the release candidate is now `d09cd3c` or later and has not been rerun. P0 paths outside the cycle: UAT, and the S31 Lead In branch, still undecided |
+| No open critical issue | ✅ For Cycle 3 | No Cycle 3 defect is open. Six older Tester 1 items remain unresolved, none marked Critical: BUG-05 (part of S16), BUG-10 (API field errors), BUG-15 (open), BUG-06 and BUG-08 (waiting on a scope decision), BUG-16 (blocked; sign-in return path). None was closed by an independent tester |
+| High risks have an explicit disposition | ⬜ Needs the lead | Risks and a proposed action for each are listed below |
+| Cross-app reconciliation | ✅ At `b68bc51` | SYS-INT-002, SYS-INT-003, SYS-E2E-001, ST-INT-001 |
+| Applicable performance checks | ❌ Not run in Cycle 3 | MFG-04 SC-006 needs a staging run (20 users, 1,000 requests); only the historical Finder run of 2026-10-31 exists, with panel timing open |
+| Evidence audit | ❌ Not done | Work queue row A: 47 migrated artifacts not reconciled |
+| Gaps documented | ✅ | This section |
+
+### Risks
+
+| # | Risk | Level | Proposed disposition |
+|---|---|---|---|
+| R1 | The release candidate is untested: PRs #126 to #133 change order creation, contract PDFs and the database after the final regression | High | Rerun the final regression on the release commit: the 20 automated cases, 9 integration cases, ST-SEC-001 and both browser journeys. SYS-INT-003 leaves one more Completed order in the class database, so it needs owner approval again |
+| R2 | No independent retest: BUG-17 to BUG-24 were fixed and retested by the same member, which test plan §6 does not allow for Verified | High | Another member repeats the original failing steps on the release commit, or the lead accepts the risk in writing |
+| R3 | No UAT: on hold at the lead's request. R10 asks for a 6-person UAT on a fixed environment | High | Run UAT on the release commit before any real-user release |
+| R4 | No hosted build: Vercel refuses to deploy both projects for recent commits because their authors have no access to the Vercel projects. Not investigated further (testing is localhost-only) | High for a hosted release | The lead gives the authors access or deploys from an account that has it, then checks Preview once |
+| R5 | Plaintext test-account passwords in the committed `weavelink-guideline.md`, against AGENTS rule 4. The test scripts now read the Customer password there | High for a public repository or real users | Move the passwords out of the repository and rotate them; point the scripts to `.env` |
+| R6 | Legal: the contract now stores and prints an Individual's citizen ID, and the new contract layout has had no legal review. Dony's tax ID and representative print as dotted lines | Medium; blocks real contracts | Legal review and Dony's details before any real contract |
+| R7 | Test data in the class database: `SO-2026-0091` and `SO-2026-0101` are Completed and count in December revenue; the other 36 test orders from `SO-2026-0080` to `SO-2026-0117` are Cancelled (read-only check, 2026-12-19) | Medium for a demo of S47 | Say so in the demo, or use a period without test orders |
+| R8 | Features deferred or simulated by decision: payment is simulated, production email is deferred, backup and restore are not built, Try-on stays inactive (R3 gates), Production Planning changes are deferred | Medium; not defects | Keep them out of the release claim |
+| R9 | Areas not tested in any cycle: interface and accessibility (05), reliability (08), AI (09), monitoring (10) | Medium | Assign them, or list them as untested in the release note |
+| R10 | Minor: the Staff build warns on `product-images.ts:65` (file tracing); two notes on the design request card have no Vietnamese text; spec S24 still mentions Reseller Shops; the S47 orders export has no sample fee column (owner decision) | Low | Fix when convenient; not logged as defects |
+
+### Recommendation
+
+- **Classroom demonstration with synthetic data: GO, on conditions.** (1) The final regression passes on the commit that will be shown (R1). (2) The lead accepts R2 or arranges the independent retest. (3) The presenters know about the test orders in December revenue (R7).
+- **Release to real users: NO-GO.** Blocked by R1 to R6 and by the deferred features in R8. A high pass rate on the scoped cases does not change this.
+
+| Reviewer | Decision | Date | Residual risk accepted |
+|---|---|---|---|
+| — | Pending | — | — |
 
 ## Historical cycle index
 

@@ -4,19 +4,36 @@
 
 ## Current defects
 
-One open current-cycle defect in the Staff app (BUG-22). BUG-17 to BUG-21 and BUG-23 are in the [Storefront register](../storefront/bug_report.md). The historical import below is partial. Do not count it as a current open or closed issue.
+No open current-cycle defect in the Staff app. BUG-22 and BUG-24 are verified on `dev` `b68bc51`. BUG-17 to BUG-21 and BUG-23 are in the [Storefront register](../storefront/bug_report.md). The historical import below is partial. Do not count it as a current open or closed issue.
 
 | ID | Case and failed run | Impact and severity | Owner and priority | Latest status | Fix SHA | Retest and regression | Reviewer |
 |---|---|---|---|---|---|---|---|
-| BUG-22 | [SYS-E2E-002](test_cases.md) run-001, observation | After a proof is saved in the design workspace, the page still counts it as unsaved and warns on leaving. Low; nothing is lost | Unassigned · P2 | Open | — | Repeat SYS-E2E-002 steps 7 and 12 | — |
+| BUG-22 | [SYS-E2E-002](test_cases.md) run-001, observation | After a proof is saved in the design workspace, the page still counts it as unsaved and warns on leaving. Low; nothing is lost | Unassigned · P2 | Verified | PR 122 (`97b68bb`) | [SYS-E2E-002 run-003](03_e2e/SYS-E2E-002_design-request-journey/run-003_2026-12-18/result.md) step 8 PASS | — |
+| BUG-24 | [ST-SEC-001](test_cases.md) run-001 to run-003 | A Sales user can log an interaction on a lead that has no owner yet (Lead In), although they may not open it. Medium; the entry stays in the lead's history, no data is shown, and the lead ID must be known | Unassigned · P1 | Verified | `8ee420f`, merged in PR 125, migration `20261217192959` | [ST-SEC-001 run-005](06_security/ST-SEC-001_two-sales-own-customer-scope/run-005_2026-12-18/result.md) step 2 PASS | — |
 
 ## Append-only transition history
 
 | Timestamp | Bug | From → to | Actor | Action, cause or reason | Run, change and evidence |
 |---|---|---|---|---|---|
 | 2026-12-17 15:36 +07:00 | BUG-22 | — → Open | QA (Quốc Anh) | Observed during SYS-E2E-002 at `1e977f7` | [run-001](03_e2e/SYS-E2E-002_design-request-journey/run-001_2026-12-17/result.md) |
+| 2026-12-18 01:44 +07:00 | BUG-24 | — → Open | QA (Quốc Anh) | Found by ST-SEC-001 step 2 at `97b68bb`, in all three runs | [run-003](06_security/ST-SEC-001_two-sales-own-customer-scope/run-003_2026-12-18/result.md) |
+| 2026-12-18 02:00 +07:00 | BUG-22 | Open → Open | QA (Quốc Anh) | PR 122 says it covers this defect. Not retested yet (C3-12) | `workspace.tsx` at `97b68bb` |
+| 2026-12-18 02:18 +07:00 | BUG-22 | Open → Verified | QA (Quốc Anh) | Fixed by PR 122. No warning when reloading after a save; the warning still appears for an unsaved note | [run-003](03_e2e/SYS-E2E-002_design-request-journey/run-003_2026-12-18/result.md) |
+| 2026-12-18 02:37 +07:00 | BUG-24 | Open → Verified on the branch | QA (Quốc Anh), AI agent | Fixed and retested by the same member; the PR reviewer should confirm | [run-005](06_security/ST-SEC-001_two-sales-own-customer-scope/run-005_2026-12-18/result.md) |
+| 2026-12-18 10:40 +07:00 | BUG-24 | Verified on the branch → Verified | QA (Quốc Anh) | Merged in PR 125 (`b68bc51`); the final regression passed on that commit | [C3-13 in the QA tracker](../../qa-tracker.md) |
 
 For each new issue add a section with steps, expected and actual outcomes, affected role and build, reproducibility, scope, root cause, fix, subsequent attempts and closure decision. Keep all failed retests visible.
+
+### BUG-24 · Medium · Staff · a Sales user can write to a lead without an owner
+
+- Steps: a Customer without an open lead sends a design request, which opens a lead in Lead In. As a plain Sales user, send `POST /api/sales/pipeline` with `action: "interaction"` and that lead's ID.
+- Expected: 404, as for opening the lead, adding a note or moving its stage. S28 §3.1 hides Lead In and every lead the Sales does not own.
+- Actual: 200, and the interaction is stored under that Sales user's name. The Sales Admin sees it in the lead.
+- Scope: only leads without an owner. A lead owned by another Sales is refused correctly. The screens offer no button for it, so it takes a direct request with the lead ID.
+- Cause: `app_private.sales_log_interaction` checks `lead.owner_staff_id<>staff`. With no owner the comparison is neither true nor false, so the refusal is skipped. It also has no Lead In check. A search of the live database found this comparison in no other function; the note, edit and stage functions use `is distinct from`.
+- Likely fix: a migration that uses `lead.owner_staff_id is distinct from staff or lead.pipeline_stage='LEAD_IN'`, as `sales_notes_reviews` does.
+- Fix (2026-12-18): that check, in migration `20261217192959_sales_log_interaction_owner_check.sql`, applied to the shared database. The owner Sales and the Sales Admin can still log an interaction (checked by hand, 200 each).
+- Left in the database: three synthetic entries, "ST-SEC-001 refusal probe on a lead without an owner", on the UAT Customer's leads.
 
 ### BUG-22 · Low · Staff · false unsaved-changes warning in the design workspace
 

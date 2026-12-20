@@ -58,7 +58,7 @@ button:disabled { opacity: 0.65; cursor: wait; }
 .staff-header { min-height: 4.75rem; padding: .8rem max(1.5rem, calc((100% - 80rem) / 2)); background: #0c2854; border: 0; color: #fff; }
 .staff-brand { display: flex; align-items: center; gap: .65rem; color: white; font-size: 1.2rem; font-weight: 800; letter-spacing: .06em; text-decoration: none; }
 .staff-brand small { display: block; margin-top: .2rem; color: #b8c8df; font-size: .6rem; font-weight: 600; letter-spacing: .17em; }
-.staff-brand-mark { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 2px solid var(--gold); border-radius: 50%; font-size: .95rem; }
+.staff-brand-mark { display: block; width: 2.5rem; height: 2.5rem; object-fit: contain; }
 .staff-header nav a { color: #fff; font-size: .9rem; font-weight: 700; }
 .staff-header nav button { border: 1px solid #aebed6; background: transparent; color: #fff; }
 body:has(.staff-login) .staff-header nav { display: none; }
@@ -124,7 +124,6 @@ body:has(.admin-shell) .staff-header nav button { min-height: 2.4rem; padding: .
 @media (max-width: 700px) {
   body:has(.admin-shell) .staff-header { min-height: 3.75rem; margin-left: 0; padding: .5rem 1rem; }
   body:has(.admin-shell) .staff-brand { display: flex; color: var(--navy); font-size: 1rem; }
-  body:has(.admin-shell) .staff-brand-mark { background: #0c2854; color: #fff; }
   body:has(.admin-shell) .staff-brand small { color: var(--muted); }
   .admin-sidebar { position: static; width: auto; padding: .6rem 1rem; }
   .admin-sidebar .sidebar-brand, .admin-sidebar > p { display: none; }
@@ -962,7 +961,7 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
   .is-collapsed .staff-sidebar { width: 4.75rem; padding-left: .6rem; padding-right: .6rem; overflow: hidden; }
   .is-collapsed .staff-main-column { margin-left: 4.75rem; }
   .is-collapsed .staff-sidebar-brand { font-size: 0; padding-left: .2rem; padding-right: 0; }
-  .is-collapsed .staff-sidebar-brand::before { content: "D"; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 2px solid var(--gold); border-radius: 50%; color: #fff; font-size: 1rem; font-weight: 900; letter-spacing: 0; }
+  .is-collapsed .staff-sidebar-brand::before { content: ""; display: block; width: 2.4rem; height: 2.4rem; background: url(/brand/dony-mark.png) center / contain no-repeat; }
   .is-collapsed .staff-sidebar .staff-nav-groups { display: none; }
   .is-collapsed .staff-sidebar .staff-nav-rail { display: grid; }
   .is-collapsed .staff-sidebar nav a { justify-content: center; padding: .55rem 0; }
@@ -1231,7 +1230,7 @@ select::-ms-expand { display: none; }
 
 /* Sidebar brand: gold "D" mark beside DONY / STAFF PORTAL; only the mark, centred, when the rail is collapsed. */
 .staff-sidebar .staff-sidebar-brand { display: grid !important; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: .7rem; row-gap: .15rem; padding: .25rem .6rem 1.25rem !important; font-size: 1.1rem !important; line-height: 1.1; letter-spacing: .14em; }
-.staff-sidebar .staff-sidebar-brand::before { content: "D"; grid-column: 1; grid-row: 1 / span 2; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 2px solid var(--gold, #f4b400); border-radius: 50%; color: #fff; font-size: 1rem; font-weight: 900; letter-spacing: 0; }
+.staff-sidebar .staff-sidebar-brand::before { content: ""; grid-column: 1; grid-row: 1 / span 2; display: block; width: 2.5rem; height: 2.5rem; background: url(/brand/dony-mark.png) center / contain no-repeat; }
 .staff-sidebar .staff-sidebar-brand small { grid-column: 2; margin: 0 !important; color: #b9c9df; font-size: .58rem !important; font-weight: 700; letter-spacing: .14em; line-height: 1.3; white-space: nowrap; }
 @media (min-width: 761px) {
   .is-collapsed .staff-sidebar .staff-sidebar-brand { display: flex !important; justify-content: center; gap: 0 !important; padding: .25rem 0 1.25rem !important; font-size: 0 !important; letter-spacing: 0 !important; }
@@ -1863,3 +1862,229 @@ a.cust-name:hover strong { color: #2b5aa0; text-decoration: underline; }
   .cust-hero { align-items: start; padding: 1.1rem; }
   .cust-dialog-views, .cust-facts.is-grid { grid-template-columns: 1fr 1fr; }
 }
+/* S29: one collapsible row per version; share confirmation. */
+.design-version-item{margin:0 0 .75rem;padding:.75rem 1rem;border:1px solid #dfe5ee;border-radius:.7rem;background:#fff}
+.design-version-item summary{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;cursor:pointer}
+.design-version-item summary h3{margin:0;font-size:1rem}
+.design-version-item summary span{padding:.15rem .6rem;border-radius:999px;background:#fff1d6;color:#8a5a00;font-size:.75rem;font-weight:700}
+.design-version-item[open] summary{margin-bottom:.6rem}
+.design-version-files{display:flex;gap:1rem;flex-wrap:wrap}
+.design-version-files figure{margin:0}
+.design-version-files img{max-width:100%;height:auto}
+.design-version-files figcaption{margin-top:.25rem;color:#52627a;font-size:.75rem}
+.design-shared-dialog{width:min(27rem,calc(100vw - 2rem));padding:1.25rem;border:0;border-radius:.9rem;color:#10234a;box-shadow:0 12px 32px #10234a33}
+.design-shared-dialog::backdrop{background:#10234a66}
+.design-shared-dialog h2{margin:0 0 .5rem;font-size:1.15rem}
+.design-shared-dialog p{margin:0 0 1rem}
+.design-shared-dialog>div{display:flex;justify-content:flex-end;gap:.6rem;flex-wrap:wrap}
+.design-shared-dialog button,.design-shared-dialog a{display:inline-flex;align-items:center;min-height:2.5rem;padding:.4rem .9rem;border:1px solid #bac8dc;border-radius:.5rem;background:#fff;color:#15345f;font-weight:700;text-decoration:none;cursor:pointer}
+.design-shared-dialog a{border-color:#15345f;background:#15345f;color:#fff}
+
+/* S29: request summary on top, one colour-coded card per version below. */
+.dw-stack{display:grid;gap:1.25rem;max-width:56rem}
+.dw-request{padding:1.1rem 1.25rem;border:1px solid var(--border);border-radius:.8rem;background:#fff}
+.dw-request .admin-eyebrow{margin:0;color:var(--muted);font-size:.66rem;letter-spacing:.1em}
+.design-workspace .dw-request h2{margin:.35rem 0 .5rem;font-size:1.15rem}
+.dw-requirements{margin:0;color:#253b5a;white-space:pre-wrap;overflow-wrap:anywhere}
+.dw-facts{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem}
+.dw-facts span{padding:.2rem .65rem;border-radius:999px;background:#eef3fb;color:#153b73;font-size:.75rem;font-weight:700}
+.dw-request details{margin-top:.75rem}
+.dw-request details summary{color:#52627a;font-size:.8rem;cursor:pointer}
+.dw-request dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.6rem 1rem;margin:.75rem 0 0}
+.dw-request dt{color:var(--muted);font-size:.7rem}
+.dw-request dd{margin:.15rem 0 0;color:#253b5a;font-size:.82rem;font-weight:650;overflow-wrap:anywhere}
+.design-version-item{--vc:#94a3b8;--vbg:#f1f5f9;--vfg:#475569;border-left:4px solid var(--vc);transition:box-shadow .2s}
+.design-version-item[data-state="SharedForReview"]{--vc:#2563eb;--vbg:#e8f0fe;--vfg:#1d4ed8}
+.design-version-item[data-state="Approved"]{--vc:#16a34a;--vbg:#e8f6ee;--vfg:#1c6b41}
+.design-version-item.has-new{--vc:#2563eb;background:#f5f9ff;border-color:#bcd3fb;border-left-color:#2563eb;box-shadow:0 0 0 3px #2563eb1f}
+.design-version-item summary .dw-pill{background:var(--vbg);color:var(--vfg)}
+.design-version-item summary .dw-feedback-tag{background:#fff1d6;color:#8a5a00}
+.dw-dot{width:.7rem;height:.7rem;margin-left:auto;border-radius:50%;background:#2563eb;box-shadow:0 0 0 4px #2563eb26}
+.design-version-item h4{margin:1rem 0 .35rem;font-size:.85rem}
+.dw-reply{margin:.6rem 0 0 1.25rem;padding:.55rem .8rem;border-left:3px solid #153b73;border-radius:0 .5rem .5rem 0;background:#eef3fb}
+.dw-reply b{font-size:.72rem;color:#153b73}
+.dw-reply p{margin:.15rem 0 0;color:#253b5a;white-space:pre-wrap;overflow-wrap:anywhere}
+.design-version-item form{margin-top:.75rem}
+.design-workspace .design-version-item textarea{min-height:4.5rem}
+.dw-new-version{padding:.85rem 1.25rem;border:1px dashed #bac8dc;border-radius:.8rem;background:#fff}
+.dw-new-version[open]{border-style:solid}
+.dw-new-version summary{cursor:pointer}
+.design-workspace .dw-new-version summary h2{display:inline;margin:0;font-size:1rem}
+.dw-new-version button{margin:.75rem .5rem 0 0}
+.design-workspace .dw-new-version button.is-secondary{background:#fff;color:#0c2854;border:1px solid #bac8dc}
+/* S27: Simple / Complex as two selectable tiles. */
+.lead-request-assess fieldset.lead-complexity{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;max-width:26rem}
+.lead-request-assess fieldset.lead-complexity label{position:relative;justify-content:center;min-height:2.75rem;border:1px solid #cbd6e5;border-radius:.6rem;background:#fff;color:#334155;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.lead-request-assess fieldset.lead-complexity label:hover{border-color:#153b73}
+.lead-request-assess fieldset.lead-complexity label:has(input:checked){border-color:#0c2854;background:#0c2854;color:#fff}
+.lead-request-assess fieldset.lead-complexity label:has(input:focus-visible){outline:2px solid #2f6db5;outline-offset:2px}
+.lead-request-assess fieldset.lead-complexity input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
+/* S37: buyer type differs from the design request. */
+.staff-order-warning{display:flex;gap:.8rem;align-items:flex-start;margin:.75rem 0;padding:.9rem 1.1rem;border:1px solid #f0c36d;border-left:5px solid #d97706;border-radius:.7rem;background:#fff7e6;color:#713f12}
+.staff-order-warning>span{flex:none;display:grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:50%;background:#d97706;color:#fff;font-weight:800}
+.staff-order-warning strong{display:block}
+.staff-order-warning p{margin:.25rem 0 0;max-width:none;font-size:.85rem}
+
+/* S27 case page: work on the left, facts on the right. */
+.sales-pipeline.pipeline-case-page{max-width:80rem}
+.case-head{margin:.35rem 0 1.1rem}
+.sales-pipeline .case-head h1{margin:0 0 .45rem}
+.case-head p{display:flex;align-items:center;gap:.5rem 1rem;flex-wrap:wrap;margin:0;max-width:none;color:#52627a;font-size:.9rem}
+.pipeline-case-page > section.case-grid{display:grid;grid-template-columns:minmax(0,1fr) 19rem;gap:1.25rem;align-items:start;margin:0;padding:0}
+.case-main{display:grid;gap:1rem;min-width:0}
+.case-main > *{min-width:0}
+.case-main .pipeline-tabs{margin:.5rem 0 0}
+.case-order-meta{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:0;max-width:none;color:#64748b;font-size:.82rem}
+.case-main .staff-order-warning{margin:0}
+.case-next{border-left:4px solid #0c2854 !important}
+.case-cancel{display:flex;justify-content:flex-end;margin-top:.5rem}
+.case-side{position:sticky;top:5.3rem;display:grid;gap:.75rem;min-width:0}
+.case-card{padding:.9rem 1rem;border:1px solid #e6eaf1;border-radius:.85rem;background:#fff;box-shadow:0 1px 2px #10234a0a}
+.sales-pipeline .case-card h3{margin:0 0 .6rem;font-size:.95rem}
+.case-card dl{display:grid;gap:.6rem;margin:0}
+.case-card dt{color:#64748b;font-size:.72rem}
+.case-card dd{margin:.1rem 0 0;color:#1e3050;font-size:.85rem;font-weight:600;overflow-wrap:anywhere}
+.case-card-fold summary,.case-fold > summary,.case-history > summary{color:#153b73;font-size:.88rem;font-weight:700;cursor:pointer}
+.case-card-fold[open] summary{margin-bottom:.75rem}
+.case-card-fold .pipeline-edit{display:grid;gap:.6rem;margin:0;padding:0;border:0;box-shadow:none !important}
+.case-card-fold .pipeline-edit > b{display:none}
+.case-card-fold .pipeline-edit label{min-width:0}
+.case-card-fold .pipeline-edit :is(input,select,textarea){width:100%;min-width:0}
+.case-card-fold dl + button{margin-top:.75rem}
+.case-fold{padding:.85rem 1rem;border:1px solid #e6eaf1;border-radius:.85rem;background:#fff}
+.case-fold[open] > summary{margin-bottom:.75rem}
+.case-fold .lead-requests{margin:0}
+.case-main .lead-designs{display:grid;gap:.75rem;margin:0;padding:0;border:0;background:none}
+.case-main .lead-designs-list{display:grid;gap:.75rem;margin:0;padding:0;list-style:none}
+.case-main .lead-designs-list > li{margin:0;padding:.9rem;border:1px solid #e6eaf1;border-radius:.85rem;background:#fff}
+.case-design{display:flex;gap:1rem;align-items:center}
+.case-design > div:last-child{min-width:0}
+.case-design header{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+.case-design header b{font-size:1rem}
+.case-thumb{flex:none;width:7.5rem;height:7.5rem;border-radius:.65rem;background:#f1f4f9;overflow:hidden}
+.case-thumb img{width:100%;height:100%;object-fit:contain}
+.case-main .lead-designs-meta{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin:.75rem 0 0}
+.sales-pipeline a.case-open{display:inline-flex;align-items:center;min-height:2.4rem;padding:.45rem 1rem;border-radius:.5rem;background:#0c2854;color:#fff;font-size:.85rem;font-weight:700;text-decoration:none}
+.case-history{margin-top:.75rem;padding-top:.65rem;border-top:1px solid #edf0f5}
+.case-subtabs{margin:0}
+@media (max-width:1100px){.pipeline-case-page > section.case-grid{grid-template-columns:minmax(0,1fr)}.case-side{position:static}}
+@media (max-width:600px){.case-design{align-items:flex-start}.case-thumb{width:5rem;height:5rem}}
+
+/* Text-style buttons stay text on hover; the generic .sales-pipeline button:hover fill is for solid buttons. */
+.sales-pipeline button.pipeline-link:hover,.sales-pipeline button.lead-request-link:hover{background:none !important;color:#0c2854}
+.case-profile{display:grid;gap:.75rem;justify-items:start}
+.case-profile .pipeline-edit{justify-self:stretch}
+.case-card-fold .pipeline-edit{border:0 !important;border-radius:0 !important;padding:0 !important;background:none !important}
+/* Quotation checklist: one left edge, one text size, controls on one line. */
+.case-fold > p{margin:0 0 .75rem;max-width:none;font-size:.85rem}
+.sales-pipeline .case-fold .lead-designs-checklist{grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem 1rem;margin:0 0 .75rem;padding:.6rem .9rem .9rem;border-radius:.65rem}
+.case-fold .lead-designs-checklist legend{padding:0 .35rem;color:#64748b;font-size:.75rem;font-weight:700}
+.sales-pipeline .case-fold .lead-designs-checklist label{display:flex;align-items:center;gap:.5rem;margin:0;font-size:.85rem}
+.sales-pipeline .case-fold form.lead-designs-technical{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.6rem;margin:0 0 .75rem;padding:.9rem;border:1px solid #e1e6ee !important;border-radius:.65rem !important;box-shadow:none !important}
+.case-fold .lead-designs-technical > span{grid-column:1/-1;font-size:.85rem}
+.sales-pipeline .case-fold .lead-designs-technical label{margin:0;min-width:0}
+.sales-pipeline .case-fold .lead-designs-technical label input{width:100%}
+.case-fold .lead-designs-technical button{grid-column:2}
+.case-fold .pipeline-actions{display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;margin:0}
+.case-fold .pipeline-actions .pipeline-hint{margin:0}
+@media (max-width:700px){.sales-pipeline .case-fold .lead-designs-checklist{grid-template-columns:1fr}}
+
+/* S29: while a request is open the proof form leads and the history follows. */
+.design-workspace .dw-stack .design-version-list{display:flex;flex-direction:column}
+.design-workspace .dw-new-version{order:-1;margin-bottom:1.25rem}
+/* S27 Design tab: short request summary, then the version cards. */
+.case-waiting{padding:.2rem .65rem;border-radius:999px;background:#eef3fb;color:#153b73;font-weight:600}
+.case-requests .lead-requests{display:grid;gap:.75rem;margin:0;padding:0;list-style:none}
+.case-requests .lead-requests > li{margin:0;padding:.9rem 1rem;border:1px solid #e6eaf1;border-radius:.85rem;background:#fff}
+.case-requests .lead-request-text{margin:.6rem 0;max-width:none;color:#1e3050;font-size:.95rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.case-requests .lead-requests dl.lead-request-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:.6rem 1rem;margin:0}
+.case-requests .lead-requests dl.lead-request-facts > div{display:block;min-width:0}
+.case-requests .lead-request-facts dt{color:#64748b;font-size:.72rem}
+.case-requests .lead-request-facts dd{margin:.1rem 0 0;font-size:.85rem;font-weight:600;overflow-wrap:anywhere}
+.case-main .lead-designs-list > li > .case-design{display:block}
+.case-versions{margin-top:.9rem}
+.case-versions .design-version-item:last-child{margin-bottom:0}
+.case-versions .design-version-item p{margin:.5rem 0 0;max-width:none;font-size:.85rem}
+.case-versions .design-version-files{margin-top:.75rem}
+.case-versions .design-version-files img{width:auto;max-width:min(100%,15rem);max-height:15rem;border-radius:.5rem;background:#f1f4f9}
+
+/* S27 order progress: a real stepper (numbered circles joined by a line). */
+.pipeline-order-progress{grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0;padding:1.1rem .5rem .9rem;border:1px solid #e6eaf1;border-radius:.85rem;background:#fff}
+.pipeline-order-progress li,.pipeline-order-progress li[data-done="true"],.pipeline-order-progress li[aria-current="step"]{position:relative;display:flex;flex-direction:column;align-items:center;gap:.35rem;padding:0 .25rem;border-radius:0;background:none;text-align:center;color:#7b889d;font-size:.78rem;font-weight:500;line-height:1.3}
+.pipeline-order-progress li:not(:first-child)::before{content:"";position:absolute;top:calc(1rem - 1px);right:calc(50% + 1.25rem);width:calc(100% - 2.5rem);height:2px;background:#dde4ee}
+.pipeline-order-progress li[data-done="true"]::before,.pipeline-order-progress li[aria-current="step"]::before{background:#1f8a4c}
+.pipeline-order-progress i{display:grid;place-items:center;width:2rem;height:2rem;border:2px solid #cfd9e7;border-radius:50%;background:#fff;font-style:normal;font-size:.8rem;font-weight:700}
+.pipeline-order-progress li[data-done="true"]{color:#1e3050}
+.pipeline-order-progress li[data-done="true"] i{border-color:#1f8a4c;background:#1f8a4c;color:#fff}
+.pipeline-order-progress li[aria-current="step"]{color:#0c2854;font-weight:700}
+.pipeline-order-progress li[aria-current="step"] i{border-color:#0c2854;background:#0c2854;color:#fff;box-shadow:0 0 0 4px #dceaff}
+.pipeline-order-progress small{padding:.1rem .5rem;border-radius:999px;background:#dceaff;color:#0c2854;font-size:.66rem;font-weight:600}
+@media(max-width:600px){.pipeline-order-progress{padding-inline:.1rem}.pipeline-order-progress li,.pipeline-order-progress li[data-done="true"],.pipeline-order-progress li[aria-current="step"]{font-size:.66rem;padding:0 .1rem}.pipeline-order-progress small{display:none}}
+/* S27 Design tab: one block per request, three titled sections. */
+.case-main .lead-designs-list > li{padding:0;overflow:hidden}
+.case-sec{padding:1rem 1.1rem}
+.case-sec + .case-sec{border-top:1px solid #e6eaf1}
+.case-main .case-sec > h3{margin:0 0 .7rem;color:#64748b;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.case-sec .case-design{display:block}
+.case-sec .case-design + .case-design{margin-top:.9rem}
+.case-sec .case-design.is-dropped{opacity:.7}
+.case-sec .case-design .lead-designs-meta{margin:.6rem 0 0;display:flex;gap:.9rem;align-items:center;flex-wrap:wrap}
+.case-sec-fact{display:flex;gap:.5rem;align-items:baseline;margin:.7rem 0 0;font-size:.85rem}
+.case-sec-fact span{color:#64748b}
+.case-sec-empty{margin:0;color:#64748b;font-size:.85rem}
+.case-sec .case-versions{margin-top:0}
+.case-sec .case-versions + .case-versions{margin-top:.75rem}
+.case-sec .lead-requests{display:block;margin:0;padding:0;list-style:none}
+.case-sec .lead-requests > li,.case-sec .lead-requests > li.is-awaiting{margin:0;padding:0;border:0;border-radius:0;background:none}
+.case-sec .lead-requests header{margin:0}
+.case-sec .lead-requests .lead-request-text{margin:.6rem 0 .8rem;padding:.6rem .8rem;max-width:none;border-radius:.6rem;background:#f5f7fb;color:#1e3050;font-size:.9rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.case-sec .lead-requests dl.lead-request-facts{display:block;margin:0}
+.case-sec .lead-requests dl.lead-request-facts > div{display:grid;grid-template-columns:10rem minmax(0,1fr);gap:.75rem;align-items:baseline;padding:.45rem 0}
+.case-sec .lead-requests dl.lead-request-facts > div + div{border-top:1px solid #eef1f6}
+.case-sec .lead-request-facts dt{color:#64748b;font-size:.8rem}
+.case-sec .lead-request-facts dd{margin:0;color:#10234a;font-size:.85rem;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.case-sec .lead-request-assess{margin-top:.9rem}
+@media(max-width:480px){.case-sec .lead-requests dl.lead-request-facts > div{grid-template-columns:1fr;gap:.15rem}}
+
+/* Design workspace: the five "More details" facts fit on one line. */
+.dw-request dl{grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr))}
+/* S27 Communication: customer on the left, Dony on the right, logged calls/messages across. */
+.case-chat{display:grid;gap:1.25rem;margin-top:1rem}
+.case-chat-day h4{display:flex;align-items:center;gap:.75rem;margin:0 0 .75rem;color:#7b889d;font-size:.72rem;font-weight:600}
+.case-chat-day h4::before,.case-chat-day h4::after{content:"";flex:1;height:1px;background:#e6eaf1}
+.case-chat-day ol{display:flex;flex-direction:column;gap:.7rem;margin:0;padding:0;list-style:none}
+.case-chat-day li{max-width:78%;padding:.6rem .85rem;border:1px solid #e6eaf1;border-radius:.9rem}
+.case-chat-day li[data-side="customer"]{align-self:flex-start;border-bottom-left-radius:.25rem;background:#fff}
+.case-chat-day li[data-side="dony"]{align-self:flex-end;border-color:#dceaff;border-bottom-right-radius:.25rem;background:#eaf2ff}
+.case-chat-day li[data-side="log"]{align-self:stretch;max-width:none;border-style:dashed;background:#fafbfd}
+.case-chat-day header{display:flex;flex-wrap:wrap;gap:.25rem .6rem;align-items:baseline;font-size:.72rem;color:#64748b}
+.case-chat-day header b{color:#10234a;font-size:.78rem}
+.case-chat-day p{margin:.3rem 0 0;max-width:none;color:#1e3050;font-size:.88rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.case-chat-empty{margin-top:1rem;color:#64748b;font-size:.88rem}
+
+/* S27 Admin reviews: one card per request for approval. */
+.case-reviews{display:grid;gap:.75rem;margin:1rem 0 0;padding:0;list-style:none}
+.case-reviews > li{padding:.9rem 1rem;border:1px solid #e6eaf1;border-radius:.85rem;background:#fff}
+.case-reviews header{display:flex;gap:.6rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.case-reviews header b{color:#10234a;font-size:.95rem}
+.case-review-status{padding:.15rem .6rem;border-radius:999px;background:#fdf0dc;color:#8a5a00;font-size:.75rem;font-weight:700}
+.case-reviews > li[data-status="Approved"] .case-review-status{background:#e3f4ea;color:#17663a}
+.case-reviews > li[data-status="Rejected"] .case-review-status{background:#fde8e8;color:#9b1c1c}
+.case-reviews dl{margin:.6rem 0 0}
+.case-reviews dl > div{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:.75rem;padding:.4rem 0}
+.case-reviews dl > div + div{border-top:1px solid #eef1f6}
+.case-reviews dt{color:#64748b;font-size:.8rem}
+.case-reviews dd{margin:0;color:#1e3050;font-size:.85rem;line-height:1.45;overflow-wrap:anywhere}
+.case-review-next{margin:.6rem 0 0;max-width:none;padding:.5rem .7rem;border-radius:.6rem;background:#f5f7fb;color:#52627a;font-size:.8rem}
+.case-reviews .pipeline-edit{margin-top:.75rem}
+@media(max-width:480px){.case-reviews dl > div{grid-template-columns:1fr;gap:.15rem}}
+
+/* S27 Design tab: each section is its own card with its title as the largest text, on top. */
+.case-main .lead-designs-list{gap:1.75rem}
+.case-main .lead-designs-list > li{display:grid;gap:.75rem;padding:0;overflow:visible;border:0;border-radius:0;background:none}
+.case-main .lead-designs-list > li + li{padding-top:1.75rem;border-top:2px solid #dde4ee}
+.case-sec,.case-sec + .case-sec{padding:0 1.1rem 1.1rem;border:1px solid #e1e7f0;border-radius:.85rem;background:#fff;overflow:hidden}
+.case-main .case-sec > h3{margin:0 -1.1rem 1rem;padding:.75rem 1.1rem;border-bottom:1px solid #e1e7f0;background:#f1f5fb;color:#0c2854;font-size:1.2rem;font-weight:700;letter-spacing:0;text-transform:none;line-height:1.3}
+.case-main .case-sec .case-design header b,.case-main .case-sec .lead-requests header b{font-size:.95rem;font-weight:650}
+.case-main .case-sec .design-version-item summary h3{font-size:.95rem}
+.case-main .lead-designs > .case-fold > summary > span:first-child{color:#0c2854;font-size:1.2rem;font-weight:700}

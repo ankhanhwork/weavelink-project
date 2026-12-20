@@ -21,7 +21,7 @@ async function notify(client:PoolClient,id:string,cancelled:boolean,eventType=ca
   const type=eventType;
   const event=(await client.query("insert into app_private.outbox_events(source_module,source_entity_type,source_entity_id,event_type,payload_json) values('MFG-05','DesignRequest',$1,$2,jsonb_build_object('request_id',$1::uuid)) returning outbox_event_id",[id,type])).rows[0];
   await client.query(`insert into app_private.notifications(recipient_user_id,source_event_id,type,title,body,target_route)
-    select user_id,$1,$2,$3,$4,$5 from app_private.staff_accounts where role='SalesAdmin' and status='Active'`,[event.outbox_event_id,type,cancelled?"Design request cancelled":"Design request submitted",cancelled?"The Customer cancelled an unassigned request.":"A Customer request awaits classified lead triage. No fee or assignment has been created.",`/admin/design-requests?request_id=${id}`]);
+    select user_id,$1,$2,$3,$4,$5 from app_private.staff_accounts where role='SalesAdmin' and status='Active'`,[event.outbox_event_id,type,...(type==="DesignFeeAccepted"?["Design fee accepted","The Customer accepted the design fee. Work on the design can start."]:cancelled?["Design request cancelled","The Customer cancelled an unassigned request."]:["Design request submitted","A Customer request awaits classified lead triage. No fee or assignment has been created."]),`/admin/design-requests?request_id=${id}`]);
 }
 export async function submitRequest(request:Request){
   try{
@@ -37,7 +37,7 @@ export async function submitRequest(request:Request){
         if(!asset)throw new DesignError(422,"INVALID_ATTACHMENT","Reference images must be owned and checked PNG/JPEG/WebP up to 10 MiB.");
       }
       const id=randomUUID();
-      await client.query("insert into app_private.design_requests(design_request_id,customer_id,product_id,product_version_id,requirements,requested_deadline,buyer_type) values($1,$2,$3,$4,$5,$6,$7)",[id,actor,input.product_id,rules.product_version_id,input.requirements,input.requested_deadline,input.buyer_type]);
+      await client.query("insert into app_private.design_requests(design_request_id,customer_id,product_id,product_version_id,requirements,requested_deadline,buyer_type,estimated_quantity,contact_phone,company_name) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",[id,actor,input.product_id,rules.product_version_id,input.requirements,input.requested_deadline,input.buyer_type,input.estimated_quantity,input.contact_phone,input.company_name]);
       for(const [order,asset] of input.attachment_ids.entries())await client.query("insert into app_private.design_request_assets(design_request_id,asset_id,display_order) values($1,$2,$3)",[id,asset,order]);
       await notify(client,id,false);
       const result={request_id:id,state:"Submitted",version:1,fee_vnd:null,target_route:`/design-requests/${id}`};
@@ -58,7 +58,7 @@ export async function readRequest(request:Request,id:string){
       const assets=(await client.query("select asset_id from app_private.design_request_assets where design_request_id=$1 order by display_order",[id])).rows;
       const shared_versions=(await client.query(`select d.design_id,d.shared_version=v.version as is_current,app_private.orderable_product_version(v.design_version_id) is not null as orderable,v.design_version_id,v.version,v.source,v.review_state,v.change_note,v.created_at,
         jsonb_build_object('material',v.configuration_json->>'material','color',v.configuration_json->>'color','print_method',(select m.name from app_private.print_methods m where m.print_method_id::text=v.configuration_json->>'print_method')) as configuration,
-        coalesce((select jsonb_agg(jsonb_build_object('asset_id',pl.asset_id,'side',pl.side) order by pl.placement_id) from app_private.design_placements pl where pl.design_version_id=v.design_version_id),'[]') as assets,
+        coalesce((select jsonb_build_array(jsonb_build_object('asset_id',m.asset_id,'side','Mockup')) from app_private.design_version_mockups m where m.design_version_id=v.design_version_id),(select jsonb_agg(jsonb_build_object('asset_id',pl.asset_id,'side',pl.side) order by pl.placement_id) from app_private.design_placements pl where pl.design_version_id=v.design_version_id),'[]') as assets,
         (select to_jsonb(f) from app_private.design_feedback f where f.design_version_id=v.design_version_id) as feedback,
         (select to_jsonb(a) from app_private.customer_approvals a where a.design_version_id=v.design_version_id) as approval,
         coalesce((select jsonb_agg(to_jsonb(s) order by s.created_at) from app_private.staff_replies s where s.design_version_id=v.design_version_id),'[]') as replies
@@ -73,7 +73,7 @@ export async function readSharedDesignImage(request:Request,id:string,versionId:
  try{
   if(![id,versionId,assetId].every(uuid.test.bind(uuid)))throw new DesignError(404,"NOT_FOUND","Image not found.");
   return await designOwner(request,async(client,actor)=>{
-   const row=(await client.query(`select a.storage_key,a.size_bytes,a.mime_type from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id join app_private.design_placements pl on pl.design_version_id=v.design_version_id join app_private.assets a on a.asset_id=pl.asset_id where d.source_design_request_id=$1 and d.customer_id=$2 and v.design_version_id=$3 and pl.asset_id=$4 and v.source in ('DonyDesign','DonyTechnicalAdjustment') and v.review_state in ('SharedForReview','Approved','Superseded')`,[id,actor,versionId,assetId])).rows[0];
+   const row=(await client.query(`select a.storage_key,a.size_bytes,a.mime_type from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id join app_private.assets a on a.asset_id=$4 where d.source_design_request_id=$1 and d.customer_id=$2 and v.design_version_id=$3 and (exists(select 1 from app_private.design_placements pl where pl.design_version_id=v.design_version_id and pl.asset_id=$4) or exists(select 1 from app_private.design_version_mockups m where m.design_version_id=v.design_version_id and m.asset_id=$4)) and v.source in ('DonyDesign','DonyTechnicalAdjustment') and v.review_state in ('SharedForReview','Approved','Superseded')`,[id,actor,versionId,assetId])).rows[0];
    if(!row)throw new DesignError(404,"NOT_FOUND","Image not found.");const data=await readStorageImage(row.storage_key);if(data.length!==Number(row.size_bytes))throw new Error("Stored image mismatch");const mime=({PNG:"image/png",JPEG:"image/jpeg",WebP:"image/webp"} as Record<string,string>)[row.mime_type];if(!mime)throw new DesignError(404,"NOT_FOUND","Image not found.");return new Response(new Uint8Array(data),{headers:{...headers,"Content-Type":mime,"X-Content-Type-Options":"nosniff","Cache-Control":"private, no-store"}});
   });
  }catch(error){return designFailure(error);}
@@ -115,7 +115,11 @@ export async function listRequests(request:Request){
     return await designOwner(request,async(client,actor)=>{
       const args=[actor,product,state];
       const total=(await client.query("select count(*)::integer as total from app_private.design_requests r where customer_id=$1 and ($2::uuid is null or product_id=$2) and ($3::text is null or state=$3)",args)).rows[0].total;
-      const requests=(await client.query(`select r.design_request_id as request_id,r.product_id,p.name,r.state,r.version,r.created_at
+      const requests=(await client.query(`select r.design_request_id as request_id,r.product_id,p.name,r.state,r.version,r.created_at,
+        (select jsonb_build_object('version_id',v.design_version_id,'version',v.version,'asset_id',coalesce((select m.asset_id from app_private.design_version_mockups m where m.design_version_id=v.design_version_id),(select pl.asset_id from app_private.design_placements pl where pl.design_version_id=v.design_version_id order by pl.placement_id limit 1)))
+          from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id
+          where d.source_design_request_id=r.design_request_id and d.customer_id=r.customer_id and v.source in ('DonyDesign','DonyTechnicalAdjustment') and v.review_state in ('SharedForReview','Approved','Superseded')
+          order by v.created_at desc,v.design_version_id limit 1) as cover
         from app_private.design_requests r join app_private.product_versions p using(product_version_id)
         where r.customer_id=$1 and ($2::uuid is null or r.product_id=$2) and ($3::text is null or r.state=$3)
         order by r.created_at desc,r.design_request_id limit 12 offset $4`,[...args,(page-1)*12])).rows;

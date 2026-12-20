@@ -117,7 +117,7 @@ These exceptions avoid inventing unsupported business data merely to reach five 
 | `data/schema/schema-MFG-01.sql` through `data/schema/schema-MFG-12.sql` | S7 | SQLite validation schema; all foreign keys are deferrable and validated at seed-load commit |
 | `data/schema/load_seed.py` | S7 | Creates the schema and imports numerically ordered CSV files in filename order |
 | `data/seed/generate_seed.py` | S5 | Complete; version-controlled deterministic generator |
-| `data/seed/*.csv` (74 files) | S5/S7 | Complete; generated, version-controlled, and numerically ordered for deterministic SQLite loading |
+| `data/seed/*.csv` (75 files) | S5/S7 | Complete; generated, version-controlled, and numerically ordered for deterministic SQLite loading |
 | `data/05-review.md` | S6 | Complete |
 | `data/06-edge-case-register.md` | S7 | Complete; data-rule and edge-case coverage evidence |
 | `data/07-end-to-end-traceability.md` | S7 | Complete; exact PRD-to-FR-to-seed-to-screen review index |
@@ -132,3 +132,27 @@ These exceptions avoid inventing unsupported business data merely to reach five 
 - The validation schema keeps its single-column primary-key convention, so link tables have surrogate ids here; the Supabase migration uses composite keys.
 - Adding tables renumbered the generated CSV prefixes (owner approved removing the superseded files).
 - Checks: generate_seed.py all assertions PASS; check_data_package.py PASS (74 tables, 97 relationships); load_seed.py PASS; check_end_to_end_traceability.py PASS.
+
+## Change 2026-12-18 — MFG-06 buyer contact, citizen ID, Individual buyers and sample fee
+
+- Source: Owner decisions 2026-12-16 and 2026-12-18 in `spec-MFG-06.md`, `spec-MFG-09.md`, S30 and S33. Owner approved this data change on 2026-12-18.
+- New optional columns `contact_phone`, `contact_email` and `signer_position` on `quotes`, `orders` and `contracts`; new columns `sample_choice` and `sample_fee_vnd` on `quotes` and `orders`; buyer type Individual.
+- New MFG-06 table `order_buyer_ids` for the citizen ID of Individual buyers. All five seeded numbers are visibly fake (`000000000002` to `000000000012`).
+- Seed orders now cover five Individual orders, one stored Reseller Shop order without buyer contact, and all three sample choices. Order 5 has 50 garments so that the sample is required and free. Amounts derived from order totals changed with the sample fee.
+- Samples were linked to the wrong orders: an order's approved sample could belong to another order and not be Approved. Sample 1 now belongs to order 3 and sample 3 to order 9; orders and contracts bind their own Approved sample, or none when the sample was skipped. The generator asserts this.
+- `03-erd.mmd` differed from the embedded copy in one label since 2026-11-25 ("may hold employee role"), so `check_data_package.py` failed. The file now uses the later wording, "may hold employee account".
+- The new table renumbered CSV files 67 to 74, which are now 68 to 75.
+- Not covered at that time, done in the next change: the buyer type on `design_requests`, the Individual model on `consultations`, and seed unit prices that follow the volume tiers.
+- Output: 75 CSV files, 739 rows.
+- Checks: generate_seed.py all assertions PASS; check_data_package.py PASS (75 tables, 98 relationships); load_seed.py PASS; check_end_to_end_traceability.py PASS.
+
+## Change 2026-12-18 — Declared buyer type and prices that follow the price list
+
+- Source: Owner decisions 2026-12-16 in `spec-MFG-04.md` §5.6.2, S24 §9a and S27 (Customer-declared model). Owner approved this data change on 2026-12-18.
+- `design_requests.buyer_type` is new and optional; `consultations.customer_model` also allows Individual. The seed lead takes the type declared on the Customer's first request; request 1 has none, so its lead stays Unclassified.
+- Every product now has MOQ 10, at most 499 garments per order, and the tiers 10–49, 50–99, 100–299 and 300–499. The higher tiers are 95%, 90% and 85% of the first price. This is the later owner decision of 2026-12-16 recorded in `docs/build/build-log.md` and used by the live catalogue; §5.6.2 was updated to it on 2026-12-18.
+- Order unit price = volume tier + material surcharge + print surcharge (BR-008). The sample fee uses the first tier. Totals, deposits, contracts, payments, refunds and flexible incentives are derived from it, and the generator asserts the price of every order.
+- Orders for jackets and protective wear named 100% cotton, which those products do not offer. They now use an offered material, with screen print because direct print needs 80% cotton.
+- Known and unchanged: some orders use a design made for another product, because seven designs are shared by twelve orders.
+- Output: 75 CSV files, 744 rows.
+- Checks: generate_seed.py all assertions PASS; check_data_package.py PASS (75 tables, 98 relationships); load_seed.py PASS; check_end_to_end_traceability.py PASS.

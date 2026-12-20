@@ -113,8 +113,10 @@ export async function CustomerProfile({ id, base }: { id: string; base: string }
             <dl className="cust-facts">
               {latest.buyer_legal_name ? <div><dt>Buyer</dt><dd>{String(latest.buyer_legal_name)}</dd></div> : null}
               {latest.buyer_tax_id ? <div><dt>Tax ID</dt><dd>{String(latest.buyer_tax_id)}</dd></div> : null}
+              {latest.contact_phone ? <div><dt>Contact phone</dt><dd><a href={`tel:${latest.contact_phone}`}>{String(latest.contact_phone)}</a></dd></div> : null}
+              {latest.contact_email ? <div><dt>Contact email</dt><dd><a href={`mailto:${latest.contact_email}`}>{String(latest.contact_email)}</a></dd></div> : null}
               <div><dt>Recipient</dt><dd>{String(latest.recipient_name ?? "—")}</dd></div>
-              <div><dt>Phone</dt><dd>{latest.phone ? <a href={`tel:${latest.phone}`}>{String(latest.phone)}</a> : "—"}</dd></div>
+              <div><dt>{latest.contact_phone ? "Recipient phone" : "Phone"}</dt><dd>{latest.phone ? <a href={`tel:${latest.phone}`}>{String(latest.phone)}</a> : "—"}</dd></div>
               <div><dt>Shipping address</dt><dd>{[latest.address_line, latest.ward, latest.province, latest.country].filter(Boolean).join(", ") || "—"}</dd></div>
               {latest.billing_address ? <div><dt>Billing address</dt><dd>{String(latest.billing_address)}</dd></div> : null}
             </dl>}
