@@ -6973,3 +6973,9 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Owner asked for `docs/spec` to match the offline design service: MFG-05 (v1.5), S24, S25, S26, S29, S30, S35, S37 and the function list. Older text is kept and marked as superseded by the dated sections.
 - Documentation only; no application tests rerun.
+
+## 2026-12-20 — Ngọc Anh — dev-na-lead-header — Lead case page layout
+
+- Title, status, hint and stage actions are one header card; Customer card has a "CRM Profile" tag and copy buttons for phone and email; Product card restyled. Actions and their rules are unchanged.
+- Checks: typecheck, `npm test` 478/478, `npm run build`; layout viewed with mock markup only (signed-in page not run).
+- Follow-up (owner approved): removed the inline Final design section (the "View final design" button stays), duplicate status badges on a request case, "Assigned to", an empty "Committed due", and the merge status before an order exists. Checks rerun after this change.

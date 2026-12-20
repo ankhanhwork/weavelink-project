@@ -88,18 +88,17 @@ function Assessment({r,classified,owned,onDone}:{r:LeadRequest;classified:boolea
   {error&&<p role="alert">{error}</p>}</div>;
 }
 
-export function LeadRequests({requests,consultationId,admin=false,classified=true,owned=false,onChanged=()=>{},onRequestReview}:{requests:LeadRequest[];consultationId:string;admin?:boolean;classified?:boolean;owned?:boolean;onChanged?:()=>void;onRequestReview?:(details:string)=>Promise<boolean>}){
+export function LeadRequests({requests,consultationId,admin=false,classified=true,owned=false,onChanged=()=>{},onRequestReview,showState=true}:{showState?:boolean;requests:LeadRequest[];consultationId:string;admin?:boolean;classified?:boolean;owned?:boolean;onChanged?:()=>void;onRequestReview?:(details:string)=>Promise<boolean>}){
  if(!requests.length)return <p className="lead-requests-empty">No design request yet. The Customer creates one at S24.</p>;
  return <ol className="lead-requests">{requests.map(r=><li key={r.request_id} className={awaitingAssessment(r.state)?"is-awaiting":""}>
-  <header><b>Request {`YC-${r.request_id.slice(0,8).toUpperCase()}`}</b><span className={`lead-request-state is-${r.state.toLowerCase()}`}>{stateLabel[r.state]??r.state}</span><small>Submitted {when(r.created_at)}</small></header>
+  <header><b>Request {`YC-${r.request_id.slice(0,8).toUpperCase()}`}</b>{showState&&<span className={`lead-request-state is-${r.state.toLowerCase()}`}>{stateLabel[r.state]??r.state}</span>}<small>Submitted {when(r.created_at)}</small></header>
   {r.state==="Cancelled"&&<CustomerCancelled requestId={r.request_id}/>}
   <p className="lead-request-text">{r.requirements}</p>
   <dl className="lead-request-facts">
    {r.requested_deadline&&<div><dt>Customer deadline</dt><dd>{day(r.requested_deadline)}</dd></div>}
    <div><dt>Assessment</dt><dd>{assessment(r)}</dd></div>
    <div><dt>Design fee</dt><dd>{requestFee(r)}</dd></div>
-   <div><dt>Committed due</dt><dd>{requestDue(r)}</dd></div>
-   {r.assignee_name&&<div><dt>Assigned to</dt><dd>{r.assignee_name}</dd></div>}
+   {r.committed_due_at&&<div><dt>Committed due</dt><dd>{requestDue(r)}</dd></div>}
    {!r.designs.length&&<div><dt>Designs</dt><dd>{["Assigned","InProgress"].includes(r.state)?<a href={workspaceHref(`/consultant/design-workspace/new?lead=${consultationId}&request_id=${r.request_id}`)}>Add final design</a>:"—"}</dd></div>}
   </dl>
   {admin&&(awaitingAssessment(r.state)||r.state==="FeeProposed")&&<Assessment r={r} classified={classified} owned={owned} onDone={onChanged}/>}

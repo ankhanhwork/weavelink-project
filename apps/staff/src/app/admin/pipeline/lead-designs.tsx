@@ -14,7 +14,6 @@ type Command=(b:Record<string,unknown>)=>Promise<boolean>;
 const CHECKLIST:Record<string,[string,string][]>={
  BusinessBuyer:[["garment_type","Garment type"],["colours","Colours"],["material","Material"],["logo_placement","Logo/artwork placement"],["size_mix","Size mix"],["spec_notes","Specification notes"]],
  ResellerShop:[["artwork_received","Artwork/tech pack received"],["fabric","Fabric"],["size_chart","Size chart"],["print_method","Printing/embroidery method"],["private_label","Private label / brand label"]]};
-const SOURCE:Record<string,string>={CustomerUploaded:"Customer uploaded (S20)",CustomerProvidedImport:"Customer provided (imported)",DonyTechnicalAdjustment:"Dony technical adjustment",DonyDesign:"Dony design"};
 const when=(t:string)=>new Date(t).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"});
 
 /** Workspace links carry the validated way back to this exact lead (S27 §5: back preserves the open lead). */
@@ -23,37 +22,22 @@ export function workspaceHref(path:string){
  return `${path}${path.includes("?")?"&":"?"}return=${encodeURIComponent(location.pathname+location.search)}`;
 }
 
-type Files=Record<string,{mockup:string|null;back:string|null;extras:string[];assets:string[]}>;
-/** The final design only (owner decision 2026-12-19); the images come from the workspace read, which applies the lead scope. */
-function FinalDesignFiles({design}:{design:LeadDesign}){
- const[files,setFiles]=useState<Files>({}),id=design.design_id,count=design.versions.length;
- useEffect(()=>{const c=new AbortController();
-  fetch(`/api/consultant/design-workspace?design_id=${id}`,{cache:"no-store",signal:c.signal}).then(r=>r.ok?r.json():null).then(b=>setFiles(Object.fromEntries((b?.versions??[]).map((v:{design_version_id:string;mockup_asset_id?:string|null;back_asset_id?:string|null;extra_asset_ids?:string[];assets?:{asset_id:string}[]})=>[v.design_version_id,{mockup:v.mockup_asset_id??null,back:v.back_asset_id??null,extras:v.extra_asset_ids??[],assets:(v.assets??[]).map(a=>a.asset_id)}])))).catch(()=>{});
-  return()=>c.abort();},[id,count]);
- const src=(asset:string)=>`/api/consultant/design-workspace/${id}/images/${asset}`;
- const final=[...design.versions].sort((a,z)=>z.version-a.version).find(v=>v.review_state==="Approved");
- if(!final)return null;
- const shown=files[final.design_version_id];
- return <><p className="lead-designs-meta"><span>{SOURCE[final.source]??final.source}</span> · <time>{when(final.created_at)}</time></p>
-  {shown&&<div className="design-version-files">{shown.mockup&&<figure><img loading="lazy" alt="Front" src={src(shown.mockup)} onError={e=>e.currentTarget.parentElement!.classList.add("is-file")}/><figcaption>Front</figcaption></figure>}{shown.back&&<figure><img loading="lazy" alt="Back" src={src(shown.back)} onError={e=>e.currentTarget.parentElement!.classList.add("is-file")}/><figcaption>Back</figcaption></figure>}{shown.extras.map(a=><figure key={a}><img loading="lazy" alt="Other file" src={src(a)} onError={e=>e.currentTarget.parentElement!.classList.add("is-file")}/><figcaption>Other file</figcaption></figure>)}{shown.assets.map(a=><figure key={a}><img loading="lazy" alt="Print file" src={src(a)} onError={e=>e.currentTarget.parentElement!.classList.add("is-file")}/><figcaption>Print file</figcaption></figure>)}</div>}</>;
-}
-
-export function LeadDesigns({lead,designs,requests,requestCard,linkable,busy,command}:{lead:ReadinessLead;designs:LeadDesign[];requests:LeadRequest[];requestCard:(r:LeadRequest)=>ReactNode;linkable:{design_id:string;name:string|null;current_version:number;status:string}[];busy:boolean;command:Command}){
+export function LeadDesigns({oneRequest=false,lead,designs,requests,requestCard,linkable,busy,command}:{oneRequest?:boolean;lead:ReadinessLead;designs:LeadDesign[];requests:LeadRequest[];requestCard:(r:LeadRequest)=>ReactNode;linkable:{design_id:string;name:string|null;current_version:number;status:string}[];busy:boolean;command:Command}){
  const[link,setLink]=useState(""),[reason,setReason]=useState(lead.technical_adjustment_reason??"");
  const base={consultation_id:lead.consultation_id,expected_version:Number(lead.version)},closed=lead.pipeline_stage.startsWith("CLOSED_");
  const items=CHECKLIST[lead.customer_model??"BusinessBuyer"]??CHECKLIST.BusinessBuyer,checked=lead.design_checklist??{};
  const inScope=designs.filter(d=>d.design_scope==="InScope"),ready=lead.design_readiness==="ReadyForQuotation";
  const missing=[!inScope.length&&"no design is In scope",inScope.some(d=>!d.orderable)&&"an In scope design is not approved/orderable yet",lead.technical_adjustment_required&&"technical adjustment is required",items.some(([k])=>!checked[k])&&"the checklist is incomplete",!["DESIGN_CONSULTATION","PROPOSAL_QUOTATION"].includes(lead.pipeline_stage)&&"the lead is not in Design & Spec Alignment yet"].filter(Boolean);
- // One block per request (newest first): product, what the customer asked, then the final design. Designs with no request follow.
+ // One block per request (newest first): product, then what the customer asked. Designs with no request follow.
  const groups:{request:LeadRequest|null;items:LeadDesign[]}[]=[...requests.map(r=>({request:r,items:designs.filter(d=>d.request_id===r.request_id)})),
   ...designs.filter(d=>!requests.some(r=>r.request_id===d.request_id)).map(d=>({request:null,items:[d]}))];
  return <section className="lead-designs" aria-label="Designs">
   {!designs.length&&!requests.length&&<p>No design linked yet. {!closed&&<a href={workspaceHref(`/consultant/design-workspace/new?lead=${lead.consultation_id}`)}>Start design workspace</a>}</p>}
   <ol className="lead-designs-list">{groups.map(({request:r,items:ds})=><li key={r?.request_id??ds[0].design_id}>
-   <section className="case-sec"><h3>Product</h3>
+   <section className="case-sec case-product"><h3>Product</h3>
     {!ds.length&&<div className="case-design"><header><b>{r?.product_name}</b></header></div>}
     {ds.map(d=><div key={d.design_id} className={`case-design${d.design_scope==="Dropped"?" is-dropped":""}`}>
-     <header><b>{d.name??r?.product_name??"Design"}</b> <span className="pipeline-badge">{d.design_scope==="InScope"?"In scope":"Dropped"}</span> <span className="pipeline-badge">{d.status}</span>
+     <header><b>{d.name??r?.product_name??"Design"}</b> <span className="pipeline-badge">{d.design_scope==="InScope"?"In scope":"Dropped"}</span> {!oneRequest&&<span className="pipeline-badge">{d.status}</span>}
       {d.orderable?<span className="pipeline-badge is-ready">Orderable</span>:<span className="pipeline-badge">Not orderable</span>}</header>
      <p className="lead-designs-meta"><a className="case-open" href={workspaceHref(`/consultant/design-workspace/${d.design_id}`)}>View final design</a>
       {!closed&&(d.design_scope==="InScope"?<button type="button" className="pipeline-link" disabled={busy} onClick={()=>void command({...base,action:"drop_design",design_id:d.design_id})}>Mark as dropped</button>
@@ -62,9 +46,6 @@ export function LeadDesigns({lead,designs,requests,requestCard,linkable,busy,com
     {r?.estimated_quantity?<p className="case-sec-fact"><span>Expected quantity</span> <b>{r.estimated_quantity}</b></p>:null}
    </section>
    {r&&<section className="case-sec"><h3>Customer's request</h3>{requestCard(r)}</section>}
-   {ds.some(d=>d.versions.some(v=>v.review_state==="Approved"))&&<section className="case-sec"><h3>Final design</h3>
-    {ds.map(d=><FinalDesignFiles key={d.design_id} design={d}/>)}
-   </section>}
   </li>)}</ol>
   {(designs.length>0||!requests.length)&&<details className="case-fold" open={lead.pipeline_stage==="DESIGN_CONSULTATION"}>
   <summary><span>Quotation checklist</span> ({items.filter(([k])=>checked[k]).length}/{items.length}) <span className={`pipeline-badge${ready?" is-ready":""}`}>{ready?"Ready for quotation":"Not ready"}</span></summary>

@@ -292,12 +292,12 @@ export function SalesCasePage({id,salesView}:{id:string;salesView:boolean}){
     {state?.error?<><h1>Sales case</h1><p role="alert">{state.error}</p></>:record?<>
       {(()=>{
         const head=(badge:ReactNode)=><header className="case-head"><h1>{record.reference}</h1>
-          <p>{!record.consultation_id&&<><span>{record.customer_name}</span>{record.product&&<span>{record.product}</span>}</>}<span className="pipeline-badge">{stageLabel[record.stage]??record.stage}</span>{!record.order_id&&<CaseStatus record={record}/>}<MergeStatus record={record}/>{badge}</p>
+          <p>{!record.consultation_id&&<><span>{record.customer_name}</span>{record.product&&<span>{record.product}</span>}</>}<span className="pipeline-badge">{stageLabel[record.stage]??record.stage}</span>{!record.order_id&&<CaseStatus record={record}/>}{record.order_id&&<MergeStatus record={record}/>}{badge}</p>
         </header>;
-        const body=(top:ReactNode,orderTab:ReactNode)=>record.consultation_id
-          ?<SalesCaseCrm key={record.case_id} id={record.consultation_id} requestId={record.request_id} admin={record.can_assign===true} salesView={salesView} converted={!!record.order_id} top={top} orderTab={orderTab}/>
-          :<>{top}{orderTab}{record.request_id&&!salesView&&record.can_assign&&<Link href="/admin/design-requests">Review design request</Link>}</>;
-        return record.order_id?<PipelineOrderDetail id={record.order_id} salesView={salesView} render={(top,orderTab,badge)=><>{head(badge)}{body(top,orderTab)}</>}/>:<>{head(null)}{body(null,null)}</>;
+        const body=(header:ReactNode,top:ReactNode,orderTab:ReactNode)=>record.consultation_id
+          ?<SalesCaseCrm key={record.case_id} id={record.consultation_id} requestId={record.request_id} admin={record.can_assign===true} salesView={salesView} converted={!!record.order_id} header={header} top={top} orderTab={orderTab}/>
+          :<>{header}{top}{orderTab}{record.request_id&&!salesView&&record.can_assign&&<Link href="/admin/design-requests">Review design request</Link>}</>;
+        return record.order_id?<PipelineOrderDetail id={record.order_id} salesView={salesView} render={(top,orderTab,badge)=>body(head(badge),top,orderTab)}/>:body(head(null),null,null);
       })()}
     </>:<p role="status">Loading case…</p>}
   </main>;
