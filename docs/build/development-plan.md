@@ -733,3 +733,16 @@ Các số §11–63 là số cũ, không phải thứ tự task mới. Hai mục
 **Vercel telemetry · 27/11/2026.** PR tích hợp vào dev gộp Staff Web Analytics (#63), Storefront Speed Insights (#64) và Staff Speed Insights (#65). Cần xác nhận dữ liệu đến đúng project sau khi triển khai.
 
 **Merge status · 13/12/2026.** Sales Pipeline displays registration and actual shared production status. Lead In customer selection awaits a decision on how it relates to the S31 quote consent and eligibility requirements.
+
+## Quyết định chủ dự án 2026-12-19 — Design service và file của đơn hàng
+
+- Khách và Dony trao đổi thiết kế ngoài hệ thống (điện thoại/Zalo). Web không còn duyệt proof, yêu cầu sửa hay trả lời; Sales chỉ tải lên bản chốt (mặt trước, mặt sau, logo). Số điện thoại bắt buộc, mô tả yêu cầu không còn độ dài tối thiểu. Quyết định này thay luồng review trong S24/S26/S29; phí thiết kế Complex giữ nguyên.
+- Mỗi đơn lưu riêng ảnh mặt trước, mặt sau, file logo và bản vẽ kỹ thuật (Sales Admin tải sau) trong `app_private.order_design_files`; sửa trong My designs không đổi đơn.
+- Trạng thái: code trên nhánh `dev-na-design-service-offline`, chưa commit. Migration `20261219090000` chưa áp dụng lên database chung; chờ chủ dự án duyệt.
+
+### Bổ sung 2026-12-19 — thông số in, thay bản chốt, yêu cầu huỷ
+
+- Staff ghi vải, màu, kiểu in, mặt in cùng lúc up bản chốt; bỏ ô vị trí/kích thước (ghi trong bản vẽ kỹ thuật); khách chỉ xem.
+- Staff được thay bản chốt ghi nhầm; đơn đã đặt giữ bản cũ.
+- Sau khi đã làm thiết kế/sample, khách muốn huỷ phải gửi yêu cầu → Sales Admin báo số tiền → khách thanh toán mô phỏng → Sales Admin duyệt. Bỏ nút yêu cầu sửa sample.
+- Khác với `docs/spec/` hiện tại (chưa sửa spec). Migration `20261219090000` chưa chạy trên database nào.
