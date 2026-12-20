@@ -1,0 +1,203 @@
+{
+ "app": "staff",
+ "role": "salesAdmin",
+ "origin": "http://localhost:3001",
+ "widths": [
+  1440,
+  360
+ ],
+ "private": false,
+ "tags": [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22aa"
+ ],
+ "scannedAt": "2026-12-20T19:02:51.729Z",
+ "screenshots": "JPEG quality 60, pages wider than 960 px resampled to 960 px; full-resolution PNGs kept outside Git under .local/ui-raw/",
+ "results": [
+  {
+   "path": "/admin/products/new",
+   "width": 1440,
+   "role": "salesAdmin",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/admin/products/new",
+   "title": "WeaveLink | Staff - New product",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "01_admin-products-new_1440.jpg",
+   "axe": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": 1,
+     "targets": [
+      ".language-toggle > button[type=\"button\"]:nth-child(2)"
+     ]
+    },
+    {
+     "id": "scrollable-region-focusable",
+     "impact": "serious",
+     "help": "Scrollable region must have keyboard access",
+     "nodes": 1,
+     "targets": [
+      ".pe-side"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 45,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"DONY STAFF PORTAL\"",
+     "button \"Sales Admin\"",
+     "a \"Sales Pipeline\"",
+     "a \"Production Planning\"",
+     "a \"Customer\"",
+     "a \"Contract\"",
+     "a \"Product\"",
+     "a \"Analytics\"",
+     "button \"Collapse menu\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications, 73 unread\"",
+     "button \"My account\"",
+     "button[role=tab] \"Basics\"",
+     "button[role=tab] \"Pricing\"",
+     "button[role=tab] \"Sizes, colours, fabrics\"",
+     "button[role=tab] \"Printing\"",
+     "button[role=tab] \"Images\"",
+     "button[role=tab] \"Production\"",
+     "input \"\"",
+     "input \"\"",
+     "select \"Select category Workwear Jackets Headwear Accessor\"",
+     "select \"Select branch Uniforms Workwear\"",
+     "select \"Select sub-category Áo thun & Polo › Áo thun cổ tr\"",
+     "select \"Not set Unisex Men Women\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "a \"Cancel\"",
+     "button \"Save draft\"",
+     "button \"Save and publish\"",
+     "div \"CATALOG PREVIEW No cover image Untitled draft SKU \""
+    ]
+   }
+  },
+  {
+   "path": "/admin/products/new",
+   "width": 360,
+   "role": "salesAdmin",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/admin/products/new",
+   "title": "WeaveLink | Staff - New product",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "02_admin-products-new_360.jpg",
+   "axe": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "nodes": 1,
+     "targets": [
+      ".language-toggle > button[type=\"button\"]:nth-child(2)"
+     ]
+    },
+    {
+     "id": "scrollable-region-focusable",
+     "impact": "serious",
+     "help": "Scrollable region must have keyboard access",
+     "nodes": 1,
+     "targets": [
+      ".pe-side"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 45,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"DONY STAFF PORTAL\"",
+     "button \"Sales Admin\"",
+     "a \"Sales Pipeline\"",
+     "a \"Production Planning\"",
+     "a \"Customer\"",
+     "a \"Contract\"",
+     "a \"Product\"",
+     "a \"Analytics\"",
+     "button \"☰ Menu\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications, 73 unread\"",
+     "button \"My account\"",
+     "button[role=tab] \"Basics\"",
+     "button[role=tab] \"Pricing\"",
+     "button[role=tab] \"Sizes, colours, fabrics\"",
+     "button[role=tab] \"Printing\"",
+     "button[role=tab] \"Images\"",
+     "button[role=tab] \"Production\"",
+     "input \"\"",
+     "input \"\"",
+     "select \"Select category Workwear Jackets Headwear Accessor\"",
+     "select \"Select branch Uniforms Workwear\"",
+     "select \"Select sub-category Áo thun & Polo › Áo thun cổ tr\"",
+     "select \"Not set Unisex Men Women\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "input \"\"",
+     "a \"Cancel\"",
+     "button \"Save draft\"",
+     "button \"Save and publish\"",
+     "div \"CATALOG PREVIEW No cover image Untitled draft SKU \""
+    ]
+   }
+  }
+ ]
+}

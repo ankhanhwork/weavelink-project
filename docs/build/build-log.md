@@ -7202,3 +7202,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - `tools/ui_scan.mjs` gained `--private`: screenshots stay in `.local/ui-raw/`, element text is not recorded and attribute values in scanner targets are blanked. Used for every Staff page that shows customer data. New `tests/ui/staff-dialog-checks.mjs`.
 - Service usage: Supabase MCP read-only queries for fixture ids; local Staff reads and sign-ins. Nothing saved; no n8n, Vercel or email.
 - Remaining: C4-7 (ST-UI-004; ST-UI-005 waits for the lead).
+
+### 2026-12-21 03:45 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Products, planning and analytics screens (C4-7, ST-UI-004)
+
+- Task: C4-7 part one, ST-UI-004 on local Staff at `8e1c2d7` as the demo Sales Admin, 1440 and 360 px. ST-UI-005 (System Admin) still waits for the lead.
+- Result: FAIL. New open defect BUG-38 (product editor side panel not keyboard-scrollable, Low). BUG-35 now includes the Products list, which is wider than the page even at 1440 px, and the Categories table at 360 px; BUG-34 and BUG-37 also apply here. Pass: all pages load, keyboard reach, production planning, and S47 charts have labels and a daily data table.
+- The first load of `/admin/products/new` showed the designed error state after a 5.2 s server response; three reloads and a second scan showed the form.
+- New `tests/ui/staff-chart-checks.mjs` (counts charts, labels and nearby tables; prints no figures).
+- Service usage: local Staff reads and sign-ins; nothing saved; no n8n, Vercel or email.
+- Remaining: ST-UI-005 after the lead's answer; C4-8 onward (reliability).
