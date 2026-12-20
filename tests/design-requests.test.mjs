@@ -125,7 +125,9 @@ test("Optional contact fields are validated and a company name is kept only for 
 test("Order pre-fill takes the source request first and never carries buyer identity to another buyer",()=>{
  const last={buyer_legal_name:"Old Co",buyer_tax_id:"123",billing_address:"Old street",phone:"0900000000",ward:"W1"};
  assert.deepEqual(requestPrefill("BusinessBuyer",last,{buyer_type:"BusinessBuyer",contact_phone:null,company_name:"Old Co"}),last);
- assert.deepEqual(requestPrefill("BusinessBuyer",last,{buyer_type:"BusinessBuyer",contact_phone:"0911111111",company_name:"New Co"}),{buyer_legal_name:"New Co",phone:"0911111111",ward:"W1"});
+ assert.deepEqual(requestPrefill("BusinessBuyer",last,{buyer_type:"BusinessBuyer",contact_phone:"0911111111",company_name:"New Co"}),{buyer_legal_name:"New Co",phone:"0911111111",contact_phone:"0911111111",ward:"W1"});
+ // Someone else received the last order: their phone stays, only the buyer's own number follows the request.
+ assert.deepEqual(requestPrefill("BusinessBuyer",{...last,contact_phone:"0922222222"},{buyer_type:"BusinessBuyer",contact_phone:"0911111111",company_name:null}),{...last,contact_phone:"0911111111"});
  assert.deepEqual(requestPrefill("BusinessBuyer",last,{buyer_type:"Individual",contact_phone:null,company_name:null}),{phone:"0900000000",ward:"W1"});
  assert.equal(requestPrefill(null,null,{buyer_type:"Individual",contact_phone:null,company_name:null}),null);
 });

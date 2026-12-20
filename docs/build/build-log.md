@@ -6373,3 +6373,437 @@ Verification on the integrated branch: workspace typecheck and production builds
 ## 2026-12-20 — Nguyễn Hải Minh — dev-nhm-batch-merge — Spec MFG-10 v5.1
 
 - Owner asked for this exact change: `docs/spec/specs/spec-MFG-10.md` updated to v5.1 for the minimum order count (BR-016), customer price share (BR-017), editable settings, and the §5.4 economics formula with coordination cost and new default parameters. No code changed.
+
+### 2026-12-18 02:00 +07:00 — QA (Quốc Anh) — dev-qa-cycle3-approved — Sales separation, cancellation and refund
+
+- Task: C3-9 (ST-SEC-001) and C3-10 (SYS-E2E-001) on `dev` `97b68bb`, with owner approval relayed by the member on 2026-12-18. No application code, migration, spec or `data/` file changed.
+- ST-SEC-001: FAIL 21/22 (run-003). Two Sales users with one customer each cannot see or change the other's lead, orders, designs or customer page, in the API and in the browser; access ends as soon as the lead is reassigned. Runs 001 and 002 also held test errors and are kept.
+- **BUG-24 (Medium, Staff):** a Sales user can log an interaction on a lead that has no owner yet. The check in `sales_log_interaction` is skipped when the owner is empty. It needs a small migration.
+- SYS-E2E-001: PASS 14/14 (run-002) with 12 screenshots. A failed deposit takes nothing; a paid deposit of 665,000 VND is refunded in full after the Customer cancels, also after a first refund failure; a deposit that arrives after cancellation is recorded and refunded without reopening the order. Run-001 stopped on a label the script expected wrongly.
+- Changed: new `tests/integration/ST-SEC-001.mjs`, `tests/integration/ST-SEC-001.expected.sql`, `tests/e2e/sys-e2e-001.e2e.mjs`; two accounts in `tests/integration/lib.mjs`; evidence, registers, reports, QA tracker and development plan.
+- Data written, all synthetic: on the UAT Customer, orders `SO-2026-0080` to `SO-2026-0086` (Cancelled, captured deposits refunded), four design requests (Cancelled), three designs and four leads (two Closed Lost, two Closed Won); three probe interactions from BUG-24. The demo lead was lent to the UAT Sales three times and is back with its owner at Assigned, version 24.
+- Checks before the pull request: typecheck, both builds and `npm test` 456/456 on this branch.
+- Service usage: Supabase MCP read-only queries. No n8n or Vercel calls, no email, no bank.
+- Remaining: C3-11 needs owner approval; C3-12 and C3-13 wait for fixes. The 20 automated cases have no separate runs at `97b68bb`.
+
+### 2026-12-18 02:40 +07:00 — QA (Quốc Anh) — dev-qa-sample-fee-fix — Sample fee fixes, BUG-22 retest and the order to Completed
+
+- Task: at the member's request, fix BUG-18 and BUG-19, retest BUG-22 and run C3-11, whose owner approval the member relayed on 2026-12-18.
+- Cause: `20261216150000` added `orders.sample_fee_vnd`, but the order role could not update it, the total check left it out, and `allocate_design_fee` recomputed the total without it.
+- Migration `20261217191055_order_sample_fee_total.sql`: grants the column right, replaces the total check (`orders_total_with_fees_check`) and corrects that function. Tried in a rolled-back transaction, then applied to `weavelink-database`. No stored row changed.
+- Pages: the Customer order page offers approval again after a revision quote is accepted. The order, payment, production choice, Staff order and Staff contract pages show a "Sample fee" line when there is one.
+- Results: SYS-INT-002 31/33 (BUG-18 and BUG-19 verified; BUG-20 and BUG-21 still open). SYS-E2E-002 15/15 with a direct check that verifies BUG-22. SYS-INT-003, new: an order with a paid sample and one revision goes from quote to Completed; deposit plus balance equals 6,530,000 VND, cancellation is refused from InProduction, and S47 revenue and cash grow by exactly that amount. Its step 4 failed on a script error and passed when repeated read-only.
+- Checks: typecheck, both builds, `npm test` 456/456. The production choice page was checked by typecheck only.
+- Data written, all synthetic: `SO-2026-0087` to `SO-2026-0090` (Cancelled) and two Delivered design requests on the demo Customer; `SO-2026-0091` (Completed, stays in December revenue) on the UAT Customer; designs, contracts and S47 snapshots.
+- Service usage: Supabase MCP (one migration, one rolled-back trial, read-only queries). No n8n or Vercel calls, no email, no bank.
+- Remaining: review and merge through `dev`. BUG-17, BUG-20, BUG-21, BUG-23 and BUG-24 are open. The S47 orders export has no sample fee column, so its parts do not add up to the total for such orders; the columns come from the MFG-11 spec, so the owner decides.
+
+### 2026-12-18 02:50 +07:00 — QA (Quốc Anh) — dev-qa-order-lead-guards — BUG-20, BUG-21 and BUG-24
+
+- Task: at the member's request, fix the three defects, retest them and report progress against the test plan.
+- BUG-20: `approve-digital` answers 409 `REVISED_DESIGN_REQUIRED` while the order still uses the design whose sample was sent back.
+- BUG-21: `createOrder` answers 409 `QUOTE_UNAVAILABLE` for a quote already replaced by a production choice. Both messages have Vietnamese text.
+- BUG-24: migration `20261217192959_sales_log_interaction_owner_check.sql` uses the same owner and Lead In check as the other Sales writes. Applied to `weavelink-database`; no stored row changed.
+- Results: SYS-INT-002 PASS 33/33 for the first time; ST-SEC-001 PASS 22/22 (run-005). Run-004 failed on an error in the reference query and is kept. The owner Sales and the Sales Admin can still log an interaction (200 each).
+- Checks: typecheck, both builds, `npm test` 456/456. The new messages were not viewed on screen.
+- Data written, all synthetic: `SO-2026-0092` to `SO-2026-0096` (Cancelled), two cancelled design requests, two leads (one Closed Lost, one open) and two interactions on the UAT Customer. The demo lead was lent to the UAT Sales twice and is back with its owner at Assigned, version 28.
+- Service usage: Supabase MCP (one migration, read-only queries). No n8n or Vercel calls.
+- Remaining: review and merge through `dev`; BUG-17 and BUG-23; then the final regression (C3-13) and the release recommendation (C3-14).
+
+### 2026-12-18 10:25 +07:00 — QA (Quốc Anh) — dev-qa-order-lead-guards — BUG-17 and BUG-23
+
+- BUG-17: the catalog API sorted by creation date when asked to sort by price, because of operator precedence in `catalog-query.ts`. Parenthesised; a new unit test in `tests/catalog-query.test.mjs` fails without the fix. SF-INT-002 PASS 10/10 (run-003).
+- BUG-23: the design request form now says Dony designs from scratch for companies and individual buyers, with Vietnamese text. Checked in both languages on localhost. S24 §5 still describes Reseller Shops; the spec is not edited.
+- Checks: typecheck, both builds, `npm test` 457/457, test mapping valid.
+- Service usage: Supabase MCP read-only query for the SF-INT-002 reference data. No writes.
+- Remaining: review and merge through `dev`; then C3-13 and C3-14.
+
+## 2026-12-18 — Thanh — dev-thanh-contract-format — Contracts read like formal Vietnamese contracts
+
+- Task: owner request. Contract PDF rebuilt in the usual contract form: national heading and motto, contract number, legal bases, full party blocks, bordered goods table with unit price and total in words, articles, signature block; Times-style font (Tinos replaces Noto Sans). The four Active templates get longer bodies (B2B 17 articles, B2C 12) with no new commercial terms: no penalty rate, deadlines and refund rules unchanged.
+- Changed: staff `lib/{contract-pdf,contract-terms,contract-templates,order-operations,money-words}.ts`, `next.config.mjs`, `package.json`; `docs/build/contract-templates/*.txt`; migration `20261218090000_contract_templates_formal_layout.sql`; `tests/{contract-pdf,contract-template}.test.mjs`.
+- Checks: typecheck pass; `npm test` 457/457; Staff build pass; localhost preview PDFs (nothing saved) for the fixed sample, SO-2026-0041 (B2B, flexible) and SO-2026-0076 (B2C, vi and en), read page by page.
+- Service usage: read-only queries and previews against the shared class database.
+- Database: migration applied to the shared class database on merge (owner approval 2026-12-18). Active versions are now B2B vi v3, B2C vi v3, B2B en v2 and B2C en v2; each stored body matches its file in docs/build/contract-templates.
+- Remaining: Dony's tax ID, representative and position print as dotted lines until Dony confirms them. No real contract was generated or signed with the new form. Legal review before real use.
+
+## 2026-12-18 22:30 +07:00 — Thanh — dev-thanh-order-form-ux — Order form redesign, buyer contact and citizen ID
+
+- Task: owner request. New S30 form and S33 confirmation page; the contract shows the buyer's own contact, the signer's position and, for an Individual, the citizen ID. It previously printed the recipient's phone as Party A's and left the position blank.
+- Changed: storefront `orders/new/{form,unit-combobox}.tsx`, `orders/summary/summary.tsx`, `orders/[id]/detail.tsx`, `globals.css`, `lib/orders.ts`; staff `contract-pdf.ts`, `contract-terms.ts`, `order-operations.ts`, `customer-profile.{ts,tsx}`, order `detail.tsx`; `packages/domain/{address/*,orders/buyer-input.ts,design/request.ts}`; Vietnamese text; tests and the scripts that post quotes; S30, S33, MFG-06, MFG-09.
+- Database: migration `20261218220000_order_buyer_contact.sql` applied to `weavelink-database`: three nullable columns on `orders` and the table `order_buyer_ids` (row-level security, read and insert for the order role only). No stored row changed.
+- Address list: provinces.open-api.vn v2, read 2026-12-18, 34 provinces and 3,321 communes. Ten Đồng Nai communes were changed to wards per the Government news page on Resolution 237/NQ-UBTVQH16. A news article gives Bắc Ninh 45 wards; the source lists 33, and no list of the changed names was found.
+- Checks: typecheck, both builds, `npm test` 463/463. On localhost in Edge: both buyer types from form to order and contract PDF, field errors, edit links, a server refusal without a citizen ID, Vietnamese, 375 px width, Staff delivery details. The full citizen ID was found in the PDF only, not in quotes, API responses or the stored snapshot.
+- SYS-INT-002 was run from a temporary copy that used the new sample-revision form: 32 of 33 steps match. The other step needs the UAT Sales account, whose sign-in failed with the password in the local `.env`; it was skipped, not retested. No evidence folder was added. ST-SEC-001, SYS-INT-003, SYS-E2E-001 and the three `tools/` scripts were updated but not run.
+- Data written, all synthetic: `SO-2026-0107` to `SO-2026-0117` on the demo Customer, all Cancelled, with their designs, quotes, samples, contracts and notices.
+- Service usage: Supabase MCP (one migration, read-only queries); one download of the public address list. No n8n or Vercel calls.
+- Remaining: review and merge through `dev`; `data/` model update; legal review of the citizen ID; Bắc Ninh ward names; the UAT Sales password.
+
+## 2026-12-18 23:05 +07:00 — Thanh — dev-thanh-business-address — Contract address entered as province, ward and street
+
+- Task: owner request, after merging PR 127 into `dev`. The registered business address, and an Individual's separate contract address, use the same fields as delivery: province and ward on one row, street below. Delivery has the same layout; narrow screens stack the fields.
+- Storage is unchanged: one text, "street, ward, province". An older free-text address is split where the parts match the list; the rest stays in the street field for the Customer to check.
+- Changed: storefront `orders/new/form.tsx`, `globals.css`; `packages/domain/{address/units,orders/buyer-input}.ts`; Vietnamese text; `tests/order-buyer-input.test.mjs`; S30.
+- Checks: typecheck, Storefront build, `npm test` 464/464. On localhost in Edge: older address, field errors, confirmation page, edit link, both buyer types, Vietnamese, 375 px width.
+- Data written: synthetic quotes only, no order. Service usage: none beyond the class database through the local app.
+- Remaining: the contract address is checked against the list in the form only; the server checks its length. Review and merge through `dev`.
+
+## 2026-12-18 22:51 +07:00 — Thanh — dev-thanh-data-order-buyer — Data package follows the new order details
+
+- Task: the owner approved updating `data/` for the buyer contact, signer position, citizen ID table, Individual buyers and sample fee.
+- Changed: `data/01` to `07`; `data/data-model-MFG-06.md`, `data-model-MFG-09.md`; `data/schema/schema-MFG-06.sql`, `schema-MFG-09.sql`; `data/seed/generate_seed.py`, `seed-order.json` and CSV files; `data/tools/check_data_package.py`, `generate_sqlite_artifacts.py`. The package has 75 tables and 98 relationships. CSV files 67 to 74 became 68 to 75.
+- Also fixed: the ERD file and its embedded copy differed in one label since 2026-11-25, so `check_data_package.py` failed before this change; seed orders pointed to samples of other orders.
+- Checks: `generate_seed.py` (repeated, same output), `check_data_package.py`, `check_end_to_end_traceability.py` and `load_seed.py` pass; `npm test` 464/464. No app code changed, so no browser check.
+- Service usage: none. The class database was not touched.
+- Remaining: review and merge through `dev`. CSV number prefixes in `data/06` and `data/07` are out of date since 2026-11-23; `design_requests.buyer_type` and the Individual consultation model are not in `data/`; seed unit prices do not follow the volume tiers.
+
+## 2026-12-18 23:05 +07:00 — Thanh — dev-thanh-bac-ninh-wards — Address list checked for all 34 provinces
+
+- Task: the owner supplied `Danh-muc-Phuong-xa_moi.xlsx` (tax authority list, saved 2025-07-08; not added to the repository) and asked to check every province.
+- Result: both lists have 34 provinces and 3,321 units, with the same count in each province. 3,290 names match apart from the position of a tone mark. Nine differ in spelling; the app's forms were kept. Resolutions 1664, 1671 and 1687/NQ-UBTVQH15 confirm Al Bá, Lang Biang - Đà Lạt and Lục Sĩ Thành; five Đắk Lắk names differ only in the apostrophe or a capital; Đào Duy Từ agrees with the address source.
+- The other 22 are later changes that the file does not have: ten Đồng Nai wards, already in the app, and twelve Bắc Ninh communes that became wards on 2026-09-20 (Resolution 388/NQ-UBTVQH16, names from two news reports that agree). The app still showed the twelve as communes; fixed. Bắc Ninh now has 45 wards and 54 communes.
+- Changed: `packages/domain/address/vn-units.ts`, `tests/order-buyer-input.test.mjs`. An address stored with an old commune name is matched to the new ward in the form. Stored orders are unchanged.
+- Checks: typecheck, Storefront build, `npm test` 464/464. The form was not opened in a browser; only list data changed.
+- Service usage: public web pages and the public address list. No database, n8n or Vercel calls.
+- Remaining: review and merge through `dev`. Ward proposals in six more provinces are not in force as far as was found.
+
+## 2026-12-18 23:14 +07:00 — Thanh — dev-thanh-data-prices-buyer-type — Declared buyer type and price tiers in the data package
+
+- Task: the owner approved two `data/` changes, the Individual type on design requests and leads and sample order prices that match the price list, and then also the update of the old price list itself.
+- Changed: `data/04` to `07`; `data/data-model-MFG-05.md`; `data/schema/schema-MFG-05.sql`; `data/seed/generate_seed.py` and the CSV files it writes.
+- Price tiers follow the later owner decision of 2026-12-16 (MOQ 10, maximum 499, 100/95/90/85%), as in the live catalogue. MFG-04 §5.6.2 still describes the earlier rule for the higher tiers; the spec is not edited.
+- Order unit price is tier plus material and print surcharge. Orders for jackets and protective wear now use a material that the product offers.
+- Checks: `generate_seed.py` (repeated, same output; a deliberately wrong price is rejected), `check_data_package.py`, `check_end_to_end_traceability.py`, `load_seed.py` and `npm test` pass. No app code changed.
+- Service usage: none. The class database was not touched.
+- Remaining: review and merge through `dev`; the owner decides whether to update MFG-04 §5.6.2. Some sample orders use a design made for another product.
+
+## 2026-12-18 23:19 +07:00 — Thanh — dev-thanh-spec-price-tiers — MFG-04 price tiers match the later owner decision
+
+- Task: the owner approved updating MFG-04 §5.6.2. The sentence on the higher tiers now gives 95%, 90% and 85% of the 10–49 price, decided on 2026-12-16 and already used by the live catalogue and `data/`.
+- Changed: `docs/spec/specs/spec-MFG-04.md` (one sentence); `data/05-review.md` (the note that the spec was out of date).
+- Checks: `check_end_to_end_traceability.py` and `check_data_package.py` pass. Documents only; no app test was run.
+- Service usage: none.
+- Remaining: review and merge through `dev`.
+
+## 2026-12-18 23:32 +07:00 — Thanh — dev-thanh-pipeline-auto-refresh — Sales Pipeline updates without a manual reload
+
+- Task: the owner reported that a stage change only appeared after reloading the Staff pipeline. The screens read data on opening, on a filter change and after the user's own action only.
+- Changed: `apps/staff/src/app/admin/pipeline/cases.tsx`, `pipeline.tsx`, `apps/staff/src/app/admin/orders/[id]/detail.tsx`. The board, table, case preview and case page (S27, S28) refresh every 15 seconds while the tab is visible, and at once on return to the tab.
+- Refreshing pauses after 5 minutes without input and resumes on the next input, because each read renews the 30-minute idle session (MFG-01 BR-004). An unattended open pipeline can therefore stay signed in for up to about 35 minutes.
+- Also fixed: a version conflict said that the board had been reloaded, but nothing was reloaded (S27 TR-09). Saving Edit lead after a colleague changed the same fields still gives a conflict instead of overwriting them. A server failure during a refresh keeps the case and unsaved input on screen.
+- Checks: typecheck, both builds and `npm test` 464/464. A browser check on localhost in Edge as the demo Sales Admin passes 19/19: board, lead case and order case. Changes made elsewhere were simulated in the API responses. The Sales view uses the same component and was not opened separately.
+- Service usage: reads and test sign-ins on the class database through the local app; no business data was written. No migration, n8n or Vercel calls.
+- Remaining: review and merge through `dev`. Other Staff lists (payments, contracts, production planning) still need a manual reload.
+
+### 2026-12-18 10:45 +07:00 — QA (Quốc Anh) — dev-qa-cycle3-final — Final regression C3-13
+
+- Task: rerun every Cycle 3 case on `dev` `b68bc51` (after PR 125), at the member's request; the owner's approval for one more Completed order was relayed.
+- Result: 32/32 PASS on that commit. 20 automated cases (typecheck, both builds, 457/457 tests; one known Staff build warning), SF-INT-001, SF-INT-002, ST-INT-001 to 004, SYS-INT-001 to 003, ST-SEC-001, SYS-E2E-001 and SYS-E2E-002. Reference data from the read-only SQL oracles, computed just before each case.
+- All eight Cycle 3 defects (BUG-17 to BUG-24) are verified on `dev`. The same member fixed and retested them; no independent retest.
+- Data written, all synthetic: `SO-2026-0097` to `SO-2026-0103`; `SO-2026-0101` stays Completed (6,530,000 VND, December revenue) and the others are Cancelled with every captured deposit refunded. Four design requests, one lead reassigned and returned (demo lead at Assigned, version 32), S47 snapshots.
+- Service usage: Supabase MCP read-only queries. No migration, n8n or Vercel calls.
+- Remaining: C3-14, the results and release recommendation.
+
+### 2026-12-19 — QA (Quốc Anh) — dev-qa-cycle3-final — Release review C3-14
+
+- Task: write the Cycle 3 results, gaps, risks and release recommendation (test plan step 21) in the system report's Release review.
+- Recommendation: classroom demonstration with synthetic data GO on three conditions (final regression on the release commit, the lead accepts or arranges an independent retest of BUG-17 to BUG-24, presenters know about the test orders in December revenue); release to real users NO-GO. Reviewer and decision are left for the lead.
+- Main gap: PRs #126 to #133 merged after C3-13, so `dev` `d09cd3c` is not covered by the final regression. As an observation only (no run folder): after `npm ci`, typecheck, both builds and `npm test` 464/464 pass at `d09cd3c`.
+- Other risks recorded: no independent retest, no UAT, Vercel deployments blocked for recent commits (author access), plaintext test passwords in `weavelink-guideline.md`, legal review of the citizen ID and contract layout, test orders in the class database (`SO-2026-0091` and `SO-2026-0101` Completed, 36 others in `SO-2026-0080` to `0117` Cancelled), untested areas 05/08/09/10, no performance run in Cycle 3.
+- Changed: `docs/testing/test_report.md`, `docs/testing/qa-tracker.md`, `docs/build/development-plan.md`, this log.
+- Service usage: one Supabase MCP read-only query (order statuses); GitHub commit statuses read. No writes, n8n or Vercel calls.
+- Remaining: the lead's decision; rerun the final regression on the release commit; work queue row A (evidence audit).
+
+## 2026-12-19 00:47 +07:00 — An Khanh — dev-ak-design-tool-ux — Design tool: rulers, locks, text, faster Mockups, camera try-on
+
+- Task: the owner asked for these changes, checked on the Short-sleeve crew-neck T-shirt. Rulers and a crosshair on the 2D canvas. Quick placement that can keep the size. A lock per artwork, on by default in Mockups. A text tool with font, size, bold, italic, underline and left/centre/right alignment. Smoother Mockups. Personal try-on on the right with a camera option. Spinners while content loads. A beginner-friendly UI review.
+- Owner decision (this prompt): S20 adds a text tool, which the spec had not included (S20 element 7). Text is drawn as a transparent PNG in the browser and is placed, printed, saved and counted toward the five-artwork limit like an uploaded image. After saving and reopening, text is an image and cannot be retyped. No schema or API change.
+- Changed: `apps/storefront/src/app/designs/new/` (`workspace.tsx`, `photo-preview.tsx`, `spin-view.tsx`, `personal-tryon.tsx`, `background-dialog.tsx`, new `text-tool.tsx` and `spinner.tsx`), `apps/storefront/src/app/globals.css`, `packages/domain/design/model.ts` (`shortcut` keepSize), `packages/domain/design/print-surface.js` (material kind memoised), `packages/auth/src/vi-dictionary.ts` (57 Vietnamese entries), `tests/design-model.test.mjs`.
+- Mockups lag, measured on localhost: dragging redrew all five 720 px spin views per pointer move (about 1.4 s each), and the background fabric preparation blocked the page for about 1.2 s per angle for over a minute. Now thumbnails refresh 350 ms after an edit pauses, logo shading reads only the print box, moves are applied once per frame, the weave is cached across angles and the fabric name lookup is memoised. Fabric preparation takes about 60 ms per angle (done in about 5 s), and a real logo drag shows one 88 ms task in total.
+- Locks are kept per mode: Design starts unlocked and Mockups starts locked. A locked artwork can be selected but not dragged, resized, nudged, quick-placed or deleted. Locked logos on the 360° view turn the shirt instead.
+- Checks: typecheck (staff, storefront, auth), `npm test` 464/464. Browser check on localhost with a synthetic logo: rulers and crosshair, Quick placement with and without Keep current size, lock and unlock in Design and Mockups, adding and restyling text (Vietnamese diacritics), Try on layout. The camera denial message was shown, because the in-app browser blocks cameras. Capture was not tested. Save was not run, so the class database was not written. `npm run build` was not run while the dev servers were in use.
+- Service usage: reads on the class database through the local app. No writes, migrations, n8n or Vercel calls.
+- Remaining: run `npm run build`. Check camera capture in Chrome or Edge, and saving a design with text. Get owner review of the text tool decision above. Review and merge through `dev`.
+
+## 2026-12-19 01:22 +07:00 — An Khanh — dev-ak-design-tool-ux — Design tool round 2: UI clean-up, autoplay spin, try-on gallery, phones
+
+- Task: owner review of round 1. Rulers move outside the garment and become lighter. Long helper text goes behind (i) tips. Download PNG moves. The line under the turn bar goes. The 360° button turns the shirt until stopped. Try-on no longer gives a wait time. Font and Size align in Add text. Check Remove Background. Try-on results survive Mockups and design edits, with several photos and left/right browsing and a "Try on again with new design" button. Everything works on phone and laptop.
+- Owner decision (this prompt): personal try-on results are kept while the design workspace is open, also after design edits. Earlier results are labelled "Earlier design" until the customer runs "Try on again with new design". This replaces S20 acceptance scenario 6 and the S23 rule that an edit invalidates earlier results. Results stay in the page only: they are cleared when the page is left, reloaded or saved, and removing a photo removes its results. Up to six photos are kept, each with its own consent.
+- Changed: `apps/storefront/src/app/designs/new/` (`workspace.tsx`, `photo-preview.tsx`, `spin-view.tsx`, `personal-tryon.tsx` with a `useTryOnSession` hook kept by the workspace, `background-dialog.tsx`, new `info.tsx`), `apps/storefront/src/app/globals.css`, `packages/auth/src/vi-dictionary.ts` (45 entries), `packages/auth/src/vi-translate.ts` ("n of 5 used" pattern).
+- Phone layout: the canvas comes before the tools, Save and Save & order sit side by side, mockup angles use a 3-column grid, the turn bar fits, and tips open as a bar at the bottom. Hidden tips had widened every phone page past 375 px; closed tips now take no space.
+- Checks: typecheck (staff, storefront, auth), `npm test` 464/464. Browser check on localhost at 1280 px and 375 px: Design, Text, Mockups (autoplay starts, a fixed angle stops it), Try on, and the Remove Background dialog. Remove Background: Solid background makes the border transparent and keeps the logo and placement; Subject segmentation (AI) returned a result in about 20 s. The try-on gallery was tested with the try-on request faked in the test tab, so there was no provider call: results stay after Mockups and back; a design edit shows "Earlier design" and "Try on again with new design"; a new result becomes 2 / 2; ‹ › browse. VN labels were spot-checked.
+- Service usage: one n8n subject-segmentation run (workflow `jiIdGg1V8xGlD9n1`, active, found read-only through the connected n8n MCP). Remaining trial time, executions and AI credit could not be read through the MCP and are unknown. Class database reads only; no save, migration or Vercel call.
+- Remaining: run `npm run build` when the dev servers are stopped. Check real camera capture and a real try-on in Chrome or Edge. Save a design that has text. Owner review of the two decisions on this branch. Review and merge through `dev`.
+
+## 2026-12-19 09:10 +07:00 — An Khanh — dev-ak-design-tool-ux — Design tool round 3: tips, downloads, side panels, Centre chest, Place, Save
+
+- Task: owner review of round 2. The (i) tip of "Try on with your photo" was hidden by the top bar, and the (i) next to "Show original" was off-centre. The download button sat outside the try-on photo. Personal try-on needs its own download. In Design and Mockups the side panels can be closed and resized by dragging. Quick placement gains Centre chest. The properties panel gets a Place button that hides the selection. Changing colour or fabric shows a spinner over the canvas. Save stays on the page; Save & order saves and opens the order page.
+- Owner decisions (this prompt): (1) Save keeps the customer in the editor and adds `design_id` to the address, instead of routing to the design gallery (S20 action 5). Save & order is unchanged. Try-on photos and results now survive Save as well. (2) A customer can download their own try-on preview or photo from the page. It is a personal image, not a manufacturing design, and nothing is stored by WeaveLink (S23 element 7).
+- Causes found: tips always opened upwards, under the sticky top bar; they now open downwards when there is no room above. The try-on photo canvas kept the column width and letterboxed the image, so the corner button sat outside the photo; the photo now has its own frame sized to the image. A CSS rule for the result counter also styled the "i" inside the tip icon.
+- Changed: `apps/storefront/src/app/designs/new/` (`workspace.tsx`, `photo-preview.tsx`, `personal-tryon.tsx`, `info.tsx`), `apps/storefront/src/app/globals.css`, `packages/domain/design/model.ts` (Centre chest: centred on the chest line, size kept), `tests/design-model.test.mjs`, `packages/auth/src/vi-dictionary.ts` (14 entries, 2 updated), `packages/auth/src/vi-translate.ts` ("Saved version n." pattern).
+- Checks: typecheck (staff, storefront, auth), `npm test` 464/464. Browser check on localhost at 1440, 1024 and 375 px in a separate test tab with a synthetic logo: Centre chest (X 180, Y 114 on the 430 × 570 mm area), Place in Design and Mockups, closing and reopening both panels, dragging the left (304 → 417 px) and right (320 → 410 px) edges, spinner while a new colour loads, tips opening downwards, the download button inside the model photo and on a try-on result (try-on request faked, no provider call), and no page wider than 375 px. Save stayed on the page twice (v1, then v2 after an edit), the address gained `design_id`, Versions listed both, and the try-on result was still there. Save & order was not clicked; its code path is unchanged.
+- Service usage: two design saves of a synthetic test design (design `e6047de0-ecf0-48d5-9635-ddc7770614dc`, v1–v2) in the signed-in local account on the class database, plus reads. No n8n, migration or Vercel calls.
+- Remaining: run `npm run build` when the dev servers are stopped. Check real camera capture and a real try-on in Chrome or Edge. Save a design that has text (the saved test design has a logo only). Owner review of the four decisions on this branch. Review and merge through `dev`.
+
+## 2026-12-19 - Thanh - dev-thanh-button-plus-align - centre the "+" on two storefront buttons
+
+- Task: the "+" in "New design" (My designs) and "Create order" (My orders) sat below the middle of the label.
+- Changed: `apps/storefront/src/app/globals.css` (`.dg-plus` raises the glyph by 0.1em), `designs/gallery.tsx`, `orders/orders.tsx`.
+- Checks: visual check on localhost using the same button classes injected into the storefront page (the signed-in pages themselves were not opened); typecheck run.
+- Service usage: none.
+- Remaining: none.
+
+## 2026-12-19 - Thanh - dev-thanh-showroom-ui - showroom look for Catalog and product detail
+
+- Task: owner asked for a more striking Catalog (S14) and product detail (S15); look only, no business rule changed.
+- Changed: `catalog/page.tsx`, `catalog/catalog-grid.tsx`, `products/[id]/page.tsx`, `variant-view.tsx`, `material-pricing.tsx`, new `turntable.tsx`, `globals.css`; new `lib/showroom.ts`, `lib/spin-sets.ts` (moved out of `designs/new/spin-view.tsx`), `lib/showroom-crops.json`; `lib/catalog-query.ts` also returns `subcategory_code` for one product; Vietnamese wording in `packages/auth`.
+- Assets: `tools/build_showroom_cutouts.mjs` cuts 72 transparent images (12 garments x 3 colours x 2 sides) from the existing 360 photos into `public/images/showroom`. The 12 white fronts total 188 KB and are static files, so the cards no longer read the image API.
+- Also fixed: the product page scrolled itself down on load; on phones the sticky bar button overflowed.
+- Checks: localhost at 1440 px and 375 px, English and Vietnamese, three colours, category filter, filter panel, drag and button turning, quantity slider. Typecheck, build and `npm test` run. Not checked: signed-in flow, Safari/Firefox, the page-to-page garment animation was not watched, only confirmed to run without an error.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: none for this slice; owner approved the merge into `dev`.
+
+## 2026-12-19 - Thanh - dev-thanh-showroom-ui - clothes rack, hover and typed quantity (owner review round 2)
+
+- Changed: the Catalog stage is now a clothes rack with category signs; choosing a sign leaves only that category on the rack and in the grid, without reloading the page. Cards and rack garments lift and sway on hover instead of turning to the back, so the 36 back-view cut-outs were removed. The product page quantity can be typed as well as dragged; a number outside the limits shows no price and says why.
+- Files: `catalog-grid.tsx`, `material-pricing.tsx`, `globals.css`, `lib/showroom.ts`, `lib/showroom-crops.json`, `tools/build_showroom_cutouts.mjs`, `tests/showroom-assets.test.mjs`.
+- Found and fixed while checking: the rack was empty for a moment when going from one category straight to another.
+- Checks: localhost at 1440 px and 375 px; all seven signs; quantities 5, 12.5, 87, 120, 300, 800 and empty. Typecheck, build and `npm test` run.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: none for this slice; owner approved the merge into `dev`.
+
+## 2026-12-19 - Thanh - dev-thanh-rack-mascot - edge-on clothes rack and mascot (owner request)
+
+- Changed: garments on the Catalog rack now wait edge-on and turn to the front when pointed at, while their neighbours move aside. On a touch screen the first tap turns a garment and the second opens it. The "All" sign was removed; clicking the chosen category again shows every garment. The kangaroo mascot stands beside the rack: it names the garment in view with its price and minimum order, runs in with a box when the category changes, and picks a garment when clicked.
+- Files: `clothes-rack.tsx` (new, split out of `catalog-grid.tsx`), `catalog-grid.tsx`, `globals.css`, `lib/showroom.ts`, `lib/showroom-crops.json`, `tools/build_showroom_cutouts.mjs`, `tests/showroom-assets.test.mjs`, `vi-dictionary.ts`, 36 edge-on cut-outs (about 11 KB each) and 3 mascot pictures (84 KB together) in `public/images/showroom/`.
+- Mascot source: picture supplied by the owner in chat; the three poses were cut out by hand, so there is no script for them.
+- Checks: localhost in headless Edge at 1920, 1440, 1280, 1024 and 375 px; pointer swept across the whole rack; touch taps; EN and VN; three colours; no console errors. Typecheck, build and `npm test` run.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: none for this slice; owner approved the merge into `dev`.
+
+## 2026-12-19 - Thanh - dev-thanh-mascot-cutout - garments all face left, cleaner mascot (owner request)
+
+- Changed: every garment on the Catalog rack now faces left. The turntables do not all turn the same way, so the script names the sets that face left at 90 degrees (checked by eye) and uses 270 degrees for the rest (265 for the white vest, whose 270 matte has a filled armhole). The hook now sits at the garment's highest point, and the cap no longer overlaps the apron.
+- Mascot: the three poses were cut out again. The pose with the fabric sample had lost part of its cheek; its outline is now traced by hand, and all edges are smoothed with the old backdrop colour removed.
+- Files: `tools/build_showroom_cutouts.mjs`, `lib/showroom.ts`, `lib/showroom-crops.json`, `globals.css`, edge-on cut-outs and mascot pictures in `public/images/showroom/`.
+- Checks: localhost in headless Edge at 1920, 1440, 1280, 1024 and 375 px in all three colours; no console errors. Typecheck, build and `npm test` run.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: owner approved the merge into `dev`. The product page's 360 view of the white vest still shows the filled armhole at about 270 to 280 degrees (existing matte).
+
+## 2026-12-19 - Thanh - dev-thanh-apron-cutout - backdrop left inside the apron's neck strap (owner report)
+
+- Fixed: the white apron showed a pale patch of studio backdrop inside its neck strap. `tools/fix_apron_mattes.py` (new) gives the white apron the navy mattes (same photos, cleaner cut) and cuts the neck opening in frames 4-7 and 64, which were filled in all three colours.
+- Files: `tools/fix_apron_mattes.py`, apron mattes in `public/design-templates/apron-spin-v1/` (72 white, 5 navy, 5 black), the white apron cut-outs in `public/images/showroom/`, `lib/showroom-crops.json`.
+- Also affects: the product page's 360 view and the design tool, which use the same mattes. The design tool was not opened.
+- Checks: all 72 white frames and the repaired navy and black frames viewed on the stage colours; rack and product page 360 view on localhost in headless Edge; all 12 white front cut-outs viewed, no other patch found. Typecheck, build and `npm test` run.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: owner approved the merge into `dev`. The white vest's armhole in the 360 view is still open.
+
+## 2026-12-19 18:20 - Thanh - dev-thanh-vest-cutout - safety vest armholes and V-neck (owner request)
+
+- Fixed: the white vest's armhole was filled with studio backdrop when turned sideways (about 270 to 280 degrees), and smaller gaps were filled at other angles. Its V-neck was cut out although the photos show the inside of the back panel there. `tools/fix_vest_mattes.py` (new) keeps the outer outline and reopens only what shows the backdrop; nine white frames are traced by hand.
+- Also repaired in the same mattes: missed slits in the navy and black vests, and see-through reflective tape in navy frames 6-9 and black 65.
+- Files: `tools/fix_vest_mattes.py`, vest mattes in `public/design-templates/ppe-vest-spin-v1/`, vest cut-outs in `public/images/showroom/`, `lib/showroom-crops.json`, `tools/build_showroom_cutouts.mjs` (the white vest no longer needs its 265 degree exception).
+- Also affects: the design tool, which uses the same mattes. It was not opened.
+- Checks: repaired mattes viewed on contrast sheets; rack and product page 360 view (six angles, white) on localhost in headless Edge, no console errors. Typecheck and build pass; `npm test` 465/465.
+- Service usage: read-only catalogue queries from localhost.
+- Remaining: owner approved the merge into `dev`. In a few white frames (about 46-52) the edge of the narrow far gap is slightly uneven. The navy photos 51-54 have a shiny spot on the shoulder, which is in the photo itself.
+
+## 2026-12-19 19:10 - Thanh - dev-thanh-vest-turn - vest checked in the design tool; prints turned the wrong way on 12 photo sets (owner request)
+
+- Checked: the repaired vest mattes in the design tool's 360 component (`SpinView`) with test logos and polyester, in all three colours, next to the old mattes. The repaired mattes caused no fault. The check used a temporary local page, not committed, because `/designs/new` needs a sign-in; the signed-in page itself was not opened.
+- Fixed: on 12 photo sets, prints slid the opposite way to the garment when it turned (on the navy vest a chest logo landed on the armhole). `frames.json` recorded the wrong turning direction. Uniform jacket, windbreaker and workwear shirt (all three colours), navy vest and navy tee now have `direction: -1` and matching angles; the black sport top had it by mistake and no longer does. All 36 sets now face left at 270 degrees, so `tools/build_showroom_cutouts.mjs` needs no exceptions; its output came out unchanged.
+- Also affects: the product page's 360 view now turns every colour of a garment the same way. The navy tee's prints now use the cylinder fit, like the black tee, because `SpinView` applies `section.json` only to sets without `direction`.
+- Files: 12 `frames.json` files in `public/design-templates/`, `tools/build_showroom_cutouts.mjs`.
+- Checks: all 12 sets viewed with logos at 0, 45, 90, 135, 225 and 315 degrees; navy vest also on the rack and the product page. Typecheck and build pass; `npm test` 465/465.
+- Service usage: none beyond read-only catalogue queries from localhost.
+- Remaining: owner approved the merge into `dev`. A print placed high and near the centre of any vest shows across the V-neck opening; only the zip is blocked, and extending that needs a team decision. The black workwear shirt's 45 degree photo is turned less than 45 degrees (existing photo cut).
+
+## 2026-12-19 00:20 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Storytelling homepage, Concept A "One Thread"
+
+- Task: replace the storefront homepage (`/`) with the approved Concept A. A yellow thread from the Dony logo leads through belief, factory, brands, awards, reviews and contact to a WeaveLink design CTA. The concept and research are on the design canvas, Steps 1–2.
+- Changed: `apps/storefront/src/app/page.tsx` (new page) and new `apps/storefront/src/app/home/` (`content.ts` facts, `story-motion.tsx` GSAP scroll motion, `story-ui.tsx` award flip and uniform maker, `story.css` Dony tokens). Also `apps/storefront/postcss.config.mjs` and `apps/storefront/package.json` + `package-lock.json` (gsap 3.15.1, tailwindcss and @tailwindcss/postcss 4.3.5). Docs: `docs/build/homepage-storytelling/` (EFFECTS.md, SOURCES.md, media).
+- Tailwind is scoped to the homepage. There is no preflight; `source(none)` scans only the home files; utilities are unlayered so the older global element rules do not override them. Other pages are unchanged.
+- Checks: storefront typecheck and production build pass. Lighthouse on localhost: mobile Performance 81, Accessibility 100, LCP 4.5 s, CLS 0; desktop 99, 100, CLS 0.001. No horizontal overflow at 360px. Under reduced motion: 0 hidden blocks, 0 running animations. Award flip and colour picker were clicked in the browser. Screenshots at 1440/768/360 and a scroll video are in `docs/build/homepage-storytelling/media/`. The Chrome DevTools 60 fps trace was not run.
+- Service usage: none. The page reads no database. Award photos are hotlinked from dony.vn.
+- Remaining: the [CHỜ XÁC MINH] items listed in SOURCES.md. The shared header and footer still use the old navy and the old footer address (C2/1F Quách Điêu from `company-contacts.ts`); they are outside this task. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 04:00 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Calmer, less gimmicky homepage motion
+
+- Task: the owner said the effects looked fake and cheap. Removed the bounce and elastic easings, the orbiting garment bubbles, the spinning badge, the isometric factory with blinking machines, the brand constellation and marquee, the award flip card and the drifting blobs. The hero thread no longer crosses the buttons.
+- Added: a hero garment stage cycling the catalog bases; a factory process line that fills on scroll; a large brand index with hover underline; award photos that settle from a slight zoom. One `expo.out` ease throughout.
+- Changed: `apps/storefront/src/app/page.tsx`, `apps/storefront/src/app/home/story-motion.tsx`, `story-ui.tsx` (flip card removed), `story.css`; `docs/build/homepage-storytelling/EFFECTS.md` and media.
+- Checks: typecheck and production build pass. Lighthouse mobile Performance 83/83/83/70 over four runs (the 70 had a 520 ms TBT spike), Accessibility 100; desktop 99, 100. CLS 0 / 0.001. No horizontal overflow at 360px. Reduced motion: 0 hidden blocks, 0 running animations.
+- Remaining: as in the previous entry. Not pushed.
+
+## 2026-12-19 05:30 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Dark palette, 360° garment, pinned chapters, torn-paper breaks
+
+- Task: the owner sent three reference videos and eight points. The blue was too bright, the hero looked plastic, belief and factory had to be pinned scenes with photos and glowing keywords, chapters needed a torn-paper transition, and the reviews had to look like video 1. Dony gave permission to use its data and photos.
+- Changed: `apps/storefront/src/app/page.tsx` (hero, torn-paper chapter breaks, pinned belief scenes, factory order flow), new `apps/storefront/src/app/home/outfit-display.tsx` (360° garment from the existing spin frames, drag and keys, floating embroidery photos) and `review-field.tsx` (review card field), `story-motion.tsx` (pins and scrubbed timelines; GSAP starts on first input), `story.css` (dark tokens, glow, float, review field, paper), `content.ts` (unused export removed). New photos in `apps/storefront/public/images/dony/` from garment.dony.vn. Docs: EFFECTS.md, SOURCES.md (photo sources), media.
+- Checks: typecheck and production build pass. Lighthouse on localhost, last runs: mobile Performance 82/78/80, Accessibility 100, LCP about 4.1–4.6 s, CLS 0.011; desktop 93/98, Accessibility 100, CLS 0.001. Mobile scores on this machine varied (some earlier runs of the same build gave 50–58 while other sessions were using the CPU). No horizontal overflow at 360/390px. Reduced motion: 0 hidden blocks, no pins, 0 running animations. An idle page does no layout or style work per frame. The DevTools 60 fps trace was not run.
+- Service usage: none. Photos were downloaded once from garment.dony.vn; the page reads no database.
+- Remaining: the [CHỜ XÁC MINH] items in SOURCES.md. The shared header still fails one Lighthouse check (label-content-name-mismatch on the brand link); it is outside this task. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 16:10 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Carousel, split-rip breaks, uniform studio, Google map, smooth scroll
+
+- Task: the owner sent a screen recording and seven points. Chapter breaks had too much empty space and plain transitions. “Who we sew for” had too much text. They asked to reuse the recording's curved card carousel with the same smooth motion, to make all motion smooth, to replace the cartoon map with a real map of Dony's address, to redesign “Make yours” around Dony's garments with colour and logo interaction, and to move Find us to the end.
+- Changed:
+  - `apps/storefront/src/app/page.tsx`: split-rip `Tear`, the carousel in place of the brand index, new order with Make yours (06) before Find us (07), the Google Maps embed, smaller paddings.
+  - New `apps/storefront/src/app/home/work-gl.ts` (WebGL2 curved carousel) and `work-carousel.tsx` (sticky stage, caption, controls, grid fallback).
+  - `story-ui.tsx`: rewritten as `UniformStudio` (9 garments, dye, logo stitch, transitions). New `studio-slot.tsx` loads it near the viewport.
+  - `story-motion.tsx`: Lenis smooth scroll on the GSAP ticker, new tear timeline, and triggers measured again when the page height changes.
+  - `outfit-display.tsx`: continuous angle with a frame crossfade and drag inertia.
+  - `story.css`: tear halves, Lenis rules, studio tilt; review cards without blur; the map pin ring removed.
+  - `content.ts`: `work`, `alsoFor` and `mapQuery`.
+  - `apps/storefront/package.json` and `package-lock.json`: lenis 1.3.32.
+  - New photos in `apps/storefront/public/images/dony/work/`.
+  - Docs: EFFECTS.md (Revision 4), SOURCES.md (carousel photos, map, studio), media.
+- Checks:
+  - Typecheck and production build pass.
+  - Lighthouse on localhost: mobile Performance 78/71/84, Accessibility 100, CLS 0.011, LCP about 4.2–4.7 s; desktop 98/98, Accessibility 100, CLS 0.001.
+  - The studio's work was moved off page load after a run where it caused mobile Performance 51–70.
+  - Walked through with real wheel scrolling at 1440 and 390 px. The map pin shows “Công ty may mặc DONY”. The studio was clicked: colour, garment and logo all worked.
+  - Reduced motion: chapter sheets open, a grid of 12 linked cards, no Lenis.
+  - The DevTools 60 fps trace was not run.
+- Service usage: none. The photos were downloaded once from dony.vn and garment.dony.vn. The Google Maps embed loads from Google in the visitor's browser.
+- Remaining: the [CHỜ XÁC MINH] items in SOURCES.md. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 18:30 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Links removed, Vietnamese homepage, new contact page
+
+- Task: the owner asked to remove the source links and the [CHỜ XÁC MINH] marks from the homepage (belief, who we sew for, recognition, reviews), to drop the “Also sewn for” line and the “Dony × WeaveLink” pill, to move Find us to a redesigned contact page with few and simple effects (reference: the Anantara contact page), and to give the homepage a proper Vietnamese version that does not overflow. GS Battery and Taxi Dầu Khí are confirmed partners. From now on only laptop widths are in scope.
+- Changed:
+  - `apps/storefront/src/app/page.tsx`: reads the language cookie; links, marks, the hero pill and Find us removed; the hero button goes to `/contact`; smaller Vietnamese heading sizes.
+  - New `apps/storefront/src/app/home/copy.ts`: every interface string in English and Vietnamese.
+  - `apps/storefront/src/app/home/content.ts`: facts in both languages (Vietnamese uses Dony's own wording and the original testimonials), the `contact` data with social links; source URLs, pending flags and `alsoFor` removed.
+  - `work-carousel.tsx`, `work-gl.ts`, `review-field.tsx`, `outfit-display.tsx`, `studio-slot.tsx`, `story-ui.tsx`: take the language, no links or pending pills; the studio's garment labels keep two lines so the tiles line up.
+  - `story.css`: contact page effects; `@source "../contact"`; `.story p` no longer cancels `max-w-*` utilities.
+  - `apps/storefront/src/app/contact/page.tsx` rewritten, new `contact-form.tsx`: photo card with address, hours, social links, emails and phones; a short form (name, company, phone or Zalo, email, topic, message) that opens the visitor's email app with the message filled in, to dongphuc@dony.vn or, for export, info@dony.vn; nothing is stored, as the PRD makes Contact a static page. The Google map and three tips follow.
+  - Docs: EFFECTS.md (Revision 5), SOURCES.md.
+- Checks:
+  - Typecheck and production build pass.
+  - Walked through at 1440×900 in English and Vietnamese with wheel scrolling: no overlapping or clipped text found.
+  - The form: an empty submit is blocked by the three required fields; a filled one opens `mailto:` with the right address, subject and body in both languages.
+  - Lighthouse desktop on localhost: home Performance 98, Accessibility 100; contact 99/100. CLS 0.001 on both. An earlier run found low contrast on the review source line, which was fixed.
+  - Mobile and tablet were not checked (out of scope from now on).
+- Service usage: none. The Google Maps embed loads from Google in the visitor's browser.
+- Remaining: the open items in SOURCES.md. The shared header still fails label-content-name-mismatch on the brand link (outside this task). Not pushed; waits for the owner's approval.
+
+## 2026-12-19 20:10 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Homepage ending, promise colours, contact map card
+
+- Task: the owner asked to rename the hero's “Talk to the factory” to “Contact us” linking to the contact page, to make “Đúng” in the promise scene white, to drop “Ảnh: Dony” under the awards, and to give the homepage an ending that sends visitors on to the catalogue or the contact page. On the contact page: move the quote tips above the map, redesign the map card, and open directions in a new tab.
+- Changed:
+  - `apps/storefront/src/app/page.tsx`: new chapter 07 “Your next step” with catalogue and contact cards; the award photo credit removed; `Hl` keeps a word joined by a no-break space on the key's line.
+  - `apps/storefront/src/app/home/copy.ts`: hero button text, the ending copy, the map card labels; the award credit removed.
+  - `apps/storefront/src/app/home/content.ts`: promise keys are the nouns only, joined to “Right”/“On”/“Đúng” by no-break spaces.
+  - `apps/storefront/src/app/home/story.css`: the ending's running thread and card lift.
+  - `apps/storefront/src/app/contact/page.tsx`: tips above the map; new map card with photo header, icon rows and Directions and Call buttons.
+  - Docs: EFFECTS.md (Revision 6).
+- Checks:
+  - Typecheck and production build pass.
+  - At 1440×900 in English and Vietnamese with wheel scrolling: the promise line breaks as “Đúng giá. Đúng hẹn. / Đúng chất lượng.”; the ending and the map card show no overflow; the hero's second button reads “Contact us”/“Liên hệ” and links to `/contact`; no award credit remains.
+  - “Get directions” opens Google Maps in a new tab and the contact page stays open (checked in Chrome; the link already had `target="_blank"`, now with `rel="noopener noreferrer"` and a screen-reader “opens in a new tab” note).
+  - Lighthouse desktop on localhost: home 98/100, contact 99/100, CLS 0.001.
+  - Mobile and tablet not checked (out of scope).
+- Service usage: none.
+- Remaining: the open items in SOURCES.md. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 21:00 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Thread seams, header progress line, contact card photo
+
+- Task: the owner wanted sections separated by the yellow thread, with the backgrounds meeting on it instead of a box edge, the broken-looking photo in the “Talk to the uniform team” card fixed, and the yellow line on the left (it ran over the footer) redesigned.
+- Changed:
+  - `apps/storefront/src/app/page.tsx`: new `Seam` component used at 03→04, 04→05, 05→06 and 06→07, replacing the ending's own thread; the progress line moved under the header; the contact card photo in full colour with a blue fade; the yellow glow in 06 moved up so it does not reach the seam.
+  - `apps/storefront/src/app/home/story-motion.tsx`: measures the header height for the progress line.
+  - `apps/storefront/src/app/home/story.css`: progress line grows horizontally; seam thread animation (replaces the ending-only one).
+  - Docs: EFFECTS.md (Revision 7).
+- Checks: typecheck and production build pass. Each seam was captured at 1440×900 in Vietnamese with wheel scrolling: no colour band or straight edge next to the thread. The progress line sits at the header's bottom (68px) and grows with scrolling (0 → 684 → 1189 px). Lighthouse desktop on localhost: home 97/100, CLS 0.001. Mobile and tablet not checked (out of scope).
+- Service usage: none.
+- Remaining: the open items in SOURCES.md. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 21:40 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Hero seam, progress line removed, design button to contact
+
+- Task: the owner asked for “Ask Dony to design it” to go to the contact page and for the yellow progress line to be removed completely. The hero's thread ran under the colour buttons, did not match the dashed threads below, and the backgrounds above and below it did not meet on it.
+- Changed:
+  - `apps/storefront/src/app/page.tsx`: progress line removed; hero thread replaced by `<Seam color="#06104A" below />` with more bottom padding; the “Ask Dony to design it” link goes to `/contact` instead of `/design-requests/new`.
+  - `apps/storefront/src/app/home/story-motion.tsx`: the progress trigger and header measurement removed.
+  - `apps/storefront/src/app/home/story.css`: progress and hero-draw rules removed.
+  - Docs: EFFECTS.md (Revision 8).
+- Checks: typecheck and production build pass. At 1440×900 (EN, VI) and 1280×800: no hero control reaches the seam (seam top 916 px, last control above it), the area below the thread matches chapter 01, no progress element remains, and the button links to `/contact`. Lighthouse desktop: home 97/100, CLS 0.001.
+- Service usage: none.
+- Remaining: the open items in SOURCES.md. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 23:00 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Catalog (S14) redesign
+
+- Task: the owner asked to research catalog page design and redesign the whole catalog page. Scope is laptop; mobile and tablet were not tuned.
+- Research: Baymard product-list/filtering research; Awwwards listing pages (The Snowboard Asylum, Aarke, Dryrobe, Escape Coffee); B2B uniform sites (UniformMarket, Lands' End Business). Custom Ink blocked automated access. The findings and the effect list are in EFFECTS.md under "Catalog (S14) redesign".
+- Changed:
+  - `apps/storefront/src/app/catalog/page.tsx`: the page reads the language cookie and uses the homepage styles.
+  - `apps/storefront/src/app/catalog/catalog-grid.tsx`: rewritten view (hero with search and live figures, category picture tiles, filter panel, toolbar, cards, help card, pagination). Search, filter, sort and URL behaviour follow S14 and its two owner decisions. Category, type and chip clicks now reload results in place instead of navigating.
+  - `apps/storefront/src/app/catalog/copy.tsx`: new EN/VI wording; category and industry names use `name_en`/`name_vi`.
+  - `apps/storefront/src/app/home/seam.tsx`: the thread seam moved out of `page.tsx` so the catalog can share it.
+  - `apps/storefront/src/app/page.tsx`: imports the shared seam.
+  - `apps/storefront/src/app/home/story.css`: Tailwind sources include the catalog, plus catalog styles (button reset, dark-hero search, entrances, glow fade-in).
+  - Docs: EFFECTS.md.
+- Not changed: `product-finder.tsx`, `copilot.tsx`, the API and the data. The "Shop with Dony AI" button sends the same event as before.
+- Checks:
+  - Typecheck and production build pass.
+  - Scripted run at 1440×900 against the local build: category → Jackets (2), type → Windbreaker (1), back to all (12), industry Restaurant (4), gender chip added and removed, sort by price, max price 120000 (3), search "polo" with suggestions then Enter (2), hide filters, and opening a card goes to `/products/<id>`. No page errors.
+  - Visual check in EN and VI: the VI title fits on two lines.
+  - The homepage hero seam was rechecked after the move.
+  - Lighthouse desktop on `/catalog`: 97/100, CLS 0.006, LCP 0.8 s.
+- Service usage: none.
+- Remaining: mobile and tablet tuning; the old `.catalog-*` rules in `globals.css` stay for the search panel, and the unused ones were not removed. Not pushed; waits for the owner's approval.
+
+## 2026-12-19 23:40 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Catalog help card as a stitched patch with a hang tag
+
+- Task: the owner asked for a more creative "Can't find the right garment?" card on the catalog.
+- Changed:
+  - `apps/storefront/src/app/catalog/catalog-grid.tsx`: the help card is now a stitched patch with the quote-prep chips, the hotline, a framed workshop photo and the contact link as a swinging hang tag.
+  - `apps/storefront/src/app/catalog/copy.tsx`: split title, "Or call", the tag line and the photo alt text, in EN and VI.
+  - `apps/storefront/src/app/home/story.css`: stitch border and the tag sway, off under reduced motion.
+  - Docs: EFFECTS.md (Catalog revision 1).
+- Checks: typecheck and production build pass. Captured at 1440×900 in EN and VI: the tag links to `/contact`. Lighthouse desktop on `/catalog`: 99/100, CLS 0.002.
+- Service usage: none.
+- Remaining: not pushed; waits for the owner's approval.
+
+## 2026-12-19 23:59 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Catalog category tiles as stitched round patches
+
+- Task: the owner asked to redesign the catalog category tiles with an effect other than borders.
+- Changed:
+  - `apps/storefront/src/app/catalog/catalog-grid.tsx`: tiles are now round photo patches with a stitch ring and a disc for the open category; no card or border.
+  - `apps/storefront/src/app/home/story.css`: tile disc, spinning stitch ring, photo lift and focus ring, with reduced motion handled.
+  - Docs: EFFECTS.md (Catalog revision 2).
+- Checks: typecheck and production build pass. Captured at 1440×900 at rest, on hover (Jackets) and after clicking Jackets: the URL becomes `?cat=cat03`, the disc and yellow stitch show, and the type pills appear.
+- Service usage: none.
+- Remaining: not pushed; waits for the owner's approval.
+
+
+## 2026-12-19 23:59 +07:00 — Claude (for Tester 2) — feat/homepage-storytelling — Merge dev into the storytelling branch (PR 145)
+
+- Task: PR 145 conflicted with `dev`. On `dev`, the catalog had been rebuilt as a "showroom" (clothes rack, mascot). The owner chose to keep this branch's catalog design.
+- Changed:
+  - `apps/storefront/src/app/catalog/catalog-grid.tsx`, `apps/storefront/src/app/catalog/page.tsx`: kept this branch's version. `clothes-rack.tsx` and `lib/showroom.ts` from `dev` stay in the tree but are not used by the catalog.
+  - `apps/storefront/src/app/catalog/catalog-grid.tsx`, `apps/storefront/src/app/catalog/copy.tsx`: the page's `h1` is now "Product Catalog" (S14 element 1 and the scaffold test). The large line "Pick a base. We sew the rest." is display copy under it.
+  - `docs/build/build-log.md`: kept the entries from both sides.
+- Checks: typecheck; storefront and staff builds; `npm test` 465/465; scripted catalog run at 1440×900 with no page errors.
+- Remaining: the Vercel checks fail because the commit author has no access to the Vercel team, not because of the code.
+
+## 2026-12-19 23:36 +07:00 — Codex and Luna — dev — Catalog print zones
+
+- Task: with owner approval, trace printable areas and button, zipper and pocket exclusions for all 12 published catalog products using calibrated Design photos.
+- Result: all 12 products advanced one version on the shared class database. Two were saved through localhost Staff. Its save endpoint returned 503 for several remaining products, so ten versions were copied without changing existing snapshot fields and updated in one Supabase MCP transaction after a rollback rehearsal. Previous versions remain in place.
+- Checks: product version fields match the previous snapshots. Staff reread and Customer Design rules matched the new shapes for all 12 SKUs. The existing validator accepted a test logo on each of the 22 configured sides and rejected a test point in each of the 17 blocked polygons. Captured all 22 sides in localhost Design and generated two overview images. The screenshots use black garments.
+- Changed files: this log only in the repository. Screenshot PNGs and their ZIP are local deliverables. No app source, baseline specifications, seed files or schema changes.
+- Service usage: localhost Staff and Storefront with synthetic demo accounts, plus Supabase MCP read-only checks and one committed catalog transaction. No n8n or Vercel calls.
+- Remaining: physical production sign-off and a visual check across every fabric and colour. No added exclusions for reflective tape or the centre seam of the cap.
+
+## 2026-12-19 23:44 +07:00 — ak (Codex) — dev-ak-print-zones — Catalog print-zone migration
+
+- Task: preserve the approved black-photo calibration in Git for all 12 published SKUs.
+- Changed: supabase/migrations/20261219234000_catalog_print_zones.sql stores 40 polygons (23 printable and 17 blocked) across 22 sides. It preserves prior product versions, skips an identical rollout, and stops on mismatched print dimensions or different custom shapes.
+- Checks: fast-forwarded dev before branching. Supabase MCP rollback rehearsal against the shared database found all 12 existing configurations unchanged and created zero versions. A second rollback rehearsal with shape-free product snapshots created 12 versions and all 40 polygons. No committed database writes, n8n calls or Vercel calls in this task.
+- Remaining: review and merge through dev. The shared database already serves the saved configuration.
+
+## 2026-12-20 — Nguyễn Hải Minh — dev-nhm-batch-merge — Merge origin/dev into the batch branch
+
+- Merged 63 dev commits (buyer contact/signer/citizen ID form, quote summary redesign, print zones, catalog) into the batch work. Conflicts in the order form, quote request/create code, order operations, payment page, quote summary, order detail, translations and three docs were resolved by keeping both sides: the new buyer fields stay, and batch choice, sample thresholds by buyer type, batch price share and cancellation requests are re-applied. `batch` was added to the allowed order-input keys because a batch quote stores it.
+- Checks after the merge: `npm ci`, typecheck clean, `npm run build` ok, `npm test` 476/476. Not exercised in a browser: the merged order form and quote summary flow, and a batch registration end to end.

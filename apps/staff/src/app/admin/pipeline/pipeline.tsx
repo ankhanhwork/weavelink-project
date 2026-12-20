@@ -67,7 +67,7 @@ export function SalesCaseCrm({id,requestId,salesView,admin,converted,top,orderTa
    const r=await fetch(`/api/sales/pipeline${scope}`,{method:"POST",headers:{"content-type":"application/json","idempotency-key":key},body:payload});
    const b=await r.json();
    if(r.status===401){signIn();return false;}
-   if(!r.ok)throw Error(b.error.message);
+   if(!r.ok){if(r.status===409)window.dispatchEvent(new Event("lead:refresh"));throw Error(b.error.message);}
    window.dispatchEvent(new Event("lead:refresh"));return true;
   }catch(e){setError(e instanceof Error?e.message:"Could not save the case.");return false;}
   finally{setBusy(false);}
@@ -124,8 +124,9 @@ function LeadPanel({id,requestId,failed,salesView,admin,converted,top,orderTab,c
 }){
  const[detail,setDetail]=useState<Detail>(),[error,setError]=useState(""),[tab,setTab]=useState<"activity"|"design"|"order"|"notes"|"reviews">(requestId||converted?"design":"activity");
  const tabsRef=useRef<HTMLDivElement>(null);useGlidingInk(tabsRef,[tab,detail]);
- const fetchDetail=useCallback(async()=>{const r=await fetch(`/api/sales/pipeline/${id}${salesView?"?scope=sales":""}`,{cache:"no-store"}),b=await r.json();if(r.status===401){signIn();return;}if(!r.ok){setDetail(undefined);setError(r.status===404?"This lead is not in your scope (it may have been reassigned). Close this panel to continue.":`${b.error.message}`);return;}setDetail(b);setError("");},[id,salesView]);
- useEffect(()=>{void fetchDetail();const f=()=>void fetchDetail();window.addEventListener("lead:refresh",f);return()=>window.removeEventListener("lead:refresh",f);},[fetchDetail]);
+ const latest=useRef(0);
+ const fetchDetail=useCallback(async()=>{const run=++latest.current,r=await fetch(`/api/sales/pipeline/${id}${salesView?"?scope=sales":""}`,{cache:"no-store"}),b=await r.json();if(run!==latest.current)return;if(r.status===401){signIn();return;}if(!r.ok){if(r.status<500)setDetail(undefined);setError(r.status===404?"This lead is not in your scope (it may have been reassigned). Close this panel to continue.":`${b.error.message}`);return;}setDetail(b);setError("");},[id,salesView]);
+ useEffect(()=>{const f=()=>void fetchDetail().catch(()=>{});f();window.addEventListener("lead:refresh",f);return()=>window.removeEventListener("lead:refresh",f);},[fetchDetail]);
  const act:Command=async body=>{const ok=await command(body);if(ok)await fetchDetail();return ok;};
  const l=detail?.lead,pending=detail?.reviews.filter(r=>r.status==="Pending").length??0;
  const requests=detail?.design_requests.filter(r=>!requestId||r.request_id===requestId)??[];
@@ -189,13 +190,16 @@ function StageActions({lead,noContact,admin,busy,command,onMove,onAssign}:{lead:
 }
 
 function EditLead({lead,busy,command}:{lead:Lead;busy:boolean;command:Command}){
- const[open,setOpen]=useState(false),[f,setF]=useState({requirement_summary:lead.requirement_summary??"",product_interest:lead.product_interest??"",estimated_quantity:lead.estimated_quantity?String(lead.estimated_quantity):"",requested_deadline:lead.requested_deadline?.slice(0,10)??""});
+ const values=()=>({requirement_summary:lead.requirement_summary??"",product_interest:lead.product_interest??"",estimated_quantity:lead.estimated_quantity?String(lead.estimated_quantity):"",requested_deadline:lead.requested_deadline?.slice(0,10)??""});
+ const[open,setOpen]=useState(false),[f,setF]=useState(values),[opened,setOpened]=useState({version:0,values:""});
+ // If a refresh brought other values for these fields, keep the version from when editing began so saving conflicts instead of overwriting them.
+ const version=JSON.stringify(values())===opened.values?Number(lead.version):opened.version;
  const set=(k:keyof typeof f)=>(e:{target:{value:string}})=>setF(x=>({...x,[k]:e.target.value}));
  // Editing replaces the four values with their inputs, so no field is shown twice.
  const rows=(items:[string,ReactNode][])=><dl>{items.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
  const rest=rows([["Design source",lead.design_source==="DonySupportRequired"?"Dony support required":lead.design_source==="CustomerProvided"?"Customer provided":"—"],["Design readiness",lead.design_readiness==="ReadyForQuotation"?"Ready for quotation":"Not ready"],["Created",when(lead.created_at)]]);
- if(!open||closed(lead.pipeline_stage))return <div className="case-profile">{rows([["Requirement summary",lead.requirement_summary??"—"],["Product interest",lead.product_interest??"—"],["Estimated quantity",lead.estimated_quantity??"—"],["Requested deadline",day(lead.requested_deadline)]])}{rest}{!closed(lead.pipeline_stage)&&<button type="button" className="pipeline-link" onClick={()=>setOpen(true)}>Edit lead</button>}</div>;
- return <div className="case-profile"><form className="pipeline-edit" onSubmit={e=>{e.preventDefault();void command({action:"edit",consultation_id:lead.consultation_id,expected_version:Number(lead.version),fields:{...f,estimated_quantity:f.estimated_quantity?Number(f.estimated_quantity):null}}).then(ok=>{if(ok)setOpen(false);});}}>
+ if(!open||closed(lead.pipeline_stage))return <div className="case-profile">{rows([["Requirement summary",lead.requirement_summary??"—"],["Product interest",lead.product_interest??"—"],["Estimated quantity",lead.estimated_quantity??"—"],["Requested deadline",day(lead.requested_deadline)]])}{rest}{!closed(lead.pipeline_stage)&&<button type="button" className="pipeline-link" onClick={()=>{const v=values();setF(v);setOpened({version:Number(lead.version),values:JSON.stringify(v)});setOpen(true);}}>Edit lead</button>}</div>;
+ return <div className="case-profile"><form className="pipeline-edit" onSubmit={e=>{e.preventDefault();void command({action:"edit",consultation_id:lead.consultation_id,expected_version:version,fields:{...f,estimated_quantity:f.estimated_quantity?Number(f.estimated_quantity):null}}).then(ok=>{if(ok)setOpen(false);});}}>
   <label>Requirement summary (10–200)<input minLength={10} maxLength={200} value={f.requirement_summary} onChange={set("requirement_summary")}/></label>
   <label>Product interest<input maxLength={200} value={f.product_interest} onChange={set("product_interest")}/></label>
   <label>Estimated quantity<input type="number" min={1} step={1} value={f.estimated_quantity} onChange={set("estimated_quantity")}/></label>

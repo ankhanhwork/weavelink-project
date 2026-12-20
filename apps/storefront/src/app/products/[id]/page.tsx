@@ -31,28 +31,34 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   type Mat={label:string;cotton_pct:number|null;polyester_pct:number|null;gsm:number|null;weave:string|null;pros:string[]|null;cons:string[]|null;scores:Record<string,number|null>};
   const materials = product.materials as Mat[];
   const criteria:[string,string][] = [["breathability","Breathability"],["wash_durability","Wash durability"],["wrinkle_resistance","Wrinkle resistance"],["abrasion_resistance","Abrasion resistance"]];
+  // The colour chosen in the Catalog showroom opens here too, when a fabric of this product offers it.
+  const firstColours = (product.materials[0]?.colors ?? []).map((c: {name: string}) => c.name) as string[];
+  const offered = firstColours.length ? firstColours : product.colors as string[];
+  const initialColour = offered.find(c => c === search.tone) ?? offered[0] ?? "";
   const summary = priceSummary(product.tiers, surcharges, product.min_order_quantity);
 
-  return <main className="catalog-page detail-page">
+  return <main className="catalog-page detail-page pd-page">
+    <style href="page-transition" precedence="high">{"@view-transition{navigation:auto}"}</style>
     {process.env.ANALYTICS_ENTRY_TRACKING_ENABLED==='true'&&<ProductEntry productId={product.product_id}/>}
     <Breadcrumbs trail={[["Catalog",catalogHref],[shownName]]}/>
     <div className="product-detail">
       <div className="detail-visual">
-        <VariantGallery base={baseImage} alt={shownName} images={product.variant_images} materials={product.materials.map((m:{label:string})=>m.label)}/>
+        <VariantGallery base={baseImage} alt={shownName} images={product.variant_images} materials={product.materials.map((m:{label:string})=>m.label)} style={product.subcategory_code} initialColour={initialColour}/>
       </div>
       <section className="detail-summary" aria-labelledby="product-name">
         <p className="detail-meta">{product.subcategory??product.category}</p>
         <h1 id="product-name">{shownName}</h1>
         {summary&&<p className="detail-price"><span>From</span> {price(summary.from)} <small>per garment · reference price</small>{summary.best<summary.from&&<small className="detail-price-best"><span>{price(summary.best)}</span> <span>from</span> <span>{summary.best_qty}</span> <span>garments · excluding printing</span></small>}</p>}
         {product.description && <p className="detail-description">{product.description}</p>}
-        <MaterialPricing materials={product.materials} tiers={product.tiers} moq={product.min_order_quantity} maxUnits={product.max_units_per_order} rules={product.print_rules} fallbackColors={product.colors}/>
-        <p className="detail-notice"><strong>Made to order</strong><br />This is a configurable garment base. Pricing can vary by quantity and options.</p>
-        <ul className="detail-assurance" aria-label="How your order works"><li>Physical sample approved by you before production</li><li>Clear contract signed before any deposit</li><li>Deposit to start, balance after delivery</li></ul>
+        <MaterialPricing materials={product.materials} tiers={product.tiers} moq={product.min_order_quantity} maxUnits={product.max_units_per_order} rules={product.print_rules} fallbackColors={product.colors} initialColour={initialColour}>
         <div className="detail-cta">
         <DesignEntryLink productId={product.product_id} trackingEnabled={process.env.ANALYTICS_JOURNEY_TRACKING_ENABLED==='true'} href={`/designs/new?${new URLSearchParams({product_id:product.product_id,return_to:`/products/${product.product_id}${back.size?`?${back}`:""}`})}`}/>
         <SavedDesignLink productId={product.product_id}/>
         <p><a className="detail-service-link" href={`/design-requests/new?product_id=${product.product_id}`}>Request design service</a></p>
         </div>
+        </MaterialPricing>
+        <p className="detail-notice"><strong>Made to order</strong><br />This is a configurable garment base. Pricing can vary by quantity and options.</p>
+        <ul className="detail-assurance" aria-label="How your order works"><li>Physical sample approved by you before production</li><li>Clear contract signed before any deposit</li><li>Deposit to start, balance after delivery</li></ul>
       </section>
     </div>
     <p className="detail-compare-link"><CopilotCompareButton productId={product.product_id} /></p>

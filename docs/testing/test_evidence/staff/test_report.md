@@ -31,12 +31,12 @@ R6-1 · 10 Staff checks passed including the [ST-07 correction](bug_report.md#r6
 
 | Method | Applicable | Pass | Fail | Blocked | Not run | Evidence and open risks |
 |---|---|---|---|---|---|---|
-| Automated | 9 | 9 | 0 | 0 | 0 | ST-AUT-001–009 PASS at `1e977f7` (Cycle 3); shared SYS-AUT-001–005 PASS. One known Staff build warning, see ST-AUT-001 run-003. Map: [tools/aut_cases.mjs](../../../../tools/aut_cases.mjs) |
-| Integration | 4 | 4 | 0 | 0 | 0 | ST-INT-001 to 004 PASS at `1e977f7` (Cycle 3). Shared SYS-INT-001 PASS; SYS-INT-002 FAIL (BUG-18 to BUG-21). Scripts in [tests/integration/](../../../../tests/integration/) |
-| E2E | 0 | 0 | 0 | 0 | 0 | Shared SYS-E2E-002 PASS at `1e977f7`, counted under SYS; BUG-22 and BUG-23 observed. SYS-E2E-001 waits for owner approval. Script in [tests/e2e/](../../../../tests/e2e/) |
+| Automated | 9 | 9 | 0 | 0 | 0 | ST-AUT-001–009 PASS at `b68bc51` (C3-13); shared SYS-AUT-001–005 PASS, 457/457 tests. The known Staff build warning (`product-images.ts:65`) remains. Map: [tools/aut_cases.mjs](../../../../tools/aut_cases.mjs) |
+| Integration | 4 | 4 | 0 | 0 | 0 | ST-INT-001 to 004 PASS at `b68bc51` (C3-13). Shared SYS-INT-001 to 003 PASS there too. Scripts in [tests/integration/](../../../../tests/integration/) |
+| E2E | 0 | 0 | 0 | 0 | 0 | Shared cases, counted under SYS: SYS-E2E-001 and SYS-E2E-002 PASS at `b68bc51` (C3-13). Scripts in [tests/e2e/](../../../../tests/e2e/) |
 | UAT | Pending | — | — | — | — | Awaiting baseline |
 | UI and accessibility | Pending | — | — | — | — | Awaiting baseline |
-| Authorization | Pending | — | — | — | — | Awaiting baseline |
+| Authorization | 1 | 1 | 0 | 0 | 0 | ST-SEC-001 PASS 22/22 at `b68bc51`: two Sales users cannot see or change each other's customer, nor a lead without an owner. Other roles are covered only by refusals inside the integration cases |
 | Performance | Pending | — | — | — | — | Awaiting baseline |
 | Reliability | Pending | — | — | — | — | Awaiting baseline |
 | AI | Pending | — | — | — | — | Awaiting baseline |

@@ -44,9 +44,9 @@ try {
   const options = (await shop("GET", `/api/orders/new?design_id=${design.design_id}`)).json?.design, last = options?.last_order_details ?? {};
   run.step("The order form offers this design with the stored limits and tiers", `minimum ${options?.min_order_quantity}, maximum ${options?.max_units_per_order}, ${options?.tiers?.length} tiers`,
     options?.min_order_quantity === exp.moq && options?.max_units_per_order === exp.max && options.tiers.every((t, i) => t.from === exp.tiers[i].from && Number(t.unit_price_vnd) === exp.tiers[i].price));
-  const delivery = { recipient_name: last.recipient_name || "Nguyễn Văn An", phone: last.phone || "0900000000", address_line: last.address_line || "1 Đường Mẫu", ward: last.ward || "Phường Mẫu", province: last.province || "TP. Hồ Chí Minh", country: "VN", buyer_legal_name: last.buyer_legal_name || "Khách hàng mẫu", billing_address: last.billing_address || "1 Đường Mẫu" };
+  const delivery = { recipient_name: last.recipient_name || "Nguyễn Văn An", phone: last.phone || "0900000000", address_line: last.address_line || "1 Đường Mẫu", ward: "Phường Sài Gòn", province: "Thành phố Hồ Chí Minh", country: "VN", contact_phone: "0900000000", contact_email: "buyer@example.com", buyer_legal_name: last.buyer_legal_name || "Khách hàng mẫu", billing_address: last.billing_address || "1 Đường Mẫu" };
   const sizes = n => Object.fromEntries(exp.sizes.map((s, i) => [s, i === 1 ? n : 0]));
-  const business = { ...delivery, buyer_type: "BusinessBuyer", buyer_tax_id: last.buyer_tax_id || "0000000000" }, individual = { ...delivery, buyer_type: "Individual", buyer_tax_id: "" };
+  const business = { ...delivery, signer_position: "Giám đốc", buyer_type: "BusinessBuyer", buyer_tax_id: last.buyer_tax_id || "0000000000" }, individual = { ...delivery, buyer_type: "Individual", buyer_tax_id: "" };
   const quote = (who, n, extra = {}, key) => shop("POST", "/api/orders/quote", { design_id: design.design_id, ...who, size_quantities: sizes(n), ...extra }, key);
   const low = await quote(business, exp.moq - 1), high = await quote(business, exp.max + 1);
   run.step(`${exp.moq - 1} garments → 422 MOQ_NOT_MET; ${exp.max + 1} → 422 CAPACITY_EXCEEDED`, `${code(low)}; ${code(high)}`, refused(low, 422, "MOQ_NOT_MET") && refused(high, 422, "CAPACITY_EXCEEDED"));
@@ -63,13 +63,13 @@ try {
 
   // --- ORDER-A: Individual, below 50, no sample
   r = await quote(individual, 10);
-  const a = await shop("POST", "/api/orders", { quote_id: r.json?.quote_id }), A = a.json?.order_id; if (A) opened.add(A);
+  const a = await shop("POST", "/api/orders", { quote_id: r.json?.quote_id, buyer_citizen_id: "000000000000" }), A = a.json?.order_id; if (A) opened.add(A);
   run.step("ORDER-A: Individual without a tax ID, 10 garments, no sample → created as AwaitingDigitalApproval", `${code(a)} ${a.json?.order_number} ${a.json?.status}, total ${vnd(a.json?.total_vnd)} (expected ${vnd(total(10))})`, a.status === 201 && a.json.status === "AwaitingDigitalApproval" && Number(a.json.total_vnd) === total(10));
   r = await act(A, { action: "approve-digital" });
   const beginA = await staffAct(A, { action: "begin-sample", expected_version: await version(A) });
   run.step("ORDER-A: digital approval skips the sample and goes straight to PendingContract; staff cannot start a sample (409)", `${r.json?.status}; ${code(beginA)}`, r.json?.status === "PendingContract" && refused(beginA, 409, "ORDER_ACTION_NOT_ALLOWED"));
   let detail = await staffOrder(A);
-  const tplA = detail.templates.find(t => /cá nhân/i.test(t.name) && !/song ngữ/i.test(t.name));
+  const tplA = detail.templates.find(t => t.language === "vi" && /cá nhân/i.test(t.name));
   r = await staffAct(A, { action: "generate-contract", expected_version: Number(detail.order.version), template_id: tplA?.template_id, template_version: Number(tplA?.active_version) });
   detail = await staffOrder(A);
   run.step("ORDER-A: Sales Admin generates the contract for individuals; it binds no sample and equals the order total", `${code(r)}, template "${tplA?.name}", contract total ${vnd(detail.contracts[0]?.contract_total_vnd)}`, r.status === 200 && detail.contracts[0]?.status === "Ready" && Number(detail.contracts[0]?.contract_total_vnd) === total(10));
@@ -132,7 +132,7 @@ try {
   detail = await staffOrder(B);
   const noTpl = await staffAct(B, { action: "generate-contract", expected_version: Number(detail.order.version) });
   run.step("Signing before a contract exists → 409 CONTRACT_NOT_READY; generating without a template → 422 TEMPLATE_REQUIRED", `${code(unsigned)}; ${code(noTpl)}`, refused(unsigned, 409, "CONTRACT_NOT_READY") && refused(noTpl, 422, "TEMPLATE_REQUIRED"));
-  const tplB = detail.templates.find(t => !/cá nhân|song ngữ/i.test(t.name)), generate = async () => staffAct(B, { action: "generate-contract", expected_version: await version(B), template_id: tplB.template_id, template_version: Number(tplB.active_version) });
+  const tplB = detail.templates.find(t => t.language === "vi" && !/cá nhân/i.test(t.name)), generate = async () => staffAct(B, { action: "generate-contract", expected_version: await version(B), template_id: tplB.template_id, template_version: Number(tplB.active_version) });
   const first = await generate(), second = await generate(); detail = await staffOrder(B);
   run.step("Sales Admin generates the contract, then regenerates it: version 2 is Ready and version 1 Superseded, total equals the order", `${code(first)} v${first.json?.contract_version}; ${code(second)} v${second.json?.contract_version}; ${detail.contracts.map(c => `v${c.version} ${c.status}`).join(", ")}; total ${vnd(detail.contracts[0]?.contract_total_vnd)}`,
     second.json?.contract_version === 2 && detail.contracts.map(c => c.status).join() === "Ready,Superseded" && Number(detail.contracts[0].contract_total_vnd) === total(50, fee));

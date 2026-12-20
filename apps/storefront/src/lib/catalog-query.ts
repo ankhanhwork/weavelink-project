@@ -55,7 +55,7 @@ export async function readCatalog(params: URLSearchParams) {
       colors:[...new Set(eligible.filter(m=>m.product.category===s.category&&displayName(styleName(m.product.name))===s.style_name).flatMap(m=>m.product.colors))]}));
     const suggestions=suggestionStyles.slice(0,input.q?10:4);
     const byPrice=(a:{price_from?:number;base_unit_price_vnd:number;product_id:string},b:typeof a)=>input.sort==="unit_price_vnd"||input.sort==="price_desc"?((a.price_from??a.base_unit_price_vnd)-(b.price_from??b.base_unit_price_vnd))*(input.sort==="price_desc"?-1:1)||a.product_id.localeCompare(b.product_id):null;
-    if(input.sort!=="relevance")eligible.sort((a,b)=>byPrice(a.product,b.product)??input.sort==="created_at"?String(b.product.created_at).localeCompare(String(a.product.created_at))||a.product.product_id.localeCompare(b.product.product_id):a.product.name.localeCompare(b.product.name,"vi")||a.product.product_id.localeCompare(b.product.product_id));
+    if(input.sort!=="relevance")eligible.sort((a,b)=>byPrice(a.product,b.product)??(input.sort==="created_at"?String(b.product.created_at).localeCompare(String(a.product.created_at))||a.product.product_id.localeCompare(b.product.product_id):a.product.name.localeCompare(b.product.name,"vi")||a.product.product_id.localeCompare(b.product.product_id)));
     // Catalog view (`view=styles`): one card per garment style of the three demo lines; other callers keep the full product list.
     const cards=input.styles?groupStyles(eligible.filter(m=>(CATALOG_LINES as readonly string[]).includes(m.product.category)).map(m=>({...m.product,match_reasons:m.match_reasons}))):null;
     if(cards&&(input.sort==="unit_price_vnd"||input.sort==="price_desc"))cards.sort((a,b)=>byPrice(a,b)??0);
@@ -78,7 +78,7 @@ export async function readCatalog(params: URLSearchParams) {
 export async function readProduct(productId: string) {
   if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(productId)) return null;
   return withCatalogConnection(async client => {
-    const result = await client.query(`select p.product_id,p.sku,p.current_version,v.product_version_id,v.name,v.description,v.category,v.branch,
+    const result = await client.query(`select p.product_id,p.sku,p.current_version,v.product_version_id,v.name,v.description,v.category,v.branch,v.subcategory_code,
       v.base_unit_price_vnd,v.min_order_quantity,v.max_units_per_order,
       coalesce((select jsonb_agg(s.size_label order by s.display_order,s.size_label) from app_private.product_sizes s where s.product_version_id=v.product_version_id),'[]') as sizes,
       coalesce((select jsonb_agg(c.color_label order by c.display_order,c.color_label) from app_private.product_colors c where c.product_version_id=v.product_version_id),'[]') as colors,
