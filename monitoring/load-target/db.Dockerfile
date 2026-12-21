@@ -9,5 +9,6 @@ COPY .local/load/seed.sql /seed/catalog.sql
 COPY monitoring/load-target/catalog-50.sql /seed/catalog-50.sql
 COPY --chown=postgres:postgres --chmod=600 .local/load/db.crt .local/load/db.key /certs/
 RUN chmod 700 /certs && chown postgres:postgres /certs
+COPY monitoring/load-target/staff-session.sh /seed/staff-session.sh
 COPY monitoring/load-target/init.sh /docker-entrypoint-initdb.d/init.sh
 CMD ["postgres","-c","ssl=on","-c","ssl_cert_file=/certs/db.crt","-c","ssl_key_file=/certs/db.key"]

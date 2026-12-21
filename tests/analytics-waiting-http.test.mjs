@@ -25,6 +25,7 @@ test('waiting failures expose a correlation ID but never log query, credentials 
  const logged=[];t.mock.method(console,'error',(...args)=>logged.push(args));
  t.mock.method(Pool.prototype,'connect',async()=>{throw Object.assign(new Error('connection timed out: password=secret customer record'),{code:'ETIMEDOUT',detail:'private SQL'});});
  const response=await analyticsWaiting(request());assert.equal(response.status,503);const body=await response.json();
- assert.deepEqual(logged,[['analytics.waiting.failed',{request_id:body.error.request_id,category:'ETIMEDOUT'}]]);
+ const lines=logged.map(([line])=>JSON.parse(line));assert.deepEqual(lines.map(l=>l.message),['database connection failed','analytics.waiting.failed']);
+ assert.equal(lines[1].request_id,body.error.request_id);assert.equal(lines[1].category,'ETIMEDOUT');assert.doesNotMatch(JSON.stringify(logged),/secret|private SQL|customer record/);
  assert.ok(!JSON.stringify(body).includes('secret'));
 });

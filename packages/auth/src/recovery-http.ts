@@ -1,4 +1,5 @@
 import "server-only";
+import { log } from "./telemetry.ts";
 import { randomBytes } from "node:crypto";
 import { withAuthConnection } from "./database.ts";
 import { clientIp, ensureMinimumResponseTime, failure, headers, originFor, readBody } from "./http.ts";
@@ -56,7 +57,7 @@ export async function requestPasswordReset(request: Request, portal: Portal): Pr
     return accepted();
   } catch (error) {
     if (error instanceof RecoveryDeliveryError) {
-      console.warn("Supabase password recovery delivery is unavailable.");
+      log("error", "password recovery delivery unavailable");
       await ensureMinimumResponseTime(startedAt);
       return accepted();
     }

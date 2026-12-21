@@ -6,7 +6,7 @@ import { readdirSync } from "node:fs";
 
 export const cases = [
   { id: "SYS-AUT-002", title: "Identity, sessions, verification and notifications", req: "MFG-01, MFG-02 · S04–S13", files: ["auth", "auth-http", "auth-recovery-http", "auth-session-change", "registration-http", "verification", "notifications", "database", "storage"] },
-  { id: "SYS-AUT-003", title: "App shells and route isolation", req: "Test plan §4 · S01, S08", files: ["scaffold"] },
+  { id: "SYS-AUT-003", title: "App shells and route isolation", req: "Test plan §4 · S01, S08", files: ["scaffold", "telemetry"] },
   { id: "SF-AUT-002", title: "Catalog, product detail, Finder and pricing", req: "MFG-04 · S14–S15, SC-006", files: ["catalog-http", "catalog-input", "catalog-query", "catalog-structure", "catalog-pricing", "product-search", "product-entry-client", "finder-staging"] },
   { id: "SF-AUT-003", title: "Product Copilot", req: "MFG-04 · S14–S15", files: ["copilot-budget", "copilot-contract", "copilot-http", "copilot-response", "copilot-workflow"] },
   { id: "SF-AUT-004", title: "Design tool, mockups, try-on and background removal", req: "MFG-05 · S20–S23, S25", files: ["design-http", "design-images", "design-geometry", "design-template-loading", "design-journey-client", "design-model", "design-print-surface", "design-calibration", "design-segmentation", "design-segmentation-http", "design-tryon-http", "design-spin-section"] },

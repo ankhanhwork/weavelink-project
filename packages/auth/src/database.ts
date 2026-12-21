@@ -2,6 +2,7 @@ import "server-only";
 import pg from "pg";
 import type { PoolClient } from "pg";
 import { supabaseCa } from "./supabase-ca.ts";
+import { log, telemetry } from "./telemetry.ts";
 
 const devRuntime = globalThis as typeof globalThis & { weavelinkDevelopmentPool?: pg.Pool };
 let pool = process.env.NODE_ENV === "development" ? devRuntime.weavelinkDevelopmentPool : undefined;
@@ -19,10 +20,13 @@ async function withConnection<T>(role: "auth" | "catalog" | "mailer" | "orders",
     pool = new pg.Pool({ connectionString: url.toString(), ssl: { rejectUnauthorized: true, ca: supabaseCa }, max: 3,
       connectionTimeoutMillis: process.env.NODE_ENV === "development" ? 12000 : 5000,
       idleTimeoutMillis: 10000, application_name: "weavelink-auth" });
-    pool.on("error", () => console.error("Authentication database pool unavailable"));
+    pool.on("error", () => log("error", "database pool unavailable"));
+    telemetry.pools.add(pool);
     if (process.env.NODE_ENV === "development") devRuntime.weavelinkDevelopmentPool = pool;
   }
   const client = await pool.connect().catch((error: unknown) => {
+    telemetry.connectionFailures++;
+    log("error", "database connection failed", { code: (error as { code?: string }).code });
     if (error instanceof Error && /connection timeout|timeout exceeded when trying to connect/i.test(error.message)) {
       throw Object.assign(new Error("Database connection timed out", { cause: error }), { code: "DB_CONNECTION_TIMEOUT" });
     }
