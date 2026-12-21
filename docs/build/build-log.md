@@ -7838,3 +7838,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: `npm test` 498/498; typecheck passed for both apps. Localhost with mocked list responses, EN and VI, cards and table: all six cases (customer or Dony; ready, updated, not available). Production build passed for both apps.
 - Service usage: none.
 - Remaining: not checked signed in, on phones or in Safari.
+
+### 2026-12-21 23:25 +07:00 — Thanh / Claude — dev-thanh-order-button-vi — My designs: Vietnamese on the Order button
+
+- Task: the Order button on My designs read "Đơn hàng" (the noun) in Vietnamese; the owner asked to fix it.
+- Changed: `apps/storefront/src/app/layout.tsx` gives the Storefront its own Vietnamese for "Order", "Đặt hàng". The shared dictionary keeps "Đơn hàng", which Staff table headings use.
+- Checks: `npm test` 498/498; typecheck passed for both apps; Storefront production build passed. Localhost with mocked list responses: the button in cards and table reads "Order" in EN and "Đặt hàng" in VI, with the same link. "Order" stands alone nowhere else on the Storefront except the hidden heading of that button's column.
+- Service usage: none.
+- Remaining: not checked signed in, on phones or in Safari.
