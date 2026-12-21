@@ -7259,3 +7259,245 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck, 488/488 tests and the Staff production build pass on `dev` `10e73b8f` plus this change. A first typecheck failed because the build was rewriting its generated files; run alone it passes.
 - Service usage: reads of two n8n workflows and the Supabase log. No AI call, email or payment.
 - Remaining: review and merge, the Vercel setting, a release to `main`, then repeat SYS-MON-004 with exported logs.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Homepage 360 spin fix, My designs and My orders redesign
+
+- Task: the owner asked to smooth the homepage 360° garments (they stuttered, turned different ways and differed in size), and to research and redesign My designs and My orders without changing the flow.
+- Changed:
+  - `home/outfit-display.tsx`:
+    - reads each set's `frames.json` direction, so reversed sets (jacket, navy/black tee, navy vest) turn the same way;
+    - fits each garment to one box and lines up the jacket's side view;
+    - dragging right now turns the front to the right;
+    - the turntable waits until all 72 frames are cut, and only the shown set stays cached;
+    - a static contact shadow replaces the per-frame CSS drop-shadow;
+    - the ground ring no longer blocks the garment buttons.
+  - `orders/orders.tsx`, `account-lists.css`: one card per order.
+    - A six-step track (Design, Sample, Contract, Deposit, Production, Delivery) mapped from the S35 statuses.
+    - A yellow "Your turn" link for the Customer actions in the S35 action table, which opens the order page; a quiet line while Dony works.
+    - Filters, search, paging, reorder, edit and cancel are unchanged.
+  - `designs/gallery.tsx`, `account-lists.css`:
+    - Saved / Requested tabs say what each holds;
+    - the version sits on the preview, states are coloured, and an Open cue shows on hover;
+    - requests with no design show "No design yet" or "Request cancelled";
+    - lazy previews show a shimmer;
+    - fix: the Requested footer counted 20 per page while the API pages by 12, which hid the last page.
+  - `packages/auth/src/vi-dictionary.ts`: Vietnamese for the new strings.
+- Checks:
+  - Typecheck clean; `npm test` 488/488.
+  - Signed in as the synthetic demo Customer on localhost and captured /orders, /designs and /designs?tab=requested at 1440×900, with no page errors.
+  - Homepage spin: the rAF median is 7 ms during autospin, with 1 long frame in 3 s; each garment was captured at 0°, 45° and 90° in white and navy.
+- Not checked: production build, Vietnamese view, order detail and design detail pages (not redesigned).
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — 3D garments in the homepage studio
+
+- Task: the owner asked to rebuild each product in 3D for the customer try-on, with the logo printed into the cloth (not an overlay), real 3D light and a cast shadow while it turns. The owner chose that Claude builds the meshes ("bạn tự dựng").
+- Changed:
+  - `prototypes/mockup-3d/builder/build_shirt.py`:
+    - `--web` writes a compact mesh for the website, and `--solid` builds caps and aprons;
+    - reversed photo sets are read backwards;
+    - new parameters: `torso_smooth`, `body_half`, `sleeve: null`.
+  - New params for sport-top, shirt-office, ppe-top, jacket-single, jacket-windbreaker, ppe-vest, apron and cap-baseball. Polo and tee gain `torso_smooth`. `HUONG-DAN.md` has a "Website meshes" section.
+  - `apps/storefront/public/garments-3d/*.bin`: 9 garments, about 0.9 MB each, loaded only when that garment is shown.
+  - `home/garment-3d.tsx` (new), a three.js view:
+    - fabric material with photo fold shading;
+    - key, rim and environment light, with Neutral tone mapping so Dony blue stays blue;
+    - a floor shadow from the key light plus a soft contact shadow;
+    - drag to turn, and a slow auto-turn (off with reduced motion).
+    - The logo is printed in the shader before lighting, so it takes the folds, light and shadow, with its own ink finish. It is placed at the same spot as the 2D studio, by a ray from the front.
+  - `home/story-ui.tsx`:
+    - the 3D layer sits over the photo studio, which stays as the poster while loading and as the fallback without WebGL or a model;
+    - three.js loads only when the studio is near the screen.
+  - `apps/storefront/package.json`, `package-lock.json`: `three` 0.187.0 (MIT) and `@types/three` (dev).
+- Checks:
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+  - Captured all 9 garments on localhost at two angles in navy, white and Dony blue, with no page errors.
+  - Real GPU: rAF median 7.0 ms, p95 7.1 ms, no frame over 33 ms. The three.js chunks (about 430 KB) and each mesh load only when the studio is reached.
+- Not checked: phones and tablets (out of scope by owner rule), Vietnamese view, the "upload your logo" path with a real file, Safari.
+- Note: `spec-MFG-05.md` lists 3D preview as outside the approved scope. This is the homepage demo only, at the owner's request. The designer (S20) and orders are unchanged and still use 2D and the 360° photos.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Photo-real 3D turn for the homepage spin and studio
+
+- Task: the owner reported, with a screen recording, that the homepage 360° spin still stopped and started while turning, and that the 3D garments looked low-grade: "tôi cần realistic, tìm và nghiên cứu cách dựng như real ngoài đời".
+- Finding: frame-by-frame analysis of the recording showed the picture changing only every 2–3 frames. Between the 5° photos the old spin only cross-faded, so outlines jumped about six times a second.
+- Approach (researched):
+  - Professional garment modelling (CLO3D or Marvelous Designer with PBR fabric) needs pattern files and an artist.
+  - Gaussian splatting is photo-real, but colours and prints cannot be changed.
+  - Chosen: view-dependent texture mapping (Debevec, Taylor & Malik 1996). The carved 3D shape turns continuously and takes its surface from the two nearest real photos. Cloth, seams, zips and studio light are the photos; the outline moves like a solid object.
+- Changed:
+  - `home/photo-garment.ts` (new):
+    - mesh loader; per-set photo store that downloads all 72 views but decodes only the views near the current angle;
+    - WebGL renderer: projects the photos onto the shape, with the photos as a flat underlay where the shape is thinner;
+    - dye from the white set in the shader;
+    - logo printed on the shape, taking the photo's folds and light, with an ink sheen;
+    - floor shadow from the garment's outline seen from above, turning with it;
+    - the print uniforms are now per view (the earlier module-wide shortcut is gone).
+  - `home/garment-3d.tsx`: the "Make yours" studio uses it (drag, glide, slow auto-turn, keyboard arrows).
+  - `home/outfit-display.tsx`: the hero spin draws through it on a WebGL canvas over the old one. three.js loads after the first sign of a person. The 2D cross-fade stays as the first paint and as the fallback without WebGL.
+  - `public/garments-3d/`: new `tee.bin`, and own shapes for the colour sets shot with other framing (`tee-navy`, `tee-black`, `ppe-vest-navy`, `ppe-vest-black`). Mask overlap with the white set was 0.61–0.95 for these, against 0.99–1.00 for the rest.
+- Checks:
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+  - Recorded the hero autospin on localhost: the picture changes on every frame (before: every 2–3).
+  - Real GPU: hero and studio rAF median 6.9 ms, p95 7.1 ms, no frame over 33 ms; JS heap 41 MB.
+  - Captured the studio's 9 garments and the hero tee, jacket, vest and cap in navy and black, with no page errors.
+- Not checked: Safari, phones and tablets (out of scope by owner rule), Vietnamese view, upload of a real logo file.
+- Limit: the turn is horizontal only, because the photos were shot from one height.
+
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Hero 360° spin: photos in step with the shape, 3D from the first second
+
+- Task: the owner still saw the hero spin stall for several frames, "như tụt fps", and suspected the frames were not matched or in sync with each other.
+- Findings (measured on localhost):
+  - The 3D turn started only after the first mouse move and waited for all 72 photos. Until then the old 2D cross-fade ran, which was the stalling path in the owner's recording: 78 of 168 frames near-still, change spread (CV) 1.49.
+  - The owner's guess was right for two photo sets. The navy tee and black vest videos start while the turntable is still speeding up, so their first 6–7 photos are labelled 5° apart but barely move: the picture changes by only 0.08–0.6 of a normal step. At the 360°→0° joint the shape turned about 35° while the cloth moved about 13°, then caught up. Measured as cloth slide per degree: 0.15–0.18 px/° at 330°–360° against about 0.30 elsewhere.
+  - The other sets are evenly spaced. Polo, shirt, jacket and cap colours match their white set within 0.4°, 2° and 3°. Tee black and vest navy have no slow start. Visual-hull agreement with the photos does not improve with any other timing.
+- Changed:
+  - `home/outfit-display.tsx`: the 3D turn loads while the browser is idle after the first paint, not at the first mouse move. The photos still download only once the display is warm. The 2D cross-fade and its 72 cut frames now run only when WebGL is missing or fails.
+  - `home/photo-garment.ts`: each photo is chosen and projected at its real angle (frames.json `turn_deg`, even 5° when absent).
+  - `design-templates/tee-spin-v1/navy/frames.json`, `ppe-vest-spin-v1/black/frames.json`: added `turn_deg` and `turn_note`. Placement is by picture change, within the first anchor stretch (0–78°) only. Existing fields are unchanged.
+  - `prototypes/mockup-3d/builder/build_shirt.py`: uses `turn_deg` when carving and shading. Rebuilt `garments-3d/tee-navy.bin` and `ppe-vest-black.bin`; the worst outline match near the joint went from 0.924 to 0.955 (tee) and from 0.903 to 0.954 (vest).
+- Checks:
+  - Cold page load and one mouse move: the turn starts on 3D within 0.4 s and holds 32.6°/s (angle sampled every 0.5 s). The recording shows change on every frame from 4.6 s to 17.5 s: 6 near-still of 335, CV 0.39.
+  - Drag sweep of the navy tee through 280°→110°: cloth slide 0.21–0.28 px/° at 330°–360° (before 0.15–0.18), with no stalls or jumps.
+  - Captures of the navy tee and black vest at four angles, with no page errors.
+  - Typecheck, tests and build: see the commit.
+- Not checked: Safari, phones and tablets (out of scope by owner rule), and a slower laptop GPU.
+- Shortcut: `turn_deg` comes from picture change against the set's own steady speed, which is good to about 1–2°. If the original turntable videos come back, recut these two sets at true 5° steps and drop `turn_deg`.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Create order: size quantity control
+
+- Task: the owner sent a screenshot of the size S quantity box on Create order, broken while typing, and said: "lỗi trong create order và design chưa đẹp".
+- Found (reproduced on localhost with the demo Customer):
+  - The page-wide 3px focus outline, 3px out, covered the − and + buttons on both sides.
+  - On a quantity error only the input's top and bottom edges turned red, because its side borders were off. The buttons stayed grey.
+  - The grey "0" placeholder stayed under the caret while typing.
+- Changed:
+  - `orders/new/form.tsx`: the heading and "Size guide" share one row. Each size is a card, highlighted once it has a quantity. "−" is disabled at 0. A bar under the total shows progress to the minimum; it turns green at the minimum and red on an error. The text is unchanged and the bar is hidden from screen readers.
+  - `globals.css`: one joined box per size. The focus ring and the error colour sit on the whole box. The placeholder hides on focus. Buttons have their own inset focus ring. Transitions are off with reduced motion.
+- Checks:
+  - Captured idle, focused, typed, error and error-focused states.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: phones and tablets (out of scope by owner rule), Safari.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — One look for every drop-down on the storefront
+
+- Task: the owner sent screenshots of the Print method drop-down on Create order: "mũi tên chỉ xuống bị bên phải nhiều quá, phần kéo xuống để chọn quá xấu và không đồng bộ, cần sửa lại cho toàn bộ các phần ô box có mũi tên chỉ xuống".
+- Changed:
+  - `app/select.css` (new), loaded last in the root layout and applied to every single-choice `select` on the storefront:
+    - with customizable select (Chrome and Edge 135+, `appearance: base-select`): the site's own list (rounded card, shadow, hover and chosen rows, a tick on the chosen option); a chevron set in from the edge that turns when the list opens; a short fade; values kept on one line;
+    - other browsers: the system list with the same chevron.
+  - `globals.css`: the Create order choice row gives Fabric more width, so "65/35 cotton-polyester" fits on one line.
+- Checks:
+  - Captured closed and open on Create order, Catalog sort, My designs and My orders filters, and the design studio. Every one reports `base-select`, with no page errors.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: Safari and Firefox (fallback path), phones and tablets (out of scope by owner rule), the staff app (not in this request).
+- Shortcut: with base-select the value cannot shorten with "…", so a very long value in a narrow box is cut at the edge. If that happens, give the box more width or add a `<selectedcontent>` button.
+- Seen, not fixed: opening Edit design from Create order shows "Unexpected or invalid fields. | Choose an option supported by the current product." in the studio, and the fabric shows "Choose fabric".
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Catalog: counts removed from the heading and category tiles
+
+- Task: the owner sent screenshots of the results heading ("Protective workwear ²") and the "All styles / 12 styles" tile: "bỏ các số lượng của các phần trong ảnh trong trang catalog".
+- Changed:
+  - `catalog/catalog-grid.tsx`: no count after the results heading, and no "N styles" pill under the category tiles.
+  - `catalog/copy.tsx`: removed the now unused `styles` label (EN and VI).
+- Kept, not shown in the owner's screenshots: the counts on the Types and Industry chips, and the "Showing N of M garment styles" line.
+- Checks: captured `/catalog` and Protective workwear: no count in the heading or tiles, and no page errors. Typecheck clean; `npm test` 488/488; production build compiled.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Catalog: no counts on the Types chips
+
+- Task: the owner sent a screenshot of the Types chips ("All styles 2", "Protective top 1", "Reflective vest 1"): "tương tự bỏ số trong phần này".
+- Changed: `catalog/catalog-grid.tsx`: the Types chips show the name only.
+- Kept: the counts on the Industry chips in the filters, which the owner did not ask about.
+- Checks: on `/catalog?cat=cat06` the chips read "All styles", "Protective top", "Reflective vest", with no page errors. Typecheck clean; `npm test` 488/488; production build compiled.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Catalog: Sort by list lined up with its frame
+
+- Task: the owner sent a screenshot of the open Sort by list on the catalog, with "bị lệch". The list started under the select, after the words "Sort by", not under the frame.
+- Changed:
+  - `select.css`: a `.select-frame` wrapper makes its select's list open under the whole frame and as wide as it (CSS anchor, scoped to each frame).
+  - `catalog/catalog-grid.tsx`: the Sort by pill uses it.
+- Checks: on `/catalog` the frame runs 966–1173 px and the list's options run 972–1166 px, inset by the list padding. No page errors. Typecheck clean; `npm test` 488/488; production build compiled.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Catalog filter panel: fits the screen, foldable groups
+
+- Task: the owner said the catalog filter bar needed a redesign: you had to scroll to the end of the page to see all of it, and it was neither compact nor good-looking ("research và sửa lại").
+- Finding: the panel was 983 px tall on laptop screens of 900 and 720 px. It was pinned with `top-6`, so its top slid under the pinned site header and its lower part only showed at the end of the page.
+- Research:
+  - Baymard Institute (https://baymard.com/blog/horizontal-filtering-sorting-design, https://baymard.com/blog/ecommerce-filter-ui): a sidebar is the safer choice when there are several filter types. Group filters in sections that fold: key groups open, less important ones folded.
+  - Shopify storefront filtering UX (https://shopify.dev/docs/storefronts/themes/navigation-search/filtering/storefront-filtering/storefront-filtering-ux): show about 10 values with "show more", and fold groups after the first few.
+- Changed:
+  - `catalog/catalog-grid.tsx`:
+    - The panel is pinned under the site header and never taller than the screen. Its groups scroll inside it; the Filters header and Clear all stay in place.
+    - Each group (Industry, Gender, Material, Price) folds. Material starts folded unless one is chosen. A folded group shows its chosen value in a yellow tag.
+    - Industry shows 6 options plus "Show all N industries" / "Show fewer". The chosen industry always stays visible.
+    - Gender uses the same chips as Industry. Spacing is tighter.
+  - `catalog/copy.tsx`: new show-all and show-fewer labels in EN and VI.
+- Checks:
+  - At 1280×720 and 1440×900 the panel is 597 px with everything visible (Material folded), against 983 before. With more open it caps at 608 px and scrolls inside. It stays whole and pinned at the end of the page.
+  - Captured: default, Material chosen, Material folded with its value, all industries, Vietnamese. No page errors.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: phones and tablets (out of scope by owner rule), Safari.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — My designs and My orders: header band like the catalog
+
+- Task: the owner reported, with screenshots, that a component was misplaced on My orders, and asked for the top of My designs and My orders to match the catalog (thread and background colour).
+- Finding: the dark band was a fixed 11.5rem pseudo-element behind the page. Its straight dashed edge cut through the top of the My orders filter box.
+- Changed:
+  - `orders/orders.tsx`, `designs/gallery.tsx`: the breadcrumb and heading sit in a `list-hero` band that ends in the catalog's `Seam` (wavy yellow thread).
+  - `account-lists.css`:
+    - the band grows with its content and uses the catalog's deep-blue gradient, reaching both screen edges;
+    - the thread moves like the catalog's and is still with reduced motion;
+    - the old fixed band and straight dashed border are gone.
+- Checks:
+  - Captured both pages in EN and VI. The band ends at 312 px; the filters start at 332 px (My orders) and the tabs at 430 px (My designs). No overlap and no page errors.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: phones and tablets (out of scope by owner rule), Safari.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — My designs and My orders: controls inside the header band
+
+- Task: the owner asked for the catalog layout on both pages, with the bars and buttons placed above the thread and redesigned so they do not sink into the dark band and stay easy to use.
+- Changed:
+  - `orders/orders.tsx`, `designs/gallery.tsx`:
+    - a "My account" kicker above the title, like the catalog's;
+    - the filters (and, on My designs, the Saved / Requested tabs and the layout switch) moved into the band, above the thread.
+  - `account-lists.css`, styles for controls on the dark band:
+    - solid white pill fields with a search icon, the catalog search's shadow and a yellow focus ring;
+    - small spaced labels;
+    - tabs and the layout switch in a see-through frame, the chosen one solid white;
+    - "Clear filters" as a yellow outline button, shown only when a filter is on.
+  - The seam svg is pinned to the band bottom. It had sat 16 px low and covered the top of the "needs you" badge (also in bc42dc8c).
+- Checks:
+  - Captured both pages in EN and VI, plus My orders with a search typed. The focus ring and Clear filters showed; the badge is no longer covered; no page errors.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: phones and tablets (out of scope by owner rule), Safari.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Homepage reviews under their heading
+
+- Task: the owner asked for the review cards to sit under their heading ("Heard on the factory floor.").
+- Finding: in `#proof` the review field came last, after the Recognition heading and the award certificates, so the reviews heading was followed directly by Recognition.
+- Changed: `page.tsx`. The `ReviewField` moved directly under the reviews heading, and the Recognition heading got `pt-10` to keep space above it. No content changed.
+- Checks:
+  - Homepage capture at 1440×900: reviews heading at 72 px, review field from 162 px (704 px tall), Recognition at 978 px, certificates below. No page errors.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Homepage review field: floating cards with a spotlight
+
+- Task: the owner's brief to redesign the review section as floating review cards, with layered depth, a hover and auto-rotating spotlight, an ambient glow, responsive behaviour and reduced-motion support. No reference video was attached; built from the written brief.
+- Changed:
+  - `home/review-field.tsx`:
+    - the 5 real reviews sit on a canvas in two depth layers (front, and a smaller mid layer), among 9 blurred blank silhouettes (only 4 show below 1280 px);
+    - each card floats on its own loop (2–6 px across, 6–10 px up, 5.6–8.4 s, staggered);
+    - the spotlight card scales to 1.14–1.16, rises 10 px, comes to the top layer and gets a stronger shadow and a breathing purple/blue/pink glow behind it; the others drop to 74% / 60% opacity with a slight blur;
+    - the spotlight moves every 3 s while the field is on screen and the tab is visible; mouse hover and keyboard focus hold it, and a tap holds it for 6 s;
+    - phones get a swipeable snap row where a tap highlights a card.
+  - Each card now shows avatar initial, name, role, stars, quote, original and source.
+  - `home/content.ts`: `stars: 5` on the two Google Maps reviews only. Dony is 5.0 from 6 reviews there, so each is 5 stars; the dony.vn testimonials have no stars and show none. No review text changed.
+  - `home/copy.ts`: star and list labels (EN, VI). `page.tsx`: passes them.
+  - `home/story.css`: the new `rv-` styles replace the old review-card and ghost rules. The lift and scale live inside `transform`, because the CSS build dropped a `scale` property declared next to `transform`.
+- Checks (1440×900 Chrome):
+  - auto order 2→3→4→0→1, one card at a time;
+  - hover held card 3 for 4 s and resumed after leave; keyboard focus held card 1;
+  - frame times median 6.9 ms, p95 7.1 ms;
+  - with reduced motion, no rotation, floating or scaling;
+  - 390 px phone: the row scrolls and a tap highlights a card;
+  - no page errors; typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: Safari, real touch devices, tablets beyond the 768–1279 px rule.
