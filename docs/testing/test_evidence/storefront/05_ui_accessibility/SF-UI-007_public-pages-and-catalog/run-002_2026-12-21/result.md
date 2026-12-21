@@ -1,4 +1,4 @@
-# SF-UI-002 · run-002 · Public pages and catalogue
+# SF-UI-007 · run-002 · Public pages and catalogue
 
 - Cycle / application / test type / method: Cycle 4 / Storefront / Retest (test tool corrected) / 05_ui_accessibility
 - Requirement and case revision: [S01](../../../../../../spec/screens/S01-home-page.md), [S03](../../../../../../spec/screens/S03-contact.md) S03-002, [S14](../../../../../../spec/screens/S14-product-catalog.md), [S15](../../../../../../spec/screens/S15-product-detail.md); §8 of each. Case revision 2026-12-21

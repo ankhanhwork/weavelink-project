@@ -1,4 +1,4 @@
-# ST-UI-001 · run-001 · Staff sign-in, forgot and reset password pages
+# ST-UI-006 · run-001 · Staff sign-in, forgot and reset password pages
 
 - Cycle / application / test type / method: Cycle 4 / Staff / Initial / 05_ui_accessibility
 - Requirement and case revision: [S08](../../../../../../spec/screens/S08-staff-login.md), [S09](../../../../../../spec/screens/S09-staff-forgot-password.md), [S10](../../../../../../spec/screens/S10-staff-reset-password.md); §8 of each. Case revision 2026-12-21

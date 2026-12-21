@@ -49,7 +49,7 @@ R6-1 · 11 Storefront checks passed. See [shared defects](../staff/bug_report.md
 
 | Cycle, date and SHA | Scope and environment | Attempts and unique outcomes | Changes after fixes | Outstanding defects and limitations | Reviewer and evidence |
 |---|---|---|---|---|---|
-| Cycle 4 · 2026-12-21 · `8e1c2d7` | Interface and accessibility (SF-UI-001 to 006), reliability (SF-REL-001 to 003), AI (SF-AI-001 to 004); local Storefront on the shared class database; AI on n8n `group-b-final` | 12 applicable plus 1 N/A: 0 pass, 10 fail, 2 not run (SF-AI-003, SF-AI-004 deferred to save AI credit); several run-001 attempts were test tool or fixture errors and are kept | None yet | BUG-25 to BUG-33, BUG-39, BUG-41 to BUG-48 open (9 Medium, 9 Low); screenshots with the demo account's personal-looking data kept outside Git | QA (Quốc Anh); [system report](../../test_report.md#cycle-4-update-c4-18) |
+| Cycle 4 · 2026-12-21 · `8e1c2d7` | Interface and accessibility (SF-UI-001, SF-UI-003 to 007), reliability (SF-REL-001 to 003), AI (SF-AI-001 to 004); local Storefront on the shared class database; AI on n8n `group-b-final` | 12 applicable plus 1 N/A: 0 pass, 10 fail, 2 not run (SF-AI-003, SF-AI-004 deferred to save AI credit); several run-001 attempts were test tool or fixture errors and are kept | None yet | BUG-25 to BUG-33, BUG-39, BUG-41 to BUG-48 open (9 Medium, 9 Low); screenshots with the demo account's personal-looking data kept outside Git | QA (Quốc Anh); [system report](../../test_report.md#cycle-4-update-c4-18) |
 
 ## Next review
 

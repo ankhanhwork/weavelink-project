@@ -46,7 +46,7 @@ R6-1 · 10 Staff checks passed including the [ST-07 correction](bug_report.md#r6
 
 | Cycle, date and SHA | Scope and environment | Attempts and unique outcomes | Changes after fixes | Outstanding defects and limitations | Reviewer and evidence |
 |---|---|---|---|---|---|
-| Cycle 4 · 2026-12-21 · `8e1c2d7` | Interface and accessibility (ST-UI-001 to 005), reliability (ST-REL-001, ST-REL-002, SYS-REL-001), AI (ST-AI-001); local Staff on the shared class database | 9 applicable: 3 pass (ST-UI-001, ST-REL-002, SYS-REL-001), 4 fail, 2 not run (ST-UI-005 waits for the lead; ST-AI-001 deferred to save AI credit) | None yet | BUG-34 to BUG-38 and BUG-40 open (1 Medium, 5 Low); pages with customer data scanned with `--private`, screenshots outside Git | QA (Quốc Anh); [system report](../../test_report.md#cycle-4-update-c4-18) |
+| Cycle 4 · 2026-12-21 · `8e1c2d7` | Interface and accessibility (ST-UI-002 to 006), reliability (ST-REL-001, ST-REL-002, SYS-REL-001), AI (ST-AI-001); local Staff on the shared class database | 9 applicable: 3 pass (ST-UI-006, ST-REL-002, SYS-REL-001), 4 fail, 2 not run (ST-UI-005 waits for the lead; ST-AI-001 deferred to save AI credit) | None yet | BUG-34 to BUG-38 and BUG-40 open (1 Medium, 5 Low); pages with customer data scanned with `--private`, screenshots outside Git | QA (Quốc Anh); [system report](../../test_report.md#cycle-4-update-c4-18) |
 
 ## Next review
 

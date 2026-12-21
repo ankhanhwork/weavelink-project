@@ -22,5 +22,5 @@ Read-only; nothing to clean up.
 
 ## Limits, service usage and follow-up
 
-- N/A needs the lead's review (test plan §9). The homepage itself is covered by SF-UI-002.
+- N/A needs the lead's review (test plan §9). The homepage itself is covered by SF-UI-007.
 - Page reads only. No n8n, Vercel, email or paid calls.
