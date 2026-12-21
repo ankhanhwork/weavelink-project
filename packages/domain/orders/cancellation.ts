@@ -18,9 +18,8 @@ async function releaseDesignFee(client:PoolClient,orderId:string){await client.q
 // Requests a full simulated refund for each captured payment not yet refunded (or whose refund failed),
 // then frees the design-fee allocation once every captured payment has been refunded (BR-008).
 export async function requestRefunds(client:PoolClient,actor:string,orderId:string,retainVnd=0){
- const [payments,refunds]=await Promise.all([
-  client.query("select payment_attempt_id,status,amount_vnd,purpose from app_private.payment_attempts where order_id=$1",[orderId]),
-  client.query("select payment_attempt_id,status from app_private.order_refunds where order_id=$1",[orderId])]);
+ const payments=await client.query("select payment_attempt_id,status,amount_vnd,purpose from app_private.payment_attempts where order_id=$1",[orderId]);
+ const refunds=await client.query("select payment_attempt_id,status from app_private.order_refunds where order_id=$1",[orderId]);
  const due=refundsDue(payments.rows,refunds.rows);
  let left=retainVnd;
  for(const d of due){
