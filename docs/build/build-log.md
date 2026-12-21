@@ -7254,3 +7254,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - `tools/check_copilot_p0_live.mjs` updated to the current API and rules: validates only the four answer-contract fields, does not require product evidence on policy answers, treats `score_…` keys as internal names, runs the three CP-04 boundaries signed in (owner decision 2026-12-16), and compares two polos for CP-03-09/11/13 (one garment type).
 - Service usage: 25 runner provider calls; n8n executions 18 → 39 (21), failed executions unchanged; AI credit used unknown. No Vercel or email.
 - Remaining: SF-AI-002 (compare and policy in the browser), SF-AI-003 and SF-AI-004 (one image each, approved), ST-AI-001.
+
+### 2026-12-21 22:25 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — AI Compare and policy answers in the browser (C4-14)
+
+- Task: C4-14, SF-AI-002 on local Storefront (English interface) at `8e1c2d7` with Dony AI on n8n `group-b-final`.
+- Result: FAIL. Pass: guest sign-in gating with a return link to `#compare=<product>`, one-garment-type selection ("Comparing in Polo · 2/3", other types not offered), a grounded comparison without internal field names, a policy answer that cites its source, and the designed "Verified policy information is unavailable" reply. New open defect BUG-48: the product pinned on S15 is not selected after sign-in (Medium). BUG-45 seen again (a shopping statement answered as out of scope) and BUG-47 again (one sequential follow-up got 429). The five-exchange rule could not be shown.
+- Budget finding: the app limits each AI webhook address to `MFG04_AI_REQUEST_BUDGET` = 100 calls in `app_private.catalog_ai_budgets`, counted in the shared class database and never reset. The current Dony AI address has used 58, so about 42 Copilot calls remain for the whole team (local and any environment on this database and address).
+- New `tests/ai/sf-ai-002-compare-and-policy.mjs`. Service usage: 11 provider calls; one read-only Supabase query of the allowance table. No Vercel or email.
+- Remaining: SF-AI-003 (try-on) and SF-AI-004 (background removal), one image each (approved), and ST-AI-001 (S47 explanation, own address and allowance).
