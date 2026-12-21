@@ -190,7 +190,7 @@ export function CatalogGrid({lang}:{lang:Lang}) {
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <button type="button" onClick={()=>window.dispatchEvent(new CustomEvent("dony-compare"))} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-bold text-paper transition-[translate,box-shadow] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-10px_#0000FE]"><span aria-hidden="true" className="text-thread">✦</span>{t.ai}</button>
-            <label className="inline-flex min-h-10 items-center gap-2 rounded-full bg-paper pr-2 pl-4 text-sm font-semibold ring-1 ring-ink/10">{t.sort}
+            <label className="select-frame inline-flex min-h-10 items-center gap-2 rounded-full bg-paper pr-2 pl-4 text-sm font-semibold ring-1 ring-ink/10">{t.sort}
               <select value={v.sort||"name"} onChange={e=>{setSortChosen(true);go({sort:e.target.value});}} className="cursor-pointer border-0 bg-transparent py-2 pr-1 text-sm font-bold text-ink">
                 {search.trim()&&<option value="relevance">{t.sorts.relevance}</option>}{["name","created_at","unit_price_vnd","price_desc"].map(s=><option key={s} value={s}>{t.sorts[s]}</option>)}
               </select></label>

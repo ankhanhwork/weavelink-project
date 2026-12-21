@@ -26,6 +26,10 @@ select:not([multiple]):disabled { opacity: .55; cursor: not-allowed; }
     opacity: 1; translate: 0 0;
     transition: opacity .16s ease, translate .16s ease, display .16s allow-discrete, overlay .16s allow-discrete;
   }
+  /* A select that sits inside a framed control (a "Sort by" pill) opens its list under the whole frame, not under the
+     select alone, so the list lines up with the frame's edges. */
+  .select-frame { anchor-name: --select-frame; anchor-scope: --select-frame; }
+  .select-frame select:not([multiple])::picker(select) { position-anchor: --select-frame; }
   @starting-style { select:not([multiple]):open::picker(select) { opacity: 0; translate: 0 -.3rem; } }
   select:not([multiple]):not(:open)::picker(select) { opacity: 0; translate: 0 -.3rem; }
 

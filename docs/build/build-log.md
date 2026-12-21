@@ -7408,3 +7408,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Changed: `catalog/catalog-grid.tsx`: the Types chips show the name only.
 - Kept: the counts on the Industry chips in the filters, which the owner did not ask about.
 - Checks: on `/catalog?cat=cat06` the chips read "All styles", "Protective top", "Reflective vest", with no page errors. Typecheck clean; `npm test` 488/488; production build compiled.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Catalog: Sort by list lined up with its frame
+
+- Task: the owner sent a screenshot of the open Sort by list on the catalog, with "bị lệch". The list started under the select, after the words "Sort by", not under the frame.
+- Changed:
+  - `select.css`: a `.select-frame` wrapper makes its select's list open under the whole frame and as wide as it (CSS anchor, scoped to each frame).
+  - `catalog/catalog-grid.tsx`: the Sort by pill uses it.
+- Checks: on `/catalog` the frame runs 966–1173 px and the list's options run 972–1166 px, inset by the list padding. No page errors. Typecheck clean; `npm test` 488/488; production build compiled.
