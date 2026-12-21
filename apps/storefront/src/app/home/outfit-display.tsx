@@ -51,7 +51,10 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
   // after the first sign of a person; until then, and without WebGL, the 2D canvas below keeps working.
   const glCanvas = useRef<HTMLCanvasElement>(null), still = useRef<HTMLSpanElement>(null);
   const [gl, setGl] = useState<null | { g: PhotoGarment; mod: typeof import("./photo-garment") }>(null);
-  const glOn = useRef({ g: null as PhotoGarment | null, shown: false });
+  const glOn = useRef({ g: null as PhotoGarment | null, shown: false, start: () => {} });
+  // The 2D cross-fade is only the fallback: cutting its 72 frames is heavy and it is the old, jumpy turn, so it runs only
+  // when WebGL is missing or failed. With WebGL the 2D canvas paints the first frame and nothing more.
+  const [glFail, setGlFail] = useState(false), frames = useRef<Frames | null>(null);
 
   const frameKey = (k: number) => `${st.current.key}/${k}`;
   const cut = useCallback(async (key: string, k: number) => {
@@ -101,37 +104,57 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
   useEffect(() => {
     const s = st.current, key = `${items[item].id}/${colours[colour].id}`; s.key = key; s.item = item; let live = true;
     if (gl) {
-      const it = items[item], frames: Frames = new gl.mod.Frames(key);
-      frames.onDecoded = () => { if (live) draw(s.angle); };
-      setReady(false);
+      const it = items[item], f: Frames = new gl.mod.Frames(key);
+      f.onDecoded = () => { if (live) draw(s.angle); };
+      setReady(false); frames.current = null;
       void gl.mod.loadMesh(gl.mod.meshName(it.id.replace("-spin-v1", ""), colours[colour].id)).catch(() => null).then(m => {
         if (!live) return;
-        gl.g.setGarment(frames, m, { s: it.s, cx: it.cx, cy: it.cy }); draw(s.angle);
-        void frames.fetchAll(s.frame, () => live).then(() => { if (live) setReady(true); });
+        gl.g.setGarment(f, m, { s: it.s, cx: it.cx, cy: it.cy }); draw(s.angle); frames.current = f; setFetch(n => n + 1);
       });
-      return () => { live = false; frames.dispose(); };
+      return () => { live = false; f.dispose(); frames.current = null; };
     }
     // Only the garment on show stays decoded: 72 cut frames are about 150 MB, so other sets are dropped.
     for (const id of s.cache.keys()) if (!id.startsWith(`${key}/`)) s.cache.delete(id);
     setReady(false); draw(s.angle);
     // The turntable waits until every frame is cut, so it never stalls on a missing photo mid-turn.
-    if (warm) void (async () => {
+    if (warm && glFail) void (async () => {
       for (let d = 1; d < N && live; d++) { try { await cut(key, (s.frame + d) % N); } catch { /* skip a missing frame */ } await new Promise(r => setTimeout(r, 8)); }
       if (live) setReady(true);
     })();
     return () => { live = false; };
-  }, [item, colour, warm, cut, draw, gl]);
+  }, [item, colour, warm, cut, draw, gl, glFail]);
+  // The whole turn (all 72 photos, a few MB) downloads only once the display is warm; the spin starts when it is in.
+  const [fetchTick, setFetch] = useState(0);
   useEffect(() => {
-    const c = glCanvas.current; if (!warm || !c) return;
-    let live = true, ro: ResizeObserver | null = null, made: PhotoGarment | null = null;
-    void import("./photo-garment").then(mod => {
-      if (!live) return;
-      made = mod.PhotoGarment.create(c); if (!made) return;
-      const g = made; ro = new ResizeObserver(() => { g.resize(c.clientWidth, c.clientHeight); draw(st.current.angle); }); ro.observe(c);
-      glOn.current = { g, shown: false }; setGl({ g, mod });
-    }).catch(() => {});
-    return () => { live = false; ro?.disconnect(); made?.dispose(); glOn.current = { g: null, shown: false }; };
-  }, [warm, draw]);
+    const f = frames.current; if (!warm || !f) return;
+    let live = true;
+    void f.fetchAll(st.current.frame, () => live).then(() => { if (live && frames.current === f) setReady(true); });
+    return () => { live = false; };
+  }, [warm, fetchTick]);
+  // The 3D turn gets ready while the browser is idle, so it is in place before anyone touches the garment.
+  useEffect(() => {
+    const c = glCanvas.current; if (!c) return;
+    const probe = document.createElement("canvas").getContext("webgl2");
+    if (!probe) { setGlFail(true); return; }
+    probe.getExtension("WEBGL_lose_context")?.loseContext();
+    let live = true, started = false, ro: ResizeObserver | null = null, made: PhotoGarment | null = null;
+    const start = () => {
+      if (started) return; started = true;
+      void import("./photo-garment").then(mod => {
+        if (!live) return;
+        made = mod.PhotoGarment.create(c); if (!made) { setGlFail(true); return; }
+        const g = made; ro = new ResizeObserver(() => { g.resize(c.clientWidth, c.clientHeight); draw(st.current.angle); }); ro.observe(c);
+        glOn.current.g = g; glOn.current.shown = false; setGl({ g, mod });
+      }).catch(() => { if (live) setGlFail(true); });
+    };
+    glOn.current.start = start;
+    const idle = typeof requestIdleCallback === "function" ? requestIdleCallback(start, { timeout: 2500 }) : window.setTimeout(start, 800);
+    return () => {
+      live = false; if (typeof cancelIdleCallback === "function") cancelIdleCallback(idle); else clearTimeout(idle);
+      ro?.disconnect(); made?.dispose(); glOn.current = { g: null, shown: false, start: () => {} };
+    };
+  }, [draw]);
+  useEffect(() => { if (warm) glOn.current.start(); }, [warm]);
   useEffect(() => {
     if (!matchMedia("(hover: hover)").matches) return;
     // First sign of a person (mouse move, wheel, touch, key; not "scroll", which scripts also fire): start loading the turn and the slow spin.

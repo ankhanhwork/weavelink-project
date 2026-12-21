@@ -8,7 +8,7 @@ import * as THREE from "three";
 // The photos are orthographic (build_shirt.py `visual_hull`): photo k shows a point (x, y, z) at
 // u = axis + x·cos(5k°) + z·sin(5k°), v = y. That is the projection the shader uses.
 export const N = 72;
-const S = 720, STEP = Math.PI * 2 / N;
+const S = 720;
 
 export type Mesh = { geo: THREE.BufferGeometry; axis: number; centre: number; radius: number; foot: number };
 const meshes = new Map<string, Promise<Mesh>>();
@@ -71,6 +71,8 @@ export class Frames {
   readonly tone: Promise<Tone>;
   onDecoded: (() => void) | null = null;
   private dir: Promise<number>;
+  /** Real turn angle of each view, in degrees. Even 5° steps unless frames.json "turn_deg" says otherwise. */
+  at = Array.from({ length: N + 1 }, (_, k) => k * 360 / N);
   private blobs = new Map<string, Promise<Blob>>();
   private views = new Map<number, View>();
   private busy = new Set<number>();
@@ -78,7 +80,13 @@ export class Frames {
 
   constructor(set: string) {
     this.set = set;
-    this.dir = fetch(`/design-templates/${set}/frames.json`).then(r => r.json()).then((j: { direction?: number }) => j.direction === -1 ? -1 : 1).catch(() => 1);
+    this.dir = fetch(`/design-templates/${set}/frames.json`).then(r => r.json()).then((j: { direction?: number; turn_deg?: number[] }) => {
+      const d = j.direction === -1 ? -1 : 1, t = j.turn_deg;
+      // Some videos start while the turntable is still speeding up, so their first photos are closer than 5°. Each
+      // photo is shown at its real angle; on even steps the cloth would hang still for a moment, then jump.
+      if (t?.length === N) this.at = [...Array.from({ length: N }, (_, k) => k ? t[d === -1 ? N - k : k] % 360 : 0), 360];
+      return d;
+    }).catch(() => 1);
     this.tone = this.measure();
   }
   // Some sets were filmed turning the other way (frames.json "direction": -1): read their photos backwards.
@@ -98,6 +106,13 @@ export class Frames {
       await Promise.all(Array.from({ length: 6 }, (_, i) => this.pair((from + d + i) % N).catch(() => null)));
   }
   view(k: number) { return this.views.get(k) ?? null; }
+  /** The view at or before `deg`, and how far it is to the next one (0..1). */
+  span(deg: number) {
+    const at = this.at; let k = Math.min(N - 1, Math.floor(deg / 5));
+    while (k > 0 && at[k] > deg) k--;
+    while (k < N - 1 && at[k + 1] <= deg) k++;
+    return { k, w: Math.min(1, Math.max(0, (deg - at[k]) / (at[k + 1] - at[k]))) };
+  }
   /** The decoded view nearest to k, within `reach` steps. */
   near(k: number, reach = 4) {
     for (let d = 0; d <= reach; d++) for (const j of [(k + d) % N, (k - d + N) % N]) { const v = this.views.get(j); if (v) return { k: j, v }; }
@@ -307,8 +322,8 @@ export class PhotoGarment {
   /** Draws the current angle. False while the photos for it are not decoded yet. */
   render() {
     const f = this.frames; if (!f) return false;
-    const a = this.angle, fk = a / 5, k0 = Math.floor(fk) % N, k1 = (k0 + 1) % N;
-    let w = fk - Math.floor(fk);
+    const a = this.angle, { k: k0, w: w0 } = f.span(a), k1 = (k0 + 1) % N;
+    let w = w0;
     f.keep(k0, this.ahead, this.turn);
     let A = f.view(k0) && { k: k0, v: f.view(k0)! }, B = f.view(k1) && { k: k1, v: f.view(k1)! };
     if (!A && !B) { const n = f.near(k0); if (!n) return false; A = B = n; w = 0; } // a fast fling: the shape still turns, the photo catches up
@@ -318,7 +333,8 @@ export class PhotoGarment {
     const sa = this.bind(ia, A!.k, A!.v), sb = B!.k === A!.k ? sa : this.bind(1 - ia, B!.k, B!.v);
     const u = this.uni;
     u.tA.value = sa.t; u.mA.value = sa.m; u.tB.value = sb.t; u.mB.value = sb.m; u.w.value = w;
-    u.cA.value = Math.cos(A!.k * STEP); u.sA.value = Math.sin(A!.k * STEP); u.cB.value = Math.cos(B!.k * STEP); u.sB.value = Math.sin(B!.k * STEP);
+    const ta = f.at[A!.k] * Math.PI / 180, tb = f.at[B!.k] * Math.PI / 180;
+    u.cA.value = Math.cos(ta); u.sA.value = Math.sin(ta); u.cB.value = Math.cos(tb); u.sB.value = Math.sin(tb);
     // The photo underlay shows views k0/k1 as flat pictures; the cloth turns to the exact angle.
     this.group.rotation.y = a * Math.PI / 180;
     if (this.cloth) {

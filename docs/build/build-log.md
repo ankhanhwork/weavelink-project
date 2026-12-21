@@ -7342,3 +7342,23 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Not checked: Safari, phones and tablets (out of scope by owner rule), Vietnamese view, upload of a real logo file.
 - Limit: the turn is horizontal only, because the photos were shot from one height.
 
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Hero 360° spin: photos in step with the shape, 3D from the first second
+
+- Task: the owner still saw the hero spin stall for several frames, "như tụt fps", and suspected the frames were not matched or in sync with each other.
+- Findings (measured on localhost):
+  - The 3D turn started only after the first mouse move and waited for all 72 photos. Until then the old 2D cross-fade ran, which was the stalling path in the owner's recording: 78 of 168 frames near-still, change spread (CV) 1.49.
+  - The owner's guess was right for two photo sets. The navy tee and black vest videos start while the turntable is still speeding up, so their first 6–7 photos are labelled 5° apart but barely move: the picture changes by only 0.08–0.6 of a normal step. At the 360°→0° joint the shape turned about 35° while the cloth moved about 13°, then caught up. Measured as cloth slide per degree: 0.15–0.18 px/° at 330°–360° against about 0.30 elsewhere.
+  - The other sets are evenly spaced. Polo, shirt, jacket and cap colours match their white set within 0.4°, 2° and 3°. Tee black and vest navy have no slow start. Visual-hull agreement with the photos does not improve with any other timing.
+- Changed:
+  - `home/outfit-display.tsx`: the 3D turn loads while the browser is idle after the first paint, not at the first mouse move. The photos still download only once the display is warm. The 2D cross-fade and its 72 cut frames now run only when WebGL is missing or fails.
+  - `home/photo-garment.ts`: each photo is chosen and projected at its real angle (frames.json `turn_deg`, even 5° when absent).
+  - `design-templates/tee-spin-v1/navy/frames.json`, `ppe-vest-spin-v1/black/frames.json`: added `turn_deg` and `turn_note`. Placement is by picture change, within the first anchor stretch (0–78°) only. Existing fields are unchanged.
+  - `prototypes/mockup-3d/builder/build_shirt.py`: uses `turn_deg` when carving and shading. Rebuilt `garments-3d/tee-navy.bin` and `ppe-vest-black.bin`; the worst outline match near the joint went from 0.924 to 0.955 (tee) and from 0.903 to 0.954 (vest).
+- Checks:
+  - Cold page load and one mouse move: the turn starts on 3D within 0.4 s and holds 32.6°/s (angle sampled every 0.5 s). The recording shows change on every frame from 4.6 s to 17.5 s: 6 near-still of 335, CV 0.39.
+  - Drag sweep of the navy tee through 280°→110°: cloth slide 0.21–0.28 px/° at 330°–360° (before 0.15–0.18), with no stalls or jumps.
+  - Captures of the navy tee and black vest at four angles, with no page errors.
+  - Typecheck, tests and build: see the commit.
+- Not checked: Safari, phones and tablets (out of scope by owner rule), and a slower laptop GPU.
+- Shortcut: `turn_deg` comes from picture change against the set's own steady speed, which is good to about 1–2°. If the original turntable videos come back, recut these two sets at true 5° steps and drop `turn_deg`.

@@ -20,6 +20,7 @@ from skimage.measure import marching_cubes
 
 N, SIZE, S = 72, 720, 2.0  # views, photo size, voxel size in pixels
 ORDER = list(range(N))  # file number of view k; reversed for sets filmed turning the other way (frames.json direction -1)
+ANGLE = [k * 360 / N for k in range(N)]  # turn angle of view k; frames.json "turn_deg" when the photos are not evenly spaced
 THREE = "0.187.0"
 
 
@@ -37,9 +38,9 @@ def largest(mask):
     return lab == 1 + np.argmax(nd.sum(mask, lab, range(1, n + 1)))
 
 
-def rotate(p, k):
-    """Frame k: horizontal photo offset from the axis, and depth toward the camera."""
-    t = np.deg2rad(k * 360 / N)
+def rotate(p, k, deg=None):
+    """Frame k (or any angle in degrees): horizontal photo offset from the axis, and depth toward the camera."""
+    t = np.deg2rad(ANGLE[k] if deg is None else deg)
     return p[:, 0] * np.cos(t) + p[:, 2] * np.sin(t), -p[:, 0] * np.sin(t) + p[:, 2] * np.cos(t)
 
 
@@ -60,7 +61,7 @@ def visual_hull(mattes, keep=.9):
     X, Z = np.meshgrid(x, z, indexing="ij")
     votes = np.zeros((len(x), len(y), len(z)), np.uint8)
     for k, m in enumerate(mattes):
-        t = np.deg2rad(k * 360 / N)
+        t = np.deg2rad(ANGLE[k])
         u = axis + X * np.cos(t) + Z * np.sin(t)
         m = nd.gaussian_filter(m.astype(np.float32) / 255, 1)
         for j, yy in enumerate(y):
@@ -434,9 +435,9 @@ def contact_sheet(v, n, c, axis, path):
     for photo in (False, True):
         row = []
         for deg in (0, 45, 90, 180, 315):
-            u, w = rotate(v, deg * N / 360)
+            u, w = rotate(v, None, deg)
             o = np.argsort(w)
-            val = (c if photo else .2 + .8 * np.clip(rotate(n, deg * N / 360)[1] * .8 - n[:, 1] * .4, 0, 1))[o]
+            val = (c if photo else .2 + .8 * np.clip(rotate(n, None, deg)[1] * .8 - n[:, 1] * .4, 0, 1))[o]
             im = np.full((SIZE, SIZE), .3)
             for a in range(3):
                 for b in range(3):
@@ -553,8 +554,12 @@ if __name__ == "__main__":
     P = json.loads(o.params.read_text(encoding="utf-8"))
     o.out.mkdir(parents=True, exist_ok=True)
     meta = o.frames / "frames.json"
-    if meta.exists() and json.loads(meta.read_text(encoding="utf-8")).get("direction") == -1:
+    J = json.loads(meta.read_text(encoding="utf-8")) if meta.exists() else {}
+    if J.get("direction") == -1:
         ORDER[:] = [(N - k) % N for k in range(N)]; print("reversed set: reading views backwards")
+    if "turn_deg" in J:  # per photo file; view 0 is at 0, and the views keep increasing round the turn
+        ANGLE[:] = [J["turn_deg"][ORDER[k]] % 360 if k else 0. for k in range(N)]
+        print("photo angles from frames.json turn_deg, largest shift from even", round(max(abs(a - k * 360 / N) for k, a in enumerate(ANGLE)), 1))
     mattes = [np.asarray(Image.open(o.frames / f"m{ORDER[k]:02d}.png").convert("L")) for k in range(N)]
     hull, x, y, z, axis = visual_hull(mattes, P.get("hull_keep", .9))
     if o.solid:

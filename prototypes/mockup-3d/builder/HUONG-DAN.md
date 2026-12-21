@@ -103,6 +103,7 @@ The homepage studio ("Make yours") shows these garments in 3D with live lights a
 - Build one with `--web`, for example `uv run build_shirt.py --frames <repo>/apps/storefront/public/design-templates/polo-spin-v1/white --params params-polo.json --out <scratch>/polo --web <repo>/apps/storefront/public/garments-3d/polo.bin`. Caps and aprons add `--solid`.
 - `--web` writes a gzipped file of about 0.9 MB: 110,000 triangles, fold shading from the photos (the studio's broad light is mostly removed, because live lights do that now), and normals from a smoother copy of the mesh so voxel steps do not show under light. The format is described in `write_web`.
 - Reversed sets (`frames.json` `"direction": -1`) are read backwards automatically.
+- Unevenly spaced photos: `frames.json` `"turn_deg"` gives the real turn angle of each photo file (same convention as `frames[].angle`). The builder carves with those angles, and the website shows each photo at its angle. Set it for the navy tee and black vest, whose videos start while the table is still speeding up (2026-12-21).
 - New parameters:
   - `torso_smooth`: smooths the body's depth above the armpit and the join at the armpit. Without it, live light shows ridges and a box on the chest.
   - `body_half`: for long sleeves that hang against the body. It keeps the body at this half-width below the armpit, so the sleeve tubes stay apart.
