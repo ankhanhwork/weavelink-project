@@ -7,15 +7,15 @@ import { failure, headers, originFor,readBody } from "@weavelink/auth/server";
 import { ProductError, productInput, uuid } from "./product-input.ts";
 import type { ProductInput } from "./product-input.ts";
 
-export async function authorized<T>(request:Request, operation:(client:PoolClient,actor:string)=>Promise<T>) {
+export async function authorized<T>(request:Request, operation:(client:PoolClient,actor:string,capability:string)=>Promise<T>, allow:string[]=["SalesAdmin"]) {
   const token=readSessionToken(request.headers.get("cookie"),"Staff");
   if(!token)throw new ProductError(401,"AUTHENTICATION_REQUIRED","Please sign in.");
   return withAuthConnection(async client=>{
     const {rows}=await client.query("select user_id,capability from app_private.resolve_session($1,'Staff')",[tokenHash(token)]);
     if(!rows[0])throw new ProductError(401,"AUTHENTICATION_REQUIRED","Please sign in.");
-    if(rows[0].capability!=="SalesAdmin")throw new ProductError(403,"FORBIDDEN","Sales Admin access is required.");
+    if(!allow.includes(rows[0].capability))throw new ProductError(403,"FORBIDDEN","Sales Admin access is required.");
     await client.query("reset role");await client.query("set local role weavelink_catalog_writer");
-    return operation(client,rows[0].user_id);
+    return operation(client,rows[0].user_id,rows[0].capability);
   });
 }
 async function choices(client:PoolClient) {

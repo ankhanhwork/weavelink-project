@@ -10,13 +10,13 @@ const actor=crypto.randomUUID(),product=crypto.randomUUID(),pv=crypto.randomUUID
 process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
 process.env.STOREFRONT_ORIGIN="https://store.example.invalid";
 const cookie="__Host-weavelink_customer="+"a".repeat(64),staffCookie="__Host-weavelink_staff="+"b".repeat(64);
-const input={product_id:product,buyer_type:"Individual",requirements:"Synthetic garment design request",requested_deadline:"2026-11-03",attachment_ids:[asset],contact_phone:"0900000000"};
+const input={product_id:product,buyer_type:"Individual",requirements:"Synthetic garment design request",requested_deadline:"2026-11-03",attachment_ids:[asset],contact_phone:"0900000000",contact_email:"buyer@synthetic.invalid"};
 const req=(body,path="/api/design-requests",session=cookie,key=crypto.randomUUID())=>new Request("https://store.example.invalid"+path,{method:body?"POST":"GET",headers:{Origin:"https://store.example.invalid",Cookie:session,"Content-Type":"application/json","Idempotency-Key":key},...(body?{body:JSON.stringify(body)}:{})});
 function db(t,override=()=>undefined){const calls=[];t.mock.method(Pool.prototype,"connect",async()=>({async query(sql,args){calls.push({sql,args});const custom=override(sql,args);if(custom!==undefined)return {rows:custom};if(sql.includes("resolve_session"))return {rows:[{user_id:actor,capability:"Customer"}]};if(sql.includes("as today"))return {rows:[{today:"2026-10-31"}]};if(sql.includes("for share of p"))return {rows:[{product_id:product,product_version_id:pv}]};if(sql.includes("as colors"))return {rows:[{}]};if(sql.startsWith("select asset_id"))return {rows:[{asset_id:asset}]};if(sql.startsWith("insert into app_private.outbox_events"))return {rows:[{outbox_event_id:crypto.randomUUID()}]};if(sql.startsWith("select state,version"))return {rows:[{state:"Submitted",version:1,assignee_staff_id:null}]};if(sql.includes("count(*)::integer as total"))return {rows:[{total:0}]};return {rows:[]};},release(){}}));return calls;}
 test("Request fields use calendar dates, Unicode character bounds, distinct owned references and no client fee/actor",()=>{
  assert.equal(requestInput(input,"2026-10-31").requested_deadline,"2026-11-03");
  assert.equal(requestInput({...input,requirements:"😀".repeat(20)},"2026-10-31").requirements.length,40);
- for(const extra of [{requested_deadline:"2026-11-02"},{requested_deadline:"2027-02-29"},{requirements:"   "},{contact_phone:undefined},{contact_phone:""},{requirements:"x".repeat(5001)},{attachment_ids:[asset,asset]},{attachment_ids:Array.from({length:6},()=>crypto.randomUUID())},{fee_vnd:0},{customer_id:actor}])assert.throws(()=>requestInput({...input,...extra},"2026-10-31"));
+ for(const extra of [{requested_deadline:"2026-11-02"},{requested_deadline:"2027-02-29"},{requirements:"   "},{contact_phone:undefined},{contact_phone:""},{contact_email:undefined},{contact_email:"not-an-email"},{requirements:"x".repeat(5001)},{attachment_ids:[asset,asset]},{attachment_ids:Array.from({length:6},()=>crypto.randomUUID())},{fee_vnd:0},{customer_id:actor}])assert.throws(()=>requestInput({...input,...extra},"2026-10-31"));
  assert.equal(requestInput({...input,requested_deadline:"2028-02-29"},"2028-02-26").requested_deadline,"2028-02-29");
  for(const state of ["Submitted","UnderReview","FeeProposed","Approved"])assert.ok(canCancelRequest(state,null));
  for(const state of ["Assigned","InProgress","Delivered","Cancelled","Rejected"])assert.ok(!canCancelRequest(state,null));
@@ -130,4 +130,8 @@ test("Order pre-fill takes the source request first and never carries buyer iden
  assert.deepEqual(requestPrefill("BusinessBuyer",{...last,contact_phone:"0922222222"},{buyer_type:"BusinessBuyer",contact_phone:"0911111111",company_name:null}),{...last,contact_phone:"0911111111"});
  assert.deepEqual(requestPrefill("BusinessBuyer",last,{buyer_type:"Individual",contact_phone:null,company_name:null}),{phone:"0900000000",ward:"W1"});
  assert.equal(requestPrefill(null,null,{buyer_type:"Individual",contact_phone:null,company_name:null}),null);
+ // The email on the request fills the order contact email; an older request without one keeps the last order's.
+ assert.equal(requestPrefill("Individual",{...last,contact_email:"old@synthetic.invalid"},{buyer_type:"Individual",contact_phone:null,contact_email:"new@synthetic.invalid",company_name:null}).contact_email,"new@synthetic.invalid");
+ assert.equal(requestPrefill("Individual",{...last,contact_email:"old@synthetic.invalid"},{buyer_type:"Individual",contact_phone:null,contact_email:null,company_name:null}).contact_email,"old@synthetic.invalid");
+ assert.equal(requestInput({...input,contact_email:"  buyer@synthetic.invalid "},"2026-10-31").contact_email,"buyer@synthetic.invalid");
 });

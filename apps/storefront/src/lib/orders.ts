@@ -91,7 +91,7 @@ export async function orderOptions(request:Request,id:string){try{if(!uuid.test(
  // The order role has no access to design_requests, so the S30 fallback reads it as the design role.
  // A design made for a request pre-fills from that request; any other design falls back to the latest request only when there is no order yet.
  const source=design.source_design_request_id as string|null;
- if(source||!design.default_buyer_type){const declared=await designOwner(request,async(client,actor)=>(await client.query("select buyer_type,estimated_quantity,contact_phone,company_name from app_private.design_requests where customer_id=$1 and buyer_type is not null and ($2::uuid is null or design_request_id=$2) order by created_at desc limit 1",[actor,source])).rows[0]);
+ if(source||!design.default_buyer_type){const declared=await designOwner(request,async(client,actor)=>(await client.query("select buyer_type,estimated_quantity,contact_phone,contact_email,company_name from app_private.design_requests where customer_id=$1 and buyer_type is not null and ($2::uuid is null or design_request_id=$2) order by created_at desc limit 1",[actor,source])).rows[0]);
   if(declared){if(source){design.last_order_details=requestPrefill(design.default_buyer_type,design.last_order_details,declared);design.estimated_quantity=declared.estimated_quantity;}design.default_buyer_type=declared.buyer_type;}}
  const files=await designOwner(request,async client=>(await client.query(`select v.configuration_json,
    (select jsonb_build_object('front',m.asset_id,'back',m.back_asset_id,'extras',m.extra_asset_ids) from app_private.design_version_mockups m where m.design_version_id=v.design_version_id) as stored,

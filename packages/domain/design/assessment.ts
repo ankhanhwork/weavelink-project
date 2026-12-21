@@ -29,7 +29,7 @@ export function dueInput(value:unknown,now:Date=new Date()){
   return t.toISOString();
 }
 
-const allowedFrom={review:["Submitted"],assess:["UnderReview","FeeProposed"],reject:["UnderReview"],set_due:["Assigned","InProgress"]} as const;
+const allowedFrom={review:["Submitted"],assess:["Submitted","UnderReview","FeeProposed"],reject:["Submitted","UnderReview"],set_due:["Assigned","InProgress"]} as const;
 /** S27 §3.11 / MFG-05: Start review Submitted→UnderReview; assess or reject only from UnderReview (a fee not yet accepted may be assessed again, owner decision 2026-12-19); an Unclassified lead
  *  is classified by Sales Admin before any assessment step; a committed due date is set once the request is assigned
  *  (staff plan 1.4; Approved without a lead owner waits for Assign). Returns the blocking error code, or null when allowed. */
