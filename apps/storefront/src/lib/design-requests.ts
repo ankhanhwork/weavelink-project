@@ -37,7 +37,7 @@ export async function submitRequest(request:Request){
         if(!asset)throw new DesignError(422,"INVALID_ATTACHMENT","Reference images must be owned and checked PNG/JPEG/WebP up to 10 MiB.");
       }
       const id=randomUUID();
-      await client.query("insert into app_private.design_requests(design_request_id,customer_id,product_id,product_version_id,requirements,requested_deadline,buyer_type,estimated_quantity,contact_phone,company_name,preferred_contact_time) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",[id,actor,input.product_id,rules.product_version_id,input.requirements,input.requested_deadline,input.buyer_type,input.estimated_quantity,input.contact_phone,input.company_name,input.preferred_contact_time]);
+      await client.query("insert into app_private.design_requests(design_request_id,customer_id,product_id,product_version_id,requirements,requested_deadline,buyer_type,estimated_quantity,contact_phone,contact_email,company_name,preferred_contact_time) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)",[id,actor,input.product_id,rules.product_version_id,input.requirements,input.requested_deadline,input.buyer_type,input.estimated_quantity,input.contact_phone,input.contact_email,input.company_name,input.preferred_contact_time]);
       for(const [order,asset] of input.attachment_ids.entries())await client.query("insert into app_private.design_request_assets(design_request_id,asset_id,display_order) values($1,$2,$3)",[id,asset,order]);
       await notify(client,id,false);
       const result={request_id:id,state:"Submitted",version:1,fee_vnd:null,target_route:`/design-requests/${id}`};
@@ -52,7 +52,7 @@ export async function readRequest(request:Request,id:string){
     return await designOwner(request,async(client,actor)=>{
       const row=(await client.query(`select r.design_request_id as request_id,r.product_id,p.name,r.requirements,r.requested_deadline::text,r.committed_due_at,
         r.complexity,r.rationale,r.rejection_reason,r.fee_vnd::text,r.proposal_version,r.accepted_fee_version,r.accepted_fee_vnd::text,
-        r.state,r.version,r.created_at,r.contact_phone,r.preferred_contact_time,r.assignee_staff_id is not null as assigned
+        r.state,r.version,r.created_at,r.contact_phone,r.contact_email,r.preferred_contact_time,r.assignee_staff_id is not null as assigned
         from app_private.design_requests r join app_private.product_versions p using(product_version_id) where r.design_request_id=$1 and r.customer_id=$2`,[id,actor])).rows[0];
       if(!row)throw new DesignError(404,"NOT_FOUND","Request not found.");
       const assets=(await client.query("select asset_id from app_private.design_request_assets where design_request_id=$1 order by display_order",[id])).rows;

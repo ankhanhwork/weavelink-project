@@ -6,7 +6,7 @@ import {CancelRequest} from "../../cancel-request";
 import {DesignSpec,OrderStepper,type DesignSpecData} from "@weavelink/auth/order-parts";
 import {contactTimes,type ContactTime} from "../../../../../../packages/domain/design/request";
 type FinalDesign={design_id:string;design_version_id:string;orderable:boolean;created_at:string;configuration?:DesignSpecData|null;images:{front:string;back:string|null;extras:string[]}|null;logos:string[]};
-type Detail={request_id:string;product_id:string;name:string;requirements:string;requested_deadline:string|null;committed_due_at:string|null;state:string;version:number;fee_vnd:string|null;complexity:string|null;accepted_fee_version:number|null;can_cancel:boolean;contact_phone:string|null;preferred_contact_time:ContactTime|null;attachment_ids:string[];shared_versions:FinalDesign[]};
+type Detail={request_id:string;product_id:string;name:string;requirements:string;requested_deadline:string|null;committed_due_at:string|null;state:string;version:number;fee_vnd:string|null;complexity:string|null;accepted_fee_version:number|null;can_cancel:boolean;contact_phone:string|null;contact_email?:string|null;preferred_contact_time:ContactTime|null;attachment_ids:string[];shared_versions:FinalDesign[]};
 // Owner decision 2026-12-19: design changes are discussed by phone or Zalo, so this page only shows progress and the agreed final design.
 export function RequestDetail({id,back}:{id:string;back:string}){
   const [value,setValue]=useState<Detail|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0),[tab,setTab]=useState<"request"|"references">("request"),[shown,setShown]=useState<string|null>(null),[copied,setCopied]=useState(false);
@@ -40,6 +40,7 @@ export function RequestDetail({id,back}:{id:string;back:string}){
           <div className="dr-spec" style={{"--swatch":final?.configuration?.color?.replace(/\s/g,"").toLowerCase()} as React.CSSProperties}><DesignSpec spec={final?.configuration}/></div>
           <p className="dr-info">{next}</p>
           {!final&&value.contact_phone&&<p className="dr-meta">Contact number: <b>{value.contact_phone}</b></p>}
+          {!final&&value.contact_email&&<p className="dr-meta">Contact email: <b>{value.contact_email}</b></p>}
           {!final&&value.preferred_contact_time&&<p className="dr-meta">Best time to contact you: <b>{contactTimes[value.preferred_contact_time]}</b></p>}
           {feeDue&&value.fee_vnd!==null&&<><p className="dr-meta">Design fee: <b>{money(value.fee_vnd)}</b></p><div className="dr-actions dr-left"><button className="dr-btn dr-primary" disabled={busy} onClick={acceptFee}>{busy?"Accepting…":"Accept this fee"}</button>{value.can_cancel&&<button className="dr-btn dr-danger" disabled={busy} onClick={cancelRequest}>Cancel request</button>}</div></>}
           {final?.orderable&&<a className="dr-btn dr-primary" href={`/orders/new?design_id=${final.design_id}`}><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.7 12h11l2.3-8H6"/></svg>Place order from this design</a>}

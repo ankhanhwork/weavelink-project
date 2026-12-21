@@ -246,3 +246,18 @@ test("Lists Published polos for a Vietnamese catalog question without calling AI
  assert.deepEqual((await response.json()).candidate_product_ids,[ids[0]]);
  assert.equal(fetch.mock.callCount(),0);
 });
+
+test("A failed AI call leaves a log line with the cause but never the question",async t=>{
+ const ask=async()=>{const lines=[];t.mock.method(console,"error",line=>lines.push(line));
+  const result=await copilot(request({mode:"chat",question:"polo for someone@example.invalid"},memberCookie));
+  assert.equal(result.status,503);assert.doesNotMatch(lines.join(""),/someone@example|polo|secret detail/);
+  return lines.map(line=>JSON.parse(line));};
+ db(t,products,true);router(t,"product");
+ t.mock.method(globalThis,"fetch",async()=>Response.json({error:"secret detail"},{status:500}));
+ let [call,chat]=await ask();
+ assert.equal(call.message,"ai workflow failed");assert.equal(call.mode,"route");assert.equal(call.status,500);assert.ok(call.duration_ms>=0);
+ assert.equal(chat.message,"ai chat failed");
+ t.mock.method(globalThis,"fetch",async()=>{throw new DOMException("secret detail","TimeoutError");});
+ [call]=await ask();
+ assert.equal(call.error,"TimeoutError");assert.equal(call.status,undefined);
+});

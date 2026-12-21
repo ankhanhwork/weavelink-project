@@ -16,6 +16,8 @@ const CHECKLIST:Record<string,[string,string][]>={
  ResellerShop:[["artwork_received","Artwork/tech pack received"],["fabric","Fabric"],["size_chart","Size chart"],["print_method","Printing/embroidery method"],["private_label","Private label / brand label"]]};
 const when=(t:string)=>new Date(t).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"});
 
+const firstItems=5;
+const sourceOf=(ds:LeadDesign[])=>ds.some(d=>d.versions.some(v=>v.source.startsWith("Dony")))?"dony":ds.length?"customer":"";
 /** Workspace links carry the validated way back to this exact lead (S27 §5: back preserves the open lead). */
 export function workspaceHref(path:string){
  if(typeof window==="undefined")return path;
@@ -23,7 +25,7 @@ export function workspaceHref(path:string){
 }
 
 export function LeadDesigns({oneRequest=false,lead,designs,requests,requestCard,linkable,busy,command}:{oneRequest?:boolean;lead:ReadinessLead;designs:LeadDesign[];requests:LeadRequest[];requestCard:(r:LeadRequest)=>ReactNode;linkable:{design_id:string;name:string|null;current_version:number;status:string}[];busy:boolean;command:Command}){
- const[link,setLink]=useState(""),[reason,setReason]=useState(lead.technical_adjustment_reason??"");
+ const[link,setLink]=useState(""),[reason,setReason]=useState(lead.technical_adjustment_reason??""),[showAll,setShowAll]=useState(false),[source,setSource]=useState("");
  const base={consultation_id:lead.consultation_id,expected_version:Number(lead.version)},closed=lead.pipeline_stage.startsWith("CLOSED_");
  const items=CHECKLIST[lead.customer_model??"BusinessBuyer"]??CHECKLIST.BusinessBuyer,checked=lead.design_checklist??{};
  const inScope=designs.filter(d=>d.design_scope==="InScope"),ready=lead.design_readiness==="ReadyForQuotation";
@@ -31,23 +33,28 @@ export function LeadDesigns({oneRequest=false,lead,designs,requests,requestCard,
  // One block per request (newest first): product, then what the customer asked. Designs with no request follow.
  const groups:{request:LeadRequest|null;items:LeadDesign[]}[]=[...requests.map(r=>({request:r,items:designs.filter(d=>d.request_id===r.request_id)})),
   ...designs.filter(d=>!requests.some(r=>r.request_id===d.request_id)).map(d=>({request:null,items:[d]}))];
+ const merged=groups.length>1,matching=merged&&source?groups.filter(g=>sourceOf(g.items)===source):groups,shown=merged&&!showAll?matching.slice(0,firstItems):matching;
  return <section className="lead-designs" aria-label="Designs">
   {!designs.length&&!requests.length&&<p>No design linked yet. {!closed&&<a href={workspaceHref(`/consultant/design-workspace/new?lead=${lead.consultation_id}`)}>Start design workspace</a>}</p>}
-  <ol className="lead-designs-list">{groups.map(({request:r,items:ds})=><li key={r?.request_id??ds[0].design_id}>
+  {merged&&<div className="pr-head"><h3>Products &amp; Requests ({groups.length} items)</h3>
+   <div className="pr-filter" role="group" aria-label="Design source">{([["","All"],["customer","Customer provided"],["dony","Dony support required"]] as const).map(([k,t])=><button key={k} type="button" aria-pressed={source===k} onClick={()=>{setSource(k);setShowAll(false);}}>{t}</button>)}</div></div>}
+  <ol className="lead-designs-list">{shown.map(({request:r,items:ds},i)=><li key={r?.request_id??ds[0].design_id}>
+   {merged&&<span className="pr-index">#{groups.indexOf(shown[i])+1}</span>}
    <section className="case-sec case-product"><h3>Product</h3>
-    {!ds.length&&<div className="case-design"><header><b>{r?.product_name}</b></header></div>}
+    {!ds.length&&<div className="case-design"><header><b><span className="pd-label">Product:</span> {r?.product_name}</b>{r?.estimated_quantity?<span className="pd-qty">Qty: <b>{r.estimated_quantity}</b></span>:null}</header></div>}
     {ds.map(d=><div key={d.design_id} className={`case-design${d.design_scope==="Dropped"?" is-dropped":""}`}>
-     <header><b>{d.name??r?.product_name??"Design"}</b> <span className="pipeline-badge">{d.design_scope==="InScope"?"In scope":"Dropped"}</span> {!oneRequest&&<span className="pipeline-badge">{d.status}</span>}
-      {d.orderable?<span className="pipeline-badge is-ready">Orderable</span>:<span className="pipeline-badge">Not orderable</span>}</header>
+     <header><b><span className="pd-label">Product:</span> {d.name??r?.product_name??"Design"}</b> <span className="pipeline-badge">{d.design_scope==="InScope"?"In scope":"Dropped"}</span> {!oneRequest&&<span className="pipeline-badge">{d.status}</span>}
+      {d.orderable?<span className="pipeline-badge is-ready">Orderable</span>:<span className="pipeline-badge">Not orderable</span>}{r?.estimated_quantity?<span className="pd-qty">Qty: <b>{r.estimated_quantity}</b></span>:null}</header>
      <p className="lead-designs-meta"><a className="case-open" href={workspaceHref(`/consultant/design-workspace/${d.design_id}`)}>View final design</a>
       {!closed&&(d.design_scope==="InScope"?<button type="button" className="pipeline-link" disabled={busy} onClick={()=>void command({...base,action:"drop_design",design_id:d.design_id})}>Mark as dropped</button>
        :<button type="button" className="pipeline-link" disabled={busy} onClick={()=>void command({...base,action:"restore_design",design_id:d.design_id})}>Restore to scope</button>)}</p>
     </div>)}
-    {r?.estimated_quantity?<p className="case-sec-fact"><span>Expected quantity</span> <b>{r.estimated_quantity}</b></p>:null}
    </section>
    {r&&<section className="case-sec"><h3>Customer's request</h3>{requestCard(r)}</section>}
   </li>)}</ol>
-  {(designs.length>0||!requests.length)&&<details className="case-fold" open={lead.pipeline_stage==="DESIGN_CONSULTATION"}>
+  {merged&&!matching.length&&<p className="lead-requests-empty">No item matches this filter.</p>}
+  {merged&&matching.length>firstItems&&<button type="button" className="pr-more" onClick={()=>setShowAll(v=>!v)}>{showAll?"Show fewer items":`Show all ${matching.length} items`}</button>}
+  {!["LEAD_IN","ASSIGNED","CONTACTED"].includes(lead.pipeline_stage)&&(designs.length>0||!requests.length)&&<details className="case-fold" open={lead.pipeline_stage==="DESIGN_CONSULTATION"}>
   <summary><span>Quotation checklist</span> ({items.filter(([k])=>checked[k]).length}/{items.length}) <span className={`pipeline-badge${ready?" is-ready":""}`}>{ready?"Ready for quotation":"Not ready"}</span></summary>
   <p>{ready&&lead.ready_marked_at&&<small>marked by {lead.ready_marked_by_name} {when(lead.ready_marked_at)} · </small>}<b>Designs in scope:</b> {inScope.length} / {designs.length}</p>
   {!closed&&<>

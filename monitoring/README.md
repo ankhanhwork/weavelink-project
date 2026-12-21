@@ -15,8 +15,38 @@ No login; the ports are open to this machine only.
 | [System](http://localhost:3002/d/weavelink-system) | Readiness, alerts, CPU, memory and database connections of both apps | The apps |
 | [Service](http://localhost:3002/d/weavelink-service) | Traffic, errors and latency of Storefront or Staff | The apps |
 | [Golden Signals](http://localhost:3002/d/weavelink-golden-signals) | What the simulated users experienced in a load run | k6 |
+| [Hosted sites](http://localhost:3002/d/weavelink-hosted) | Whether the two public sites and their database answer, and how fast | k6, see below |
 
 The first two need the isolated target below. The hosted sites and `npm run dev` do not send anything here.
+
+## Watch the hosted sites
+
+```powershell
+docker compose -f monitoring/docker-compose.yml --profile hosted up -d
+```
+
+Works on its own, without the isolated target. Every 30 seconds [probe.js](k6/probe.js) asks each site two questions, as one visitor, without signing in or changing anything:
+
+| Check | Request | Passes when |
+|---|---|---|
+| page | `/login`, `/staff/login` | The page answers 200 |
+| data | `/api/catalog` | The catalog lists products |
+| data | `/api/auth/session` on Staff, with a made-up session | 401. Staff has to ask the database first, and answers 503 when it cannot |
+
+| Alert | Fires when | Then |
+|---|---|---|
+| `HostedDown` (critical) | A check fails for 45 s, so one failed round is ignored | Only "data" fails: look at Supabase. "page" fails too: look at Vercel. Everything fails: check your own connection first |
+| `HostedSlow` (warning) | The 3-minute median stays above 2 s for one minute | Compare both sites; if both are slow, it is probably the connection or the database |
+
+It is about 11,500 requests a day against the class accounts, so stop it when nobody is looking. It also stops by itself after 24 hours (`PROBE_FOR`).
+
+```powershell
+docker compose -f monitoring/docker-compose.yml --profile hosted stop hosted
+```
+
+To rehearse the alert, set `$env:REHEARSAL="1"; $env:PROBE_FOR="6m"` before starting. After one minute the probe asks for a page that does not exist, for three minutes, under the name `rehearsal`. The sites themselves are never broken, and nothing here may be used to put load on them.
+
+Limits: it sees the sites from this machine only while the machine and Docker are on, and "Successful checks" does not count the time in between. It cannot see CPU, memory, logs or errors inside Vercel. For those, open the project in Vercel: Logs → Request Logs (kept for about an hour, with a download button) and Observability → Functions. When the AI chat fails, search the logs for `ai workflow failed`: `TimeoutError` means no answer within 15 seconds, 503 usually means the workflow could not classify the question, 502 means it rejected its own answer, and any other status points to n8n itself or to the wrong workflow in `MFG04_AI_URL` (v1 answers an error to `mode: route`). If only `ai chat failed` appears, Storefront rejected the answer or, with a `code`, the database failed.
 
 ## Start the isolated target
 

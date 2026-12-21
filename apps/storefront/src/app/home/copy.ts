@@ -39,7 +39,7 @@ const en = {
     partner: "Partner today", past: "Past client", prev: "Previous project", next: "Next project",
   },
   awards: { name: "Recognition", title: "Thanked for standing with the community." },
-  voices: { name: "What customers say", title: "Heard on the factory floor.", outOf: " out of 5", reviews: (n: number) => `${n} reviews`, on: "on Google Maps", original: "Original" },
+  voices: { name: "What customers say", title: "Heard on the factory floor.", outOf: " out of 5", reviews: (n: number) => `${n} reviews`, on: "on Google Maps", original: "Original", stars: "{n} out of 5 stars", field: "Customer reviews" },
   make: {
     name: "Make yours", title: "Your team is next on the thread.",
     lead: "Try it here: pick a Dony garment, dye the fabric and stitch on a logo. In WeaveLink you add your real logo and colours, approve the digital mockup and a physical sample, and Dony sews the rest, from 30 pieces.",
@@ -126,7 +126,7 @@ const vi: typeof en = {
     partner: "Đối tác hiện tại", past: "Đã hợp tác", prev: "Dự án trước", next: "Dự án tiếp theo",
   },
   awards: { name: "Ghi nhận", title: "Được ghi nhận vì đồng hành cùng cộng đồng." },
-  voices: { name: "Khách hàng nói gì", title: "Lời khen từ chính khách hàng.", outOf: " trên 5", reviews: (n: number) => `${n} đánh giá`, on: "trên Google Maps", original: "Nguyên văn" },
+  voices: { name: "Khách hàng nói gì", title: "Lời khen từ chính khách hàng.", outOf: " trên 5", reviews: (n: number) => `${n} đánh giá`, on: "trên Google Maps", original: "Nguyên văn", stars: "{n} trên 5 sao", field: "Đánh giá của khách hàng" },
   make: {
     name: "Tự thiết kế", title: "Đến lượt đồng phục của đội bạn.",
     lead: "Thử ngay tại đây: chọn một sản phẩm của Dony, đổi màu vải và thêu logo. Trên WeaveLink, bạn dùng logo và màu thật của mình, duyệt mockup và mẫu may thực tế, rồi Dony may phần còn lại, từ 30 sản phẩm.",

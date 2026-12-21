@@ -33,6 +33,6 @@ export function QuoteSummary({quoteId}:{quoteId:string}){
     <div className="quote-block"><h3>Delivery</h3>{!revision&&<a href={`${edit}#delivery`}>Edit delivery details</a>}
       <dl className="order-facts quote-facts"><div><dt>Recipient</dt><dd><span>{b.recipient_name}</span>{self&&<> <span>(you)</span></>}</dd></div><div><dt>Recipient phone</dt><dd>{b.phone}</dd></div><div><dt>Delivery address</dt><dd>{fullAddress(b)}</dd></div></dl></div>
     <ol className="order-next-steps" aria-label="What happens next">{q.request_json.batch?<><li>Dony reviews your digital design</li><li>You approve it and, if required, approve your sample</li><li>When the batch closes, sign the contract and pay the deposit</li></>:<><li>Dony reviews your digital design</li><li>You approve it, then a physical sample is sent</li><li>Approve the sample, sign the contract, pay the deposit</li></>}</ol>
-    {error&&<p role="alert" className="order-quote-error">{error}</p>}
+    {error&&<p role="alert" className="order-quote-error">{error}{error.startsWith("QUOTE_STALE")&&<> <a href={edit}>Refresh quote</a> (open your order details and continue to get a new one).</>}</p>}
     <button className="order-primary" disabled={busy} onClick={submit}>{busy?"Submitting…":revision?"Accept revised quote":"Place order"}</button><a className="order-back" href={edit}>Edit order details</a></section></main>;
 }

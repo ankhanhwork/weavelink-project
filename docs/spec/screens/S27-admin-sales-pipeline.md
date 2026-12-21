@@ -92,9 +92,10 @@ A lead is one MFG-08 **Consultation** record for one Customer or prospective cus
 | 1 | `LEAD_IN` | Lead In | New lead without a Sales owner. Sales Admin only. | Leaves only through the assign popup (section 3.8). |
 | 2 | `ASSIGNED` | Assigned | An active Sales owns the lead and has not reached the customer yet. | At least one logged interaction with the customer dated after the assignment. |
 | 3 | `CONTACTED` | Contacted | The Sales has reached the customer. | `requirement_summary`, `product_interest`, `estimated_quantity` and `requested_deadline` are filled, and the need is a made-to-order garment job Dony can take. |
-| 4 | `QUALIFIED` | Qualified | A real opportunity with basic requirements. | `design_source` is set to a value allowed for the customer model. |
+| 4 | — | (Qualified removed) | Removed from the board by the owner on 2026-12-12. `design_source` is now chosen when a lead moves from Contacted into Design & Spec Alignment: **Dony design service** (`DonySupportRequired`) or **customer designs** (`CustomerProvided`, the customer brings or makes their own design). | — |
 | 5 | `DESIGN_CONSULTATION` | B2B: **Design & Spec Alignment**; B2B2C: **Design & Spec Alignment** | Sales checkpoint: is the design/specification clear enough to quote? Contains the collaboration loop: determine source → prepare or receive design → share and review versions → feedback and revision → readiness. | `design_readiness = ReadyForQuotation` (section 3.11). |
 | 6 | `PROPOSAL_QUOTATION` | Proposal / Quotation | Quotation is created and sent, and all commercial discussion after it happens here: quantity, commercial scope, delivery expectation, terms and adjustments the system allows. Sales cannot override system prices; exceptions go through Admin Reviews. | Closed Won event (below). |
+| 6b | `SAMPLE_CONTRACT` | Sample & Contract | Shown on the board only. The linked order is past design approval and is in sample, contract or deposit steps. The column follows the order status; no one moves a card into it by hand. | Order status (MFG-06). |
 | 7 | `CLOSED_WON` | Closed Won | The deal is won: a linked order has a settled deposit. | Set only by the system when a linked order moves `AwaitingDeposit → Confirmed` (D-05). |
 | 8 | `CLOSED_LOST` | Closed Lost | The deal is lost. | Reason required. |
 
@@ -122,9 +123,9 @@ S27 shows all 8 columns; S28 shows 7 (no Lead In). There is no Negotiation stage
 
 | Source | Result |
 |---|---|
-| Customer verifies a new account (S04) and has no Sales assignment | Lead In with `customer_model = Unclassified` when no verified model is known; visible in Admin triage (section 3.2). |
+| Customer verifies a new account (S04) | No lead is created. A customer who has done nothing yet has nothing for Sales to work (owner decision, 2026-12-21). |
 | First design request (S24) or first quote/order (S30) from a customer without an open lead | Lead In; S30 `buyer_type` sets `customer_model`; its design request and any resulting design are linked to the lead. If an open lead exists, the event is added to it instead. |
-| **+ Add lead** by the Sales Admin | Lead In; `customer_model` required. Link only after verified Customer email and explicit audited Sales Admin confirmation; never auto-match names/phones. Reject conflicting links and duplicate open leads. |
+| **+ Add lead** by the Sales Admin, for a customer with an account who contacts Dony by phone or Zalo and has no open lead | Lead In; `customer_model` (Business Buyer or Individual Buyer) required. Link only after verified Customer email and explicit audited Sales Admin confirmation; never auto-match names/phones. Reject conflicting links and duplicate open leads. |
 
 A customer has at most one open lead (any stage except Closed Won and Closed Lost).
 
@@ -136,7 +137,7 @@ A customer has at most one open lead (any stage except Closed Won and Closed Los
 | Model tabs | **B2B – Business Buyer** and **B2B2C – Reseller Shop** with open-lead counts, plus Admin-only **Unclassified** with a triage count. |
 | View switch | **Board** / **List**. |
 | Tools | Search (name, phone, email; 0–100 characters), **Filter** (owner, stage, label, source, product, design readiness, design request awaiting assessment, committed due date missing, requested deadline range), **Sort**, **Manage fields**. |
-| Columns | Lead In, Assigned, Contacted, Qualified, Design Consultation (model label), Proposal / Quotation, Closed Won, Closed Lost, each with a card count; Lead In shows an "Admin" lock and Closed Won an "Auto" chip (system-only, TR-05). 20 cards per column with "+N more"; closed columns show the current month by default. |
+| Columns | Lead In, Assigned, Contacted, Design Consultation (model label), Proposal / Quotation, Sample & Contract, Closed Won, Closed Lost, each with a card count; Lead In shows an "Admin" lock and Closed Won an "Auto" chip (system-only, TR-05). 20 cards per column with "+N more"; closed columns show the current month by default. |
 
 **Kanban card** (compact, scan-first): avatar/initials; lead/company name; contact name and title; requirement summary; phone; email; owner at the bottom (Lead In: waiting time and an **Assign** button); optional temperature label; **one design readiness badge**.
 
@@ -187,7 +188,7 @@ Single click on a card or row (or **View details**) opens a panel sliding in fro
 | Area | Content |
 |---|---|
 | Header | Lead code and name; **Stage** menu (allowed forward moves and Closed Lost; never Closed Won); **Log interaction**; **Reassign**; ⋯ (Edit, Mark as lost, Reopen when closed); Close. |
-| Stage path | Assigned → Contacted → Qualified → Design Consultation (model label) → Proposal / Quotation → Closed Won / Lost, current stage highlighted; in Proposal / Quotation the current `proposal_milestone` is shown beside it. When the next move is blocked, a message names what is missing, e.g. "To move to Proposal / Quotation, design readiness must be Ready for quotation." |
+| Stage path | Assigned → Contacted → Design Consultation (model label) → Proposal / Quotation → Sample & Contract → Closed Won / Lost, current stage highlighted; in Proposal / Quotation the current `proposal_milestone` is shown beside it. When the next move is blocked, a message names what is missing, e.g. "To move to Proposal / Quotation, design readiness must be Ready for quotation." |
 | Left column | Avatar, name, title, model badge and labels; lead fields (owner, email, phone, chat channel, requested deadline, estimated quantity, source, requirement summary, created); **Design Consultation Summary** (section 3.11); **Associations** (designs → S29 of that design, quotes and orders → S37, contracts → S39). |
 | Right column | Four tabs: **Activity** · **Design Discussion** · **Internal Notes** · **Admin Reviews** (section 3.12). There is no Comments tab or entity. |
 
@@ -448,3 +449,8 @@ Display `Design & Spec Alignment` as a single unbroken line in board headers, li
 ### Customer-declared model (owner decision 2026-12-16)
 
 A new lead takes the customer model declared on its first design request (Business Buyer, Reseller Shop or Individual). Sales Admin may still classify or reclassify it. Leads classified Individual may choose Dony design support like Business Buyers.
+
+## Update 2026-12-21: moving cards and order leads
+
+- An order always has a lead: a customer's first order without an open lead creates one in Lead In (customer type from the order), and the order's own design (customer-made) joins that lead. Orders from a design-service request join that request's lead. The card of such an order opens the same case page as any lead.
+- Board moves: a lead card can be dragged forward to the next open stage or moved with its **Move to …** button. Lead In leaves only through Assign; Design & Spec Alignment asks for the design route; Closed Lost asks for a reason. Sample & Contract and Closed Won cannot be targets. The server checks every gate again.

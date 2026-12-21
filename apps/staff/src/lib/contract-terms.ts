@@ -25,9 +25,8 @@ export function placeholderValues(o:Record<string,any>,sample:{sample_id:string;
 }
 
 export async function templateValues(client:PoolClient,o:Record<string,any>,sample:{sample_id:string;cycle:number}|null,lang:ContractLanguage="vi"){
- const [customer,request]=await Promise.all([
-  client.query("select full_name from app_private.users where user_id=$1",[o.customer_id]),
-  client.query("select app_private.order_source_design_request($1) id",[o.order_id])]);
+ const customer=await client.query("select full_name from app_private.users where user_id=$1",[o.customer_id]);
+ const request=await client.query("select app_private.order_source_design_request($1) id",[o.order_id]);
  return placeholderValues(o,sample,customer.rows[0]?.full_name??"",request.rows[0]?.id??"",lang);
 }
 

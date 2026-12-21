@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["numpy", "scipy", "pillow", "scikit-image"]
+# dependencies = ["numpy", "scipy", "pillow", "scikit-image", "pyfqmr"]
 # ///
 """Turn 72 turntable photos of a garment into one self-contained 3D HTML page.
 
@@ -19,6 +19,8 @@ from scipy.spatial import cKDTree
 from skimage.measure import marching_cubes
 
 N, SIZE, S = 72, 720, 2.0  # views, photo size, voxel size in pixels
+ORDER = list(range(N))  # file number of view k; reversed for sets filmed turning the other way (frames.json direction -1)
+ANGLE = [k * 360 / N for k in range(N)]  # turn angle of view k; frames.json "turn_deg" when the photos are not evenly spaced
 THREE = "0.187.0"
 
 
@@ -36,9 +38,9 @@ def largest(mask):
     return lab == 1 + np.argmax(nd.sum(mask, lab, range(1, n + 1)))
 
 
-def rotate(p, k):
-    """Frame k: horizontal photo offset from the axis, and depth toward the camera."""
-    t = np.deg2rad(k * 360 / N)
+def rotate(p, k, deg=None):
+    """Frame k (or any angle in degrees): horizontal photo offset from the axis, and depth toward the camera."""
+    t = np.deg2rad(ANGLE[k] if deg is None else deg)
     return p[:, 0] * np.cos(t) + p[:, 2] * np.sin(t), -p[:, 0] * np.sin(t) + p[:, 2] * np.cos(t)
 
 
@@ -59,7 +61,7 @@ def visual_hull(mattes, keep=.9):
     X, Z = np.meshgrid(x, z, indexing="ij")
     votes = np.zeros((len(x), len(y), len(z)), np.uint8)
     for k, m in enumerate(mattes):
-        t = np.deg2rad(k * 360 / N)
+        t = np.deg2rad(ANGLE[k])
         u = axis + X * np.cos(t) + Z * np.sin(t)
         m = nd.gaussian_filter(m.astype(np.float32) / 255, 1)
         for j, yy in enumerate(y):
@@ -81,13 +83,20 @@ def cloth(hull, x, y, z, P):
     zf = np.array([z[r].max() if r.any() else 0 for r in mid])
     zb = np.array([z[r].min() if r.any() else 0 for r in mid])
     zc, rz = (zf + zb) / 2, np.maximum((zf - zb) / 2, 4) + 3
+    if P.get("torso_smooth"):  # per-row depth is voxel-noisy: carried upward it leaves horizontal ridges under real light
+        k = P["torso_smooth"]; zc[:jp + 1] = nd.gaussian_filter1d(zc[:jp + 1], k, mode="nearest"); rz[:jp + 1] = nd.gaussian_filter1d(rz[:jp + 1], k, mode="nearest")
     # Horizontal photos cannot see above the armpit, so carry the real cross-section below it upward.
     wx = half - P["torso_taper"] * np.clip((cut - y) / (cut - P["shoulder_y"]), 0, 1)
     ref, torso = hull[:, jp, :], np.full_like(hull, 99)
+    if P.get("body_half"):  # the armpit row of a long-sleeve garment still holds the sleeves: carry the body alone
+        half = P["body_half"]; wx = half - P["torso_taper"] * np.clip((cut - y) / (cut - P["shoulder_y"]), 0, 1)
+        ref = np.minimum(ref, (half - np.abs(x))[:, None])
     for j in range(jp):
         gx = (x * half / wx[j] - x[0]) / S
         gz = ((z - zc[j]) * rz[jp] / rz[j] + zc[jp] - z[0]) / S
         torso[:, j, :] = nd.map_coordinates(ref, np.meshgrid(gx, gz, indexing="ij"), order=1, mode="nearest")
+    if P.get("body_half"):  # long sleeves hang beside the body, so the hull below the armpit wraps both: keep the body's own width
+        torso[:, jp:, :] = np.minimum(hull[:, jp:, :], (P["body_half"] - np.abs(x))[:, None, None])
     sl = P["sleeve"]
 
     def sleeve(side):  # tapered elliptical tube
@@ -108,6 +117,10 @@ def cloth(hull, x, y, z, P):
         body = smax(torso, arms, P.get("sleeve_blend", 9.))
         out = smin(body, hull, P.get("hull_blend", 4.)).astype(np.float32)
         del body
+        if P.get("torso_smooth"):  # ease the step where the carried section meets the real body, on the body only
+            soft = nd.gaussian_filter(out, (0, 3, 0))
+            w = np.exp(-((np.arange(len(y)) - jp) / 8.) ** 2)[None, :, None] * (np.abs(x) < half - 12)[:, None, None]
+            out = (out * (1 - w) + soft * w).astype(np.float32)
         if not P.get("shell"):  # the solid build hides the armpit join; a shell keeps the sleeve apart from the body
             soft = nd.gaussian_filter(out, (1.5, 4, 1.5))
             w = np.exp(-((np.arange(len(y)) - jp) / 11.) ** 2)[None, :, None].astype(np.float32)
@@ -189,7 +202,7 @@ def shade(v, n, A, axis, frames, mattes, P):
         np.maximum.at(near, (gy, gu), w)
         near = nd.maximum_filter(near, 3)
         ok = (facing > .15) & (w > near[gy, gu] - 7)
-        im = np.asarray(Image.open(frames / f"{k:02d}.webp").convert("L")).astype(np.float32) / 255
+        im = np.asarray(Image.open(frames / f"{ORDER[k]:02d}.webp").convert("L")).astype(np.float32) / 255
         # Spread cloth colour over the backdrop so the edges do not pick up the background.
         i = nd.distance_transform_edt(~nd.binary_erosion(mattes[k] > 127, iterations=3), return_distances=False, return_indices=True)
         W = np.where(ok, facing ** 8, 0)
@@ -422,9 +435,9 @@ def contact_sheet(v, n, c, axis, path):
     for photo in (False, True):
         row = []
         for deg in (0, 45, 90, 180, 315):
-            u, w = rotate(v, deg * N / 360)
+            u, w = rotate(v, None, deg)
             o = np.argsort(w)
-            val = (c if photo else .2 + .8 * np.clip(rotate(n, deg * N / 360)[1] * .8 - n[:, 1] * .4, 0, 1))[o]
+            val = (c if photo else .2 + .8 * np.clip(rotate(n, None, deg)[1] * .8 - n[:, 1] * .4, 0, 1))[o]
             im = np.full((SIZE, SIZE), .3)
             for a in range(3):
                 for b in range(3):
@@ -473,17 +486,85 @@ def write_page(v, f, n, c, P, template, out):
     print(f"scale={mm:.3f} mm/px  page={len(html) / 1e6:.1f} MB")
 
 
+def write_web(v, f, n, c, P, axis, path, tris=110000):
+    """Compact mesh for the website: decimated, with the photo shading split into fold detail (kept) and the studio's
+    broad light (mostly dropped), so live 3D lights do the broad shading. Binary, gzipped:
+    u32 nv, u32 nf, f32 mm_per_px, f32 axis_x, f32 centre_y, i16 xyz*16 (photo px, x from the axis, y down), u8 shade, i8 normal xyz*127, u16|u32 faces."""
+    import pyfqmr
+    e = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    A = coo_matrix((np.ones(len(e), np.float32), (e[:, 0], e[:, 1])), shape=(len(v),) * 2).tocsr(); A = A + A.T; A.data[:] = 1
+    A = diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)).astype(np.float32) @ A
+    low = c.astype(np.float32).copy()
+    for _ in range(80):  # about 3 cm of blur: the studio's light, not the folds
+        low = .5 * low + .5 * (A @ low)
+    ref = np.percentile(low, 95)
+    detail = np.clip(c / np.maximum(low, .05), .4, 1.25) * (.72 + .28 * np.clip(low / ref, 0, 1))
+    ring = v[np.abs(v[:, 1] - P["measure_y"]) < 3][:, [0, 2]]
+    a = np.arctan2(ring[:, 1], ring[:, 0])
+    pts = [ring[(a >= t) & (a < t + .1)] for t in np.arange(-np.pi, np.pi, .1)]
+    pts = np.array([q[np.argmax((q ** 2).sum(1))] for q in pts if len(q)])
+    mm = P["flat_chest_mm"] * 2 / np.linalg.norm(pts - np.roll(pts, 1, 0), axis=1).sum() if P.get("flat_chest_mm") else P.get("mm_per_px", 1.3)
+    s = pyfqmr.Simplify(); s.setMesh(v.astype(np.float64), f.astype(np.int32))
+    s.simplify_mesh(target_count=tris, aggressiveness=6, preserve_border=True, verbose=False)
+    v2, f2, _ = s.getMesh()
+    # Shade from the full mesh, before the smoothing below moves the points. The cloth is a 6px shell: only take
+    # points facing the same way, or the outside picks up the dark inside and shows blotches.
+    g = np.cross(v2[f2[:, 1]] - v2[f2[:, 0]], v2[f2[:, 2]] - v2[f2[:, 0]])
+    n2 = np.zeros_like(v2); [np.add.at(n2, f2[:, k], g) for k in range(3)]
+    n2 /= np.maximum(np.linalg.norm(n2, axis=1, keepdims=True), 1e-9)
+    d, i = cKDTree(v).query(v2, k=16)
+    agree = np.einsum("ijk,ik->ij", n[i], n2)
+    if np.median(agree[:, 0]) < 0: agree = -agree  # the mesh and the decimated copy may wind opposite ways
+    # The hull is carved from 2px voxels: under live lights its stair steps show as stripes. The photo shading hid
+    # them in the prototype; here a Taubin pass (shrink, then grow back) irons them out and keeps the volume.
+    e2 = np.vstack([f2[:, [0, 1]], f2[:, [1, 2]], f2[:, [2, 0]]])
+    B = coo_matrix((np.ones(len(e2)), (e2[:, 0], e2[:, 1])), shape=(len(v2),) * 2).tocsr(); B = B + B.T; B.data[:] = 1
+    B = diags(1 / np.maximum(np.asarray(B.sum(1)).ravel(), 1)) @ B
+    def taubin(p, k):
+        for _ in range(k):
+            for lam in (.5, -.53):
+                p = p + lam * (B @ p - p)
+        return p
+    v2 = taubin(v2, 25)
+    # Normals come from a much smoother copy: the light then reads the garment's real volume, not the leftover voxel
+    # facets and the flat panels where the sleeves were added. The photo shading still gives the fine folds.
+    vs = taubin(v2, 120)
+    fn = np.cross(vs[f2[:, 1]] - vs[f2[:, 0]], vs[f2[:, 2]] - vs[f2[:, 0]])
+    nrm = np.zeros_like(vs); [np.add.at(nrm, f2[:, k], fn) for k in range(3)]
+    nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
+    w = np.maximum(agree, 0) ** 4 / (d + .5) + 1e-6; sh = (detail[i] * w).sum(1) / w.sum(1)
+    centre = (v2[:, 1].min() + v2[:, 1].max()) / 2
+    idx = f2.astype(np.uint16 if len(v2) < 65536 else np.uint32)
+    data = b"".join([np.array([len(v2), f2.size], np.uint32).tobytes(), np.array([mm, axis, centre], np.float32).tobytes(),
+                     np.rint(v2 * 16).astype(np.int16).tobytes(), np.rint(np.clip(sh / 1.25, 0, 1) * 255).astype(np.uint8).tobytes(),
+                     np.rint(nrm * 127).astype(np.int8).tobytes(), idx.tobytes()])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(gzip.compress(data, 9))
+    print(f"web mesh: {len(v2)} vertices, {len(f2)} faces, {mm:.3f} mm/px, {path.stat().st_size / 1e6:.2f} MB -> {path}")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--frames", type=Path, required=True)
     ap.add_argument("--params", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=Path("out"))
+    ap.add_argument("--web", type=Path, help="also write the compact website mesh here (e.g. .../public/garments-3d/tee.bin)")
+    ap.add_argument("--solid", action="store_true", help="no cloth step: mesh the visual hull as is (caps)")
     o = ap.parse_args()
     P = json.loads(o.params.read_text(encoding="utf-8"))
     o.out.mkdir(parents=True, exist_ok=True)
-    mattes = [np.asarray(Image.open(o.frames / f"m{k:02d}.png").convert("L")) for k in range(N)]
+    meta = o.frames / "frames.json"
+    J = json.loads(meta.read_text(encoding="utf-8")) if meta.exists() else {}
+    if J.get("direction") == -1:
+        ORDER[:] = [(N - k) % N for k in range(N)]; print("reversed set: reading views backwards")
+    if "turn_deg" in J:  # per photo file; view 0 is at 0, and the views keep increasing round the turn
+        ANGLE[:] = [J["turn_deg"][ORDER[k]] % 360 if k else 0. for k in range(N)]
+        print("photo angles from frames.json turn_deg, largest shift from even", round(max(abs(a - k * 360 / N) for k, a in enumerate(ANGLE)), 1))
+    mattes = [np.asarray(Image.open(o.frames / f"m{ORDER[k]:02d}.png").convert("L")) for k in range(N)]
     hull, x, y, z, axis = visual_hull(mattes, P.get("hull_keep", .9))
-    if P.get("shell"):
+    if o.solid:
+        v, f, n, A = surface(hull, x, y, z)
+    elif P.get("shell"):
         solid, body, cut, seam = cloth(hull, x, y, z, P)
         v, f, n, A = surface(solid, x, y, z, body, cut)
         if seam is not None:  # set-in sleeve: a shallow groove along the armhole
@@ -519,4 +600,7 @@ if __name__ == "__main__":
             v, f, n, c = add_polo(v, f, n, c, P)
     contact_sheet(v, n, c, axis, o.out / "contact-sheet.png")
     np.savez(o.out / "mesh.npz", v=v, f=f, n=n, c=c, axis=axis)
-    write_page(v, f, n, c, P, Path(__file__).with_name("viewer_template.html"), o.out)
+    if o.web:
+        write_web(v, f, n, c, P, axis, o.web)
+    else:
+        write_page(v, f, n, c, P, Path(__file__).with_name("viewer_template.html"), o.out)

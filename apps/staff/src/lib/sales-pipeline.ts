@@ -18,6 +18,9 @@ const ruleMessages:Record<string,string>={
   ACTIVE_ORDER:"This lead has an active order. Cancel or complete it before closing the lead as lost.",
   REOPEN_OWNER_REQUIRED:"Only a classified lead with an active Sales owner can be reopened.",
   OPEN_LEAD_EXISTS:"This customer already has an open lead.",
+  DUPLICATE_OPEN_LEAD:"This customer already has an open lead.",
+  INVALID_CLASSIFICATION:"Choose Business Buyer or Individual Buyer.",
+  MODEL_CONFLICT:"This customer already ordered as a different customer type.",
   LEAD_CLOSED:"Closed leads cannot be edited. Reopen the lead first.",
   INVALID_LEAD_FIELDS:"Check the lead fields: summary 10–200 characters, product up to 200, quantity at least 1.",
   ASSIGNMENT_BLOCKED:"Classify the lead before assigning it; closed leads cannot be assigned.",
@@ -61,7 +64,7 @@ export async function salesPipeline(request:Request){
       try{body=await readBody(request,4096);}catch{return failure(422,"INVALID_INPUT","Supply a JSON command.");}
       action=String(body.action);delete body.action;key=request.headers.get("idempotency-key");
       if(!key||!uuid.test(key))return failure(422,"INVALID_KEY","Supply a UUID idempotency key.");
-      const fields:Record<string,string[]>={create:["customer_id"],classify:["consultation_id","expected_version","customer_model"],assign:["consultation_id","expected_version","sales_user_id"],stage:["consultation_id","expected_version","target_stage","fields"],edit:["consultation_id","expected_version","fields"],link_design:["consultation_id","expected_version","design_id"],drop_design:["consultation_id","expected_version","design_id"],restore_design:["consultation_id","expected_version","design_id"],set_checklist:["consultation_id","expected_version","items"],set_technical:["consultation_id","expected_version","required","reason"],mark_ready:["consultation_id","expected_version"],interaction:["consultation_id","interaction_type","channel","summary","occurred_at"],note:["consultation_id","body","pinned"],review:["consultation_id","body","request_type"],review_decide:["consultation_id","review_id","decision","decision_note"]};
+      const fields:Record<string,string[]>={create:["customer_id","customer_model"],classify:["consultation_id","expected_version","customer_model"],assign:["consultation_id","expected_version","sales_user_id"],stage:["consultation_id","expected_version","target_stage","fields"],edit:["consultation_id","expected_version","fields"],link_design:["consultation_id","expected_version","design_id"],drop_design:["consultation_id","expected_version","design_id"],restore_design:["consultation_id","expected_version","design_id"],set_checklist:["consultation_id","expected_version","items"],set_technical:["consultation_id","expected_version","required","reason"],mark_ready:["consultation_id","expected_version"],interaction:["consultation_id","interaction_type","channel","summary","occurred_at"],note:["consultation_id","body","pinned"],review:["consultation_id","body","request_type"],review_decide:["consultation_id","review_id","decision","decision_note"]};
       const allowed=fields[action];
       if(!allowed||Object.keys(body).some(k=>!allowed.includes(k))||allowed.some(k=>body[k]===undefined))return failure(422,"INVALID_INPUT","Supply the fields for this command.");
       if(allowed.some(k=>k.endsWith("_id")&&(typeof body[k]!=="string"||!uuid.test(body[k] as string)))||("expected_version" in body&&(!Number.isSafeInteger(body.expected_version)||Number(body.expected_version)<1)))return failure(422,"INVALID_INPUT","Supply valid identifiers and the current version.");

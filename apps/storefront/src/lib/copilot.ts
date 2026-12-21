@@ -3,6 +3,7 @@ import "server-only";
 import {withAuthConnection,withCatalogConnection} from "@weavelink/auth/catalog-db";
 import {readSessionToken,tokenHash,sameOrigin} from "@weavelink/auth/security";
 import {failure,headers,originFor,readBody} from "@weavelink/auth/server";
+import {log} from "@weavelink/auth/telemetry";
 import {compareSelection,fallback,fallbackFor,validateAnswer,technicalAnswer} from "./copilot-contract.ts";
 import type {FactProduct} from "./copilot-contract.ts";
 import {extractIntent,normalize,rankByIntent} from "./product-search.ts";
@@ -24,10 +25,16 @@ async function workflow(payload:Record<string,unknown>) {
   if(!endpoint||!secret||new URL(endpoint).protocol!=="https:")throw new Error("Workflow unavailable");
   const reservation=await reserveAiCall(endpoint);
   if(!reservation)return null;
+  const started=Date.now();let status:number|undefined;
   try {
     const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","X-WeaveLink-Secret":secret},body:JSON.stringify({contract_version:1,...payload}),signal:AbortSignal.timeout(15000),redirect:"error",cache:"no-store"});
+    status=response.status;
     if(!response.ok)throw new Error("Workflow unavailable");
     return await readBody(response,65536);
+  } catch(error) {
+    // MFG-04 §5.5: never log the question, the answer or a raw provider error.
+    log("error","ai workflow failed",{mode:payload.mode,status,error:(error as Error).name,duration_ms:Date.now()-started});
+    throw error;
   } finally {await releaseAiCall(reservation);}
 }
 
@@ -274,7 +281,10 @@ export async function copilot(request:Request) {
     const exchange={question:question||`${language==="vi"?"So sánh":"Compare"}: ${products.map(p=>p.facts.name).join(", ")}`,answer:result.answer,...(!question.trim()&&mode==="compare"?{comparison:{products}}:{})};
     const saved=await saveExchange(user,selection,exchange);if(!saved)return failure(409,"CONVERSATION_CHANGED","Session or conversation changed. Please retry your question.");
     return Response.json({...result,conversation_id:user.conversationId??firstConversation,exchange,products,...(listedCategoryCount?{route:"product"}:{}),...(intent?{intent}:{})},{headers});
-  }catch{return failure(503,"AI_UNAVAILABLE","AI Copilot is temporarily unavailable. Retry when ready; your selection is preserved.");}
+  }catch(error){
+    log("error","ai chat failed",{error:(error as Error).name,code:(error as {code?:string}).code});
+    return failure(503,"AI_UNAVAILABLE","AI Copilot is temporarily unavailable. Retry when ready; your selection is preserved.");
+  }
 }
 
 // Account history is independent of the device and session.

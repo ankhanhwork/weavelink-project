@@ -136,11 +136,13 @@ export async function listBatches(client:PoolClient){
   order by case b.status when 'Shortfall' then 0 when 'Signing' then 1 when 'Open' then 2 else 3 end,b.closes_on`)).rows;
  const t=today();
  const members=(await client.query(`select r.batch_id,r.order_id,o.order_number,r.quantity,r.state,r.needed_by::text,r.batch_subtotal_vnd,r.alone_subtotal_vnd from app_private.batch_registrations r join app_private.orders o on o.order_id=r.order_id where r.state=any($1) order by r.registered_at`,[ACTIVE])).rows;
- return Promise.all(rows.map(async b=>{const p=await progress(client,b.batch_id),floor=batchFloor(Number(b.target),rules);
-  return {...b,target:Number(b.target),floor,maximum:batchMaximum(Number(b.daily),rules),...p,members:members.filter(m=>m.batch_id===b.batch_id).map(m=>({order_id:m.order_id,order_number:m.order_number,quantity:Number(m.quantity),state:m.state,needed_by:m.needed_by,batch_subtotal_vnd:Number(m.batch_subtotal_vnd),alone_subtotal_vnd:Number(m.alone_subtotal_vnd)})),
+ const list=[];
+ for(const b of rows){const p=await progress(client,b.batch_id),floor=batchFloor(Number(b.target),rules);
+  list.push({...b,target:Number(b.target),floor,maximum:batchMaximum(Number(b.daily),rules),...p,members:members.filter(m=>m.batch_id===b.batch_id).map(m=>({order_id:m.order_id,order_number:m.order_number,quantity:Number(m.quantity),state:m.state,needed_by:m.needed_by,batch_subtotal_vnd:Number(m.batch_subtotal_vnd),alone_subtotal_vnd:Number(m.alone_subtotal_vnd)})),
    can_confirm:canConfirm({status:b.status,target:Number(b.target),signing_deadline:b.signing_deadline,signed:p.signed,signed_orders:p.signed_orders},t,rules),
    can_extend:!b.extended&&["Open","Shortfall"].includes(b.status)&&!!p.earliest_needed_by&&!!extendedClosing(b.closes_on<t?t:b.closes_on,Math.max(Number(b.target),p.ready+p.reserved),Number(b.daily),Number(b.finishing),p.earliest_needed_by,rules),
-   can_cancel:["Open","Shortfall","Signing"].includes(b.status)};}));
+   can_cancel:["Open","Shortfall","Signing"].includes(b.status)});}
+ return list;
 }
 
 /** S46 actions: confirm the run (unsigned Ready orders expire and are cancelled), extend once, or cancel. */

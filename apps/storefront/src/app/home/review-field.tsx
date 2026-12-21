@@ -1,46 +1,94 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Review } from "./content";
 
-// Review field: real reviews float among blank ghost cards at different depths. The card in focus comes forward,
-// sharpens and glows; with no pointer on the field the focus moves on by itself.
-const spots = [{ l: 2, t: 6 }, { l: 35, t: 0 }, { l: 68, t: 9 }, { l: 13, t: 52 }, { l: 50, t: 47 }];
-const ghosts = [
-  { l: 29, t: 33, w: 13, h: 9 }, { l: 84, t: 46, w: 14, h: 12 }, { l: 1, t: 37, w: 10, h: 8 }, { l: 44, t: 86, w: 18, h: 10 },
-  { l: 78, t: 83, w: 16, h: 11 }, { l: 60, t: 34, w: 9, h: 7 }, { l: 2, t: 88, w: 12, h: 8 }, { l: 90, t: 2, w: 9, h: 8 },
+// Review field (owner brief, 2026-12-21): the real reviews float on a canvas in two depth layers, among blurred blank
+// silhouettes that are only decoration. One card at a time is in the spotlight: it grows, rises and gets a soft glow
+// behind it while the others recede. With nobody touching the field the spotlight moves on every 3 seconds; hover,
+// keyboard focus or a tap holds it. Each card floats on its own slow loop, so the field never moves in step.
+// Floating uses the `translate` property and the spotlight uses `scale` and `transform`, so the two never fight.
+type Spot = { l: number; t: number; depth: "front" | "mid"; fx: number; fy: number; dur: number };
+const spots: Spot[] = [
+  { l: 2, t: 9, depth: "front", fx: 4, fy: -8, dur: 7.2 },
+  { l: 36, t: 1, depth: "mid", fx: -3, fy: -6, dur: 6.1 },
+  { l: 67, t: 13, depth: "front", fx: 5, fy: -9, dur: 8.4 },
+  { l: 11, t: 53, depth: "mid", fx: -4, fy: -7, dur: 5.6 },
+  { l: 47, t: 49, depth: "front", fx: 3, fy: -10, dur: 7.8 },
 ];
+// Silhouettes: far ones small and very soft, near ones larger. `tablet` ones also show between 768 and 1279 px.
+const ghosts = [
+  { l: 29, t: 34, w: 12, h: 9, far: false, tablet: true }, { l: 85, t: 50, w: 13, h: 12, far: false, tablet: true },
+  { l: 0, t: 40, w: 9, h: 8, far: true, tablet: false }, { l: 40, t: 88, w: 17, h: 9, far: true, tablet: true },
+  { l: 79, t: 86, w: 15, h: 10, far: false, tablet: false }, { l: 62, t: 36, w: 8, h: 7, far: true, tablet: false },
+  { l: 3, t: 89, w: 11, h: 8, far: true, tablet: false }, { l: 89, t: 1, w: 9, h: 9, far: true, tablet: true },
+  { l: 24, t: 0, w: 7, h: 6, far: true, tablet: false },
+];
+const HOLD_AFTER_TAP = 6000;
 
-function Card({ r, label }: { r: Review; label: string }) {
+function Stars({ n, label }: { n: number; label: string }) {
+  return <span role="img" aria-label={label} className="flex gap-0.5 text-thread-ink">
+    {Array.from({ length: 5 }, (_, i) => <svg key={i} aria-hidden="true" viewBox="0 0 20 20" className={`size-3.5 ${i < n ? "fill-current" : "fill-ink/15"}`}><path d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8z" /></svg>)}
+  </span>;
+}
+
+// starsLabel is a template with {n}: a server page cannot hand a function to this client component.
+function Card({ r, label, starsLabel }: { r: Review; label: string; starsLabel: string }) {
   return <>
-    <blockquote className="text-lg leading-snug font-semibold text-ink">“{r.quote}”</blockquote>
-    {r.original && <p lang={r.originalLang} className="mt-2 text-sm text-ink/80 italic">{label}: “{r.original}”</p>}
-    <figcaption className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink">
-      <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-dony to-midnight font-extrabold text-thread">{r.name[0]}</span>
-      <span><strong>{r.name}</strong>{r.role && <> · {r.role}</>}</span>
-      <span className="text-ink/80">{r.where}, {r.when}</span>
+    <figcaption className="flex items-center gap-3">
+      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-dony to-midnight font-extrabold text-thread">{r.name[0]}</span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <strong className="text-sm leading-tight text-ink">{r.name}</strong>
+        {r.role && <span className="text-xs leading-tight text-ink/70">{r.role}</span>}
+      </span>
     </figcaption>
+    {r.stars && <div className="mt-3"><Stars n={r.stars} label={starsLabel.replace("{n}", String(r.stars))} /></div>}
+    <blockquote className="mt-3 text-lg leading-snug font-semibold text-ink">“{r.quote}”</blockquote>
+    {r.original && <p lang={r.originalLang} className="mt-2 text-sm text-ink/75 italic">{label}: “{r.original}”</p>}
+    <p className="mt-4 text-xs font-semibold tracking-wide text-ink/60">{r.where} · {r.when}</p>
   </>;
 }
 
-export function ReviewField({ reviews, originalLabel }: { reviews: Review[]; originalLabel: string }) {
-  const [active, setActive] = useState(0), [hold, setHold] = useState(false);
+export function ReviewField({ reviews, originalLabel, starsLabel, fieldLabel }: { reviews: Review[]; originalLabel: string; starsLabel: string; fieldLabel: string }) {
+  const [active, setActive] = useState(0), [hold, setHold] = useState(false), [seen, setSeen] = useState(false);
+  const field = useRef<HTMLDivElement>(null), tap = useRef<number | undefined>(undefined);
+
+  // The spotlight only moves while the field is on screen, the tab is visible and nobody is holding a card.
   useEffect(() => {
-    if (hold || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setActive(a => (a + 1) % reviews.length), 3600);
+    const el = field.current; if (!el) return;
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: .2 });
+    io.observe(el); return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (hold || !seen || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => { if (!document.hidden) setActive(a => (a + 1) % reviews.length); }, 3000);
     return () => clearInterval(t);
-  }, [hold, reviews.length]);
+  }, [hold, seen, reviews.length]);
+  useEffect(() => () => clearTimeout(tap.current), []);
+
+  const take = (i: number) => { clearTimeout(tap.current); setActive(i); setHold(true); };
+  const release = () => { clearTimeout(tap.current); setHold(false); };
+  // A tap (touch or pen) holds the card for a while, since there is no pointer-leave to end it.
+  const tapped = (i: number, e: React.PointerEvent) => { if (e.pointerType === "mouse") return; take(i); tap.current = window.setTimeout(() => setHold(false), HOLD_AFTER_TAP); };
 
   return <>
-    <div className="review-field relative hidden h-[44rem] md:block" onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)}>
-      {ghosts.map((g, i) => <span key={i} aria-hidden="true" className="ghost absolute rounded-2xl bg-paper/70 shadow-[0_10px_30px_-18px_#0B103055]" style={{ left: `${g.l}%`, top: `${g.t}%`, width: `${g.w}%`, height: `${g.h}%`, animationDelay: `${i * -1.3}s` }} />)}
-      {reviews.map((r, i) => <figure key={r.name} tabIndex={0} data-active={active === i} onPointerEnter={() => setActive(i)} onFocus={() => { setActive(i); setHold(true); }} onBlur={() => setHold(false)}
-        className="review-card absolute w-[31%] rounded-2xl bg-paper p-6 outline-none" style={{ left: `${spots[i % spots.length].l}%`, top: `${spots[i % spots.length].t}%` }}>
-        <span aria-hidden="true" className="review-glow pointer-events-none absolute -inset-4 -z-10 rounded-[2rem]" />
-        <Card r={r} label={originalLabel} />
-      </figure>)}
+    <div ref={field} role="list" aria-label={fieldLabel} className="rv-field relative hidden h-[46rem] md:block">
+      {ghosts.map((g, i) => <span key={i} aria-hidden="true" className={`rv-ghost ${g.far ? "is-far" : ""} ${g.tablet ? "" : "hidden xl:block"}`}
+        style={{ left: `${g.l}%`, top: `${g.t}%`, width: `${g.w}%`, height: `${g.h}%`, animationDelay: `${i * -1.7}s`, animationDuration: `${8 + (i % 4)}s` }} />)}
+      {reviews.map((r, i) => { const s = spots[i % spots.length]; return <div key={r.name} role="listitem" data-active={active === i} data-depth={s.depth} className="rv-slot"
+        style={{ left: `${s.l}%`, top: `${s.t}%`, "--fx": `${s.fx}px`, "--fy": `${s.fy}px`, animationDuration: `${s.dur}s`, animationDelay: `${i * -1.3}s` } as React.CSSProperties}>
+        <span aria-hidden="true" className="rv-glow" />
+        <figure tabIndex={0} className="rv-card" onPointerEnter={e => { if (e.pointerType === "mouse") take(i); }} onPointerLeave={e => { if (e.pointerType === "mouse") release(); }}
+          onPointerDown={e => tapped(i, e)} onFocus={() => take(i)} onBlur={release}>
+          <Card r={r} label={originalLabel} starsLabel={starsLabel} />
+        </figure>
+      </div>; })}
     </div>
-    <ul className="flex flex-col gap-4 md:hidden">
-      {reviews.map(r => <li key={r.name}><figure className="relative rounded-2xl bg-paper p-6 shadow-[0_20px_40px_-24px_#0B103066]"><Card r={r} label={originalLabel} /></figure></li>)}
+    {/* Phones: a swipeable row; a tap puts a card in the spotlight. */}
+    <ul aria-label={fieldLabel} className="rv-row -mx-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pt-6 pb-10 md:hidden">
+      {reviews.map((r, i) => <li key={r.name} data-active={active === i} className="rv-slot is-row w-[82%] shrink-0 snap-center">
+        <span aria-hidden="true" className="rv-glow" />
+        <figure tabIndex={0} className="rv-card" onPointerDown={() => setActive(i)} onFocus={() => setActive(i)}><Card r={r} label={originalLabel} starsLabel={starsLabel} /></figure>
+      </li>)}
     </ul>
   </>;
 }

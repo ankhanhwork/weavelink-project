@@ -7165,6 +7165,440 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: local containers only. No Supabase, n8n or Vercel calls.
 - Remaining: review and merge; an approved SLO, 14-day log retention, traces, an error tracker, and request IDs on calls to Supabase and n8n. Hosted monitoring is not part of this work.
 
+### 2026-12-21 10:45 +07:00 — Thanh / Claude — dev-thanh-monitoring-rerun — Rerun on merged dev
+
+- Task: rerun the automated checks and the six 10_monitoring cases on merged `dev` `f74f522b`, and keep the evidence. Documentation only.
+- Changed: a new run folder for each case, both test case registers and test reports, the monitoring entry in the development plan, and this log.
+- Checks: typecheck of all three workspaces, both production builds, 484/484 tests and the alert rule tests passed. A first attempt ran too much at once and Windows ran out of memory; the checks passed when run one after another.
+- Results: SF-MON-001, SF-MON-002, ST-MON-001, ST-MON-002, SYS-MON-001 and SYS-MON-002 pass. The number of 5xx answers was identical in logs, metrics and k6.
+- Still open for QA: `tools/aut_cases.mjs --check` fails on `batch-policy`, `cancellation-refund` and `showroom-assets`.
+- Service usage: local containers only. No Supabase, n8n or Vercel calls.
+- Remaining: review and merge.
+
+### 2026-12-21 11:40 +07:00 — Thanh / Claude — dev-thanh-hosted-readonly — Read-only checks and monitoring of the hosted sites
+
+- Task: the owner asked to test the two public Vercel sites for the report, and to monitor them. Target: `main` `67656555`. One visitor, no load, nothing written. The owner signed in by hand.
+- Added: `tests/e2e/hosted-readonly.mjs` (read-only checks), `monitoring/k6/probe.js` with the `hosted` Compose profile, alerts `HostedDown` and `HostedSlow` with rule tests, the dashboard Hosted sites, and a README section. No app code changed.
+- Results: SF-E2E-001, SF-E2E-002, SF-SEC-001, SF-PERF-004, ST-UI-001, ST-SEC-002, ST-PERF-001 and SYS-MON-003 pass. ST-E2E-001 fails 4/7 because the script opened the Sales screens for a Sales Admin; it needs a retest. ST-E2E-002 (Sales) was not run. SF-UI-002 fails 10/11 on the Contact screen. Its first version missed that, so the case now also checks for cut-off text. The first runs of SF-E2E-001 and SF-UI-002 failed on script errors; all runs are kept.
+- Monitoring: 24 rounds in 12 minutes without a failure on both sites. The rehearsal alert fired after 53 s and cleared.
+- Findings for QA, not numbered: on a phone the Contact screen hides part of its text (Medium; on `dev` the email addresses and links are still cut off). `/api/admin/contracts?scope=sales` answers 503 "Products are temporarily unavailable" to a Sales Admin instead of a refusal (Low, also on `dev`). On a 360px phone the floating buttons cover part of the catalog. Signed out, four Staff screens stay on "Please sign in" and "Loading". The home page sends no CSP or X-Frame-Options header.
+- Data: the hosted Customers screen lists personal-looking names and email addresses, and one order holds photos of documents. Signed-in screenshots are therefore not kept in the repository. The team should replace this data with synthetic data.
+- Service usage: page views on Vercel and reads of the shared Supabase. Supabase logs were read to find the cause of the 503. No n8n, email, payment or AI call.
+- Remaining: a phone layout for the Contact screen, retest ST-E2E-001, run ST-E2E-002, review and merge. Continuous hosted monitoring needs a machine that stays on.
+
+### 2026-12-21 11:48 +07:00 — Thanh / Claude — dev-thanh-contact-mobile — Contact page on phones
+
+- Task: the owner asked to fix the Contact screen that hides part of its text on phones (found by SF-UI-002 run-004). S03 §8 requires 360px and up.
+- Cause: every section used fixed desktop columns inside boxes that hide what does not fit.
+- Changed: `apps/storefront/src/app/contact/page.tsx`, layout classes only. Sections stack below 1024px, the address card sits under the illustration, and two labels too small to read on phones are hidden there. Their meaning stays in the illustration's text alternative. No text, link or data changed.
+- Checks on localhost at 360, 390, 640, 768, 1024, 1280 and 1440px in English and Vietnamese: before, 10 texts were cut off at 360 and 390px and email addresses ran into the next column up to 768px; after, none. From 1024px the page height is unchanged and the layout was compared by eye. Storefront typecheck and production build pass.
+- Not checked: a real phone. The floating chat buttons still cover part of the page at some scroll positions, on every screen.
+- Service usage: page views on localhost, which read the shared Supabase. No n8n, email or AI call.
+- Remaining: review and merge. The hosted site keeps the defect until the next release of `main`; then repeat SF-UI-002.
+
+### 2026-12-21 13:05 +07:00 — Thanh / Claude — dev-thanh-sequential-queries — Vercel logs and the database warning
+
+- Task: the owner supplied screenshots and a log export from Vercel, and asked to report the red warning found there and fix it.
+- Finding: `pg` warns when several queries are sent at once on one connection. Seen on Storefront `POST /api/orders/quote` and Staff `GET /api/admin/batches`. The answers were correct; `pg` 9 will reject the pattern.
+- Changed: 13 places in six files of the two sites and three shared files now send queries one after another. No query, rule or answer changed. Added `tests/sequential-queries.test.mjs`, which fails if parallel calls return to server code.
+- Report: new case SYS-MON-004, run-001 FAIL, with summary figures and three cropped screenshots. The raw export stays out of the repository because it holds record IDs and search words.
+- Checks: typecheck, 485/485 tests and both production builds pass. Old and new batch listing give the same result on made-up data, with 4 queries at once before and 1 after. Not checked on the hosted sites.
+- Open: the cause of one 503 from the AI chat (nothing records it), and why Vercel shows a Staff request in `hkg1` when the configuration asks for `sin1`.
+- Service usage: reads of the Supabase and n8n logs. No AI call, email or payment by the agent.
+- Remaining: review and merge, release to `main`, then repeat SYS-MON-004.
+
+### 2026-12-21 13:20 +07:00 — Thanh / Claude — dev-thanh-hosted-503 — Open points of SYS-MON-004
+
+- Task: the owner asked to fix the three points left open by SYS-MON-004.
+- Staff contracts 503: a Sales Admin without the Sales role opened the Sales view, and the refusal from the database was reported as an outage. `orderAuthorized` in `apps/staff/src/lib/order-operations.ts` now checks the session first and answers 403; an expired session still gets 401. This covers every screen that uses the Sales view of orders and contracts.
+- AI chat 503: the cause of the observed failure cannot be recovered. `apps/storefront/src/lib/copilot.ts` now logs the kind of request, HTTP status, error type and duration of a failed call, never the question, the answer or a raw provider error. No retry, as MFG-04 §5.5 requires.
+- Staff in Hong Kong: not a fault. Both sites answer `hkg1::sin1`, so requests enter in Hong Kong and run in Singapore. No change.
+- Tests added in `tests/staff-order-scope.test.mjs` and `tests/copilot-http.test.mjs`. Checks: typecheck, 487/487 tests and both production builds pass. Not checked on the hosted sites.
+- Service usage: nine page reads on Vercel, one read of the Supabase logs. No n8n run, AI call, email or payment.
+- Remaining: review and merge, release to `main`, repeat SYS-MON-004.
+
+### 2026-12-21 15:00 +07:00 — Thanh / Claude — dev-thanh-release-retest — Retest after the release
+
+- Task: the owner supplied two Vercel screenshots after pull request 160 reached `main` (`5b1b6053`) and asked for the retest.
+- Results: SF-UI-002 run-005 PASS 11/11, Contact fits on a phone. SYS-MON-004 run-002 BLOCKED: the database warning is gone on both sites, but the request logs were not exported and the Sales view of contracts was not opened signed in.
+- Found in the database log: `GET /api/admin/cancellations` always asked for the Sales view, so a Sales Admin without the Sales role never saw "Cancelled by the customer" on a design request. This was missed in pull request 159.
+- Changed: `staffCancellation` in `apps/staff/src/lib/order-operations.ts` uses the role of the session. Test added in `tests/staff-order-scope.test.mjs`.
+- Checks: typecheck, 488/488 tests and the Staff production build pass. One test failed in a first run, while the Staff build it reads was being rewritten; the full rerun on the finished build passed. Not checked on the hosted sites.
+- Service usage: page views on Vercel, reads of the Supabase log. No n8n, AI call, email or payment.
+- Remaining: review and merge, export both request logs, open `/consultant/contracts` as a Sales Admin, release again.
+
+## 2026-12-20 — Nguyễn Hải Minh (Claude) — dev-nhm-batch-policy — Batch policy, batch choice redesign, stale batch quote fix
+
+- Task: the owner reported that placing an order after joining a batch failed with `QUOTE_STALE`, that the batch choice page looked poor, and asked for a detailed Batch policy that must be accepted before joining.
+- Cause: a batch quote prices the customer at the order-alone tier plus the customer share (60% by default, MFG-10 BR-017) of the tier gap, but the order-creation check recomputed the full target-tier price, so every batch quote looked stale.
+- Changed:
+  - `apps/storefront/src/lib/orders.ts`: the order-creation subtotal for a batch quote now uses the same shared-gap formula as the quote; the production-choice API rejects a batch choice without the current policy version (`POLICY_NOT_ACCEPTED`) and stores the policy version and time on the quote; the batch info returns the live settings used in the policy text.
+  - `packages/domain/production/batch-policy.ts` (new): policy version `batch-2026-12-20` and nine policy sections drawn from MFG-10 v5.1, with figures from the Staff settings.
+  - `apps/storefront/src/app/orders/merge/choice.tsx`, `apps/storefront/src/app/globals.css`: option cards, a "Your choice" panel, the scrollable policy and a required "read and agree" tick before a batch can be joined.
+  - `apps/storefront/src/app/orders/summary/summary.tsx`: `QUOTE_STALE` now shows a "Refresh quote" link back to the order details.
+- Checks: typecheck clean; `tests/batch-policy.test.mjs` 6/6. Not run: full `npm test`, a build, and the changed pages in a browser (they need a signed-in Customer). The stale-quote fix has no automated test and was not exercised with a real batch order.
+- Service usage: none (no Supabase writes, n8n or Vercel calls).
+- Remaining: test a batch order end to end on localhost with a synthetic Customer; Vietnamese text for the policy (it is English only); a quote already saved before this fix stays stale and must be refreshed from its order details.
+- Follow-up 2026-12-20 (same branch): the batch choice page was made compact (four option cards in one row, shorter policy box, narrower sticky "Your choice" panel). Checked in the localhost browser with the demo Customer: 20-garment Individual order, Batch 50 at 2,558,000 VND, policy tick required, order summary total matches with no `QUOTE_STALE`. The citizen ID step and Place order were left to the owner because a government ID number must not be typed by the agent.
+
+## 2026-12-20 — Nguyễn Hải Minh (Claude) — dev-nhm-sample-threshold — Sample required from 50 garments for every buyer
+
+- Task: owner decision of 2026-12-20: a sample is required and free from 50 garments for both Business Buyers and Individuals (before: 100 for Individuals); below 50 it is optional and a Customer who requests one pays the fee. The fee is already part of the contract total and is collected separately only on cancellation, which the existing decline and cancellation flows already do, so no payment logic changed.
+- Changed: `packages/domain/orders/model.ts` (one threshold of 50 for all buyers), `tests/sample-terms.test.mjs`, `apps/storefront/src/app/orders/new/form.tsx` (the 50 threshold now comes from the shared constant; copy says every buyer and that the fee is in the contract total).
+- Checks: typecheck clean; `npm test` 476/476. Not checked in a browser (the tab was in use). Not changed: `docs/spec/specs/spec-MFG-06.md` still states 100 for Individuals and a "fee paid first" wording; the owner has not yet asked for a spec edit.
+- Remaining: update MFG-06 once the owner confirms; existing orders keep the terms they were created with.
+- Follow-up 2026-12-20: at the owner's request `docs/spec/specs/spec-MFG-06.md` was updated: sample required from 50 garments for every buyer type, the paid-sample fee goes into the contract total and is collected on its own only on cancellation, and the "collect the fee before shipping" item is retired. No code change in this step.
+
+### 2026-12-21 15:15 +07:00 — Thanh / Claude — dev-thanh-chat-cause — Cause of the AI chat 503
+
+- Task: the owner supplied two screenshots of the hosted sites and asked to record the cause and the fix.
+- Results: SYS-MON-004 run-003 FAIL. A Sales Admin without the Sales role now gets the proper refusal on `/consultant/contracts`. The AI chat still answers 503.
+- Cause: Storefront Production calls Copilot v1, which accepts only `compare` and `advisory`; the chat first sends `mode: route`. Earlier entries called the cause unknown because only the v2 workflow had been read.
+- Fix, not applied: point `MFG04_AI_URL` of Production to `weavelink-mfg04-copilot-local-v2`, keep the secret, check the request budget, redeploy. The migration runbook requires the owner's approval. Thanh will ask An Khánh.
+- Changed: `apps/staff/src/app/admin/contracts/contracts.tsx` no longer shows "Loading contracts…" next to an error. Notes in `integrations/n8n/README.md` and `monitoring/README.md`. No workflow or hosting setting was changed.
+- Checks: typecheck, 488/488 tests and the Staff production build pass on `dev` `10e73b8f` plus this change. A first typecheck failed because the build was rewriting its generated files; run alone it passes.
+- Service usage: reads of two n8n workflows and the Supabase log. No AI call, email or payment.
+- Remaining: review and merge, the Vercel setting, a release to `main`, then repeat SYS-MON-004 with exported logs.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Homepage 360 spin fix, My designs and My orders redesign
+
+- Task: the owner asked to smooth the homepage 360° garments (they stuttered, turned different ways and differed in size), and to research and redesign My designs and My orders without changing the flow.
+- Changed:
+  - `home/outfit-display.tsx`:
+    - reads each set's `frames.json` direction, so reversed sets (jacket, navy/black tee, navy vest) turn the same way;
+    - fits each garment to one box and lines up the jacket's side view;
+    - dragging right now turns the front to the right;
+    - the turntable waits until all 72 frames are cut, and only the shown set stays cached;
+    - a static contact shadow replaces the per-frame CSS drop-shadow;
+    - the ground ring no longer blocks the garment buttons.
+  - `orders/orders.tsx`, `account-lists.css`: one card per order.
+    - A six-step track (Design, Sample, Contract, Deposit, Production, Delivery) mapped from the S35 statuses.
+    - A yellow "Your turn" link for the Customer actions in the S35 action table, which opens the order page; a quiet line while Dony works.
+    - Filters, search, paging, reorder, edit and cancel are unchanged.
+  - `designs/gallery.tsx`, `account-lists.css`:
+    - Saved / Requested tabs say what each holds;
+    - the version sits on the preview, states are coloured, and an Open cue shows on hover;
+    - requests with no design show "No design yet" or "Request cancelled";
+    - lazy previews show a shimmer;
+    - fix: the Requested footer counted 20 per page while the API pages by 12, which hid the last page.
+  - `packages/auth/src/vi-dictionary.ts`: Vietnamese for the new strings.
+- Checks:
+  - Typecheck clean; `npm test` 488/488.
+  - Signed in as the synthetic demo Customer on localhost and captured /orders, /designs and /designs?tab=requested at 1440×900, with no page errors.
+  - Homepage spin: the rAF median is 7 ms during autospin, with 1 long frame in 3 s; each garment was captured at 0°, 45° and 90° in white and navy.
+- Not checked: production build, Vietnamese view, order detail and design detail pages (not redesigned).
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — 3D garments in the homepage studio
+
+- Task: the owner asked to rebuild each product in 3D for the customer try-on, with the logo printed into the cloth (not an overlay), real 3D light and a cast shadow while it turns. The owner chose that Claude builds the meshes ("bạn tự dựng").
+- Changed:
+  - `prototypes/mockup-3d/builder/build_shirt.py`:
+    - `--web` writes a compact mesh for the website, and `--solid` builds caps and aprons;
+    - reversed photo sets are read backwards;
+    - new parameters: `torso_smooth`, `body_half`, `sleeve: null`.
+  - New params for sport-top, shirt-office, ppe-top, jacket-single, jacket-windbreaker, ppe-vest, apron and cap-baseball. Polo and tee gain `torso_smooth`. `HUONG-DAN.md` has a "Website meshes" section.
+  - `apps/storefront/public/garments-3d/*.bin`: 9 garments, about 0.9 MB each, loaded only when that garment is shown.
+  - `home/garment-3d.tsx` (new), a three.js view:
+    - fabric material with photo fold shading;
+    - key, rim and environment light, with Neutral tone mapping so Dony blue stays blue;
+    - a floor shadow from the key light plus a soft contact shadow;
+    - drag to turn, and a slow auto-turn (off with reduced motion).
+    - The logo is printed in the shader before lighting, so it takes the folds, light and shadow, with its own ink finish. It is placed at the same spot as the 2D studio, by a ray from the front.
+  - `home/story-ui.tsx`:
+    - the 3D layer sits over the photo studio, which stays as the poster while loading and as the fallback without WebGL or a model;
+    - three.js loads only when the studio is near the screen.
+  - `apps/storefront/package.json`, `package-lock.json`: `three` 0.187.0 (MIT) and `@types/three` (dev).
+- Checks:
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+  - Captured all 9 garments on localhost at two angles in navy, white and Dony blue, with no page errors.
+  - Real GPU: rAF median 7.0 ms, p95 7.1 ms, no frame over 33 ms. The three.js chunks (about 430 KB) and each mesh load only when the studio is reached.
+- Not checked: phones and tablets (out of scope by owner rule), Vietnamese view, the "upload your logo" path with a real file, Safari.
+- Note: `spec-MFG-05.md` lists 3D preview as outside the approved scope. This is the homepage demo only, at the owner's request. The designer (S20) and orders are unchanged and still use 2D and the 360° photos.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Photo-real 3D turn for the homepage spin and studio
+
+- Task: the owner reported, with a screen recording, that the homepage 360° spin still stopped and started while turning, and that the 3D garments looked low-grade: "tôi cần realistic, tìm và nghiên cứu cách dựng như real ngoài đời".
+- Finding: frame-by-frame analysis of the recording showed the picture changing only every 2–3 frames. Between the 5° photos the old spin only cross-faded, so outlines jumped about six times a second.
+- Approach (researched):
+  - Professional garment modelling (CLO3D or Marvelous Designer with PBR fabric) needs pattern files and an artist.
+  - Gaussian splatting is photo-real, but colours and prints cannot be changed.
+  - Chosen: view-dependent texture mapping (Debevec, Taylor & Malik 1996). The carved 3D shape turns continuously and takes its surface from the two nearest real photos. Cloth, seams, zips and studio light are the photos; the outline moves like a solid object.
+- Changed:
+  - `home/photo-garment.ts` (new):
+    - mesh loader; per-set photo store that downloads all 72 views but decodes only the views near the current angle;
+    - WebGL renderer: projects the photos onto the shape, with the photos as a flat underlay where the shape is thinner;
+    - dye from the white set in the shader;
+    - logo printed on the shape, taking the photo's folds and light, with an ink sheen;
+    - floor shadow from the garment's outline seen from above, turning with it;
+    - the print uniforms are now per view (the earlier module-wide shortcut is gone).
+  - `home/garment-3d.tsx`: the "Make yours" studio uses it (drag, glide, slow auto-turn, keyboard arrows).
+  - `home/outfit-display.tsx`: the hero spin draws through it on a WebGL canvas over the old one. three.js loads after the first sign of a person. The 2D cross-fade stays as the first paint and as the fallback without WebGL.
+  - `public/garments-3d/`: new `tee.bin`, and own shapes for the colour sets shot with other framing (`tee-navy`, `tee-black`, `ppe-vest-navy`, `ppe-vest-black`). Mask overlap with the white set was 0.61–0.95 for these, against 0.99–1.00 for the rest.
+- Checks:
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+  - Recorded the hero autospin on localhost: the picture changes on every frame (before: every 2–3).
+  - Real GPU: hero and studio rAF median 6.9 ms, p95 7.1 ms, no frame over 33 ms; JS heap 41 MB.
+  - Captured the studio's 9 garments and the hero tee, jacket, vest and cap in navy and black, with no page errors.
+- Not checked: Safari, phones and tablets (out of scope by owner rule), Vietnamese view, upload of a real logo file.
+- Limit: the turn is horizontal only, because the photos were shot from one height.
+
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Hero 360° spin: photos in step with the shape, 3D from the first second
+
+- Task: the owner still saw the hero spin stall for several frames, "như tụt fps", and suspected the frames were not matched or in sync with each other.
+- Findings (measured on localhost):
+  - The 3D turn started only after the first mouse move and waited for all 72 photos. Until then the old 2D cross-fade ran, which was the stalling path in the owner's recording: 78 of 168 frames near-still, change spread (CV) 1.49.
+  - The owner's guess was right for two photo sets. The navy tee and black vest videos start while the turntable is still speeding up, so their first 6–7 photos are labelled 5° apart but barely move: the picture changes by only 0.08–0.6 of a normal step. At the 360°→0° joint the shape turned about 35° while the cloth moved about 13°, then caught up. Measured as cloth slide per degree: 0.15–0.18 px/° at 330°–360° against about 0.30 elsewhere.
+  - The other sets are evenly spaced. Polo, shirt, jacket and cap colours match their white set within 0.4°, 2° and 3°. Tee black and vest navy have no slow start. Visual-hull agreement with the photos does not improve with any other timing.
+- Changed:
+  - `home/outfit-display.tsx`: the 3D turn loads while the browser is idle after the first paint, not at the first mouse move. The photos still download only once the display is warm. The 2D cross-fade and its 72 cut frames now run only when WebGL is missing or fails.
+  - `home/photo-garment.ts`: each photo is chosen and projected at its real angle (frames.json `turn_deg`, even 5° when absent).
+  - `design-templates/tee-spin-v1/navy/frames.json`, `ppe-vest-spin-v1/black/frames.json`: added `turn_deg` and `turn_note`. Placement is by picture change, within the first anchor stretch (0–78°) only. Existing fields are unchanged.
+  - `prototypes/mockup-3d/builder/build_shirt.py`: uses `turn_deg` when carving and shading. Rebuilt `garments-3d/tee-navy.bin` and `ppe-vest-black.bin`; the worst outline match near the joint went from 0.924 to 0.955 (tee) and from 0.903 to 0.954 (vest).
+- Checks:
+  - Cold page load and one mouse move: the turn starts on 3D within 0.4 s and holds 32.6°/s (angle sampled every 0.5 s). The recording shows change on every frame from 4.6 s to 17.5 s: 6 near-still of 335, CV 0.39.
+  - Drag sweep of the navy tee through 280°→110°: cloth slide 0.21–0.28 px/° at 330°–360° (before 0.15–0.18), with no stalls or jumps.
+  - Captures of the navy tee and black vest at four angles, with no page errors.
+  - Typecheck, tests and build: see the commit.
+- Not checked: Safari, phones and tablets (out of scope by owner rule), and a slower laptop GPU.
+- Shortcut: `turn_deg` comes from picture change against the set's own steady speed, which is good to about 1–2°. If the original turntable videos come back, recut these two sets at true 5° steps and drop `turn_deg`.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Create order: size quantity control
+
+- Task: the owner sent a screenshot of the size S quantity box on Create order, broken while typing, and said: "lỗi trong create order và design chưa đẹp".
+- Found (reproduced on localhost with the demo Customer):
+  - The page-wide 3px focus outline, 3px out, covered the − and + buttons on both sides.
+  - On a quantity error only the input's top and bottom edges turned red, because its side borders were off. The buttons stayed grey.
+  - The grey "0" placeholder stayed under the caret while typing.
+- Changed:
+  - `orders/new/form.tsx`: the heading and "Size guide" share one row. Each size is a card, highlighted once it has a quantity. "−" is disabled at 0. A bar under the total shows progress to the minimum; it turns green at the minimum and red on an error. The text is unchanged and the bar is hidden from screen readers.
+  - `globals.css`: one joined box per size. The focus ring and the error colour sit on the whole box. The placeholder hides on focus. Buttons have their own inset focus ring. Transitions are off with reduced motion.
+- Checks:
+  - Captured idle, focused, typed, error and error-focused states.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: phones and tablets (out of scope by owner rule), Safari.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — One look for every drop-down on the storefront
+
+- Task: the owner sent screenshots of the Print method drop-down on Create order: "mũi tên chỉ xuống bị bên phải nhiều quá, phần kéo xuống để chọn quá xấu và không đồng bộ, cần sửa lại cho toàn bộ các phần ô box có mũi tên chỉ xuống".
+- Changed:
+  - `app/select.css` (new), loaded last in the root layout and applied to every single-choice `select` on the storefront:
+    - with customizable select (Chrome and Edge 135+, `appearance: base-select`): the site's own list (rounded card, shadow, hover and chosen rows, a tick on the chosen option); a chevron set in from the edge that turns when the list opens; a short fade; values kept on one line;
+    - other browsers: the system list with the same chevron.
+  - `globals.css`: the Create order choice row gives Fabric more width, so "65/35 cotton-polyester" fits on one line.
+- Checks:
+  - Captured closed and open on Create order, Catalog sort, My designs and My orders filters, and the design studio. Every one reports `base-select`, with no page errors.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: Safari and Firefox (fallback path), phones and tablets (out of scope by owner rule), the staff app (not in this request).
+- Shortcut: with base-select the value cannot shorten with "…", so a very long value in a narrow box is cut at the edge. If that happens, give the box more width or add a `<selectedcontent>` button.
+- Seen, not fixed: opening Edit design from Create order shows "Unexpected or invalid fields. | Choose an option supported by the current product." in the studio, and the fabric shows "Choose fabric".
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Catalog: counts removed from the heading and category tiles
+
+- Task: the owner sent screenshots of the results heading ("Protective workwear ²") and the "All styles / 12 styles" tile: "bỏ các số lượng của các phần trong ảnh trong trang catalog".
+- Changed:
+  - `catalog/catalog-grid.tsx`: no count after the results heading, and no "N styles" pill under the category tiles.
+  - `catalog/copy.tsx`: removed the now unused `styles` label (EN and VI).
+- Kept, not shown in the owner's screenshots: the counts on the Types and Industry chips, and the "Showing N of M garment styles" line.
+- Checks: captured `/catalog` and Protective workwear: no count in the heading or tiles, and no page errors. Typecheck clean; `npm test` 488/488; production build compiled.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Catalog: no counts on the Types chips
+
+- Task: the owner sent a screenshot of the Types chips ("All styles 2", "Protective top 1", "Reflective vest 1"): "tương tự bỏ số trong phần này".
+- Changed: `catalog/catalog-grid.tsx`: the Types chips show the name only.
+- Kept: the counts on the Industry chips in the filters, which the owner did not ask about.
+- Checks: on `/catalog?cat=cat06` the chips read "All styles", "Protective top", "Reflective vest", with no page errors. Typecheck clean; `npm test` 488/488; production build compiled.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Catalog: Sort by list lined up with its frame
+
+- Task: the owner sent a screenshot of the open Sort by list on the catalog, with "bị lệch". The list started under the select, after the words "Sort by", not under the frame.
+- Changed:
+  - `select.css`: a `.select-frame` wrapper makes its select's list open under the whole frame and as wide as it (CSS anchor, scoped to each frame).
+  - `catalog/catalog-grid.tsx`: the Sort by pill uses it.
+- Checks: on `/catalog` the frame runs 966–1173 px and the list's options run 972–1166 px, inset by the list padding. No page errors. Typecheck clean; `npm test` 488/488; production build compiled.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Catalog filter panel: fits the screen, foldable groups
+
+- Task: the owner said the catalog filter bar needed a redesign: you had to scroll to the end of the page to see all of it, and it was neither compact nor good-looking ("research và sửa lại").
+- Finding: the panel was 983 px tall on laptop screens of 900 and 720 px. It was pinned with `top-6`, so its top slid under the pinned site header and its lower part only showed at the end of the page.
+- Research:
+  - Baymard Institute (https://baymard.com/blog/horizontal-filtering-sorting-design, https://baymard.com/blog/ecommerce-filter-ui): a sidebar is the safer choice when there are several filter types. Group filters in sections that fold: key groups open, less important ones folded.
+  - Shopify storefront filtering UX (https://shopify.dev/docs/storefronts/themes/navigation-search/filtering/storefront-filtering/storefront-filtering-ux): show about 10 values with "show more", and fold groups after the first few.
+- Changed:
+  - `catalog/catalog-grid.tsx`:
+    - The panel is pinned under the site header and never taller than the screen. Its groups scroll inside it; the Filters header and Clear all stay in place.
+    - Each group (Industry, Gender, Material, Price) folds. Material starts folded unless one is chosen. A folded group shows its chosen value in a yellow tag.
+    - Industry shows 6 options plus "Show all N industries" / "Show fewer". The chosen industry always stays visible.
+    - Gender uses the same chips as Industry. Spacing is tighter.
+  - `catalog/copy.tsx`: new show-all and show-fewer labels in EN and VI.
+- Checks:
+  - At 1280×720 and 1440×900 the panel is 597 px with everything visible (Material folded), against 983 before. With more open it caps at 608 px and scrolls inside. It stays whole and pinned at the end of the page.
+  - Captured: default, Material chosen, Material folded with its value, all industries, Vietnamese. No page errors.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: phones and tablets (out of scope by owner rule), Safari.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — My designs and My orders: header band like the catalog
+
+- Task: the owner reported, with screenshots, that a component was misplaced on My orders, and asked for the top of My designs and My orders to match the catalog (thread and background colour).
+- Finding: the dark band was a fixed 11.5rem pseudo-element behind the page. Its straight dashed edge cut through the top of the My orders filter box.
+- Changed:
+  - `orders/orders.tsx`, `designs/gallery.tsx`: the breadcrumb and heading sit in a `list-hero` band that ends in the catalog's `Seam` (wavy yellow thread).
+  - `account-lists.css`:
+    - the band grows with its content and uses the catalog's deep-blue gradient, reaching both screen edges;
+    - the thread moves like the catalog's and is still with reduced motion;
+    - the old fixed band and straight dashed border are gone.
+- Checks:
+  - Captured both pages in EN and VI. The band ends at 312 px; the filters start at 332 px (My orders) and the tabs at 430 px (My designs). No overlap and no page errors.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: phones and tablets (out of scope by owner rule), Safari.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — My designs and My orders: controls inside the header band
+
+- Task: the owner asked for the catalog layout on both pages, with the bars and buttons placed above the thread and redesigned so they do not sink into the dark band and stay easy to use.
+- Changed:
+  - `orders/orders.tsx`, `designs/gallery.tsx`:
+    - a "My account" kicker above the title, like the catalog's;
+    - the filters (and, on My designs, the Saved / Requested tabs and the layout switch) moved into the band, above the thread.
+  - `account-lists.css`, styles for controls on the dark band:
+    - solid white pill fields with a search icon, the catalog search's shadow and a yellow focus ring;
+    - small spaced labels;
+    - tabs and the layout switch in a see-through frame, the chosen one solid white;
+    - "Clear filters" as a yellow outline button, shown only when a filter is on.
+  - The seam svg is pinned to the band bottom. It had sat 16 px low and covered the top of the "needs you" badge (also in bc42dc8c).
+- Checks:
+  - Captured both pages in EN and VI, plus My orders with a search typed. The focus ring and Clear filters showed; the badge is no longer covered; no page errors.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: phones and tablets (out of scope by owner rule), Safari.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Homepage reviews under their heading
+
+- Task: the owner asked for the review cards to sit under their heading ("Heard on the factory floor.").
+- Finding: in `#proof` the review field came last, after the Recognition heading and the award certificates, so the reviews heading was followed directly by Recognition.
+- Changed: `page.tsx`. The `ReviewField` moved directly under the reviews heading, and the Recognition heading got `pt-10` to keep space above it. No content changed.
+- Checks:
+  - Homepage capture at 1440×900: reviews heading at 72 px, review field from 162 px (704 px tall), Recognition at 978 px, certificates below. No page errors.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Homepage review field: floating cards with a spotlight
+
+- Task: the owner's brief to redesign the review section as floating review cards, with layered depth, a hover and auto-rotating spotlight, an ambient glow, responsive behaviour and reduced-motion support. No reference video was attached; built from the written brief.
+- Changed:
+  - `home/review-field.tsx`:
+    - the 5 real reviews sit on a canvas in two depth layers (front, and a smaller mid layer), among 9 blurred blank silhouettes (only 4 show below 1280 px);
+    - each card floats on its own loop (2–6 px across, 6–10 px up, 5.6–8.4 s, staggered);
+    - the spotlight card scales to 1.14–1.16, rises 10 px, comes to the top layer and gets a stronger shadow and a breathing purple/blue/pink glow behind it; the others drop to 74% / 60% opacity with a slight blur;
+    - the spotlight moves every 3 s while the field is on screen and the tab is visible; mouse hover and keyboard focus hold it, and a tap holds it for 6 s;
+    - phones get a swipeable snap row where a tap highlights a card.
+  - Each card now shows avatar initial, name, role, stars, quote, original and source.
+  - `home/content.ts`: `stars: 5` on the two Google Maps reviews only. Dony is 5.0 from 6 reviews there, so each is 5 stars; the dony.vn testimonials have no stars and show none. No review text changed.
+  - `home/copy.ts`: star and list labels (EN, VI). `page.tsx`: passes them.
+  - `home/story.css`: the new `rv-` styles replace the old review-card and ghost rules. The lift and scale live inside `transform`, because the CSS build dropped a `scale` property declared next to `transform`.
+- Checks (1440×900 Chrome):
+  - auto order 2→3→4→0→1, one card at a time;
+  - hover held card 3 for 4 s and resumed after leave; keyboard focus held card 1;
+  - frame times median 6.9 ms, p95 7.1 ms;
+  - with reduced motion, no rotation, floating or scaling;
+  - 390 px phone: the row scrolls and a tap highlights a card;
+  - no page errors; typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: Safari, real touch devices, tablets beyond the 768–1279 px rule.
+
+## 2026-12-21 — Dinhthingocanh — dev-na-pipeline-cards — Sales Pipeline cards, one card per lead, Sample & Contract from orders only
+
+- Task: owner approved the S27 mockup direction with the current stages (no Qualified, no Reseller Shop tab), one card per lead for work without an order, and no manual move into Sample & Contract.
+- Changed: staff `admin/pipeline/{cases,pipeline}.tsx` (cards with avatar, summary, phone, email, owner, one design badge, Assign button on Lead In; Owner / Awaiting assessment / Due date missing filters; List with bulk assign, Requested deadline, Last activity and a row menu; + Add lead; Merge status only when merging; Sample & Contract status order fixed; manual quote-confirmation move removed), `lib/pipeline-card.ts` (badge priority and ages), `globals.css`, `packages/auth/src/{security,vi-translate,vi-dictionary}.ts` (new filter keys, Vietnamese), `tests/sales-pipeline.test.mjs`, `tests/integration/ST-INT-003.mjs`.
+- Migration `supabase/migrations/20261221090000_pipeline_customer_cards.sql` is written but **not applied** to the shared class database. It adds `sales_case_cards` (one card per lead, card facts), reads Sample & Contract only from order status (existing lead rows are not rewritten), removes the manual move from `sales_advance`, and lets a lead card id open the whole lead (old request links still work). The Staff UI works without it: cards then stay per request and show no phone, email or badge.
+- Checks: typecheck clean; `npm test` 482/482. Dry run of `sales_case_cards` inside a rolled-back transaction on the class database: 165 rows became 132 cards, no duplicate ids, one lead card with 34 requests. The rest of the migration (view, `sales_advance`, `sales_cases`, `sales_case_detail`) was not run. Localhost: signed in as the demo Sales Admin, the new board layout renders without the migration; the grouped board was not seen.
+- Not done: drag and drop, Manage fields, chat channel and Hot/Warm labels (no data fields), spec S27/MFG-08 update (spec files untouched), SYS-E2E-002 not rerun.
+- Remaining: owner approval to apply the migration, then check the grouped board on localhost and rerun ST-INT-003 and SYS-E2E-002. Not committed, no PR.
+
+### Update 2026-12-21 — Dinhthingocanh — dev-na-pipeline-cards — migration applied
+- Owner approved; `20261221090000_pipeline_customer_cards.sql` applied to the class database (project `teuzimpjbapkmovepmlc`) through the Supabase MCP `apply_migration` (success).
+- Localhost check (demo Sales Admin, default Today view): `/api/sales/pipeline?cases=1` returns 25 cases; Assigned shows one card CRM-95467521 with 34 design requests, phone, email, version and an Overdue badge; Sample & Contract 9, Proposal 15. Board renders the grouped card.
+- Not rerun: ST-INT-003 and SYS-E2E-002. Not committed, no PR.
+
+### Update 2026-12-21 (2) — Dinhthingocanh — dev-na-pipeline-cards — board restyle, direct-to-detail, Products & Requests, request email, demo leads
+- Owner asks: board/list look like the S27 mockup; click a card opens its detail page (side preview removed); detail shows "Products & Requests (N items)" as numbered item cards (first 5, then "Show all"); Status filter is again one list of all order statuses; contact email on the design request (required on new requests) feeding the card and the order form; demo data in every column.
+- Changed: staff `admin/pipeline/{cases,lead-designs,lead-requests,pipeline}.tsx`, `globals.css`; storefront `design-requests/new/request-form.tsx`, `design-requests/[id]/request-detail.tsx`, `lib/design-requests.ts`, `lib/orders.ts`; `packages/domain/design/request.ts` (email validation and order pre-fill), `packages/auth/src/{security,vi-dictionary,vi-translate}.ts`; tests `design-requests`, `sales-pipeline`; migrations `20261221150000_design_request_contact_email.sql` (column `design_requests.contact_email`, card/lead detail read it, Add lead lists customers who only ordered) and `20261221151000_pipeline_workspace_customers.sql` (same list in the board API); `tools/seed-pipeline-demo-leads.sql`.
+- Database (class project `teuzimpjbapkmovepmlc`, Supabase MCP): both migrations applied with the owner's request; `20261221090000` was applied earlier. Demo seed run after a rolled-back dry run: 15 synthetic customers with `.invalid` emails, leads in Lead In (3), Assigned (3), Contacted (2), Design & Spec (3), Proposal (2), Closed Lost (2). Closed Won has no lead rows: it comes from paid orders, so it shows under "All time" (the default "Today" only shows what closed today).
+- Finding (unassigned orders in Proposal / Sample & Contract): those are orders placed directly by customers who never had a lead or Sales owner; their stage comes from the order status. Fix is operational: Add lead → classify → assign, which sets the owner on their orders. No automatic lead-on-order rule was invented.
+- Checks: typecheck clean; `npm test` 482/482. Localhost: board cards, click-to-detail, list view, Filter popover, Add lead dialog (shows email), storefront request form shows required Email. Not run: ST-INT-003, SYS-E2E-001/002, and a real request submission through the storefront.
+- Not done: the "In review" and "Revision needed" badges (no data field; hidden from the legend), Sort and Manage fields, drag and drop, spec S27/MFG-08 update. Not committed, no PR.
+
+### Update 2026-12-21 (3) — Dinhthingocanh — dev-na-pipeline-cards — owner review fixes
+- Detail pages restored to the previous layout (`lead-designs.tsx`, `lead-requests.tsx` back to HEAD apart from the `contact_email` type; case page title back to the reference). Only a lead with more than one request gets a numbered list headed "Products & Requests (N items)" with All / Customer provided / Dony support required filters (from design version source) and the first 5 items plus Show all.
+- Board filter: Stage select removed; Status select is grouped by stage (optgroups). Overdue cards get a red edge, tinted background and a solid red badge (`cases.tsx`, `globals.css`).
+- Checks: typecheck clean; `npm test` 482/482; localhost lead CRM-95467521 shows 5 of 49 items and the filters respond.
+
+### Update 2026-12-21 (4) — Dinhthingocanh — dev-na-pipeline-cards — demo designs and lead-level link
+- `tools/seed-pipeline-demo-designs.sql` run on the class database after a rolled-back dry run: the 2 synthetic Proposal / Quotation demo leads now each have one approved, in-scope, orderable design (reusing an existing synthetic mockup image, no new files) and a complete checklist, so "Ready for quotation" follows the real rule.
+- `pipeline.tsx`: "Start a new design for this lead" is hidden when the lead already has design requests (the final design is added per request).
+- Checks: typecheck clean; `npm test` 482/482. Not changed: Add lead dialog, auto-lead rules (waiting for owner decision), spec S27 (still lists Qualified and has no Sample & Contract; the 12/12 plan decision removed/added them).
+
+### Update 2026-12-21 (5) — Dinhthingocanh — dev-na-pipeline-cards — move cards, order creates lead, Add lead, spec S27
+- Board: lead cards drag forward to the next open stage or move with a "Move to …" button; the same rules (`apps/staff/src/lib/pipeline-move.ts`, tested) decide, and the server re-checks each gate (a move to Contacted without a logged interaction was refused with the server's message). Move into Design & Spec asks for the design route: Dony design service or customer designs. Order cards cannot be moved by hand; an order whose customer has no owner shows Assign.
+- Database (class project, migration `20261221170000_order_creates_lead.sql`, applied): a first order without an open lead creates a Lead In (customer type from the order); a customer-made design on the order joins the lead; orders already placed got leads (open orders one open lead per customer; finished orders a Closed Won / Closed Lost lead; 24 → 36 leads); `sales_case_records` links an order to its lead and hides a lead that is only an order; Add lead takes the customer type and lists any active customer without an open lead. 126 order cases, 0 without a lead.
+- Order cards now open the same case page as leads (Design / Order / Internal tabs, Customer and Lead profile).
+- Demo: `tools/seed-pipeline-demo-designs.sql` (earlier entry).
+- Spec: `docs/spec/screens/S27-admin-sales-pipeline.md` updated on the owner's instruction (Qualified removed, Sample & Contract added, no lead on sign-up, Add lead wording, order-lead and board-move notes). MFG-08 documents not touched.
+- Checks: typecheck clean; `npm test` 483/483; localhost: drag refused into Lead In and Closed Won with a message, refused by the server for Contacted, Add lead and design route dialogs open with the right fields. Not run: a real order placed through the storefront to fire the new trigger, ST-INT-003, SYS-E2E-001/002.
+
+### Update 2026-12-21 (6) — Dinhthingocanh — dev-na-pipeline-cards — card Move button removed, No Sales yet flag
+- Removed the "Move to …" button from board cards (moving stays on the case page and by drag). Order case pages show a note that the stage follows the order, and Assign / Reassign for the Sales Admin.
+- Owner decision: an open order whose customer has had no Sales owner for 1 day is flagged "No Sales yet" (red edge and badge) and listed first in its column (`pipeline-card.ts` `noSalesYet`, tested). Order flow unchanged; no rule blocks an order without a Sales owner (S37: order operations are Sales Admin only in MVP).
+- Checks: typecheck clean; `npm test` 483/483; localhost board shows the flag on the first card of Proposal and of Sample & Contract.
+
+### Update 2026-12-21 (7) — Dinhthingocanh — dev-na-pipeline-cards — Assign popup redesign, even card layout
+- Assign popup rebuilt: header with close, customer avatar + type chip, requirement summary box, Lead In → Assigned path, search by name or email, Sales rows with avatar, email, open-lead count and a radio; footer hint. Migration `20261221180000_sales_list_email.sql` (applied) adds Sales email to both Sales lists.
+- Board cards: tags (N requests, order/request status, merge status) share one row; owner + design badge on one row; Assign on its own row, so cards line up. The "No Sales yet" badge was dropped: a red "Unassigned" plus the red card edge carries the message. No field removed.
+- Checks: typecheck clean; `npm test` 483/483; localhost board and popup inspected.
+
+### Update 2026-12-21 (8) — Dinhthingocanh — dev-na-pipeline-cards — one-row card footer, demo owners for later stages
+- Card footer is now one row: owner (or Unassigned) on the left, badge / Waiting / Assign on the right.
+- Demo data: `tools/seed-pipeline-demo-owners.sql` (run on the shared class DB) gave every lead that already has an order a Sales owner (kept an existing active assignment, otherwise spread across active Sales; Lead In leads with an order became Assigned). Result: 0 unowned cards after Lead In; Lead In keeps 3 leads without orders.
+- Checks: typecheck clean; localhost board shows no "Unassigned" outside Lead In.
+
+### Update 2026-12-21 (9) — Dinhthingocanh — dev-na-pipeline-cards — undo unrequested card edits, fill phones
+- Reverted what the previous step changed without being asked: "N requests" chip is back in the card header (top right); status and Merge status lines are back as their own lines; summary line no longer clamped and has no hover title; no red "Unassigned" restyle; the extra "Red edge" legend line is removed. Kept only what was requested: one-row footer, the Assign popup, no "No Sales yet" badge.
+- Demo data: filled `orders.contact_phone` for the 110 orders that had none (same synthetic number per customer, reusing one the customer already had). Design requests are immutable snapshots (IMMUTABLE_REQUEST_SNAPSHOT), so request phones were not touched.
+- Checks: typecheck clean; `npm test` 483/483; localhost board: only CRM-141BF366 still has no phone (its request holds none and the customer has no order).
+
+### Update 2026-12-21 (10) — Dinhthingocanh — dev-na-pipeline-cards — board drag opens a form for each gate
+- Dropping a card on Contacted, Design & Spec or Proposal now opens one `MoveDialog` (replaces the design-route-only dialog): customer contact (when the move needs it), the four lead-profile fields (optional for Contacted, required for Design & Spec), the design route (Design & Spec), and for Proposal an explanation plus "Open case" when the lead is not ready for quotation. On Move it logs the contact, saves the profile and advances stage by stage, re-reading the version each time. `dropOn` returns `via: "gates"` for these moves; tests updated.
+- Finding: the server counts only a contact logged by the assigned Sales (actor = owner) for Assigned → Contacted, so an Admin logging it does not satisfy the gate; the dialog says so. One stray demo interaction was logged by the Admin on Bùi Minh Châu while testing.
+- Checks: typecheck clean; `npm test` 483/483; localhost drag to Contacted, Design & Spec and Proposal opens the right dialog; the Admin move to Contacted was refused by the server as described.
+
+### Update 2026-12-21 (11) — Dinhthingocanh — dev-na-pipeline-cards — card footer, drop notice, move dialog, final design layout
+- Board card: the order/request status chip now sits on the owner row (right side); "Waiting" takes the owner's place on the left of Lead In cards; Assign stays on the right.
+- Every open card can be picked up; a refused drop (Sample & Contract, Closed Won, order cards) now opens a dialog saying why instead of a banner that could be off screen.
+- Move dialog: Assigned → Contacted asks only for the customer contact; the lead profile is asked only from Design & Spec on.
+- Final design tab (layout only, content unchanged): each product and its request share one frame with a `#n` chip, a "Product: name … Qty" row with the existing buttons, and the request in a tinted box inside the same frame; request facts in two columns. Header and filters unchanged.
+- Checks: typecheck clean; `npm test` 483/483; localhost: drop on Sample & Contract opens the dialog; 28 board footers aligned, Waiting at the left edge; Phạm Thu Trang's Design tab shows the new frames.
+
+### Update 2026-12-21 (12) — Dinhthingocanh — dev-na-pipeline-cards — wrap card chips, stage-specific case pages
+- Board footer chips wrap inside the card instead of crossing its edge (0 of 28 cards overflow).
+- Case page: the customer-model classify form is gone for Lead In when the customer already declared a model (only shown if the model is empty, since Assign needs one). Design source and the action buttons are one aligned row. The stage chip is coloured like its board column.
+- Fields per stage: Lead In shows Customer only; Assigned shows Log interaction (open) and Lead profile; Contacted adds the four profile fields; Design source / readiness and the Quotation checklist appear only from Design & Spec; Log interaction is hidden from Proposal onward (stages that follow the order).
+- Checks: typecheck clean; `npm test` 483/483; localhost Lead In and Contacted case pages inspected.
+
+### Update 2026-12-21 (13) — Dinhthingocanh — dev-na-pipeline-cards — final design only while Sales works the lead
+- Rule (checked against S29: owner or Sales Admin, request Assigned/InProgress): "Add final design" is offered only when the request is Assigned/InProgress AND the lead is in Assigned, Contacted or Design & Spec. Otherwise the row says why (waiting for assessment / the customer's fee / a Sales owner / closed after Design & Spec). Proposal onward only shows "View final design".
+- Server: migration `20261221190000_design_work_stage_rule.sql` (applied) makes `staff_design_workspace` create_version refuse leads outside those three stages (`REQUEST_CONFLICT`), so a direct link cannot bypass the screen. The Sales Admin assessment stays tied to the request state (Submitted, Under review, Fee proposed), not to the stage.
+- Checks: typecheck clean; `npm test` 483/483.
+
+### Update 2026-12-21 (14) — Dinhthingocanh — dev-na-pipeline-cards — design flow by Sales, no Assigned column, per-column scroll, clickable table rows
+- Found on pulling dev: an earlier pass in this working tree had already added the design flow and board changes (uncommitted: `design-request-triage.ts`, `assessment.ts`, `product-admin.ts`, migration `20261222090000_design_flow_gates.sql` already applied, assessment dropdown, merged Lead In column, fitted board height). Checked each item against the running app instead of redoing it.
+- Design flow: the Sales Admin assigns; the lead's Sales owner (PIC) assesses with a Complexity dropdown (Simple/Complex); the Sales Admin may assess too; no Start review button. The assessment shows only from Design & Spec on.
+- Lead In absorbs Assigned (red edge = no Sales yet); the table and case header show Assigned as Lead In.
+- Design & Spec: summary optional; product interest, quantity, requested deadline and design route required (*); the gate to Proposal checks them plus readiness. Contacted case page no longer shows design source or assessment.
+- Board fills the screen; each column scrolls by itself (page overflow 5 px at 1500×900).
+- Table view: clicking a row opens the case; the "View details" menu item is removed; the row menu appears only when it has an action.
+- Checks: typecheck clean; `npm test` 490/490; localhost board, table row click, Contacted and Design & Spec case pages inspected.
+- Not done: docs/spec/screens/S27 still describes the Assigned stage and Sales Admin-only assessment; spec files are not edited without an explicit request.
+
+### Update 2026-12-21 (15) — Dinhthingocanh — dev-na-pipeline-cards — quieter board scrollbars
+- Board: horizontal scrollbar hidden, column scrollbars 5 px, scrolling stays inside the hovered column, board height trimmed so the page does not scroll.
+- Checks: typecheck clean; localhost board measured at 1620×830 (page overflow 0).
+
 ### 2026-12-21 11:40 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Polo sleeve prints, part colours, approval PDF
 
 - Task: owner plan items 1–4, pilot on one polo (`polo`, product `35f37346-…`): artwork and text on both sleeves, collar and cuff colours, a four-view approval PDF, and prints that stay on the shirt when it turns.

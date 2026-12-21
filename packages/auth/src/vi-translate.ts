@@ -6,6 +6,21 @@ const collapse = (s: string) => s.replace(/\s+/g, " ").trim();
 
 // Dynamic wording that cannot be an exact key: counts, dates and sentences that embed values.
 const patterns: [RegExp, (...m: string[]) => string][] = [
+  [/^Move to (.+)$/, s => `Chuyển sang ${s}`],
+  [/^Move (.+) to Design & Spec Alignment$/, n => `Chuyển ${n} sang Design & Spec Alignment`],
+  [/^Only a contact logged by the assigned Sales(?: \((.+)\))? counts for this move\. Ask them to log it, or reassign the lead\.$/, n => `Chỉ lần liên hệ do Sales được giao${n ? ` (${n})` : ""} ghi mới được tính cho bước chuyển này. Hãy nhờ họ ghi, hoặc giao lại lead.`],
+  [/^Move (.+) to (Contacted|Proposal \/ Quotation)$/, (n, s) => `Chuyển ${n} sang ${s}`],
+  [/^Products & Requests \((\d+) items?\)$/, n => `Sản phẩm & yêu cầu (${n} mục)`],
+  [/^Customer's Request • (YC-[0-9A-F]+)$/, id => `Yêu cầu của khách • ${id}`],
+  [/^Product: (.+)$/, name => `Sản phẩm: ${name}`],
+  [/^Qty: (\d+)$/, n => `SL: ${n}`],
+  [/^Show all (\d+) items$/, n => `Xem tất cả ${n} mục`],
+  [/^\+(\d+) more$/, n => `+${n} thẻ nữa`],
+  [/^(\d+) requests$/, n => `${n} yêu cầu`],
+  [/^(\d+) design requests$/, n => `${n} yêu cầu thiết kế`],
+  [/^(\d+) leads selected$/, n => `Đã chọn ${n} lead`],
+  [/^Waiting (\d+)([mhd])$/, (n, u) => `Chờ ${n}${u === "d" ? " ngày" : u === "h" ? " giờ" : " phút"}`],
+  [/^(\d+)([mhd]) ago$/, (n, u) => `${n}${u === "d" ? " ngày" : u === "h" ? " giờ" : " phút"} trước`],
   [/^(\d[\d.,]*) pcs?$/, n => `${n} sản phẩm`],
   [/^(.+) \((\d[\d.,]*) pcs?\)$/, (a, n) => `${a} (${n} sản phẩm)`],
   [/^Add (\d+) garments to pay (.+) each$/, (n, p) => `Thêm ${n} sản phẩm để còn ${p} mỗi sản phẩm`],
