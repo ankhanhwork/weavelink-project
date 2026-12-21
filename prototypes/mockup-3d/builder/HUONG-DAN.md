@@ -96,6 +96,23 @@ Expected difficulty: short-sleeved tops work well. Long sleeves that hang agains
 - Large prints stretch near the sides, because they are projected flat. The viewer allows six prints.
 - Each page is 9 to 12 MB. For a real website, store the mesh as a separate file, load it only when the viewer opens, and install Three.js as a package.
 
+## Website meshes (2026-12-21)
+
+The homepage studio ("Make yours") shows these garments in 3D with live lights and a floor shadow. The owner asked for it on 2026-12-21; orders still use the 2D design and the 360° photos.
+
+- Build one with `--web`, for example `uv run build_shirt.py --frames <repo>/apps/storefront/public/design-templates/polo-spin-v1/white --params params-polo.json --out <scratch>/polo --web <repo>/apps/storefront/public/garments-3d/polo.bin`. Caps and aprons add `--solid`.
+- `--web` writes a gzipped file of about 0.9 MB: 110,000 triangles, fold shading from the photos (the studio's broad light is mostly removed, because live lights do that now), and normals from a smoother copy of the mesh so voxel steps do not show under light. The format is described in `write_web`.
+- Reversed sets (`frames.json` `"direction": -1`) are read backwards automatically.
+- New parameters:
+  - `torso_smooth`: smooths the body's depth above the armpit and the join at the armpit. Without it, live light shows ridges and a box on the chest.
+  - `body_half`: for long sleeves that hang against the body. It keeps the body at this half-width below the armpit, so the sleeve tubes stay apart.
+  - `sleeve: null`: for garments without sleeves (vest, apron, cap).
+- Built so far: polo, sport-top, shirt-office, ppe-top, jacket-single, jacket-windbreaker, ppe-vest, apron, cap-baseball. Their parameter files are in this folder.
+- Limits:
+  - The vest's armholes stay closed.
+  - The apron's neck strap is a solid band.
+  - The inside of long sleeves, which the photos never see, is plain grey shading.
+
 ## If you work in the WeaveLink repository
 
 - Read `AGENTS.md` first. `spec-MFG-05.md` puts 3D preview **outside the approved scope**. Keep this as a local prototype until the team agrees to change that.

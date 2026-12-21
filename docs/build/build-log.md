@@ -7287,3 +7287,31 @@ Verification on the integrated branch: workspace typecheck and production builds
   - Signed in as the synthetic demo Customer on localhost and captured /orders, /designs and /designs?tab=requested at 1440×900, with no page errors.
   - Homepage spin: the rAF median is 7 ms during autospin, with 1 long frame in 3 s; each garment was captured at 0°, 45° and 90° in white and navy.
 - Not checked: production build, Vietnamese view, order detail and design detail pages (not redesigned).
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — 3D garments in the homepage studio
+
+- Task: the owner asked to rebuild each product in 3D for the customer try-on, with the logo printed into the cloth (not an overlay), real 3D light and a cast shadow while it turns. The owner chose that Claude builds the meshes ("bạn tự dựng").
+- Changed:
+  - `prototypes/mockup-3d/builder/build_shirt.py`:
+    - `--web` writes a compact mesh for the website, and `--solid` builds caps and aprons;
+    - reversed photo sets are read backwards;
+    - new parameters: `torso_smooth`, `body_half`, `sleeve: null`.
+  - New params for sport-top, shirt-office, ppe-top, jacket-single, jacket-windbreaker, ppe-vest, apron and cap-baseball. Polo and tee gain `torso_smooth`. `HUONG-DAN.md` has a "Website meshes" section.
+  - `apps/storefront/public/garments-3d/*.bin`: 9 garments, about 0.9 MB each, loaded only when that garment is shown.
+  - `home/garment-3d.tsx` (new), a three.js view:
+    - fabric material with photo fold shading;
+    - key, rim and environment light, with Neutral tone mapping so Dony blue stays blue;
+    - a floor shadow from the key light plus a soft contact shadow;
+    - drag to turn, and a slow auto-turn (off with reduced motion).
+    - The logo is printed in the shader before lighting, so it takes the folds, light and shadow, with its own ink finish. It is placed at the same spot as the 2D studio, by a ray from the front.
+  - `home/story-ui.tsx`:
+    - the 3D layer sits over the photo studio, which stays as the poster while loading and as the fallback without WebGL or a model;
+    - three.js loads only when the studio is near the screen.
+  - `apps/storefront/package.json`, `package-lock.json`: `three` 0.187.0 (MIT) and `@types/three` (dev).
+- Checks:
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+  - Captured all 9 garments on localhost at two angles in navy, white and Dony blue, with no page errors.
+  - Real GPU: rAF median 7.0 ms, p95 7.1 ms, no frame over 33 ms. The three.js chunks (about 430 KB) and each mesh load only when the studio is reached.
+- Not checked: phones and tablets (out of scope by owner rule), Vietnamese view, the "upload your logo" path with a real file, Safari.
+- Note: `spec-MFG-05.md` lists 3D preview as outside the approved scope. This is the homepage demo only, at the owner's request. The designer (S20) and orders are unchanged and still use 2D and the 360° photos.
+
