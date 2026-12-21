@@ -231,6 +231,12 @@ Không cần spec: `/auth/callback` (trang kỹ thuật nhận phiên), staff `/
 - Bỏ: entity BatchShortfallChoice (không có lựa chọn wait/cancel trên web; "wait" là không làm gì).
 - MFG-09: sửa lại câu đã ghi ở v2.2 — hợp đồng batch mang giá batch, chưa in ngày giao chính thức.
 
+### MFG-11 (v1.6)
+- Bỏ câu "chưa có collector, database, AI tích hợp": Analytics đã chạy trên web. Ghi route thật của S47: `/admin/analytics` (Overview), `/admin/analytics/journey` (Journey & conversion, đơn vị order), `/admin/analytics/intents` (cùng tab, đơn vị journey); link đơn mở case page Sales Pipeline.
+- Đổi: I-01 và câu hỏi mở #1 thành Resolved (AI qua n8n "Analytics Explainer" gọi OpenAI chat model, timeout 18 giây, tối đa 3 yêu cầu đồng thời mỗi instance, không lưu hội thoại); actor AI adapter; bộ lọc phân khúc (`BusinessBuyer`, `Individual`, `ResellerShop` cũ; 422 `INVALID_BUYER_TYPE`); BR-001 ghi cash chưa tính SERVICE_FEE; template Design service ghi "built"; mốc chung ghi trường hợp bỏ qua mẫu; giả định về dữ liệu và provider; bảng màn hình S47/S37.
+- Thêm: câu hỏi mở #3 (SERVICE_FEE trong cash), #4 (đơn bỏ qua mẫu trong phễu, C-13).
+- Bỏ: "service branch chờ kích hoạt" (dịch vụ thiết kế đã chạy); chỉ còn batch/merge là chưa có phân tích.
+
 ## 7. Ảnh chưa chụp được
 
 (Điền ở bước 3.)
@@ -251,3 +257,4 @@ Không cần spec: `/auth/callback` (trang kỹ thuật nhận phiên), staff `/
 | C-10 | Khách hàng không huỷ được đơn đến từ yêu cầu thiết kế, hoặc đơn đã bắt đầu làm mẫu: nút "Send cancellation request" trên trang đơn trả 409 `CANCEL_REQUEST_REQUIRED` ("Use Cancel request on this page") nhưng trang đơn không có nút Cancel request; `/api/cancellations` chỉ nhận `request_id` của yêu cầu thiết kế, không nhận đơn. Vì vậy luồng yêu cầu huỷ có duyệt (MFG-06 BR-013) không dùng được cho các đơn này. Spec ghi theo luồng yêu cầu huỷ trong `cancellation-requests.ts`. | `apps/storefront/src/lib/orders.ts` (action `cancel`, `cancellationSubject(null, …)`), `apps/storefront/src/app/orders/[id]/detail.tsx`, migration `20261219090100_cancellation_requests.sql` (`cancellation_required`) | Mở |
 | C-11 | Chính sách Batch (`batch-2026-12-20`) và spec MFG-10 hứa "hợp đồng ghi ngày giao chính thức" sau khi batch đóng, nhưng code không tính ngày này sau khi đóng, trang đơn không hiện, và bộ tạo hợp đồng không in ngày giao. Spec ghi là chưa làm. | `packages/domain/production/batch-policy.ts:40`, `packages/domain/production/batch-store.ts` (`orderBatch`), `apps/staff/src/lib/contract-terms.ts` | Mở |
 | C-12 | Chính sách Batch hiển thị cho khách còn ghi "không trả lời mẫu trong 1 ngày làm việc thì đơn tự đóng, giữ phí mẫu, mẫu có hiệu lực 30 ngày" và "đăng ký có mẫu đóng trước T − 5 ngày làm việc (T − 6 ngoài thành phố)", "chỉ cho sửa mẫu nếu xong trước T − 1". Code thực tế chỉ gửi cảnh báo (quyết định 2026-12-18), không kiểm tra hạn T − 5 / T − 1 và không có hiệu lực 30 ngày. Cần sửa lời chính sách hay làm thêm quy tắc? | `packages/domain/production/batch-policy.ts:31-35`, `packages/domain/production/batch-store.ts` (`registerBatch`), migration `20261218130000_sample_overdue_warning.sql` | Mở |
+| C-13 | Phễu đơn hàng của Analytics (S47) bỏ qua trường hợp đơn không làm mẫu (sample Skipped): chuỗi mốc yêu cầu sự kiện `SampleApproved`, nên đơn bỏ qua mẫu không bao giờ tới "Physical sample approved" và các bước sau bị tính là thiếu dữ liệu (coverage gap). Ngoài ra tiền thu (cash) chưa tính `SERVICE_FEE`. Spec MFG-11 ghi hai điểm này là câu hỏi mở. | `packages/domain/analytics/order-approval.ts:16-24`, `apps/staff/src/lib/analytics.ts` | Mở |
