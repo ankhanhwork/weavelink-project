@@ -12,6 +12,7 @@ import {AssignDialog,LostDialog,SalesCaseCrm,useLeadCommand,type Lead,type Sales
 import {age,avatarColour,designBadge,initials,noSalesYet} from "../../../lib/pipeline-card";
 import {OPEN_PATH,canDrag,dropOn} from "../../../lib/pipeline-move";
 import {ORDER_OPTIONS} from "./related-orders";
+import {stateLabel} from "./lead-requests";
 
 const stages=[
   ["LEAD_IN","Lead In"],["ASSIGNED","Assigned"],["CONTACTED","Contacted"],
@@ -38,7 +39,7 @@ type SalesCase={
   customer_model?:string|null;
   // Card facts from the database; absent on older servers, so every one is optional.
   email?:string;phone?:string;version?:number;owner_staff_id?:string|null;requirement_summary?:string|null;requested_deadline?:string|null;
-  stage_entered_at?:string;design_source?:string|null;design_readiness?:string|null;design_due_at?:string|null;last_activity_at?:string;request_count?:number;
+  stage_entered_at?:string;design_source?:string|null;design_readiness?:string|null;design_due_at?:string|null;last_activity_at?:string;request_count?:number;request_states?:Record<string,number>;
 };
 type Results={cases:SalesCase[];total:number;stage_counts:Record<string,number>;model_counts:Record<string,number>;can_assign?:boolean};
 const closedStage=(stage:string)=>stage==="CLOSED_WON"||stage==="CLOSED_LOST";
@@ -337,6 +338,7 @@ function LeadCard({record,admin,onOpen,onAssign,dragging,onDragStart,onDragEnd}:
     {summary&&<p className="pb-summary"><Icon d={<path d="M5 3.5h7l3 3v10H5zM8 10h4M8 13h4"/>}/><span>{summary}</span></p>}
     {record.phone&&<p className="pb-meta"><Icon d={<path d="M5 3h3l1.5 3.5-2 1.2a9 9 0 0 0 4.8 4.8l1.2-2L17 12v3a2 2 0 0 1-2 2A12 12 0 0 1 3 5a2 2 0 0 1 2-2"/>}/><span>{record.phone}</span></p>}
     {record.email&&<p className="pb-meta"><Icon d={<path d="M3 5.5h14v9H3zM3.5 6l6.5 5 6.5-5"/>}/><span>{record.email}</span></p>}
+    {grouped&&requests>1&&record.request_states&&<p className="pb-states">{Object.entries(record.request_states).map(([state,n])=><span key={state}>{n} {stateLabel[state]??state}</span>)}</p>}
     {merge&&<p className="pb-status">Merge status: <MergeStatus record={record}/></p>}
     <footer className="pb-card-foot">
       <div className="pb-foot-row"><span className="pb-owner">{record.owner_name?<><span className="pb-avatar is-small" style={{background:avatarColour(record.owner_name)}} aria-hidden="true">{initials(record.owner_name)}</span>{record.owner_name}</>:record.stage==="LEAD_IN"?(admin&&lead&&wait?<small className="pb-wait">Waiting {wait}</small>:null):<em>Unassigned</em>}</span>

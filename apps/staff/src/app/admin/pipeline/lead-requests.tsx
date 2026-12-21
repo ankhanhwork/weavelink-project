@@ -13,7 +13,7 @@ const vnd=(n:string|number)=>`${Number(n).toLocaleString("vi-VN")} VND`;
 const day=(t:string)=>new Date(t.length===10?`${t}T00:00:00+07:00`:t).toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"});
 const when=(t:string)=>new Date(t).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"});
 export const buyerLabel:Record<string,string>={BusinessBuyer:"Company",Individual:"Individual (B2C)",ResellerShop:"Reseller Shop"};
-const stateLabel:Record<string,string>={Submitted:"Submitted",UnderReview:"Under review",FeeProposed:"Fee proposed",Approved:"Approved",Assigned:"Assigned",InProgress:"In progress",Delivered:"Delivered",Cancelled:"Cancelled",Rejected:"Rejected"};
+export const stateLabel:Record<string,string>={Submitted:"Submitted",UnderReview:"Under review",FeeProposed:"Fee proposed",Approved:"Approved",Assigned:"Assigned",InProgress:"In progress",Delivered:"Delivered",Cancelled:"Cancelled",Rejected:"Rejected"};
 
 function assessment(r:LeadRequest){
  if(r.state==="Rejected")return `Rejected: ${r.rejection_reason??"—"}`;

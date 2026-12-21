@@ -7598,3 +7598,16 @@ Verification on the integrated branch: workspace typecheck and production builds
 ### Update 2026-12-21 (15) — Dinhthingocanh — dev-na-pipeline-cards — quieter board scrollbars
 - Board: horizontal scrollbar hidden, column scrollbars 5 px, scrolling stays inside the hovered column, board height trimmed so the page does not scroll.
 - Checks: typecheck clean; localhost board measured at 1620×830 (page overflow 0).
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — lead visibility, Closed Won guard, requests table
+
+- Task: fix a deposit closing a lead that still has pending requests, and an open lead disappearing when all its orders are cancelled; show a lead with many requests in the MyFiin lead-screen style (one lead, a table of its requests).
+- Changed: migration `supabase/migrations/20261222100000_lead_visibility_and_won.sql` (**not applied**), rollback test `supabase/tests/lead_visibility_and_won.sql`; staff `admin/pipeline/{lead-designs,cases,lead-requests}.tsx`, `globals.css`.
+- Behaviour note: S27 links every order placed while the lead is open and closes it Won on deposit. The migration keeps the lead open while another design request on it has no order.
+- Checks: `npm test` 490/490; staff typecheck clean; storefront typecheck fails on `three` not installed locally (`src/app/home/photo-garment.ts`, not touched). Sections 1-2 of the migration and their tests passed, and section 3 returned per-state counts, each inside a rolled-back transaction on project `teuzimpjbapkmovepmlc`. Localhost UI not checked (sign-in required).
+- Remaining: owner approval to apply the migration; check the requests table and card breakdown on localhost.
+
+### Update 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — migration applied
+- Owner approved; `20261222100000_lead_visibility_and_won.sql` applied to the class database (project `teuzimpjbapkmovepmlc`) through the Supabase MCP `apply_migration` (success).
+- After applying: `supabase/tests/lead_visibility_and_won.sql` cases passed (rolled back); the card function returns per-state request counts.
+- Remaining: check the requests table and card breakdown on localhost (sign-in required). Not committed, no PR.
