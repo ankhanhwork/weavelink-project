@@ -7241,6 +7241,14 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Remaining: test a batch order end to end on localhost with a synthetic Customer; Vietnamese text for the policy (it is English only); a quote already saved before this fix stays stale and must be refreshed from its order details.
 - Follow-up 2026-12-20 (same branch): the batch choice page was made compact (four option cards in one row, shorter policy box, narrower sticky "Your choice" panel). Checked in the localhost browser with the demo Customer: 20-garment Individual order, Batch 50 at 2,558,000 VND, policy tick required, order summary total matches with no `QUOTE_STALE`. The citizen ID step and Place order were left to the owner because a government ID number must not be typed by the agent.
 
+## 2026-12-20 — Nguyễn Hải Minh (Claude) — dev-nhm-sample-threshold — Sample required from 50 garments for every buyer
+
+- Task: owner decision of 2026-12-20: a sample is required and free from 50 garments for both Business Buyers and Individuals (before: 100 for Individuals); below 50 it is optional and a Customer who requests one pays the fee. The fee is already part of the contract total and is collected separately only on cancellation, which the existing decline and cancellation flows already do, so no payment logic changed.
+- Changed: `packages/domain/orders/model.ts` (one threshold of 50 for all buyers), `tests/sample-terms.test.mjs`, `apps/storefront/src/app/orders/new/form.tsx` (the 50 threshold now comes from the shared constant; copy says every buyer and that the fee is in the contract total).
+- Checks: typecheck clean; `npm test` 476/476. Not checked in a browser (the tab was in use). Not changed: `docs/spec/specs/spec-MFG-06.md` still states 100 for Individuals and a "fee paid first" wording; the owner has not yet asked for a spec edit.
+- Remaining: update MFG-06 once the owner confirms; existing orders keep the terms they were created with.
+- Follow-up 2026-12-20: at the owner's request `docs/spec/specs/spec-MFG-06.md` was updated: sample required from 50 garments for every buyer type, the paid-sample fee goes into the contract total and is collected on its own only on cancellation, and the "collect the fee before shipping" item is retired. No code change in this step.
+
 ### 2026-12-21 15:15 +07:00 — Thanh / Claude — dev-thanh-chat-cause — Cause of the AI chat 503
 
 - Task: the owner supplied two screenshots of the hosted sites and asked to record the cause and the fix.

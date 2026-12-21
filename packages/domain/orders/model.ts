@@ -106,10 +106,12 @@ export function balanceOverdue(o: { status?: unknown; balance_due_vnd?: unknown;
 
 // Owner decision 2026-12-16: a physical sample is required (free) from 50 garments; below that it is optional and costs
 // one garment at the smallest-tier price. The first revision (cycle 2) is free; each later revision adds one more fee.
-// MFG-06 owner decision 2026-12-17: a sample is required (and credited back, so free) from 100 garments for
-// Individuals and from 50 for Business Buyers; below that it is optional and paid. Its fee is 2 x the 10–49 tier
-// price plus the order's material and print surcharges (delivery is paid by the Customer, 2026-12-18). The first revision is free.
-export const sampleRequiredFrom = (buyerType: string) => (buyerType === "Individual" ? 100 : 50);
+// Owner decision 2026-12-20: from 50 garments a sample is required and free for every buyer type, and its fee is already
+// inside the contract total (nothing is paid up front). Below 50 it is optional; a Customer who requests one pays a fee of
+// 2 x the 10–49 tier price plus the order's material and print surcharges, added to the contract total (delivery is paid by
+// the Customer). The fee is collected on its own only if the Customer cancels. The first revision is free.
+export const SAMPLE_REQUIRED_FROM = 50;
+export const sampleRequiredFrom = (_buyerType?: string) => SAMPLE_REQUIRED_FROM;
 export const sampleFeeVnd = (smallTierVnd: number, surchargesVnd: number) => 2 * smallTierVnd + surchargesVnd;
 // Cost of a free sample the Customer walks away from: one garment at the 10–49 price plus the same surcharges.
 export const sampleCostVnd = (smallTierVnd: number, surchargesVnd: number) => smallTierVnd + surchargesVnd;
