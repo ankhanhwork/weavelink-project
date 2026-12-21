@@ -162,7 +162,7 @@ Use separate Customer, assigned Sales and permitted reviewer sessions. Create a 
 
 ## 8. Local monitoring backlog
 
-Future implementation only. No monitoring stack or new npm commands are installed by this plan.
+Implemented locally on 2026-12-21, see [monitoring/README.md](../../monitoring/README.md). Still open: an approved SLO, 14-day log retention, traces, an error tracker, and request IDs on calls to Supabase and n8n. The steps below are kept as the original plan.
 
 1. Inventory existing telemetry and health routes. Propose a local monitoring/ Compose configuration with Grafana, Prometheus and k6 first. Bind services to loopback. Keep credentials out of Git. Provision dashboards and persistent volumes. Verify metrics survive a normal restart.
 2. Apply the course Monitoring and Logging Standards checklist (slide 19). Emit structured JSON with UTC time, level, service, message and request ID. Propagate request ID or traceparent across permitted hops. Keep sanitized exception stacks in an error tracker. Exclude passwords, tokens, personal data and raw request bodies.

@@ -1,0 +1,27 @@
+02:57:09Z START mon-database-001 scenario=database
+02:57:15Z ready[staff=1 storefront=1] errors[-] p95_s[staff=nan storefront=nan] firing[-]
+02:57:21Z ready[staff=1 storefront=1] errors[-] p95_s[staff=0.155 storefront=0.132] firing[-]
+02:57:28Z ready[staff=1 storefront=1] errors[-] p95_s[staff=0.0991 storefront=0.0924] firing[-]
+02:57:34Z ready[staff=1 storefront=1] errors[-] p95_s[staff=0.0891 storefront=0.0866] firing[-]
+02:57:34Z BREAK
+02:57:36Z ready[staff=1 storefront=1] errors[-] p95_s[staff=0.0789 storefront=0.0921] firing[-]
+02:57:41Z ready[staff=0 storefront=0] errors[-] p95_s[staff=0.0574 storefront=0.0889] firing[-]
+02:57:47Z ready[staff=0 storefront=0] errors[staff=0.182 storefront=0.0859] p95_s[staff=0.0455 storefront=0.0761] firing[-]
+02:57:52Z ready[staff=0 storefront=0] errors[staff=0.389 storefront=0.223] p95_s[staff=0.0429 storefront=0.0682] firing[-]
+02:57:58Z ready[staff=0 storefront=0] errors[staff=0.508 storefront=0.331] p95_s[staff=0.0398 storefront=0.0544] firing[Unavailable/staff Unavailable/storefront]
+02:58:04Z ready[staff=0 storefront=0] errors[staff=0.637 storefront=0.398] p95_s[staff=0.0237 storefront=0.045] firing[Unavailable/staff Unavailable/storefront]
+02:58:09Z ready[staff=0 storefront=0] errors[staff=0.739 storefront=0.497] p95_s[staff=0.00991 storefront=0.035] firing[Unavailable/staff Unavailable/storefront]
+02:58:15Z ready[staff=0 storefront=0] errors[staff=0.764 storefront=0.5] p95_s[staff=0.00991 storefront=0.037] firing[Unavailable/staff Unavailable/storefront]
+02:58:22Z ready[staff=0 storefront=0] errors[staff=0.743 storefront=0.521] p95_s[staff=0.0158 storefront=0.0334] firing[SustainedErrors/staff SustainedErrors/storefront Unavailable/staff Unavailable/storefront]
+02:58:22Z DETECTED SustainedErrors/staff SustainedErrors/storefront Unavailable/staff Unavailable/storefront
+02:58:22Z FIX
+02:58:25Z ready[staff=0 storefront=0] errors[staff=0.743 storefront=0.493] p95_s[staff=0.0158 storefront=0.0334] firing[SustainedErrors/staff SustainedErrors/storefront Unavailable/staff Unavailable/storefront]
+02:58:30Z ready[staff=1 storefront=1] errors[staff=0.753 storefront=0.527] p95_s[staff=0.0154 storefront=0.0387] firing[SustainedErrors/staff SustainedErrors/storefront Unavailable/staff Unavailable/storefront]
+02:58:36Z ready[staff=1 storefront=1] errors[staff=0.658 storefront=0.473] p95_s[staff=0.0398 storefront=0.0769] firing[SustainedErrors/staff SustainedErrors/storefront]
+02:58:41Z ready[staff=1 storefront=1] errors[staff=0.36 storefront=0.263] p95_s[staff=0.0483 storefront=0.0775] firing[SustainedErrors/staff SustainedErrors/storefront]
+02:58:47Z ready[staff=1 storefront=1] errors[staff=0.227 storefront=0.173] p95_s[staff=0.0488 storefront=0.0825] firing[SustainedErrors/staff SustainedErrors/storefront]
+02:58:53Z ready[staff=1 storefront=1] errors[staff=0.0694 storefront=0.0519] p95_s[staff=0.0493 storefront=0.0916] firing[SustainedErrors/staff SustainedErrors/storefront]
+02:58:58Z ready[staff=1 storefront=1] errors[staff=0 storefront=0] p95_s[staff=0.055 storefront=0.0807] firing[-]
+02:58:59Z RECOVERED
+02:58:59Z END PASS
+exit 0

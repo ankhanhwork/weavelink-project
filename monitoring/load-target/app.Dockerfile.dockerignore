@@ -2,7 +2,7 @@
 !package.json
 !package-lock.json
 !apps/storefront
-!apps/staff/package.json
+!apps/staff
 !packages
 !.local/load/ca.crt
 **/node_modules

@@ -4,6 +4,7 @@ import type {PoolClient} from "pg";
 import {headers,originFor,readBody} from "@weavelink/auth/server";
 import {withAuthConnection} from "@weavelink/auth/catalog-db";
 import {readSessionToken,sameOrigin,tokenHash} from "@weavelink/auth/security";
+import {log,requestId as currentRequestId} from "@weavelink/auth/telemetry";
 import {getSupabaseUser,signOutSupabase,SupabaseAuthError,SupabaseRateLimitError,updateSupabasePassword,verifySupabaseOtp} from "@weavelink/auth/supabase-auth";
 import {invitationToken} from "../../../../packages/auth/src/verification.ts";
 import {deliverStaffInvitation} from "@weavelink/auth/verification-worker";
@@ -26,9 +27,9 @@ const json=(body:unknown,status=200)=>Response.json(body,{status,headers});
 export function staffError(error:unknown){
   const e=error as {code?:string;message?:string};
   const known=error instanceof ProductError?error:typeof e.code==="string"&&/^WL\d{3}$/.test(e.code)?fail(Number(e.code.slice(2)),e.message??""):null;
-  if(known)return json({error:{code:known.code,message:known.message,field_errors:known.fields,request_id:randomUUID()}},known.status);
-  const request_id=randomUUID();
-  console.error("Staff account request failed", {request_id, code:e.code??"UNKNOWN"});
+  if(known)return json({error:{code:known.code,message:known.message,field_errors:known.fields,request_id:currentRequestId()}},known.status);
+  const request_id=currentRequestId();
+  log("error","staff account request failed",{request_id,code:e.code??"UNKNOWN"});
   if(e.code==="DB_CONNECTION_TIMEOUT"||e.code==="57014"){
     return json({error:{code:"STAFF_TIMEOUT",message:"The connection timed out. Try again in a moment.",field_errors:{},request_id}},503);
   }

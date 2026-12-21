@@ -1,6 +1,7 @@
 import 'server-only';
 import {withOrdersConnection} from '@weavelink/auth/orders-db';
 import {failure,headers} from '@weavelink/auth/server';
+import {log} from '@weavelink/auth/telemetry';
 import {salesAdmin} from './analytics-export.ts';
 import {ExportRequestError} from '../../../../packages/domain/analytics/export-request.ts';
 import {orderStates} from '../../../../packages/domain/orders/model.ts';
@@ -27,7 +28,7 @@ export async function analyticsWaiting(request:Request){
   const code=error&&typeof error==='object'&&'code' in error?error.code:null;
   const category=typeof code==='string'&&['53300','57014','08006','ECONNRESET','ETIMEDOUT','ECONNREFUSED'].includes(code)?code:
    error instanceof Error&&/timeout|timed out/i.test(error.message)?'TIMEOUT':'UNEXPECTED';
-  console.error('analytics.waiting.failed',{request_id:diagnostic.error.request_id,category});
+  log('error','analytics.waiting.failed',{request_id:diagnostic.error.request_id,category});
   return response;
  }
 }

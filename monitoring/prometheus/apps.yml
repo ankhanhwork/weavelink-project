@@ -1,0 +1,6 @@
+scrape_configs:
+  - job_name: weavelink
+    scrape_interval: 5s
+    static_configs:
+      - { targets: ["storefront:9464"], labels: { service: storefront } }
+      - { targets: ["staff:9464"], labels: { service: staff } }

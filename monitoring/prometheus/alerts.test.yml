@@ -1,0 +1,53 @@
+# docker run --rm -v "${PWD}/monitoring/prometheus:/p" --entrypoint promtool prom/prometheus:v3.5.0 test rules /p/alerts.test.yml
+rule_files: [alerts.yml]
+evaluation_interval: 5s
+tests:
+  - name: healthy traffic and a short spike raise nothing
+    interval: 5s
+    input_series:
+      - { series: 'http_request_duration_seconds_count{service="staff",status_class="2xx"}', values: '0+10x60' }
+      - { series: 'http_request_duration_seconds_count{service="staff",status_class="5xx"}', values: '0x20 5x40' }
+      - { series: 'http_request_duration_seconds_bucket{service="staff",status_class="2xx",le="0.1"}', values: '0+10x60' }
+      - { series: 'http_request_duration_seconds_bucket{service="staff",status_class="2xx",le="+Inf"}', values: '0+10x60' }
+      - { series: 'up{job="weavelink",service="staff"}', values: '1x60' }
+      - { series: 'weavelink_ready{job="weavelink",service="staff"}', values: '1x20 0 1x39' }
+    alert_rule_test:
+      - { eval_time: 1m50s, alertname: SustainedErrors }
+      - { eval_time: 2m30s, alertname: SustainedErrors }
+      - { eval_time: 4m, alertname: ElevatedP95 }
+      - { eval_time: 1m55s, alertname: Unavailable }
+  - name: a sustained failure of one app fires for that app and clears
+    interval: 5s
+    input_series:
+      - { series: 'http_request_duration_seconds_count{service="staff",status_class="2xx"}', values: '0+10x80' }
+      - { series: 'http_request_duration_seconds_count{service="storefront",status_class="2xx"}', values: '0+10x20 200x20 210+10x40' }
+      - { series: 'http_request_duration_seconds_count{service="storefront",status_class="5xx"}', values: '0x20 10+10x19 200x41' }
+      - { series: 'weavelink_ready{job="weavelink",service="storefront"}', values: '1x20 0x20 1x40' }
+      - { series: 'up{job="weavelink",service="staff"}', values: '1x20 0x20 1x40' }
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SustainedErrors
+        exp_alerts:
+          - exp_labels: { severity: critical, service: storefront }
+            exp_annotations: { summary: "storefront: 100% of requests fail", runbook: "monitoring/README.md#alerts" }
+      - { eval_time: 5m, alertname: SustainedErrors }
+      - eval_time: 3m
+        alertname: Unavailable
+        exp_alerts:
+          - exp_labels: { severity: critical, service: storefront, job: weavelink }
+            exp_annotations: { summary: "storefront: the app or its database does not answer", runbook: "monitoring/README.md#alerts" }
+          - exp_labels: { severity: critical, service: staff, job: weavelink }
+            exp_annotations: { summary: "staff: the app or its database does not answer", runbook: "monitoring/README.md#alerts" }
+      - { eval_time: 5m, alertname: Unavailable }
+  - name: slow answers fire the latency warning
+    interval: 5s
+    input_series:
+      - { series: 'http_request_duration_seconds_bucket{service="staff",le="0.5"}', values: '0+1x60' }
+      - { series: 'http_request_duration_seconds_bucket{service="staff",le="1"}', values: '0+10x60' }
+      - { series: 'http_request_duration_seconds_bucket{service="staff",le="+Inf"}', values: '0+10x60' }
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ElevatedP95
+        exp_alerts:
+          - exp_labels: { severity: warning, service: staff }
+            exp_annotations: { summary: "staff: p95 is 972.2ms", runbook: "monitoring/README.md#alerts" }

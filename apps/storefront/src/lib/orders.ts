@@ -7,6 +7,7 @@ import {headers,readBody,failure,originFor,clientIp} from "@weavelink/auth/serve
 import {withAuthConnection} from "@weavelink/auth/catalog-db";
 import {withOrdersConnection} from "@weavelink/auth/orders-db";
 import {readSessionToken,sameOrigin,tokenHash} from "@weavelink/auth/security";
+import {requestId} from "@weavelink/auth/telemetry";
 import {confirmSupabasePassword} from "@weavelink/auth/supabase-auth";
 import {DesignError,fits,uuid} from "../../../../packages/domain/design/model.ts";
 import {printProblem} from "../../../../packages/domain/catalog/print-rules.ts";
@@ -28,7 +29,7 @@ import {recordOrderEvent} from "../../../../packages/domain/orders/events.ts";
 import {challengeProblem,signerNameMatches} from "../../../../packages/domain/orders/signing.ts";
 import {settlePaymentAttempt} from "../../../../packages/domain/orders/payments.ts";
 
-const fail=(status:number,code:string,message:string,fields:Record<string,string>={})=>Response.json({error:{code,message,field_errors:fields,request_id:randomUUID()}},{status,headers});
+const fail=(status:number,code:string,message:string,fields:Record<string,string>={})=>Response.json({error:{code,message,field_errors:fields,request_id:requestId()}},{status,headers});
 function origin(request:Request){if(!sameOrigin(request.headers.get("origin"),originFor("Customer")))throw new DesignError(403,"ORIGIN_DENIED","This request is not allowed.");}
 async function orderImage(asset:{storage_key:string;size_bytes:number;mime_type:string}){const data=await readStorageImage(asset.storage_key),mime=({PNG:"image/png",JPEG:"image/jpeg",WebP:"image/webp",PDF:"application/pdf"} as Record<string,string>)[asset.mime_type];if(!mime||data.length!==Number(asset.size_bytes))throw new DesignError(404,"NOT_FOUND","Image not found.");return new Response(new Uint8Array(data),{headers:{...headers,"Content-Type":mime,"X-Content-Type-Options":"nosniff","Cache-Control":"private, no-store"}});}
 async function body(request:Request){try{return await readBody(request,8192);}catch{throw new DesignError(400,"INVALID_REQUEST","Use a bounded JSON object.");}}

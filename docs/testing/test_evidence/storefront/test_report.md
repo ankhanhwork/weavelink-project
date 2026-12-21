@@ -43,7 +43,7 @@ R6-1 · 11 Storefront checks passed. See [shared defects](../staff/bug_report.md
 | Performance | Pending | — | — | — | — | Awaiting baseline |
 | Reliability | Pending | — | — | — | — | Awaiting baseline |
 | AI | Pending | — | — | — | — | Awaiting baseline |
-| Monitoring | Pending | — | — | — | — | Awaiting baseline |
+| Monitoring | 2 | 2 | 0 | 0 | 0 | SF-MON-001 and SF-MON-002 PASS on 2026-12-21, local isolated target at `8e1c2d7f` plus the monitoring change. Shared SYS-MON-001 (logs, request IDs, health) and SYS-MON-002 (stopped app, stored metrics) PASS, in the [Staff register](../staff/test_cases.md). Not covered: hosted sites, 30-day retention over time, an approved SLO |
 
 ## Cycle snapshots
 

@@ -19,6 +19,9 @@ Proposed starter cases only. Expand with exact requirements and approved fixture
 | SF-INT-001 | P0 | [MFG-01](../../../spec/specs/spec-MFG-01.md), [S05](../../../spec/screens/S05-customer-login.md) | Both local apps. Script [SF-INT-001.mjs](../../../../tests/integration/SF-INT-001.mjs): unregistered address, foreign Origin, valid sign-in, session read, Staff portal with the Customer cookie, no cookie, sign-out, old cookie | Generic 401 without cookie; CSRF refused; HttpOnly SameSite cookie; Customer session only on Storefront; sign-out revokes the session on the server | PASS | 3 |
 | SF-INT-002 | P0 | [MFG-04](../../../spec/specs/spec-MFG-04.md), [S14](../../../spec/screens/S14-product-catalog.md), [S15](../../../spec/screens/S15-product-detail.md) | Compute expected data with [SF-INT-002.expected.sql](../../../../tests/integration/SF-INT-002.expected.sql) (read-only), then run [SF-INT-002.mjs](../../../../tests/integration/SF-INT-002.mjs) | Published products only, From prices per BR-008, paging, filters, price sorting, 404 for unpublished, refused bad parameters | PASS | 4 |
 | SF-UI-001 | P1 | [S02](../../../spec/screens/S02-about-dony.md) | Verify approved current business-area card semantics with keyboard and pointer | Compare to current screen contract and record differences from BUG-07 | NOT RUN | 0 |
+| SF-MON-001 | P1 | [Test plan](../../test_plan.md) §3, §8 | Isolated target from [monitoring/README.md](../../../../monitoring/README.md), 3 simulated users per app. Run `monitoring/rehearse.sh database <run-id>`: stop the database, then start it again | `Unavailable` and `SustainedErrors` fire during the outage and clear after it; 5xx counts agree in log, metrics and k6 | PASS | 1 |
+| SF-MON-002 | P2 | [Test plan](../../test_plan.md) §3, §8 | Isolated target from [monitoring/README.md](../../../../monitoring/README.md), 3 simulated users per app. Run `monitoring/rehearse.sh slow <run-id>`: lock two tables for 0.9 s of every second, then stop | `ElevatedP95` fires during the slowdown and clears after it; no 5xx and still ready | PASS | 2 |
+| SYS-MON-001, SYS-MON-002 | P1 | Shared cases | Kept in the [Staff register](../staff/test_cases.md) | See there | — | — |
 
 ## Execution history
 
@@ -58,6 +61,9 @@ Proposed starter cases only. Expand with exact requirements and approved fixture
 | SF-AUT-006 | run-004 · 2026-12-18 10:24 +07:00 | b68bc51 | Regression | PASS. Exit 0. 1 tests, 1 pass, 0 fail. Final regression C3-13 | QA | — | [Result](01_automated/SF-AUT-006_customer-order-display/run-004_2026-12-18/result.md) |
 | SF-INT-001 | run-003 · 2026-12-18 10:27 +07:00 | b68bc51 | Regression | PASS. 8/8. Final regression C3-13 | QA | — | [Result](02_integration/SF-INT-001_customer-session-lifecycle/run-003_2026-12-18/result.md) |
 | SF-INT-002 | run-004 · 2026-12-18 10:26 +07:00 | b68bc51 | Regression | PASS. 10/10. Final regression C3-13 | QA | — | [Result](02_integration/SF-INT-002_public-catalog/run-004_2026-12-18/result.md) |
+| SF-MON-001 | run-001 · 2026-12-21 09:57 +07:00 | 8e1c2d7f + monitoring change | Initial | PASS. Both alerts fired and cleared; 5xx 73/73/73 in log, metrics and k6 | Thanh | — | [Result](10_monitoring/SF-MON-001_database-outage/run-001_2026-12-21/result.md) |
+| SF-MON-002 | run-001 · 2026-12-21 10:00 +07:00 | 8e1c2d7f + monitoring change | Initial | FAIL, fixture error: the CPU limit was too weak to slow Staff | Thanh | Scenario changed to table locks | [Result](10_monitoring/SF-MON-002_slow-answers/run-001_2026-12-21/result.md) |
+| SF-MON-002 | run-002 · 2026-12-21 10:04 +07:00 | 8e1c2d7f + monitoring change | Retest | PASS. Alert fired and cleared, no 5xx | Thanh | — | [Result](10_monitoring/SF-MON-002_slow-answers/run-002_2026-12-21/result.md) |
 
 [System history](../../test_report.md#tester-1-baseline) · [Integration matrix](../../test_report.md#integration-review)
 
