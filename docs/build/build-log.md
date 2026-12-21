@@ -7675,3 +7675,8 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Owner request: S20 Mockups "Download approval PDF" moves to the end of the right Properties panel, and the four Shaped view buttons now turn the 360° view to 0°, 90°, 180° or 270° instead of opening a still. Flat photo tiles are unchanged. Applies to every style with a 360° view. Files: `workspace.tsx`, `photo-preview.tsx`, `spin-view.tsx`, `model-view.tsx`, `globals.css`.
 - Checks: typecheck and `npm test` passed. Localhost, demo Customer, unsaved short-sleeve shirt draft: default is the 360° view at 0°, each button set its angle (also when coming from a Flat tile), and the PDF downloaded from the panel. With the panel closed the PDF button is hidden with it. No saved data, no deployment.
+
+### 2026-12-21 22:00 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Merge with dev for PR #168
+
+- Merged `origin/dev`. In `orders.ts` kept dev's sequential queries and batch pricing and added this branch's configuration argument to the print geometry check; kept both sides of the build log. `approval-pdf.ts` now loads artwork images one at a time so dev's `sequential-queries` test passes.
+- Checks after the merge: typecheck, `npm test` 498/498 and `npm run build` passed. Localhost short-sleeve shirt draft: Design, Mockups and approval PDF worked. Quote and order submission were not exercised on localhost.

@@ -14,8 +14,9 @@ type Art={id:string;url:string;name:string;text?:{content:string}};
 const where:Record<string,string>={Front:"Front",Back:"Back",LeftSleeve:"Left sleeve",RightSleeve:"Right sleeve"};
 export async function approvalPage({spin,material,configuration,artworks,product,method,surface,photos,design}:{spin:string;material:string;configuration:Configuration;artworks:Art[];product:string;method:string;surface:Surface;photos?:PhotoSet;design:string}){
   const spec=await loadModelSpec(spin),data=spec?null:await loadSpin(spin);
-  const placed=await Promise.all(configuration.placements.map(async p=>{const a=artworks.find(x=>x.id===p.asset_id);if(!a)throw new Error("Artwork is unavailable. Reopen the design and try again.");
-    const image=await createImageBitmap(await (await fetch(a.url)).blob());return {p,a,image};}));
+  const placed=[];
+  for(const p of configuration.placements){const a=artworks.find(x=>x.id===p.asset_id);if(!a)throw new Error("Artwork is unavailable. Reopen the design and try again.");
+    const image=await createImageBitmap(await (await fetch(a.url)).blob());placed.push({p,a,image});}
   const assets=placed.map(({p,image})=>({image,x:p.x_mm,y:p.y_mm,w:p.width_mm,h:p.height_mm,side:p.side.toLowerCase(),rot:p.rotation_deg}));
   const trims=previewTrimColours(configuration.trims);
   const alignment=flatAlignment(photos);
