@@ -50,7 +50,7 @@
    Phones keep the same objects, still. */
 @media (hover: hover) and (min-width: 768px) {
   .float { animation: story-float 6s ease-in-out infinite paused; }
-  .in-view .float, .in-view .ghost { animation-play-state: running; }
+  .in-view .float, .in-view .rv-ghost, .in-view .rv-slot { animation-play-state: running; }
 }
 .chip { transition: transform .6s cubic-bezier(.16, 1, .3, 1); }
 @keyframes story-hint { from { opacity: 0; } }
@@ -85,13 +85,34 @@ html.lenis, html.lenis body { height: auto; }
 [data-node] { isolation: isolate; }
 
 /* Review field. */
-@keyframes story-drift-y { 50% { transform: translateY(-10px); } }
-.ghost { animation: story-drift-y 7s ease-in-out infinite paused; filter: blur(1.5px); }
-.review-card { isolation: isolate; opacity: .72; transform: scale(.93); box-shadow: 0 14px 40px -22px #0B103066; transition: transform .9s cubic-bezier(.16, 1, .3, 1), opacity .7s cubic-bezier(.16, 1, .3, 1); z-index: 1; }
-.review-card[data-active="true"] { opacity: 1; transform: scale(1.06); z-index: 5; }
-.review-glow { background: conic-gradient(from 200deg, #0000FE, #8A5CFF, #4DA3FF, #0000FE); filter: blur(24px); opacity: 0; transition: opacity .7s; will-change: opacity; }
-.review-card[data-active="true"] .review-glow { opacity: .45; }
-.review-card:focus-visible { outline: 3px solid var(--color-dony); outline-offset: 4px; }
+/* Review field (owner brief, 2026-12-21). Floating rides on `translate`; depth and the spotlight live in `transform`
+   (the CSS build drops a `scale` declared next to a `transform`, so scale stays inside transform).
+   Cards and silhouettes float only on large mouse screens while the section is on screen (see .in-view above). */
+@keyframes rv-float { 0%, 100% { translate: 0 0; } 50% { translate: var(--fx, 3px) var(--fy, -8px); } }
+@keyframes rv-ghost { 50% { translate: 0 -8px; } }
+@keyframes rv-breathe { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+.rv-ghost { position: absolute; border-radius: 1.1rem; background: #fff; box-shadow: 0 10px 30px -18px #0B103055; opacity: .55; filter: blur(2.5px); scale: .92; pointer-events: none; animation: rv-ghost 9s ease-in-out infinite paused; }
+.rv-ghost.is-far { opacity: .35; filter: blur(5px); scale: .8; }
+.rv-slot { position: absolute; z-index: 1; width: 30%; transform: translateY(0) scale(1); transition: transform .8s cubic-bezier(.16, 1, .3, 1), opacity .6s ease, filter .6s ease; }
+.rv-field .rv-slot { animation: rv-float 7s ease-in-out infinite paused; }
+.rv-slot[data-depth="mid"] { z-index: 0; width: 27%; transform: translateY(0) scale(.94); }
+.rv-card { position: relative; display: block; margin: 0; padding: 1.35rem 1.4rem; border-radius: 1.1rem; border: 1px solid #0B10301a; background: #ffffffeb; box-shadow: 0 1px 0 #ffffff inset, 0 16px 40px -26px #0B103066; outline: none; cursor: default; }
+.rv-card::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; box-shadow: 0 34px 70px -30px #0B10308c, 0 12px 28px -18px #0000FE40; opacity: 0; transition: opacity .6s ease; }
+.rv-glow { position: absolute; inset: -26% -20%; z-index: -1; border-radius: 50%; pointer-events: none; opacity: 0; filter: blur(44px); transition: opacity .8s ease;
+  background: radial-gradient(48% 58% at 28% 40%, #8A5CFFd9, transparent 72%), radial-gradient(48% 58% at 74% 36%, #4D7BFFd9, transparent 72%), radial-gradient(42% 52% at 55% 78%, #FF9BC0cc, transparent 72%); }
+/* Others recede while one card has the spotlight. */
+.rv-field .rv-slot { opacity: .74; filter: saturate(.8) blur(.4px); }
+.rv-field .rv-slot[data-depth="mid"] { opacity: .6; filter: saturate(.75) blur(.8px); }
+.rv-slot[data-active="true"] { z-index: 6; opacity: 1 !important; filter: none !important; transform: translateY(-10px) scale(1.14); }
+.rv-slot[data-depth="mid"][data-active="true"] { transform: translateY(-10px) scale(1.16); }
+.rv-slot[data-active="true"] .rv-card::after { opacity: 1; }
+.rv-slot[data-active="true"] .rv-glow { animation: rv-breathe 4s ease-in-out infinite; opacity: 1; }
+.rv-card:focus-visible { outline: 3px solid var(--color-dony); outline-offset: 4px; }
+/* Phone row: no floating, a gentle lift for the tapped card. */
+.rv-row { scrollbar-width: none; }
+.rv-slot.is-row { position: relative; width: auto; }
+.rv-slot.is-row[data-active="true"] { transform: translateY(-4px) scale(1.02); }
+.rv-slot.is-row .rv-glow { inset: -8%; filter: blur(30px); }
 
 /* Hero entrance: transform only, so the headline is painted (and counted for LCP) at once. */
 @keyframes story-rise { from { transform: translateY(105%); } }
@@ -99,9 +120,11 @@ html.lenis, html.lenis body { height: auto; }
 
 /* Before GSAP loads, JS-animated items stay visible (no CLS, no blank page if JS fails). */
 @media (prefers-reduced-motion: reduce) {
-  .rise, .float, .ghost, .hint { animation: none; }
+  .rise, .float, .hint { animation: none; }
   .studio-card { transition: none; transform: none; }
-  .review-card { transition: opacity .3s; }
+  .rv-slot, .rv-ghost { animation: none !important; transition: opacity .3s, filter .3s; }
+  .rv-slot[data-active="true"], .rv-slot[data-depth="mid"][data-active="true"] { transform: none; }
+  .rv-slot[data-active="true"] .rv-glow { animation: none; }
 }
 
 /* Section seams: the dashed thread between sections keeps running slowly. The next-step cards lift on hover. */

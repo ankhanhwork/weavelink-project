@@ -8,7 +8,9 @@ export type Scene = { tag: string; text: string; keys: string[]; values?: string
 export type Floor = { id: string; name: string; facts: string[] };
 export type Work = { name: string; what: string; img: string; partner: boolean };
 export type Award = { title: string; by: string; when?: string; reason: string; image: string; alt: string; width: number; height: number };
-export type Review = { name: string; role?: string; quote: string; original?: string; originalLang?: Lang; where: string; when: string };
+// stars: only where the source shows them. Google Maps lists Dony at 5.0 from 6 reviews, so each of those reviews is
+// 5 stars (one 4-star review would make 4.8). The dony.vn testimonials carry no stars, so they show none.
+export type Review = { name: string; role?: string; quote: string; original?: string; originalLang?: Lang; where: string; when: string; stars?: number };
 
 export const factorySource = "https://dongphuc.dony.vn/";
 export const rating = { score: "5.0", count: 6 };
@@ -44,8 +46,8 @@ const en = {
     { title: "Certificate of Appreciation, U.S. Consulate General", by: "Presented by Ambassador Daniel Kritenbrink", reason: "For donating DONY MASK antibacterial fabric masks.", image: "https://dony.vn/wp-content/uploads/2021/07/dony-nhan-bang-khan-tong-lanh-su-quan-my-1.jpg", alt: "Ambassador Daniel Kritenbrink presenting a certificate of appreciation to a Dony representative on stage", width: 700, height: 933 },
   ] as Award[],
   reviews: [
-    { name: "Dhiraj Malhotra", role: "Google Local Guide", quote: "Excellent factory, professional staff", where: "Google Maps", when: "Jul 2026" },
-    { name: "Cong Tam Pham", quote: "Very professional", where: "Google Maps", when: "Jun 2026" },
+    { name: "Dhiraj Malhotra", role: "Google Local Guide", quote: "Excellent factory, professional staff", where: "Google Maps", when: "Jul 2026", stars: 5 },
+    { name: "Cong Tam Pham", quote: "Very professional", where: "Google Maps", when: "Jun 2026", stars: 5 },
     { name: "Lương Mạnh Tiến", role: "Director, FIPERHOUSE", quote: "Good quality, fair price, professional work and always delivered on the agreed date.", original: "Chất lượng… tốt, giá hợp lý, làm việc chuyên nghiệp và luôn giao hàng đúng hẹn đã báo.", originalLang: "vi", where: "dony.vn", when: "9 Aug 2021" },
     { name: "Trần Thị Huyền Châu", role: "Taxi Dầu Khí", quote: "We still use Dony's driver uniforms. Quality, good design and always on time are why we trust them.", original: "Hiện tại chúng tôi vẫn đang tin dùng sản phẩm đồng phục nhân viên lái xe của DONY… Chất lượng, mẫu mã đẹp và luôn đúng thời gian hẹn.", originalLang: "vi", where: "dony.vn", when: "9 Aug 2021" },
     { name: "Phùng Thị Cẩm Vân", role: "Marketing, GS Battery", quote: "They understand and patiently listen to customers, then improve the product and service for the next order.", original: "Hiểu rõ và chịu khó lắng nghe ý kiến khách hàng và cải thiện chất lượng hàng hóa và dịch vụ cho lần tiếp theo.", originalLang: "vi", where: "dony.vn", when: "9 Aug 2021" },
@@ -83,8 +85,8 @@ const vi: typeof en = {
     { ...en.awards[1], title: "Bằng khen của Tổng Lãnh sự quán Hoa Kỳ", by: "Đại sứ Daniel Kritenbrink trao tặng", reason: "Vì đã trao tặng khẩu trang vải kháng khuẩn DONY MASK.", alt: "Đại sứ Daniel Kritenbrink trao bằng khen cho đại diện Dony trên sân khấu" },
   ],
   reviews: [
-    { name: "Dhiraj Malhotra", role: "Local Guide trên Google", quote: "Nhà máy tuyệt vời, nhân viên chuyên nghiệp", original: "Excellent factory, professional staff", originalLang: "en", where: "Google Maps", when: "7/2026" },
-    { name: "Cong Tam Pham", quote: "Rất chuyên nghiệp", original: "Very professional", originalLang: "en", where: "Google Maps", when: "6/2026" },
+    { name: "Dhiraj Malhotra", role: "Local Guide trên Google", quote: "Nhà máy tuyệt vời, nhân viên chuyên nghiệp", original: "Excellent factory, professional staff", originalLang: "en", where: "Google Maps", when: "7/2026" , stars: 5 },
+    { name: "Cong Tam Pham", quote: "Rất chuyên nghiệp", original: "Very professional", originalLang: "en", where: "Google Maps", when: "6/2026", stars: 5 },
     { name: "Lương Mạnh Tiến", role: "Giám đốc, FIPERHOUSE", quote: en.reviews[2].original!, where: "dony.vn", when: "9/8/2021" },
     { name: "Trần Thị Huyền Châu", role: "Taxi Dầu Khí", quote: en.reviews[3].original!, where: "dony.vn", when: "9/8/2021" },
     { name: "Phùng Thị Cẩm Vân", role: "Marketing, GS Battery", quote: en.reviews[4].original!, where: "dony.vn", when: "9/8/2021" },

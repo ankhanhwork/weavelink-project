@@ -7478,3 +7478,26 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks:
   - Homepage capture at 1440×900: reviews heading at 72 px, review field from 162 px (704 px tall), Recognition at 978 px, certificates below. No page errors.
   - Typecheck clean; `npm test` 488/488; production build compiled.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Homepage review field: floating cards with a spotlight
+
+- Task: the owner's brief to redesign the review section as floating review cards, with layered depth, a hover and auto-rotating spotlight, an ambient glow, responsive behaviour and reduced-motion support. No reference video was attached; built from the written brief.
+- Changed:
+  - `home/review-field.tsx`:
+    - the 5 real reviews sit on a canvas in two depth layers (front, and a smaller mid layer), among 9 blurred blank silhouettes (only 4 show below 1280 px);
+    - each card floats on its own loop (2–6 px across, 6–10 px up, 5.6–8.4 s, staggered);
+    - the spotlight card scales to 1.14–1.16, rises 10 px, comes to the top layer and gets a stronger shadow and a breathing purple/blue/pink glow behind it; the others drop to 74% / 60% opacity with a slight blur;
+    - the spotlight moves every 3 s while the field is on screen and the tab is visible; mouse hover and keyboard focus hold it, and a tap holds it for 6 s;
+    - phones get a swipeable snap row where a tap highlights a card.
+  - Each card now shows avatar initial, name, role, stars, quote, original and source.
+  - `home/content.ts`: `stars: 5` on the two Google Maps reviews only. Dony is 5.0 from 6 reviews there, so each is 5 stars; the dony.vn testimonials have no stars and show none. No review text changed.
+  - `home/copy.ts`: star and list labels (EN, VI). `page.tsx`: passes them.
+  - `home/story.css`: the new `rv-` styles replace the old review-card and ghost rules. The lift and scale live inside `transform`, because the CSS build dropped a `scale` property declared next to `transform`.
+- Checks (1440×900 Chrome):
+  - auto order 2→3→4→0→1, one card at a time;
+  - hover held card 3 for 4 s and resumed after leave; keyboard focus held card 1;
+  - frame times median 6.9 ms, p95 7.1 ms;
+  - with reduced motion, no rotation, floating or scaling;
+  - 390 px phone: the row scrolls and a tap highlights a card;
+  - no page errors; typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: Safari, real touch devices, tablets beyond the 768–1279 px rule.
