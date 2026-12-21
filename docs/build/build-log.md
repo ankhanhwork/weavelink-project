@@ -7153,6 +7153,124 @@ Verification on the integrated branch: workspace typecheck and production builds
 - No hosted Segmentation pair previously existed. Its local configuration remains available. Synthetic Try-on stays inactive. Tests made two authenticated Preview and three authenticated Production requests expected to call n8n. Remaining credits and exact consumption were not independently measured. No repository code, local environment, deployment protection settings or source branches changed. The development plan, n8n README and migration runbook record the verified environment mapping.
 - Merged dev again after PR #152 (n8n migration) landed; same build-log-only conflict, both sides kept. Typecheck clean, `npm test` 481/481.
 
+### 2026-12-21 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Cycle 4 opened (C4-1, C4-2)
+
+- Task: the lead assigned evidence folders 05 (interface and accessibility), 08 (reliability) and 09 (AI) on 2026-12-21. Monitoring (10) is outside the member's scope. Plan C4-1 to C4-18 is in `docs/testing/qa-tracker.md`.
+- C4-1: Cycle 4 frozen at `dev` `8e1c2d7` (after PR #148). 21 new cases written with requirement links: SF-UI-003 to 007, ST-UI-002 to 006, SF-REL-001 to 003, ST-REL-001, ST-REL-002, SYS-REL-001, SF-AI-001 to 004, ST-AI-001; SF-UI-001 already existed. Expectations come from each screen contract's §8 (360 px to desktop, keyboard, focus, labels, contrast 4.5:1, 24 px targets, data kept after recoverable failures, no duplicate submit), MFG-01 BR-004, MFG-04 SC-007, MFG-05 SC-004 and SC-006, MFG-11 SC-002 and SC-007, and PRD §3.
+- C4-2 (sanity check, not a case run): `npm ci`, typecheck, builds (Storefront 40/40 pages, Staff 50/50 with the known file-tracing warning) and `npm test` 481/481 pass at `8e1c2d7`.
+- Decisions relayed by the member: `@axe-core/playwright` may be added as a development dependency; one try-on and one background-removal image generation are approved; System Admin screens (ST-UI-005) wait for the lead.
+- Blocker for 09: this machine's `.env` still points AI to `group-b-2`. The `group-b-final` webhooks need the Header Auth secret set by AK on 2026-12-20; n8n does not show a saved secret again.
+- Changed: `docs/testing/qa-tracker.md`, both `test_cases.md`, `docs/testing/test_report.md` (Cycle 4 manifest), this log.
+- Service usage: none (no database, n8n or Vercel calls).
+- Remaining: C4-3 onward.
+
+### 2026-12-21 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Accessibility scanner (C4-3)
+
+- Task: C4-3, approved by the member. Added `@axe-core/playwright` 4.14.1 as an exact development dependency (brings `axe-core` 4.14.1, MPL-2.0). `npm install` reformatted the `overrides` line in `package.json`; it was restored to its original one-line form.
+- New `tools/ui_scan.mjs`: for given paths, role and widths (default 1440 and 360 px) it saves full-page screenshots, axe findings for WCAG 2.0/2.1/2.2 A and AA, page-level horizontal scrolling with the widest unclipped elements, and a Tab walk recording reachable controls, controls without a visible focus change and hidden focus targets. Signs in through `tests/integration/lib.mjs`; never records cookies or passwords; refuses to overwrite a folder. Mockup comparison stays manual.
+- Checks: `node --check`; trial on local Storefront `/about` as guest (both widths) and `/orders` as the demo Customer (360 px): pages load signed in, findings recorded. Trial output stayed in the session scratch folder, not in evidence.
+- Service usage: two sign-ins and page reads on the local Storefront (shared class database through the app); no n8n or Vercel calls.
+- Remaining: C4-4 onward.
+
+### 2026-12-21 01:30 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Public and sign-in screens (C4-4)
+
+- Task: C4-4, SF-UI-001 to SF-UI-003 on local Storefront at `8e1c2d7`, guest and demo Customer, 1440 and 360 px.
+- Results: SF-UI-007 FAIL and SF-UI-003 FAIL; SF-UI-001 N/A pending lead review because the owner removed S02 on 2026-12-20 (`/about` redirects home). No page scrolls sideways; contrast and target size pass; every control is reachable by Tab with a visible focus change; the Finder works by keyboard; sign-up, sign-in and password forms block empty and invalid input at the field.
+- New defects, all open: BUG-25 brand link name (Low), BUG-26 product ratings not announced (Medium), BUG-27 hidden sticky bar in the Tab order (Medium), BUG-28 AI panel does not take focus (Low), BUG-29 floating buttons over the product action at 360 px (Low), BUG-30 Contact and Home show a hard-coded workshop address, hotline and a 30-piece minimum that differ from the configured contacts and the 10-piece rule (Medium; owner decision needed).
+- Run-001 of each case was a test tool error (the Tab walk stopped at a repeated name); the tool was corrected and run-002 is the result. Also corrected in `tools/ui_scan.mjs` after review: focus changes on child elements or after a transition count as visible (9 catalogue controls had been flagged wrongly), images are scrolled into view and awaited before capture, the Next.js development overlay is skipped, and evidence keeps a JPEG (1440 px pages resampled to 960 px) while full PNGs stay in the ignored `.local/ui-raw/`.
+- New `tests/ui/storefront-public-checks.mjs`: product action overlap at 360 px, Finder keyboard, category focus, AI panel focus, and auth form errors with empty or invalid values only.
+- Changed: storefront `test_cases.md`, `bug_report.md`, `test_report.md`; `docs/testing/test_report.md`; `docs/testing/qa-tracker.md`; `tools/ui_scan.mjs`; `tests/ui/storefront-public-checks.mjs`; six run folders under `05_ui_accessibility`; this log.
+- Service usage: local Storefront only (two demo Customer sign-ins, page reads). No database writes beyond the app's own page-view analytics, no n8n, Vercel or email.
+- Remaining: owner decision on BUG-30; lead review of SF-UI-001 N/A; C4-5 onward.
+
+### 2026-12-21 02:15 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Customer design, order and profile screens (C4-5)
+
+- Task: C4-5, SF-UI-004 to SF-UI-006 on local Storefront at `8e1c2d7` as the demo Customer, 1440 and 360 px.
+- Results: all three FAIL. New open defects: BUG-31 design tool resize handles without value or focus (Medium), BUG-32 small "Edit order details" link on S33 (Low), BUG-33 S35 steps not keyboard-scrollable at 360 px (Low); BUG-29 also seen on S35; BUG-25 everywhere. Pass: no horizontal scroll, contrast, keyboard reach, the order form's empty-submit errors (fields marked invalid, summary alert, focus on the first), design request and change-password validation.
+- Run-001 of each was a tool limitation (S30 captured while loading); `tools/ui_scan.mjs` now waits for loading text to go and records `loadingAtCapture`.
+- New `tests/ui/storefront-customer-checks.mjs` (one synthetic quote; empty form submits; design tool Tab walk). The profile form is never submitted.
+- Data written: one synthetic quote `44109c1c-…` (50 garments, expires on its own); no order. Two demo Customer sign-ins per script run.
+- Privacy: the demo Customer account shows a person's name and phone and photos of printed documents as design files; screenshots of S25, S30, S33, S34, S35 and S11 are kept outside Git (`.local/ui-raw/`). Raised for the lead in the QA tracker.
+- Service usage: Supabase MCP read-only queries to find fixtures (quotes, orders, contracts, payments). No n8n, Vercel or email.
+- Remaining: C4-6 (Staff screens).
+
+### 2026-12-21 03:05 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Staff sign-in, pipeline and order screens (C4-6)
+
+- Task: C4-6, ST-UI-002, ST-UI-003 and ST-UI-006 on local Staff at `8e1c2d7`: guest, demo Sales Admin and the second synthetic Sales `demo.user02`, 1440 and 360 px.
+- Results: ST-UI-006 PASS (first Cycle 4 pass). ST-UI-002 and ST-UI-003 FAIL. New open defects: BUG-34 low contrast (language button, empty board column, inactive Contracts tab; Low), BUG-35 page scrolls sideways at 360 px on the pipeline table view, contract detail and template edit (Medium), BUG-36 Sales board not keyboard-scrollable (Low), BUG-37 faint or missing focus on the payment filter and template preview (Low). Pass: all pages load, keyboard reach is complete, and the Reassign dialog takes and returns focus. `/admin/orders` and `/admin/orders/<id>` redirect to the Sales Pipeline as designed.
+- ST-UI-002 run-001 was a test fixture error (case opened by consultation id instead of request or order id).
+- `tools/ui_scan.mjs` gained `--private`: screenshots stay in `.local/ui-raw/`, element text is not recorded and attribute values in scanner targets are blanked. Used for every Staff page that shows customer data. New `tests/ui/staff-dialog-checks.mjs`.
+- Service usage: Supabase MCP read-only queries for fixture ids; local Staff reads and sign-ins. Nothing saved; no n8n, Vercel or email.
+- Remaining: C4-7 (ST-UI-004; ST-UI-005 waits for the lead).
+
+### 2026-12-21 03:45 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Products, planning and analytics screens (C4-7, ST-UI-004)
+
+- Task: C4-7 part one, ST-UI-004 on local Staff at `8e1c2d7` as the demo Sales Admin, 1440 and 360 px. ST-UI-005 (System Admin) still waits for the lead.
+- Result: FAIL. New open defect BUG-38 (product editor side panel not keyboard-scrollable, Low). BUG-35 now includes the Products list, which is wider than the page even at 1440 px, and the Categories table at 360 px; BUG-34 and BUG-37 also apply here. Pass: all pages load, keyboard reach, production planning, and S47 charts have labels and a daily data table.
+- The first load of `/admin/products/new` showed the designed error state after a 5.2 s server response; three reloads and a second scan showed the form.
+- New `tests/ui/staff-chart-checks.mjs` (counts charts, labels and nearby tables; prints no figures).
+- Service usage: local Staff reads and sign-ins; nothing saved; no n8n, Vercel or email.
+- Remaining: ST-UI-005 after the lead's answer; C4-8 onward (reliability).
+
+### 2026-12-21 04:50 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Session ends during a form (C4-8)
+
+- Task: C4-8, SF-REL-001 and ST-REL-001 on the local apps at `8e1c2d7`. The session was ended as a second tab would end it (same session signed out through `/api/auth/logout`) while the form stayed open; idle expiry was not waited for.
+- Results: both FAIL on the user message only. Storefront: the design request (S24) and Place order (S33) are refused with 401, nothing is created (98 orders before and after), the message "Your session has ended. Sign in again." appears and the typed text stays; but there is no visible sign-in link and the header still looks signed in, and after signing in the typed text is gone (BUG-39, Low). Staff: saving Edit lead is refused with 401, the lead stays at version 37, and the page goes to sign-in with a return path, but without saying why (BUG-40, Low). The Staff order part was not run: no order is in a state a test may act on.
+- New `tests/reliability/session-revoked.mjs`. Three trial starts of the Staff part did not reach the Edit lead form (it sits in the folded Lead profile card) and pressed nothing.
+- Data written: one synthetic quote `19573a64-…` (expires on its own). No request, order or lead change.
+- Service usage: local apps only; no n8n, Vercel or email.
+- Remaining: C4-9 (connection lost, server errors, uploads).
+
+### 2026-12-21 06:10 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Submit failures, retries and uploads (C4-9)
+
+- Task: C4-9, SF-REL-002 and SF-REL-003 on local Storefront at `8e1c2d7`. Failures made in the browser with Playwright routing: request dropped before the server, a 500 answer, or the server's answer dropped after it acted; then retries and double clicks with a 3 s delay.
+- Results: both FAIL. No duplicate was ever created (one order and one request per flow; the request form reuses its Idempotency-Key; Place order is disabled while pending). New open defects: BUG-41 raw "Failed to fetch" on S33, S24 and S20 Save (Low); BUG-42 retry after a lost order answer says to request a new quote though the order exists (Medium); BUG-43 design request button not disabled while pending (Low); BUG-44 the Customer cannot cancel a free order (no fee, no payment, Awaiting digital approval) whose design came from a design request, against MFG-06 (Medium; owner may confirm). Uploads: wrong type, over 10 MiB and six files are refused with clear messages; S24 checks type and size only at Submit.
+- New `tests/reliability/submit-failures.mjs` and `tests/reliability/upload-failures.mjs`. Earlier starts stopped on script errors before writing anything.
+- Data written, all synthetic and cleaned: SO-2026-0127 and SO-2026-0128 (cancelled by the demo Sales Admin, no payment), two design requests (cancelled by the Customer), two quotes (expire on their own). Read-only check: the source design request `b5773c96-…` is still Delivered.
+- Service usage: Supabase MCP read-only queries for the checks; local apps. No n8n, Vercel or email.
+- Remaining: C4-10 (pipeline refresh failures), C4-11 (AI services down).
+
+### 2026-12-21 06:50 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Pipeline refresh failures and conflict (C4-10)
+
+- Task: C4-10, ST-REL-002 on local Staff at `8e1c2d7`: Edit lead open with unsaved text while `GET /api/sales/pipeline…` answers 500 for 35 s and then has its connection cut for 35 s; recovery; then another Sales Admin session changes the same lead before the form is saved.
+- Result: PASS. Unsaved input stays throughout, refreshing resumes (4 successful refreshes in 20 s), and the save after the other change gets 409 `VERSION_CONFLICT` with "This lead changed since you opened it", without overwriting. Observation: during the cut connection nothing new tells the user that refreshing has stopped.
+- Data: the demo lead's product interest was changed once by the "other session" and all four editable fields restored to their earlier (empty) values; version 37 → 39, stage Assigned.
+- Also: the member added the new n8n secret; this machine's `.env` now points the four AI addresses to `group-b-final` (checked without printing values).
+- New `tests/reliability/pipeline-refresh.mjs`. Service usage: local Staff only; no n8n, Vercel or email.
+- Remaining: C4-11 (AI services down), then C4-12 (n8n budget check needs an n8n connection in this session).
+
+### 2026-12-21 07:35 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — AI services unreachable (C4-11)
+
+- Task: C4-11, SYS-REL-001. New launch configurations `storefront-ai-down` and `staff-ai-down` in `.claude/launch.json` start the local apps with the four AI addresses pointing to the closed port `127.0.0.1:9` (Node's `.env` loading keeps variables that are already set); the two existing configurations are unchanged.
+- Result: PASS. Shopping assistant 503 `AI_UNAVAILABLE`, chat panel keeps the question with "Edit and retry", background removal 503 `SEGMENTATION_UNAVAILABLE`, try-on 503 `TRYON_FAILED`, S47 explanation 503 `AI_UNAVAILABLE` with the report still 200; no message names a host, port, stack or secret. Catalogue, product page, order form and quote work. Folder 08 is complete.
+- Noted for SF-AI-002: AI compare as a guest answers 401 "Sign in to use Dony AI"; PRD SH-1 says guests can view comparison results.
+- New `tests/reliability/ai-down.mjs`. Data: one synthetic quote and one empty saved chat for the demo Customer. No request reached n8n; no Vercel or email.
+- Remaining: C4-12 (n8n budget check needs an n8n connection in this session), then the AI cases.
+
+### 2026-12-21 21:30 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — n8n preflight and Copilot P0 replay (C4-12, C4-13)
+
+- C4-12: the member added the new `group-b-final` webhook secret to the local `.env` and signed in to n8n in the built-in browser (no n8n tool in this session). Read only: trial 14 days left, 18/1000 executions used (4 failed, before Cycle 4), the five WeaveLink workflows published and the synthetic try-on draft inactive. AI credit balance not shown: unknown.
+- C4-13, SF-AI-001: FAIL. 17 of 24 automated P0 checks pass. New open defects: BUG-45 a price-tier question in a comparison goes to the policy lane (Medium), BUG-46 internal field names (`price_tiers`, `score_…`) in answers (Low), BUG-47 503 `AI_UNAVAILABLE` for some questions while n8n shows no failed execution (Medium).
+- `tools/check_copilot_p0_live.mjs` updated to the current API and rules: validates only the four answer-contract fields, does not require product evidence on policy answers, treats `score_…` keys as internal names, runs the three CP-04 boundaries signed in (owner decision 2026-12-16), and compares two polos for CP-03-09/11/13 (one garment type).
+- Service usage: 25 runner provider calls; n8n executions 18 → 39 (21), failed executions unchanged; AI credit used unknown. No Vercel or email.
+- Remaining: SF-AI-002 (compare and policy in the browser), SF-AI-003 and SF-AI-004 (one image each, approved), ST-AI-001.
+
+### 2026-12-21 22:25 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — AI Compare and policy answers in the browser (C4-14)
+
+- Task: C4-14, SF-AI-002 on local Storefront (English interface) at `8e1c2d7` with Dony AI on n8n `group-b-final`.
+- Result: FAIL. Pass: guest sign-in gating with a return link to `#compare=<product>`, one-garment-type selection ("Comparing in Polo · 2/3", other types not offered), a grounded comparison without internal field names, a policy answer that cites its source, and the designed "Verified policy information is unavailable" reply. New open defect BUG-48: the product pinned on S15 is not selected after sign-in (Medium). BUG-45 seen again (a shopping statement answered as out of scope) and BUG-47 again (one sequential follow-up got 429). The five-exchange rule could not be shown.
+- Budget finding: the app limits each AI webhook address to `MFG04_AI_REQUEST_BUDGET` = 100 calls in `app_private.catalog_ai_budgets`, counted in the shared class database and never reset. The current Dony AI address has used 58, so about 42 Copilot calls remain for the whole team (local and any environment on this database and address).
+- New `tests/ai/sf-ai-002-compare-and-policy.mjs`. Service usage: 11 provider calls; one read-only Supabase query of the allowance table. No Vercel or email.
+- Remaining: SF-AI-003 (try-on) and SF-AI-004 (background removal), one image each (approved), and ST-AI-001 (S47 explanation, own address and allowance).
+
+### 2026-12-21 22:45 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Cycle 4 summary and release review update (C4-17, C4-18)
+
+- Decision relayed by the member: C4-15 (try-on, background removal) and C4-16 (S47 AI explanation) are deferred to save AI credit; SF-AI-003, SF-AI-004 and ST-AI-001 stay NOT RUN.
+- C4-17: 24 defects opened in Cycle 4, BUG-25 to BUG-48 (18 Storefront, 6 Staff; 10 Medium, 14 Low; none Critical or High). All open; no fix yet, so no retest. BUG-30 and BUG-44 need an owner decision.
+- C4-18: the system report has Cycle 4 counts (Storefront 0 pass, 10 fail, 2 not run, 1 N/A; Staff 2 pass, 4 fail, 2 not run; SYS 1 pass), a Cycle 4 history row and a "Cycle 4 update" in the release review with the defect table and new risks R11 (accessibility), R12 (Copilot allowance about 42 calls left for the team), R13 (order recovery and cancellation) and R14 (personal-looking data in the demo Customer). The recommendation is unchanged in direction: classroom demo GO on conditions (now including enough Copilot allowance and handling BUG-30, BUG-42, BUG-44), real users NO-GO. Both app reports have a Cycle 4 snapshot; the tracker and development plan are updated.
+- Changed: `docs/testing/test_report.md`, both app `test_report.md`, `docs/testing/qa-tracker.md`, `docs/build/development-plan.md`, this log. Service usage: none.
+- Remaining: the lead's decision and review (SF-UI-001 N/A, ST-UI-005 scope, risks); fixes and retests of BUG-25 to BUG-48; deferred AI cases if credit allows; PR of this branch when requested.
+
 ### 2026-12-21 10:07 +07:00 — Thanh / Claude — dev-thanh-monitoring-tests — Monitoring cases (10_monitoring)
 
 - Task: finish test plan §8 locally and run the first 10_monitoring cases for both apps.
@@ -7680,3 +7798,9 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Merged `origin/dev`. In `orders.ts` kept dev's sequential queries and batch pricing and added this branch's configuration argument to the print geometry check; kept both sides of the build log. `approval-pdf.ts` now loads artwork images one at a time so dev's `sequential-queries` test passes.
 - Checks after the merge: typecheck, `npm test` 498/498 and `npm run build` passed. Localhost short-sleeve shirt draft: Design, Mockups and approval PDF worked. Quote and order submission were not exercised on localhost.
+
+### 2026-12-21 23:10 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Merge of dev and case ID renumbering
+
+- Merged `origin/dev` (49 commits, including Thanh's hosted read-only and monitoring cases) into the branch. Conflicts kept both sides: build log, both case registers, `.claude/launch.json` (the `mockup-sandbox` configuration and the two AI-down configurations), and the method coverage rows of both app reports (combined counts). `package-lock.json` was taken from `dev` and regenerated with `npm install --package-lock-only` to add `@axe-core/playwright` 4.14.1.
+- ID collision: `dev` already used SF-UI-002 (hosted public screens) and ST-UI-001 (hosted Staff sign-in) for Thanh's cases, while this branch had reserved the same IDs for its local Cycle 4 cases. Since this branch was not yet on `dev`, its two cases were renumbered: SF-UI-002 → **SF-UI-007** (public pages and catalogue) and ST-UI-001 → **ST-UI-006** (Staff sign-in pages), including their run folders, results, the BUG-25 to BUG-30 links, registers, reports and earlier Cycle 4 log entries. Thanh's cases and lines are unchanged (checked line by line against `dev`).
+- No application code changed in this step.

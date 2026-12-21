@@ -1,0 +1,927 @@
+{
+ "app": "storefront",
+ "role": "guest",
+ "origin": "http://localhost:3000",
+ "widths": [
+  1440,
+  360
+ ],
+ "tags": [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22aa"
+ ],
+ "scannedAt": "2026-12-20T17:57:43.320Z",
+ "results": [
+  {
+   "path": "/",
+   "width": 1440,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "01_home_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 41,
+    "complete": true,
+    "noIndicator": [
+     "nextjs-portal \"\""
+    ],
+    "hidden": [
+     "nextjs-portal \"\""
+    ],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "a \"Sign in\"",
+     "a \"Sign up\"",
+     "a \"What we believe\"",
+     "a \"Inside the factory\"",
+     "a \"Recognition & reviews\"",
+     "a \"Who we sew for\"",
+     "a \"Make yours\"",
+     "a \"Design your uniform \u2192\"",
+     "a \"Contact us\"",
+     "canvas[role=slider] \"Turn the t-shirt: drag or use the arrow keys\"",
+     "button[role=radio] \"T-shirt\"",
+     "button[role=radio] \"Polo\"",
+     "button[role=radio] \"Office shirt\"",
+     "button[role=radio] \"Work jacket\"",
+     "button[role=radio] \"Safety vest\"",
+     "button[role=radio] \"Cap\"",
+     "button[role=radio] \"Navy\"",
+     "button[role=radio] \"White\"",
+     "button[role=radio] \"Black\"",
+     "figure \"\u201cExcellent factory, professional staff\u201d D Dhiraj M\"",
+     "figure \"\u201cVery professional\u201d C Cong Tam Pham Google Maps, J\"",
+     "figure \"\u201cGood quality, fair price, professional work and a\"",
+     "figure \"\u201cWe still use Dony's driver uniforms. Quality, goo\"",
+     "figure \"\u201cThey understand and patiently listen to customers\"",
+     "a \"01 \u00b7 DESIGN IT YOURSELF Choose from the catalogue \"",
+     "a \"02 \u00b7 LET DONY HELP Talk to the uniform team Call t\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\"",
+     "nextjs-portal \"\""
+    ]
+   }
+  },
+  {
+   "path": "/about",
+   "width": 1440,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "02_about_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 39,
+    "complete": true,
+    "noIndicator": [
+     "nextjs-portal \"\""
+    ],
+    "hidden": [
+     "nextjs-portal \"\""
+    ],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "a \"Sign in\"",
+     "a \"Sign up\"",
+     "a \"What we believe\"",
+     "a \"Inside the factory\"",
+     "a \"Recognition & reviews\"",
+     "a \"Who we sew for\"",
+     "a \"Make yours\"",
+     "a \"Design your uniform \u2192\"",
+     "a \"Contact us\"",
+     "canvas[role=slider] \"Turn the t-shirt: drag or use the arrow keys\"",
+     "button[role=radio] \"T-shirt\"",
+     "button[role=radio] \"Polo\"",
+     "button[role=radio] \"Office shirt\"",
+     "button[role=radio] \"Work jacket\"",
+     "button[role=radio] \"Safety vest\"",
+     "button[role=radio] \"Cap\"",
+     "button[role=radio] \"Navy\"",
+     "button[role=radio] \"White\"",
+     "button[role=radio] \"Black\"",
+     "figure \"\u201cExcellent factory, professional staff\u201d D Dhiraj M\"",
+     "figure \"\u201cVery professional\u201d C Cong Tam Pham Google Maps, J\"",
+     "figure \"\u201cGood quality, fair price, professional work and a\"",
+     "figure \"\u201cWe still use Dony's driver uniforms. Quality, goo\"",
+     "figure \"\u201cThey understand and patiently listen to customers\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\"",
+     "nextjs-portal \"\""
+    ]
+   }
+  },
+  {
+   "path": "/contact",
+   "width": 1440,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/contact",
+   "title": "WeaveLink | Contact Dony",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "03_contact_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 30,
+    "complete": true,
+    "noIndicator": [
+     "nextjs-portal \"\""
+    ],
+    "hidden": [
+     "nextjs-portal \"\""
+    ],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "a \"Sign in\"",
+     "a \"Sign up\"",
+     "a \"Call the uniform team\"",
+     "a \"Message us on Zalo (opens in a new tab)\"",
+     "a \"0902 977 756\"",
+     "a \"0901 893 234\"",
+     "a \"098 531 0123\"",
+     "a \"dongphuc@dony.vn\"",
+     "a \"info@dony.vn\"",
+     "a \"dongphuc.dony.vn (opens in a new tab)\"",
+     "a \"Facebook\"",
+     "a \"LinkedIn\"",
+     "a \"YouTube\"",
+     "a \"TikTok\"",
+     "a \"Call us\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\"",
+     "nextjs-portal \"\""
+    ]
+   }
+  },
+  {
+   "path": "/catalog",
+   "width": 1440,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/catalog",
+   "title": "WeaveLink | Catalog",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "04_catalog_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 67,
+    "complete": true,
+    "noIndicator": [
+     "input[role=combobox] \"Try somi trang or polo den\"",
+     "a \"All styles 12 styles\"",
+     "a \"T-shirts & Polos 3 styles\"",
+     "a \"Shirts 2 styles\"",
+     "a \"Jackets 2 styles\"",
+     "a \"Protective workwear 2 styles\"",
+     "a \"Sportswear 1 style\"",
+     "a \"Headwear & accessories 2 styles\"",
+     "nextjs-portal \"\""
+    ],
+    "hidden": [
+     "nextjs-portal \"\""
+    ],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "a \"Sign in\"",
+     "a \"Sign up\"",
+     "a \"Home\"",
+     "input[role=combobox] \"Try somi trang or polo den\"",
+     "button \"Close suggestions\"",
+     "a \"All styles 12 styles\"",
+     "a \"T-shirts & Polos 3 styles\"",
+     "a \"Shirts 2 styles\"",
+     "a \"Jackets 2 styles\"",
+     "a \"Protective workwear 2 styles\"",
+     "a \"Sportswear 1 style\"",
+     "a \"Headwear & accessories 2 styles\"",
+     "a \"Clear all\"",
+     "button \"All industries\"",
+     "button \"Company 6\"",
+     "button \"Office 3\"",
+     "button \"Bank 1\"",
+     "button \"School 2\"",
+     "button \"Spa 2\"",
+     "button \"Restaurant 4\"",
+     "button \"Hotel 3\"",
+     "button \"Cafe 4\"",
+     "button \"Team building 5\"",
+     "button \"Factory worker 3\"",
+     "button \"Security 2\"",
+     "button \"All\"",
+     "button \"Men\"",
+     "button \"Women\"",
+     "button \"Unisex\"",
+     "button \"All materials\"",
+     "button \"100% cotton\"",
+     "button \"65/35 cotton-polyester\"",
+     "button \"Workwear khaki\"",
+     "button \"Reflective fabric\"",
+     "button \"Wrinkle-resistant polyester\"",
+     "input \"Minimum price\"",
+     "input \"Maximum price\"",
+     "button \"\u2726 Shop with Dony AI\"",
+     "select \"Default (A\u2013Z) Newest Price: low to high Price: hig\"",
+     "button \"Hide filters\"",
+     "a \"Workwear shirt\"",
+     "a \"Windbreaker\"",
+     "a \"Uniform jacket\"",
+     "a \"Polo shirt, turn-down collar\"",
+     "a \"Polo shirt, band collar\"",
+     "a \"Long-sleeve shirt\"",
+     "a \"Short-sleeve shirt\"",
+     "a \"Sports top\"",
+     "a \"Short-sleeve crew-neck T-shirt\"",
+     "a \"Reflective vest\"",
+     "a \"Baseball cap\"",
+     "a \"Aprons\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\"",
+     "nextjs-portal \"\""
+    ]
+   }
+  },
+  {
+   "path": "/products/35f37346-e794-57d5-b077-84d35fa8d11f",
+   "width": 1440,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/products/35f37346-e794-57d5-b077-84d35fa8d11f",
+   "title": "WeaveLink | Product",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "05_products-35f37346-e794-57d5-b077-84d35fa8d11f_1440.jpg",
+   "axe": [
+    {
+     "id": "aria-hidden-focus",
+     "impact": "serious",
+     "help": "ARIA hidden element must not be focusable or contain focusable elements",
+     "nodes": 1,
+     "targets": [
+      ".detail-sticky"
+     ]
+    },
+    {
+     "id": "aria-prohibited-attr",
+     "impact": "serious",
+     "help": "Elements must only use permitted ARIA attributes",
+     "nodes": 12,
+     "targets": [
+      "div:nth-child(1) > dd[aria-label=\"2 out of 5\"]",
+      "div:nth-child(2) > dd[aria-label=\"5 out of 5\"]",
+      "div:nth-child(3) > dd[aria-label=\"5 out of 5\"]"
+     ]
+    },
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 64,
+    "complete": true,
+    "noIndicator": [
+     "nextjs-portal \"\""
+    ],
+    "hidden": [
+     "nextjs-portal \"\""
+    ],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "a \"Sign in\"",
+     "a \"Sign up\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "button \"Turn 360\u00b0\"",
+     "input \"Turn the garment\"",
+     "button \"360\u00b0\"",
+     "button \"White \u00b7 Front Wrinkle-resistant polyester\"",
+     "button \"White \u00b7 Back Wrinkle-resistant polyester\"",
+     "button \"Black \u00b7 Front Wrinkle-resistant polyester\"",
+     "button \"Black \u00b7 Back Wrinkle-resistant polyester\"",
+     "button \"Navy \u00b7 Front Wrinkle-resistant polyester\"",
+     "button \"Navy \u00b7 Back Wrinkle-resistant polyester\"",
+     "button \"White \u00b7 Front 65/35 cotton-polyester\"",
+     "button \"White \u00b7 Back 65/35 cotton-polyester\"",
+     "button \"Black \u00b7 Front 65/35 cotton-polyester\"",
+     "button \"Black \u00b7 Back 65/35 cotton-polyester\"",
+     "button \"Navy \u00b7 Front 65/35 cotton-polyester\"",
+     "button \"Navy \u00b7 Back 65/35 cotton-polyester\"",
+     "button \"White \u00b7 Front 100% cotton\"",
+     "button \"White \u00b7 Back 100% cotton\"",
+     "button \"Black \u00b7 Front 100% cotton\"",
+     "button \"Black \u00b7 Back 100% cotton\"",
+     "button \"Navy \u00b7 Front 100% cotton\"",
+     "button \"Navy \u00b7 Back 100% cotton\"",
+     "button[role=radio] \"Wrinkle-resistant polyester Standard grade \u00b7 0% co\"",
+     "button[role=radio] \"65/35 cotton-polyester Mid grade \u00b7 65% cotton \u00b7 35\"",
+     "button[role=radio] \"100% cotton Premium grade \u00b7 100% cotton \u00b7 0% poly \"",
+     "button[role=radio] \"Black\"",
+     "button[role=radio] \"Navy\"",
+     "button[role=radio] \"White\"",
+     "input \"\"",
+     "input \"Quantity\"",
+     "button \"115.000 \u20ab 10+\"",
+     "button \"109.000 \u20ab 50+\"",
+     "button \"104.000 \u20ab 100+\"",
+     "button \"98.000 \u20ab 300+\"",
+     "a \"Customize this product\"",
+     "a \"Request design service\"",
+     "summary \"Full price table\"",
+     "summary \"Not available for this fabric and colour\"",
+     "button \"\u2726 Compare products\"",
+     "summary \"Highlights\"",
+     "summary \"Style & features\"",
+     "summary \"Fabric & care\"",
+     "summary \"Printing & embroidery\"",
+     "summary \"Size guide\"",
+     "a \"Size guide\"",
+     "a \"Customize & get a quote\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\"",
+     "nextjs-portal \"\""
+    ]
+   }
+  },
+  {
+   "path": "/",
+   "width": 360,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "06_home_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 31,
+    "complete": true,
+    "noIndicator": [
+     "nextjs-portal \"\""
+    ],
+    "hidden": [
+     "nextjs-portal \"\""
+    ],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "a \"Sign in\"",
+     "a \"Sign up\"",
+     "a \"Design your uniform \u2192\"",
+     "a \"Contact us\"",
+     "canvas[role=slider] \"Turn the t-shirt: drag or use the arrow keys\"",
+     "button[role=radio] \"T-shirt\"",
+     "button[role=radio] \"Polo\"",
+     "button[role=radio] \"Office shirt\"",
+     "button[role=radio] \"Work jacket\"",
+     "button[role=radio] \"Safety vest\"",
+     "button[role=radio] \"Cap\"",
+     "button[role=radio] \"Navy\"",
+     "button[role=radio] \"White\"",
+     "button[role=radio] \"Black\"",
+     "a \"01 \u00b7 DESIGN IT YOURSELF Choose from the catalogue \"",
+     "a \"02 \u00b7 LET DONY HELP Talk to the uniform team Call t\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\"",
+     "nextjs-portal \"\""
+    ]
+   }
+  },
+  {
+   "path": "/about",
+   "width": 360,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "07_about_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 29,
+    "complete": true,
+    "noIndicator": [
+     "nextjs-portal \"\""
+    ],
+    "hidden": [
+     "nextjs-portal \"\""
+    ],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "a \"Sign in\"",
+     "a \"Sign up\"",
+     "a \"Design your uniform \u2192\"",
+     "a \"Contact us\"",
+     "canvas[role=slider] \"Turn the t-shirt: drag or use the arrow keys\"",
+     "button[role=radio] \"T-shirt\"",
+     "button[role=radio] \"Polo\"",
+     "button[role=radio] \"Office shirt\"",
+     "button[role=radio] \"Work jacket\"",
+     "button[role=radio] \"Safety vest\"",
+     "button[role=radio] \"Cap\"",
+     "button[role=radio] \"Navy\"",
+     "button[role=radio] \"White\"",
+     "button[role=radio] \"Black\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\"",
+     "nextjs-portal \"\""
+    ]
+   }
+  },
+  {
+   "path": "/contact",
+   "width": 360,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/contact",
+   "title": "WeaveLink | Contact Dony",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "08_contact_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 30,
+    "complete": true,
+    "noIndicator": [
+     "nextjs-portal \"\""
+    ],
+    "hidden": [
+     "nextjs-portal \"\""
+    ],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "a \"Sign in\"",
+     "a \"Sign up\"",
+     "a \"Call the uniform team\"",
+     "a \"Message us on Zalo (opens in a new tab)\"",
+     "a \"0902 977 756\"",
+     "a \"0901 893 234\"",
+     "a \"098 531 0123\"",
+     "a \"dongphuc@dony.vn\"",
+     "a \"info@dony.vn\"",
+     "a \"dongphuc.dony.vn (opens in a new tab)\"",
+     "a \"Facebook\"",
+     "a \"LinkedIn\"",
+     "a \"YouTube\"",
+     "a \"TikTok\"",
+     "a \"Call us\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\"",
+     "nextjs-portal \"\""
+    ]
+   }
+  },
+  {
+   "path": "/catalog",
+   "width": 360,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/catalog",
+   "title": "WeaveLink | Catalog",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "09_catalog_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 67,
+    "complete": true,
+    "noIndicator": [
+     "input[role=combobox] \"Try somi trang or polo den\"",
+     "a \"All styles 12 styles\"",
+     "a \"T-shirts & Polos 3 styles\"",
+     "a \"Shirts 2 styles\"",
+     "a \"Jackets 2 styles\"",
+     "a \"Protective workwear 2 styles\"",
+     "a \"Sportswear 1 style\"",
+     "a \"Headwear & accessories 2 styles\"",
+     "nextjs-portal \"\""
+    ],
+    "hidden": [
+     "nextjs-portal \"\""
+    ],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "a \"Sign in\"",
+     "a \"Sign up\"",
+     "a \"Home\"",
+     "input[role=combobox] \"Try somi trang or polo den\"",
+     "button \"Close suggestions\"",
+     "a \"All styles 12 styles\"",
+     "a \"T-shirts & Polos 3 styles\"",
+     "a \"Shirts 2 styles\"",
+     "a \"Jackets 2 styles\"",
+     "a \"Protective workwear 2 styles\"",
+     "a \"Sportswear 1 style\"",
+     "a \"Headwear & accessories 2 styles\"",
+     "a \"Clear all\"",
+     "button \"All industries\"",
+     "button \"Company 6\"",
+     "button \"Office 3\"",
+     "button \"Bank 1\"",
+     "button \"School 2\"",
+     "button \"Spa 2\"",
+     "button \"Restaurant 4\"",
+     "button \"Hotel 3\"",
+     "button \"Cafe 4\"",
+     "button \"Team building 5\"",
+     "button \"Factory worker 3\"",
+     "button \"Security 2\"",
+     "button \"All\"",
+     "button \"Men\"",
+     "button \"Women\"",
+     "button \"Unisex\"",
+     "button \"All materials\"",
+     "button \"100% cotton\"",
+     "button \"65/35 cotton-polyester\"",
+     "button \"Workwear khaki\"",
+     "button \"Reflective fabric\"",
+     "button \"Wrinkle-resistant polyester\"",
+     "input \"Minimum price\"",
+     "input \"Maximum price\"",
+     "button \"\u2726 Shop with Dony AI\"",
+     "select \"Default (A\u2013Z) Newest Price: low to high Price: hig\"",
+     "button \"Hide filters\"",
+     "a \"Workwear shirt\"",
+     "a \"Windbreaker\"",
+     "a \"Uniform jacket\"",
+     "a \"Polo shirt, turn-down collar\"",
+     "a \"Polo shirt, band collar\"",
+     "a \"Long-sleeve shirt\"",
+     "a \"Short-sleeve shirt\"",
+     "a \"Sports top\"",
+     "a \"Short-sleeve crew-neck T-shirt\"",
+     "a \"Reflective vest\"",
+     "a \"Baseball cap\"",
+     "a \"Aprons\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\"",
+     "nextjs-portal \"\""
+    ]
+   }
+  },
+  {
+   "path": "/products/35f37346-e794-57d5-b077-84d35fa8d11f",
+   "width": 360,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/products/35f37346-e794-57d5-b077-84d35fa8d11f",
+   "title": "WeaveLink | Product",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "10_products-35f37346-e794-57d5-b077-84d35fa8d11f_360.jpg",
+   "axe": [
+    {
+     "id": "aria-prohibited-attr",
+     "impact": "serious",
+     "help": "Elements must only use permitted ARIA attributes",
+     "nodes": 12,
+     "targets": [
+      "div:nth-child(1) > dd[aria-label=\"2 out of 5\"]",
+      "div:nth-child(2) > dd[aria-label=\"5 out of 5\"]",
+      "div:nth-child(3) > dd[aria-label=\"5 out of 5\"]"
+     ]
+    },
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 62,
+    "complete": true,
+    "noIndicator": [
+     "nextjs-portal \"\""
+    ],
+    "hidden": [
+     "nextjs-portal \"\""
+    ],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "a \"Sign in\"",
+     "a \"Sign up\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "button \"Turn 360\u00b0\"",
+     "input \"Turn the garment\"",
+     "button \"360\u00b0\"",
+     "button \"White \u00b7 Front Wrinkle-resistant polyester\"",
+     "button \"White \u00b7 Back Wrinkle-resistant polyester\"",
+     "button \"Black \u00b7 Front Wrinkle-resistant polyester\"",
+     "button \"Black \u00b7 Back Wrinkle-resistant polyester\"",
+     "button \"Navy \u00b7 Front Wrinkle-resistant polyester\"",
+     "button \"Navy \u00b7 Back Wrinkle-resistant polyester\"",
+     "button \"White \u00b7 Front 65/35 cotton-polyester\"",
+     "button \"White \u00b7 Back 65/35 cotton-polyester\"",
+     "button \"Black \u00b7 Front 65/35 cotton-polyester\"",
+     "button \"Black \u00b7 Back 65/35 cotton-polyester\"",
+     "button \"Navy \u00b7 Front 65/35 cotton-polyester\"",
+     "button \"Navy \u00b7 Back 65/35 cotton-polyester\"",
+     "button \"White \u00b7 Front 100% cotton\"",
+     "button \"White \u00b7 Back 100% cotton\"",
+     "button \"Black \u00b7 Front 100% cotton\"",
+     "button \"Black \u00b7 Back 100% cotton\"",
+     "button \"Navy \u00b7 Front 100% cotton\"",
+     "button \"Navy \u00b7 Back 100% cotton\"",
+     "button[role=radio] \"Wrinkle-resistant polyester Standard grade \u00b7 0% co\"",
+     "button[role=radio] \"65/35 cotton-polyester Mid grade \u00b7 65% cotton \u00b7 35\"",
+     "button[role=radio] \"100% cotton Premium grade \u00b7 100% cotton \u00b7 0% poly \"",
+     "button[role=radio] \"Black\"",
+     "button[role=radio] \"Navy\"",
+     "button[role=radio] \"White\"",
+     "input \"\"",
+     "input \"Quantity\"",
+     "button \"115.000 \u20ab 10+\"",
+     "button \"109.000 \u20ab 50+\"",
+     "button \"104.000 \u20ab 100+\"",
+     "button \"98.000 \u20ab 300+\"",
+     "a \"Customize this product\"",
+     "a \"Request design service\"",
+     "summary \"Full price table\"",
+     "summary \"Not available for this fabric and colour\"",
+     "button \"\u2726 Compare products\"",
+     "summary \"Highlights\"",
+     "summary \"Style & features\"",
+     "summary \"Fabric & care\"",
+     "summary \"Printing & embroidery\"",
+     "summary \"Size guide\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\"",
+     "nextjs-portal \"\""
+    ]
+   }
+  }
+ ],
+ "screenshots": "JPEG quality 60, 1440 px pages resampled to 960 px wide; full-resolution PNGs kept outside Git under .local/ui-raw/"
+}
