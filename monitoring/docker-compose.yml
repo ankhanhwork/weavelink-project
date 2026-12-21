@@ -12,6 +12,7 @@ services:
       - "127.0.0.1:9090:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus-data:/prometheus
     restart: unless-stopped
 
@@ -32,6 +33,19 @@ services:
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
     restart: unless-stopped
+
+  # Watches the hosted sites while it runs; about 11,500 requests a day, so stop it when nobody is looking.
+  hosted:
+    image: grafana/k6:1.1.0
+    profiles: [hosted]
+    depends_on: [prometheus]
+    environment:
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      PROBE_FOR: ${PROBE_FOR:-24h}
+      REHEARSAL: ${REHEARSAL:-}
+    volumes:
+      - ./k6:/scripts:ro
+    command: run --quiet --out experimental-prometheus-rw /scripts/probe.js
 
 volumes:
   prometheus-data:

@@ -6835,6 +6835,104 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Merged 63 dev commits (buyer contact/signer/citizen ID form, quote summary redesign, print zones, catalog) into the batch work. Conflicts in the order form, quote request/create code, order operations, payment page, quote summary, order detail, translations and three docs were resolved by keeping both sides: the new buyer fields stay, and batch choice, sample thresholds by buyer type, batch price share and cancellation requests are re-applied. `batch` was added to the allowed order-input keys because a batch quote stores it.
 - Checks after the merge: `npm ci`, typecheck clean, `npm run build` ok, `npm test` 476/476. Not exercised in a browser: the merged order form and quote summary flow, and a batch registration end to end.
 
+## 2026-12-20 +07:00 — Claude (for Tester 2) — feat/compact-layout — Compact layout, homepage without scroll pins, About removed
+
+- Task: the owner approved the plan built from the team's comments (option A, compact type and spacing).
+- Changed:
+  - `app/about/page.tsx`: About Dony removed; `/about` now redirects home. About is also out of the header and footer menus (`store-navigation.tsx`, `layout.tsx`). Contact stays in the menu.
+  - `app/page.tsx`, `home/story-motion.tsx`: no scroll pins on the homepage.
+    - The torn chapter breaks, the four belief scenes and the factory workflow now play by themselves when they come into view.
+    - The belief scenes loop and pause on hover.
+    - The factory source link is removed. Headings and section spacing are smaller.
+  - `home/work-carousel.tsx`, `home/copy.ts`: "Who we sew for" no longer holds the scroll.
+    - It turns by itself every 4.2 s while on screen and pauses on hover or focus.
+    - Larger glass arrow buttons sit on the stage edges, with dot progress and a caption below.
+  - `home/chapter-rail.tsx`: new chapter rail on the left (laptop and up). It has one stitch per chapter, a yellow needle on the active chapter, labels on hover or focus, and anchor jumps. It is hidden over the hero and the footer.
+  - `catalog/catalog-grid.tsx`: help band removed. The hero, title, category tiles and results heading are compact, so the product cards start in the first 1440×900 screen.
+  - `app/account-lists.css` (new), `orders/page.tsx`, `designs/page.tsx`: My orders and My designs styled like the catalog (deep-blue header band with a seam, pill filters, rounded lifting cards and rows). Logic unchanged.
+- Checks: storefront typecheck and build. Captured at 1440×900: catalog first screen, belief, factory, carousel and tear. There were no page errors.
+- Remaining:
+  - The product detail page is not compacted yet.
+  - The My orders and My designs styling has not been checked signed in.
+  - The Contact page is untouched, waiting for the owner.
+  - Not pushed.
+
+## 2026-12-20 +07:00 — Claude (for Tester 2) — feat/compact-layout — Seamless torn breaks, belief step dots
+
+- Task: the owner reported hard joins around the torn chapter breaks and asked for small round buttons to open beliefs 1–4.
+- Changed:
+  - `app/page.tsx`, `home/story-motion.tsx`, `home/story.css`:
+    - Each break now rips open into a band and stays open. Its top half keeps the colour of the section above and its bottom half the colour of the section below, so no photo edge meets a neighbour.
+    - The belief photos fade into the abyss at the top and bottom.
+    - The title sits in the middle of the band.
+    - Step dots at the bottom centre of "What we believe" open a belief at once. The active dot follows the loop. Hovering the section pauses it. The dots only show while the scenes share one screen.
+- Checks: typecheck and build. Captured all three breaks at 1440×900 before and after: the halves meet each neighbour in its own colour. Clicking dot 3 marks it current. No page errors.
+
+## 2026-12-20 +07:00 — Claude (for Tester 2) — feat/compact-layout — Torn breaks rip up to a thread
+
+- Task: the owner asked for the rip to reach the thread and fit it, and for the same full-width thread above breaks 02 and 03.
+- Changed:
+  - `app/page.tsx`, `home/story-motion.tsx`, `home/story.css`: every torn break now starts with the shared dashed thread (`Seam`), filled with the colour of the section above.
+    - The top half of the sheet rips all the way up under that thread, so the photo meets it.
+    - The bottom torn half stays, in the colour of the section below.
+    - The hero's own bottom seam is gone. The hero now fades to flat midnight at its foot, so the first thread joins it without a line.
+- Checks: typecheck and build. Captured all three breaks at 1440×900 after the rip: each photo meets a full-width thread at the top and a torn edge in the next section's colour at the bottom. No page errors.
+
+## 2026-12-20 +07:00 — Claude (for Tester 2) — feat/compact-layout — Breaks framed by two threads
+
+- Task: the owner reported empty space and leftover torn edges below each break, and a yellow thread that disappeared over the pale factory colour.
+- Changed:
+  - `app/page.tsx`, `home/story-motion.tsx`, `home/story.css`: both halves of the sheet now rip fully away.
+    - Each break is a photo band, 42rem tall at most, between two full-width threads: the top one is filled with the colour of the section above, the bottom one with the colour of the section below.
+    - The belief photo fades over less height (12% instead of 20%).
+  - `home/seam.tsx`: new `light` option draws a dark cord under the yellow thread on pale fills or photos. It is used above break 03 and below break 02.
+- Checks: typecheck and build. Captured all three breaks and the joins below them at 1440×900: no leftover torn paper or empty band, and every thread is visible. No page errors.
+
+## 2026-12-20 +07:00 — Claude (for Tester 2) — feat/compact-layout — Homepage in three acts, one running thread
+
+- Task: the owner felt the threads cut the homepage into too many parts. Research report `reports/Chuyển cảnh giữa các phần.md` (outside the repo); the owner approved its three-act proposal.
+- Changed:
+  - `app/page.tsx`: the page is now three acts with two background changes in total.
+    - Act 01 (dark): hero, then the beliefs. The hero is shorter, so the "01" label peeks in under it.
+    - Act 02 (light): one torn break, then the factory, then recognition and reviews merged into one block (`#proof`).
+    - Act 03 (dark): one sheet with rounded top corners that slides over the end of act 02. It holds the client carousel, then "Make yours", which now ends with the two next-step cards.
+    - All ten `Seam` lines are gone, and so are breaks 01 and 03. Chapter numbers 04–07 are gone too. `home/seam.tsx` stays, because the catalog uses it.
+    - The remaining break is a single sheet in the act-01 colour. The thread glows across its foot and the sheet flies up out of the frame, torn edge and all. The photo fades into the act-02 mist at its foot, so there is no line on either side.
+    - Beside the factory steps, a dashed stitch is sewn in Dony blue as the reader scrolls.
+  - `home/chapter-rail.tsx`: five entries instead of seven, grouped by act, with a yellow thread that is sewn down the rail as the reader goes down the page.
+  - `home/story-motion.tsx`, `home/story.css`: a new break animation (`once`, no pin) and the scrubbed factory stitch. Under reduced motion the sheet is already gone and the stitch is fully drawn.
+- Checks:
+  - Typecheck, build and `npm test` (476/476) pass.
+  - Walked the whole page at 1440×900 with no page errors. Homepage height is about 8.4k px, down from about 9.3k px.
+
+## 2026-12-20 +07:00 — Claude (for Tester 2) — feat/compact-layout — Contact page read-only, per S03
+
+- Task: the owner had held back the contact form and map because they did not fit the flow, and asked to finish them. Spec S03-001 says the page is read-only with no contact form. S03-003 says no precise map pin until the location is confirmed.
+- Changed:
+  - `app/contact/page.tsx`: the enquiry form and the live Google Maps embed are gone, and so is the "Get directions" link.
+    - The photo card now has the heading, two direct actions (call the uniform team, message on Zalo) and a details panel: workshop, phones, emails, website, social.
+    - "Visit the workshop" shows a photo of the workshop with the address card and a call button, in place of the map.
+  - `home/content.ts`: added Dony's public website (`dongphuc.dony.vn`, listed in S03).
+  - `home/copy.ts`: the contact lead no longer implies that Dony will reply to a submission. The homepage contact card no longer says "send a short brief".
+- Not changed: `app/contact/contact-form.tsx` is now unused. It is left in place until the owner agrees to delete it.
+- Checks:
+  - Typecheck, build and `npm test` (476/476) pass.
+  - Captured `/contact` at 1440×900: no form, input, iframe or maps link on the page, and no page errors.
+
+## 2026-12-20 +07:00 — Claude (for Tester 2) — feat/compact-layout — Contact area illustration
+
+- Task: the owner asked for an illustration of where Dony is, in place of a map. S03-003 allows no precise pin, and element 6 of S03 asks for a neutral location illustration.
+- Changed:
+  - `app/contact/page.tsx`: "Visit the workshop" now shows an SVG illustration in place of the workshop photo. Bình Chánh is a stitched yellow patch west of the "Ho Chi Minh City centre" dot, joined to it by a running thread.
+    - It has a north arrow, faint rings around the centre, and the caption "Illustration, not to scale. No exact location shown."
+    - There is no pin and no street detail. Both of Dony's known addresses are in Bình Chánh.
+  - `home/copy.ts`: illustration labels, caption and alt text, in English and Vietnamese.
+  - `home/story.css`: the stitches run slowly along the thread and the patch. This is turned off under reduced motion.
+- Checks:
+  - Typecheck, build and `npm test` (476/476) pass.
+  - Captured the section at 1440×900; the labels clear the thread and the address card.
+
+
 ## 2026-12-19 — Ngọc Anh — dev-na-design-service-offline — Design service agreed by phone/Zalo; order keeps its own design files
 
 - Owner decisions (this prompt): no in-app exchange in the design service (no proof review, revision request or reply); Staff publish only the agreed final design (front, back, logo); phone is required and requirements have no minimum length; an order stores front and back stills, logo, a later Staff technical drawing and the order information. These replace the review flow in S24, S26 and S29 (baseline files unchanged).
@@ -6996,6 +7094,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck clean, `npm test` 481/481, both apps built; frame and dialog checked on localhost with injected sample markup only. No database or external service change.
 - Open: S13 spec still describes the full inbox; signed-in flows not clicked through by the agent; not committed.
 
+## 2026-12-20 +07:00 — Claude (for Tester 2) — feat/compact-layout — Merge dev into the compact layout branch
+
+- Task: the owner asked to merge PR #148; dev had moved on (PRs #149–#151), so the PR conflicted.
+- Changed: merged `origin/dev` into `feat/compact-layout`. The only conflict was this build log; both sides' entries are kept.
+- Checks: typecheck clean, `npm test` 481/481, storefront build ok.
+
 ## 2026-12-20 23:08 +07:00 — ak (Codex) — dev-ak-n8n-migration-prep — Source workflow audit
 
 - Fast-forwarded `dev` to `origin/dev` at `7fd85cf6`. Created the preparation branch from that commit because `dev-ak-n8n-migration` already exists.
@@ -7047,3 +7151,68 @@ Verification on the integrated branch: workspace typecheck and production builds
 - After both Preview checks passed, updated the existing Production URL/secret pairs on Storefront (Copilot v1 and Personal-photo Try-on) and Staff (Analytics). Kept the original shared scope of the general Copilot pair and the separate `dev` override. Secrets remained sensitive. Redeployed the active Production commit `e362d228` from `main` for both apps. Storefront `dpl_DBe3HcHhpSUn7RwgynaUsZsyJKSc` and Staff `dpl_DrQocBTswVNR8icirMFxMpkC483a` reached Ready, and each public Production alias resolved to its new deployment.
 - Production checks passed. Storefront Copilot returned 200 with six catalogue evidence references. Try-on rejected missing consent with 422 and returned a 1024 × 1536 PNG for the explicitly consented synthetic mannequin fixture. Staff Analytics returned 200 with an explanation tied to the saved report. All synthetic test sessions logged out with 200.
 - No hosted Segmentation pair previously existed. Its local configuration remains available. Synthetic Try-on stays inactive. Tests made two authenticated Preview and three authenticated Production requests expected to call n8n. Remaining credits and exact consumption were not independently measured. No repository code, local environment, deployment protection settings or source branches changed. The development plan, n8n README and migration runbook record the verified environment mapping.
+- Merged dev again after PR #152 (n8n migration) landed; same build-log-only conflict, both sides kept. Typecheck clean, `npm test` 481/481.
+
+### 2026-12-21 10:07 +07:00 — Thanh / Claude — dev-thanh-monitoring-tests — Monitoring cases (10_monitoring)
+
+- Task: finish test plan §8 locally and run the first 10_monitoring cases for both apps.
+- App code: `packages/auth/src/telemetry.ts`, `metrics.ts` and `health.ts`, `instrumentation.ts` in both apps, and the routes `/api/health/live` and `/api/health/ready`. API errors now carry the ID of their request, and failed database connections are logged as JSON with their code. Request logs and metrics run only when `METRICS_PORT` is set, on a separate port; hosted sites do not set it. Still active on hosted sites: the health routes, JSON error lines and the uncaught-error line.
+- Monitoring stack: isolated Staff target next to Storefront, alerts `SustainedErrors`, `ElevatedP95` and `Unavailable` with rule tests, dashboards System and Service, `monitoring/rehearse.sh`, k6 routes for Staff, and a rewritten README. The load target skips two more data-only migrations that need class products.
+- Checks: typecheck of all three workspaces, both production builds and 484/484 tests passed; alert rule tests passed. The Staff build warning on `product-images.ts:65` is unchanged. One existing test (`analytics-waiting-http`) was updated for the JSON log format.
+- Results: SF-MON-001, SF-MON-002, ST-MON-001, ST-MON-002, SYS-MON-001 and SYS-MON-002 pass. A database outage was reported after about 24 s, a stopped Storefront after about 31 s and slow answers after about 50 s. The number of 5xx answers was identical in logs, metrics and k6. The first slow run of both apps failed because the fault was too weak; it is kept and the scenario was corrected.
+- Findings: during a database outage `/`, `/catalog` and `/admin/pipeline` still answer 200, so error counts alone understate it. `/products/[id]` answers a plain 500 in that case, and Next.js prints the raw error next to our log line. Not logged as defects; QA to decide.
+- For QA: `tools/aut_cases.mjs --check` already failed on `dev` because `batch-policy`, `cancellation-refund` and `showroom-assets` are not mapped to a case. The new `telemetry` file is mapped to SYS-AUT-003; the other three were left for QA. The release review's R9 still lists monitoring as untested.
+- Service usage: local containers only. No Supabase, n8n or Vercel calls.
+- Remaining: review and merge; an approved SLO, 14-day log retention, traces, an error tracker, and request IDs on calls to Supabase and n8n. Hosted monitoring is not part of this work.
+
+### 2026-12-21 10:45 +07:00 — Thanh / Claude — dev-thanh-monitoring-rerun — Rerun on merged dev
+
+- Task: rerun the automated checks and the six 10_monitoring cases on merged `dev` `f74f522b`, and keep the evidence. Documentation only.
+- Changed: a new run folder for each case, both test case registers and test reports, the monitoring entry in the development plan, and this log.
+- Checks: typecheck of all three workspaces, both production builds, 484/484 tests and the alert rule tests passed. A first attempt ran too much at once and Windows ran out of memory; the checks passed when run one after another.
+- Results: SF-MON-001, SF-MON-002, ST-MON-001, ST-MON-002, SYS-MON-001 and SYS-MON-002 pass. The number of 5xx answers was identical in logs, metrics and k6.
+- Still open for QA: `tools/aut_cases.mjs --check` fails on `batch-policy`, `cancellation-refund` and `showroom-assets`.
+- Service usage: local containers only. No Supabase, n8n or Vercel calls.
+- Remaining: review and merge.
+
+### 2026-12-21 11:40 +07:00 — Thanh / Claude — dev-thanh-hosted-readonly — Read-only checks and monitoring of the hosted sites
+
+- Task: the owner asked to test the two public Vercel sites for the report, and to monitor them. Target: `main` `67656555`. One visitor, no load, nothing written. The owner signed in by hand.
+- Added: `tests/e2e/hosted-readonly.mjs` (read-only checks), `monitoring/k6/probe.js` with the `hosted` Compose profile, alerts `HostedDown` and `HostedSlow` with rule tests, the dashboard Hosted sites, and a README section. No app code changed.
+- Results: SF-E2E-001, SF-E2E-002, SF-SEC-001, SF-PERF-004, ST-UI-001, ST-SEC-002, ST-PERF-001 and SYS-MON-003 pass. ST-E2E-001 fails 4/7 because the script opened the Sales screens for a Sales Admin; it needs a retest. ST-E2E-002 (Sales) was not run. SF-UI-002 fails 10/11 on the Contact screen. Its first version missed that, so the case now also checks for cut-off text. The first runs of SF-E2E-001 and SF-UI-002 failed on script errors; all runs are kept.
+- Monitoring: 24 rounds in 12 minutes without a failure on both sites. The rehearsal alert fired after 53 s and cleared.
+- Findings for QA, not numbered: on a phone the Contact screen hides part of its text (Medium; on `dev` the email addresses and links are still cut off). `/api/admin/contracts?scope=sales` answers 503 "Products are temporarily unavailable" to a Sales Admin instead of a refusal (Low, also on `dev`). On a 360px phone the floating buttons cover part of the catalog. Signed out, four Staff screens stay on "Please sign in" and "Loading". The home page sends no CSP or X-Frame-Options header.
+- Data: the hosted Customers screen lists personal-looking names and email addresses, and one order holds photos of documents. Signed-in screenshots are therefore not kept in the repository. The team should replace this data with synthetic data.
+- Service usage: page views on Vercel and reads of the shared Supabase. Supabase logs were read to find the cause of the 503. No n8n, email, payment or AI call.
+- Remaining: a phone layout for the Contact screen, retest ST-E2E-001, run ST-E2E-002, review and merge. Continuous hosted monitoring needs a machine that stays on.
+
+### 2026-12-21 11:48 +07:00 — Thanh / Claude — dev-thanh-contact-mobile — Contact page on phones
+
+- Task: the owner asked to fix the Contact screen that hides part of its text on phones (found by SF-UI-002 run-004). S03 §8 requires 360px and up.
+- Cause: every section used fixed desktop columns inside boxes that hide what does not fit.
+- Changed: `apps/storefront/src/app/contact/page.tsx`, layout classes only. Sections stack below 1024px, the address card sits under the illustration, and two labels too small to read on phones are hidden there. Their meaning stays in the illustration's text alternative. No text, link or data changed.
+- Checks on localhost at 360, 390, 640, 768, 1024, 1280 and 1440px in English and Vietnamese: before, 10 texts were cut off at 360 and 390px and email addresses ran into the next column up to 768px; after, none. From 1024px the page height is unchanged and the layout was compared by eye. Storefront typecheck and production build pass.
+- Not checked: a real phone. The floating chat buttons still cover part of the page at some scroll positions, on every screen.
+- Service usage: page views on localhost, which read the shared Supabase. No n8n, email or AI call.
+- Remaining: review and merge. The hosted site keeps the defect until the next release of `main`; then repeat SF-UI-002.
+
+### 2026-12-21 13:05 +07:00 — Thanh / Claude — dev-thanh-sequential-queries — Vercel logs and the database warning
+
+- Task: the owner supplied screenshots and a log export from Vercel, and asked to report the red warning found there and fix it.
+- Finding: `pg` warns when several queries are sent at once on one connection. Seen on Storefront `POST /api/orders/quote` and Staff `GET /api/admin/batches`. The answers were correct; `pg` 9 will reject the pattern.
+- Changed: 13 places in six files of the two sites and three shared files now send queries one after another. No query, rule or answer changed. Added `tests/sequential-queries.test.mjs`, which fails if parallel calls return to server code.
+- Report: new case SYS-MON-004, run-001 FAIL, with summary figures and three cropped screenshots. The raw export stays out of the repository because it holds record IDs and search words.
+- Checks: typecheck, 485/485 tests and both production builds pass. Old and new batch listing give the same result on made-up data, with 4 queries at once before and 1 after. Not checked on the hosted sites.
+- Open: the cause of one 503 from the AI chat (nothing records it), and why Vercel shows a Staff request in `hkg1` when the configuration asks for `sin1`.
+- Service usage: reads of the Supabase and n8n logs. No AI call, email or payment by the agent.
+- Remaining: review and merge, release to `main`, then repeat SYS-MON-004.
+
+### 2026-12-21 13:20 +07:00 — Thanh / Claude — dev-thanh-hosted-503 — Open points of SYS-MON-004
+
+- Task: the owner asked to fix the three points left open by SYS-MON-004.
+- Staff contracts 503: a Sales Admin without the Sales role opened the Sales view, and the refusal from the database was reported as an outage. `orderAuthorized` in `apps/staff/src/lib/order-operations.ts` now checks the session first and answers 403; an expired session still gets 401. This covers every screen that uses the Sales view of orders and contracts.
+- AI chat 503: the cause of the observed failure cannot be recovered. `apps/storefront/src/lib/copilot.ts` now logs the kind of request, HTTP status, error type and duration of a failed call, never the question, the answer or a raw provider error. No retry, as MFG-04 §5.5 requires.
+- Staff in Hong Kong: not a fault. Both sites answer `hkg1::sin1`, so requests enter in Hong Kong and run in Singapore. No change.
+- Tests added in `tests/staff-order-scope.test.mjs` and `tests/copilot-http.test.mjs`. Checks: typecheck, 487/487 tests and both production builds pass. Not checked on the hosted sites.
+- Service usage: nine page reads on Vercel, one read of the Supabase logs. No n8n run, AI call, email or payment.
+- Remaining: review and merge, release to `main`, repeat SYS-MON-004.

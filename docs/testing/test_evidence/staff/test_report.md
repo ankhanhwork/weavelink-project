@@ -33,14 +33,14 @@ R6-1 · 10 Staff checks passed including the [ST-07 correction](bug_report.md#r6
 |---|---|---|---|---|---|---|
 | Automated | 9 | 9 | 0 | 0 | 0 | ST-AUT-001–009 PASS at `b68bc51` (C3-13); shared SYS-AUT-001–005 PASS, 457/457 tests. The known Staff build warning (`product-images.ts:65`) remains. Map: [tools/aut_cases.mjs](../../../../tools/aut_cases.mjs) |
 | Integration | 4 | 4 | 0 | 0 | 0 | ST-INT-001 to 004 PASS at `b68bc51` (C3-13). Shared SYS-INT-001 to 003 PASS there too. Scripts in [tests/integration/](../../../../tests/integration/) |
-| E2E | 0 | 0 | 0 | 0 | 0 | Shared cases, counted under SYS: SYS-E2E-001 and SYS-E2E-002 PASS at `b68bc51` (C3-13). Scripts in [tests/e2e/](../../../../tests/e2e/) |
+| E2E | 2 | 0 | 1 | 0 | 1 | ST-E2E-001 (Sales Admin) FAIL by a script error, hosted Production `main` `67656555`, read-only, 2026-12-21; needs a retest. ST-E2E-002 (Sales) not run. Shared cases, counted under SYS: SYS-E2E-001 and SYS-E2E-002 PASS at `b68bc51` (C3-13). Scripts in [tests/e2e/](../../../../tests/e2e/) |
 | UAT | Pending | — | — | — | — | Awaiting baseline |
-| UI and accessibility | Pending | — | — | — | — | Awaiting baseline |
-| Authorization | 1 | 1 | 0 | 0 | 0 | ST-SEC-001 PASS 22/22 at `b68bc51`: two Sales users cannot see or change each other's customer, nor a lead without an owner. Other roles are covered only by refusals inside the integration cases |
-| Performance | Pending | — | — | — | — | Awaiting baseline |
+| UI and accessibility | 1 | 1 | 0 | 0 | 0 | ST-UI-001 PASS 5/5, hosted Production `main` `67656555`, read-only, 2026-12-21: sign-in screens only |
+| Authorization | 2 | 2 | 0 | 0 | 0 | ST-SEC-002 (signed out) PASS 21/21, hosted Production `main` `67656555`, read-only, 2026-12-21. ST-SEC-001 PASS 22/22 at `b68bc51`: two Sales users cannot see or change each other's customer, nor a lead without an owner. Other roles are covered only by refusals inside the integration cases |
+| Performance | 1 | 1 | 0 | 0 | 0 | ST-PERF-001 is a one-visitor observation of the hosted sign-in screens. No load test of Staff is recorded |
 | Reliability | Pending | — | — | — | — | Awaiting baseline |
 | AI | Pending | — | — | — | — | Awaiting baseline |
-| Monitoring | Pending | — | — | — | — | Awaiting baseline |
+| Monitoring | 2 | 2 | 0 | 0 | 0 | ST-MON-001 and ST-MON-002 PASS on 2026-12-21, local isolated target at merged `dev` `f74f522b`. Shared SYS-MON-001 (logs, request IDs, health) and SYS-MON-002 (stopped app, stored metrics) PASS. SYS-MON-003 (both hosted sites watched from outside) PASS. SYS-MON-004 (logs, CPU and memory inside Vercel) FAIL: one AI chat 503 (cause unknown, now logged), one Staff contracts 503 and a database warning (both fixed in code, waiting for release). Not covered: continuous hosted monitoring, 30-day retention over time, an approved SLO |
 
 ## Cycle snapshots
 

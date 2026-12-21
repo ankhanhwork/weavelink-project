@@ -5,6 +5,7 @@ import type {PoolClient} from "pg";
 import {withAuthConnection} from "@weavelink/auth/catalog-db";
 import {failure,headers,originFor,readBody} from "@weavelink/auth/server";
 import {readSessionToken,sameOrigin,tokenHash} from "@weavelink/auth/security";
+import {requestId} from "@weavelink/auth/telemetry";
 import {readStorageImage} from "@weavelink/auth/storage";
 import {configuration,DesignError,object,uuid,validateConfiguration} from "../../../../packages/domain/design/model.ts";
 import type {Rules} from "../../../../packages/domain/design/model.ts";
@@ -12,7 +13,7 @@ import {registerUploads} from "./design-upload.ts";
 import {attributeFirstDesign} from './analytics-attribution.ts';
 
 export function designFailure(error:unknown):Response {
-  if(error instanceof DesignError)return Response.json({error:{code:error.code,message:error.message,field_errors:error.fields,request_id:randomUUID()}},{status:error.status,headers});
+  if(error instanceof DesignError)return Response.json({error:{code:error.code,message:error.message,field_errors:error.fields,request_id:requestId()}},{status:error.status,headers});
   return failure(503,"DESIGN_UNAVAILABLE","Design services are temporarily unavailable. Your draft has not been discarded.");
 }
 export async function designOwner<T>(request:Request,operation:(client:PoolClient,actor:string)=>Promise<T>):Promise<T> {

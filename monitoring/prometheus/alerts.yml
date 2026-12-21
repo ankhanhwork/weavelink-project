@@ -1,0 +1,53 @@
+# Local pilot. There is no Alertmanager, so nothing is ever sent outside this machine.
+# Thresholds are the stop points and comparison values proposed in test plan §7, not approved targets.
+groups:
+  - name: weavelink-pilot
+    rules:
+      - record: service:http_errors:ratio_rate30s
+        expr: |
+          sum by (service) (rate(http_request_duration_seconds_count{status_class="5xx"}[30s]))
+            / sum by (service) (rate(http_request_duration_seconds_count[30s]))
+      - record: service:http_latency_seconds:p95_rate30s
+        expr: histogram_quantile(0.95, sum by (service, le) (rate(http_request_duration_seconds_bucket[30s])))
+
+      - alert: SustainedErrors
+        expr: service:http_errors:ratio_rate30s > 0.05
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.service }}: {{ $value | humanizePercentage }} of requests fail"
+          runbook: monitoring/README.md#alerts
+      - alert: ElevatedP95
+        expr: service:http_latency_seconds:p95_rate30s > 0.5
+        for: 30s
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.service }}: p95 is {{ $value | humanizeDuration }}"
+          runbook: monitoring/README.md#alerts
+      # Pages that catch a database error still answer 200, so the error share alone can miss an outage.
+      - alert: Unavailable
+        expr: up{job="weavelink"} == 0 or weavelink_ready == 0
+        for: 15s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.service }}: the app or its database does not answer"
+          runbook: monitoring/README.md#alerts
+
+  # Hosted sites, seen from this machine by k6/probe.js every 30 s. Two failed rounds in a row are needed.
+  - name: weavelink-hosted
+    rules:
+      - alert: HostedDown
+        expr: k6_hosted_up == 0
+        for: 45s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.service }} (hosted): the {{ $labels.check }} check fails"
+          runbook: monitoring/README.md#watch-the-hosted-sites
+      # The median ignores the single slow answer after a quiet period.
+      - alert: HostedSlow
+        expr: quantile_over_time(0.5, k6_hosted_seconds[3m]) > 2
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.service }} (hosted): the {{ $labels.check }} check takes {{ $value | humanizeDuration }}"
+          runbook: monitoring/README.md#watch-the-hosted-sites

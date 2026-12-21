@@ -1,6 +1,13 @@
-# Isolated load target: use together with docker-compose.yml (see README).
-# `isolated` has no route out, so Storefront cannot reach Supabase, n8n or any hosted service.
+# Isolated target: use together with docker-compose.yml (see README).
+# `isolated` has no route out, so the apps cannot reach Supabase, n8n or any hosted service.
 name: weavelink-monitoring
+
+x-app: &app
+  env_file: ../.local/load/app.env
+  depends_on: { db: { condition: service_healthy } }
+  networks: [isolated]
+  # Technical logs: at most 30 MB per app, removed with the container.
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
 
 services:
   db:
@@ -14,20 +21,30 @@ services:
       retries: 60
 
   storefront:
-    build: { context: .., dockerfile: monitoring/load-target/storefront.Dockerfile }
-    env_file: ../.local/load/storefront.env
-    depends_on: { db: { condition: service_healthy } }
-    networks: [isolated]
+    <<: *app
+    build: { context: .., dockerfile: monitoring/load-target/app.Dockerfile, target: storefront }
+
+  staff:
+    <<: *app
+    build: { context: .., dockerfile: monitoring/load-target/app.Dockerfile, target: staff }
+
+  prometheus:
+    networks: [default, isolated]
+    volumes:
+      - ./prometheus/apps.yml:/etc/prometheus/scrape/apps.yml:ro
 
   k6:
     image: grafana/k6:1.1.0
     profiles: [load]
+    env_file: ../.local/load/k6.env
     environment:
       K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
       K6_PROMETHEUS_RW_TREND_STATS: "p(50),p(95),p(99),avg,max"
+      TARGET: ${TARGET:-storefront}
       VUS: ${VUS:-1}
       DURATION: ${DURATION:-30s}
       P95_LIMIT_MS: ${P95_LIMIT_MS:-}
+      REHEARSAL: ${REHEARSAL:-}
     networks: [isolated, default]
     volumes:
       - ./k6:/scripts:ro

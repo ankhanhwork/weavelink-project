@@ -1,0 +1,43 @@
+# SF-UI-002 · run-001 · Public Storefront screens on a computer and a phone
+
+- Cycle / application / test type / method: outside a QA cycle / Storefront / Initial / 05_ui_accessibility
+- Requirement and case revision: [S01](../../../../../../../docs/spec/screens/S01-home-page.md), [S14](../../../../../../../docs/spec/screens/S14-product-catalog.md), [S05](../../../../../../../docs/spec/screens/S05-customer-login.md), section 8, revision 1
+- Started / finished: 2026-12-21 11:01:29 to 2026-12-21 11:03:53 (+07:00). Tester: Thanh, executed by an AI agent
+- Target / app SHA: hosted Production https://weavelink-storefront.vercel.app, `main` `67656555` (the latest deployment of `main` that Vercel reported as completed)
+- Environment: Google Chrome 159.0.8154.108 on Windows 11, English interface, shared class database behind the site
+- Dataset / role: Guest, no account
+- Preconditions: Signed out, a new browser session for each screen. The owner asked for a run on the hosted site
+- Command: `node tests/e2e/hosted-readonly.mjs public run-001_2026-12-21` ([script](../../../../../../../tests/e2e/hosted-readonly.mjs))
+- Previous run / bug / fix reference: None
+- Outcome and reason: **FAIL**. First divergence at step 1
+
+| Step | Expected | Observed | Evidence |
+|---|---|---|---|
+| 1 | Home at 1440px: no sideways scrolling, one main heading, a page language, all images loaded with alternative text, every control named, no script error | **Mismatch:** broken images: https://dony.vn/wp-content/uploads/2024/04/bang-khen-1.jpg | [home-1440.jpg](home-1440.jpg) |
+| 2 | Home at 360px: no sideways scrolling, one main heading, a page language, all images loaded with alternative text, every control named, no script error | As expected | [home-360.jpg](home-360.jpg) |
+| 3 | Catalog at 1440px: no sideways scrolling, one main heading, a page language, all images loaded with alternative text, every control named, no script error | As expected | [catalog-1440.jpg](catalog-1440.jpg) |
+| 4 | Catalog at 360px: no sideways scrolling, one main heading, a page language, all images loaded with alternative text, every control named, no script error | As expected | [catalog-360.jpg](catalog-360.jpg) |
+| 5 | Contact at 1440px: no sideways scrolling, one main heading, a page language, all images loaded with alternative text, every control named, no script error | As expected | [contact-1440.jpg](contact-1440.jpg) |
+| 6 | Contact at 360px: no sideways scrolling, one main heading, a page language, all images loaded with alternative text, every control named, no script error | As expected | [contact-360.jpg](contact-360.jpg) |
+| 7 | Sign in at 1440px: no sideways scrolling, one main heading, a page language, all images loaded with alternative text, every control named, no script error | As expected | [sign-in-1440.jpg](sign-in-1440.jpg) |
+| 8 | Sign in at 360px: no sideways scrolling, one main heading, a page language, all images loaded with alternative text, every control named, no script error | As expected | [sign-in-360.jpg](sign-in-360.jpg) |
+| 9 | Sign up at 1440px: no sideways scrolling, one main heading, a page language, all images loaded with alternative text, every control named, no script error | As expected | [sign-up-1440.jpg](sign-up-1440.jpg) |
+| 10 | Sign up at 360px: no sideways scrolling, one main heading, a page language, all images loaded with alternative text, every control named, no script error | As expected | [sign-up-360.jpg](sign-up-360.jpg) |
+| 11 | The sign-in form works with the keyboard: Tab reaches email, password and Sign in, each with a visible focus mark | Email address → Password → Show password → Forgot password? → Sign in* | This file |
+
+## Observations, not logged as defects
+
+- 4 controls are smaller than 24 × 24 px: Catalog 1440px a "Home"; Catalog 1440px a "Clear all"; Catalog 360px a "Home"; Catalog 360px a "Clear all".
+
+## Analysis added after the run, 2026-12-21
+
+- Script error, not a site defect: an earlier version of the script opened many pages at once, so one image had not arrived. The image answers 200 on its own. Corrected and repeated in [run-002](../run-002_2026-12-21/result.md).
+
+## Cleanup and final data checks
+
+Read-only. The browser stopped every request other than GET and HEAD, so no record, design, order or visit was written.
+
+## Limits, service usage and follow-up
+
+- One visitor and no load, as test plan §7 requires for hosted sites. Signed-in screens are not covered here.
+- Service usage: a small number of page views on Vercel and reads of the shared Supabase through the site. No n8n, email, payment or AI call.
