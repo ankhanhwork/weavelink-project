@@ -7964,3 +7964,17 @@ Verification on the integrated branch: workspace typecheck and production builds
   - `npm test` 499/499, typecheck and the Storefront production build passed.
 - Service usage: none.
 - Remaining: on computers PR #175 downloads all six garments when the page opens (over 1,100 small files when colours are changed early); consider loading a garment only when its button is pointed at. Not checked: Safari and phones. The Miora/Hy3D commercial terms must be confirmed before release.
+
+## 2026-12-22 01:15 +07:00 · ak · dev-ak-home-design-3d
+
+- Home studio: use the same GLB viewer as Design for all nine choices. Keep the three catalog fabric colours and DONY demo artwork, with a centre-chest choice on T-shirt and Polo. Send users to Catalog to select a product before designing with their own logo.
+- Changed Home story-ui.tsx for the controls and photo fallback, garment-3d.tsx for GLB rendering with the existing Home spin controller, and copy.ts for the English and Vietnamese text. Design model-view.tsx shares one renderer across models and carries the vest bands, framing and decal corrections from the existing integration. The seven GLB and manifest pairs for office shirt, work shirt, work jacket, windbreaker, safety vest, apron and cap were copied from dev-ak-remaining-3d.
+- Local Chromium at http://localhost:3002/#studio: all nine GLBs drew with the DONY logo. Checked all three colours, centre chest on the T-shirt, auto-spin, drag, arrow keys with reduced motion, a missing model fallback and navigation to Catalog. Typecheck and both production builds passed. The complete 499-test suite passed with test concurrency limited to two after a timing-sensitive Copilot test timed out at default concurrency.
+- Service usage: no deployment, migration or workflow run.
+- Remaining: Safari and phone checks, commercial terms for Miora/Hy3D assets, and coordination of overlapping assets when the two branches are merged.
+
+## 2026-12-22 01:19 +07:00 · ak · dev-ak-home-design-3d
+
+- Home review follow-up. story-ui.tsx retains the outgoing 3D frame and fades it into the new one, tunes logo placement and presents the Catalog link as a primary action. garment-3d.tsx starts the turn after its first render. copy.ts uses action-led English and Vietnamese CTA labels.
+- Local Chromium: delayed the incoming GLB and verified the outgoing frame stayed visible before the 300 ms crossfade. Reviewed captured front frames for all nine styles plus both centre-chest options, checked the immediate swap with reduced motion, and followed the CTA to Catalog. Typecheck and git diff --check passed.
+- Service usage: no deployment, migration or workflow run. Remaining: Safari and physical mobile-device checks.
