@@ -1,7 +1,7 @@
 // Owner decision 2026-12-19: an order keeps still images of the designed garment, front and back, taken from the same
 // deterministic mockup the Customer sees. The 3D spin is not captured.
 import type {Configuration} from "../../../../../packages/domain/design/model";
-import type {PhotoSet} from "../../../../../packages/domain/design/calibration";
+import {previewTrimColours,type PhotoSet} from "../../../../../packages/domain/design/calibration";
 import {decodeArtwork,printLookUrl,darkGarment,loadTemplates,renderPolo} from "./render.js";
 
 export type CaptureInput={colour:string;method:string|null;configuration:Configuration;photos:PhotoSet;surface:{front?:{w:number;h:number};back?:{w:number;h:number}};artworks:{id:string;url:string}[]};
@@ -16,7 +16,7 @@ export async function captureGarment({colour,method,configuration,photos,surface
       images.set(a.id,await decodeArtwork(await response.blob()));
     }
     await loadTemplates(false,set);
-    const draft={colour,method,material:configuration.material,gradient:configuration.artwork_gradient===true,photos:set,surface,assets:configuration.placements.map(p=>({image:images.get(p.asset_id)!,x:p.x_mm,y:p.y_mm,w:p.width_mm,h:p.height_mm,side:p.side.toLowerCase()}))};
+    const draft={colour,method,material:configuration.material,gradient:configuration.artwork_gradient===true,photos:set,surface,trims:previewTrimColours(configuration.trims),assets:configuration.placements.map(p=>({image:images.get(p.asset_id)!,x:p.x_mm,y:p.y_mm,w:p.width_mm,h:p.height_mm,side:p.side.toLowerCase()}))};
     const blobs:Blob[]=[];
     // View 0 is the front of the garment, view 4 the back.
     for(const view of [0,4]){

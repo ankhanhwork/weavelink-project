@@ -12,6 +12,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev:staff"],
       "port": 3001
+    },
+    {
+      "name": "mockup-sandbox",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "python", "-m", "http.server", "8765", "--directory", "prototypes/mockup-3d"],
+      "port": 8765
     }
   ]
 }
