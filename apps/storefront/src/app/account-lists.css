@@ -10,22 +10,39 @@ main:is(.orders-page, .dg-page) .list-hero::before {
   background: radial-gradient(70% 60% at 85% 10%, #1B2BFF55, transparent 60%), radial-gradient(60% 50% at 0% 100%, #0000FE40, transparent 65%), linear-gradient(180deg, #030723, #06104A);
 }
 main:is(.orders-page, .dg-page) .list-hero-seam { position: absolute; z-index: 0; inset: auto calc(50% - 50vw) -1px; height: 5rem; }
+/* Pinned explicitly: without it the seam sat 16px low and covered the top of the first line under the band. */
+main:is(.orders-page, .dg-page) .list-hero-seam > svg { position: absolute; inset: auto 0 0; display: block; width: 100%; height: 100%; margin: 0; }
 @keyframes list-seam { to { stroke-dashoffset: -240; } }
 main:is(.orders-page, .dg-page) .list-hero-seam .seam-thread { animation: list-seam 8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { main:is(.orders-page, .dg-page) .list-hero-seam .seam-thread { animation: none; } }
 main:is(.orders-page, .dg-page) .store-breadcrumb, main:is(.orders-page, .dg-page) .store-breadcrumb a { color: #FFFFFFB3; }
 main:is(.orders-page, .dg-page) .store-breadcrumb [aria-current] { color: #fff; }
-main:is(.orders-page, .dg-page) .dg-heading { min-height: 6.5rem; align-items: center; margin: 0; color: #fff; }
+main:is(.orders-page, .dg-page) .dg-heading { display: flex; justify-content: space-between; align-items: end; gap: 1.5rem; min-height: 0; margin: 1.1rem 0 0; color: #fff; }
 main:is(.orders-page, .dg-page) .orders-heading { margin: 0; }
-main:is(.orders-page, .dg-page) .orders-heading > span { background: #FFF110; }
-main:is(.orders-page, .dg-page) :is(.dg-heading, .orders-heading) h1 { margin: .15rem 0 .2rem; color: #fff; font-size: 1.75rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
-main:is(.orders-page, .dg-page) :is(.dg-heading, .orders-heading) p { margin: 0; color: #FFFFFFB3; font-size: .9rem; }
-main:is(.orders-page, .dg-page) .dg-heading .dg-primary { min-height: 2.6rem; border: 0; border-radius: 999px; padding: 0 1.25rem; background: #FFF110; color: #0B1030; font-weight: 800; box-shadow: 0 0 28px #FFF11040; transition: translate .2s, box-shadow .2s; }
+/* Kicker above the title, as on the catalog ("— PRODUCT CATALOG"). */
+main:is(.orders-page, .dg-page) .list-kicker { display: flex; align-items: center; gap: .75rem; margin: 0 0 .6rem !important; color: #FFF110 !important; font-family: var(--font-mono, ui-monospace, monospace); font-size: .72rem !important; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; }
+main:is(.orders-page, .dg-page) .list-kicker span { display: block; width: 2.5rem; height: 1px; background: #FFFFFF99; }
+main:is(.orders-page, .dg-page) :is(.dg-heading, .orders-heading) h1 { margin: 0 0 .4rem; color: #fff; font-size: clamp(2rem, 3.2vw, 2.6rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.05; }
+main:is(.orders-page, .dg-page) :is(.dg-heading, .orders-heading) p { margin: 0; color: #FFFFFFCC; font-size: .95rem; }
+main:is(.orders-page, .dg-page) .dg-heading .dg-primary { flex: none; min-height: 2.9rem; border: 0; border-radius: 999px; padding: 0 1.4rem; background: #FFF110; color: #0B1030; font-weight: 800; box-shadow: 0 0 28px #FFF11040; transition: translate .2s, box-shadow .2s; }
 main:is(.orders-page, .dg-page) .dg-heading .dg-primary:hover { translate: 0 -2px; box-shadow: 0 0 40px #FFF11066; }
-main:is(.orders-page, .dg-page) .list-filters { border: 0; border-radius: 1.25rem; padding: .85rem 1rem; box-shadow: 0 10px 30px -20px #0B103055; }
-main:is(.orders-page, .dg-page) .list-filters :is(input, select) { border-radius: 999px; border-color: #0B103026; background: #F5F6FC; }
-main:is(.orders-page, .dg-page) .list-filters :is(input, select):focus { border-color: #0000FE; outline: 3px solid #0000FE26; }
-main:is(.orders-page, .dg-page) .list-clear { border-radius: 999px; }
+main:is(.orders-page, .dg-page) .dg-heading .dg-primary:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* Filters on the dark band (owner, 2026-12-21: controls above the thread must not sink into the dark). Solid white
+   fields like the catalog search, small spaced labels, a yellow focus ring, and "Clear filters" only when it can act. */
+main:is(.orders-page, .dg-page) .list-hero .list-filters { align-items: end; gap: .9rem; margin: 1.4rem 0 0; padding: 1.25rem 0 0; border: 0; border-top: 1px solid #FFFFFF26; border-radius: 0; background: transparent; box-shadow: none; }
+main:is(.orders-page, .dg-page) .list-hero .list-filters label { gap: .5rem; color: #FFFFFFB3; font-family: var(--font-mono, ui-monospace, monospace); font-size: .68rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+main:is(.orders-page, .dg-page) .list-hero .list-filters :is(input, select) { height: 3.1rem; min-height: 3.1rem; padding: 0 1.25rem; border: 0; border-radius: 999px; background-color: #fff; color: #0B1030; font-family: var(--font-sans); font-size: .95rem; font-weight: 600; letter-spacing: 0; text-transform: none; box-shadow: 0 12px 30px -14px #000000aa; }
+main:is(.orders-page, .dg-page) .list-hero .list-filters input::placeholder { color: #6B7393; font-weight: 500; }
+main:is(.orders-page, .dg-page) .list-hero .list-filters input[type=search] { padding-left: 2.9rem; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235A6382' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4.5 4.5'/%3E%3C/svg%3E") no-repeat 1.1rem center / 1.1rem; }
+main:is(.orders-page, .dg-page) .list-hero .list-filters :is(input, select):focus-visible { outline: none; box-shadow: 0 0 0 3px #FFF110, 0 12px 30px -14px #000000aa; }
+/* Separate rule: a browser without :open would drop the whole list. */
+main:is(.orders-page, .dg-page) .list-hero .list-filters select:open { box-shadow: 0 0 0 3px #FFF110, 0 12px 30px -14px #000000aa; }
+main:is(.orders-page, .dg-page) .list-hero .list-filters select:disabled { opacity: .7; }
+main:is(.orders-page, .dg-page) .list-hero .list-clear { font-family: var(--font-sans); letter-spacing: 0; text-transform: none; height: 3.1rem; min-height: 3.1rem; padding: 0 1.25rem; border: 1.5px solid #FFF110; border-radius: 999px; background: transparent; color: #FFF110; font-weight: 800; transition: background-color .2s, color .2s; }
+main:is(.orders-page, .dg-page) .list-hero .list-clear:hover:not(:disabled) { background: #FFF110; color: #0B1030; }
+main:is(.orders-page, .dg-page) .list-hero .list-clear:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+main:is(.orders-page, .dg-page) .list-hero .list-clear:disabled { display: none; }
 /* My orders (2026-12-21): one card per order. The S35 lifecycle reads as six sewn steps, and the card says whose move it is:
    a yellow "Your turn" link to the order page, or a quiet line while Dony works. */
 main.orders-page .ol-waiting { display: flex; align-items: center; gap: .5rem; margin: 0 0 .9rem; color: #0B1030; font-size: .9rem; font-weight: 600; }
@@ -73,14 +90,21 @@ main.orders-page .table-footer, main.dg-page .table-footer { border-radius: 1rem
 @media (max-width: 900px) { main.orders-page .ol-card { grid-template-columns: 4.5rem minmax(0, 1fr); } main.orders-page .ol-thumb { width: 4.5rem; height: 4.5rem; } main.orders-page .ol-side { grid-column: 1 / -1; justify-items: start; text-align: left; } }
 /* My designs (2026-12-21): Saved / Requested as two labelled cards that say what each tab holds (S25 provenance),
    cards with the version on the preview, a coloured state, and an "Open" cue that appears on hover. */
-main.dg-page .dg-tabs { gap: .5rem; padding: .35rem; border-radius: 1.1rem; background: #fff; box-shadow: 0 10px 30px -22px #0B103066; }
-main.dg-page .dg-tabs a { display: grid; gap: .1rem; padding: .55rem 1.1rem; border: 0; border-radius: .8rem; color: #5A6382; transition: background-color .2s, color .2s; }
-main.dg-page .dg-tabs a b { color: inherit; font-size: .95rem; }
-main.dg-page .dg-tabs a small { font-size: .72rem; font-weight: 500; }
-main.dg-page .dg-tabs a:hover { background: #F5F6FC; }
-main.dg-page .dg-tabs a[aria-current] { background: #06104A; color: #fff; }
-main.dg-page .dg-tabs a[aria-current] small { color: #FFFFFFB3; }
-main.dg-page .dg-toolbar { align-items: center; margin: 2.25rem 0 1rem; }
+/* Saved / Requested and the layout switch on the dark band: a see-through frame, the chosen one solid white. */
+main.dg-page .list-hero .dg-toolbar { align-items: center; margin: 1.6rem 0 0; border: 0; }
+main.dg-page .list-hero .dg-tabs { gap: .35rem; padding: .35rem; border: 1px solid #FFFFFF2E; border-radius: 1.1rem; background: #FFFFFF12; box-shadow: none; }
+main.dg-page .list-hero .dg-tabs a { display: grid; gap: .1rem; padding: .6rem 1.15rem; border: 0; border-radius: .8rem; color: #FFFFFFD9; transition: background-color .2s, color .2s; }
+main.dg-page .list-hero .dg-tabs a b { color: inherit; font-size: .95rem; }
+main.dg-page .list-hero .dg-tabs a small { color: #FFFFFFA6; font-size: .72rem; font-weight: 500; }
+main.dg-page .list-hero .dg-tabs a:hover { background: #FFFFFF1A; color: #fff; }
+main.dg-page .list-hero .dg-tabs a[aria-current] { background: #fff; color: #0B1030; box-shadow: 0 10px 24px -14px #000000aa; }
+main.dg-page .list-hero .dg-tabs a[aria-current] small { color: #5A6382; }
+main.dg-page .list-hero .dg-tabs a:focus-visible { outline: 3px solid #FFF110; outline-offset: 2px; }
+main.dg-page .list-hero .dg-view { height: 2.75rem; padding: .25rem; gap: .25rem; border: 1px solid #FFFFFF2E; border-radius: .9rem; background: #FFFFFF12; }
+main.dg-page .list-hero .dg-view button { width: 2.5rem; border-radius: .65rem !important; background: transparent !important; color: #FFFFFFD9 !important; font-size: 1rem; }
+main.dg-page .list-hero .dg-view button:hover { background: #FFFFFF1A !important; }
+main.dg-page .list-hero .dg-view button[aria-pressed=true] { background: #fff !important; color: #0B1030 !important; }
+main.dg-page .list-hero .dg-view button:focus-visible { outline: 3px solid #FFF110; outline-offset: 1px; }
 main.dg-page .dg-card { position: relative; border: 0; border-radius: 1.25rem; box-shadow: 0 10px 30px -20px #0B103055; transition: translate .25s cubic-bezier(.16,1,.3,1), box-shadow .25s; }
 main.dg-page .dg-card.dg-click:hover { translate: 0 -4px; box-shadow: 0 22px 40px -22px #0000FE66; }
 main.dg-page .dg-card-media { position: relative; margin: .5rem .5rem 0; border-radius: .9rem; overflow: hidden; background: radial-gradient(75% 70% at 50% 35%, #fff, #E3E7F6); }

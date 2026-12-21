@@ -7451,3 +7451,21 @@ Verification on the integrated branch: workspace typecheck and production builds
   - Captured both pages in EN and VI. The band ends at 312 px; the filters start at 332 px (My orders) and the tabs at 430 px (My designs). No overlap and no page errors.
   - Typecheck clean; `npm test` 488/488; production build compiled.
 - Not checked: phones and tablets (out of scope by owner rule), Safari.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — My designs and My orders: controls inside the header band
+
+- Task: the owner asked for the catalog layout on both pages, with the bars and buttons placed above the thread and redesigned so they do not sink into the dark band and stay easy to use.
+- Changed:
+  - `orders/orders.tsx`, `designs/gallery.tsx`:
+    - a "My account" kicker above the title, like the catalog's;
+    - the filters (and, on My designs, the Saved / Requested tabs and the layout switch) moved into the band, above the thread.
+  - `account-lists.css`, styles for controls on the dark band:
+    - solid white pill fields with a search icon, the catalog search's shadow and a yellow focus ring;
+    - small spaced labels;
+    - tabs and the layout switch in a see-through frame, the chosen one solid white;
+    - "Clear filters" as a yellow outline button, shown only when a filter is on.
+  - The seam svg is pinned to the band bottom. It had sat 16 px low and covered the top of the "needs you" badge (also in bc42dc8c).
+- Checks:
+  - Captured both pages in EN and VI, plus My orders with a search typed. The focus ring and Clear filters showed; the badge is no longer covered; no page errors.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: phones and tablets (out of scope by owner rule), Safari.

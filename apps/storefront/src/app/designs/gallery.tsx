@@ -47,8 +47,7 @@ export function DesignGallery(){
   const key=(href:string|null)=>(e:React.KeyboardEvent)=>{if(href&&e.key==="Enter"){e.preventDefault();window.location.href=href;}};
   return <main className="design-page dg-page">
     <div className="list-hero"><Breadcrumbs trail={[["My designs"]]}/>
-    <header className="dg-heading"><div><h1>My designs</h1><p>Each design keeps every saved version; orders keep the exact version they used.</p></div><a className="dg-btn dg-primary" href="/catalog"><span className="dg-plus">+</span>New design</a></header>
-    <div className="list-hero-seam"><Seam color="#F5F6FC" below /></div></div>
+    <header className="dg-heading"><div><p className="list-kicker"><span/>My account</p><h1>My designs</h1><p>Each design keeps every saved version; orders keep the exact version they used.</p></div><a className="dg-btn dg-primary" href="/catalog"><span className="dg-plus">+</span>New design</a></header>
     <div className="dg-toolbar">
       <nav className="dg-tabs" aria-label="Design provenance"><a href="/designs?tab=saved" aria-current={!requested?"page":undefined}><b>Saved</b><small>Your own designs, and finished designs Dony made for you</small></a><a href="/designs?tab=requested" aria-current={requested?"page":undefined}><b>Requested</b><small>Work you asked Dony to design</small></a></nav>
       <div className="dg-view" role="group" aria-label="Layout"><button type="button" aria-pressed={layout==="grid"} aria-label="Card view" title="Card view" onClick={()=>chooseLayout("grid")}>▦</button><button type="button" aria-pressed={layout==="table"} aria-label="Table view" title="Table view" onClick={()=>chooseLayout("table")}>☰</button></div>
@@ -58,6 +57,7 @@ export function DesignGallery(){
       <label>Status<select disabled={busy} value={status} onChange={e=>filter("status",e.target.value)}><option value="">All statuses</option>{(requested?requestStates:["Saved"]).map(s=><option key={s} value={s}>{s}</option>)}</select></label>
       <button type="button" className="list-clear" disabled={busy||!(product||status)} onClick={clearFilters}>Clear filters</button>
     </div>
+    <div className="list-hero-seam"><Seam color="#F5F6FC" below /></div></div>
     {error?<div role="alert" className="design-alert"><p>{error}</p><button onClick={()=>setAttempt(attempt+1)}>Retry</button><a href="/login?return_to=%2Fdesigns">Sign in again</a></div>:busy?<p role="status" className="dg-empty">Loading your designs…</p>:<>
       {requested?(!requests.length?<section className="dg-empty"><h2>No matching requests</h2><p>Ask Dony to design for you from a product page.</p><a className="dg-btn" href="/catalog">Browse catalog</a></section>
         :layout==="grid"?<div className="dg-grid">{requests.map(r=><a className="dg-card dg-click" key={r.request_id} href={openRequest(r)}><div className="dg-card-media">{r.cover?.asset_id?<div className="dg-preview"><img loading="lazy" style={{width:"100%",height:"100%",objectFit:"contain"}} alt={`Latest design for ${r.name}`} src={`/api/design-requests/${r.request_id}/versions/${r.cover.version_id}/images/${r.cover.asset_id}`}/></div>:<DonyMark label={r.state==="Cancelled"?"Request cancelled":"No design yet"}/>}</div><div className="dg-card-body"><div className="dg-card-meta"><span className="dg-badge" data-state={r.state}>{r.state}</span></div><h2>{r.name}</h2><small>Submitted {when(r.created_at)}</small></div><span className="dg-open" aria-hidden="true">Open →</span></a>)}</div>
