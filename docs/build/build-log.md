@@ -7164,3 +7164,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - For QA: `tools/aut_cases.mjs --check` already failed on `dev` because `batch-policy`, `cancellation-refund` and `showroom-assets` are not mapped to a case. The new `telemetry` file is mapped to SYS-AUT-003; the other three were left for QA. The release review's R9 still lists monitoring as untested.
 - Service usage: local containers only. No Supabase, n8n or Vercel calls.
 - Remaining: review and merge; an approved SLO, 14-day log retention, traces, an error tracker, and request IDs on calls to Supabase and n8n. Hosted monitoring is not part of this work.
+
+### 2026-12-21 10:45 +07:00 — Thanh / Claude — dev-thanh-monitoring-rerun — Rerun on merged dev
+
+- Task: rerun the automated checks and the six 10_monitoring cases on merged `dev` `f74f522b`, and keep the evidence. Documentation only.
+- Changed: a new run folder for each case, both test case registers and test reports, the monitoring entry in the development plan, and this log.
+- Checks: typecheck of all three workspaces, both production builds, 484/484 tests and the alert rule tests passed. A first attempt ran too much at once and Windows ran out of memory; the checks passed when run one after another.
+- Results: SF-MON-001, SF-MON-002, ST-MON-001, ST-MON-002, SYS-MON-001 and SYS-MON-002 pass. The number of 5xx answers was identical in logs, metrics and k6.
+- Still open for QA: `tools/aut_cases.mjs --check` fails on `batch-policy`, `cancellation-refund` and `showroom-assets`.
+- Service usage: local containers only. No Supabase, n8n or Vercel calls.
+- Remaining: review and merge.
