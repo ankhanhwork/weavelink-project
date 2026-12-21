@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-04` |
 | Module name | Product Catalog |
-| Spec version | v1.4 |
+| Spec version | v1.5 (synced with website 2026-12-22) |
 | Author (team member) | Group B |
 | Date | 2026-09-27 |
 | Status | Final Group B demo specification; client operating approval not claimed |
@@ -15,9 +15,11 @@
 
 ## 1. Purpose and scope (mandatory)
 
-Provide public discovery of Dony's Published configurable garment bases and Dony-scoped catalog/design-rule administration. Dony is a made-to-order garment factory: catalogue entries describe garment types, supported materials, colours, print or embroidery methods, price rules and production constraints. They are not finished garments held in stock or available for immediate delivery. MVP priority (see [MVP scope](../../prd.md)): catalog browsing/detail is Must; keyword search, Product Finder, AI Compare, AI advisory and product administration (S16–S18) are Should; the design-rules editor (S19) is Could.
+Provide public discovery of Dony's Published configurable garment bases, the public Home (S01) and Contact (S03) pages, and Dony-scoped catalog, category and design-rule administration. Dony is a made-to-order garment factory: catalogue entries describe garment types, supported materials, colours, print or embroidery methods, price rules and production constraints. They are not finished garments held in stock or available for immediate delivery. MVP priority (see [MVP scope](../../prd.md)): catalog browsing/detail is Must; keyword search, Product Finder, AI Compare, AI advisory and product administration (S16–S18) are Should; the design-rules editor (S19) is Could.
 
-**In scope:** browse/search/detail; keyword search with a suggestion panel over Published products (Product Finder); AI Compare and product advisory over Published products; create/edit/archive; publish/hide; configure supported options, print areas and finite per-order capacity.
+**In scope:** Home storytelling page (S01) and Contact page (S03); browse/search/detail in the "showroom" catalogue; keyword search with a suggestion panel over Published products (Product Finder); Dony AI chat (compare, product advice, shopping policies) for signed-in Customers; create/edit/archive; publish/hide; configure supported options, garment surfaces, no-print zones and finite per-order capacity; manage catalogue categories (`/admin/products/categories`); read-only product list for Sales (`/consultant/products`).
+
+**Removed:** the About Dony page (S02) was removed by the owner on 2026-12-20; `/about` redirects to `/` and the menu no longer shows About (see spec-sync C-01).
 
 **Out of scope:** design creation is MFG-05; checkout/order is MFG-06; capacity is a validation limit, not inventory reservation. Standalone AI-written product copy remains outside this module. Policy retrieval applies to approved public Dony sources.
 
@@ -25,8 +27,9 @@ Provide public discovery of Dony's Published configurable garment bases and Dony
 
 | Actor | Role in this module | Where it comes from |
 | --- | --- | --- |
-| Guest/Member | Browses/searches Published products, compares products and, after login, asks advisory/follow-up questions | MFG-04 resolved contract; UC-G01/UC-G02 |
-| Sales Admin | Manages Dony's configurable garment bases and design rules | MFG-04 role boundary |
+| Guest/Member | Browses/searches Published products; after login uses Dony AI to compare products and ask advisory, policy and follow-up questions | MFG-04 resolved contract; UC-G01/UC-G02 |
+| Sales Admin | Manages Dony's configurable garment bases, categories and design rules | MFG-04 role boundary |
+| Sales | Views a read-only list of Published products | MFG-04 role boundary |
 | System | Validates assets, versions and visibility; maintains the search index and the keyword synonym set | MFG-04 function contract |
 
 ## 3. User scenarios and acceptance criteria (mandatory)
@@ -35,13 +38,20 @@ Provide public discovery of Dony's Published configurable garment bases and Dony
 
 Valid page/filter returns only Dony's Published configurable garment bases with integer-VND quote inputs and accurate pagination; empty data returns an empty list. The UI does not claim that a finished item is in stock or ready to ship.
 
+**Acceptance criteria**
+
+1. **Given** `/catalog`, **when** it loads, **then** Published garment styles are shown on a clothes rack ("showroom"), one card per style; a shared colour switch (White / Navy / Black) changes every card's photo; the card shows the "From" price at the MOQ and the lowest price a larger order reaches.
+2. **Given** the filter panel, **when** any filter (category tile, sub-category, industry, gender, material, print method, size, colour, price range) changes, **then** results reload in place without a page navigation; price applies when the field is left or Enter is pressed. Category tiles show no product count.
+3. **Given** a style card, **when** it is opened, **then** S15 shows the product with SKU, sizes, a 360° turntable of 24 photos (downloaded only when the shopper asks to turn it), material → colour selection and a quantity that can be typed or dragged across the price tiers.
+4. **Given** a quantity above `max_units_per_order` on S15, **when** it is entered, **then** the page shows "The maximum is 499 pieces per order." with a "Contact Dony for a quote" link to `/contact`, and the price table shows "500+ · Contact Dony for a quote".
+
 ### US-2 (Should): Search products
 
 Search accepts a trimmed keyword up to 100 characters plus allowlisted category/size/color/material/price filters; invalid range/sort returns 422/400 without broadening the query. How a keyword is matched against product data, and how suggestions are presented while typing, are specified in US-8 and sections 5.3–5.4.
 
 ### US-3 (Should): Add product
 
-Sales Admin creates a Draft with validated fields/assets and idempotency. Duplicate SKU anywhere in Dony's single catalogue conflicts; incomplete Draft is allowed.
+Sales Admin creates a Draft with validated fields/assets and idempotency. Duplicate SKU anywhere in Dony's single catalogue conflicts; incomplete Draft is allowed. MOQ below 10, a maximum outside 1–10000 or a MOQ above the maximum returns 422. If an optional unit cost is entered, any tier price below the 30%-margin floor returns 422 with "Every tier must be at least … VND to keep a 30% margin on the unit cost."
 
 ### US-4 (Should): Update product info
 
@@ -57,7 +67,7 @@ Publish requires all mandatory data and safe image; hide uses an explicit target
 
 ### US-7 (Should): Manage product catalog
 
-S16, S17, S18, S20, S19 expose permission-derived actions and optimistic concurrency. Product/design rule changes increment version.
+S16, S17, S18, S20, S19 expose permission-derived actions and optimistic concurrency. Product/design rule changes increment version. The product editor groups fields into the tabs Basics, Pricing, Sizes/colours/fabrics, Printing, Images and Production; S19 opens the same editor on the Printing tab.
 
 ### US-8 (Should): Find products with everyday keywords
 
@@ -75,13 +85,23 @@ A buyer who does not know Dony's catalogue wording can still reach the right pro
 
 ### US-9 (Should): Compare product bases with AI
 
-On S14 and S15, guests and members select 2–3 current Published products inside the right-hand shopping chat. The first choice limits search to its garment type, such as T-shirts or polos. S15 starts with the current product selected. Show the type, selected products, and side-by-side price tiers, material facts, print options, and order limits. Ground the verdict in the customer's stated needs and available facts. Guests may compare and view results. Free text requires sign-in with a safe return to the current screen and selection.
+On S14 and S15, a signed-in Customer selects 2–3 current Published products inside the Dony AI chat. The first choice limits search to its compare group, such as T-shirts or polos. S15 starts with the current product selected. Show the type, selected products, and side-by-side price tiers, material facts, print options, and order limits. Ground the verdict in the customer's stated needs and available facts. A guest who opens Dony AI sees "Sign in to use Dony AI." with a sign-in link that returns to the current screen; every chat action, including compare, returns 401 `AUTHENTICATION_REQUIRED` without a Customer session.
 
 ### US-10 (Should): Ask for product advisory
 
-The same panel offers Compare products, Ask about products, and Ask about shopping policies. Signed-in users can switch tasks in the conversation. Product advice is grounded in Published catalogue evidence and returns four candidates by default and eight maximum.
+The same chat handles comparison, product questions and shopping-policy questions in one conversation; the server classifies each free-text question (product, compare, policy, outside scope). Product advice is grounded in Published catalogue evidence and returns four candidates by default and eight maximum. Conversations are stored per Customer account, so they follow the account across devices; a Customer can start a new conversation and reopen earlier ones. After an answer the chat may show suggested follow-up questions.
 
-Policy answers use approved Dony sources. Retrieve narrative policy passages from Pinecone and use an approved structured source such as Google Sheets when the policy is maintained as records. Cite the sources used and say when evidence is missing or contradictory. Validate message length before calling AI. Classify free text into product, comparison, policy, or outside scope. An unrelated message gets a short refusal. On the fourth consecutive unrelated turn, show Dony's verified public phone and email. A relevant turn resets the count. Keep the latest five exchanges as context.
+Policy answers use approved Dony sources retrieved by the AI workflow (narrative passages from Pinecone, structured records such as Google Sheets) when policy retrieval is enabled; otherwise, or when the workflow cannot supply a verified answer, the chat replies "Verified policy information is unavailable for this question. Please contact Dony." Cite the sources used and say when evidence is missing or contradictory. Validate message length before calling AI. Classify free text into product, comparison, policy, or outside scope. An unrelated message gets a short refusal. On the fourth consecutive unrelated turn, show Dony's verified public phone and email. A relevant turn resets the count. Keep the latest five exchanges as context.
+
+### US-11 (Should): Manage catalogue categories
+
+1. **Given** a Sales Admin on `/admin/products/categories`, **when** the page loads, **then** it lists top-level categories and sub-categories with code, Vietnamese and English names, sort order, compare group, price key and the number of non-archived products.
+2. **Given** a new category, **when** saved, **then** a sub-category must have a top-level parent and a configured compare group, and a top-level category has no compare group; violations return 422 `INVALID_CATEGORY`, and an existing code returns 409 `DUPLICATE_CATEGORY`.
+3. Codes stay fixed and categories are never deleted, because products, model photos and print rules refer to them.
+
+### US-12 (Should): View products as Sales
+
+1. **Given** a Sales user, **when** `/consultant/products` opens, **then** it lists Published products sorted by name with name, SKU, category, minimum order and "Price from", with Previous/Next pages and no edit action.
 
 ### Edge cases
 
@@ -92,7 +112,7 @@ Policy answers use approved Dony sources. Retrieve narrative policy passages fro
 - A product that becomes Hidden or Archived becomes ineligible for search in the same commit; any stale physical index entry is suppressed before serving.
 - Foreign/missing/nonpublic product UUID returns 404 for the relevant actor.
 - Unsafe or oversized image is rejected before reference persistence.
-- Quantity beyond `max_units_per_order` returns 422 `CAPACITY_EXCEEDED`; S15/S30 offer "Contact Dony for a quote" for larger volumes (section 5.6.2).
+- Quantity beyond `max_units_per_order` returns 422 `CAPACITY_EXCEEDED`; S15/S30 offer "Contact Dony for a quote" (link to S03) for larger volumes (section 5.6.2).
 - Hidden or Archived product bases cannot start new design/order/payment work.
 
 ## 4. Flows (mandatory)
@@ -208,7 +228,7 @@ sequenceDiagram
 
 | FR ID | DBIZ2 Subfunction ID | Requirement (system MUST ...) | Actor | Priority |
 | --- | --- | --- | --- | --- |
-| FR-001 | F-PROD-001 | Return a paginated grid of Dony's Published configurable garment bases using allowlisted category and sort values, with public Home/About/Contact navigation. S02 /about and S03 /contact are read-only MVP pages; Contact has no form and company background facts do not override demo rules. | Guest/Member | Must |
+| FR-001 | F-PROD-001 | Return a paginated grid of Dony's Published configurable garment bases using allowlisted category and sort values, with public Home/Catalog/Contact navigation. S01 is a bilingual storytelling Home page (scroll-pinned chapters, 360°/3D garment, studio, work carousel, reviews). S03 `/contact` is read-only: Google map pinned to Dony's place, call and Zalo buttons, email, social links and "what to prepare"; it has no form. `/about` redirects to `/`. | Guest/Member | Must |
 | FR-002 | F-PROD-002 | Return a product detail and options for a canonical product UUID; nonpublic products return 404. | Guest/Member | Must |
 | FR-003 | F-PROD-003 | Search using bounded keywords and allowlisted filters without broadening invalid queries. | Guest/Member | Should |
 | FR-004 | F-PROD-004 | Show management actions only for Dony Sales Admins. | Sales Admin | Should |
@@ -225,14 +245,17 @@ sequenceDiagram
 | FR-015 | F-PROD-012 | Return the product attributes recognised in the query (colour, category, material, feature) as match reasons, derived only from catalogue data and the versioned synonym set. | Guest/Member | Should |
 | FR-016 | F-PROD-012 | Restrict a query to one category when a scope is supplied, rejecting any scope value outside the allowlist. | Guest/Member | Should |
 | FR-017 | F-PROD-012 | Keep the search index consistent with product visibility and version: index on publish, refresh on version increase, remove on hide/archive. | System | Should |
-| FR-018 | F-PROD-013 | Allow a Guest/Member to pick 2-3 Published products of the same garment type in the S14/S15 chat and open an AI Copilot comparison table with pricing by quantity tier, material attributes, pros/cons, and a consolidated verdict. | Guest/Member | Should |
+| FR-018 | F-PROD-013 | Allow a signed-in Customer to pick 2-3 Published products of the same compare group in the S14/S15 Dony AI chat and open a comparison table with pricing by quantity tier, material attributes, pros/cons, and a consolidated verdict. | Member | Should |
 | FR-019 | F-PROD-013 | Filter the in-chat picker to the first selected garment type and reject mixed types again on the server. | Guest/Member | Should |
-| FR-020 | F-PROD-013 / F-PROD-014 | Allow Guest users to view AI-generated comparison output without free-form chat, but require login before sending free-text questions with a safe `return_to` that returns to the comparison context. | Guest/Member | Should |
+| FR-020 | F-PROD-013 / F-PROD-014 | Require a Customer session for every Dony AI action (compare, advisory, policy, history); show guests a sign-in prompt with a safe `return_to` to the current screen. | Guest/Member | Should |
 | FR-021 | F-PROD-014 | Support free-form advisory mode without requiring product pre-selection or compare mode by extracting intent from the Published catalog and limiting candidate suggestions to 4 by default and 8 maximum before generating a response. | Guest/Member | Should |
 | FR-022 | F-PROD-013 / F-PROD-014 | When a follow-up question is asked during a comparison and matches one of five technical criteria (breathability / sweat management, wash durability, wrinkle resistance, abrasion resistance, or suitable print method), answer directly from the corresponding field on the products being compared, not from general knowledge. | Guest/Member | Should |
 | FR-023 | F-PROD-013 / F-PROD-014 | When the question concerns print suitability or multi-colour/fine-detail execution, compare `PrintMethod` data against the target product `material_label`, and if the selected method is unsuitable, warn the user and suggest a replacement method. | Guest/Member | Should |
 | FR-024 | F-PROD-013 / F-PROD-014 | Reuse the existing `capacity` / MOQ fields from `Product` to answer feasibility questions about quantities and timing without introducing a new factory-capacity-by-month concept. | Guest/Member | Should |
 | FR-025 | F-PROD-013 / F-PROD-014 | Ground every AI conclusion (price, material, durability, printing, etc.) in `MaterialProfile`, `PrintMethod`, and `Product` data; if required data is missing, return the fixed fallback: "Chưa đủ dữ liệu, Dony sẽ liên hệ trực tiếp." | System | Should |
+| FR-026 | DBIZ3 extension | Store Dony AI conversations per Customer account, list them, start a new conversation and reopen an earlier one; return suggested follow-up questions. | Member | Should |
+| FR-027 | DBIZ3 extension | Let a Sales Admin create and edit catalogue categories and sub-categories (names, sort order, compare group, price key) without deleting them. | Sales Admin | Should |
+| FR-028 | DBIZ3 extension | Show Sales a read-only paginated list of Published products. | Sales | Should |
 
 ### 5.1.1 Field-level input / output contract
 
@@ -240,7 +263,7 @@ Each comma-separated item below is a named field. `Optional` means the field may
 
 | FR ID | Input field | Type | Required | Output field | Type | Notes / validation |
 | --- | --- | --- | --- | --- | --- | --- |
-| FR-001 | category, page, page_size, sort | Allowlisted values / integers | Optional | Published product grid | Paginated object | page >=1; size 1-100 |
+| FR-001 | q, cat, sub, industry, audience, print, size, color, material, min/max price, sort, page, page_size | Allowlisted values / integers | Optional | Published style cards, facets, category tree, industries, suggestions | Paginated object | page >=1; size 1-100; unknown category/sub-category/industry 422; sort ∈ relevance, name, created_at, price low→high, price high→low |
 | FR-002 | product UUID | UUID | Yes | product detail/options | Object | Nonpublic product 404 |
 | FR-003 | keyword, filters, price range, page | String / allowlisted values | Optional | search results | Paginated object | Keyword <=100; invalid values rejected |
 | FR-004 | authenticated Dony Sales Admin session | Session | Yes | S16 management list/actions | View model | Non-Dony-admin access prohibited |
@@ -259,24 +282,27 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | FR-017 | product_id, version, status | UUID / integer / enum | Yes | index entry state | Object | Search eligibility changes atomically with visibility/version; stale index entries must never be served |
 | FR-018 | compare_selection, compare_group, product_ids | Array of UUIDs / enum / strings | Yes (2-3 products) | comparison view model | Object | Products must share the same garment type |
 | FR-019 | compare_group, compare_selection | Enum / array | Yes | UI state | Object | Other garment types are excluded from the picker |
-| FR-020 | guest_session, compare_context, question, return_to | Session / object / string / string | Yes for chat question; optional for view-only comparison | comparison page / chat request | Object | Guest may view but cannot send free-form chat until login |
+| FR-020 | session, compare_context, question, return_to | Session / object / string / string | Yes | chat response or 401 | Object | No Customer session: 401 `AUTHENTICATION_REQUIRED` ("Sign in to use Dony AI.") |
 | FR-021 | intent_query, catalog_context | String / object | Yes | advisory candidate list + response | Object | Candidate count defaults to 4 and caps at 8 |
 | FR-022 | follow_up_question, active_compare_set | String / array | Yes | direct answer | String | Must answer against selected products only; no generic answer |
 | FR-023 | print_question, selected_material_label, print_method | String / string / string | Yes | method recommendation | Object | Warn if selected method is incompatible with `material_label` and propose alt |
 | FR-024 | quantity_request, product, time_horizon | String / object / string | Optional | feasibility response | String | Uses `capacity` / MOQ from Product; no new factory-capacity field |
 | FR-025 | compare_data, product_data, material_data, print_data | Object / arrays | Yes | AI verdict / response | Object | Must ground in Product + MaterialProfile + PrintMethod; if data incomplete use fallback text |
+| FR-026 | mode (`new_conversation`, `suggest`), conversation_id | Enum / UUID | Optional | conversation_id, exchanges, conversations, suggestions | Object | Customer session only; history uses the latest five exchanges as context |
+| FR-027 | code, parent_code, name_vi, name_en, sort_order, compare_group, price_key | Strings / integer | Yes | saved category | Object | Sales Admin only; 409 `DUPLICATE_CATEGORY`; 422 `INVALID_CATEGORY`; no delete |
+| FR-028 | page | Integer | Optional | products (name, sku, category, min_order_quantity, price_from), total | Paginated object | Sales or Sales Admin; Published only; sorted by name |
 
 ### 5.2 Business rules
 
 | Rule ID | Rule | Why it exists |
 | --- | --- | --- |
-| BR-001 | SKU is unique across Dony's single product catalogue; canonical public route uses globally unique UUID. Buyer companies and Reseller Shops do not own separate product catalogues. | Avoid duplicate Dony catalog entries without implying multi-tenant product ownership. |
-| BR-002 | Base prices and surcharges are nonnegative integer VND; capacity is integer 1-10000; `min_order_quantity` is an integer 1..capacity. The Dony reference price list (section 5.6.2) sets MOQ 10 and capacity 499 for every product; Staff may adjust both per product. | Keep pricing and production quantities bounded and deterministic. |
+| BR-001 | SKU is unique across Dony's single product catalogue; canonical public route uses globally unique UUID. Buyers do not own separate product catalogues. | Avoid duplicate Dony catalog entries without implying multi-tenant product ownership. |
+| BR-002 | Base prices and surcharges are nonnegative integer VND; capacity is integer 1-10000; `min_order_quantity` is an integer 10..capacity. The Dony reference price list (section 5.6.2) sets MOQ 10 and capacity 499 for every product; Staff may adjust both per product. | Keep pricing and production quantities bounded and deterministic. |
 | BR-003 | Publish requires name, SKU, volume_pricing_tiers, category, safe image, sizes, colors, materials and capacity. | Prevent incomplete public products. |
 | BR-004 | Images are PNG/JPEG/WebP, actual MIME checked/scanned, <=10 MiB each and <=5/request. | Protect users and storage. |
 | BR-005 | Lifecycle is Draft → Published ↔ Hidden → Archived; archive is terminal. Drafts can be hard deleted. | Make visibility transitions explicit and allow cleanup of mistakes. |
 | BR-006 | Rule/product changes increase product version, lazily invalidating unsubmitted quotes at checkout; submitted orders retain immutable snapshots. | Preserve current quotes and historical order values securely without cross-module side effects. |
-| BR-007 | S19 owns sizes, colors, materials, print methods/areas, surcharges and capacity; 2D preview required, 3D excluded. | Define supported customization scope. |
+| BR-007 | The product editor owns sizes, colors, materials, print methods, surcharges and capacity; S19 (Printing tab) owns the calibrated garment surface per size and side and the no-print zones (buttons, zips, pockets) drawn on the calibrated photo. Printable zones come from the calibrated photos and frames and are versioned with the product. 3D model preview is an MFG-05 pilot for selected styles. | Define supported customization scope. |
 | BR-008 | An order's aggregate garment quantity is the sum across all sizes. Select exactly one volume tier using that aggregate; its unit price applies to every garment in the order (not marginal/progressive pricing). Each selected `option_surcharge_vnd` is per garment and is multiplied by that garment quantity. Merchandise subtotal sums all size/option combinations; shipping, tax and design fee are separate lines. MOQ validation is against aggregate quantity, not each size. | Make mixed-size quotes deterministic and prevent tier/surcharge ambiguity. |
 | BR-009 | Only current `Published` products are eligible for search; a visibility change removes or restores eligibility immediately. Stale physical index entries are suppressed before serving, even if index maintenance is asynchronous. | Keep non-public catalogue data out of discovery (aligned with BR-005). |
 | BR-010 | Relevance never overrides a hard constraint: category scope, allowlisted filters and price bounds constrain eligible matches server-side before counts and result limits are calculated. MOQ and per-order capacity remain order validation rules; discovery does not assume an order quantity. | Ranking is a presentation order, not an authorisation or validation rule. |
@@ -287,6 +313,9 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | BR-015 | Comparison is only allowed among products of the same garment type; a single compare session supports at most 3 products. | Preserve meaningful comparison scope and align with product grouping rules. |
 | BR-016 | Colours are variants of one product, not separate Product records; all colours on one product share the same price table. Which colours are offered depends on the selected material (section 5.6.3). | Keep color variation simple and consistent with the price model. |
 | BR-017 | AI conversation context is limited to the most recent 5 Q&A exchanges in a sliding window to control token growth. | Bound conversational memory and keep the feature responsive. |
+| BR-018 | When a product has an optional unit cost, every tier price must keep at least a 30% margin on price (floor rounded up to 1,000 VND) (owner decision 2026-12-16). | Prevent loss-making price tiers. |
+| BR-019 | Dony AI is available only to signed-in Customers; guests can browse and search but cannot chat or compare with AI. | Tie AI use and history to an account and bound AI cost. |
+| BR-020 | Catalogue category codes are fixed and categories are not deleted; a sub-category always has one compare group. | Products, photos, print rules and comparison depend on them. |
 
 ### 5.3 Keyword matching model (F-PROD-012)
 
@@ -351,13 +380,13 @@ Each comma-separated item below is a named field. `Optional` means the field may
 
 ### 5.5 AI Compare and advisory (F-PROD-013 / F-PROD-014)
 
-Product Finder remains F-PROD-012 with FR-012..017. AI Compare uses F-PROD-013 and UC-G04; advisory uses F-PROD-014 and UC-G05. FR-018..025 add the new requirements without renumbering existing IDs; these are new DBIZ3 identifiers, not asserted DBIZ2 mappings. FR-025 is a mandatory grounding constraint when this Should extension is enabled, not an independent Must AI release target.
+Product Finder remains F-PROD-012 with FR-012..017. AI Compare uses F-PROD-013 and UC-G04; advisory uses F-PROD-014 and UC-G05. FR-018..026 add the new requirements without renumbering existing IDs; these are new DBIZ3 identifiers, not asserted DBIZ2 mappings. FR-025 is a mandatory grounding constraint when this Should extension is enabled, not an independent Must AI release target.
 
 Recheck current Published visibility and same-type selection at the application boundary before serving comparison data; disabled UI controls alone are insufficient. Ground conclusions in Product, MaterialProfile and PrintMethod. A Product may offer multiple materials: use the relevant supported material and its matching profile, and do not apply one profile's claims to every option. Unavailable profiles use the fixed fallback. Colours are variants of one product and share the same price table in MVP; colour selection adds no surcharge. Other existing material/print surcharges and aggregate quantity tiers remain governed by BR-008. Display catalogue prices and assumptions, not a confirmed quote.
 
 The five technical follow-up criteria are answered from the corresponding fields of the active comparison set. For multi-colour/fine-detail printing, check material compatibility and warn about an unsuitable method, suggesting a supported alternative only when evidenced. Existing MOQ/per-order capacity can establish quantity limits; they cannot establish factory availability or promise a delivery date without supporting product data. This feature does not change MFG-10 throughput/scheduling policy.
 
-The backend calls the external AI workflow service over synchronous HTTPS using a versioned JSON request/response contract. A request identifies compare or advisory mode, carries the user's question when present, only the required allowlisted Published Product/MaterialProfile/PrintMethod facts and product IDs/versions, and the latest five Q&A exchanges. The workflow has no direct database access. Its response uses a fixed schema containing the answer, candidate product IDs when applicable, and evidence references to supplied product fields; the backend validates the schema, evidence and current Published status before returning it. Provider/model and endpoint credentials are Plan/runtime configuration; credentials remain backend-only. Use a 15-second timeout, no automatic retry, and a safe recoverable error on timeout or dependency failure; do not expose raw provider errors or log prompts/responses. Keep conversation state server-side for the active user/session with a 30-minute TTL, retain at most the latest five exchanges, and clear it on logout or expiry. Restoring a guest comparison after login does not authorize guest analytics collection or guest-to-customer stitching; MFG-11's existing authenticated-only evidence boundary remains unchanged.
+The backend calls the external AI workflow service over synchronous HTTPS using a versioned JSON request/response contract. A request identifies compare or advisory mode, carries the user's question when present, only the required allowlisted Published Product/MaterialProfile/PrintMethod facts and product IDs/versions, and the latest five Q&A exchanges. The workflow has no direct database access. Its response uses a fixed schema containing the answer, candidate product IDs when applicable, and evidence references to supplied product fields; the backend validates the schema, evidence and current Published status before returning it. Provider/model and endpoint credentials are Plan/runtime configuration; credentials remain backend-only. Use a 15-second timeout, no automatic retry, and a safe recoverable error on timeout or dependency failure; do not expose raw provider errors or log prompts/responses. Keep conversations server-side per Customer account (several conversations per account, each with its selection and exchanges); send only the latest five exchanges to the workflow. A shared request budget and at most two concurrent AI calls bound cost; when the budget is used up the chat returns a recoverable "unavailable" error. Four consecutive outside-scope questions add Dony's phone and email to the refusal. MFG-11's existing authenticated-only evidence boundary remains unchanged.
 
 
 ### 5.6 Catalogue structure, reference pricing, materials and print compatibility (owner decision 2026-11-23)
@@ -416,9 +445,9 @@ This section records the owner-approved restructure of the Dony catalogue. Where
 - Variant images are kept per product × material × colour; until an image exists, the product image is used (S15).
 
 
-### Deferred merge product policy (MFG-10)
+### Production fields used by MFG-10 Batch
 
-After MFG-10 activation, Sales Admin maintains `merge_enabled` per product and an inclusive `small_order_max_quantity` for eligible flexible quotes. A disabled product has no flexible option. When enabled, the threshold must be an integer between the product MOQ and its existing per-order capacity; quantity is aggregated across sizes. These fields do not change ordinary MOQ, volume pricing or order quantity bounds. Product/rule edits use the existing expected-version check, invalidate unsubmitted quotes and preserve submitted commercial snapshots.
+The Production tab of the product editor holds the fields below; a product with `merge_enabled` ("Enable flexible production terms"), a production type key and a saved capacity profile can be offered for Batch production. MFG-10 v5.1 owns how they are used. After MFG-10 activation, Sales Admin maintains `merge_enabled` per product and an inclusive `small_order_max_quantity` for eligible flexible quotes. A disabled product has no flexible option. When enabled, the threshold must be an integer between the product MOQ and its existing per-order capacity; quantity is aggregated across sizes. These fields do not change ordinary MOQ, volume pricing or order quantity bounds. Product/rule edits use the existing expected-version check, invalidate unsubmitted quotes and preserve submitted commercial snapshots.
 
 Sales Admin also enters `daily_output_capacity` as a positive integer garments per Monday–Friday working day for a saved production-type/material capacity profile. Same-profile products share the profile rather than multiplying factory capacity by SKU. This throughput is different from existing per-order capacity and small-order quantity threshold. An absent/zero/invalid profile cannot produce a flexible quote or feasible scheduling estimate; show the missing configuration and reject invalid writes with 422. Capacity edits increment the profile/version and require revalidation of unstarted proposed/approved allocations, without rewriting accepted customer price or maximum due date. Started assignments retain their audit snapshot. MFG-10 calculates quantities, required workdays and residual scheduled slots; Admin reviews separate decoration and approves actual production.
 
@@ -437,8 +466,9 @@ For the Should analytics extension, S15 contributes a validated `product_viewed`
 | ProductVersion | product_id, version, rule/price snapshot | Quotes reference current version |
 | ProductSearchIndex | product_id, product_version, indexed_text (accented and unaccented), field weights, curated popularity score, updated_at | Logical derived search projection of current Published product data, not a mandated physical table. Popularity comes from a separate static, versioned server configuration, not query/click/view telemetry. Visibility/version checks suppress stale entries before serving; publish/edit/hide/archive update search eligibility atomically. Physical indexing is a Plan decision |
 | SearchSynonymSet | version, entries (input terms → catalogue terms), updated_by, updated_at | Server-owned and versioned; referenced by every suggestion response so a result can be reproduced |
-| ChatMessage | id, chat_session_id, sender_type, message, response, created_at, question_type, product_ids[] | Stores the recent 5-turn sliding window for follow-up questions and grounded answers. |
-| ChatSession | id, customer_id, guest_session_id, created_at, updated_at, context_window_limit, active_compare_product_ids[] | Tracks the latest conversation context for AI-assisted comparison and advisory mode; `customer_id` is null for guests, who can view only but cannot free-text chat. |
+| ChatMessage | question, answer, action?, out_of_scope flag | Stored as entries of the conversation's `exchanges` array; the latest five are sent as context. |
+| ChatSession | conversation_id, user_id, selection (product UUIDs), exchanges, version, updated_at | Stored as `catalog_account_conversations`; one Customer account may own several conversations; there are no guest conversations. |
+| CatalogCategory | code, parent_code, name_vi, name_en, sort_order, compare_group, price_key | Two-level category tree; sub-categories map to one compare group. |
 | PrintMethod | name, multicolor_support, fine_detail_support, compatible_materials[], incompatible_materials[], notes | Used to validate whether a requested print method fits a product's material; consult `material_label` and `Product` when generating recommendations. |
 | MaterialProfile | material_label (key), durability, breathability, wash_durability, wrinkle_resistance, abrasion_resistance, stain_resistance, suited_occupations[], suited_seasons[], pros[], cons[], printable_methods[] | Provides the technical grounding for AI comparison, pricing context, and print suitability; must align exactly with Product.material_label. |
 
@@ -446,13 +476,17 @@ For the Should analytics extension, S15 contributes a validated `product_viewed`
 
 | Screen ID | Screen name | Priority | Screen Spec file |
 | --- | --- | --- | --- |
-| S01 | Home and catalog entry | Must | `screens/S01-home-page.md` |
+| S01 | Home storytelling page and catalog entry | Must | `screens/S01-home-page.md` |
+| S02 | About Dony (removed 2026-12-20; `/about` redirects to `/`) | — | `screens/S02-about-dony.md` |
+| S03 | Contact | Must | `screens/S03-contact.md` |
 | S14 | Product catalog, Product Finder, AI Compare and advisory | Must (search/Finder/AI: Should) | `screens/S14-product-catalog.md` |
 | S15 | Product detail, design entry and pinned AI Compare | Must (AI: Should) | `screens/S15-product-detail.md` |
 | S16 | Product management | Should | `screens/S16-admin-products.md` |
 | S17 | Product creation | Should | `screens/S17-product-create.md` |
 | S18 | Product edit/archive | Should | `screens/S18-product-edit.md` |
-| S19 | Design rules and capacity | Could | `screens/S19-product-design-rules.md` |
+| S19 | Design rules: garment surfaces and no-print zones | Could | `screens/S19-product-design-rules.md` |
+| — | Category management (`/admin/products/categories`) | Should | Screen spec to be added in step 2 |
+| — | Sales product list (`/consultant/products`) | Should | Screen spec to be added in step 2 |
 
 ## 8. Success criteria (mandatory)
 
@@ -464,7 +498,8 @@ For the Should analytics extension, S15 contributes a validated `product_viewed`
 | SC-004 | Everyday keyword input reaches the right product base. | Run the agreed keyword test set (unaccented, shortened, joined, one-character typo, colour plus category, SKU) and record the expected product in the first five suggestions for each case. |
 | SC-005 | Search never exposes non-public products and never widens a rejected query. | Include Draft/Hidden/Archived products in the test catalogue and assert they are absent from every suggestion and result, including a full-SKU query; assert invalid scope/filter values return 422. |
 | SC-006 | Suggestions are fast enough to type against, and unproductive searches are visible. | With 50 Published products, run at least 1,000 requests at 20 concurrent users in the documented staging environment; measure p95 end-to-end and response-to-panel latency against section 9 targets. Measure zero-result share on the controlled discovery keyword test set, excluding intentional no-match/security cases. This does not authorize runtime query analytics. |
-| SC-007 | AI Compare/advisory honors scope, access and evidence boundaries. | Check 2–3 Published products of one garment type, S15 pinning, guest chat gating/return context, candidate caps, five-exchange context, colour-invariant pricing, technical/print grounding and missing-data fallback. |
+| SC-007 | AI Compare/advisory honors scope, access and evidence boundaries. | Check 2–3 Published products of one compare group, S15 pinning, guest sign-in prompt and 401 for every chat call, candidate caps, five-exchange context, colour-invariant pricing, technical/print grounding and missing-data fallback. |
+| SC-008 | Price and quantity rules hold on S15 and in the editor. | Enter 9, 10, 499 and 500 on S15; save a tier below the 30% margin floor in the editor and expect 422. |
 
 ## 9. Assumptions
 
@@ -484,8 +519,8 @@ For the Should analytics extension, S15 contributes a validated `product_viewed`
 | # | Question | Blocking? | Owner | Status |
 | --- | --- | --- | --- | --- |
 | 1 | Are any product lifecycle, visibility, image, capacity or quote-invalidation decisions still undecided? | No | Group B | Resolved for the original catalogue lifecycle; search-specific implementation questions are listed below. |
-| 2 | [NEEDS CLARIFICATION: Where does keyword matching run: database full-text search with an unaccent extension, or an in-application index?] | No | Group B (Plan step) | Open — both satisfy sections 5.3–5.4; the choice must preserve visibility/version guarantees and meet the agreed scale and latency targets. |
-| 3 | [NEEDS CLARIFICATION: Who owns the synonym set and where is it stored: repository file or an administered table with a screen?] | No | Group B | Open — section 5.3 rule 3 requires versioning either way. |
+| 2 | Where does keyword matching run? | No | Group B (Plan step) | Resolved in the website: an in-application index built per request from current Published data (sized for the classroom catalogue), so visibility and version are always current. |
+| 3 | Who owns the synonym set and where is it stored? | No | Group B | Resolved in the website: a versioned repository configuration (`synonym_set_version`) without an administration screen. |
 | 4 | What popularity metric, score contribution, debounce interval and latency measurement load will be used? | No | Group B | Resolved: use static versioned server-curated popularity (no query/click/view telemetry), cap its score contribution at 10% of relevance, debounce 250 ms, and measure p95 over at least 1,000 requests at 20 concurrent users with 50 Published products in staging; see sections 5.3–5.4 and 9. |
 | 5 | What AI workflow contract, catalogue handoff, configuration, timeout/error behavior and conversation storage will be used? | No | Group B (Plan step for provider/model and endpoint configuration) | Resolved: synchronous HTTPS JSON, allowlisted Published catalogue facts and versioned IDs only, schema/evidence validation, backend-only credentials, 15-second timeout with no retry and a safe recoverable error, and server-side session context with a 30-minute TTL capped at five exchanges; see section 5.5. |
 
@@ -508,4 +543,4 @@ The repository DBIZ2 baseline is [`docs/spec/docs/function-list.md`](../docs/fun
 - [x] All functions, entities, screens and lifecycle rules are traceable.
 - [x] MVP priority and demo assumptions are explicit.
 - [x] Keyword search is specified end to end: scenario, flow, functional requirements, matching model, panel states and measurable criteria.
-- [ ] Select the physical search index and synonym storage/administration approach at Plan before implementing F-PROD-012; ranking and performance verification parameters are resolved in section 10.
+- [x] Physical search index and synonym storage are resolved in section 10.

@@ -188,6 +188,11 @@ Không cần spec: `/auth/callback` (trang kỹ thuật nhận phiên), staff `/
 - Đổi: FR-001 (20 dòng/trang trên S48, page_size 10/20/50, lọc mặc định ẩn Deleted), FR-003 (Supabase Auth gửi email; trạng thái Delivered/Failed/Pending), FR-004 (trang riêng "Add employee" `/system/staff/new`, 1–3 vai trò, Idempotency-Key bắt buộc), FR-007 (xác nhận bằng cách gõ lại work email), BR-002 (Invited chỉ thành Active khi nhận lời mời), BR-005 (áp dụng cho cả tạm ngưng), BR-007 (Individual buyer; Reseller Shop chỉ còn bản ghi cũ).
 - Bỏ: "MVP chưa có giao diện quản lý nhân viên/nhận lời mời; tài khoản dựng sẵn"; email outbox.
 
+### MFG-04 (v1.5)
+- Thêm: FR-026 (lịch sử Dony AI theo tài khoản, nhiều cuộc hội thoại, câu hỏi gợi ý), FR-027 (quản lý danh mục `/admin/products/categories`), FR-028 (Sales xem danh sách sản phẩm chỉ đọc `/consultant/products`); BR-018 (giá vốn tuỳ chọn, mọi bậc giữ biên 30%), BR-019 (Dony AI chỉ cho khách đã đăng nhập), BR-020 (mã danh mục cố định, không xoá); US-11, US-12; tiêu chí chấp nhận cho US-1 (showroom, lọc tại chỗ, 360° 24 ảnh, >499 liên hệ báo giá); SC-008; entity CatalogCategory.
+- Đổi: FR-001 (Home kể chuyện, Contact chỉ đọc có bản đồ/Zalo/email/mạng xã hội, `/about` chuyển về `/`; bộ lọc và sort thật), FR-018 (chỉ khách đăng nhập, theo compare group), FR-020 (mọi thao tác chat cần đăng nhập, 401), BR-002 (MOQ 10..capacity), BR-007 (S19 = bề mặt áo đã hiệu chỉnh + vùng cấm in; bỏ "3D excluded"); US-9/US-10 (chat thống nhất, chính sách qua workflow hoặc câu trả lời cố định); §5.5 (hội thoại lưu theo tài khoản thay cho TTL 30 phút; ngân sách và tối đa 2 lời gọi AI đồng thời); mục "Deferred merge product policy" thành "Production fields used by MFG-10 Batch"; ChatSession/ChatMessage theo bảng `catalog_account_conversations`; câu hỏi mở #2, #3 đã giải quyết (index trong ứng dụng, synonym trong repo).
+- Bỏ: Guest xem kết quả so sánh không cần đăng nhập; S02 About trong điều hướng (ghi là đã bỏ, xem C-01).
+
 ## 7. Ảnh chưa chụp được
 
 (Điền ở bước 3.)
