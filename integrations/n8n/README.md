@@ -6,7 +6,7 @@ The 20 December 2026 [migration inventory](account-migration.vi.md#2-bản-đồ
 
 ## Destination drafts — 20 December 2026
 
-The five webhook workflows in the `group-b-final` Personal project are published. All five returned 200 with authenticated synthetic inputs and 403 with missing or incorrect authentication. Local Storefront uses Dony AI v2, segmentation and Personal-photo Try-on. Storefront Preview on `dev` uses Dony AI v2. Storefront Production uses Copilot v1 and Personal-photo Try-on. Staff uses Analytics Explainer on localhost, Preview on `dev` and Production. All listed environments use `group-b-final`. Synthetic Try-on remains inactive.
+The five webhook workflows in the `group-b-final` Personal project are published. All five returned 200 with authenticated synthetic inputs and 403 with missing or incorrect authentication. Local Storefront uses Dony AI v2, segmentation and Personal-photo Try-on. Storefront Preview on `dev` uses Dony AI v2. Storefront Production uses Copilot v1 and Personal-photo Try-on. Copilot v1 cannot classify chat questions (`mode: route`), so most typed questions fail there with 503 until the owner approves Dony AI v2 for Production ([SYS-MON-004](../../docs/testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-003_2026-12-21/result.md)). Staff uses Analytics Explainer on localhost, Preview on `dev` and Production. All listed environments use `group-b-final`. Synthetic Try-on remains inactive.
 
 | Workflow | Nodes | Webhook path |
 |---|---:|---|

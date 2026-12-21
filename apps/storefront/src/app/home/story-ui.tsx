@@ -2,11 +2,14 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type MouseEvent, type PointerEvent } from "react";
 import type { Lang } from "@weavelink/auth/language";
 import { copy } from "./copy";
+import dynamic from "next/dynamic";
 
 // "Make yours" studio. The garments are the real front photos used by the WeaveLink designer
 // (/design-templates/*-spin-v1/white/00.webp + mask). Fabric colour is dyed onto the photo's own shading, and a logo is
 // stitched on at the garment's logo spot. A visitor's own logo never leaves the device (object URL only).
 const S = 720;
+// three.js is about 600 KB: it loads only when the studio is near the screen (the layer mounts on `near`).
+const Garment3D = dynamic(() => import("./garment-3d").then(m => m.Garment3D), { ssr: false });
 type Spot = { name: string; x: number; y: number; s: number };
 const products: { id: string; name: string; spots: Spot[] }[] = [
   { id: "sport-top", name: "T-shirt", spots: [{ name: "Chest", x: 452, y: 250, s: 84 }, { name: "Centre", x: 360, y: 300, s: 150 }] },
@@ -71,6 +74,7 @@ function stitch(target: HTMLCanvasElement, logo: HTMLImageElement | null, spot: 
 export function UniformStudio({ lang }: { lang: Lang }) {
   const t = copy(lang).studio;
   const live = useRef<HTMLCanvasElement>(null), next = useRef<HTMLCanvasElement>(null), mark = useRef<HTMLCanvasElement>(null), seam = useRef<HTMLSpanElement>(null), stage = useRef<HTMLDivElement>(null), ring = useRef<SVGCircleElement>(null);
+  const [three, setThree] = useState<"loading" | "ready" | "missing" | "off">("loading"), [logoImg, setLogoImg] = useState<HTMLImageElement | null>(null);
   const [near, setNear] = useState(false), [prod, setProd] = useState(0), [col, setCol] = useState(0), [logo, setLogo] = useState<"dony" | "own" | "none">("dony"), [spot, setSpot] = useState(0), [ownName, setOwnName] = useState("");
   const st = useRef({ bases: new Map<string, Base>(), logos: new Map<string, HTMLImageElement>(), shown: { prod: -1, col: -1 }, origin: { x: 50, y: 50 }, ownUrl: "", busy: Promise.resolve() });
   const base = useCallback(async (i: number) => { const id = products[i].id, m = st.current.bases; if (!m.has(id)) m.set(id, await prepare(id)); return m.get(id)!; }, []);
@@ -117,6 +121,7 @@ export function UniformStudio({ lang }: { lang: Lang }) {
       const m = st.current.logos; let img: HTMLImageElement | null = null;
       if (src) { if (!m.has(src)) m.set(src, await load(src)); img = m.get(src)!; }
       if (dead) return;
+      setLogoImg(img);
       stitch(c, img, sp);
       if (!img || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const l = (sp.x - sp.s / 2) / S * 100, r = 100 - (sp.x + sp.s / 2) / S * 100;
@@ -146,15 +151,19 @@ export function UniformStudio({ lang }: { lang: Lang }) {
   const summary = t.summary(pName, cName, logo === "none" ? null : logo === "dony" ? t.donyShort : t.yoursShort, spName);
 
   return <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_1fr]">
-    <div ref={stage} onPointerMove={tilt} onPointerLeave={flat} className="studio relative mx-auto aspect-square w-full max-w-[34rem] [perspective:900px]">
+    <div ref={stage} onPointerMove={three === "ready" ? undefined : tilt} onPointerLeave={flat} className="studio relative mx-auto aspect-square w-full max-w-[34rem] [perspective:900px]">
       <div aria-hidden="true" className="absolute inset-[4%] rounded-full bg-[radial-gradient(closest-side,#3D4BFF55,transparent_70%)]" />
-      <div className="studio-card relative size-full [container-type:size]">
+      {/* The photo studio stays underneath: it is the poster while the 3D garment loads, and the fallback without WebGL. */}
+      <div className={`studio-card relative size-full [container-type:size] transition-opacity duration-700 ${three === "ready" ? "pointer-events-none opacity-0" : ""}`}>
         <canvas ref={live} width={S} height={S} role="img" aria-label={`${t.preview}: ${summary}`} className="absolute inset-0 size-full drop-shadow-[0_40px_40px_#000000aa]" />
         <canvas ref={next} width={S} height={S} aria-hidden="true" className="invisible absolute inset-0 size-full drop-shadow-[0_40px_40px_#000000aa]" />
         <canvas ref={mark} width={S} height={S} aria-hidden="true" className="absolute inset-0 size-full" />
         <svg viewBox={`0 0 ${S} ${S}`} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full"><circle ref={ring} cx="0" cy="0" r="0" fill="none" stroke="#FFF110" strokeWidth="3" strokeDasharray="8 7" pathLength={600} opacity="0" /></svg>
         <span ref={seam} aria-hidden="true" className="pointer-events-none absolute inset-x-[8%] bottom-0 h-[3px] rounded-full bg-thread opacity-0 shadow-[0_0_18px_#FFF110,0_0_40px_#FFF110]" />
       </div>
+      {near && three !== "off" && <div className={`absolute inset-0 transition-opacity duration-700 ${three === "ready" ? "opacity-100" : "opacity-0"}`}>
+        <Garment3D id={products[prod].id} hex={colours[col].hex} logo={logo === "none" ? null : logoImg} spot={sp} label={`${t.preview}: ${summary}`} onReady={() => setThree("ready")} onFail={why => setThree(why === "webgl" ? "off" : "missing")} />
+      </div>}
       <p aria-hidden="true" className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full border border-paper/20 bg-abyss/70 px-4 py-1.5 font-mono text-xs whitespace-nowrap text-thread backdrop-blur">{pName} · {cName}{logo !== "none" && ` · ${spName}`}</p>
     </div>
 
@@ -162,7 +171,7 @@ export function UniformStudio({ lang }: { lang: Lang }) {
       <div>
         <p id="studio-garment" className="mb-3 text-xs font-extrabold tracking-[.18em] text-thread uppercase">{t.garment}</p>
         <div role="radiogroup" aria-labelledby="studio-garment" className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-          {products.map((g, i) => <button key={g.id} type="button" role="radio" aria-checked={prod === i} onClick={() => { setProd(i); setSpot(0); }} className={`group flex flex-col items-center gap-1 rounded-2xl border p-2 text-xs font-bold transition-[transform,border-color,background-color] duration-300 hover:-translate-y-1 ${prod === i ? "border-thread bg-paper/10 text-thread" : "border-paper/15 text-paper/85 hover:border-paper/40"}`}>
+          {products.map((g, i) => <button key={g.id} type="button" role="radio" aria-checked={prod === i} onClick={() => { setProd(i); setSpot(0); setThree(v => v === "missing" ? "loading" : v); }} className={`group flex flex-col items-center gap-1 rounded-2xl border p-2 text-xs font-bold transition-[transform,border-color,background-color] duration-300 hover:-translate-y-1 ${prod === i ? "border-thread bg-paper/10 text-thread" : "border-paper/15 text-paper/85 hover:border-paper/40"}`}>
             <img src={`/design-templates/${g.id}-spin-v1/white/00.webp`} alt="" width="720" height="720" loading="lazy" decoding="async" className="aspect-square h-auto w-full rounded-xl bg-[#c9d1d8] object-cover transition-transform duration-500 group-hover:scale-105" /><span className="flex min-h-[2.5em] items-center text-center leading-tight">{t.garments[i]}</span>
           </button>)}
         </div>

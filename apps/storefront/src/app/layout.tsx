@@ -16,6 +16,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import "../../../../packages/auth/src/notification-panel.css";
 import "../../../../packages/auth/src/status-badge.css";
+import "./select.css";
 
 const font = Plus_Jakarta_Sans({ subsets: ["latin", "vietnamese"], weight: ["400", "500", "600", "700", "800"], variable: "--font-sans-brand", display: "swap" });
 

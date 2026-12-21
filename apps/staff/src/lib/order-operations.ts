@@ -93,4 +93,4 @@ export async function staffOrderAction(request:Request,id:string){try{
 // Owner decision 2026-12-20: the Customer cancels and pays directly; Staff only see it on the order or request.
 export async function staffCancellation(request:Request){try{return await orderAuthorized(request,async client=>{const q=new URL(request.url).searchParams,order=q.get("order_id"),design=q.get("request_id"),id=order??design;
   if(!id||(order&&design)||!uuid.test(id))throw new ProductError(422,"INVALID_INPUT","Choose an order or a design request.");
-  return Response.json({cancellation:(await client.query("select app_private.cancellation_staff_view($1,$2) as v",[order,design])).rows[0]?.v??null},{headers});},true);}catch(e){return orderFailure(e);}}
+  return Response.json({cancellation:(await client.query("select app_private.cancellation_staff_view($1,$2) as v",[order,design])).rows[0]?.v??null},{headers});});}catch(e){return orderFailure(e);}}

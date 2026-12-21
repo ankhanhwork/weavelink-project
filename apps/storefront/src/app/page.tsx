@@ -179,7 +179,9 @@ export default async function Home() {
             <div><p className="text-xl text-thread-ink" aria-hidden="true">★★★★★</p><p><strong>{t.voices.reviews(rating.count)}</strong> {t.voices.on}</p></div>
           </div>
         </div>
-        <div className="flex flex-col gap-4 pt-2">
+        {/* Reviews sit straight under their own heading (owner, 2026-12-21), before Recognition. */}
+        <ReviewField reviews={f.reviews} originalLabel={t.voices.original} starsLabel={t.voices.stars} fieldLabel={t.voices.field} />
+        <div className="flex flex-col gap-4 pt-10">
           <p data-reveal className="font-mono text-xs tracking-[.2em] uppercase text-dony">{t.awards.name}</p>
           <h2 data-words className="max-w-3xl text-[clamp(1.75rem,3vw,2.6rem)] leading-[1.08] font-extrabold tracking-[-.03em]"><Words text={t.awards.title} /></h2>
         </div>
@@ -193,7 +195,6 @@ export default async function Home() {
             </div>
           </article>)}
         </div>
-        <ReviewField reviews={f.reviews} originalLabel={t.voices.original} />
       </div>
     </section>
 
