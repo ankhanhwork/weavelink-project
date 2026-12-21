@@ -21,7 +21,7 @@ let r = await move("CLOSED_WON");
 run.step("Manual move to Closed Won → 422 CLOSED_WON_AUTOMATIC", code(r), r.status === 422 && r.json?.error?.code === "CLOSED_WON_AUTOMATIC");
 r = await move("LEAD_IN");
 run.step("Backward move to Lead In → 422 INVALID_STAGE_MOVE", code(r), r.status === 422 && r.json?.error?.code === "INVALID_STAGE_MOVE");
-const stages = ["ASSIGNED", "CONTACTED", "DESIGN_CONSULTATION", "PROPOSAL_QUOTATION", "SAMPLE_CONTRACT"], skip = stages[stages.indexOf(lead.pipeline_stage) + 2];
+const stages = ["ASSIGNED", "CONTACTED", "DESIGN_CONSULTATION", "PROPOSAL_QUOTATION"], skip = stages[stages.indexOf(lead.pipeline_stage) + 2];
 if (skip) { r = await move(skip); run.step(`Skip two stages ahead to ${skip} → 422 INVALID_STAGE_MOVE`, code(r), r.status === 422 && r.json?.error?.code === "INVALID_STAGE_MOVE"); }
 // Owner decision 2026-12-12 removed Qualified from the pipeline; no lead may enter it again.
 r = await move("QUALIFIED");

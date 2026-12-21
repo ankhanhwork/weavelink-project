@@ -7501,3 +7501,100 @@ Verification on the integrated branch: workspace typecheck and production builds
   - 390 px phone: the row scrolls and a tap highlights a card;
   - no page errors; typecheck clean; `npm test` 488/488; production build compiled.
 - Not checked: Safari, real touch devices, tablets beyond the 768–1279 px rule.
+
+## 2026-12-21 — Dinhthingocanh — dev-na-pipeline-cards — Sales Pipeline cards, one card per lead, Sample & Contract from orders only
+
+- Task: owner approved the S27 mockup direction with the current stages (no Qualified, no Reseller Shop tab), one card per lead for work without an order, and no manual move into Sample & Contract.
+- Changed: staff `admin/pipeline/{cases,pipeline}.tsx` (cards with avatar, summary, phone, email, owner, one design badge, Assign button on Lead In; Owner / Awaiting assessment / Due date missing filters; List with bulk assign, Requested deadline, Last activity and a row menu; + Add lead; Merge status only when merging; Sample & Contract status order fixed; manual quote-confirmation move removed), `lib/pipeline-card.ts` (badge priority and ages), `globals.css`, `packages/auth/src/{security,vi-translate,vi-dictionary}.ts` (new filter keys, Vietnamese), `tests/sales-pipeline.test.mjs`, `tests/integration/ST-INT-003.mjs`.
+- Migration `supabase/migrations/20261221090000_pipeline_customer_cards.sql` is written but **not applied** to the shared class database. It adds `sales_case_cards` (one card per lead, card facts), reads Sample & Contract only from order status (existing lead rows are not rewritten), removes the manual move from `sales_advance`, and lets a lead card id open the whole lead (old request links still work). The Staff UI works without it: cards then stay per request and show no phone, email or badge.
+- Checks: typecheck clean; `npm test` 482/482. Dry run of `sales_case_cards` inside a rolled-back transaction on the class database: 165 rows became 132 cards, no duplicate ids, one lead card with 34 requests. The rest of the migration (view, `sales_advance`, `sales_cases`, `sales_case_detail`) was not run. Localhost: signed in as the demo Sales Admin, the new board layout renders without the migration; the grouped board was not seen.
+- Not done: drag and drop, Manage fields, chat channel and Hot/Warm labels (no data fields), spec S27/MFG-08 update (spec files untouched), SYS-E2E-002 not rerun.
+- Remaining: owner approval to apply the migration, then check the grouped board on localhost and rerun ST-INT-003 and SYS-E2E-002. Not committed, no PR.
+
+### Update 2026-12-21 — Dinhthingocanh — dev-na-pipeline-cards — migration applied
+- Owner approved; `20261221090000_pipeline_customer_cards.sql` applied to the class database (project `teuzimpjbapkmovepmlc`) through the Supabase MCP `apply_migration` (success).
+- Localhost check (demo Sales Admin, default Today view): `/api/sales/pipeline?cases=1` returns 25 cases; Assigned shows one card CRM-95467521 with 34 design requests, phone, email, version and an Overdue badge; Sample & Contract 9, Proposal 15. Board renders the grouped card.
+- Not rerun: ST-INT-003 and SYS-E2E-002. Not committed, no PR.
+
+### Update 2026-12-21 (2) — Dinhthingocanh — dev-na-pipeline-cards — board restyle, direct-to-detail, Products & Requests, request email, demo leads
+- Owner asks: board/list look like the S27 mockup; click a card opens its detail page (side preview removed); detail shows "Products & Requests (N items)" as numbered item cards (first 5, then "Show all"); Status filter is again one list of all order statuses; contact email on the design request (required on new requests) feeding the card and the order form; demo data in every column.
+- Changed: staff `admin/pipeline/{cases,lead-designs,lead-requests,pipeline}.tsx`, `globals.css`; storefront `design-requests/new/request-form.tsx`, `design-requests/[id]/request-detail.tsx`, `lib/design-requests.ts`, `lib/orders.ts`; `packages/domain/design/request.ts` (email validation and order pre-fill), `packages/auth/src/{security,vi-dictionary,vi-translate}.ts`; tests `design-requests`, `sales-pipeline`; migrations `20261221150000_design_request_contact_email.sql` (column `design_requests.contact_email`, card/lead detail read it, Add lead lists customers who only ordered) and `20261221151000_pipeline_workspace_customers.sql` (same list in the board API); `tools/seed-pipeline-demo-leads.sql`.
+- Database (class project `teuzimpjbapkmovepmlc`, Supabase MCP): both migrations applied with the owner's request; `20261221090000` was applied earlier. Demo seed run after a rolled-back dry run: 15 synthetic customers with `.invalid` emails, leads in Lead In (3), Assigned (3), Contacted (2), Design & Spec (3), Proposal (2), Closed Lost (2). Closed Won has no lead rows: it comes from paid orders, so it shows under "All time" (the default "Today" only shows what closed today).
+- Finding (unassigned orders in Proposal / Sample & Contract): those are orders placed directly by customers who never had a lead or Sales owner; their stage comes from the order status. Fix is operational: Add lead → classify → assign, which sets the owner on their orders. No automatic lead-on-order rule was invented.
+- Checks: typecheck clean; `npm test` 482/482. Localhost: board cards, click-to-detail, list view, Filter popover, Add lead dialog (shows email), storefront request form shows required Email. Not run: ST-INT-003, SYS-E2E-001/002, and a real request submission through the storefront.
+- Not done: the "In review" and "Revision needed" badges (no data field; hidden from the legend), Sort and Manage fields, drag and drop, spec S27/MFG-08 update. Not committed, no PR.
+
+### Update 2026-12-21 (3) — Dinhthingocanh — dev-na-pipeline-cards — owner review fixes
+- Detail pages restored to the previous layout (`lead-designs.tsx`, `lead-requests.tsx` back to HEAD apart from the `contact_email` type; case page title back to the reference). Only a lead with more than one request gets a numbered list headed "Products & Requests (N items)" with All / Customer provided / Dony support required filters (from design version source) and the first 5 items plus Show all.
+- Board filter: Stage select removed; Status select is grouped by stage (optgroups). Overdue cards get a red edge, tinted background and a solid red badge (`cases.tsx`, `globals.css`).
+- Checks: typecheck clean; `npm test` 482/482; localhost lead CRM-95467521 shows 5 of 49 items and the filters respond.
+
+### Update 2026-12-21 (4) — Dinhthingocanh — dev-na-pipeline-cards — demo designs and lead-level link
+- `tools/seed-pipeline-demo-designs.sql` run on the class database after a rolled-back dry run: the 2 synthetic Proposal / Quotation demo leads now each have one approved, in-scope, orderable design (reusing an existing synthetic mockup image, no new files) and a complete checklist, so "Ready for quotation" follows the real rule.
+- `pipeline.tsx`: "Start a new design for this lead" is hidden when the lead already has design requests (the final design is added per request).
+- Checks: typecheck clean; `npm test` 482/482. Not changed: Add lead dialog, auto-lead rules (waiting for owner decision), spec S27 (still lists Qualified and has no Sample & Contract; the 12/12 plan decision removed/added them).
+
+### Update 2026-12-21 (5) — Dinhthingocanh — dev-na-pipeline-cards — move cards, order creates lead, Add lead, spec S27
+- Board: lead cards drag forward to the next open stage or move with a "Move to …" button; the same rules (`apps/staff/src/lib/pipeline-move.ts`, tested) decide, and the server re-checks each gate (a move to Contacted without a logged interaction was refused with the server's message). Move into Design & Spec asks for the design route: Dony design service or customer designs. Order cards cannot be moved by hand; an order whose customer has no owner shows Assign.
+- Database (class project, migration `20261221170000_order_creates_lead.sql`, applied): a first order without an open lead creates a Lead In (customer type from the order); a customer-made design on the order joins the lead; orders already placed got leads (open orders one open lead per customer; finished orders a Closed Won / Closed Lost lead; 24 → 36 leads); `sales_case_records` links an order to its lead and hides a lead that is only an order; Add lead takes the customer type and lists any active customer without an open lead. 126 order cases, 0 without a lead.
+- Order cards now open the same case page as leads (Design / Order / Internal tabs, Customer and Lead profile).
+- Demo: `tools/seed-pipeline-demo-designs.sql` (earlier entry).
+- Spec: `docs/spec/screens/S27-admin-sales-pipeline.md` updated on the owner's instruction (Qualified removed, Sample & Contract added, no lead on sign-up, Add lead wording, order-lead and board-move notes). MFG-08 documents not touched.
+- Checks: typecheck clean; `npm test` 483/483; localhost: drag refused into Lead In and Closed Won with a message, refused by the server for Contacted, Add lead and design route dialogs open with the right fields. Not run: a real order placed through the storefront to fire the new trigger, ST-INT-003, SYS-E2E-001/002.
+
+### Update 2026-12-21 (6) — Dinhthingocanh — dev-na-pipeline-cards — card Move button removed, No Sales yet flag
+- Removed the "Move to …" button from board cards (moving stays on the case page and by drag). Order case pages show a note that the stage follows the order, and Assign / Reassign for the Sales Admin.
+- Owner decision: an open order whose customer has had no Sales owner for 1 day is flagged "No Sales yet" (red edge and badge) and listed first in its column (`pipeline-card.ts` `noSalesYet`, tested). Order flow unchanged; no rule blocks an order without a Sales owner (S37: order operations are Sales Admin only in MVP).
+- Checks: typecheck clean; `npm test` 483/483; localhost board shows the flag on the first card of Proposal and of Sample & Contract.
+
+### Update 2026-12-21 (7) — Dinhthingocanh — dev-na-pipeline-cards — Assign popup redesign, even card layout
+- Assign popup rebuilt: header with close, customer avatar + type chip, requirement summary box, Lead In → Assigned path, search by name or email, Sales rows with avatar, email, open-lead count and a radio; footer hint. Migration `20261221180000_sales_list_email.sql` (applied) adds Sales email to both Sales lists.
+- Board cards: tags (N requests, order/request status, merge status) share one row; owner + design badge on one row; Assign on its own row, so cards line up. The "No Sales yet" badge was dropped: a red "Unassigned" plus the red card edge carries the message. No field removed.
+- Checks: typecheck clean; `npm test` 483/483; localhost board and popup inspected.
+
+### Update 2026-12-21 (8) — Dinhthingocanh — dev-na-pipeline-cards — one-row card footer, demo owners for later stages
+- Card footer is now one row: owner (or Unassigned) on the left, badge / Waiting / Assign on the right.
+- Demo data: `tools/seed-pipeline-demo-owners.sql` (run on the shared class DB) gave every lead that already has an order a Sales owner (kept an existing active assignment, otherwise spread across active Sales; Lead In leads with an order became Assigned). Result: 0 unowned cards after Lead In; Lead In keeps 3 leads without orders.
+- Checks: typecheck clean; localhost board shows no "Unassigned" outside Lead In.
+
+### Update 2026-12-21 (9) — Dinhthingocanh — dev-na-pipeline-cards — undo unrequested card edits, fill phones
+- Reverted what the previous step changed without being asked: "N requests" chip is back in the card header (top right); status and Merge status lines are back as their own lines; summary line no longer clamped and has no hover title; no red "Unassigned" restyle; the extra "Red edge" legend line is removed. Kept only what was requested: one-row footer, the Assign popup, no "No Sales yet" badge.
+- Demo data: filled `orders.contact_phone` for the 110 orders that had none (same synthetic number per customer, reusing one the customer already had). Design requests are immutable snapshots (IMMUTABLE_REQUEST_SNAPSHOT), so request phones were not touched.
+- Checks: typecheck clean; `npm test` 483/483; localhost board: only CRM-141BF366 still has no phone (its request holds none and the customer has no order).
+
+### Update 2026-12-21 (10) — Dinhthingocanh — dev-na-pipeline-cards — board drag opens a form for each gate
+- Dropping a card on Contacted, Design & Spec or Proposal now opens one `MoveDialog` (replaces the design-route-only dialog): customer contact (when the move needs it), the four lead-profile fields (optional for Contacted, required for Design & Spec), the design route (Design & Spec), and for Proposal an explanation plus "Open case" when the lead is not ready for quotation. On Move it logs the contact, saves the profile and advances stage by stage, re-reading the version each time. `dropOn` returns `via: "gates"` for these moves; tests updated.
+- Finding: the server counts only a contact logged by the assigned Sales (actor = owner) for Assigned → Contacted, so an Admin logging it does not satisfy the gate; the dialog says so. One stray demo interaction was logged by the Admin on Bùi Minh Châu while testing.
+- Checks: typecheck clean; `npm test` 483/483; localhost drag to Contacted, Design & Spec and Proposal opens the right dialog; the Admin move to Contacted was refused by the server as described.
+
+### Update 2026-12-21 (11) — Dinhthingocanh — dev-na-pipeline-cards — card footer, drop notice, move dialog, final design layout
+- Board card: the order/request status chip now sits on the owner row (right side); "Waiting" takes the owner's place on the left of Lead In cards; Assign stays on the right.
+- Every open card can be picked up; a refused drop (Sample & Contract, Closed Won, order cards) now opens a dialog saying why instead of a banner that could be off screen.
+- Move dialog: Assigned → Contacted asks only for the customer contact; the lead profile is asked only from Design & Spec on.
+- Final design tab (layout only, content unchanged): each product and its request share one frame with a `#n` chip, a "Product: name … Qty" row with the existing buttons, and the request in a tinted box inside the same frame; request facts in two columns. Header and filters unchanged.
+- Checks: typecheck clean; `npm test` 483/483; localhost: drop on Sample & Contract opens the dialog; 28 board footers aligned, Waiting at the left edge; Phạm Thu Trang's Design tab shows the new frames.
+
+### Update 2026-12-21 (12) — Dinhthingocanh — dev-na-pipeline-cards — wrap card chips, stage-specific case pages
+- Board footer chips wrap inside the card instead of crossing its edge (0 of 28 cards overflow).
+- Case page: the customer-model classify form is gone for Lead In when the customer already declared a model (only shown if the model is empty, since Assign needs one). Design source and the action buttons are one aligned row. The stage chip is coloured like its board column.
+- Fields per stage: Lead In shows Customer only; Assigned shows Log interaction (open) and Lead profile; Contacted adds the four profile fields; Design source / readiness and the Quotation checklist appear only from Design & Spec; Log interaction is hidden from Proposal onward (stages that follow the order).
+- Checks: typecheck clean; `npm test` 483/483; localhost Lead In and Contacted case pages inspected.
+
+### Update 2026-12-21 (13) — Dinhthingocanh — dev-na-pipeline-cards — final design only while Sales works the lead
+- Rule (checked against S29: owner or Sales Admin, request Assigned/InProgress): "Add final design" is offered only when the request is Assigned/InProgress AND the lead is in Assigned, Contacted or Design & Spec. Otherwise the row says why (waiting for assessment / the customer's fee / a Sales owner / closed after Design & Spec). Proposal onward only shows "View final design".
+- Server: migration `20261221190000_design_work_stage_rule.sql` (applied) makes `staff_design_workspace` create_version refuse leads outside those three stages (`REQUEST_CONFLICT`), so a direct link cannot bypass the screen. The Sales Admin assessment stays tied to the request state (Submitted, Under review, Fee proposed), not to the stage.
+- Checks: typecheck clean; `npm test` 483/483.
+
+### Update 2026-12-21 (14) — Dinhthingocanh — dev-na-pipeline-cards — design flow by Sales, no Assigned column, per-column scroll, clickable table rows
+- Found on pulling dev: an earlier pass in this working tree had already added the design flow and board changes (uncommitted: `design-request-triage.ts`, `assessment.ts`, `product-admin.ts`, migration `20261222090000_design_flow_gates.sql` already applied, assessment dropdown, merged Lead In column, fitted board height). Checked each item against the running app instead of redoing it.
+- Design flow: the Sales Admin assigns; the lead's Sales owner (PIC) assesses with a Complexity dropdown (Simple/Complex); the Sales Admin may assess too; no Start review button. The assessment shows only from Design & Spec on.
+- Lead In absorbs Assigned (red edge = no Sales yet); the table and case header show Assigned as Lead In.
+- Design & Spec: summary optional; product interest, quantity, requested deadline and design route required (*); the gate to Proposal checks them plus readiness. Contacted case page no longer shows design source or assessment.
+- Board fills the screen; each column scrolls by itself (page overflow 5 px at 1500×900).
+- Table view: clicking a row opens the case; the "View details" menu item is removed; the row menu appears only when it has an action.
+- Checks: typecheck clean; `npm test` 490/490; localhost board, table row click, Contacted and Design & Spec case pages inspected.
+- Not done: docs/spec/screens/S27 still describes the Assigned stage and Sales Admin-only assessment; spec files are not edited without an explicit request.
+
+### Update 2026-12-21 (15) — Dinhthingocanh — dev-na-pipeline-cards — quieter board scrollbars
+- Board: horizontal scrollbar hidden, column scrollbars 5 px, scrolling stays inside the hovered column, board height trimmed so the page does not scroll.
+- Checks: typecheck clean; localhost board measured at 1620×830 (page overflow 0).

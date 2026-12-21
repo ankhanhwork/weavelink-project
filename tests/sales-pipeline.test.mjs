@@ -128,3 +128,35 @@ test('Staff plan 1.6: design consultation commands pass only allowlisted payload
   assert.equal((await salesPipeline(request(body))).status,422,body.action);
  assert.equal(calls.length,before);
 });
+
+test('pipeline card shows one design badge by priority and short ages', async () => {
+  const {designBadge,age}=await import('../apps/staff/src/lib/pipeline-card.ts');
+  const now=Date.parse('2026-12-21T12:00:00Z');
+  assert.equal(designBadge({stage:'ASSIGNED',design_due_at:'2026-12-20T00:00:00Z',design_readiness:'InReview'},now).label,'Overdue');
+  assert.equal(designBadge({stage:'ASSIGNED',design_readiness:'InReview',design_source:'CustomerProvided'},now).label,'In review');
+  assert.equal(designBadge({stage:'ASSIGNED',design_source:'DonySupportRequired'},now).label,'Dony design');
+  assert.equal(designBadge({stage:'PROPOSAL_QUOTATION',order_id:'x',design_readiness:'ReadyForQuotation'},now),null);
+  assert.equal(designBadge({stage:'CLOSED_LOST',design_due_at:'2020-01-01T00:00:00Z'},now),null);
+  const {noSalesYet}=await import('../apps/staff/src/lib/pipeline-card.ts');
+  assert.equal(noSalesYet({stage:'SAMPLE_CONTRACT',order_id:'o',order_date:'2026-12-20T11:00:00Z'},now),true);
+  assert.equal(noSalesYet({stage:'SAMPLE_CONTRACT',order_id:'o',order_date:'2026-12-21T11:00:00Z'},now),false);
+  assert.equal(noSalesYet({stage:'SAMPLE_CONTRACT',order_id:'o',order_date:'2026-12-01T00:00:00Z',owner_name:'A'},now),false);
+  assert.equal(noSalesYet({stage:'CLOSED_WON',order_id:'o',order_date:'2026-12-01T00:00:00Z'},now),false);
+  assert.deepEqual(['2026-12-21T11:30:00Z','2026-12-21T07:00:00Z','2026-12-18T12:00:00Z',null].map(t=>age(t,now)),['30m','5h','3d','']);
+});
+
+test('a board card moves only forward through the allowed gates, and order cards never move by hand', async () => {
+  const {dropOn,canDrag}=await import('../apps/staff/src/lib/pipeline-move.ts');
+  const lead=stage=>({stage,kind:'consultation',version:3});
+  assert.deepEqual(dropOn(lead('LEAD_IN'),'ASSIGNED',true),{ok:true,via:'assign'});
+  assert.equal(dropOn(lead('LEAD_IN'),'CONTACTED',true).ok,false);
+  assert.equal(canDrag(lead('LEAD_IN'),false),false);
+  assert.deepEqual(dropOn(lead('ASSIGNED'),'CONTACTED',false),{ok:true,via:'gates'});
+  assert.deepEqual(dropOn(lead('CONTACTED'),'DESIGN_CONSULTATION',false),{ok:true,via:'gates'});
+  assert.deepEqual(dropOn(lead('ASSIGNED'),'PROPOSAL_QUOTATION',false),{ok:true,via:'gates'});
+  assert.equal(dropOn(lead('DESIGN_CONSULTATION'),'CONTACTED',true).ok,false);
+  assert.deepEqual(dropOn(lead('CONTACTED'),'CLOSED_LOST',false),{ok:true,via:'lost'});
+  for(const to of ['SAMPLE_CONTRACT','CLOSED_WON','LEAD_IN'])assert.equal(dropOn(lead('CONTACTED'),to,true).ok,false);
+  assert.equal(canDrag({stage:'PROPOSAL_QUOTATION',kind:'order',order_id:'o1',version:2},true),false);
+  assert.equal(canDrag(lead('CLOSED_LOST'),true),false);
+});
