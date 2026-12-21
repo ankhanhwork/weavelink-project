@@ -7964,3 +7964,11 @@ Verification on the integrated branch: workspace typecheck and production builds
   - `npm test` 499/499, typecheck and the Storefront production build passed.
 - Service usage: none.
 - Remaining: on computers PR #175 downloads all six garments when the page opens (over 1,100 small files when colours are changed early); consider loading a garment only when its button is pointed at. Not checked: Safari and phones. The Miora/Hy3D commercial terms must be confirmed before release.
+
+### 2026-12-22 +07:00 — Dinhthingocanh / Claude — dev-na-tax-id-check — Tax ID format on the order form
+
+- Task: a company tax ID must be 10 digits, or 10 digits, a dash and 3 digits for a branch. Spaces and dots are removed; 13 digits typed together get the dash.
+- Changed: `packages/domain/orders/buyer-input.ts` (`cleanTaxId`, `taxIdOk`, check in `buyerInputErrors`, so the form and the quote API share it), `apps/storefront/src/app/orders/new/form.tsx` (cleans the value, adds a hint), `packages/auth/src/vi-dictionary.ts` (Vietnamese hint and error), `tests/order-buyer-input.test.mjs`.
+- Checks: `tests/order-buyer-input.test.mjs` 6/6; typecheck clean; order, design-request, quote and contract test files 34/37, with the same 3 failures on `dev` before this change (`contract-pdf`, `design-requests`, `staff-order-scope`). Localhost: the prefilled "35etyewrt34" is marked with the new error, "0101 234 567" is accepted, and the quote API returns 422 `INVALID_INPUT` with a `buyer_tax_id` field error.
+- Service usage: shared Supabase reads and one rejected quote request with the demo Customer; no data changed.
+- Remaining: no checksum or tax-registry check; `docs/spec/` S30 still says 1–50 characters.

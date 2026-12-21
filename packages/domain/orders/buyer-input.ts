@@ -9,6 +9,9 @@ export const orderInputKeys=["design_id","order_id","recipient_name","phone","ad
 export const cleanPhone=(v:unknown)=>typeof v==="string"?v.replace(/[\s.()-]/g,""):"";
 export const cleanCitizenId=(v:unknown)=>typeof v==="string"?v.replace(/[\s.]/g,""):"";
 export const citizenIdOk=(v:string)=>/^\d{12}$/.test(v);
+/** Vietnamese tax ID: 10 digits, or 10 digits + "-" + 3 digits for a branch; 13 digits typed together get the dash. */
+export const cleanTaxId=(v:unknown)=>{const s=typeof v==="string"?v.replace(/[\s.]/g,""):"";return /^\d{13}$/.test(s)?`${s.slice(0,10)}-${s.slice(10)}`:s;};
+export const taxIdOk=(v:string)=>/^\d{10}(-\d{3})?$/.test(v);
 export const fullAddress=(b:{address_line?:unknown;ward?:unknown;province?:unknown})=>[b.address_line,b.ward,b.province].map(x=>typeof x==="string"?x.trim():"").filter(Boolean).join(", ");
 
 const textError=(v:unknown,max:number)=>typeof v!=="string"||!v.trim()?"Required.":v.trim().length>max?`Use at most ${max} characters.`:"";
@@ -25,6 +28,7 @@ export function buyerInputErrors(b:Record<string,unknown>):Record<string,string>
  const phone=(field:string)=>{if(!cleanPhone(b[field]))e[field]="Required.";else if(!/^\+?\d{8,15}$/.test(cleanPhone(b[field])))e[field]="Use 8–15 digits, optionally starting with +.";};
  if(!buyerTypes.includes(b.buyer_type as string))e.buyer_type="Choose a buyer type.";
  text("buyer_legal_name",200);text("buyer_tax_id",50,company);text("billing_address",250);text("signer_position",100,company);
+ if(company&&!e.buyer_tax_id&&!taxIdOk(String(b.buyer_tax_id).trim()))e.buyer_tax_id="Use 10 digits, or 10 digits, a dash and 3 digits for a branch (e.g. 0101234567-001).";
  phone("contact_phone");text("contact_email",254);
  if(!e.contact_email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(b.contact_email).trim()))e.contact_email="Enter a valid email address.";
  Object.assign(e,addressErrors(b));text("recipient_name",100);phone("phone");

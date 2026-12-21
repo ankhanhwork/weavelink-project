@@ -9,7 +9,7 @@ import {useDesignFiles,type ProductFiles} from "./design-files";
 import {DesignFiles,DesignSpec,type DesignSpecData} from "@weavelink/auth/order-parts";
 import {currentCheckoutJourney} from "../../../lib/design-journey-client";
 import {buyerLabel,sizesLabel} from "../../../lib/order-format";
-import {addressErrors,buyerInputErrors,buyerTypes,cleanPhone,fullAddress} from "../../../../../../packages/domain/orders/buyer-input";
+import {addressErrors,buyerInputErrors,buyerTypes,cleanPhone,cleanTaxId,fullAddress} from "../../../../../../packages/domain/orders/buyer-input";
 import {findUnit,provinces,splitAddress,wardsOf} from "../../../../../../packages/domain/address/units";
 
 type Details=Record<string,any>;
@@ -92,7 +92,7 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
   const sampleFrom=sampleRequiredFrom(type);
   const self=company?product.account.full_name:v.buyer_legal_name;
 
-  const body={design_id:designId,country:"VN",buyer_type:type,buyer_legal_name:v.buyer_legal_name.trim(),buyer_tax_id:company?v.buyer_tax_id.trim():"",billing_address:fullAddress(billingSame?v:billingOf(v)),...(company?{signer_position:v.signer_position.trim()}:{}),
+  const body={design_id:designId,country:"VN",buyer_type:type,buyer_legal_name:v.buyer_legal_name.trim(),buyer_tax_id:company?cleanTaxId(v.buyer_tax_id):"",billing_address:fullAddress(billingSame?v:billingOf(v)),...(company?{signer_position:v.signer_position.trim()}:{}),
     contact_phone:cleanPhone(v.contact_phone),contact_email:v.contact_email.trim(),recipient_name:(recipientSame?self:v.recipient_name).trim(),phone:cleanPhone(recipientSame?v.contact_phone:v.phone),address_line:v.address_line.trim(),ward:v.ward,province:v.province,
     ...changes,sample_requested:sample&&qty<sampleFrom,size_quantities:Object.fromEntries(product.sizes.map(s=>[s,Number(sizes[s]||0)]))};
   const errors:Record<string,string>={...buyerInputErrors(body),...server};
@@ -155,7 +155,7 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
       {prefilled&&<p className="order-quote-hint">Filled in from your earlier details. Check them before you continue. <button type="button" className="order-link" onClick={clearAll}>Clear and enter new details</button></p>}
       {!type?<p className="order-quote-hint">Choose who this order is for in step 2 first.</p>:company?<>
         {field("buyer_legal_name","Company name *",{autoComplete:"organization"},"Enter the exact legal name on your business registration certificate. It is printed in the contract.")}
-        {field("buyer_tax_id","Tax ID *",{inputMode:"numeric",autoComplete:"off"})}
+        {field("buyer_tax_id","Tax ID *",{inputMode:"numeric",autoComplete:"off"},"10 digits, or 13 for a branch (0101234567-001), as on your business registration certificate.")}
         {billing("Registered business address *","Same as the delivery address")}
         <p className="order-signer"><span>Contract signer</span> <strong>{product.account.full_name}</strong> <a href="/profile">Edit in your profile</a></p>
         {field("signer_position","Signer's position *",{autoComplete:"organization-title"})}</>:<>
