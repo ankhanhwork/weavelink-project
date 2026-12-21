@@ -7226,3 +7226,17 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck, 488/488 tests and the Staff production build pass. One test failed in a first run, while the Staff build it reads was being rewritten; the full rerun on the finished build passed. Not checked on the hosted sites.
 - Service usage: page views on Vercel, reads of the Supabase log. No n8n, AI call, email or payment.
 - Remaining: review and merge, export both request logs, open `/consultant/contracts` as a Sales Admin, release again.
+
+## 2026-12-20 — Nguyễn Hải Minh (Claude) — dev-nhm-batch-policy — Batch policy, batch choice redesign, stale batch quote fix
+
+- Task: the owner reported that placing an order after joining a batch failed with `QUOTE_STALE`, that the batch choice page looked poor, and asked for a detailed Batch policy that must be accepted before joining.
+- Cause: a batch quote prices the customer at the order-alone tier plus the customer share (60% by default, MFG-10 BR-017) of the tier gap, but the order-creation check recomputed the full target-tier price, so every batch quote looked stale.
+- Changed:
+  - `apps/storefront/src/lib/orders.ts`: the order-creation subtotal for a batch quote now uses the same shared-gap formula as the quote; the production-choice API rejects a batch choice without the current policy version (`POLICY_NOT_ACCEPTED`) and stores the policy version and time on the quote; the batch info returns the live settings used in the policy text.
+  - `packages/domain/production/batch-policy.ts` (new): policy version `batch-2026-12-20` and nine policy sections drawn from MFG-10 v5.1, with figures from the Staff settings.
+  - `apps/storefront/src/app/orders/merge/choice.tsx`, `apps/storefront/src/app/globals.css`: option cards, a "Your choice" panel, the scrollable policy and a required "read and agree" tick before a batch can be joined.
+  - `apps/storefront/src/app/orders/summary/summary.tsx`: `QUOTE_STALE` now shows a "Refresh quote" link back to the order details.
+- Checks: typecheck clean; `tests/batch-policy.test.mjs` 6/6. Not run: full `npm test`, a build, and the changed pages in a browser (they need a signed-in Customer). The stale-quote fix has no automated test and was not exercised with a real batch order.
+- Service usage: none (no Supabase writes, n8n or Vercel calls).
+- Remaining: test a batch order end to end on localhost with a synthetic Customer; Vietnamese text for the policy (it is English only); a quote already saved before this fix stays stale and must be refreshed from its order details.
+- Follow-up 2026-12-20 (same branch): the batch choice page was made compact (four option cards in one row, shorter policy box, narrower sticky "Your choice" panel). Checked in the localhost browser with the demo Customer: 20-garment Individual order, Batch 50 at 2,558,000 VND, policy tick required, order summary total matches with no `QUOTE_STALE`. The citizen ID step and Place order were left to the owner because a government ID number must not be typed by the agent.
