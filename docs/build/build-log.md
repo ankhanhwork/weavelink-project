@@ -7804,3 +7804,17 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Merged `origin/dev` (49 commits, including Thanh's hosted read-only and monitoring cases) into the branch. Conflicts kept both sides: build log, both case registers, `.claude/launch.json` (the `mockup-sandbox` configuration and the two AI-down configurations), and the method coverage rows of both app reports (combined counts). `package-lock.json` was taken from `dev` and regenerated with `npm install --package-lock-only` to add `@axe-core/playwright` 4.14.1.
 - ID collision: `dev` already used SF-UI-002 (hosted public screens) and ST-UI-001 (hosted Staff sign-in) for Thanh's cases, while this branch had reserved the same IDs for its local Cycle 4 cases. Since this branch was not yet on `dev`, its two cases were renumbered: SF-UI-002 → **SF-UI-007** (public pages and catalogue) and ST-UI-001 → **ST-UI-006** (Staff sign-in pages), including their run folders, results, the BUG-25 to BUG-30 links, registers, reports and earlier Cycle 4 log entries. Thanh's cases and lines are unchanged (checked line by line against `dev`).
 - No application code changed in this step.
+
+### 2026-12-21 22:57 +07:00 — Thanh / Claude — dev-thanh-list-filters — My designs and My orders filter fixes
+
+- Task: the owner asked for a check of the filters on My designs and My orders on `dev` `7a5c2474`, then approved five of the six fixes.
+- Changed:
+  - `designs/gallery.tsx`, `design-server.ts`: the Saved tab can filter by `Delivered` (designs Dony made). Before, choosing Saved hid them and nothing could list them alone.
+  - `security.ts`: `/designs` return links accept `page_size` 10/20/50 on the Saved tab and `status=Delivered`. Before, going back from a design after choosing 10 or 50 rows opened the catalog.
+  - `designs/gallery.tsx`: a filter with no result says "No matching saved designs" with Clear filters, not "No saved designs yet".
+  - `en-labels.ts`, `vi-dictionary.ts`: readable labels for `FeeProposed`, `InProgress` and (Vietnamese) `Assigned`.
+  - `designs/gallery.tsx`, `orders/orders.tsx`: a page number past the end opens the last page instead of an empty list.
+  - `tests/design-http.test.mjs`, `tests/design-model.test.mjs`: cases for the new filter value and return links.
+- Checks: `npm test` 498/498; typecheck passed for both apps. Localhost with mocked list responses: each fix confirmed in the browser, labels and the empty state in EN and VI. No production build after the change.
+- Service usage: no sign-in, no saved data, no migration, n8n or deployment.
+- Remaining: My orders search still sends one request per key press (left out by the owner). In `next dev` only, opening `/orders` with filters in the URL drops them; the production build keeps them. S34 names a date filter that the page does not have. Not checked with a real account, on phones or in Safari.
