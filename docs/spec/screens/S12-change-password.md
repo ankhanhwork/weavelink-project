@@ -4,17 +4,17 @@
 |---|---|
 | Screen ID | `S12` |
 | Screen name | Change Password |
-| Actor | Member |
+| Actor | Member (Customer on the storefront; Dony employee on the staff portal) |
 | Priority | Should (MVP) |
 | Belongs to module | [MFG-02](../specs/spec-MFG-02.md) |
-| Route | `/profile/change-password` |
+| Route | `/profile/change-password` on the storefront and on the staff portal |
 | Mockup image | img/S12-01-change-password.png |
 | Status | Resolved implementation specification |
 
 
 ## 1. Purpose
 
-**Shown when:** This form changes only the authenticated user password. It requires the current password, retains the current session and revokes other sessions. All identifiers and permissions come from the server session; list filters are allowlisted and recoverable failures preserve entered values.
+**Shown when:** A signed-in user opens Change password from S11 in either portal. This form changes only the authenticated user's password. It requires the current password, retains the current session and revokes other sessions. All identifiers and permissions come from the server session; list filters are allowlisted and recoverable failures preserve entered values.
 
 **The user leaves this screen when:** An authorized action in section 5 succeeds, the user follows a role-allowed global route, or they return to the validated originating route.
 
@@ -28,14 +28,14 @@ The mockup illustrates the defined workflow. Fictional sample values do not repl
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Screen heading | Heading | Change Password | Yes | Static route title. |
+| 1 | Screen heading | Heading | Breadcrumb "My info › Change password" (storefront); heading "Change password"; text "Other signed-in devices are signed out after the change." | Yes | Static route title. |
 | 2 | Route | Navigation target | /profile/change-password | Yes | Access checked on server. |
-| 3 | current_password | Field / control | required secret | As specified | current_password: required secret; verify against stored hash. |
-| 4 | new_password | Field / control | required 12..128 characters | As specified | new_password: required 12..128 characters; spaces allowed. |
-| 5 | confirm_password | Field / control | required exact match | As specified | confirm_password: required exact match; reject current/new equality. |
+| 3 | Current password | Secret input | `current_password` | Yes | Wrong value → 403 `REAUTHENTICATION_FAILED`. |
+| 4 | New password (12–128 characters) | Secret input | `password` | Yes | 12..128 characters; spaces allowed; must differ from the current password. |
+| 5 | Confirm new password | Secret input | `confirmation` | Yes | Exact match with the new password. |
 | 6 | session_effect | Field / control | server rule | As specified | On success retain the current session and revoke all other sessions. |
-| 7 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 422 invalid fields; 409 stale/duplicate; 429 rate limit; 503 dependency failure |
-| 8 | Change password | Action | Verify current password, hash new password, revoke other sessions, show confirmation. | Available when authorized | Destination: S11 |
+| 7 | API errors | Alert | Standard error envelope | Conditional | 403 `REAUTHENTICATION_FAILED`; 422 → storefront shows "Check the passwords: the new one needs 12–128 characters, must differ from the current one and match the confirmation."; 409 `VERSION_CONFLICT` reloads the profile. All password fields are cleared after every submit. |
+| 8 | Change password | Primary action | `action=password` with `expected_version`; label "Saving…" while pending (storefront) | Yes | Destination: S11 `/profile?password=changed`, which shows "Password changed. Other sessions have been signed out." |
 | 9 | Cancel | Action | Discard unsaved password fields. | Available when authorized | Destination: S11 |
 
 ## 4. States
@@ -44,14 +44,15 @@ The mockup illustrates the defined workflow. Fictional sample values do not repl
 
 | State | What the user sees | Trigger |
 |---|---|---|
-| Empty | No Change Password records match the current route/filter; preserve inputs and show only the screen’s authorized next action. | Screen has no eligible or matching record |
-| Success | Refresh the committed Change Password data and show the next action permitted by its lifecycle and actor. | Valid action commits |
-| Conflict | The Change Password data or lifecycle changed concurrently; reload authoritative state and do not replay a stale mutation. | Stale version, duplicate or invalid lifecycle transition |
+| Form | Three password fields, Cancel and Change password. | Profile loaded |
+| Success | Redirect to S11 with the password-changed notice. | 200 |
+| Error | Alert with the message; fields cleared. | 403 / 422 / 409 |
+| Signed out | Redirect to the portal sign-in route with `return_to=/profile/change-password`. | 401 |
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Change password | Activate | Verify current password, hash new password, revoke other sessions, show confirmation. | S11 |
+| 1 | Change password | Submit | Verify the current password, set the new password, keep the current session and revoke all other sessions. | S11 with notice |
 | 2 | Cancel | Activate | Discard unsaved password fields. | S11 |
 
 Portal: Member. Route: /profile/change-password. Back preserves the originating route and filters. 

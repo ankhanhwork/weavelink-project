@@ -28,14 +28,14 @@ The mockup illustrates the defined workflow. Fictional sample values do not repl
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Screen heading | Heading | Forgot Password | Yes | Static route title. |
-| 2 | Route | Navigation target | /forgot-password | Yes | Customer portal is retained through recovery; staff recovery uses S09. |
-| 3 | email | Field / control | string required, normalized | As specified | email: string required, normalized; do not indicate whether it exists. |
-| 4 | Link request | Field / control | max 3 per account/IP/hour | As specified | Link request: max 3 per account/IP/hour; resend invalidates prior link. |
-| 5 | Response | Field / control | same neutral confirmation for existing and absent accounts. | As specified | Response: same neutral confirmation for existing and absent accounts. |
-| 6 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 422 invalid fields; 409 stale/duplicate; 429 rate limit; 503 dependency failure |
-| 7 | Request reset | Action | Apply generic response and queue email (link and 6-digit code) only if eligible; invalidate prior link. | Available when authorized | Destination: S05 |
-| 8 | Resend | Action | Enforce request limit and queue latest link for the same portal. | Available when authorized | Destination: S06 |
+| 1 | Screen heading | Heading | Breadcrumb "Sign in › Forgot password"; heading "Forgot your password?"; text "Enter your email address and we'll send you a link to reset your password." | Yes | Static route title. |
+| 2 | Route | Navigation target | `/forgot-password` | Yes | Customer portal only; staff recovery uses S09. |
+| 3 | Email | Email input | Placeholder "you@example.com" | Yes | Valid email, at most 254 characters; normalized; the page never indicates whether it exists. |
+| 4 | Send reset email | Primary action | Label "Sending…" while pending | Yes | Rate-limited: 3 per email and per IP per hour (MFG-01 BR-009); a new request invalidates the previous link. |
+| 5 | Response | Status text | "If the account is eligible, a password reset email will be sent." (HTTP 202) | Yes | Same text for existing, unverified and unknown emails. Only a verified Customer receives an email, sent by Supabase Auth with a link and a 6-digit code. |
+| 6 | Back to sign in | Link | "← Back to sign in" | Yes | Destination: S05. |
+| 7 | Help note | Static text | "If an eligible account matches, a reset link will be sent. The link expires in 30 minutes and can only be used once." | Yes | Static. |
+| 8 | API errors | Status text | Standard error envelope | Conditional | 422 invalid email; 429 rate limit; 503 "Password recovery is temporarily unavailable. Try again later." |
 
 ## 4. States
 
@@ -43,15 +43,15 @@ The mockup illustrates the defined workflow. Fictional sample values do not repl
 
 | State | What the user sees | Trigger |
 |---|---|---|
-| Empty | No Customer Storefront Forgot Password records match the current route/filter; preserve inputs and show only the screen’s authorized next action. | Screen has no eligible or matching record |
-| Success | Return the same neutral confirmation regardless of email existence; send a time-limited reset link when eligible. | Valid action commits |
-| Conflict | The Customer Storefront Forgot Password data or lifecycle changed concurrently; reload authoritative state and do not replay a stale mutation. | Stale version, duplicate or invalid lifecycle transition |
+| Initial | Email field, Send reset email, back link and help note. | Page opened |
+| Success | The neutral response text (element 5); the user may submit again, subject to the rate limit. | HTTP 202 |
+| Rate limited | The rate-limit message; no email is sent. | HTTP 429 |
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Request reset | Activate | Apply generic response and queue email only if eligible; invalidate prior link. | S05 |
-| 2 | Resend | Activate | Enforce request limit and queue latest link. | S06 |
+| 1 | Send reset email | Submit | Generic response; Supabase Auth emails a reset link and 6-digit code only to an eligible Customer; the previous link is invalidated. | Stay on S06; the email leads to S07 |
+| 2 | Back to sign in | Activate | Navigate. | S05 |
 
 Portal: Guest. Route: /forgot-password. Back preserves the originating route and filters. 
 
@@ -75,7 +75,7 @@ Portal: Guest. Route: /forgot-password. Back preserves the originating route and
 |---|---|
 | MFG-01/F-USER-007 | **Forgot Password** — Render the email-only recovery form. |
 | MFG-01/F-USER-008 | **Forgot Password** — Validate recovery input without exposing account existence. |
-| MFG-01/F-USER-009 | **Forgot Password** — Issue and deliver a hashed reset token. |
+| MFG-01/F-USER-009 | **Forgot Password** — Record a portal-bound reset request; Supabase Auth sends the reset email (FR-009). |
 
 
 ## 8. Responsive and accessibility notes

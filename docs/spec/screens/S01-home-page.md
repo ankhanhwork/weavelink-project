@@ -9,77 +9,84 @@
 | Belongs to module | [MFG-04](../specs/spec-MFG-04.md) |
 | Route | `/` |
 | Mockup image | img/S01-01-home-page.png |
-| Status | Resolved implementation specification |
+| Status | Resolved implementation specification; synced with the website 2026-12-22 |
 
 
 ## 1. Purpose
 
-**Shown when:** The landing page queries only currently Published products and configured public Dony contacts. It keeps sign-up, sign-in, catalog browsing and public About and Contact pages available without exposing staff data. All identifiers and permissions come from the server session; list filters are allowlisted and recoverable failures preserve entered values.
+**Shown when:** Anyone opens `/` on the storefront. The Home page is a bilingual (English / Vietnamese, from the header language toggle) storytelling page, concept "One Thread", that introduces Dony and leads the visitor to the catalogue (S14) or to Contact (S03). Its text, facts, reviews, project list and contacts are fixed content in the website (`apps/storefront/src/app/home/content.ts`, `copy.ts`); photos come from Dony's own site (garment.dony.vn) with Dony's permission. The page does not query products, prices or any account data.
 
-**The user leaves this screen when:** An authorized action in section 5 succeeds, the user follows a role-allowed global route, or they return to the validated originating route.
+The shared storefront header (brand, Home / Catalog / Contact, plus My designs and My orders when signed in, language toggle, account menu with sign-in or the user's menu and notifications) and the footer (company name, address and phone from system configuration, Product catalog and Contact us links) frame every storefront page. The Dony AI chat button (S14 §Dony AI) floats on every storefront page.
+
+**The user leaves this screen when:** They follow a call to action (S14 or S03) or a header/footer link.
 
 ## 2. Mockup
 
 ![Dony made-to-order customer storefront](img/S01-01-home-page.png)
 
-The homepage informational process copy must match MFG-06: digital-design approval, physical-sample shipment/approval, contract/deposit, production/delivery and balance. After MFG-10 activation, advertise flexible terms only for eligible products: 5% of merchandise subtotal capped at 250000 VND, with the same versioned waiting/completion terms as S31/S32. Standard internal sewing batching adds no incentive. Do not imply universal eligibility, guaranteed merging or ready-made stock availability.
+The image is the historical home page. The live page is the storytelling page described below; the image is replaced in spec-sync step 3.
 
 ### Mockup deviations
 
-- Hide the mockup footer entry for Design service in MVP; S24 is post-MVP.
+- No product grid, no About link, no "Design service" footer entry and no flexible-order (5% / 250,000 VND) promotion.
 
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Screen heading | Heading | Home Page | Yes | Static route title. |
-| 2 | Route | Navigation target | / | Yes | Access checked on server. |
-| 3 | product_id | Field / control | UUID, nullable | As specified | product_id: UUID, nullable; only Published products with public-safe name/image/price. |
-| 4 | company_name/contact_links | Field / control | strings from configured company profile | As specified | company_name/contact_links: strings from configured company profile; omit unknown contacts. |
-| 5 | navigation_visibility | Field / control | role-derived | As specified | Show Sign up/Sign in to Guest; render authenticated navigation from server permissions. |
-| 6 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 422 invalid fields; 409 stale/duplicate; 429 rate limit; 503 dependency failure |
-| 7 | Browse published item | Action | Open product detail. | Available when authorized | Destination: S15 |
-| 8 | Start customization/request | Action | Preserve intended route through sign-in when needed. | Available when authorized | Destination: S20 or S24 |
-| 9 | About/contact | Action | Open approved public information pages; show configured contacts only. | Available when authorized | Destination: S02 / S03 |
+| 1 | Hero | Section | Heading "One thread. Every uniform." (VI "Một đường chỉ. Mọi bộ đồng phục."), lead text, three facts (100+ garment workers, 4 production lines, 30 pieces minimum) | Yes | Fixed content. The "30 pieces minimum" fact differs from the system minimum order of 10 (MFG-04 BR-002); see spec-sync C-06. |
+| 2 | Hero actions | Links | "Design your uniform" → `/catalog`; "Contact us" → `/contact` | Yes | Public routes. |
+| 3 | 360° garment display | Interactive canvas (slider) | Garment choice (T-shirt, Polo, Office shirt, Work jacket, Safety vest, Cap), colour (Navy, White, Black), embroidery chips; drag or arrow keys turn 0–359° | Yes | Keyboard operable; announces garment, colour and angle. |
+| 4 | Chapter rail | Anchor navigation | Dots linking to the chapters (`#belief`, `#factory`, `#proof`, `#work`, `#studio`) | Yes | `aria-current="location"` on the current chapter. |
+| 5 | 01 What we believe | Scroll scenes | Four belief scenes with photo, highlighted key words and client chips; step dots open a scene | Yes | Scenes play in one screen; reduced motion shows them without animation. |
+| 6 | 02 Inside the factory | Section | Torn-paper chapter break, "Your order never leaves Dony's hands.", example order and a numbered workflow of Dony's floors with facts, embroidery badges | Yes | Fixed content. |
+| 7 | Proof | Section | Google Maps rating (score and review count), customer review field (original language shown on request), Recognition with Dony's certificate photos | Yes | Fixed content; no live review fetch. |
+| 8 | 03 Who we sew for | Carousel | Curved carousel of real projects (Partner today / Past client), previous/next and drag | Yes | Keyboard operable. |
+| 9 | Make yours (studio) | Interactive demo | 1 · Garment (9 garments), 2 · Fabric colour (8 colours), 3 · Logo (Dony demo logo, upload your logo, no logo) and logo position; preview summary | Yes | The uploaded logo is only shown in the browser and is never uploaded ("Your logo is only shown in this browser; it is not uploaded."). Loaded when the visitor scrolls near. |
+| 10 | Next step cards | Links | "01 · Design it yourself — Choose from the catalogue" → `/catalog`; "02 · Let Dony help — Talk to the uniform team" with the first hotline → `/contact` | Yes | Public routes. |
 
 ## 4. States
 
-**Loading, access, errors and retry:** Show a labelled Loading state while reads resolve. A missing or inaccessible route returns a safe 401/403/404 without disclosing protected records. Error states show the API code, message, field_errors and request_id while preserving safe input. Retry transient reads; retry a mutation only with the original idempotency key and identical payload. Preserve safe user input after recoverable failures.
-
 | State | What the user sees | Trigger |
 |---|---|---|
-| Empty | Show no published products; retain public navigation and explain that the catalog is currently empty. | Screen has no eligible or matching record |
-| Success | Refresh the committed Home Page data and show the next action permitted by its lifecycle and actor. | Valid action commits |
-| Conflict | The Home Page data or lifecycle changed concurrently; reload authoritative state and do not replay a stale mutation. | Stale version, duplicate or invalid lifecycle transition |
+| Default | All sections in the selected language. | Page opened |
+| Reduced motion | Sections appear without scroll-driven animation. | `prefers-reduced-motion` |
+| Signed in | Same page; the header adds My designs, My orders and the account menu. | Customer session |
+
+The page has no data request that can fail; images load lazily.
+
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Browse published item | Activate | Open product detail. | S15 |
-| 2 | Start customization/request | Activate | Preserve intended route through sign-in when needed. | S20 or S24 |
-| 3 | About/contact | Activate | Open approved public information pages; show configured contacts only. | S02 / S03 |
+| 1 | Design your uniform / Browse the catalogue | Activate | Navigate. | S14 |
+| 2 | Contact us | Activate | Navigate. | S03 |
+| 3 | 360° display, studio, carousel | Drag, click, arrow keys | Update the preview in the browser only. | S01 |
+| 4 | Language toggle (header) | Activate | Switch English / Vietnamese and reload in that language. | S01 |
 
-Portal: Guest and all authenticated roles. Route: /. Back preserves the originating route and filters. 
+Portal: Guest and all authenticated roles. Route: `/`.
 
 ## 6. Screen-level rules
 
 | Rule ID | Rule | Source |
 |---|---|---|
-| SR-001 | Check access and ownership on the server; never trust submitted customer, company, role, price, stage or provider status. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
-| SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
-| SR-003 | Apply the owning module's lifecycle and validation rules; preserve immutable submitted snapshots and design versions. | Project baseline |
-| SR-004 | Use documented project assumptions; do not invent factual company, author, client-approval or course identifiers. | Project baseline |
+| SR-001 | The page shows no product price, stock, order or account data. | MFG-04 FR-001 |
+| SR-002 | Contacts on this page are fixed content (`home/content.ts`); the footer uses the configured company contacts (MFG-12). See spec-sync C-07. | Implementation |
+| SR-003 | A logo chosen in the studio stays in the browser and is never sent to the server. | Implementation |
+| SR-004 | Use only Dony's own photos and facts; do not invent company facts. | Project baseline |
 
 ### Acceptance scenarios
 
-1. When no published products exist, show an honest empty catalog panel and continue navigation.
-2. When no Dony public contact is configured, hide contact/social links and render no fabricated values.
+1. `/` renders the hero, the five chapters and the next-step cards in the language chosen in the header.
+2. "Design your uniform" opens S14; "Contact us" opens S03.
+3. Choosing a garment and colour in the 360° display or studio changes only the preview; no request is sent with the uploaded logo.
+4. No About link and no flexible-order promotion appear.
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-04/F-PROD-001 | **View Catalog** — Return Dony's paginated catalogue of Published configurable garment bases using allowlisted category and sort values; these are not ready-made inventory. |
+| MFG-04/FR-001 | Bilingual storytelling Home page with public Home / Catalog / Contact navigation. |
 
 
 ## 8. Responsive and accessibility notes

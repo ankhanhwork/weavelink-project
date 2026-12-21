@@ -14,9 +14,11 @@
 
 ## 1. Purpose
 
-**Shown when:** Registration creates a Customer identity in pending-verification state on Dony's public storefront. The page retains the shared customer utility bar, store navigation header and footer. The registrant may represent a company buying uniforms for internal use or a Reseller Shop commissioning garments from its own designs for resale. Registration never creates a Sales, Sales Admin or System Admin account and never provisions a company as a system tenant. All identifiers and permissions come from the server session; list filters are allowlisted and recoverable failures preserve entered values.
+**Shown when:** A Guest opens `/sign-up` on Dony's public storefront to create a Customer account. The page keeps the shared storefront header (brand, navigation, language toggle, account menu) and footer. The registrant may buy for a company (Business Buyer) or for themselves (Individual buyer); the buyer type is declared later on a design request or order, not here. Registration never creates a Sales, Sales Admin or System Admin account and never provisions a company as a system tenant.
 
-**The user leaves this screen when:** An authorized action in section 5 succeeds, the user follows a role-allowed global route, or they return to the validated originating route.
+The same screen covers email verification (MFG-01 FR-003): after a successful sign-up the form is replaced by one verification step on the same page, the standalone code page `/verify-email` accepts the 6-digit code later, and the link in the email opens the technical route `/auth/callback`. Supabase Auth sends the verification email.
+
+**The user leaves this screen when:** The email is verified (link or code) and the browser goes to S05 `/login?verified=1`, or the user follows "Sign in".
 
 ## 2. Mockup
 
@@ -26,65 +28,82 @@ The mockup illustrates the defined workflow. Fictional sample values do not repl
 
 ### Mockup deviations
 
-- Hide the header “Request design service” action in MVP; S24 is post-MVP.
+- The page has no "Request design service" header action and no social sign-up.
+- The mockup does not show the inline verification step or `/verify-email`; implement them as described below.
 
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Screen heading | Heading | Sign Up | Yes | Static route title. |
-| 2 | Route | Navigation target | /sign-up | Yes | Access checked on server. |
-| 3 | full_name | Field / control | string, required, trim, 1..100 characters. | As specified | full_name: string, required, trim, 1..100 characters. |
-| 4 | email | Field / control | string, required, normalize case, globally unique | As specified | email: string, required, normalize case, globally unique; valid email format. |
-| 5 | password | Field / control | string, required, 12..128 characters, spaces allowed | As specified | password: string, required, 12..128 characters, spaces allowed; never echoed or logged. |
-| 6 | confirmation | Secret input | Required password confirmation | Yes | Must match password exactly; 12..128 characters; never echoed, persisted or logged. |
-| 7 | Verification link | Field / control | cryptographically random, hashed at rest, single-use, 24h expiry; the email also shows an equivalent 6-digit code. | As specified | Verification link: cryptographically random, hashed at rest, single-use, 24h expiry. The same email shows an equivalent 6-digit code that the Customer may enter instead of opening the link. |
-| 8 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 422 invalid fields/confirmation mismatch; 429 rate limit; 503 dependency failure; 409 `EMAIL_IN_USE` for an email that is already registered |
-| 9 | Create account | Action | Validate fields, create Guest-registered Customer pending verification, queue 24h link; neutral success. | Available when authorized | Destination: S05 |
-| 10 | Resend verification | Action | Rate-limit; invalidate prior token; report generic queued state. | Available when authorized | Destination: S04 |
-| 11 | Sign in | Action | Navigate to login. | Available when authorized | Destination: S05 |
+| 1 | Screen heading | Heading | Kicker "WEAVELINK · STOREFRONT", heading "Sign Up", intro "Create a customer account to start your made-to-order journey." | Yes | Static route title. |
+| 2 | Route | Navigation target | `/sign-up`; verification code page `/verify-email`; link handler `/auth/callback` | Yes | Public routes; no session required. |
+| 3 | Full name | Text input | `full_name` | Yes | Trim; 1..100 characters. |
+| 4 | Email | Email input | `email` | Yes | Valid email format, at most 254 characters; case-normalized; globally unique. |
+| 5 | Password | Secret input with show/hide toggle | `password`; hint "12–128 characters. Spaces allowed." | Yes | 12..128 characters, spaces allowed; never echoed or logged. |
+| 6 | Confirm password | Secret input with show/hide toggle | `confirmation` | Yes | Must match Password exactly; the browser checks first ("The two passwords do not match.") and the server checks again. |
+| 7 | Create account | Primary action | Label "Creating account…" while pending | Yes | Disabled while pending. |
+| 8 | Email-in-use message | Inline field error | "This email is already in use. Enter a different email or Sign in." | Conditional | Shown on 409 `EMAIL_IN_USE`; the Email field is scrolled into view, focused and marked invalid; every entered value is kept. |
+| 9 | Verification step | Replaces the form after success | Server message; "We sent a verification email to {email}. Open its link, or enter its 6-digit code here." | Conditional | Shown after HTTP 202; the email is shown once and is not editable. |
+| 10 | 6-digit code | Numeric input + "Verify email" | `code` | Yes in the verification step | Exactly 6 digits; link and code expire after 24 hours; a used code cannot be reused. |
+| 11 | Resend verification code | Secondary action | Generic acknowledgement with the local time (Asia/Ho_Chi_Minh) | No | Rate-limited (MFG-01 BR-009: 3 per email and per IP per hour); the response never reveals whether an account exists. |
+| 12 | Sign in link | Link | "Already have an account? Sign in" | Yes | Destination: S05. |
+| 13 | API errors | Inline alert | Standard error envelope | Conditional | 422 invalid fields or mismatched confirmation; 409 `EMAIL_IN_USE`; 429 rate limit (10 registrations per IP per hour); 503 "Registration is temporarily unavailable." |
+
+**`/verify-email` (code page):** heading "Verify email", text "Enter the 6-digit code from your verification email. The code and link expire after 24 hours.", fields Email and 6-digit code, action "Verify email", then "Didn't get a code, or did it expire?" with an Email field and "Resend verification code", and a "Return to sign in" link.
+
+**`/auth/callback` (link handler):** reads the Supabase session from the link, shows "Checking your verification link…", verifies the account and continues to S05. An invalid or expired link shows "This verification link is invalid or expired. Enter the 6-digit code from the email or request another email." with a link "Enter a 6-digit code instead" to `/verify-email`.
 
 ## 4. States
 
-**Loading, access, errors and retry:** Show a labelled Loading state while reads resolve. A missing or inaccessible route returns a safe 401/403/404 without disclosing protected records. Error states show the API code, message, field_errors and request_id while preserving safe input. Retry transient reads; retry a mutation only with the original idempotency key and identical payload. Preserve safe user input after recoverable failures.
+**Loading, access, errors and retry:** While a request runs the form is disabled and the button shows its pending label. Errors appear in a red alert under the form. After a failed request the password fields are cleared, except on `EMAIL_IN_USE`, where every entered value is kept.
 
 | State | What the user sees | Trigger |
 |---|---|---|
-| Initial | Show the four required registration fields and sign-in link. | Registration form opened |
-| Success | Display verification guidance (link or 6-digit code). After successful verification, go to S05 with the email filled in and a short "Email verified successfully. Your account is ready!" notice that disappears after about 4–5 seconds. | HTTP 202 accepted |
-| Email in use | Keep every entered value, scroll to and mark the Email field in red, and show below it: "This email is already in use. Enter a different email or Sign in." where Sign in links to S05. | HTTP 409 `EMAIL_IN_USE` |
-| Invalid input | Highlight malformed fields or mismatched confirmation; keep safe fields and clear secret inputs as required. | HTTP 422 validation failure |
+| Initial | Full name, Email, Password, Confirm password, Create account and the Sign in link. | Page opened |
+| Verification pending | The form is replaced by the verification step (element 9–11). | HTTP 202 from registration |
+| Verified | Browser goes to S05 `/login?verified=1`; S05 fills the email, focuses the password and shows "Email verified successfully / Your account is ready!" for about 4.5 seconds. | Valid code or link |
+| Email in use | Element 8; values kept. | HTTP 409 `EMAIL_IN_USE` |
+| Invalid input | Red alert with the server message; password fields cleared. | HTTP 422 |
+| Invalid code | Red alert with the server message; the code field is cleared. | Wrong, used or expired code |
+| Rate limited | Red alert with the rate-limit message. | HTTP 429 |
+
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Create account | Activate | Validate fields, create Guest-registered Customer pending verification, queue 24h link; neutral success. | S05 |
-| 2 | Resend verification | Activate | Rate-limit; invalidate prior token; report generic queued state. | S04 |
-| 3 | Sign in | Activate | Navigate to login. | S05 |
+| 1 | Create account | Submit | Validate; create one Customer identity pending verification; Supabase Auth sends the email with link and 6-digit code. | Verification step on S04 |
+| 2 | Verify email | Submit code | Activate the Customer exactly once. | S05 `/login?verified=1` |
+| 3 | Verification link | Open from email | `/auth/callback` verifies and continues. | S05 `/login?verified=1` |
+| 4 | Resend verification code | Activate | Rate-limited resend; generic acknowledgement with time. | Stay |
+| 5 | Sign in | Activate | Navigate. | S05 |
 
-Portal: Guest. Route: /sign-up. Back preserves the originating route and filters. 
+Portal: Guest. Routes: `/sign-up`, `/verify-email`, `/auth/callback`.
 
 ## 6. Screen-level rules
 
 | Rule ID | Rule | Source |
 |---|---|---|
-| SR-001 | Check access and ownership on the server; never trust submitted customer, company, role, price, stage or provider status. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
-| SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
-| SR-003 | Apply the owning module's lifecycle and validation rules; preserve immutable submitted snapshots and design versions. | Project baseline |
-| SR-004 | Use documented project assumptions; do not invent factual company, author, client-approval or course identifiers. | Project baseline |
+| SR-001 | Check access and ownership on the server; never trust a submitted role. Registration creates only a Customer identity. | Project baseline |
+| SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh. | Project baseline |
+| SR-003 | An unverified account cannot sign in (S05 returns 403 `EMAIL_NOT_VERIFIED`). | MFG-01 FR-005 |
+| SR-004 | Verification and resend responses never reveal whether another account exists, except the explicit `EMAIL_IN_USE` result on registration (owner decision 2026-11-29). | MFG-01 |
 
 ### Acceptance scenarios
 
-1. With valid fields and matching password confirmation, create only a Customer account and queue a single-use verification link, with an equivalent 6-digit code, expiring in 24h.
-2. With a duplicate email, return 409 `EMAIL_IN_USE`, create nothing and keep the form values; with delivery failure, preserve safe form values (owner decision 2026-11-29).
+1. With valid fields and matching confirmation, registration returns 202, creates only a Customer account and the page shows the verification step with the entered email.
+2. Entering the 6-digit code (on S04 or `/verify-email`) or opening the link within 24 hours activates the account once and opens S05 with the email filled and the verified notice.
+3. With an email that is already registered, return 409 `EMAIL_IN_USE`, create nothing, keep every value and mark the Email field.
+4. Mismatched passwords show "The two passwords do not match." without a request.
+5. "Resend verification code" shows the same acknowledgement for any email and is limited per BR-009.
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-01/F-USER-001 | **Register Account** — Render the registration form and verification guidance. |
-| MFG-01/F-USER-002 | **Register Account** — Validate fields and atomically create one pending Customer; report an email that is already registered. |
-| MFG-01/F-USER-003 | **Register Account** — Issue a hashed verification token and durable email event. |
+| MFG-01/FR-001 | Render the registration form and verification guidance. |
+| MFG-01/FR-002 | Validate fields and create one pending Customer; report an email that is already registered. |
+| MFG-01/FR-003 | Supabase Auth sends the verification email; accept the link on `/auth/callback` or the code on S04 or `/verify-email`; resend. |
+| MFG-01/BR-009 | Registration and resend rate limits. |
 
 
 ## 8. Responsive and accessibility notes

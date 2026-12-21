@@ -26,11 +26,11 @@
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Staff heading | Heading | Reset your staff password | Yes | Internal CRM brand. |
-| 2 | Work email | Field | Email address | Yes | Normalize; do not reveal account existence. |
-| 3 | Send reset link | Action | Queue eligible employee-bound reset email (link and 6-digit code) | Yes | Max 3 requests per account/IP/hour. |
-| 4 | Acknowledgement | Status | Neutral message for known and unknown emails | After submit | Same content and response behavior. |
-| 5 | Back to staff sign-in | Link | Internal CRM login | Yes | Destination: S08. |
+| 1 | Staff heading | Heading | "Reset your staff password"; text "If your account is eligible, we will send a password reset link." | Yes | Dony mark and "DONY STAFF PORTAL" wordmark. |
+| 2 | Work email | Field | Placeholder "name@dony.vn" | Yes | Valid email, at most 254 characters; normalize; do not reveal account existence. |
+| 3 | Send reset email | Action | Supabase Auth sends the staff-bound reset email (link and 6-digit code) only to an Active staff account | Yes | Max 3 requests per email and per IP per hour (MFG-01 BR-009); 429 beyond. |
+| 4 | Acknowledgement | Status | "If the account is eligible, a password reset email will be sent." | After submit | Same content and response for known and unknown emails. |
+| 5 | Back to staff sign in | Link | "← Back to staff sign in" | Yes | Destination: S08. |
 
 ## 4. States
 
@@ -40,13 +40,13 @@
 |---|---|---|
 | Empty | Render the work-email recovery form; no account data is shown before submission. | Initial route |
 | Success | Show the same neutral acknowledgement whether the address exists; queue a time-limited employee reset link only for an eligible account. | Request accepted |
-| Conflict | Explain that the recovery token/request is stale or already replaced and offer a safe way to request a new link; do not reveal account existence. | Stale or replaced request |
+| Rate limited | Rate-limit message; no email is sent. | HTTP 429 |
 
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Send reset link | Submit work email | Return neutral response; queue employee-bound token if eligible | S09 acknowledgement |
+| 1 | Send reset email | Submit work email | Return neutral response; send the staff-bound email only if eligible | S09 acknowledgement |
 | 2 | Back to staff sign-in | Activate link | Return to internal CRM login | S08 |
 
 ## 6. Screen-level rules

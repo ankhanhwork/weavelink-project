@@ -9,7 +9,7 @@ Nguyên tắc: code hiện tại là chuẩn. Chỗ code có vẻ là lỗi thì
 |---|---|---|---|
 | 0 | Chuẩn bị: tạo nhánh, lập danh sách lệch | Xong | Commit `docs: add spec-sync mismatch list` |
 | 1 | Spec MFG-01 đến MFG-12 | Xong (2026-12-22) | Mỗi module một commit `docs: sync spec MFG-0X with the website` (MFG-05 thêm `docs: keep idempotency keys in spec MFG-05`); FR/BR đổi ghi ở mục 6; câu hỏi mới C-10 đến C-14 |
-| 2 | Screen spec S01–S50, thêm S51+ | Chưa làm | |
+| 2 | Screen spec S01–S50, thêm S51+ | Đang làm (dừng 2026-12-22 do hết hạn mức) | Đã sửa S01–S15 (S02 ghi đã bỏ, xem C-01). Còn S16–S50 và tạo S51+. Kế hoạch số: S51 Customer accounts `/system/customers`, S52 Categories `/admin/products/categories`, S53 Sales product list `/consultant/products`, S54 Case page, S55 Customer directory, S56 Customer profile, S57 `/admin/design-requests` (C-05). `/verify-email` gộp vào S04, `/staff/invitation` vào S08, Add employee vào S48, staff profile/notifications vào S11–S13 (theo MFG-01/03). S13 đã nhắc S54. Catalog thực tế là lưới + ô danh mục; `clothes-rack.tsx` không còn dùng (mục 3 MFG-04 ghi "showroom" đã cũ). |
 | 3 | Ảnh màn hình | Chưa làm | |
 | 4 | screen-list và function-list | Chưa làm | |
 | 5 | Architecture, README spec, PRD | Chưa làm | |
