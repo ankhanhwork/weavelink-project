@@ -7469,3 +7469,12 @@ Verification on the integrated branch: workspace typecheck and production builds
   - Captured both pages in EN and VI, plus My orders with a search typed. The focus ring and Clear filters showed; the badge is no longer covered; no page errors.
   - Typecheck clean; `npm test` 488/488; production build compiled.
 - Not checked: phones and tablets (out of scope by owner rule), Safari.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Homepage reviews under their heading
+
+- Task: the owner asked for the review cards to sit under their heading ("Heard on the factory floor.").
+- Finding: in `#proof` the review field came last, after the Recognition heading and the award certificates, so the reviews heading was followed directly by Recognition.
+- Changed: `page.tsx`. The `ReviewField` moved directly under the reviews heading, and the Recognition heading got `pt-10` to keep space above it. No content changed.
+- Checks:
+  - Homepage capture at 1440×900: reviews heading at 72 px, review field from 162 px (704 px tall), Recognition at 978 px, certificates below. No page errors.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
