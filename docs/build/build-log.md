@@ -7830,3 +7830,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: `npm test` 498/498; typecheck passed for both apps; Storefront production build passed. Localhost with mocked list responses, EN and VI: each choice, with a product, reload, Clear filters and the return link. The status rule run read-only on the class database returned the counts above.
 - Service usage: read-only queries on the class Supabase. No sign-in, saved data, migration, n8n or deployment.
 - Remaining: old links with `status=Saved` or `status=Delivered` show the invalid-filter message. A Dony design on a changed product still says "open to re-save" on its card, although only Dony can update it (5 designs). Not checked signed in, on phones or in Safari.
+
+### 2026-12-21 23:20 +07:00 — Thanh / Claude — dev-thanh-dony-card-note — My designs: right note on Dony designs whose product changed
+
+- Task: the owner asked to fix the note left open in the previous entry. A Dony design on a changed product said "open to re-save", but only Dony can publish a new version (MFG-05, 2026-12-20); its detail page already says to contact Dony.
+- Changed: `designs/gallery.tsx` shows "Product updated · contact Dony" on those designs, in cards and table; customer designs keep "open to re-save". `vi-dictionary.ts` has the Vietnamese. The hover text is the one My orders uses.
+- Checks: `npm test` 498/498; typecheck passed for both apps. Localhost with mocked list responses, EN and VI, cards and table: all six cases (customer or Dony; ready, updated, not available). Production build passed for both apps.
+- Service usage: none.
+- Remaining: not checked signed in, on phones or in Safari.
