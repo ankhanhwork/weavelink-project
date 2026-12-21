@@ -173,7 +173,10 @@ Không cần spec: `/auth/callback` (trang kỹ thuật nhận phiên), staff `/
 
 ## 6. FR/BR đã thêm, đổi, bỏ
 
-(Điền ở bước 1.)
+### MFG-01 (v1.1)
+- Đổi: FR-003 (Supabase Auth gửi email xác minh; nhận link ở `/auth/callback` hoặc mã ở `/verify-email`), FR-004 (nhận lời mời ở `/staff/invitation`), FR-005 (403 `EMAIL_NOT_VERIFIED` khi đúng mật khẩu nhưng chưa xác minh; chuyển nhân viên về trang theo vai trò), FR-009 (yêu cầu khôi phục gắn portal, Supabase gửi email; bỏ "retry 1/5/30 phút"), FR-012 (20 dòng/trang cố định, lọc All/Unread, ẩn sự kiện do chính người đọc gây ra, gộp theo đơn cho staff, bấm là đánh dấu đã đọc), FR-013 (thêm "mark all read"), BR-005 (token do Supabase Auth phát).
+- Thêm: BR-009 (giới hạn: đăng nhập 5 lần/15 phút theo tài khoản và IP; đăng ký 10/IP/giờ; gửi lại xác minh và khôi phục 3/email và IP/giờ), BR-010 (ẩn và gộp thông báo). US-1.5, US-1.6, US-2.6, US-2.7, US-6.4, US-6.5; SC-004, SC-005.
+- Bỏ: "durable email outbox" và email thứ cấp cho thông báo (không có email nghiệp vụ); "MVP không có giao diện mời nhân viên"; Reseller Shop trong phạm vi (thay bằng Individual buyer).
 
 ## 7. Ảnh chưa chụp được
 
