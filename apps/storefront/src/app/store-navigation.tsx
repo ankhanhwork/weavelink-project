@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import type { Lang } from "@weavelink/auth/language";
 
-const links = { en: [["Home", "/"], ["Catalog", "/catalog"], ["My designs", "/designs"], ["My orders", "/orders"], ["About Dony", "/about"], ["Contact", "/contact"]], vi: [["Trang chủ", "/"], ["Sản phẩm", "/catalog"], ["Thiết kế của tôi", "/designs"], ["Đơn hàng của tôi", "/orders"], ["Về Dony", "/about"], ["Liên hệ", "/contact"]] } as const;
+const links = { en: [["Home", "/"], ["Catalog", "/catalog"], ["My designs", "/designs"], ["My orders", "/orders"], ["Contact", "/contact"]], vi: [["Trang chủ", "/"], ["Sản phẩm", "/catalog"], ["Thiết kế của tôi", "/designs"], ["Đơn hàng của tôi", "/orders"], ["Liên hệ", "/contact"]] } as const;
 
 const customerOnly = ["/designs", "/orders"];
 

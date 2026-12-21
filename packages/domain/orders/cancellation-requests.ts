@@ -31,7 +31,8 @@ export async function hasOpenCancellation(client:PoolClient,orderId:string){
 export async function submitCancellation(client:PoolClient,actor:string,order:Order,reason:string){
  if(!canCancelOrder(order.status))throw new DesignError(409,"CANCEL_NOT_ALLOWED","This order can no longer be cancelled because production has started or the order is closed.");
  if(await hasOpenCancellation(client,order.order_id))throw new DesignError(409,"CANCEL_REQUEST_OPEN","A cancellation request is already open for this order.");
- const [captured,fee]=await Promise.all([capturedVnd(client,order.order_id),cancellationFeeVnd(client,order.order_id)]);
+ const captured=await capturedVnd(client,order.order_id);
+ const fee=await cancellationFeeVnd(client,order.order_id);
  const free=captured===0&&fee===0&&(EARLY.includes(order.status)||(order.status==="PendingContract"&&order.sample_choice==="Skipped"));
  if(free)return cancelOrder(client,actor,order,reason);
  const r=(await client.query("insert into app_private.cancellation_requests(order_id,requested_by_user_id,reason,fee_vnd) values($1,$2,$3,$4) returning request_id",[order.order_id,actor,reason,fee])).rows[0];
@@ -62,7 +63,8 @@ export async function decideCancellation(client:PoolClient,actor:string,order:Or
   return {order_id:order.order_id,status:order.status,version:Number(order.version)};
  }
  if(!canCancelOrder(order.status))throw new DesignError(409,"CANCEL_NOT_ALLOWED","This order can no longer be cancelled because production has started or the order is closed.");
- const [captured,fee]=await Promise.all([capturedVnd(client,order.order_id),cancellationFeeVnd(client,order.order_id)]);
+ const captured=await capturedVnd(client,order.order_id);
+ const fee=await cancellationFeeVnd(client,order.order_id);
  // With a deposit the fees are kept out of the refund (never below 1 VND, refunds must be positive); without one the Customer pays them first.
  if(captured>0||fee===0){
   const retained=captured>0?Math.min(fee,captured-1):0;

@@ -11,8 +11,10 @@ echo "subjectAltName=DNS:db" > "$out/san.ext"
 openssl x509 -req -days 30 -in "$out/db.csr" -CA "$out/ca.crt" -CAkey "$out/ca.key" -CAcreateserial -extfile "$out/san.ext" -out "$out/db.crt" 2>/dev/null
 
 web=$(openssl rand -hex 24)
-printf 'POSTGRES_PASSWORD=%s\nWEB_PASSWORD=%s\n' "$(openssl rand -hex 24)" "$web" > "$out/db.env"
-printf 'DATABASE_URL=postgres://weavelink_web:%s@db:5432/postgres\nAUTH_TOKEN_DERIVATION_KEY=%s\nSTOREFRONT_ORIGIN=http://storefront:3000\n' "$web" "$(openssl rand -hex 32)" > "$out/storefront.env"
+staff=$(openssl rand -hex 32)
+printf 'POSTGRES_PASSWORD=%s\nWEB_PASSWORD=%s\nSTAFF_TOKEN_HASH=%s\n' "$(openssl rand -hex 24)" "$web" "$(printf %s "$staff" | sha256sum | cut -d' ' -f1)" > "$out/db.env"
+printf 'STAFF_TOKEN=%s\n' "$staff" > "$out/k6.env"
+printf 'DATABASE_URL=postgres://weavelink_web:%s@db:5432/postgres\nAUTH_TOKEN_DERIVATION_KEY=%s\nSTOREFRONT_ORIGIN=http://storefront:3000\nSTAFF_ORIGIN=http://staff:3000\nMETRICS_PORT=9464\n' "$web" "$(openssl rand -hex 32)" > "$out/app.env"
 
 # The bootstrap generator only matches the seed files of its own commit.
 src="$out/src"; mkdir -p "$src"

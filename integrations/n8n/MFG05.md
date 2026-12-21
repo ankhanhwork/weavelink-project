@@ -1,8 +1,10 @@
 # MFG-05 online image-edit draft
 
-Current inactive draft: https://group-b-3.app.n8n.cloud/workflow/vdmBlhSFZ7i3n2nK
+Current inactive draft: https://group-b-final.app.n8n.cloud/workflow/jzNHJmsbFw18yWvu
 
-The 18 November 2026 restore used the repository backups. It has no app webhook and was never executed on the new account. The backup preserves `binaryMode: separate`, which the MCP settings operation did not persist explicitly on the restored draft.
+The 20 December 2026 restore from `group-b-3` preserved all four nodes, the 120-second timeout, caller policy `none` and disabled execution retention. This draft has no app webhook and has never been executed on `group-b-final`. See the [destination inventory](README.md#destination-drafts--20-december-2026) for the two published-source image workflows restored as inactive drafts.
+
+The 18 November 2026 restore used the repository backups. That draft had no app webhook and was never executed on that account. The backup at that time preserved `binaryMode: separate`, which the MCP settings operation did not persist explicitly.
 
 ## Previous account evidence
 

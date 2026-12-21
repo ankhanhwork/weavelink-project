@@ -29,8 +29,8 @@ for file in $deferred; do
   case "$file" in
     # Duplicate of a policy from 20261108140000; admin-only.
     *_design_admin_idempotency.sql) echo "skipped $(basename "$file")" ;;
-    # Clones demo products that exist only in the class project.
-    *_mfg04_p1_empty_category_products.sql) echo "skipped $(basename "$file")" ;;
+    # Data-only changes to products that exist only in the class project.
+    *_mfg04_p1_empty_category_products.sql|*_batch_products.sql|*_catalog_print_zones.sql) echo "skipped $(basename "$file")" ;;
     *) run -1 -f "$file" ;; # prints the error and stops
   esac
 done

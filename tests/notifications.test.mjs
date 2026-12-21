@@ -20,7 +20,7 @@ test("Inbox denies guests/revoked sessions and arbitrary recipient, duplicate or
 test("Inbox derives recipient, batches target reauthorization, exposes no stored target URL and counts unread",async t=>{
  const calls=db(t);const r=await notificationList(request("Customer",null,"/api/notifications?unread=1"),"Customer");assert.equal(r.status,200);const b=await r.json();assert.equal(b.unread,1);assert.equal(b.notifications[0].can_open,true);assert.ok(!("target_route" in b.notifications[0]));
  assert.deepEqual(calls.find(c=>c.sql.includes("set_config('app.notice_user'")).args,[actor,"Customer"]);
- const list=calls.find(c=>c.sql.startsWith("select notification_id,title"));assert.deepEqual(list.args,[actor,true,0]);assert.equal(calls.filter(c=>c.sql.startsWith("select design_request_id")).length,1);
+ const list=calls.find(c=>c.sql.startsWith("select notification_id,title"));assert.equal(list.args[0],actor);assert.deepEqual(list.args.slice(-2),[true,0]);assert.ok(list.args[1].includes("Design request review")&&list.args[2].includes("SalesAssignment")&&list.args[3].includes("Đơn hàng mới đã được tạo."));assert.ok(!list.args[3].includes("Đơn hàng đã được gửi đi.")&&!list.args[3].includes("Yêu cầu huỷ đơn đã được duyệt."));assert.equal(calls.filter(c=>c.sql.startsWith("select design_request_id")).length,1);
 });
 test("Order notification targets are owner-scoped and open only on the matching portal",async t=>{
  await t.test("Customer order",async t=>{db(t,{route:`/orders/${requestId}`});const r=await notificationOpen(request(),notice,"Customer");assert.equal(r.status,303);assert.equal(r.headers.get("location"),`https://store.example.invalid/orders/${requestId}`);});
@@ -77,5 +77,11 @@ test("Staff inbox hides staff's own order steps, shows one row per order and rea
  await t.test("customer inbox is untouched",async t=>{
   const calls=db(t);await notificationList(request(),"Customer");await notificationOpen(request(),notice,"Customer");
   assert.ok(!calls.some(c=>c.sql.startsWith("with mine as")||c.sql.startsWith("update app_private.notifications u")));
+ });
+});
+test("Cancel notices open the order or request screen instead of the missing cancellations page",async t=>{
+ for(const [stored,opened] of [[`/admin/cancellations?order=${requestId}`,`/admin/orders/${requestId}`],[`/admin/cancellations?request=${requestId}`,`/admin/design-requests?request_id=${requestId}`]])await t.test(opened,async t=>{
+  db(t,{role:"SalesAdmin",route:stored});const r=await notificationOpen(request("Staff"),notice,"Staff");
+  assert.equal(r.status,303);assert.equal(r.headers.get("location"),process.env.STAFF_ORIGIN+opened);
  });
 });

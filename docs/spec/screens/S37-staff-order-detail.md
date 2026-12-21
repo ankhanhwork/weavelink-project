@@ -12,6 +12,12 @@
 | Status | Resolved implementation specification |
 
 
+## Owner decision 2026-12-20: design service agreed outside the website
+
+Where this section differs from the text below, this section applies.
+
+- The order shows its own design files, print choices and Customer changes. Sales Admin may upload or replace a technical drawing (PNG, JPEG, WebP or PDF); it changes no order state.
+
 ## 1. Purpose
 
 **Shown when:** The Sales Admin sees any Dony order; a Sales employee sees only an order tied to their current customer assignment. Mutations follow order state and expected_version. All identifiers and permissions come from the server session.

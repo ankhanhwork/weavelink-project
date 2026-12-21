@@ -50,11 +50,11 @@
             }
           ]
         },
+        "n": 1,
         "size": "1024x1536",
         "quality": "medium",
-        "options": {},
-        "n": 1,
-        "outputFormat": "png"
+        "outputFormat": "png",
+        "options": {}
       },
       "id": "c5a5e52c-1ee4-49e7-a484-57be61ecc1c2",
       "name": "One garment edit",
@@ -118,13 +118,11 @@
   },
   "settings": {
     "executionOrder": "v1",
-    "availableInMCP": true,
     "saveExecutionProgress": false,
     "saveManualExecutions": false,
     "saveDataErrorExecution": "none",
     "saveDataSuccessExecution": "none",
     "executionTimeout": 120,
-    "callerPolicy": "none",
-    "binaryMode": "separate"
+    "callerPolicy": "none"
   }
 }

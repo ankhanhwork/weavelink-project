@@ -109,6 +109,7 @@ export const contact = {
     { label: { en: "Export", vi: "Xuất khẩu" }, address: "info@dony.vn" },
   ],
   zalo: "https://zalo.me/0902977756",
+  website: { href: "https://dongphuc.dony.vn/", display: "dongphuc.dony.vn" },
   // Dony's own social accounts, as linked from https://dony.vn/lien-he/ (checked 19 Dec 2026).
   social: [
     { name: "Facebook", href: "https://www.facebook.com/dongphucdony/" },

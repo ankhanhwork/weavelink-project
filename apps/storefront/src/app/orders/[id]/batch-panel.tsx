@@ -1,4 +1,5 @@
 "use client";
+import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import {useEffect,useState} from "react";
 
 // MFG-10 v5.0 S35: batch status of one order, and switching to order alone when the batch is short or cancelled.
@@ -22,7 +23,7 @@ export function BatchPanel({orderId,onChanged,onLoaded}:{orderId:string;onChange
  useEffect(()=>{fetch(`/api/orders/${orderId}/batch`,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(x=>{setB(x?.batch??null);onLoaded?.(!!x?.batch&&!["Left","Expired"].includes(x.batch.state));}).catch(()=>{});},[orderId]);
  if(!b)return null;
  async function alone(){
-  if(!confirm(`Order alone? Your merchandise price changes to ${vnd(b!.alone_subtotal_vnd)} (+${vnd(Number(b!.alone_subtotal_vnd)-Number(b!.batch_subtotal_vnd))}).`))return;
+  if(!await confirmDialog(`Order alone? Your merchandise price changes to ${vnd(b!.alone_subtotal_vnd)} (+${vnd(Number(b!.alone_subtotal_vnd)-Number(b!.batch_subtotal_vnd))}).`))return;
   setBusy(true);setError("");try{const r=await fetch(`/api/orders/${orderId}/batch`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"order-alone"})}),x=await r.json();
    if(!r.ok)throw Error(x.error?.message??"Could not switch.");setB(null);onChanged();}catch(e){setError(e instanceof Error?e.message:"Could not switch.");}finally{setBusy(false);}
  }

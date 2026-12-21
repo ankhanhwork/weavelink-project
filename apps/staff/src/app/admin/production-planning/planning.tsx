@@ -1,4 +1,5 @@
 "use client";
+import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import {useCallback,useEffect,useState} from "react";
 import {Batches,Drawer} from "./batches";
 import {Overview} from "./overview";
@@ -15,7 +16,7 @@ export function ProductionPlanning(){
  useEffect(()=>{void load();const t=new URLSearchParams(location.search).get("tab");if(TABS.some(x=>x[0]===t))setTab(t as Tab);},[load]);
  const go=(t:Tab)=>{setTab(t);const u=new URL(location.href);u.searchParams.set("tab",t);history.replaceState(null,"",u);};
  async function act(id:string,action:"confirm"|"extend"|"cancel"){
-  if(action==="cancel"&&!confirm("Cancel this batch? Customers will be asked to order alone or cancel."))return;
+  if(action==="cancel"&&!await confirmDialog("Cancel this batch? Customers will be asked to order alone or cancel."))return;
   setBusy(id+action);try{const r=await fetch(`/api/admin/batches/${id}`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action})}),b=await r.json();if(!r.ok)throw Error(b.error?.message??"Action failed.");await load();setError("");}catch(e){setError(e instanceof Error?e.message:"Action failed.");}finally{setBusy("");}
  }
  const todo=(rows??[]).filter(attention).length,opened=rows?.find(b=>b.batch_id===openId)??null;

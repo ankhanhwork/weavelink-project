@@ -12,6 +12,16 @@
 | Status | Final user revision 2026-09-28; Could, outside current MVP |
 
 
+## Owner decision 2026-12-20: design service agreed outside the website
+
+Where this section differs from the text below, this section applies.
+
+- Progress shows three steps: Sent, Discussing, Final design ready.
+- No version review, revision feedback, approval or staff reply. The Customer and Dony agree the design by phone or Zalo.
+- Before the final design: request code, product, requirements, contact number and time, status, deadline, committed delivery, design fee with "Accept this fee", and original reference files. No empty preview area.
+- After it: front, back, logo and other files, fabric, fabric colour, print method, print side, and "Place order from this design".
+- Cancelling: before assignment, direct and free. After assignment and before an order, "Cancel request" → reason → confirmation popup showing the fee → "Pay and cancel" (or "Cancel request" when no fee is due). Payment is simulated. Afterwards the page states that the Customer cancelled and any amount paid.
+
 ## 1. Purpose
 
 Give a Customer one authorized place to review shared designs, immutable versions, the original request/reference and the recorded exchange with Dony. The Customer approves a current proof or submits structured revision feedback; assigned staff respond in S29. S25 is the gallery and links here. S25 owns the Saved / Requested list states. S26 is detail only and preserves request status, fee acceptance and eligible cancellation, including when no Design exists yet. It has no shared-design or request-list tabs.

@@ -37,7 +37,7 @@ export async function submitRequest(request:Request){
         if(!asset)throw new DesignError(422,"INVALID_ATTACHMENT","Reference images must be owned and checked PNG/JPEG/WebP up to 10 MiB.");
       }
       const id=randomUUID();
-      await client.query("insert into app_private.design_requests(design_request_id,customer_id,product_id,product_version_id,requirements,requested_deadline,buyer_type,estimated_quantity,contact_phone,company_name) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",[id,actor,input.product_id,rules.product_version_id,input.requirements,input.requested_deadline,input.buyer_type,input.estimated_quantity,input.contact_phone,input.company_name]);
+      await client.query("insert into app_private.design_requests(design_request_id,customer_id,product_id,product_version_id,requirements,requested_deadline,buyer_type,estimated_quantity,contact_phone,company_name,preferred_contact_time) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",[id,actor,input.product_id,rules.product_version_id,input.requirements,input.requested_deadline,input.buyer_type,input.estimated_quantity,input.contact_phone,input.company_name,input.preferred_contact_time]);
       for(const [order,asset] of input.attachment_ids.entries())await client.query("insert into app_private.design_request_assets(design_request_id,asset_id,display_order) values($1,$2,$3)",[id,asset,order]);
       await notify(client,id,false);
       const result={request_id:id,state:"Submitted",version:1,fee_vnd:null,target_route:`/design-requests/${id}`};
@@ -52,18 +52,16 @@ export async function readRequest(request:Request,id:string){
     return await designOwner(request,async(client,actor)=>{
       const row=(await client.query(`select r.design_request_id as request_id,r.product_id,p.name,r.requirements,r.requested_deadline::text,r.committed_due_at,
         r.complexity,r.rationale,r.rejection_reason,r.fee_vnd::text,r.proposal_version,r.accepted_fee_version,r.accepted_fee_vnd::text,
-        r.state,r.version,r.created_at,r.assignee_staff_id is not null as assigned
+        r.state,r.version,r.created_at,r.contact_phone,r.preferred_contact_time,r.assignee_staff_id is not null as assigned
         from app_private.design_requests r join app_private.product_versions p using(product_version_id) where r.design_request_id=$1 and r.customer_id=$2`,[id,actor])).rows[0];
       if(!row)throw new DesignError(404,"NOT_FOUND","Request not found.");
       const assets=(await client.query("select asset_id from app_private.design_request_assets where design_request_id=$1 order by display_order",[id])).rows;
       const shared_versions=(await client.query(`select d.design_id,d.shared_version=v.version as is_current,app_private.orderable_product_version(v.design_version_id) is not null as orderable,v.design_version_id,v.version,v.source,v.review_state,v.change_note,v.created_at,
-        jsonb_build_object('material',v.configuration_json->>'material','color',v.configuration_json->>'color','print_method',(select m.name from app_private.print_methods m where m.print_method_id::text=v.configuration_json->>'print_method')) as configuration,
-        coalesce((select jsonb_build_array(jsonb_build_object('asset_id',m.asset_id,'side','Mockup')) from app_private.design_version_mockups m where m.design_version_id=v.design_version_id),(select jsonb_agg(jsonb_build_object('asset_id',pl.asset_id,'side',pl.side) order by pl.placement_id) from app_private.design_placements pl where pl.design_version_id=v.design_version_id),'[]') as assets,
-        (select to_jsonb(f) from app_private.design_feedback f where f.design_version_id=v.design_version_id) as feedback,
-        (select to_jsonb(a) from app_private.customer_approvals a where a.design_version_id=v.design_version_id) as approval,
-        coalesce((select jsonb_agg(to_jsonb(s) order by s.created_at) from app_private.staff_replies s where s.design_version_id=v.design_version_id),'[]') as replies
+        app_private.design_version_spec(v.design_version_id) as configuration,
+        (select jsonb_build_object('front',m.asset_id,'back',m.back_asset_id,'extras',m.extra_asset_ids) from app_private.design_version_mockups m where m.design_version_id=v.design_version_id) as images,
+        coalesce((select jsonb_agg(distinct pl.asset_id) from app_private.design_placements pl where pl.design_version_id=v.design_version_id),'[]') as logos
         from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id
-        where d.source_design_request_id=$1 and d.customer_id=$2 and v.source in ('DonyDesign','DonyTechnicalAdjustment') and v.review_state in ('SharedForReview','Approved','Superseded')
+        where d.source_design_request_id=$1 and d.customer_id=$2 and v.source in ('DonyDesign','DonyTechnicalAdjustment') and v.review_state='Approved'
         order by v.created_at desc,v.design_version_id`,[id,actor])).rows;
       return Response.json({request:{...row,attachment_ids:assets.map(a=>a.asset_id),shared_versions,can_cancel:canCancelRequest(row.state,row.assigned?"assigned":null)}},{headers});
     });
@@ -73,8 +71,8 @@ export async function readSharedDesignImage(request:Request,id:string,versionId:
  try{
   if(![id,versionId,assetId].every(uuid.test.bind(uuid)))throw new DesignError(404,"NOT_FOUND","Image not found.");
   return await designOwner(request,async(client,actor)=>{
-   const row=(await client.query(`select a.storage_key,a.size_bytes,a.mime_type from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id join app_private.assets a on a.asset_id=$4 where d.source_design_request_id=$1 and d.customer_id=$2 and v.design_version_id=$3 and (exists(select 1 from app_private.design_placements pl where pl.design_version_id=v.design_version_id and pl.asset_id=$4) or exists(select 1 from app_private.design_version_mockups m where m.design_version_id=v.design_version_id and m.asset_id=$4)) and v.source in ('DonyDesign','DonyTechnicalAdjustment') and v.review_state in ('SharedForReview','Approved','Superseded')`,[id,actor,versionId,assetId])).rows[0];
-   if(!row)throw new DesignError(404,"NOT_FOUND","Image not found.");const data=await readStorageImage(row.storage_key);if(data.length!==Number(row.size_bytes))throw new Error("Stored image mismatch");const mime=({PNG:"image/png",JPEG:"image/jpeg",WebP:"image/webp"} as Record<string,string>)[row.mime_type];if(!mime)throw new DesignError(404,"NOT_FOUND","Image not found.");return new Response(new Uint8Array(data),{headers:{...headers,"Content-Type":mime,"X-Content-Type-Options":"nosniff","Cache-Control":"private, no-store"}});
+   const row=(await client.query(`select a.storage_key,a.size_bytes,a.mime_type from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id join app_private.assets a on a.asset_id=$4 where d.source_design_request_id=$1 and d.customer_id=$2 and v.design_version_id=$3 and (exists(select 1 from app_private.design_placements pl where pl.design_version_id=v.design_version_id and pl.asset_id=$4) or exists(select 1 from app_private.design_version_mockups m where m.design_version_id=v.design_version_id and ($4 in (m.asset_id,m.back_asset_id) or $4=any(m.extra_asset_ids)))) and v.source in ('DonyDesign','DonyTechnicalAdjustment') and v.review_state in ('SharedForReview','Approved','Superseded')`,[id,actor,versionId,assetId])).rows[0];
+   if(!row)throw new DesignError(404,"NOT_FOUND","Image not found.");const data=await readStorageImage(row.storage_key);if(data.length!==Number(row.size_bytes))throw new Error("Stored image mismatch");const mime=({PNG:"image/png",JPEG:"image/jpeg",WebP:"image/webp",PDF:"application/pdf"} as Record<string,string>)[row.mime_type];if(!mime)throw new DesignError(404,"NOT_FOUND","Image not found.");return new Response(new Uint8Array(data),{headers:{...headers,"Content-Type":mime,"X-Content-Type-Options":"nosniff","Cache-Control":"private, no-store"}});
   });
  }catch(error){return designFailure(error);}
 }
@@ -85,24 +83,13 @@ export async function reviewSharedDesign(request:Request,id:string){
     if(!uuid.test(id))throw new DesignError(404,"NOT_FOUND","Design not found.");
     const token=readSessionToken(request.headers.get("cookie"),"Customer");
     return await designOwner(request,async(client,actor)=>{
-      const b=object(await designBody(request),["action","expected_version","feedback","attachment_ids","upload_tickets"]),key=request.headers.get("Idempotency-Key");
-      if(!token||!key||!uuid.test(key)||!Number.isSafeInteger(b.expected_version)||Number(b.expected_version)<1||!(b.action==="approve"||b.action==="revision"))throw new DesignError(422,"INVALID_INPUT","Supply the current version, review action and idempotency key.");
-      let feedback:Record<string,unknown>={};
-      if(b.action==="revision"){
-        feedback=object(b.feedback,["change_request_text","preferred_colour","additional_notes"]);
-        if(typeof feedback.change_request_text!=="string"||feedback.change_request_text.trim().length<10||feedback.change_request_text.trim().length>500||[feedback.preferred_colour,feedback.additional_notes].some(x=>x!==undefined&&(typeof x!=="string"||x.length>500)))throw new DesignError(422,"INVALID_FEEDBACK","Describe the requested changes in 10–500 characters.");
-        feedback={change_request_text:(feedback.change_request_text as string).trim(),preferred_colour:typeof feedback.preferred_colour==="string"?feedback.preferred_colour.trim():"",additional_notes:typeof feedback.additional_notes==="string"?feedback.additional_notes.trim():""};
-      }else if(b.feedback!==undefined&&Object.keys(object(b.feedback,[])).length)throw new DesignError(422,"INVALID_INPUT","Approval does not accept feedback fields.");
-      // S26 #6: 0-3 scanned images with a revision request (stored on the feedback row in this same transaction).
-      const attachments=b.attachment_ids===undefined?[]:b.attachment_ids;
-      if(!Array.isArray(attachments)||attachments.length>3||attachments.some(x=>typeof x!=="string"||!uuid.test(x))||new Set(attachments).size!==attachments.length||(attachments.length>0&&b.action!=="revision"))throw new DesignError(422,"INVALID_ATTACHMENTS","Attach up to three PNG, JPEG or WebP images to a revision request.");
-      if(attachments.length)await registerUploads(client,actor,b.upload_tickets,attachments as string[]);
+      // Owner decision 2026-12-19: design changes are discussed outside the website; only a confirmation remains.
+      const b=object(await designBody(request),["action","expected_version"]),key=request.headers.get("Idempotency-Key");
+      if(!token||!key||!uuid.test(key)||!Number.isSafeInteger(b.expected_version)||Number(b.expected_version)<1||b.action!=="approve")throw new DesignError(422,"INVALID_INPUT","Supply the current version and idempotency key to approve.");
       try{
         const design=(await client.query("select d.design_id from app_private.designs d where (d.source_design_request_id=$1 or d.design_id=$1) and d.customer_id=$2 and d.shared_version is not null",[id,actor])).rows[0];
         if(!design)throw new DesignError(404,"NOT_FOUND","Design not found.");
-        const result=await client.query("select app_private.review_shared_design($1,$2,$3,$4,$5::jsonb,$6::uuid) as result",[tokenHash(token),design.design_id,b.expected_version,b.action,JSON.stringify(feedback),key]);
-        // Only the feedback recorded in this transaction takes attachments; an idempotent replay leaves the stored ones.
-        if(attachments.length)await client.query("update app_private.design_feedback f set attachment_ids=$1::uuid[] from app_private.design_versions v where v.design_version_id=f.design_version_id and v.design_id=$2 and f.author_user_id=$3 and f.created_at=now()",[attachments,design.design_id,actor]);
+        const result=await client.query("select app_private.review_shared_design($1,$2,$3,$4,$5::jsonb,$6::uuid) as result",[tokenHash(token),design.design_id,b.expected_version,b.action,"{}",key]);
         return Response.json(result.rows[0].result,{headers});
       }catch(e){const code=(e as {code?:string}).code;if(code==="28000")throw new DesignError(401,"AUTHENTICATION_REQUIRED","Please sign in again.");if(code==="P0002")throw new DesignError(404,"NOT_FOUND","Design not found.");if(code==="40001"||code==="23505")throw new DesignError(409,"REVIEW_CONFLICT","This version was already decided or has changed. Reload the request.");if(code==="22023")throw new DesignError(422,"INVALID_INPUT","Review details are invalid.");throw e;}
     });
@@ -118,7 +105,7 @@ export async function listRequests(request:Request){
       const requests=(await client.query(`select r.design_request_id as request_id,r.product_id,p.name,r.state,r.version,r.created_at,
         (select jsonb_build_object('version_id',v.design_version_id,'version',v.version,'asset_id',coalesce((select m.asset_id from app_private.design_version_mockups m where m.design_version_id=v.design_version_id),(select pl.asset_id from app_private.design_placements pl where pl.design_version_id=v.design_version_id order by pl.placement_id limit 1)))
           from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id
-          where d.source_design_request_id=r.design_request_id and d.customer_id=r.customer_id and v.source in ('DonyDesign','DonyTechnicalAdjustment') and v.review_state in ('SharedForReview','Approved','Superseded')
+          where d.source_design_request_id=r.design_request_id and d.customer_id=r.customer_id and v.source in ('DonyDesign','DonyTechnicalAdjustment') and v.review_state='Approved'
           order by v.created_at desc,v.design_version_id limit 1) as cover
         from app_private.design_requests r join app_private.product_versions p using(product_version_id)
         where r.customer_id=$1 and ($2::uuid is null or r.product_id=$2) and ($3::text is null or r.state=$3)

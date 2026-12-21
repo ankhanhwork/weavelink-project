@@ -22,6 +22,8 @@ test("Staff plan 1.3 / S27 §3.11: review, assess and reject follow MFG-05 state
   assert.equal(assessmentBlocked("UnderReview", "review", true), "REQUEST_CONFLICT");
   assert.equal(assessmentBlocked("UnderReview", "assess", true), null);
   assert.equal(assessmentBlocked("Submitted", "assess", true), "REQUEST_CONFLICT");
+  assert.equal(assessmentBlocked("FeeProposed", "assess", true), null);
+  assert.equal(assessmentBlocked("Approved", "assess", true), "REQUEST_CONFLICT");
   // Reject only from UnderReview (S27: UnderReview → Rejected).
   assert.equal(assessmentBlocked("UnderReview", "reject", true), null);
   for (const state of ["Submitted", "FeeProposed", "Approved", "Assigned", "Cancelled"]) assert.equal(assessmentBlocked(state, "reject", true), "REQUEST_CONFLICT");

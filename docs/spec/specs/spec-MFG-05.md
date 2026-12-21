@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-05` |
 | Module name | Product Design |
-| Spec version | v1.4 |
+| Spec version | v1.5 |
 | Author (team member) | Group B |
 | Date | 2026-09-27 |
 | Status | Final Group B demo specification; client operating approval not claimed |
@@ -12,6 +12,18 @@
 | DBIZ2 source | Repository baseline [`function-list.md` §V MFG-05](../docs/function-list.md): `F-DES-001` .. `F-DES-011`; `UC-C02` .. `UC-C04`, `UC-S03`; S15, S20, S24, S25, S27, S28, S29, S30, S13; DBIZ3 collaboration extension S26. |
 
 ---
+
+## Owner decision 2026-12-20: design service agreed outside the website
+
+Where this section differs from the text below, this section applies.
+
+**Flow.** Submit request → Sales Admin assesses (Simple, fee 0; or Complex, proposed fee the Customer accepts) → lead assigned to Sales → Sales and the Customer agree the design by phone or Zalo → Sales or Sales Admin publishes one final design → the request and design become Delivered and the design is orderable.
+
+- **Request (FR-005, FR-006).** Phone or Zalo number is required (8–15 digits, optional leading +); preferred contact time defaults to Anytime. Requirements are required, at most 5000 characters, with no minimum length. After submission the Customer is told that Dony will contact them on that number.
+- **Removed.** In-website Draft sharing for review, customer revision feedback, staff replies and owner approval (US-5 collaboration loop, FR-017, FR-018, FR-021, the review loop in 5.4). Existing records are kept. Communication happens outside the website.
+- **Final design (replaces FR-010 and FR-011 for design service).** Staff publish: fabric, fabric colour, print method, print side (Front, Back or Both), front garment image (required), back image, logo file, up to five other files (PNG, JPEG, WebP or PDF) and an optional note. Publishing records the version as agreed, sets design and request to Delivered and notifies the Customer. A wrong upload is corrected by publishing again; earlier versions remain, so placed orders keep theirs.
+- **Ordering (with MFG-06).** Print choices are prefilled from the final design and the Customer may change them; the order records what was changed and Dony checks it before production. Each order keeps its own front, back and logo files; later edits in My designs do not change it. Staff may add the technical drawing to an order later; the Customer can see it.
+- **Cancelling a request before an order exists (replaces FR-013, BR-003 cancellation and the post-assignment rejection).** While no Sales owner is assigned, the Customer cancels directly with no fee. After assignment, the Customer gives a reason, sees the accepted design fee (0 when none) and confirms; the request is cancelled at once, the fee is recorded as paid (classroom simulation) and Sales Admin and the Sales owner are notified. No approval step. Once an order exists, cancellation follows MFG-06/MFG-07.
 
 ## 1. Purpose and scope (mandatory)
 
@@ -101,15 +113,13 @@ flowchart LR
   Review -->|Complex| Proposal[S26 FeeProposed]
   Proposal -->|Accept fee| Approved
   Review -->|Reject with reason| Rejected[Rejected]
-  Status -->|Cancel| Cancelled[Cancelled]
-  Review -->|Cancel| Cancelled
-  Proposal -->|Cancel| Cancelled
-  Approved -->|Cancel before assignment| Cancelled
   Approved --> Assign[S27 Assignment]
-  Assign --> Deliver[S29 Share immutable version]
-  Deliver --> Feedback[S26 Customer review]
-  Feedback -->|Revision and staff reply| Deliver
-  Feedback -->|Owner approval| Gallery
+  Assign --> Talk[Agree the design by phone or Zalo]
+  Talk --> Publish[S29 Publish final design]
+  Publish --> Gallery
+  Status -->|Cancel before assignment, no fee| Cancelled[Cancelled]
+  Talk -->|Cancel, pay the accepted fee| Cancelled
+  Publish -->|Cancel before ordering, pay the accepted fee| Cancelled
 ```
 
 ### 4.2 Sequence for the main flow
@@ -240,7 +250,7 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | FR-003 | configuration, versions, idempotency key | Object / integers / key | Yes | saved design ID/version and source_design_request_id | Object | Immutable provenance; stale/key conflict 409 |
 | FR-004 | page, filters, sort, tab, request_id, session | Integers / values / UUID / session | Optional | own designs or request status/detail | Paginated object / object | Owned requests only; no CRM notes; Saved/Delivered/ProofDelivered designs; no private staff Drafts; empty success |
 | FR-005 | product UUID, session | UUID / session | Yes | S24 request form | View model | Published product; no fee amount or payment action |
-| FR-006 | product UUID, requirements, attachments, deadline, key | UUID / strings / assets / date / key | Yes | Submitted request ID/version and S26 route | Object | Requirements 20-5000; 0-5 attachments; deadline >=3 days; fee null |
+| FR-006 | product UUID, requirements, attachments, deadline, key | UUID / strings / assets / date / key | Yes | Submitted request ID/version and S26 route | Object | Requirements required, at most 5000; 0-5 attachments; deadline >=3 days; fee null |
 | FR-007 | request_id, action, complexity, rationale, fee_vnd or rejection_reason, expected_version, key | UUID / enum / text / integer VND / version / key | By action | UnderReview, Approved/automatically Assigned, FeeProposed or Rejected request | Object | Sales Admin; rationale/rejection reason 1-500 chars; Simple 0; Complex 1..9999999999; proposal immutable |
 | FR-008 | committed submission/assessment/acceptance/cancellation event | Internal event | Yes | durable notification | Object | In-app authoritative; event/recipient deduplicated; private S26/S27 link |
 | FR-009 | buyer_organization/assignment/state filters, session | Values / session | Optional | authorized requests | Paginated object | Dony Admin assessment queue; consultant assigned work only |
@@ -274,7 +284,7 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | BR-011 | AI provider credentials remain backend-only in an ignored secret file or secret manager; never return keys/provider raw errors or log request images/headers. Production requires authenticated owner authorization, request quotas and concurrency limits. | Protect credentials and control provider costs. |
 | BR-012 | User photo replacement/removal revokes consent; stale job results are ignored. One active generation per customer session; no automatic retries. Cancelling UI work cannot promise cancellation of provider billing/processing. | Prevent wrong-photo results and accidental repeated charges. |
 
-### 5.4 Versioned website collaboration (confirmed 2026-09-27)
+### 5.4 Versioned website collaboration (confirmed 2026-09-27; review loop superseded 2026-12-20)
 
 S25 is the Saved / Requested gallery, S26 is separate customer request/version detail and review, S29 is staff design execution and replies, and S27/S28 are CRM orchestration. Customer-provided imports require a registered linked Customer and classified lead. Sources are CustomerUploaded, CustomerProvidedImport, DonyTechnicalAdjustment or DonyDesign; store uploader/time, original channel and change note. Original request attachments remain read-only references and are not automatically converted into V1.
 

@@ -30,20 +30,18 @@ export async function paymentsList(request:Request){try{return await orderAuthor
    and ($3::text is null or coalesce(${refundOf},'None')=$3)
    and ($4::date is null or a.created_at>=($4::date::timestamp at time zone 'Asia/Ho_Chi_Minh')) and ($5::date is null or a.created_at<(($5::date+1)::timestamp at time zone 'Asia/Ho_Chi_Minh'))
    and ($6::text is null or o.order_number ilike '%'||$6||'%' or a.payment_attempt_id::text ilike $6||'%')`,args=[purpose||null,status||null,refund||null,from||null,to||null,text];
- const [rows,count]=await Promise.all([
-  client.query(`select a.payment_attempt_id,a.order_id,o.order_number,o.status order_status,a.purpose,a.amount_vnd,a.status,a.created_at,a.settled_at,a.reconciled_at,coalesce(${refundOf},'None') refund_status
-   from app_private.payment_attempts a join app_private.orders o using(order_id) ${where} order by ${sorts[sort]} desc,a.payment_attempt_id limit ${size} offset ${(page-1)*size}`,args),
-  client.query(`select count(*)::integer n from app_private.payment_attempts a join app_private.orders o using(order_id) ${where}`,args)]);
+ const rows=await client.query(`select a.payment_attempt_id,a.order_id,o.order_number,o.status order_status,a.purpose,a.amount_vnd,a.status,a.created_at,a.settled_at,a.reconciled_at,coalesce(${refundOf},'None') refund_status
+   from app_private.payment_attempts a join app_private.orders o using(order_id) ${where} order by ${sorts[sort]} desc,a.payment_attempt_id limit ${size} offset ${(page-1)*size}`,args);
+ const count=await client.query(`select count(*)::integer n from app_private.payment_attempts a join app_private.orders o using(order_id) ${where}`,args);
  return Response.json({payments:rows.rows.map(r=>({...r,amount_vnd:Number(r.amount_vnd),provider_reference:maskedReference(r.payment_attempt_id)})),total:count.rows[0].n,page,page_size:size},{headers});
 });}catch(e){return errorResponse(e);}}
 
 export async function paymentDetail(request:Request,id:string){try{if(!uuid.test(id))throw new ProductError(404,"NOT_FOUND","Payment not found.");return await orderAuthorized(request,async(client,_actor,role)=>{admin(role);
  const a=(await client.query("select a.*,u.full_name reconciled_by from app_private.payment_attempts a left join app_private.users u on u.user_id=a.reconciled_by_user_id where a.payment_attempt_id=$1",[id])).rows[0];if(!a)throw new ProductError(404,"NOT_FOUND","Payment not found.");
- const [order,refunds,events]=await Promise.all([
-  client.query("select order_id,order_number,status,version,buyer_legal_name,buyer_type,cancelled_at from app_private.orders where order_id=$1",[a.order_id]),
-  client.query("select refund_id,amount_vnd,status,requested_at,settled_at,failure_reason from app_private.order_refunds where payment_attempt_id=$1 order by requested_at",[id]),
-  // Timeline: this attempt's own events plus the order's cancellation, which decides whether a refund is owed.
-  client.query("select event_type,details,created_at from app_private.order_events where order_id=$1 and (details->>'attempt_id'=$2 or details->>'payment_attempt_id'=$2 or event_type in ('OrderCancelled','RefundSucceeded','RefundFailed')) order by created_at",[a.order_id,id])]);
+ const order=await client.query("select order_id,order_number,status,version,buyer_legal_name,buyer_type,cancelled_at from app_private.orders where order_id=$1",[a.order_id]);
+ const refunds=await client.query("select refund_id,amount_vnd,status,requested_at,settled_at,failure_reason from app_private.order_refunds where payment_attempt_id=$1 order by requested_at",[id]);
+ // Timeline: this attempt's own events plus the order's cancellation, which decides whether a refund is owed.
+ const events=await client.query("select event_type,details,created_at from app_private.order_events where order_id=$1 and (details->>'attempt_id'=$2 or details->>'payment_attempt_id'=$2 or event_type in ('OrderCancelled','RefundSucceeded','RefundFailed')) order by created_at",[a.order_id,id]);
  const o=order.rows[0],retained=a.purpose==="DEPOSIT"?Number((await client.query("select coalesce(sum(retained_from_deposit_vnd),0) as n from app_private.cancellation_requests where order_id=$1 and status='Completed'",[a.order_id])).rows[0].n):0,summary=reconciliationSummary(a,refunds.rows,o.status==="Cancelled",retained);
  return Response.json({payment:{...a,amount_vnd:Number(a.amount_vnd),provider_reference:maskedReference(a.payment_attempt_id)},order:o,refunds:refunds.rows.map(r=>({...r,amount_vnd:Number(r.amount_vnd)})),events:events.rows,summary,
   can_reconcile:a.status==="Pending",can_request_refund:o.status==="Cancelled"&&summary.outstanding_refund_vnd>0&&!refunds.rows.some(r=>r.status==="Pending")},{headers});
