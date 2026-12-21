@@ -72,6 +72,8 @@ test("Empty gallery pages succeed; unavailable Requested is distinct; owner read
  assert.equal((await gallery(req(null,"/api/designs?role=Admin"))).status,422);
  assert.equal((await gallery(req(null,"/api/designs?page_size=50"))).status,200);
  assert.equal((await gallery(req(null,"/api/designs?page_size=13"))).status,422);
+ assert.equal((await gallery(req(null,"/api/designs?status=Delivered"))).status,200);
+ assert.equal((await gallery(req(null,"/api/designs?status=Draft"))).status,422);
  assert.equal((await readDesign(req(null),design)).status,404);
  assert.equal((await readDesign(req(null,"/api/designs?version=bad"),design)).status,422);
  assert.ok(calls.some(c=>c.sql.includes("d.customer_id=$2")&&c.args[1]===actor));

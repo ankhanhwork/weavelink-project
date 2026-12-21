@@ -3,7 +3,7 @@ export const enLabels: Record<string, string> = {
   AwaitingDigitalApproval: "Awaiting digital approval", DigitalDesignApproved: "Digital design approved", SampleInPreparation: "Sample in preparation",
   SampleShipped: "Sample shipped", SampleApproved: "Sample approved", PendingContract: "Pending contract", AwaitingDeposit: "Awaiting deposit",
   InProduction: "In production", DeliveredAwaitingBalance: "Delivered, awaiting balance", ScheduledOpen: "Scheduled (open)",
-  UnderReview: "Under review", BusinessBuyer: "Business buyer", ResellerShop: "Reseller shop", Individual: "Individual (B2C)", SalesAdmin: "Sales Admin", SystemAdmin: "System Admin",
+  UnderReview: "Under review", FeeProposed: "Fee proposed", InProgress: "In progress", BusinessBuyer: "Business buyer", ResellerShop: "Reseller shop", Individual: "Individual (B2C)", SalesAdmin: "Sales Admin", SystemAdmin: "System Admin",
   LEAD_IN: "Lead in", DESIGN_CONSULTATION: "Design consultation", PROPOSAL_QUOTATION: "Proposal & quotation", CLOSED_WON: "Closed won", CLOSED_LOST: "Closed lost",
   // Catalogue data is stored in Vietnamese; English UI shows these names. " · Demo N" suffixes pass through.
   "Áo polo cổ bẻ": "Polo shirt, turn-down collar", "Áo polo cổ trụ": "Polo shirt, band collar", "Áo polo doanh nghiệp": "Corporate polo shirt",

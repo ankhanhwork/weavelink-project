@@ -145,7 +145,7 @@ export async function gallery(request:Request) {
     if([...params.keys()].some(k=>!["tab","page","page_size","product_id","status"].includes(k))||[...params.keys()].some(k=>params.getAll(k).length>1))throw new DesignError(422,"INVALID_FILTER","Unsupported gallery filters.");
     if(params.has("tab")&&params.get("tab")!=="saved")throw new DesignError(404,"NOT_RELEASED","Requested designs are not available yet.");
     const page=Number(params.get("page")??1),size=Number(params.get("page_size")??20),product=params.get("product_id"),status=params.get("status");
-    if(!Number.isInteger(page)||page<1||page>10000||![10,20,50].includes(size)||(product&&!uuid.test(product))||(status&&status!=="Saved"))throw new DesignError(422,"INVALID_FILTER","Choose a valid page, product and Saved status.");
+    if(!Number.isInteger(page)||page<1||page>10000||![10,20,50].includes(size)||(product&&!uuid.test(product))||(status&&!["Saved","Delivered"].includes(status)))throw new DesignError(422,"INVALID_FILTER","Choose a valid page, product and status.");
     return await designOwner(request,async(client,actor)=>{
       const filters=[actor,product,status];
       const visible="((v.source='CustomerUploaded' and v.review_state='Approved') or (v.source='CustomerProvidedImport' and v.review_state='Approved' and exists(select 1 from app_private.customer_provided_confirmations c where c.design_version_id=v.design_version_id)))";
