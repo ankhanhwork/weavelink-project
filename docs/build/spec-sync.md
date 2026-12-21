@@ -211,6 +211,12 @@ Không cần spec: `/auth/callback` (trang kỹ thuật nhận phiên), staff `/
 - Thêm: SC-004 (mọi nhánh huỷ), SC-005 (Sales không thao tác được); câu hỏi mở #2 (C-04) và #3 (C-10).
 - Bỏ: quyền thao tác của Sales "ngoài MVP"; lọc mã đơn khớp chính xác; quy tắc flexible/merge v4 trong BR-002.
 
+### MFG-08 (v1.4)
+- Pipeline mới: Lead In → Assigned → Contacted → Design & Spec Alignment → Proposal / Quotation → Sample & Contract → Closed Won / Closed Lost; bỏ Qualified (giữ trong lịch sử). Từ Proposal trở đi lead đi theo trạng thái đơn. Module đã có trên web (không còn "chưa xây"); thông báo trong app.
+- Đổi: FR-001 (Board/List, tab All customers / B2B – Business Buyer / B2C – Individual Buyer / Unclassified, một thẻ mỗi lead và mỗi đơn, đánh dấu đơn chưa có Sales sau 24 giờ), FR-003 (+ Add lead, phân loại khi còn ở Lead In), FR-004, FR-005, FR-008 (sửa hồ sơ lead và design route, danh sách mã lỗi); BR-001 (khách tự khai loại khách trên yêu cầu thiết kế/đơn; Unclassified không giao được), BR-006, BR-007, BR-009 (bảng stage theo trạng thái đơn), BR-010 (danh sách lý do lost, chặn khi còn đơn đang chạy, reopen tới Contacted/Design & Spec/Proposal); bảng cổng 5.3 (Contacted không còn cổng; Design & Spec → Proposal cần product interest, số lượng, hạn, design route và ReadyForQuotation; summary không bắt buộc — quyết định 2026-12-22); US-1 (popup Assign, Add lead, phân loại), US-2 (8 tiêu chí kéo thả, cổng, lost, reopen, tự làm mới 15 giây/dừng sau 5 phút); entity Consultation; mục 12 (enum stage, customer_model).
+- Thêm: FR-009 (case page), FR-010 (hồ sơ khách hàng CRM chỉ đọc), BR-012 (đơn hoặc yêu cầu đầu tiên tạo Lead In), US-4, US-5, SC-006; câu hỏi mở #7 (C-03); hai dòng màn hình chưa có screen spec.
+- Bỏ: stage Qualified và cổng của nó; B2B2C/Reseller Shop cho lead mới; câu "MVP seed assignment, chưa có S27/S28"; ghép lead tiềm năng bằng email (Add lead chỉ chọn khách đã đăng ký).
+
 ## 7. Ảnh chưa chụp được
 
 (Điền ở bước 3.)
