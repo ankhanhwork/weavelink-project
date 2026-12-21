@@ -7436,3 +7436,18 @@ Verification on the integrated branch: workspace typecheck and production builds
   - Captured: default, Material chosen, Material folded with its value, all industries, Vietnamese. No page errors.
   - Typecheck clean; `npm test` 488/488; production build compiled.
 - Not checked: phones and tablets (out of scope by owner rule), Safari.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — My designs and My orders: header band like the catalog
+
+- Task: the owner reported, with screenshots, that a component was misplaced on My orders, and asked for the top of My designs and My orders to match the catalog (thread and background colour).
+- Finding: the dark band was a fixed 11.5rem pseudo-element behind the page. Its straight dashed edge cut through the top of the My orders filter box.
+- Changed:
+  - `orders/orders.tsx`, `designs/gallery.tsx`: the breadcrumb and heading sit in a `list-hero` band that ends in the catalog's `Seam` (wavy yellow thread).
+  - `account-lists.css`:
+    - the band grows with its content and uses the catalog's deep-blue gradient, reaching both screen edges;
+    - the thread moves like the catalog's and is still with reduced motion;
+    - the old fixed band and straight dashed border are gone.
+- Checks:
+  - Captured both pages in EN and VI. The band ends at 312 px; the filters start at 332 px (My orders) and the tabs at 430 px (My designs). No overlap and no page errors.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: phones and tablets (out of scope by owner rule), Safari.

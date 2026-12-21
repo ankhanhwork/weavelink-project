@@ -1,5 +1,6 @@
 "use client";
 import {Breadcrumbs} from "../breadcrumbs";
+import {Seam} from "../home/seam";
 import { TableFooter } from "@weavelink/auth/table-footer";
 import {useEffect,useRef,useState} from "react";
 import {previewSupport,surfaceFor} from "../../../../../packages/domain/design/calibration";
@@ -45,8 +46,9 @@ export function DesignGallery(){
   const nav=(href:string|null)=>()=>{if(href)window.location.href=href;};
   const key=(href:string|null)=>(e:React.KeyboardEvent)=>{if(href&&e.key==="Enter"){e.preventDefault();window.location.href=href;}};
   return <main className="design-page dg-page">
-    <Breadcrumbs trail={[["My designs"]]}/>
+    <div className="list-hero"><Breadcrumbs trail={[["My designs"]]}/>
     <header className="dg-heading"><div><h1>My designs</h1><p>Each design keeps every saved version; orders keep the exact version they used.</p></div><a className="dg-btn dg-primary" href="/catalog"><span className="dg-plus">+</span>New design</a></header>
+    <div className="list-hero-seam"><Seam color="#F5F6FC" below /></div></div>
     <div className="dg-toolbar">
       <nav className="dg-tabs" aria-label="Design provenance"><a href="/designs?tab=saved" aria-current={!requested?"page":undefined}><b>Saved</b><small>Your own designs, and finished designs Dony made for you</small></a><a href="/designs?tab=requested" aria-current={requested?"page":undefined}><b>Requested</b><small>Work you asked Dony to design</small></a></nav>
       <div className="dg-view" role="group" aria-label="Layout"><button type="button" aria-pressed={layout==="grid"} aria-label="Card view" title="Card view" onClick={()=>chooseLayout("grid")}>▦</button><button type="button" aria-pressed={layout==="table"} aria-label="Table view" title="Table view" onClick={()=>chooseLayout("table")}>☰</button></div>

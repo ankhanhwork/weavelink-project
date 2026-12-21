@@ -1,6 +1,7 @@
 "use client";
 import {confirmDialog} from "../../../../../packages/auth/src/confirm-dialog";
 import {Breadcrumbs} from "../breadcrumbs";
+import {Seam} from "../home/seam";
 import { StatusBadge } from "@weavelink/auth/status-badge";
 import {useEffect,useState} from "react";
 import {ReorderAction,type Reorder} from "./reorder";
@@ -25,7 +26,7 @@ export function OrderList(){const[rows,setRows]=useState<Row[]>([]),[status,setS
  const filtered=Boolean(status||q.trim()),clear=()=>{setQ("");setStatus("");setPage(1);};
  const open=(o:Row)=>location.assign(`/orders/${o.order_id}`);
  const waiting=rows.filter(o=>yourTurn[o.status]).length;
- return <main className="orders-page"><Breadcrumbs trail={[["My orders"]]}/><div className="dg-heading"><div className="orders-heading"><span/><h1>My orders</h1><p>Every order from design to delivery, and the step that is yours to take.</p></div><a className="dg-btn dg-primary" href="/designs?tab=saved" title="Choose a saved design to start a made-to-order order."><span className="dg-plus">+</span>Create order</a></div>
+ return <main className="orders-page"><div className="list-hero"><Breadcrumbs trail={[["My orders"]]}/><div className="dg-heading"><div className="orders-heading"><span/><h1>My orders</h1><p>Every order from design to delivery, and the step that is yours to take.</p></div><a className="dg-btn dg-primary" href="/designs?tab=saved" title="Choose a saved design to start a made-to-order order."><span className="dg-plus">+</span>Create order</a></div><div className="list-hero-seam"><Seam color="#F5F6FC" below /></div></div>
  <div className="list-filters"><label className="list-filters-grow">Order number or product<input type="search" value={q} onChange={e=>{setQ(e.target.value);setPage(1);}} placeholder="e.g. SO-2026-0044"/></label>
   {/* Explicit values: the Vietnamese view translates option text, never the code sent to the API. */}
   <label>Status<select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="">All statuses</option>{statuses.map(s=><option key={s} value={s}>{s}</option>)}</select></label>
