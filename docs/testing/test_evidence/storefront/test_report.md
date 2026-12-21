@@ -38,12 +38,12 @@ R6-1 · 11 Storefront checks passed. See [shared defects](../staff/bug_report.md
 | Integration | 2 | 2 | 0 | 0 | 0 | SF-INT-001 and SF-INT-002 PASS at `b68bc51` (C3-13). Scripts in [tests/integration/](../../../../tests/integration/) |
 | E2E | 2 | 2 | 0 | 0 | 0 | SF-E2E-001 (Guest) and SF-E2E-002 (Customer opens their screens) PASS, hosted Production `main` `67656555`, read-only, 2026-12-21. Ordering, paying and approving are not covered on the hosted site |
 | UAT | Pending | — | — | — | — | Awaiting baseline |
-| UI and accessibility | 2 | 0 | 1 | 0 | 1 | SF-UI-002 FAIL 10/11: the Contact screen is cut off on a phone, hosted Production `main` `67656555`, read-only, 2026-12-21. SF-UI-001 not run |
+| UI and accessibility | 2 | 1 | 0 | 0 | 1 | SF-UI-002 PASS 11/11, hosted Production `main` `5b1b6053`, read-only, 2026-12-21; the Contact screen, cut off on phones in the previous release, now fits. SF-UI-001 not run |
 | Authorization | 1 | 1 | 0 | 0 | 0 | SF-SEC-001 PASS 11/11, hosted Production `main` `67656555`, read-only, 2026-12-21: signed out only. Access between customers is not covered |
 | Performance | 4 | 3 | 0 | 0 | 1 | SF-PERF-002 and SF-PERF-003 PASS on the local isolated target. SF-PERF-004 is a one-visitor observation of the hosted site. SF-PERF-001 (SC-006) not run |
 | Reliability | Pending | — | — | — | — | Awaiting baseline |
 | AI | Pending | — | — | — | — | Awaiting baseline |
-| Monitoring | 2 | 2 | 0 | 0 | 0 | SF-MON-001 and SF-MON-002 PASS on 2026-12-21, local isolated target at merged `dev` `f74f522b`. Shared SYS-MON-001 (logs, request IDs, health) and SYS-MON-002 (stopped app, stored metrics) PASS, in the [Staff register](../staff/test_cases.md). Shared SYS-MON-003 (both hosted sites watched from outside) PASS. SYS-MON-004 (logs, CPU and memory inside Vercel) FAIL: one AI chat 503 (cause unknown, now logged), one Staff contracts 503 and a database warning (both fixed in code, waiting for release). Not covered: continuous hosted monitoring, 30-day retention over time, an approved SLO |
+| Monitoring | 2 | 2 | 0 | 0 | 0 | SF-MON-001 and SF-MON-002 PASS on 2026-12-21, local isolated target at merged `dev` `f74f522b`. Shared SYS-MON-001 (logs, request IDs, health) and SYS-MON-002 (stopped app, stored metrics) PASS, in the [Staff register](../staff/test_cases.md). Shared SYS-MON-003 (both hosted sites watched from outside) PASS. SYS-MON-004 (logs, CPU and memory inside Vercel) failed on `67656555`; the retest on `5b1b6053` is BLOCKED: the database warning is gone, but the logs were not exported and the Sales view of contracts was not opened. The cause of one AI chat 503 is unknown. Not covered: continuous hosted monitoring, 30-day retention over time, an approved SLO |
 
 ## Cycle snapshots
 
