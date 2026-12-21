@@ -7362,3 +7362,18 @@ Verification on the integrated branch: workspace typecheck and production builds
   - Typecheck, tests and build: see the commit.
 - Not checked: Safari, phones and tablets (out of scope by owner rule), and a slower laptop GPU.
 - Shortcut: `turn_deg` comes from picture change against the set's own steady speed, which is good to about 1–2°. If the original turntable videos come back, recut these two sets at true 5° steps and drop `turn_deg`.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Create order: size quantity control
+
+- Task: the owner sent a screenshot of the size S quantity box on Create order, broken while typing, and said: "lỗi trong create order và design chưa đẹp".
+- Found (reproduced on localhost with the demo Customer):
+  - The page-wide 3px focus outline, 3px out, covered the − and + buttons on both sides.
+  - On a quantity error only the input's top and bottom edges turned red, because its side borders were off. The buttons stayed grey.
+  - The grey "0" placeholder stayed under the caret while typing.
+- Changed:
+  - `orders/new/form.tsx`: the heading and "Size guide" share one row. Each size is a card, highlighted once it has a quantity. "−" is disabled at 0. A bar under the total shows progress to the minimum; it turns green at the minimum and red on an error. The text is unchanged and the bar is hidden from screen readers.
+  - `globals.css`: one joined box per size. The focus ring and the error colour sit on the whole box. The placeholder hides on focus. Buttons have their own inset focus ring. Transitions are off with reduced motion.
+- Checks:
+  - Captured idle, focused, typed, error and error-focused states.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: phones and tablets (out of scope by owner rule), Safari.

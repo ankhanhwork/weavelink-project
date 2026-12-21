@@ -1577,14 +1577,29 @@ form.profile-card { max-width: 30rem; }
 .order-card .order-types label.is-selected { border-color: var(--navy); background: var(--surface); box-shadow: inset 0 0 0 1px var(--navy); }
 .order-types strong { display: block; font-size: .95rem; }
 .order-types small { color: var(--muted); font-weight: 400; }
-.order-card-link { font-size: .85rem; }
-.order-steppers { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .75rem; margin-top: .75rem; }
-.order-steppers > div > span { display: flex; margin-top: .3rem; }
-.order-steppers > div > label { color: var(--navy); font-size: .9rem; font-weight: 700; }
-.order-steppers button { flex: none; width: 2.5rem; min-height: 2.75rem; padding: 0; border: 1px solid var(--border-strong); background: var(--surface); color: var(--navy); font-size: 1.1rem; }
-.order-steppers button:first-child { border-radius: .4rem 0 0 .4rem; }
-.order-steppers button:last-child { border-radius: 0 .4rem .4rem 0; }
-.order-card .order-steppers input { min-width: 0; min-height: 2.75rem; border-inline: 0; border-radius: 0; text-align: center; }
+.order-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.order-card-head h2 { margin-bottom: .4rem; }
+.order-card-link { flex: none; color: var(--navy); font-size: .85rem; font-weight: 600; }
+/* One joined control per size: the ring and the error colour sit on the whole box, never only on the input. */
+.order-steppers { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .75rem; margin-top: .9rem; }
+.order-steppers > div { display: grid; gap: .5rem; padding: .7rem; border: 1px solid var(--border); border-radius: .75rem; background: #fff; transition: border-color .15s, background-color .15s; }
+.order-steppers > div.is-filled { border-color: var(--navy); background: var(--surface); }
+.order-steppers > div > label { color: var(--navy); font-size: .95rem; font-weight: 800; letter-spacing: .02em; }
+.order-qty { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) 2.6rem; height: 2.75rem; overflow: hidden; border: 1px solid var(--border-strong); border-radius: .55rem; background: #fff; transition: border-color .15s, box-shadow .15s; }
+.order-qty:focus-within { border-color: var(--navy); box-shadow: 0 0 0 1px var(--navy), 0 0 0 4px #15345f33; }
+.order-qty:has(input[aria-invalid=true]) { border-color: var(--danger); }
+.order-qty:has(input[aria-invalid=true]):focus-within { box-shadow: 0 0 0 1px var(--danger), 0 0 0 4px #b4231833; }
+.order-steppers .order-qty button { display: grid; place-items: center; width: auto; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--navy); font-size: 1.15rem; font-weight: 600; cursor: pointer; }
+.order-steppers .order-qty button:hover:not(:disabled) { background: var(--surface); }
+.order-steppers .order-qty button:disabled { color: #9aa6b8; cursor: default; }
+.order-steppers .order-qty button:focus-visible { outline: 2px solid var(--navy-700); outline-offset: -3px; border-radius: .4rem; }
+.order-card .order-steppers .order-qty input { min-width: 0; min-height: 0; height: 100%; padding: 0 .25rem; border: 0; border-radius: 0; background: transparent; outline: none; color: var(--navy); font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
+.order-card .order-steppers .order-qty input:focus::placeholder { color: transparent; }
+.order-pieces-meter { display: block; height: 4px; margin-top: .55rem; overflow: hidden; border-radius: 4px; background: #dfe5ee; }
+.order-pieces-meter::before { display: block; width: calc(var(--p) * 100%); height: 100%; border-radius: inherit; background: var(--navy); content: ""; transition: width .2s; }
+.order-pieces.is-ok .order-pieces-meter::before { background: var(--success); }
+.order-pieces.is-off .order-pieces-meter::before { background: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .order-steppers > div, .order-qty, .order-pieces-meter::before { transition: none; } }
 .order-signer { margin: .9rem 0; color: var(--muted); font-size: .9rem; }
 .order-create-fields .order-pieces, .order-create-fields .order-quote-hint, .order-create-fields .order-contact { max-width: none; }
 .order-pieces-error { display: block; margin-top: .2rem; font-weight: 600; }
