@@ -205,6 +205,12 @@ Không cần spec: `/auth/callback` (trang kỹ thuật nhận phiên), staff `/
 - Thêm: FR-007 (huỷ và yêu cầu huỷ), FR-008 (bộ hẹn giờ đơn 5 phút), BR-020 (hạn phản hồi mẫu, chỉ cảnh báo), BR-021 (loại người mua, liên hệ, người ký, CCCD 4 số cuối), BR-022 (file thiết kế của đơn), BR-023 (đơn tạo lead); entity OrderRefund, CancellationRequest, OrderDesignFiles, OrderBuyerId; SC-005..SC-007; câu hỏi mở #3 (C-10).
 - Bỏ (giữ ID, ghi Retired): BR-011 (merge v4, thay bằng Batch v5.1), BR-019 (quy tắc rút gọn MVP; luật đầy đủ đã chạy). Bỏ S32 khỏi bảng màn hình (xem C-02), Reseller Shop cho đơn mới.
 
+### MFG-07 (v2.2)
+- Bỏ phần rút gọn MVP (MFG-06 BR-019): huỷ được tới `Confirmed`, hoàn tiền mô phỏng, tự xác nhận nhận hàng 3 ngày, cảnh báo quá hạn. Thông báo chỉ trong app (bỏ outbox/email). Staff xem và thao tác đơn trong Sales Pipeline (List view và case page tab Order); `/admin/orders` và `/admin/orders/{id}` chuyển hướng.
+- Đổi: FR-001 (thẻ đơn có thanh 6 bước và bước tiếp theo, tìm theo một phần mã đơn hoặc tên sản phẩm, 20/trang, lỗi 422 `INVALID_FILTER`), FR-003 (huỷ trực tiếp hoặc qua yêu cầu huỷ, Sales Admin duyệt/từ chối, huỷ có tính phí dịch vụ), FR-004, FR-005 (Sales Pipeline, Sales chỉ đọc), FR-006 (mọi thao tác chỉ Sales Admin, gồm ghi mẫu đã giao, bằng chứng giao hàng, xác nhận thay khách, đính kèm bản vẽ kỹ thuật), FR-007; BR-001, BR-002 (theo Batch v5.1), BR-003 (hoàn tiền mô phỏng, ghi kết quả), BR-004 (403 cho Sales); US-1 (thẻ, trạng thái rỗng, bộ lọc), US-2 (8 tiêu chí theo luồng yêu cầu huỷ), US-3 (nhãn nút trên case page, bản vẽ kỹ thuật); entity Order, Notification; màn hình S34–S37.
+- Thêm: SC-004 (mọi nhánh huỷ), SC-005 (Sales không thao tác được); câu hỏi mở #2 (C-04) và #3 (C-10).
+- Bỏ: quyền thao tác của Sales "ngoài MVP"; lọc mã đơn khớp chính xác; quy tắc flexible/merge v4 trong BR-002.
+
 ## 7. Ảnh chưa chụp được
 
 (Điền ở bước 3.)
