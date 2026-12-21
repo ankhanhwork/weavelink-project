@@ -4,7 +4,39 @@ Owner: Quốc Anh (QA, sole tester). Follows the [test plan](test_plan.md); resu
 
 Legend: ✅ done · 🔄 in progress · ⬜ not started · ⏸ waiting on someone else
 
-## Now · Cycle 3 plan (2026-12-17)
+## Now · Cycle 4 plan (2026-12-21): interface and accessibility, reliability, AI
+
+Assigned by the lead on 2026-12-21: evidence folders 05_ui_accessibility, 08_reliability and 09_ai. Target: `dev` `8e1c2d7` (after PR #148), branch `dev-qa-ui-reliability-ai`, local apps only. The Cycle 3 final regression on the current `dev` (risk R1 in the [release review](test_report.md#release-review)) is a separate task and is not part of this plan.
+
+Method per folder, from [test plan §3](test_plan.md#method-and-evidence-matrix):
+- **05:** compare each screen with its mockup in `docs/spec/screens/img` and with its screen contract at 360 px and 1440 px. Check the keyboard path, visible focus, labels, contrast and horizontal scrolling, with an automatic accessibility scan.
+- **08:** cause failures on purpose on this machine (expired session, lost connection, failed upload, slow or failing server, AI service down). Check what the user sees and that nothing is lost or saved twice.
+- **09:** check the AI answers against allowed facts, prices, sources, role and fallback. Run the checks without the AI service first; every call to the live service costs one n8n execution and some AI credit.
+
+| # | Step | Folder | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| C4-1 | Freeze Cycle 4 (target, scope, environment); reserve case IDs and write each case in the registers | all | — | Cycle 4 row in the [system report](test_report.md); cases listed below are in `test_cases.md` with requirement links | ✅ 2026-12-21: target `8e1c2d7`; 22 cases written (12 in the [Storefront register](test_evidence/storefront/test_cases.md), 9 new in the [Staff register](test_evidence/staff/test_cases.md), plus the existing SF-UI-001) |
+| C4-2 | Typecheck, both builds and `npm test` on the target, as a sanity check before the manual work | — | C4-1 | Results recorded in the Cycle 4 manifest | ✅ 2026-12-21 at `8e1c2d7`: `npm ci`, typecheck, builds (Storefront 40/40, Staff 50/50, known file-tracing warning) and `npm test` 481/481 pass. Not a case run |
+| C4-3 | Accessibility scanner: add `@axe-core/playwright` as a development dependency (downloads one npm package, changes `package.json` and the lock file) | 05 | Member approval, given 2026-12-21 | Scanner runs on one page | ✅ 2026-12-21: `@axe-core/playwright` 4.14.1 (with `axe-core` 4.14.1, MPL-2.0) added. [tools/ui_scan.mjs](../../tools/ui_scan.mjs) saves screenshots at 1440 and 360 px, axe findings (WCAG 2.0–2.2 A/AA), page-level horizontal scroll and a Tab walk with focus-indicator check. Trial on `/about` (guest) and `/orders` (demo Customer, 360 px) works; trial output not kept as evidence |
+| C4-4 | SF-UI-001 (exists): S02 business-area cards. SF-UI-007: public pages S01–S03, S14, S15. SF-UI-003: sign-up, login and password pages S04–S07 | 05 | C4-3 | Run folders with screenshots at both widths, scan results and findings | ✅ 2026-12-21: SF-UI-007 and SF-UI-003 FAIL (BUG-25 to BUG-30); SF-UI-001 N/A, S02 removed by the owner (lead to confirm). BUG-30 needs an owner decision on contact details and the 30- versus 10-piece minimum. Run-001 of each was a test tool error |
+| C4-5 | SF-UI-004: design tool and design requests S20, S24–S26. SF-UI-005: order path S30–S35, S38, S40. SF-UI-006: profile, password, notifications S11–S13 | 05 | C4-4 | As above, signed in as the demo Customer | ✅ 2026-12-21: all three FAIL (BUG-31 to BUG-33, BUG-29, BUG-25). One synthetic quote created, no order |
+| C4-6 | ST-UI-006: Staff login S08–S10. ST-UI-002: pipeline, lead case and design workspace S27–S29. ST-UI-003: orders, contracts, payments, templates S36–S45 | 05 | C4-4 | As above, as Sales Admin and Sales | ✅ 2026-12-21: ST-UI-006 PASS; ST-UI-002 and ST-UI-003 FAIL (BUG-34 to BUG-37). Screenshots with customer data kept outside Git |
+| C4-7 | ST-UI-004: products and design rules S16–S19, production planning S46, analytics S47. ST-UI-005: System Admin S48–S50 | 05 | C4-6; ST-UI-005 waits for the lead to say whether System Admin is in scope | As above | 🔄 2026-12-21: ST-UI-004 FAIL (BUG-38 new; BUG-34, 35, 37 also here). ⏸ ST-UI-005 waits for the lead |
+| C4-8 | SF-REL-001: Customer session expires or is revoked during the order form and the design request form. ST-REL-001: the same for a Staff action on a lead and an order | 08 | C4-2 | Sent to sign-in with a clear message; no partial record; behaviour compared with MFG-01 session rules | ✅ 2026-12-21: both FAIL on the message only (BUG-39, BUG-40, Low); 401 and no data written in every case. Staff order part not run (no actionable order) |
+| C4-9 | SF-REL-002: connection lost or server error while placing an order and submitting a design request. SF-REL-003: failed artwork and reference uploads (wrong type, too large, upload aborted) | 08 | C4-2 | Visible error, input kept where the spec requires, a retry creates exactly one record | ✅ 2026-12-21: both FAIL (BUG-41 to BUG-44); never a duplicate record. Test orders SO-2026-0127 and 0128 cancelled by the Sales Admin; two test requests cancelled |
+| C4-10 | ST-REL-002: the pipeline's 15-second refresh fails or meets a version conflict while a form is open (PR 133) | 08 | C4-2 | Unsaved input kept; conflict reported instead of overwriting | ✅ 2026-12-21: PASS. Demo lead restored (version 37 → 39) |
+| C4-11 | SYS-REL-001: AI services unreachable (local app started with the AI addresses pointing nowhere). Catalog, design tool and S47 keep working; the AI parts show a safe error (PRD §3) | 08, 09 | C4-2 | Each AI entry point checked on both apps, no AI cost | ✅ 2026-12-21: PASS. Launch configs `storefront-ai-down` and `staff-ai-down` added for reruns |
+| C4-12 | n8n preflight: connect the n8n tool to `group-b-final`, read remaining trial days, executions and AI credit; put the new AI addresses and secret in this machine's `.env` | 09 | 2026-12-21: the member added the new secret; `.env` now points the four AI addresses to `group-b-final` (checked without printing values). Still needed: n8n connection for the budget check | Budget written below; this `.env` still points to `group-b-2`, which is no longer used | ✅ 2026-12-21, read in the n8n web app (no n8n tool in this session): trial 14 days left; 18/1000 executions used (18 production executions, 4 failed, all before Cycle 4); five WeaveLink workflows published and the synthetic try-on draft inactive, as in `integrations/n8n/README.md`. AI credit balance is not shown by n8n: **unknown**. Usage is measured from the execution counter before and after each AI case |
+| C4-13 | SF-AI-001: replay the 34 P0 Copilot cases from the [AI history](test_evidence/storefront/test_cases.md#ai-history) with `tools/check_copilot_p0_live.mjs` (answer format, language, grounding, compare, scope, safety, access, errors) | 09 | C4-12 | Each P0 case has a verdict; about 30 executions | ✅ 2026-12-21: FAIL, 17/24 automated checks pass (BUG-45 to BUG-47); 11 UI-only P0 cases go to SF-AI-002. 21 n8n executions (18 → 39 of 1000) |
+| C4-14 | SF-AI-002: AI Compare (SH-1), 2–3 Published products of one garment type, guest view, and policy answers that cite a verified Dony policy; unknown questions get the standard fallback | 09 | C4-12 | Verdicts recorded; about 10 executions | ✅ 2026-12-21: FAIL (BUG-48 new; BUG-45, BUG-47 again). 11 provider calls. **Copilot allowance in the app: 58/100 used on the current address, about 42 left for the whole team** |
+| C4-15 | SF-AI-003: virtual try-on (SH-3) refuses without consent, uses a synthetic preset, keeps nothing after the session. SF-AI-004: background removal (SH-4) review, apply and cancel, placement unchanged | 09 | C4-12; image generations approved by the member 2026-12-21 | One image call each; images cost more credit than text | ⏸ Deferred 2026-12-21 by the member to save AI credit (n8n AI credit balance is unknown). SF-AI-003 and SF-AI-004 stay NOT RUN; their own app allowances (try-on 20, segmentation 50) are not the reason |
+| C4-16 | ST-AI-001: S47 AI explanation uses only the saved report's figures, is limited to permitted roles and falls back safely; golden questions in `tools/check_analytics_explain_golden.mjs` | 09 | C4-12 | Verdicts recorded; about 10 executions | ⏸ Deferred 2026-12-21 by the member for the same reason. ST-AI-001 stays NOT RUN; the golden script `tools/check_analytics_explain_golden.mjs` is ready (about 10 executions) |
+| C4-17 | Defects found in C4-4 to C4-16: report, and retest after any fix | all | Fixes by the team or on request | Each defect Verified or left open with a reason | ✅ 2026-12-21: 24 defects opened in Cycle 4, BUG-25 to BUG-48 (18 Storefront, 6 Staff; 10 Medium, 14 Low; none Critical or High). All Open: no fix has been made yet, so no retest. Summary in the [system report](test_report.md#cycle-4-update-c4-18). BUG-30 and BUG-44 need an owner decision |
+| C4-18 | Update the app and system reports and the release review with Cycle 4 | all | C4-17 | Counts, gaps and risks refreshed | ✅ 2026-12-21: Cycle 4 counts, defects, risks and the recommendation added to the [system report](test_report.md#cycle-4-update-c4-18) and both app reports |
+
+Budget for C4-13 to C4-16: at most about 60 n8n executions and two image generations, checked against the balance read in C4-12. Balance read 2026-12-21: 982 executions left, AI credit unknown, so each case starts with one call and stops if the provider refuses. Data: synthetic orders and requests on the demo Customer, cancelled at the end of each case; no Completed order and no account change.
+
+## Cycle 3 plan (2026-12-17, done)
 
 Steps 1–21 below: when Cycle 3 was planned, 15 were done and 6 open. The open ones (14, 17–21) continue here in execution order. Cycle 3 is needed because `dev` moved from `7294951` to `1e977f7` with new order, price, sample, contract and design rules, so Cycle 2 results do not describe the current build.
 
@@ -25,7 +57,7 @@ Steps 1–21 below: when Cycle 3 was planned, 15 were done and 6 open. The open 
 | C3-13 | Final regression (step 20): all code-based cases on the release commit | F | Team confirms fixes are merged | Every case has a run on that commit | ✅ 2026-12-18 at `b68bc51`: 32/32 PASS. `SO-2026-0101` left Completed with owner approval |
 | C3-14 | Results, gaps, risks and release recommendation (step 21) | I | C3-13 | Release review written in the system report | ✅ 2026-12-19: [release review](test_report.md#release-review). Classroom demo GO on conditions, real users NO-GO; decision pending with the lead. `dev` moved to `d09cd3c` after C3-13, so the final regression must be rerun on the release commit |
 
-Not covered by this plan: interface and accessibility (05), reliability (08), AI (09) and monitoring (10) cases. They stay listed as gaps in C3-14 unless the lead assigns them.
+Not covered by the Cycle 3 plan: interface and accessibility (05), reliability (08), AI (09) and monitoring (10) cases. The lead assigned 05, 08 and 09 on 2026-12-21 (Cycle 4 above). Monitoring (10) is not part of the member's scope of work.
 
 ## Progress against the test plan (2026-12-19)
 
@@ -37,12 +69,12 @@ Rows of [test plan §2](test_plan.md). The checkboxes there belong to the lead.
 | A | Audit of historical evidence | ⬜ |
 | B | Cycle manifest | ✅ Cycle 3 in the [system report](test_report.md) |
 | C | Automated baseline and mapping | ✅ 20 cases, PASS at `b68bc51` |
-| D | Functional, interface, permission checks and UAT | 🔄 functional and Sales permission checks done; interface, accessibility and UAT not started |
+| D | Functional, interface, permission checks and UAT | 🔄 functional and Sales permission checks done; interface and accessibility done in Cycle 4 except System Admin screens (ST-UI-005, waiting for the lead); UAT not started |
 | E | Shared order, cancellation and reporting scenarios | ✅ SYS-INT-001 to 003, SYS-E2E-001 and 002, ST-INT-001 |
 | F | Defects and regression | ✅ 8 defects fixed and verified; final regression 32/32 at `b68bc51`. Fixes and retests were by the same member, so no independent retest |
 | G | Performance (Thanh) | 🔄 load and stress runs recorded; the MFG-04 SC-006 staging check is open |
 | H | Run capture and summaries | 🔄 scripts write each result; summaries are still updated by hand |
-| I | Final report and recommendation | ✅ Recommendation written (C3-14); the lead records the decision. Evidence audit (row A) still open |
+| I | Final report and recommendation | ✅ Recommendation written (C3-14) and updated with Cycle 4 (C4-18, 2026-12-21); the lead records the decision. Evidence audit (row A) still open |
 
 ## Phase 1 · Preparation (test plan rows B, C)
 
@@ -92,6 +124,8 @@ Rows of [test plan §2](test_plan.md). The checkboxes there belong to the lead.
 
 ## Open environment issues
 
+- 2026-12-21 (C4-5), for the lead: the shared demo Customer account holds a person's name and phone number in its profile and last order details, and its saved design files are photos of printed documents. They may be real (AGENTS rule 3 asks for synthetic data only). Screenshots showing them are kept outside Git.
+
 - 2026-12-16: the shared database is ahead of `dev` by 8 applied migrations, including `dony_design_orderable_current_product` (branch `dev-na-design-approval-fix`, unmerged), `moq10_max499_price_tiers`, `buyer_declaration_sample_rules`, `b2c_individual_buyer`, `individual_dony_design_service`, `lead_reclassify_in_lead_in`, `staff_design_fabric_colour_choice` and `staff_design_options_print_rules`. Tests on local `dev` code then mix two versions. Raise with the lead. Rechecked after PR #104 (`dev` `d8d1f71`): still 8 missing; only `dony_design_orderable_current_product` has an open PR (#98), the other 7 belong to no open PR.
 - 2026-12-17 (C3-4, read-only check of `weavelink-database`): the migrations listed above are all covered by files in `dev` `1e977f7`. `staff_design_options_print_rules` has no file of its own, but the live function equals the one in `20261216120000_staff_design_fabric_colour_choice.sql` (comments and spacing aside). Every other December migration has a file with the same name; names were compared, and content only for `staff_design_options` and `orderable_product_version` (both match). **Still missing from the repository:** `sales_read_active_contract_templates` (2026-12-17), two policies that let Sales read Active contract templates. Its owner should commit the SQL. Three November migrations also have no file with the same name (`design_fee_acceptance_events_and_admin_notices`, `mfg06_order_counter_rls_policy`, `order_design_fee_allocation_null_guard`); not examined further.
 - 2026-12-18: `sales_read_active_contract_templates` is now in the repository (`20261217100000`), which closes the gap above.
@@ -105,4 +139,5 @@ Rows of [test plan §2](test_plan.md). The checkboxes there belong to the lead.
 
 - ⏸ UAT: on hold at the lead's request until the current fixes are merged.
 - ⏸ Performance (`SF-PERF`): Thanh.
-- ⏸ Row A historical evidence audit, monitoring: later.
+- ⏸ Row A historical evidence audit: later.
+- Monitoring (10): outside the member's scope of work.

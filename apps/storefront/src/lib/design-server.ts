@@ -7,8 +7,9 @@ import {failure,headers,originFor,readBody} from "@weavelink/auth/server";
 import {readSessionToken,sameOrigin,tokenHash} from "@weavelink/auth/security";
 import {requestId} from "@weavelink/auth/telemetry";
 import {readStorageImage} from "@weavelink/auth/storage";
-import {configuration,DesignError,object,uuid,validateConfiguration} from "../../../../packages/domain/design/model.ts";
+import {configuration,DesignError,isSleeve,object,poloSleeve,uuid,validateConfiguration,withPilotAreas} from "../../../../packages/domain/design/model.ts";
 import type {Rules} from "../../../../packages/domain/design/model.ts";
+import {savedStates} from "../../../../packages/domain/design/request.ts";
 import {registerUploads} from "./design-upload.ts";
 import {attributeFirstDesign} from './analytics-attribution.ts';
 
@@ -53,7 +54,7 @@ export async function designRules(client:PoolClient,id:string):Promise<Rules> {
     coalesce((select jsonb_agg(jsonb_build_object('material',pm.material_label_snapshot,'color',vi.color_name,'side',vi.side,'asset_id',vi.asset_id,'frame',vi.print_frame)) from app_private.product_variant_images vi join app_private.product_materials pm on pm.material_profile_id=vi.material_profile_id and pm.product_version_id=$1 where vi.product_id=$2 and vi.print_frame is not null),'[]') as photos,
     coalesce((select jsonb_agg(jsonb_build_object('label',mi.label,'color',mi.color_name,'asset_id',mi.asset_id,'frame',mi.print_frame,'side',mi.side) order by mi.side desc,mi.label desc) from app_private.subcategory_model_images mi join app_private.product_versions pv on pv.subcategory_code=mi.subcategory_code where pv.product_version_id=$1 and mi.print_frame is not null),'[]') as models,
     coalesce((select jsonb_agg(jsonb_build_object('side',side,'mode',mode,'label',label,'points',points) order by side,display_order) from app_private.print_shapes where product_version_id=$1),'[]') as shapes`,[p.product_version_id,p.product_id])).rows[0];
-  return {...p,name:cleanName(p.name),...values};
+  return withPilotAreas({...p,name:cleanName(p.name),...values});
 }
 export async function workspace(request:Request) {
   try{return await designOwner(request,async client=>Response.json({rules:await designRules(client,new URL(request.url).searchParams.get("product_id")??"")},{headers}));}catch(error){return designFailure(error);}
@@ -91,7 +92,9 @@ export async function saveDesign(request:Request) {
       const version=Number(body.expected_version)+1,versionId=randomUUID();
       if(!designId){designId=randomUUID();await client.query("insert into app_private.designs(design_id,customer_id,product_id,status,current_version) values($1,$2,$3,'Saved',$4)",[designId,actor,body.product_id,version]);}
       else await client.query("update app_private.designs set current_version=$2,status='Saved',updated_at=now() where design_id=$1",[designId,version]);
-      const {placements,...options}=config;
+      // Keep pilot sleeves outside order pricing and snapshot the restrictions for checkout geometry.
+      const {placements:all,...rest}=config,placements=all.filter(p=>!isSleeve(p.side)),sleeves=all.filter(p=>isSleeve(p.side));
+      const options={...rest,print_geometry:{style:rules.style,shapes:rules.shapes?.filter(s=>s.mode==="block")??[]},...(sleeves.length?{sleeve_placements:sleeves}:{})};
       await client.query(`insert into app_private.design_versions(design_version_id,design_id,version,product_version_id,source,review_state,uploader_user_id,original_channel,configuration_json)
         values($1,$2,$3,$4,'CustomerUploaded','Approved',$5,'Website',$6)`,[versionId,designId,version,body.product_version_id,actor,JSON.stringify(options)]);
       for(const p of placements)await client.query(`insert into app_private.design_placements(design_version_id,asset_id,original_asset_id,side,x_mm,y_mm,width_mm,height_mm,processing_method) values($1,$2,$3,$4,$5,$6,$7,$8,$9)`,[versionId,p.asset_id,p.original_asset_id??null,p.side,p.x_mm,p.y_mm,p.width_mm,p.height_mm,p.processing_method]);
@@ -117,7 +120,10 @@ export async function readDesign(request:Request,id:string) {
         (select jsonb_build_object('decision',f.decision,'change_request_text',f.change_request_text,'preferred_colour',f.preferred_colour,'additional_notes',f.additional_notes,'created_at',f.created_at,'attachment_ids',f.attachment_ids) from app_private.design_feedback f where f.design_version_id=v.design_version_id) as feedback,
         coalesce((select jsonb_agg(jsonb_build_object('staff_reply_id',s.staff_reply_id,'reply_text',s.reply_text,'created_at',s.created_at) order by s.created_at) from app_private.staff_replies s where s.design_version_id=v.design_version_id),'[]') as replies
         from app_private.design_versions v where v.design_id=$1 and ((v.source in ('CustomerUploaded','CustomerProvidedImport') and v.review_state='Approved') or (v.source='DonyTechnicalAdjustment' and v.review_state in ('SharedForReview','Approved','Superseded'))) order by v.version desc`,[id])).rows;
-      return Response.json({design:{...d,configuration:{...d.configuration_json,placements}},versions},{headers});
+      const {sleeve_placements:sleeves=[],print_geometry:geometry,...options}=d.configuration_json;
+      // Older sleeves used a smaller coordinate frame centred on the same physical print surface.
+      const aligned=geometry?sleeves:sleeves.map((p:{x_mm:number;y_mm:number})=>({...p,x_mm:p.x_mm+poloSleeve.legacy_dx_mm,y_mm:p.y_mm+poloSleeve.legacy_dy_mm}));
+      return Response.json({design:{...d,configuration:{...options,placements:[...placements,...aligned]}},versions},{headers});
     });
   }catch(error){return designFailure(error);}
 }
@@ -140,13 +146,16 @@ export async function gallery(request:Request) {
     if([...params.keys()].some(k=>!["tab","page","page_size","product_id","status"].includes(k))||[...params.keys()].some(k=>params.getAll(k).length>1))throw new DesignError(422,"INVALID_FILTER","Unsupported gallery filters.");
     if(params.has("tab")&&params.get("tab")!=="saved")throw new DesignError(404,"NOT_RELEASED","Requested designs are not available yet.");
     const page=Number(params.get("page")??1),size=Number(params.get("page_size")??20),product=params.get("product_id"),status=params.get("status");
-    if(!Number.isInteger(page)||page<1||page>10000||![10,20,50].includes(size)||(product&&!uuid.test(product))||(status&&status!=="Saved"))throw new DesignError(422,"INVALID_FILTER","Choose a valid page, product and Saved status.");
+    if(!Number.isInteger(page)||page<1||page>10000||![10,20,50].includes(size)||(product&&!uuid.test(product))||(status&&!Object.hasOwn(savedStates,status)))throw new DesignError(422,"INVALID_FILTER","Choose a valid page, product and status.");
     return await designOwner(request,async(client,actor)=>{
       const filters=[actor,product,status];
       const visible="((v.source='CustomerUploaded' and v.review_state='Approved') or (v.source='CustomerProvidedImport' and v.review_state='Approved' and exists(select 1 from app_private.customer_provided_confirmations c where c.design_version_id=v.design_version_id)))";
       // Owner decision 2026-12-17: a design Dony made for a request joins My designs once the Customer has approved it.
       const listed=`((d.source_design_request_id is null and d.status='Saved' and ${visible}) or (d.source_design_request_id is not null and d.status='Delivered' and v.source in ('DonyDesign','DonyTechnicalAdjustment') and v.review_state='Approved'))`;
-      const count=(await client.query(`select count(*)::integer as total from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version where d.customer_id=$1 and ${listed} and ($2::uuid is null or d.product_id=$2) and ($3::text is null or d.status=$3)`,filters)).rows[0].total;
+      // Same order as the card's action: a product not on sale (Hidden or Archived) comes first, then a design its current version cannot take.
+      const state="case when not exists(select 1 from app_private.products sp where sp.product_id=d.product_id and sp.status='Published') then 'Unavailable' when app_private.orderable_product_version(v.design_version_id) is null then 'Updated' else 'Ready' end";
+      const matches=`($2::uuid is null or d.product_id=$2) and ($3::text is null or ${state}=$3)`;
+      const count=(await client.query(`select count(*)::integer as total from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version where d.customer_id=$1 and ${listed} and ${matches}`,filters)).rows[0].total;
       const designs=(await client.query(`select d.design_id,d.source_design_request_id,
         coalesce((select m.asset_id from app_private.design_version_mockups m where m.design_version_id=v.design_version_id),(select pl.asset_id from app_private.design_placements pl where pl.design_version_id=v.design_version_id order by pl.placement_id limit 1)) as cover_asset_id,
         d.product_id,d.current_version,d.status,d.updated_at,v.design_version_id,v.product_version_id,v.source,p.name,v.configuration_json,
@@ -161,7 +170,7 @@ export async function gallery(request:Request) {
         from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version
         join app_private.product_versions p on p.product_version_id=v.product_version_id
         where d.customer_id=$1 and ${listed}
-        and ($2::uuid is null or d.product_id=$2) and ($3::text is null or d.status=$3)
+        and ${matches}
         order by d.updated_at desc,d.design_id limit $5 offset $4`,[...filters,(page-1)*size,size])).rows;
       const products=(await client.query(`select distinct on (d.product_id) d.product_id,p.name from app_private.designs d
         join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version

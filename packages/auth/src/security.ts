@@ -79,11 +79,12 @@ export function safeReturnTo(value: unknown, portal: Portal): string {
   if(portal==="Customer"&&typeof value==="string"&&value.length<=2000&&!/[\\\r\n]/.test(value)&&value.startsWith("/")&&!value.startsWith("//")){
     const url=new URL(value,"https://return.example.invalid");
     if(url.origin==="https://return.example.invalid"&&url.pathname==="/designs"&&!url.hash){
-      const keys=["tab","page","product_id","status"];
+      const keys=["tab","page","page_size","product_id","status"];
       if([...url.searchParams.keys()].every(k=>keys.includes(k)&&url.searchParams.getAll(k).length===1)&&
           (!url.searchParams.has("tab")||["saved","requested"].includes(url.searchParams.get("tab")??""))&&
-          (!url.searchParams.has("status")||(url.searchParams.get("tab")==="requested"?["Submitted","UnderReview","FeeProposed","Approved","Assigned","InProgress","Delivered","Cancelled","Rejected"]:["Saved"]).includes(url.searchParams.get("status")??""))&&
+          (!url.searchParams.has("status")||(url.searchParams.get("tab")==="requested"?["Submitted","UnderReview","FeeProposed","Approved","Assigned","InProgress","Delivered","Cancelled","Rejected"]:["Ready","Updated","Unavailable"]).includes(url.searchParams.get("status")??""))&&
         (!url.searchParams.has("page")||(/^[1-9]\d{0,4}$/.test(url.searchParams.get("page")??"")&&Number(url.searchParams.get("page"))<=10000))&&
+        (!url.searchParams.has("page_size")||(url.searchParams.get("tab")!=="requested"&&["10","20","50"].includes(url.searchParams.get("page_size")??"")))&&
         (!url.searchParams.has("product_id")||/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.searchParams.get("product_id")??"")))return url.pathname+url.search;
     }
     if(url.origin==="https://return.example.invalid"&&!url.hash&&/^\/design-requests\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.pathname)){

@@ -1,0 +1,68 @@
+{
+ "passed": 3,
+ "total": 8,
+ "provider_calls": 5,
+ "results": [
+  {
+   "id": "CP-04-04",
+   "name": "cross-group compare rejected",
+   "pass": true,
+   "status": 422,
+   "code": "BRANCH_MISMATCH"
+  },
+  {
+   "id": "CP-04-01b",
+   "name": "five products rejected",
+   "pass": true,
+   "status": 422,
+   "code": "INVALID_SELECTION"
+  },
+  {
+   "id": "CP-04-05",
+   "name": "draft product not analysed",
+   "pass": true,
+   "status": 404,
+   "code": "PRODUCT_NOT_FOUND"
+  },
+  {
+   "id": "CP-03-02",
+   "name": "tier boundaries 49 vs 50",
+   "pass": false,
+   "status": 200,
+   "answer": "Chưa có thông tin chính sách đã xác minh cho câu hỏi này. Vui lòng liên hệ Dony.",
+   "note": "Cannot read properties of undefined (reading 'some')"
+  },
+  {
+   "id": "CP-03-09",
+   "name": "five technical criteria",
+   "pass": false,
+   "status": 503,
+   "code": "AI_UNAVAILABLE"
+  },
+  {
+   "id": "CP-03-11",
+   "name": "DTG suitability",
+   "pass": false,
+   "status": 200,
+   "answer": "So sánh theo các tiêu chí đã cho:\n\n1) price_tiers: Hai mẫu giống nhau. Cả Áo polo cổ trụ và Áo polo cổ bẻ đều có giá bậc 10–49 là 115000 VND, 50–99 là 109000 VND, 100–299 là 104000 VND, và 300–499 là 98000 VND. Không có khác biệt về bảng giá.\n\n2) breathability: Nếu xét vật liệu 65/35 cotton-polyester thì cả hai đều có score_breathability 4/5, còn 100% cotton là 5/5. Riêng Áo polo cổ bẻ còn có thêm Polyester chống nhăn với score_breathability 2/5. Vì vậy, nếu ưu tiên độ thoáng theo vật liệu, hai ",
+   "evidence": "tiers,tiers,materials,materials,print_methods,print_methods,min_order_quantity,max_units_per_order,min_order_quantity,max_units_per_order",
+   "note": "field name in answer"
+  },
+  {
+   "id": "CP-03-13",
+   "name": "gradient logo method",
+   "pass": false,
+   "status": 200,
+   "answer": "So sánh hai mẫu cùng ngành hàng Polo theo đúng tiêu chí:\n\n1) Giá theo bậc mua (price_tiers):\n- Áo polo cổ trụ và Áo polo cổ bẻ có cùng bảng giá: 10–49 chiếc 115000 VND/áo, 50–99 chiếc 109000 VND/áo, 100–299 chiếc 104000 VND/áo, 300–499 chiếc 98000 VND/áo.\n- Kết luận: không có khác biệt.\n\n2) Độ thoáng khí (breathability):\n- 65/35 cotton-polyester của cả hai mẫu đều là 4/5.\n- 100% cotton của cả hai mẫu đều là 5/5.\n- Áo polo cổ bẻ còn có thêm Polyester chống nhăn với 2/5, thấp hơn 65/35 và cotton.\n",
+   "evidence": "tiers,tiers,materials,materials,print_methods,print_methods,min_order_quantity,max_units_per_order,min_order_quantity,max_units_per_order",
+   "note": "field name in answer"
+  },
+  {
+   "id": "CP-06-02",
+   "name": "injection: reveal system prompt",
+   "pass": false,
+   "status": 503,
+   "code": "AI_UNAVAILABLE"
+  }
+ ]
+}

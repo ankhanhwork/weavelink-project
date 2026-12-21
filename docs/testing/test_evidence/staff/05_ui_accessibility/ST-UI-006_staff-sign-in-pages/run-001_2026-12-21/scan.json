@@ -1,0 +1,212 @@
+{
+ "app": "staff",
+ "role": "guest",
+ "origin": "http://localhost:3001",
+ "widths": [
+  1440,
+  360
+ ],
+ "private": false,
+ "tags": [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22aa"
+ ],
+ "scannedAt": "2026-12-20T18:42:24.457Z",
+ "screenshots": "JPEG quality 60, pages wider than 960 px resampled to 960 px; full-resolution PNGs kept outside Git under .local/ui-raw/",
+ "results": [
+  {
+   "path": "/staff/login",
+   "width": 1440,
+   "role": "guest",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/staff/login",
+   "title": "WeaveLink | Staff CRM",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "01_staff-login_1440.jpg",
+   "axe": [],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 4,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "input \"email\"",
+     "input \"password\"",
+     "button \"Sign in\"",
+     "a \"Forgot password?\""
+    ]
+   }
+  },
+  {
+   "path": "/staff/forgot-password",
+   "width": 1440,
+   "role": "guest",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/staff/forgot-password",
+   "title": "WeaveLink | Staff CRM",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "02_staff-forgot-password_1440.jpg",
+   "axe": [],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 3,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "input \"name@dony.vn\"",
+     "button \"Send reset email\"",
+     "a \"← Back to staff sign in\""
+    ]
+   }
+  },
+  {
+   "path": "/staff/reset-password",
+   "width": 1440,
+   "role": "guest",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/staff/reset-password",
+   "title": "WeaveLink | Staff CRM",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "03_staff-reset-password_1440.jpg",
+   "axe": [],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 6,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "input \"email\"",
+     "input \"code\"",
+     "input \"Enter new password\"",
+     "input \"Re-enter new password\"",
+     "button \"Update password\"",
+     "a \"Request a new link\""
+    ]
+   }
+  },
+  {
+   "path": "/staff/login",
+   "width": 360,
+   "role": "guest",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/staff/login",
+   "title": "WeaveLink | Staff CRM",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "04_staff-login_360.jpg",
+   "axe": [],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 5,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"DONY STAFF PORTAL\"",
+     "input \"email\"",
+     "input \"password\"",
+     "button \"Sign in\"",
+     "a \"Forgot password?\""
+    ]
+   }
+  },
+  {
+   "path": "/staff/forgot-password",
+   "width": 360,
+   "role": "guest",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/staff/forgot-password",
+   "title": "WeaveLink | Staff CRM",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "05_staff-forgot-password_360.jpg",
+   "axe": [],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 4,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"DONY STAFF PORTAL\"",
+     "input \"name@dony.vn\"",
+     "button \"Send reset email\"",
+     "a \"← Back to staff sign in\""
+    ]
+   }
+  },
+  {
+   "path": "/staff/reset-password",
+   "width": 360,
+   "role": "guest",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/staff/reset-password",
+   "title": "WeaveLink | Staff CRM",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "06_staff-reset-password_360.jpg",
+   "axe": [],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 7,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"DONY STAFF PORTAL\"",
+     "input \"email\"",
+     "input \"code\"",
+     "input \"Enter new password\"",
+     "input \"Re-enter new password\"",
+     "button \"Update password\"",
+     "a \"Request a new link\""
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,102 @@
+{
+ "app": "storefront",
+ "role": "guest",
+ "origin": "http://localhost:3000",
+ "widths": [
+  1440,
+  360
+ ],
+ "tags": [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22aa"
+ ],
+ "scannedAt": "2026-12-20T17:54:54.929Z",
+ "results": [
+  {
+   "path": "/about",
+   "width": 1440,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "01_about_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 30,
+    "noIndicator": [],
+    "hidden": [],
+    "first": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\""
+    ]
+   }
+  },
+  {
+   "path": "/about",
+   "width": 360,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "02_about_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 20,
+    "noIndicator": [],
+    "hidden": [],
+    "first": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\""
+    ]
+   }
+  }
+ ],
+ "screenshots": "JPEG quality 60, 1440 px pages resampled to 960 px wide; full-resolution PNGs kept outside Git under .local/ui-raw/"
+}

@@ -7153,6 +7153,124 @@ Verification on the integrated branch: workspace typecheck and production builds
 - No hosted Segmentation pair previously existed. Its local configuration remains available. Synthetic Try-on stays inactive. Tests made two authenticated Preview and three authenticated Production requests expected to call n8n. Remaining credits and exact consumption were not independently measured. No repository code, local environment, deployment protection settings or source branches changed. The development plan, n8n README and migration runbook record the verified environment mapping.
 - Merged dev again after PR #152 (n8n migration) landed; same build-log-only conflict, both sides kept. Typecheck clean, `npm test` 481/481.
 
+### 2026-12-21 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Cycle 4 opened (C4-1, C4-2)
+
+- Task: the lead assigned evidence folders 05 (interface and accessibility), 08 (reliability) and 09 (AI) on 2026-12-21. Monitoring (10) is outside the member's scope. Plan C4-1 to C4-18 is in `docs/testing/qa-tracker.md`.
+- C4-1: Cycle 4 frozen at `dev` `8e1c2d7` (after PR #148). 21 new cases written with requirement links: SF-UI-003 to 007, ST-UI-002 to 006, SF-REL-001 to 003, ST-REL-001, ST-REL-002, SYS-REL-001, SF-AI-001 to 004, ST-AI-001; SF-UI-001 already existed. Expectations come from each screen contract's §8 (360 px to desktop, keyboard, focus, labels, contrast 4.5:1, 24 px targets, data kept after recoverable failures, no duplicate submit), MFG-01 BR-004, MFG-04 SC-007, MFG-05 SC-004 and SC-006, MFG-11 SC-002 and SC-007, and PRD §3.
+- C4-2 (sanity check, not a case run): `npm ci`, typecheck, builds (Storefront 40/40 pages, Staff 50/50 with the known file-tracing warning) and `npm test` 481/481 pass at `8e1c2d7`.
+- Decisions relayed by the member: `@axe-core/playwright` may be added as a development dependency; one try-on and one background-removal image generation are approved; System Admin screens (ST-UI-005) wait for the lead.
+- Blocker for 09: this machine's `.env` still points AI to `group-b-2`. The `group-b-final` webhooks need the Header Auth secret set by AK on 2026-12-20; n8n does not show a saved secret again.
+- Changed: `docs/testing/qa-tracker.md`, both `test_cases.md`, `docs/testing/test_report.md` (Cycle 4 manifest), this log.
+- Service usage: none (no database, n8n or Vercel calls).
+- Remaining: C4-3 onward.
+
+### 2026-12-21 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Accessibility scanner (C4-3)
+
+- Task: C4-3, approved by the member. Added `@axe-core/playwright` 4.14.1 as an exact development dependency (brings `axe-core` 4.14.1, MPL-2.0). `npm install` reformatted the `overrides` line in `package.json`; it was restored to its original one-line form.
+- New `tools/ui_scan.mjs`: for given paths, role and widths (default 1440 and 360 px) it saves full-page screenshots, axe findings for WCAG 2.0/2.1/2.2 A and AA, page-level horizontal scrolling with the widest unclipped elements, and a Tab walk recording reachable controls, controls without a visible focus change and hidden focus targets. Signs in through `tests/integration/lib.mjs`; never records cookies or passwords; refuses to overwrite a folder. Mockup comparison stays manual.
+- Checks: `node --check`; trial on local Storefront `/about` as guest (both widths) and `/orders` as the demo Customer (360 px): pages load signed in, findings recorded. Trial output stayed in the session scratch folder, not in evidence.
+- Service usage: two sign-ins and page reads on the local Storefront (shared class database through the app); no n8n or Vercel calls.
+- Remaining: C4-4 onward.
+
+### 2026-12-21 01:30 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Public and sign-in screens (C4-4)
+
+- Task: C4-4, SF-UI-001 to SF-UI-003 on local Storefront at `8e1c2d7`, guest and demo Customer, 1440 and 360 px.
+- Results: SF-UI-007 FAIL and SF-UI-003 FAIL; SF-UI-001 N/A pending lead review because the owner removed S02 on 2026-12-20 (`/about` redirects home). No page scrolls sideways; contrast and target size pass; every control is reachable by Tab with a visible focus change; the Finder works by keyboard; sign-up, sign-in and password forms block empty and invalid input at the field.
+- New defects, all open: BUG-25 brand link name (Low), BUG-26 product ratings not announced (Medium), BUG-27 hidden sticky bar in the Tab order (Medium), BUG-28 AI panel does not take focus (Low), BUG-29 floating buttons over the product action at 360 px (Low), BUG-30 Contact and Home show a hard-coded workshop address, hotline and a 30-piece minimum that differ from the configured contacts and the 10-piece rule (Medium; owner decision needed).
+- Run-001 of each case was a test tool error (the Tab walk stopped at a repeated name); the tool was corrected and run-002 is the result. Also corrected in `tools/ui_scan.mjs` after review: focus changes on child elements or after a transition count as visible (9 catalogue controls had been flagged wrongly), images are scrolled into view and awaited before capture, the Next.js development overlay is skipped, and evidence keeps a JPEG (1440 px pages resampled to 960 px) while full PNGs stay in the ignored `.local/ui-raw/`.
+- New `tests/ui/storefront-public-checks.mjs`: product action overlap at 360 px, Finder keyboard, category focus, AI panel focus, and auth form errors with empty or invalid values only.
+- Changed: storefront `test_cases.md`, `bug_report.md`, `test_report.md`; `docs/testing/test_report.md`; `docs/testing/qa-tracker.md`; `tools/ui_scan.mjs`; `tests/ui/storefront-public-checks.mjs`; six run folders under `05_ui_accessibility`; this log.
+- Service usage: local Storefront only (two demo Customer sign-ins, page reads). No database writes beyond the app's own page-view analytics, no n8n, Vercel or email.
+- Remaining: owner decision on BUG-30; lead review of SF-UI-001 N/A; C4-5 onward.
+
+### 2026-12-21 02:15 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Customer design, order and profile screens (C4-5)
+
+- Task: C4-5, SF-UI-004 to SF-UI-006 on local Storefront at `8e1c2d7` as the demo Customer, 1440 and 360 px.
+- Results: all three FAIL. New open defects: BUG-31 design tool resize handles without value or focus (Medium), BUG-32 small "Edit order details" link on S33 (Low), BUG-33 S35 steps not keyboard-scrollable at 360 px (Low); BUG-29 also seen on S35; BUG-25 everywhere. Pass: no horizontal scroll, contrast, keyboard reach, the order form's empty-submit errors (fields marked invalid, summary alert, focus on the first), design request and change-password validation.
+- Run-001 of each was a tool limitation (S30 captured while loading); `tools/ui_scan.mjs` now waits for loading text to go and records `loadingAtCapture`.
+- New `tests/ui/storefront-customer-checks.mjs` (one synthetic quote; empty form submits; design tool Tab walk). The profile form is never submitted.
+- Data written: one synthetic quote `44109c1c-…` (50 garments, expires on its own); no order. Two demo Customer sign-ins per script run.
+- Privacy: the demo Customer account shows a person's name and phone and photos of printed documents as design files; screenshots of S25, S30, S33, S34, S35 and S11 are kept outside Git (`.local/ui-raw/`). Raised for the lead in the QA tracker.
+- Service usage: Supabase MCP read-only queries to find fixtures (quotes, orders, contracts, payments). No n8n, Vercel or email.
+- Remaining: C4-6 (Staff screens).
+
+### 2026-12-21 03:05 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Staff sign-in, pipeline and order screens (C4-6)
+
+- Task: C4-6, ST-UI-002, ST-UI-003 and ST-UI-006 on local Staff at `8e1c2d7`: guest, demo Sales Admin and the second synthetic Sales `demo.user02`, 1440 and 360 px.
+- Results: ST-UI-006 PASS (first Cycle 4 pass). ST-UI-002 and ST-UI-003 FAIL. New open defects: BUG-34 low contrast (language button, empty board column, inactive Contracts tab; Low), BUG-35 page scrolls sideways at 360 px on the pipeline table view, contract detail and template edit (Medium), BUG-36 Sales board not keyboard-scrollable (Low), BUG-37 faint or missing focus on the payment filter and template preview (Low). Pass: all pages load, keyboard reach is complete, and the Reassign dialog takes and returns focus. `/admin/orders` and `/admin/orders/<id>` redirect to the Sales Pipeline as designed.
+- ST-UI-002 run-001 was a test fixture error (case opened by consultation id instead of request or order id).
+- `tools/ui_scan.mjs` gained `--private`: screenshots stay in `.local/ui-raw/`, element text is not recorded and attribute values in scanner targets are blanked. Used for every Staff page that shows customer data. New `tests/ui/staff-dialog-checks.mjs`.
+- Service usage: Supabase MCP read-only queries for fixture ids; local Staff reads and sign-ins. Nothing saved; no n8n, Vercel or email.
+- Remaining: C4-7 (ST-UI-004; ST-UI-005 waits for the lead).
+
+### 2026-12-21 03:45 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Products, planning and analytics screens (C4-7, ST-UI-004)
+
+- Task: C4-7 part one, ST-UI-004 on local Staff at `8e1c2d7` as the demo Sales Admin, 1440 and 360 px. ST-UI-005 (System Admin) still waits for the lead.
+- Result: FAIL. New open defect BUG-38 (product editor side panel not keyboard-scrollable, Low). BUG-35 now includes the Products list, which is wider than the page even at 1440 px, and the Categories table at 360 px; BUG-34 and BUG-37 also apply here. Pass: all pages load, keyboard reach, production planning, and S47 charts have labels and a daily data table.
+- The first load of `/admin/products/new` showed the designed error state after a 5.2 s server response; three reloads and a second scan showed the form.
+- New `tests/ui/staff-chart-checks.mjs` (counts charts, labels and nearby tables; prints no figures).
+- Service usage: local Staff reads and sign-ins; nothing saved; no n8n, Vercel or email.
+- Remaining: ST-UI-005 after the lead's answer; C4-8 onward (reliability).
+
+### 2026-12-21 04:50 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Session ends during a form (C4-8)
+
+- Task: C4-8, SF-REL-001 and ST-REL-001 on the local apps at `8e1c2d7`. The session was ended as a second tab would end it (same session signed out through `/api/auth/logout`) while the form stayed open; idle expiry was not waited for.
+- Results: both FAIL on the user message only. Storefront: the design request (S24) and Place order (S33) are refused with 401, nothing is created (98 orders before and after), the message "Your session has ended. Sign in again." appears and the typed text stays; but there is no visible sign-in link and the header still looks signed in, and after signing in the typed text is gone (BUG-39, Low). Staff: saving Edit lead is refused with 401, the lead stays at version 37, and the page goes to sign-in with a return path, but without saying why (BUG-40, Low). The Staff order part was not run: no order is in a state a test may act on.
+- New `tests/reliability/session-revoked.mjs`. Three trial starts of the Staff part did not reach the Edit lead form (it sits in the folded Lead profile card) and pressed nothing.
+- Data written: one synthetic quote `19573a64-…` (expires on its own). No request, order or lead change.
+- Service usage: local apps only; no n8n, Vercel or email.
+- Remaining: C4-9 (connection lost, server errors, uploads).
+
+### 2026-12-21 06:10 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Submit failures, retries and uploads (C4-9)
+
+- Task: C4-9, SF-REL-002 and SF-REL-003 on local Storefront at `8e1c2d7`. Failures made in the browser with Playwright routing: request dropped before the server, a 500 answer, or the server's answer dropped after it acted; then retries and double clicks with a 3 s delay.
+- Results: both FAIL. No duplicate was ever created (one order and one request per flow; the request form reuses its Idempotency-Key; Place order is disabled while pending). New open defects: BUG-41 raw "Failed to fetch" on S33, S24 and S20 Save (Low); BUG-42 retry after a lost order answer says to request a new quote though the order exists (Medium); BUG-43 design request button not disabled while pending (Low); BUG-44 the Customer cannot cancel a free order (no fee, no payment, Awaiting digital approval) whose design came from a design request, against MFG-06 (Medium; owner may confirm). Uploads: wrong type, over 10 MiB and six files are refused with clear messages; S24 checks type and size only at Submit.
+- New `tests/reliability/submit-failures.mjs` and `tests/reliability/upload-failures.mjs`. Earlier starts stopped on script errors before writing anything.
+- Data written, all synthetic and cleaned: SO-2026-0127 and SO-2026-0128 (cancelled by the demo Sales Admin, no payment), two design requests (cancelled by the Customer), two quotes (expire on their own). Read-only check: the source design request `b5773c96-…` is still Delivered.
+- Service usage: Supabase MCP read-only queries for the checks; local apps. No n8n, Vercel or email.
+- Remaining: C4-10 (pipeline refresh failures), C4-11 (AI services down).
+
+### 2026-12-21 06:50 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Pipeline refresh failures and conflict (C4-10)
+
+- Task: C4-10, ST-REL-002 on local Staff at `8e1c2d7`: Edit lead open with unsaved text while `GET /api/sales/pipeline…` answers 500 for 35 s and then has its connection cut for 35 s; recovery; then another Sales Admin session changes the same lead before the form is saved.
+- Result: PASS. Unsaved input stays throughout, refreshing resumes (4 successful refreshes in 20 s), and the save after the other change gets 409 `VERSION_CONFLICT` with "This lead changed since you opened it", without overwriting. Observation: during the cut connection nothing new tells the user that refreshing has stopped.
+- Data: the demo lead's product interest was changed once by the "other session" and all four editable fields restored to their earlier (empty) values; version 37 → 39, stage Assigned.
+- Also: the member added the new n8n secret; this machine's `.env` now points the four AI addresses to `group-b-final` (checked without printing values).
+- New `tests/reliability/pipeline-refresh.mjs`. Service usage: local Staff only; no n8n, Vercel or email.
+- Remaining: C4-11 (AI services down), then C4-12 (n8n budget check needs an n8n connection in this session).
+
+### 2026-12-21 07:35 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — AI services unreachable (C4-11)
+
+- Task: C4-11, SYS-REL-001. New launch configurations `storefront-ai-down` and `staff-ai-down` in `.claude/launch.json` start the local apps with the four AI addresses pointing to the closed port `127.0.0.1:9` (Node's `.env` loading keeps variables that are already set); the two existing configurations are unchanged.
+- Result: PASS. Shopping assistant 503 `AI_UNAVAILABLE`, chat panel keeps the question with "Edit and retry", background removal 503 `SEGMENTATION_UNAVAILABLE`, try-on 503 `TRYON_FAILED`, S47 explanation 503 `AI_UNAVAILABLE` with the report still 200; no message names a host, port, stack or secret. Catalogue, product page, order form and quote work. Folder 08 is complete.
+- Noted for SF-AI-002: AI compare as a guest answers 401 "Sign in to use Dony AI"; PRD SH-1 says guests can view comparison results.
+- New `tests/reliability/ai-down.mjs`. Data: one synthetic quote and one empty saved chat for the demo Customer. No request reached n8n; no Vercel or email.
+- Remaining: C4-12 (n8n budget check needs an n8n connection in this session), then the AI cases.
+
+### 2026-12-21 21:30 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — n8n preflight and Copilot P0 replay (C4-12, C4-13)
+
+- C4-12: the member added the new `group-b-final` webhook secret to the local `.env` and signed in to n8n in the built-in browser (no n8n tool in this session). Read only: trial 14 days left, 18/1000 executions used (4 failed, before Cycle 4), the five WeaveLink workflows published and the synthetic try-on draft inactive. AI credit balance not shown: unknown.
+- C4-13, SF-AI-001: FAIL. 17 of 24 automated P0 checks pass. New open defects: BUG-45 a price-tier question in a comparison goes to the policy lane (Medium), BUG-46 internal field names (`price_tiers`, `score_…`) in answers (Low), BUG-47 503 `AI_UNAVAILABLE` for some questions while n8n shows no failed execution (Medium).
+- `tools/check_copilot_p0_live.mjs` updated to the current API and rules: validates only the four answer-contract fields, does not require product evidence on policy answers, treats `score_…` keys as internal names, runs the three CP-04 boundaries signed in (owner decision 2026-12-16), and compares two polos for CP-03-09/11/13 (one garment type).
+- Service usage: 25 runner provider calls; n8n executions 18 → 39 (21), failed executions unchanged; AI credit used unknown. No Vercel or email.
+- Remaining: SF-AI-002 (compare and policy in the browser), SF-AI-003 and SF-AI-004 (one image each, approved), ST-AI-001.
+
+### 2026-12-21 22:25 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — AI Compare and policy answers in the browser (C4-14)
+
+- Task: C4-14, SF-AI-002 on local Storefront (English interface) at `8e1c2d7` with Dony AI on n8n `group-b-final`.
+- Result: FAIL. Pass: guest sign-in gating with a return link to `#compare=<product>`, one-garment-type selection ("Comparing in Polo · 2/3", other types not offered), a grounded comparison without internal field names, a policy answer that cites its source, and the designed "Verified policy information is unavailable" reply. New open defect BUG-48: the product pinned on S15 is not selected after sign-in (Medium). BUG-45 seen again (a shopping statement answered as out of scope) and BUG-47 again (one sequential follow-up got 429). The five-exchange rule could not be shown.
+- Budget finding: the app limits each AI webhook address to `MFG04_AI_REQUEST_BUDGET` = 100 calls in `app_private.catalog_ai_budgets`, counted in the shared class database and never reset. The current Dony AI address has used 58, so about 42 Copilot calls remain for the whole team (local and any environment on this database and address).
+- New `tests/ai/sf-ai-002-compare-and-policy.mjs`. Service usage: 11 provider calls; one read-only Supabase query of the allowance table. No Vercel or email.
+- Remaining: SF-AI-003 (try-on) and SF-AI-004 (background removal), one image each (approved), and ST-AI-001 (S47 explanation, own address and allowance).
+
+### 2026-12-21 22:45 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Cycle 4 summary and release review update (C4-17, C4-18)
+
+- Decision relayed by the member: C4-15 (try-on, background removal) and C4-16 (S47 AI explanation) are deferred to save AI credit; SF-AI-003, SF-AI-004 and ST-AI-001 stay NOT RUN.
+- C4-17: 24 defects opened in Cycle 4, BUG-25 to BUG-48 (18 Storefront, 6 Staff; 10 Medium, 14 Low; none Critical or High). All open; no fix yet, so no retest. BUG-30 and BUG-44 need an owner decision.
+- C4-18: the system report has Cycle 4 counts (Storefront 0 pass, 10 fail, 2 not run, 1 N/A; Staff 2 pass, 4 fail, 2 not run; SYS 1 pass), a Cycle 4 history row and a "Cycle 4 update" in the release review with the defect table and new risks R11 (accessibility), R12 (Copilot allowance about 42 calls left for the team), R13 (order recovery and cancellation) and R14 (personal-looking data in the demo Customer). The recommendation is unchanged in direction: classroom demo GO on conditions (now including enough Copilot allowance and handling BUG-30, BUG-42, BUG-44), real users NO-GO. Both app reports have a Cycle 4 snapshot; the tracker and development plan are updated.
+- Changed: `docs/testing/test_report.md`, both app `test_report.md`, `docs/testing/qa-tracker.md`, `docs/build/development-plan.md`, this log. Service usage: none.
+- Remaining: the lead's decision and review (SF-UI-001 N/A, ST-UI-005 scope, risks); fixes and retests of BUG-25 to BUG-48; deferred AI cases if credit allows; PR of this branch when requested.
+
 ### 2026-12-21 10:07 +07:00 — Thanh / Claude — dev-thanh-monitoring-tests — Monitoring cases (10_monitoring)
 
 - Task: finish test plan §8 locally and run the first 10_monitoring cases for both apps.
@@ -7611,3 +7729,250 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Owner approved; `20261222100000_lead_visibility_and_won.sql` applied to the class database (project `teuzimpjbapkmovepmlc`) through the Supabase MCP `apply_migration` (success).
 - After applying: `supabase/tests/lead_visibility_and_won.sql` cases passed (rolled back); the card function returns per-state request counts.
 - Remaining: check the requests table and card breakdown on localhost (sign-in required). Not committed, no PR.
+### 2026-12-21 11:40 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Polo sleeve prints, part colours, approval PDF
+
+- Task: owner plan items 1–4, pilot on one polo (`polo`, product `35f37346-…`): artwork and text on both sleeves, collar and cuff colours, a four-view approval PDF, and prints that stay on the shirt when it turns.
+- Cause of "floating" prints: chest prints followed the body correctly, but nothing modelled the sleeves. A print near the side was painted on top of a sleeve that had turned in front of it. Added `packages/domain/design/rig.js` (sleeves as tapered tubes, the collar as a tilted band, with depth tested against `section.json`) and `polo-spin-v1/rig.json`, fitted by eye on 8 angles. Prints under a visible sleeve are now hidden. Sleeve prints are laid on the tube as a 12 × 12 mesh. Collar and cuffs are recoloured and keep the photo's shading.
+- Data: `model.ts` adds the sides `LeftSleeve`/`RightSleeve`, sleeve-only `rotation_deg` and `trims` (collar, cuffs). For the `polo` style, `withPilotAreas` adds a 90 × 90 mm sleeve area for every size. Trim colours must be among the fabric's offered colours. `design-server.ts` keeps sleeve placements in `configuration_json.sleeve_placements` and merges them back on read. No migration, and the shared database schema is unchanged.
+- UI (`workspace.tsx`, `spin-view.tsx`, `photo-preview.tsx`, `globals.css`): sleeve tabs, a rotation control, collar and cuff swatches, a warning under 150 dpi, and the "Download approval PDF" button. `lib/approval-pdf.ts` uses `pdf-lib` 1.17.1, now a Storefront dependency (already in the lockfile for Staff). The Mockups labels for 90° and 270° were swapped against the wearer's sides and now read "Right side" and "Left side".
+- Checks: `npm run typecheck` passed. `npm test` passed 487/487, including the new `tests/design-sleeve-pilot.test.mjs`. A localhost Playwright run (demo Customer, white polo, chest logo, image on the left sleeve turned 20°, text on the right sleeve, Navy collar, Black cuffs) captured 8 angles and the PDF. It then saved, reopened design `bc957192-…` and got the same views and PDF. A Sonnet sub-agent reviewed the images. It found nothing blocking, plus gaps at the cuff edges and oversized handles on the sleeve canvas; both are fixed and recaptured. `npm run build` was not run, because the owner's dev server was using the same `.next` folder.
+- Service usage: shared Supabase via localhost only. Two synthetic designs were saved under the demo Customer, with artwork uploads. No n8n or Vercel.
+- Remaining: Dony to confirm the sleeve area, part colours and sleeve print method. Sleeve prints and part colours are not yet in order pricing or the Staff view. Other styles have no rig. The polo collar has small cosmetic edges at 135° and 225°. The flat Design canvas does not show part colours. Logo vectorisation was not built. Text reopens as an image, as before.
+
+### 2026-12-21 14:20 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Collar colour follows the real collar
+
+- Owner check: the Navy collar sat on top of the real collar. The ring model could not follow a polo collar, which folds over into two points at the placket.
+- Fix: one collar mask per photo, `polo-spin-v1/collar/c00.png`–`c71.png` (about 280 KB, shared by all three colours). They are built by `prototypes/mockup-3d/builder/collar_masks.py`. The collar was traced by hand at 0°, 45° and 75°, mirrored to 315° and 285°, and found by watershed at 90°, 180° and 270°. It was then lifted onto `section.json`, turned to every photo and snapped to the photo's own edges. `rig.json` turns the masks on, and `spin-view.tsx` uses them in place of the ring. Cuffs still use the sleeve model.
+- Checks: typecheck passed. A localhost capture at 8 angles shows the collar colour on the real collar and flaps. Small uneven edges remain at about 45° and 315°.
+
+
+### 2026-12-21 19:10 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Polo as a real 3D model (Hy3D trial)
+
+- Owner direction: try a real 3D polo instead of the AI turntable photos, using Tencent Hy3D 3.6 (free web tier on Miora, Multi-view input).
+- Input: `prototypes/mockup-3d/hunyuan-input/` holds the four background-free views (front, back, left side, right side) cut from `polo-spin-v1/white` frames 0, 36, 54 and 18. The owner generated `Polo.glb` on Miora (shape only, about 2 M faces, no texture). The raw file stays local in `prototypes/mockup-3d/hy3d/src/`, which is git-ignored.
+- Parts: `prototypes/mockup-3d/hy3d/segment.py` reduces the mesh to 100k faces and splits it into body, collar, cuff_left and cuff_right (`polo-parts.glb`, 1.8 MB). The collar comes from a random walk that stops at the seam creases. Each cuff is a straight band fitted to the cleaner sleeve and mirrored to the other one. The lining inside the sleeve stays body colour.
+- Prototype: `prototypes/mockup-3d/hy3d/studio.html` (three.js) gives each part its own colour, has chest, back and both sleeve prints as decals on the cloth that can be dragged, and renders a four-view sheet for the approval PDF. `.claude/launch.json` gains `mockup-sandbox` (static server on port 8765).
+- Checks: localhost screenshots at 0°, 45°, 90°, 180°, 270° and 315°, plus the four-view sheet. Collar and cuff colours follow the real parts, prints stay on the cloth at every angle, and lighting is even at front, back and sides. No storefront code changed in this step.
+- Service usage: Miora/Hy3D, used by the owner on their own account. No Supabase, n8n or Vercel.
+- Remaining: owner to judge the look. Before replacing the photo spin in the Design page, confirm the Miora/Hy3D terms for commercial use, map print areas in mm to the model, and add Draco compression.
+
+### 2026-12-21 19:40 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Polo 360° view, thumbnails and PDF from the 3D model
+
+- Owner decision: replace the polo's turntable photos in Design/Mockups with the Hy3D model from the previous step, and write an AI how-to for other styles (not committed).
+- Website: `apps/storefront/src/app/designs/new/model-view.tsx` (new) draws the model with three.js 0.187.0 (new exact Storefront dependency, plus `@types/three` 0.187.0). One shared WebGL renderer draws every view onto 2D canvases. Body, collar and cuffs take the garment and trim colours. Prints are decals on the body mesh, placed from `model.json` areas in mm. The selected print can be dragged or resized from its corner, and its outline hides when that side faces away. `spin-view.tsx` now picks `ModelView` when the style folder has `model.json`; otherwise the old photo turntable (`PhotoSpin`) is unchanged. `lib/approval-pdf.ts` renders its four views from the model when there is one.
+- Assets: `polo-spin-v1/model.glb` (1.8 MB, body/collar/cuff_left/cuff_right) and `model.json`, made by `prototypes/mockup-3d/hy3d/areas3d.py` with 966 mm per unit (photo `chest_mm` 513 ÷ model waist width), print top 132 mm and sleeve top 40 mm below the found shoulder seam, so print sizes match the photo calibration. Tools added: `views4.py` (Hy3D input views) and `capture.mjs` (localhost capture). The how-to `prototypes/mockup-3d/hy3d/HUONG-DAN-AI-3D.md` is git-ignored on purpose.
+- Checks: `npx tsc --noEmit -p apps/storefront` and `npm run typecheck` passed. `npm test` passed 487/487 before the new test; the new `tests/design-model-3d.test.mjs` passes. A localhost Playwright run (demo Customer, saved pilot design `bc957192-…`) captured 8 angles and the PDF: Navy collar and black cuffs on the right parts, chest logo, left-sleeve image and right-sleeve text on the cloth at every angle, and four model views in the PDF. Dragging the unlocked chest logo moved it from X 295 / Y 116 to 370 / 162 mm. Two 401 console lines are pre-existing. `npm run build` was not run (shared `.next` with the owner's dev server).
+- Service usage: none from the agent (Hy3D used by the owner). No Supabase writes, no n8n or Vercel.
+- Remaining: Miora/Hy3D commercial terms; all fabrics share one knit texture in 3D; other styles need their own model (follow the how-to); Dony still to confirm sleeve area and part colours.
+
+### 2026-12-21 19:58 +07:00 — ak / Codex — dev-ak-polo-sleeve-design — Crew-neck tee 3D and print rotation
+
+- Owner supplied `tee-crew-short.glb` from Miora and directed work on the current branch. Added `apps/storefront/public/design-templates/tee-spin-v1/model.glb` and `model.json`. Reduced the source from 1,498,538 to 100,000 triangles and from 27.0 to 1.8 MB, with one mesh named `body`. Calibrated the front and back from the existing tee's 496 mm chest reference and 92 mm print-top offset. The tee uses its existing front and back print options.
+- Added a tee case to `tests/design-model-3d.test.mjs` and recorded the handoff in `docs/build/development-plan.md`. `npm run typecheck`, `npm test` (489/489), and `git diff --check` passed.
+- Localhost Playwright passed on the crew-neck tee with an unsaved Customer draft: automatic rotation started and stopped, and manual checks at 45° intervals through 360° showed the red front and blue back artworks on the correct sides. Neither appeared at 90° or 270°. The JSON and GLB returned HTTP 200 and the browser reported no page errors. An initial run was blocked by the printable outline because the fixture artwork started at the top edge. Centring both prints through the normal controls resolved it.
+- Service usage: authenticated local Storefront with the demo Customer, logout HTTP 200. Draft artwork stayed in the browser. No saved design, storage upload, n8n call or deployment. No new production build. Remaining release gate: confirm Miora/Hy3D commercial terms.
+
+### 2026-12-21 20:32 +07:00 — ak / Codex — dev-ak-polo-sleeve-design — Flat and 3D colour, sleeve backgrounds and no-print zones
+
+- Owner approved work on the current branch. Updated `model-view.tsx`, `spin-view.tsx`, `photo-preview.tsx` and `workspace.tsx` for calibrated 3D colours, sleeve backgrounds aligned to the 3D projection, and live trim colour. `design-preview/render.js`, `polo-flat-trims.json`, `capture.ts`, `approval-pdf.ts` and domain `calibration.ts` share the chosen trim colours across Flat previews, order stills and the approval PDF.
+- `packages/domain/design/{model.ts,shapes.ts,model-outlines.json}` validate garment edges and polygon contact with red exclusions. Staff `print-shapes.tsx` and `product-editor.tsx` offer no-print authoring only. `design-server.ts` preserves old sleeve coordinates when reopening and snapshots the no-print rules for new designs. `orders.ts` checks the snapshot across selected sizes at quote and order submission. Sleeve pricing remains with the existing pilot rules. Updated `tests/design-shapes.test.mjs`, `tests/design-sleeve-pilot.test.mjs` and the development plan.
+- Localhost Chromium showed all three colours on both styles. The sampled mid-torso pixels differed by at most 6 RGB levels per channel between the tested Flat and Shaped views. Polo with a White collar and Navy cuffs was reviewed in Design, Flat and 3D. Distinct 125 mm artworks appeared on the respective sleeves at 90° and 270°. A front placement outside the old green polygon was accepted and the button placket blocked overlap. Staff Printing showed only the red no-print editor.
+- The local API rejected an off-sleeve placement, saved a rotated sleeve print and both trims, returned the same values on reopen, and accepted a size-specific quote (HTTP 201). Synthetic demo design `4bf1ec81-1f93-46af-b166-b3364cd70c6f` and its artwork remain for review. The quote expires. The first browser Save retest was interrupted when the Storefront stopped; after restarting, the API retest passed. That interrupted demo session closed with the test process; logout from the failed attempt could not be confirmed. Successful review sessions signed out.
+- `npm run typecheck`, `npm test` (489/489) and `git diff --check` passed. Services used through localhost: shared Supabase session, one synthetic design, artwork and quote. No order, payment, deployment or database migration. Dony production confirmation and a production build remain open.
+
+### 2026-12-21 20:51 +07:00 — ak / Codex — dev-ak-polo-sleeve-design — Align artwork between Flat and 3D
+
+- Owner reported a chest logo sitting higher and nearer the centre in 3D than in Flat. The turntable's fixed model projection and the selected Flat photo's print frame used different garment origins and scales.
+- Added `flat-alignment.ts` and `flat-landmarks.json` for the prepared tee and polo photos, and matching landmark measurements in each style's `model.json`. The mapping uses torso edges, top and hem, plus the bottom of the front polo placket. `model-view.tsx` projects through those landmarks and uses the inverse when dragging, with uniform artwork scaling. `photo-preview.tsx` and `spin-view.tsx` pass the selected photo alignment into Shaped and 360° views. `workspace.tsx` and `approval-pdf.ts` apply it to the PDF. Added a regression case to `tests/design-model-3d.test.mjs` and updated the development plan.
+- Localhost Chromium compared front and back logo positions for both polo and tee. The centre differed by under 0.3% along either corresponding garment axis across the four checks. The straight-on round test graphic measured an aspect ratio of 0.98–1.04 in 3D. The polo artwork moved from X/Y 320/127 to 343.728/154.701 mm when dragged in 3D. Both approval PDFs downloaded. No browser page errors; demo Customer logout returned HTTP 200.
+- Typecheck, `npm test` (490/490) and `git diff --check` passed. Local tests used unsaved synthetic artwork. No design write, Storage upload, migration or deployment. Unmeasured photo variants continue using the existing model projection.
+
+### 2026-12-21 20:44 +07:00 — ak / Codex — dev-ak-polo-sleeve-design — Miora inputs for remaining spin templates
+
+- Prepared 40 transparent 1024 × 1024 PNGs from white turntable frames for the 10 template families without a GLB and model specification. The two long-sleeve office shirt style keys share one template. Checked PNG dimensions, alpha and padding and reviewed the four angles on a contact sheet.
+- Local files are under prototypes/mockup-3d/hunyuan-input/miora-remaining/. All 40 are covered by the local rule in .git/info/exclude, with zero tracked files. No code or service changes. The owner will generate and return the GLBs.
+
+### 2026-12-21 21:15 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Short-sleeve shirt and sports top in 3D
+
+- Owner supplied `shirt-short-spin.glb` and `sport-top-spin.glb` (Miora/Hy3D, about 2 M faces each) and asked to add them and test on localhost. Added `model.glb` (100k faces, 1.8 MB, one `body` mesh) and `model.json` to `shirt-short-spin-v1` and `sport-top-spin-v1`. Scale and print top come from each style's approved `frames.json` (chest 518 mm / top 147 mm; 505 / 96 mm). Raw copies stay in the git-ignored `prototypes/mockup-3d/hy3d/src/`.
+- Flat/3D alignment: added garment landmarks to both `model.json` files and 24 photo entries to `design-preview/flat-landmarks.json`, measured with one outline rule that reproduces the tee's approved values within 0.002. White photos reuse the marks of the black photo of the same material and side (too little contrast to measure).
+- `tests/design-model-3d.test.mjs` runs the front/back case for tee, shirt and sports top. New `prototypes/mockup-3d/hy3d/draft-check.mjs` captures an unsaved draft at 8 angles plus the approval PDF.
+- Checks: `npm test` 492/492, typecheck passed. Localhost with the demo Customer and unsaved Black drafts: front and back prints on the correct sides at 8 angles, none visible on the wrong side, Flat and 3D positions agree by eye, approval PDF downloaded. Only the two known 401 console lines. White and Navy were not captured. No production build.
+- Service usage: localhost Storefront reads through the shared Supabase (sign-in, product rules, catalog photos). No saved design, upload, order, migration, n8n or deployment.
+- Remaining: these two styles have no traced garment outline in `model-outlines.json`, so prints are limited by the print area only, not the garment edge (polo and tee have it). Confirm Miora/Hy3D commercial terms.
+
+### 2026-12-21 21:30 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Mockups view buttons and PDF button
+
+- Owner request: S20 Mockups "Download approval PDF" moves to the end of the right Properties panel, and the four Shaped view buttons now turn the 360° view to 0°, 90°, 180° or 270° instead of opening a still. Flat photo tiles are unchanged. Applies to every style with a 360° view. Files: `workspace.tsx`, `photo-preview.tsx`, `spin-view.tsx`, `model-view.tsx`, `globals.css`.
+- Checks: typecheck and `npm test` passed. Localhost, demo Customer, unsaved short-sleeve shirt draft: default is the 360° view at 0°, each button set its angle (also when coming from a Flat tile), and the PDF downloaded from the panel. With the panel closed the PDF button is hidden with it. No saved data, no deployment.
+
+### 2026-12-21 22:00 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Merge with dev for PR #168
+
+- Merged `origin/dev`. In `orders.ts` kept dev's sequential queries and batch pricing and added this branch's configuration argument to the print geometry check; kept both sides of the build log. `approval-pdf.ts` now loads artwork images one at a time so dev's `sequential-queries` test passes.
+- Checks after the merge: typecheck, `npm test` 498/498 and `npm run build` passed. Localhost short-sleeve shirt draft: Design, Mockups and approval PDF worked. Quote and order submission were not exercised on localhost.
+
+### 2026-12-21 23:10 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Merge of dev and case ID renumbering
+
+- Merged `origin/dev` (49 commits, including Thanh's hosted read-only and monitoring cases) into the branch. Conflicts kept both sides: build log, both case registers, `.claude/launch.json` (the `mockup-sandbox` configuration and the two AI-down configurations), and the method coverage rows of both app reports (combined counts). `package-lock.json` was taken from `dev` and regenerated with `npm install --package-lock-only` to add `@axe-core/playwright` 4.14.1.
+- ID collision: `dev` already used SF-UI-002 (hosted public screens) and ST-UI-001 (hosted Staff sign-in) for Thanh's cases, while this branch had reserved the same IDs for its local Cycle 4 cases. Since this branch was not yet on `dev`, its two cases were renumbered: SF-UI-002 → **SF-UI-007** (public pages and catalogue) and ST-UI-001 → **ST-UI-006** (Staff sign-in pages), including their run folders, results, the BUG-25 to BUG-30 links, registers, reports and earlier Cycle 4 log entries. Thanh's cases and lines are unchanged (checked line by line against `dev`).
+- No application code changed in this step.
+
+### 2026-12-21 22:57 +07:00 — Thanh / Claude — dev-thanh-list-filters — My designs and My orders filter fixes
+
+- Task: the owner asked for a check of the filters on My designs and My orders on `dev` `7a5c2474`, then approved five of the six fixes.
+- Changed:
+  - `designs/gallery.tsx`, `design-server.ts`: the Saved tab can filter by `Delivered` (designs Dony made). Before, choosing Saved hid them and nothing could list them alone.
+  - `security.ts`: `/designs` return links accept `page_size` 10/20/50 on the Saved tab and `status=Delivered`. Before, going back from a design after choosing 10 or 50 rows opened the catalog.
+  - `designs/gallery.tsx`: a filter with no result says "No matching saved designs" with Clear filters, not "No saved designs yet".
+  - `en-labels.ts`, `vi-dictionary.ts`: readable labels for `FeeProposed`, `InProgress` and (Vietnamese) `Assigned`.
+  - `designs/gallery.tsx`, `orders/orders.tsx`: a page number past the end opens the last page instead of an empty list.
+  - `tests/design-http.test.mjs`, `tests/design-model.test.mjs`: cases for the new filter value and return links.
+- Checks: `npm test` 498/498; typecheck passed for both apps. Localhost with mocked list responses: each fix confirmed in the browser, labels and the empty state in EN and VI. No production build after the change.
+- Service usage: no sign-in, no saved data, no migration, n8n or deployment.
+- Remaining: My orders search still sends one request per key press (left out by the owner). In `next dev` only, opening `/orders` with filters in the URL drops them; the production build keeps them. S34 names a date filter that the page does not have. Not checked with a real account, on phones or in Safari.
+
+### 2026-12-21 23:06 +07:00 — Thanh / Claude — dev-thanh-design-filter — My designs: filter by what the customer can do
+
+- Task: the owner showed that the Saved tab's Status filter had only "Saved" and asked to rethink what it needs. This replaces the Saved/Delivered choice merged earlier today (PR 171).
+- Finding: in the class database all 45 customer designs are Saved and all 29 Dony designs are Delivered, so that status only repeats who made the design. What differs is whether the design can be ordered: 56 ready, 10 on a changed product, 8 on a product not on sale (7 Hidden, 1 Archived).
+- Changed:
+  - Saved tab filters: Product and Status (Ready to order, Product updated, Not available to order). The last one replaces "Product discontinued" on the cards too: that was wrong for Hidden products, which can go back on sale. A Made by filter was tried and removed at the owner's request, because the Saved / Requested tabs already split by who designs; Dony designs alone are under Requested, status Delivered. The words and the rule are those of the card and its Order button. The Requested tab is unchanged.
+  - `request.ts` (domain) holds the choices; `design-server.ts` filters on them (`status`); `security.ts` accepts them in return links; `gallery.tsx`, `account-lists.css` and `vi-dictionary.ts` show them. `vi-dictionary.ts` also adds the missing Vietnamese for the two card notes.
+  - `tests/design-http.test.mjs`, `tests/design-model.test.mjs`: new values accepted, unknown ones refused.
+- Checks: `npm test` 498/498; typecheck passed for both apps; Storefront production build passed. Localhost with mocked list responses, EN and VI: each choice, with a product, reload, Clear filters and the return link. The status rule run read-only on the class database returned the counts above.
+- Service usage: read-only queries on the class Supabase. No sign-in, saved data, migration, n8n or deployment.
+- Remaining: old links with `status=Saved` or `status=Delivered` show the invalid-filter message. A Dony design on a changed product still says "open to re-save" on its card, although only Dony can update it (5 designs). Not checked signed in, on phones or in Safari.
+
+### 2026-12-21 23:20 +07:00 — Thanh / Claude — dev-thanh-dony-card-note — My designs: right note on Dony designs whose product changed
+
+- Task: the owner asked to fix the note left open in the previous entry. A Dony design on a changed product said "open to re-save", but only Dony can publish a new version (MFG-05, 2026-12-20); its detail page already says to contact Dony.
+- Changed: `designs/gallery.tsx` shows "Product updated · contact Dony" on those designs, in cards and table; customer designs keep "open to re-save". `vi-dictionary.ts` has the Vietnamese. The hover text is the one My orders uses.
+- Checks: `npm test` 498/498; typecheck passed for both apps. Localhost with mocked list responses, EN and VI, cards and table: all six cases (customer or Dony; ready, updated, not available). Production build passed for both apps.
+- Service usage: none.
+- Remaining: not checked signed in, on phones or in Safari.
+
+### 2026-12-21 23:25 +07:00 — Thanh / Claude — dev-thanh-order-button-vi — My designs: Vietnamese on the Order button
+
+- Task: the Order button on My designs read "Đơn hàng" (the noun) in Vietnamese; the owner asked to fix it.
+- Changed: `apps/storefront/src/app/layout.tsx` gives the Storefront its own Vietnamese for "Order", "Đặt hàng". The shared dictionary keeps "Đơn hàng", which Staff table headings use.
+- Checks: `npm test` 498/498; typecheck passed for both apps; Storefront production build passed. Localhost with mocked list responses: the button in cards and table reads "Order" in EN and "Đặt hàng" in VI, with the same link. "Order" stands alone nowhere else on the Storefront except the hidden heading of that button's column.
+- Service usage: none.
+- Remaining: not checked signed in, on phones or in Safari.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Hero 360° turn engine; Contact page Google map back
+
+- Task:
+  1. The owner's brief to make the 360° garment turn smooth and continuous (diagnose first; no redesign).
+  2. Put the real Google map of Dony back on Contact, pinned at the right address.
+  3. Push and merge.
+- Diagnosis (real GPU window, 1440×900; plus Chrome CPU throttling ×4 to stand in for a modest laptop):
+  - On a fast machine the frame pacing was already even. Each frame still rewrote a CSS variable on the hero stage (style recalc of the whole hero), the readout text and aria-valuenow.
+  - A product switch stopped the turn for about 0.2 s (31 frames): the spin waited for all 72 photos.
+  - At CPU ×4 the turn had not started 9 s after load. After a switch, frames were p95 27.7 ms (max 97 ms) with 48 frames standing still.
+  - Drag drew inside pointer events, which can fire more than once a frame.
+  - A drag stopped the auto-turn for good.
+  - Between two photos the garment outline faded from one photo's mask into the next, leaving a see-through double edge (ghost) on the tee shoulder, polo back, jacket and cap brim.
+  - No source videos are in the repo: each set has 72 real photos 5° apart. No extra genuine angles were made; the in-between angles come from the 3D shape.
+- Changed:
+  - New `home/spin-controller.ts`: one engine for the hero and the "Make yours" studio, with:
+    - an unwrapped float angle and time-based motion;
+    - speed easing toward a target (auto 32°/s, or 0 while the next photos are not decoded);
+    - frame-rate-independent fling damping and a soft auto-resume 2.5 s after a touch;
+    - pointer capture with coalesced-event velocity, keyboard steps that glide, one rAF loop that sleeps when still, and reduced-motion support.
+  - `home/outfit-display.tsx`: rebuilt on the controller.
+    - The readout, aria and ring follow the drawn angle and touch the DOM only when the whole degree changes.
+    - A new garment or colour takes over only when its shape and the photos for the current angle are ready; the old one keeps turning, so nothing goes blank.
+    - The current set downloads at once; on computers the other garments in the colour are prefetched.
+    - The 2D fallback draws the nearest photo, never a blend.
+  - `home/photo-garment.ts`:
+    - three texture slots; the view the turn reaches next is uploaded ahead, one texture per frame;
+    - `Frames.ready/ahead/release`;
+    - the outline is cut from blurred (mip level 3) blended masks at 0.5, so it slides between photos instead of ghosting.
+  - `home/garment-3d.tsx`: the studio uses the same controller.
+  - `contact/page.tsx`:
+    - the district illustration is replaced by the Google Maps embed of Dony's own listing, pinned by place id;
+    - `content.ts` gets `placeCid` for "CHI NHÁNH CÔNG TY TNHH DONY VIỆT NAM", 2B Liên ấp 2-6, Vĩnh Lộc A, Bình Chánh. The stored maps.app.goo.gl link resolves to it.
+    - The unused illustration copy and CSS are removed.
+  - S03-003 ("no precise pin until confirmed"): the owner named Dony's Google Maps listing as the location in this request.
+- Checks:
+  - All 6 garments through a full 360° each: 0 frames over 25 ms, 0 still, 0 backward, the 359→0 crossing smooth, 32.0±0.6°/s.
+  - The garment area was never empty right after a switch.
+  - Slow drag: angle error 0.00° against the pointer. A drag stopped before release does not drift.
+  - Fling: 343 → 199 → 92 → 21 → 2°/s, then auto back 14 → 27 → 30°/s.
+  - Slow sweeps on the tee and polo over 47°: no stalls or jumps.
+  - At CPU ×4: the turn starts at once; frames p95 14 ms, 0 still after a switch (was 48).
+  - Studio: turns on its own and stays put after a drag.
+  - The Contact map is pinned on Dony's listing (EN, VI).
+  - `npm run typecheck` clean; `npm run build` (staff and storefront) compiled; `npm test` 498/498.
+- Not checked: real phones and Safari; GPU profiling on a low-end laptop (CPU throttling only).
+
+### 2026-12-21 23:50 +07:00 — Thanh / Claude — dev-thanh-home-tee-3d — Homepage hero: clean T-shirt from the real 3D model
+
+- Task: the owner reported that the white T-shirt in the homepage hero looks bad, most of all while turning.
+- Findings (localhost, 1617 px wide, nine angles):
+  - Halo and rough edge: between two photos, 5° apart, the hero laid both over each other, so the garment had two edges. This affected every hero garment, not only the tee.
+  - Flat white with grey patches: the white tee photos themselves are overexposed and compressed, so the folds are not in them.
+  - Frame rate was not measured before the change.
+- Changed:
+  - `prototypes/mockup-3d/builder/model_to_web.py` (new) turns `tee-spin-v1/model.glb` into `public/garments-3d/tee-model.bin` (0.84 MB) with soft shadow per point. `tee-model-white.webp` (22 KB) is its front view, shown until the 3D view is ready. `HUONG-DAN.md` describes it.
+  - `home/photo-garment.ts`: `setModel` draws a real model with studio lights and a cloth colour. For photo garments, the edge now moves between the two photos instead of showing both, and the grey backdrop rim is left out of the colour.
+  - `home/outfit-display.tsx`: the hero T-shirt uses the model in white, navy and black. If the model does not load it uses the photos as before; without WebGL the 2D view is unchanged.
+  - `tests/design-model-3d.test.mjs`: checks that the model file is complete.
+- Checks:
+  - `npm test` 499/499, typecheck and the Storefront production build passed. One earlier test run failed 1 case because it ran while the build was replacing `.next`; the full rerun passed.
+  - Captures: T-shirt white at 9 angles, navy and black at 3 or more; Polo, Office shirt, Work jacket, Safety vest and Cap at 6 angles in one or two colours each. No page errors.
+  - Intel UHD GPU, 1× and 2× pixel density: tee, polo, jacket and vest turn at 60 fps, no frame over 34 ms. Drag and arrow keys work; with reduced motion the tee does not turn by itself.
+  - The T-shirt now downloads 0.86 MB (before about 1.65 MB: shape plus white photos).
+- Service usage: none.
+- Remaining:
+  - The "Make yours" studio further down still uses the tee photos; only its edge got cleaner.
+  - Already in the source photos: a grey patch between arm and body on the navy Work jacket near 48° (photo 60), and a pale opening at the back of the Cap.
+  - The tee model comes from Miora/Hy3D: confirm its commercial terms before release, now also for the homepage.
+  - `tee-navy.bin` and `tee-black.bin` are now used only as the fallback.
+  - Not checked: Safari, phones, the signed-in header. Not committed, no PR.
+
+### 2026-12-22 00:30 +07:00 — Thanh / Claude — dev-thanh-home-tee-3d — Homepage hero: the other garments turn without stutter
+
+- Task: the owner found that only the T-shirt turned smoothly; Polo, Office shirt, Work jacket, Safety vest and Cap still stuttered. The check in the previous entry missed it: it measured frame rate and angle, not whether the picture itself moved evenly, and it only counted frames over 34 ms, so single dropped frames (33 ms) passed.
+- Findings (picture change per 0.47° of hand turning, so speed plays no part):
+  - The whole edge of the garment flashed at every new photo, 6 times a second: the change there was 1.5 to 3 times the normal step, against none on the T-shirt. Part of it came from the backdrop clean-up added in the previous entry.
+  - 4 to 9 frames were dropped in 5.5 s, when a new photo was uploaded and when each decoded photo caused an extra drawing.
+  - On a busy computer the garment could stand on an old picture, because photos already turned past were still decoded first.
+- Changed in `home/photo-garment.ts` (also used by the "Make yours" studio) and `home/outfit-display.tsx`:
+  - each photo is cleaned of its backdrop rim on its own, and the edge moves evenly between photos, also for the Cap's long peak;
+  - the next photo is uploaded early, one texture per frame, and a decoded photo redraws only when the picture was waiting for it;
+  - at most four photos decode at once, always for the current angle; downloads start with every fourth photo around the garment;
+  - parts hidden behind the cloth are no longer drawn, which 2× screens needed.
+- Checks:
+  - Picture change is now within about 20% across the 5° between photos for all five garments (before: a jump of 1.5 to 3 times).
+  - Dropped frames at 2× pixel density on the Intel UHD GPU: 1 in 389 for the T-shirt, none for the other five. A run right after a server start, with the page also open in another window, dropped up to 64.
+  - On a 4 Mbit/s connection, dragging early left the picture still for 83 ms at most.
+  - Reduced motion, missing model and missing WebGL still work. `npm test` 499/499, typecheck and Storefront production build passed.
+- Service usage: none.
+- Remaining: the owner should judge the turn on their own screen. The grey patch on the navy Work jacket (photo 60, near 50°) and the pale opening of the Cap are still in the source photos. Not checked: Safari and phones. Not committed, no PR.
+
+### 2026-12-22 00:50 +07:00 — Thanh / Claude — dev-thanh-home-tee-3d — Homepage hero: garments turn like the "Make yours" ones
+
+- Task: the owner still saw the hero garments (except the T-shirt) turn less smoothly than the same garments in "Make yours", and asked for the same smoothness.
+- Finding: the photos and drawing code are shared, so the difference was the page around them. The hero wrote the angle to a CSS variable on the whole stage in every frame, and the browser restyled everything in it (2.29 ms per frame, against 0.20 ms in "Make yours"). With the processor slowed 4 times, the navy Work jacket showed 91 late frames of 198, "Make yours" none of 300. The earlier checks ran at full speed only and missed this. The hero also turned twice as fast (32° against 16° a second), which makes every hitch easier to see.
+- Changed in `home/outfit-display.tsx`: only the floor ring is turned directly; the degree label changes only when the whole number changes, without replacing its text node; the five photo garments turn by themselves at 16° a second, as in "Make yours" (the T-shirt keeps 32°).
+- Tried and dropped: using the dyed white photos for every colour, as "Make yours" does. It was not needed for the smoothness and changed the approved navy.
+- Checks (processor slowed 4 times, 4 s each, about 240 frames):
+  - Navy 0 to 2 late frames for each garment, white 0 to 5, black 0 to 3 (one single 167 ms pause on the black Office shirt); "Make yours" 0 to 1. Navy runs just after a server start had up to 11.
+  - Auto-turn, drag, arrow keys both ways and reduced motion work, no page errors. Changing garments and colours 20 times did not crash the page.
+  - `npm test` 499/499, typecheck and Storefront production build passed.
+- Service usage: none.
+- Remaining: the owner should judge the turn on their own screen. Not checked: Safari and phones. Not committed, no PR.
+
+### 2026-12-22 +07:00 — Thanh / Claude — dev-thanh-home-tee-3d — Homepage hero: merged with the shared turn engine from PR #175
+
+- Task: the owner approved the turn and asked for a pull request. Meanwhile `dev` had received PR #175, which rebuilt the same hero and studio files, so `dev` was merged into this branch first.
+- Kept from PR #175: `spin-controller.ts` for the hero and the studio, garment changes that never go blank, `Frames.ready/ahead/release`, the download of the other garments on computers, and the Contact changes.
+- Kept from this branch: the real 3D T-shirt with its poster and photo fallback, the steady edge between two photos (it replaces the mask blur from PR #175), four texture slots, at most four photos decoding at once, and 16° a second for the photo garments (the T-shirt keeps 32°, through the new `SpinController.setSpeed`).
+- Checks on the merged version:
+  - Picture change stays within about 20% across the 5° between photos for the T-shirt, Polo, Office shirt, Work jacket and Safety vest, with no jump at a new photo; the Cap ranges from 0.45 to 0.62, also without a jump.
+  - Processor slowed 4 times, approved version and merged version in turn on the same busy computer: 8 to 17 against 8 to 21 late frames of about 225 (Polo, Work jacket).
+  - Auto-turn, drag, arrow keys, reduced motion, missing model, missing WebGL, garment and colour changes and the studio work with no page errors.
+  - `npm test` 499/499, typecheck and the Storefront production build passed.
+- Service usage: none.
+- Remaining: on computers PR #175 downloads all six garments when the page opens (over 1,100 small files when colours are changed early); consider loading a garment only when its button is pointed at. Not checked: Safari and phones. The Miora/Hy3D commercial terms must be confirmed before release.
