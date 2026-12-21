@@ -7377,3 +7377,18 @@ Verification on the integrated branch: workspace typecheck and production builds
   - Captured idle, focused, typed, error and error-focused states.
   - Typecheck clean; `npm test` 488/488; production build compiled.
 - Not checked: phones and tablets (out of scope by owner rule), Safari.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — One look for every drop-down on the storefront
+
+- Task: the owner sent screenshots of the Print method drop-down on Create order: "mũi tên chỉ xuống bị bên phải nhiều quá, phần kéo xuống để chọn quá xấu và không đồng bộ, cần sửa lại cho toàn bộ các phần ô box có mũi tên chỉ xuống".
+- Changed:
+  - `app/select.css` (new), loaded last in the root layout and applied to every single-choice `select` on the storefront:
+    - with customizable select (Chrome and Edge 135+, `appearance: base-select`): the site's own list (rounded card, shadow, hover and chosen rows, a tick on the chosen option); a chevron set in from the edge that turns when the list opens; a short fade; values kept on one line;
+    - other browsers: the system list with the same chevron.
+  - `globals.css`: the Create order choice row gives Fabric more width, so "65/35 cotton-polyester" fits on one line.
+- Checks:
+  - Captured closed and open on Create order, Catalog sort, My designs and My orders filters, and the design studio. Every one reports `base-select`, with no page errors.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: Safari and Firefox (fallback path), phones and tablets (out of scope by owner rule), the staff app (not in this request).
+- Shortcut: with base-select the value cannot shorten with "…", so a very long value in a narrow box is cut at the edge. If that happens, give the box more width or add a `<selectedcontent>` button.
+- Seen, not fixed: opening Edit design from Create order shows "Unexpected or invalid fields. | Choose an option supported by the current product." in the studio, and the fabric shows "Choose fabric".
