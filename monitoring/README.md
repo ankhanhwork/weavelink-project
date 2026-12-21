@@ -46,7 +46,7 @@ docker compose -f monitoring/docker-compose.yml --profile hosted stop hosted
 
 To rehearse the alert, set `$env:REHEARSAL="1"; $env:PROBE_FOR="6m"` before starting. After one minute the probe asks for a page that does not exist, for three minutes, under the name `rehearsal`. The sites themselves are never broken, and nothing here may be used to put load on them.
 
-Limits: it sees the sites from this machine only while the machine and Docker are on, and "Successful checks" does not count the time in between. It cannot see CPU, memory, logs or errors inside Vercel.
+Limits: it sees the sites from this machine only while the machine and Docker are on, and "Successful checks" does not count the time in between. It cannot see CPU, memory, logs or errors inside Vercel. For those, open the project in Vercel: Logs → Request Logs (kept for about an hour, with a download button) and Observability → Functions.
 
 ## Start the isolated target
 

@@ -43,7 +43,7 @@ R6-1 · 11 Storefront checks passed. See [shared defects](../staff/bug_report.md
 | Performance | 4 | 3 | 0 | 0 | 1 | SF-PERF-002 and SF-PERF-003 PASS on the local isolated target. SF-PERF-004 is a one-visitor observation of the hosted site. SF-PERF-001 (SC-006) not run |
 | Reliability | Pending | — | — | — | — | Awaiting baseline |
 | AI | Pending | — | — | — | — | Awaiting baseline |
-| Monitoring | 2 | 2 | 0 | 0 | 0 | SF-MON-001 and SF-MON-002 PASS on 2026-12-21, local isolated target at merged `dev` `f74f522b`. Shared SYS-MON-001 (logs, request IDs, health) and SYS-MON-002 (stopped app, stored metrics) PASS, in the [Staff register](../staff/test_cases.md). Shared SYS-MON-003 (both hosted sites watched from outside) PASS. Not covered: continuous hosted monitoring, metrics and logs inside Vercel, 30-day retention over time, an approved SLO |
+| Monitoring | 2 | 2 | 0 | 0 | 0 | SF-MON-001 and SF-MON-002 PASS on 2026-12-21, local isolated target at merged `dev` `f74f522b`. Shared SYS-MON-001 (logs, request IDs, health) and SYS-MON-002 (stopped app, stored metrics) PASS, in the [Staff register](../staff/test_cases.md). Shared SYS-MON-003 (both hosted sites watched from outside) PASS. SYS-MON-004 (logs, CPU and memory inside Vercel) FAIL: one AI chat 503, one Staff contracts 503 and a database warning, fixed in code and waiting for release. Not covered: continuous hosted monitoring, 30-day retention over time, an approved SLO |
 
 ## Cycle snapshots
 

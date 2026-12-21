@@ -7195,3 +7195,14 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Not checked: a real phone. The floating chat buttons still cover part of the page at some scroll positions, on every screen.
 - Service usage: page views on localhost, which read the shared Supabase. No n8n, email or AI call.
 - Remaining: review and merge. The hosted site keeps the defect until the next release of `main`; then repeat SF-UI-002.
+
+### 2026-12-21 13:05 +07:00 — Thanh / Claude — dev-thanh-sequential-queries — Vercel logs and the database warning
+
+- Task: the owner supplied screenshots and a log export from Vercel, and asked to report the red warning found there and fix it.
+- Finding: `pg` warns when several queries are sent at once on one connection. Seen on Storefront `POST /api/orders/quote` and Staff `GET /api/admin/batches`. The answers were correct; `pg` 9 will reject the pattern.
+- Changed: 13 places in six files of the two sites and three shared files now send queries one after another. No query, rule or answer changed. Added `tests/sequential-queries.test.mjs`, which fails if parallel calls return to server code.
+- Report: new case SYS-MON-004, run-001 FAIL, with summary figures and three cropped screenshots. The raw export stays out of the repository because it holds record IDs and search words.
+- Checks: typecheck, 485/485 tests and both production builds pass. Old and new batch listing give the same result on made-up data, with 4 queries at once before and 1 after. Not checked on the hosted sites.
+- Open: the cause of one 503 from the AI chat (nothing records it), and why Vercel shows a Staff request in `hkg1` when the configuration asks for `sin1`.
+- Service usage: reads of the Supabase and n8n logs. No AI call, email or payment by the agent.
+- Remaining: review and merge, release to `main`, then repeat SYS-MON-004.
