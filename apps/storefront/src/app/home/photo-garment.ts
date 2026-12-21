@@ -79,6 +79,8 @@ export class Frames {
   private views = new Map<number, View>();
   private busy = new Set<number>();
   private dead = false;
+  // A parked set (a garment not on show) keeps its downloaded files but no decoded views.
+  private parked = false;
 
   constructor(set: string) {
     this.set = set;
@@ -123,11 +125,11 @@ export class Frames {
     return null;
   }
   private decode(k: number) {
-    if (this.views.has(k) || this.busy.has(k) || this.dead || this.busy.size >= 4) return;
+    if (this.views.has(k) || this.busy.has(k) || this.dead || this.parked || this.busy.size >= 4) return;
     this.busy.add(k);
     void this.pair(k)
       .then(([a, b]) => Promise.all([createImageBitmap(a, { colorSpaceConversion: "none" }), createImageBitmap(b, { colorSpaceConversion: "none" })]))
-      .then(([img, mask]) => { if (this.dead) { img.close(); mask.close(); return; } this.views.set(k, { img, mask }); this.onDecoded?.(); })
+      .then(([img, mask]) => { if (this.dead || this.parked) { img.close(); mask.close(); return; } this.views.set(k, { img, mask }); this.onDecoded?.(); })
       .catch(() => {}).finally(() => { this.busy.delete(k); this.next(); });
   }
   // Only a few photos decode at once, always for the angle on show now: a long queue of photos already turned past left the
@@ -135,11 +137,21 @@ export class Frames {
   private next = () => {};
   /** Keeps the views around k decoded, more of them ahead in the turning direction, and frees the far ones. */
   keep(k: number, ahead: number, turn: number) {
-    const dir = turn < 0 ? -1 : 1;
+    this.parked = false; const dir = turn < 0 ? -1 : 1;
     this.next = () => { for (let d = 0; d <= ahead; d++) { this.decode((k + d * dir + N) % N); if (d && d <= 2) this.decode((k - d * dir + N) % N); } };
     this.next();
     for (const [j, v] of this.views) { const d = Math.min(Math.abs(j - k), N - Math.abs(j - k)); if (d > ahead + 4) { v.img.close(); v.mask.close(); this.views.delete(j); } }
   }
+  /** Asks for the views around `deg` and says whether the two it is drawn from are decoded. */
+  ready(deg: number) { const { k } = this.span(deg); this.keep(k, 2, 1); return this.views.has(k) && this.views.has((k + 1) % N); }
+  /** Whether the views the turn reaches in the next 10° are decoded, so an auto-turn never outruns them. */
+  ahead(deg: number, dir: number) {
+    const { k } = this.span(deg);
+    for (let d = 0; d <= 2; d++) if (!this.views.has((k + (dir < 0 ? -d : d) + N) % N)) return false;
+    return this.views.has((k + 1) % N);
+  }
+  /** Frees the decoded views but keeps the downloaded files, for a garment that may come back. */
+  release() { this.parked = true; for (const v of this.views.values()) { v.img.close(); v.mask.close(); } this.views.clear(); }
   /** Brightness of the front photo (dark, middle, light) for dyeing the white set and for the print's shading. */
   private async measure(): Promise<Tone> {
     const [a, b] = await this.pair(0), W = 160;
@@ -286,8 +298,6 @@ export class PhotoGarment {
   private angle = 0;
   private turn = 1;
   ahead = 4;
-  /** The last picture lacked a photo: draw again when one arrives. */
-  waiting = true;
 
   static create(canvas: HTMLCanvasElement) {
     try { return new PhotoGarment(canvas); } catch { return null; }
@@ -391,7 +401,7 @@ export class PhotoGarment {
     if (!f) { if (!this.cloth) return false; this.paint(this.litMat); return true; }
     const { k: k0, w: w0 } = f.span(a), k1 = (k0 + 1) % N;
     let w = w0;
-    f.keep(k0, this.ahead, this.turn); this.waiting = !f.view(k0) || !f.view(k1);
+    f.keep(k0, this.ahead, this.turn);
     let A = f.view(k0) && { k: k0, v: f.view(k0)! }, B = f.view(k1) && { k: k1, v: f.view(k1)! };
     if (!A && !B) { const n = f.near(k0); if (!n) return false; A = B = n; w = 0; } // a fast fling: the shape still turns, the photo catches up
     else if (!A) { A = B; w = 1; } else if (!B) { B = A; w = 0; }

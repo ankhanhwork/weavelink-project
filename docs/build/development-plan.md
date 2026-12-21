@@ -2,7 +2,7 @@
 
 **Chuyển n8n · 20/12/2026.** Localhost và các tích hợp đang dùng trên Vercel đã chuyển sang `group-b-final`. Preview nhánh `dev` đạt kiểm thử Dony AI v2 và Analytics trên commit `44b6615e`. Hai domain Production tiếp tục dùng commit `main` `e362d228` và đạt kiểm thử Copilot v1, Personal-photo Try-on và Analytics. Subject Segmentation dùng trên localhost. Synthetic Try-on giữ inactive. [Danh sách workflow đích](../../integrations/n8n/README.md#destination-drafts--20-december-2026)
 
-**Homepage hero T-shirt · 2026-12-21.** The hero T-shirt (white, navy, black) now uses the real 3D tee model instead of the turntable photos, and the other hero garments no longer show a double edge while turning (branch `dev-thanh-home-tee-3d`). Open: owner approval of the look; the Miora/Hy3D commercial terms now also cover the homepage.
+**Homepage hero T-shirt · 2026-12-21.** The hero T-shirt (white, navy, black) now uses the real 3D tee model instead of the turntable photos, and the other hero garments no longer show a double edge while turning (branch `dev-thanh-home-tee-3d`). It runs on the shared `spin-controller.ts` from PR #175. The owner approved the turn on 2026-12-22. Open: the Miora/Hy3D commercial terms now also cover the homepage.
 
 **My designs filters · 2026-12-21.** The Saved tab filters by Product and Status (Ready to order, Product updated, Not available to order), the same rule as the card and its Order button (branch `dev-thanh-design-filter`).
 

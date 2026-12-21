@@ -7847,6 +7847,53 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: none.
 - Remaining: not checked signed in, on phones or in Safari.
 
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Hero 360° turn engine; Contact page Google map back
+
+- Task:
+  1. The owner's brief to make the 360° garment turn smooth and continuous (diagnose first; no redesign).
+  2. Put the real Google map of Dony back on Contact, pinned at the right address.
+  3. Push and merge.
+- Diagnosis (real GPU window, 1440×900; plus Chrome CPU throttling ×4 to stand in for a modest laptop):
+  - On a fast machine the frame pacing was already even. Each frame still rewrote a CSS variable on the hero stage (style recalc of the whole hero), the readout text and aria-valuenow.
+  - A product switch stopped the turn for about 0.2 s (31 frames): the spin waited for all 72 photos.
+  - At CPU ×4 the turn had not started 9 s after load. After a switch, frames were p95 27.7 ms (max 97 ms) with 48 frames standing still.
+  - Drag drew inside pointer events, which can fire more than once a frame.
+  - A drag stopped the auto-turn for good.
+  - Between two photos the garment outline faded from one photo's mask into the next, leaving a see-through double edge (ghost) on the tee shoulder, polo back, jacket and cap brim.
+  - No source videos are in the repo: each set has 72 real photos 5° apart. No extra genuine angles were made; the in-between angles come from the 3D shape.
+- Changed:
+  - New `home/spin-controller.ts`: one engine for the hero and the "Make yours" studio, with:
+    - an unwrapped float angle and time-based motion;
+    - speed easing toward a target (auto 32°/s, or 0 while the next photos are not decoded);
+    - frame-rate-independent fling damping and a soft auto-resume 2.5 s after a touch;
+    - pointer capture with coalesced-event velocity, keyboard steps that glide, one rAF loop that sleeps when still, and reduced-motion support.
+  - `home/outfit-display.tsx`: rebuilt on the controller.
+    - The readout, aria and ring follow the drawn angle and touch the DOM only when the whole degree changes.
+    - A new garment or colour takes over only when its shape and the photos for the current angle are ready; the old one keeps turning, so nothing goes blank.
+    - The current set downloads at once; on computers the other garments in the colour are prefetched.
+    - The 2D fallback draws the nearest photo, never a blend.
+  - `home/photo-garment.ts`:
+    - three texture slots; the view the turn reaches next is uploaded ahead, one texture per frame;
+    - `Frames.ready/ahead/release`;
+    - the outline is cut from blurred (mip level 3) blended masks at 0.5, so it slides between photos instead of ghosting.
+  - `home/garment-3d.tsx`: the studio uses the same controller.
+  - `contact/page.tsx`:
+    - the district illustration is replaced by the Google Maps embed of Dony's own listing, pinned by place id;
+    - `content.ts` gets `placeCid` for "CHI NHÁNH CÔNG TY TNHH DONY VIỆT NAM", 2B Liên ấp 2-6, Vĩnh Lộc A, Bình Chánh. The stored maps.app.goo.gl link resolves to it.
+    - The unused illustration copy and CSS are removed.
+  - S03-003 ("no precise pin until confirmed"): the owner named Dony's Google Maps listing as the location in this request.
+- Checks:
+  - All 6 garments through a full 360° each: 0 frames over 25 ms, 0 still, 0 backward, the 359→0 crossing smooth, 32.0±0.6°/s.
+  - The garment area was never empty right after a switch.
+  - Slow drag: angle error 0.00° against the pointer. A drag stopped before release does not drift.
+  - Fling: 343 → 199 → 92 → 21 → 2°/s, then auto back 14 → 27 → 30°/s.
+  - Slow sweeps on the tee and polo over 47°: no stalls or jumps.
+  - At CPU ×4: the turn starts at once; frames p95 14 ms, 0 still after a switch (was 48).
+  - Studio: turns on its own and stays put after a drag.
+  - The Contact map is pinned on Dony's listing (EN, VI).
+  - `npm run typecheck` clean; `npm run build` (staff and storefront) compiled; `npm test` 498/498.
+- Not checked: real phones and Safari; GPU profiling on a low-end laptop (CPU throttling only).
+
 ### 2026-12-21 23:50 +07:00 — Thanh / Claude — dev-thanh-home-tee-3d — Homepage hero: clean T-shirt from the real 3D model
 
 - Task: the owner reported that the white T-shirt in the homepage hero looks bad, most of all while turning.
@@ -7904,3 +7951,16 @@ Verification on the integrated branch: workspace typecheck and production builds
   - `npm test` 499/499, typecheck and Storefront production build passed.
 - Service usage: none.
 - Remaining: the owner should judge the turn on their own screen. Not checked: Safari and phones. Not committed, no PR.
+
+### 2026-12-22 +07:00 — Thanh / Claude — dev-thanh-home-tee-3d — Homepage hero: merged with the shared turn engine from PR #175
+
+- Task: the owner approved the turn and asked for a pull request. Meanwhile `dev` had received PR #175, which rebuilt the same hero and studio files, so `dev` was merged into this branch first.
+- Kept from PR #175: `spin-controller.ts` for the hero and the studio, garment changes that never go blank, `Frames.ready/ahead/release`, the download of the other garments on computers, and the Contact changes.
+- Kept from this branch: the real 3D T-shirt with its poster and photo fallback, the steady edge between two photos (it replaces the mask blur from PR #175), four texture slots, at most four photos decoding at once, and 16° a second for the photo garments (the T-shirt keeps 32°, through the new `SpinController.setSpeed`).
+- Checks on the merged version:
+  - Picture change stays within about 20% across the 5° between photos for the T-shirt, Polo, Office shirt, Work jacket and Safety vest, with no jump at a new photo; the Cap ranges from 0.45 to 0.62, also without a jump.
+  - Processor slowed 4 times, approved version and merged version in turn on the same busy computer: 8 to 17 against 8 to 21 late frames of about 225 (Polo, Work jacket).
+  - Auto-turn, drag, arrow keys, reduced motion, missing model, missing WebGL, garment and colour changes and the studio work with no page errors.
+  - `npm test` 499/499, typecheck and the Storefront production build passed.
+- Service usage: none.
+- Remaining: on computers PR #175 downloads all six garments when the page opens (over 1,100 small files when colours are changed early); consider loading a garment only when its button is pointed at. Not checked: Safari and phones. The Miora/Hy3D commercial terms must be confirmed before release.
