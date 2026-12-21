@@ -7262,3 +7262,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Budget finding: the app limits each AI webhook address to `MFG04_AI_REQUEST_BUDGET` = 100 calls in `app_private.catalog_ai_budgets`, counted in the shared class database and never reset. The current Dony AI address has used 58, so about 42 Copilot calls remain for the whole team (local and any environment on this database and address).
 - New `tests/ai/sf-ai-002-compare-and-policy.mjs`. Service usage: 11 provider calls; one read-only Supabase query of the allowance table. No Vercel or email.
 - Remaining: SF-AI-003 (try-on) and SF-AI-004 (background removal), one image each (approved), and ST-AI-001 (S47 explanation, own address and allowance).
+
+### 2026-12-21 22:45 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Cycle 4 summary and release review update (C4-17, C4-18)
+
+- Decision relayed by the member: C4-15 (try-on, background removal) and C4-16 (S47 AI explanation) are deferred to save AI credit; SF-AI-003, SF-AI-004 and ST-AI-001 stay NOT RUN.
+- C4-17: 24 defects opened in Cycle 4, BUG-25 to BUG-48 (18 Storefront, 6 Staff; 10 Medium, 14 Low; none Critical or High). All open; no fix yet, so no retest. BUG-30 and BUG-44 need an owner decision.
+- C4-18: the system report has Cycle 4 counts (Storefront 0 pass, 10 fail, 2 not run, 1 N/A; Staff 2 pass, 4 fail, 2 not run; SYS 1 pass), a Cycle 4 history row and a "Cycle 4 update" in the release review with the defect table and new risks R11 (accessibility), R12 (Copilot allowance about 42 calls left for the team), R13 (order recovery and cancellation) and R14 (personal-looking data in the demo Customer). The recommendation is unchanged in direction: classroom demo GO on conditions (now including enough Copilot allowance and handling BUG-30, BUG-42, BUG-44), real users NO-GO. Both app reports have a Cycle 4 snapshot; the tracker and development plan are updated.
+- Changed: `docs/testing/test_report.md`, both app `test_report.md`, `docs/testing/qa-tracker.md`, `docs/build/development-plan.md`, this log. Service usage: none.
+- Remaining: the lead's decision and review (SF-UI-001 N/A, ST-UI-005 scope, risks); fixes and retests of BUG-25 to BUG-48; deferred AI cases if credit allows; PR of this branch when requested.

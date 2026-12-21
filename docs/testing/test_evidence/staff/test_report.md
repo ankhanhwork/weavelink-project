@@ -39,13 +39,14 @@ R6-1 · 10 Staff checks passed including the [ST-07 correction](bug_report.md#r6
 | Authorization | 1 | 1 | 0 | 0 | 0 | ST-SEC-001 PASS 22/22 at `b68bc51`: two Sales users cannot see or change each other's customer, nor a lead without an owner. Other roles are covered only by refusals inside the integration cases |
 | Performance | Pending | — | — | — | — | Awaiting baseline |
 | Reliability | 3 | 2 | 1 | 0 | 0 | Cycle 4 at `8e1c2d7`: ST-REL-001 FAIL on BUG-40 (no reason shown at sign-in); the save is refused and nothing is written. ST-REL-002 PASS (refresh failures keep unsaved input; a colleague's change gives a version conflict). SYS-REL-001 PASS (AI down: safe messages, Must path unaffected) |
-| AI | 1 | 0 | 0 | 0 | 1 | ST-AI-001 written, not run; waits for the `group-b-final` webhook secret |
+| AI | 1 | 0 | 0 | 0 | 1 | ST-AI-001 written, not run; deferred by the member on 2026-12-21 to save AI credit |
 | Monitoring | Pending | — | — | — | — | Awaiting baseline |
 
 ## Cycle snapshots
 
 | Cycle, date and SHA | Scope and environment | Attempts and unique outcomes | Changes after fixes | Outstanding defects and limitations | Reviewer and evidence |
 |---|---|---|---|---|---|
+| Cycle 4 · 2026-12-21 · `8e1c2d7` | Interface and accessibility (ST-UI-001 to 005), reliability (ST-REL-001, ST-REL-002, SYS-REL-001), AI (ST-AI-001); local Staff on the shared class database | 9 applicable: 3 pass (ST-UI-001, ST-REL-002, SYS-REL-001), 4 fail, 2 not run (ST-UI-005 waits for the lead; ST-AI-001 deferred to save AI credit) | None yet | BUG-34 to BUG-38 and BUG-40 open (1 Medium, 5 Low); pages with customer data scanned with `--private`, screenshots outside Git | QA (Quốc Anh); [system report](../../test_report.md#cycle-4-update-c4-18) |
 
 ## Next review
 

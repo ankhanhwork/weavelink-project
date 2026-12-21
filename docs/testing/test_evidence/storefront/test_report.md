@@ -42,13 +42,14 @@ R6-1 · 11 Storefront checks passed. See [shared defects](../staff/bug_report.md
 | Authorization | Pending | — | — | — | — | Awaiting baseline |
 | Performance | Pending | — | — | — | — | Awaiting baseline |
 | Reliability | 3 | 0 | 3 | 0 | 0 | Cycle 4 at `8e1c2d7`: SF-REL-001 to 003 FAIL on BUG-39 and BUG-41 to BUG-44. The server side holds everywhere: 401 on an ended session, no duplicate order or request after drops, double clicks or retries, and bad files never attached. The faults are messages, one misleading retry (BUG-42) and a cancellation rule (BUG-44). SYS-REL-001 is counted under Staff |
-| AI | 4 | 0 | 2 | 0 | 2 | Cycle 4 at `8e1c2d7`: SF-AI-001 FAIL, 17/24 automated Copilot P0 checks pass (BUG-45 to BUG-47); SF-AI-002 FAIL (BUG-48: S15 pin lost after sign-in). SF-AI-003 and 004 not run. The app's Copilot allowance on the current address is 58 of 100, shared by the team. Older Copilot history in the [cases](test_cases.md#ai-history) |
+| AI | 4 | 0 | 2 | 0 | 2 | Cycle 4 at `8e1c2d7`: SF-AI-001 FAIL, 17/24 automated Copilot P0 checks pass (BUG-45 to BUG-47); SF-AI-002 FAIL (BUG-48: S15 pin lost after sign-in). SF-AI-003 and 004 deferred by the member on 2026-12-21 to save AI credit. The app's Copilot allowance on the current address is 58 of 100, shared by the team. Older Copilot history in the [cases](test_cases.md#ai-history) |
 | Monitoring | Pending | — | — | — | — | Awaiting baseline |
 
 ## Cycle snapshots
 
 | Cycle, date and SHA | Scope and environment | Attempts and unique outcomes | Changes after fixes | Outstanding defects and limitations | Reviewer and evidence |
 |---|---|---|---|---|---|
+| Cycle 4 · 2026-12-21 · `8e1c2d7` | Interface and accessibility (SF-UI-001 to 006), reliability (SF-REL-001 to 003), AI (SF-AI-001 to 004); local Storefront on the shared class database; AI on n8n `group-b-final` | 12 applicable plus 1 N/A: 0 pass, 10 fail, 2 not run (SF-AI-003, SF-AI-004 deferred to save AI credit); several run-001 attempts were test tool or fixture errors and are kept | None yet | BUG-25 to BUG-33, BUG-39, BUG-41 to BUG-48 open (9 Medium, 9 Low); screenshots with the demo account's personal-looking data kept outside Git | QA (Quốc Anh); [system report](../../test_report.md#cycle-4-update-c4-18) |
 
 ## Next review
 
