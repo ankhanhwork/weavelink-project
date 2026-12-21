@@ -7229,3 +7229,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Data written, all synthetic and cleaned: SO-2026-0127 and SO-2026-0128 (cancelled by the demo Sales Admin, no payment), two design requests (cancelled by the Customer), two quotes (expire on their own). Read-only check: the source design request `b5773c96-…` is still Delivered.
 - Service usage: Supabase MCP read-only queries for the checks; local apps. No n8n, Vercel or email.
 - Remaining: C4-10 (pipeline refresh failures), C4-11 (AI services down).
+
+### 2026-12-21 06:50 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Pipeline refresh failures and conflict (C4-10)
+
+- Task: C4-10, ST-REL-002 on local Staff at `8e1c2d7`: Edit lead open with unsaved text while `GET /api/sales/pipeline…` answers 500 for 35 s and then has its connection cut for 35 s; recovery; then another Sales Admin session changes the same lead before the form is saved.
+- Result: PASS. Unsaved input stays throughout, refreshing resumes (4 successful refreshes in 20 s), and the save after the other change gets 409 `VERSION_CONFLICT` with "This lead changed since you opened it", without overwriting. Observation: during the cut connection nothing new tells the user that refreshing has stopped.
+- Data: the demo lead's product interest was changed once by the "other session" and all four editable fields restored to their earlier (empty) values; version 37 → 39, stage Assigned.
+- Also: the member added the new n8n secret; this machine's `.env` now points the four AI addresses to `group-b-final` (checked without printing values).
+- New `tests/reliability/pipeline-refresh.mjs`. Service usage: local Staff only; no n8n, Vercel or email.
+- Remaining: C4-11 (AI services down), then C4-12 (n8n budget check needs an n8n connection in this session).
