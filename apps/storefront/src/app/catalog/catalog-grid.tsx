@@ -127,7 +127,6 @@ export function CatalogGrid({lang}:{lang:Lang}) {
                 </span>
               </span>
               <span className="text-sm leading-tight font-bold">{c.label}</span>
-              <span className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] transition-colors ${on?"bg-thread text-ink":"bg-paper text-ink-muted group-hover:text-ink"}`}>{t.styles(c.count)}</span>
             </a>
           </li>;
         })}
@@ -187,7 +186,7 @@ export function CatalogGrid({lang}:{lang:Lang}) {
         <div className="flex flex-wrap items-end justify-between gap-5 border-b border-ink/10 pb-5">
           <div>
             <p className="font-mono text-xs tracking-[.2em] text-dony uppercase">{t.results}</p>
-            <h2 className="mt-1 text-[1.75rem] leading-none font-extrabold tracking-[-.04em]">{heading}{data&&<sup className="ml-1.5 align-super text-base font-bold text-dony">{data.total}</sup>}</h2>
+            <h2 className="mt-1 text-[1.75rem] leading-none font-extrabold tracking-[-.04em]">{heading}</h2>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <button type="button" onClick={()=>window.dispatchEvent(new CustomEvent("dony-compare"))} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-bold text-paper transition-[translate,box-shadow] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-10px_#0000FE]"><span aria-hidden="true" className="text-thread">✦</span>{t.ai}</button>

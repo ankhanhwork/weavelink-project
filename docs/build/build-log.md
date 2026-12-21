@@ -7392,3 +7392,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Not checked: Safari and Firefox (fallback path), phones and tablets (out of scope by owner rule), the staff app (not in this request).
 - Shortcut: with base-select the value cannot shorten with "…", so a very long value in a narrow box is cut at the edge. If that happens, give the box more width or add a `<selectedcontent>` button.
 - Seen, not fixed: opening Edit design from Create order shows "Unexpected or invalid fields. | Choose an option supported by the current product." in the studio, and the fabric shows "Choose fabric".
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Catalog: counts removed from the heading and category tiles
+
+- Task: the owner sent screenshots of the results heading ("Protective workwear ²") and the "All styles / 12 styles" tile: "bỏ các số lượng của các phần trong ảnh trong trang catalog".
+- Changed:
+  - `catalog/catalog-grid.tsx`: no count after the results heading, and no "N styles" pill under the category tiles.
+  - `catalog/copy.tsx`: removed the now unused `styles` label (EN and VI).
+- Kept, not shown in the owner's screenshots: the counts on the Types and Industry chips, and the "Showing N of M garment styles" line.
+- Checks: captured `/catalog` and Protective workwear: no count in the heading or tiles, and no page errors. Typecheck clean; `npm test` 488/488; production build compiled.
