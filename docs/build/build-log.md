@@ -7238,3 +7238,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Also: the member added the new n8n secret; this machine's `.env` now points the four AI addresses to `group-b-final` (checked without printing values).
 - New `tests/reliability/pipeline-refresh.mjs`. Service usage: local Staff only; no n8n, Vercel or email.
 - Remaining: C4-11 (AI services down), then C4-12 (n8n budget check needs an n8n connection in this session).
+
+### 2026-12-21 07:35 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — AI services unreachable (C4-11)
+
+- Task: C4-11, SYS-REL-001. New launch configurations `storefront-ai-down` and `staff-ai-down` in `.claude/launch.json` start the local apps with the four AI addresses pointing to the closed port `127.0.0.1:9` (Node's `.env` loading keeps variables that are already set); the two existing configurations are unchanged.
+- Result: PASS. Shopping assistant 503 `AI_UNAVAILABLE`, chat panel keeps the question with "Edit and retry", background removal 503 `SEGMENTATION_UNAVAILABLE`, try-on 503 `TRYON_FAILED`, S47 explanation 503 `AI_UNAVAILABLE` with the report still 200; no message names a host, port, stack or secret. Catalogue, product page, order form and quote work. Folder 08 is complete.
+- Noted for SF-AI-002: AI compare as a guest answers 401 "Sign in to use Dony AI"; PRD SH-1 says guests can view comparison results.
+- New `tests/reliability/ai-down.mjs`. Data: one synthetic quote and one empty saved chat for the demo Customer. No request reached n8n; no Vercel or email.
+- Remaining: C4-12 (n8n budget check needs an n8n connection in this session), then the AI cases.

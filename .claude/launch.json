@@ -12,6 +12,18 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev:staff"],
       "port": 3001
+    },
+    {
+      "name": "storefront-ai-down",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["MFG04_AI_URL=http://127.0.0.1:9/ai-down", "MFG11_AI_URL=http://127.0.0.1:9/ai-down", "MFG05_SEGMENT_URL=http://127.0.0.1:9/ai-down", "MFG05_TRYON_URL=http://127.0.0.1:9/ai-down", "npm", "run", "dev:storefront"],
+      "port": 3000
+    },
+    {
+      "name": "staff-ai-down",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["MFG04_AI_URL=http://127.0.0.1:9/ai-down", "MFG11_AI_URL=http://127.0.0.1:9/ai-down", "MFG05_SEGMENT_URL=http://127.0.0.1:9/ai-down", "MFG05_TRYON_URL=http://127.0.0.1:9/ai-down", "npm", "run", "dev:staff"],
+      "port": 3001
     }
   ]
 }
