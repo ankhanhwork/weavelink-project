@@ -217,6 +217,12 @@ Không cần spec: `/auth/callback` (trang kỹ thuật nhận phiên), staff `/
 - Thêm: FR-009 (case page), FR-010 (hồ sơ khách hàng CRM chỉ đọc), BR-012 (đơn hoặc yêu cầu đầu tiên tạo Lead In), US-4, US-5, SC-006; câu hỏi mở #7 (C-03); hai dòng màn hình chưa có screen spec.
 - Bỏ: stage Qualified và cổng của nó; B2B2C/Reseller Shop cho lead mới; câu "MVP seed assignment, chưa có S27/S28"; ghép lead tiềm năng bằng email (Add lead chỉ chọn khách đã đăng ký).
 
+### MFG-09 (v2.2)
+- Gộp mục "Owner decisions 2026-12-18: Party A details" vào BR-006 rồi xoá mục đó. Bỏ phần rút gọn MVP (mẫu cố định, ký không cần mật khẩu): web đã có chọn mẫu theo ngôn ngữ, quản lý mẫu, tạo lại, ký bằng nhập lại mật khẩu + mã 10 phút. Ghi rõ nơi làm việc: tạo hợp đồng trên case page (tab Order), khách ký trong mục Contract của `/orders/{id}` (không có `/contracts/{id}`), Sales xem chỉ đọc ở `/consultant/contracts`.
+- Đổi: FR-001 (mẫu Active theo ngôn ngữ; đơn bỏ qua mẫu cũng tạo được hợp đồng), FR-002 (xem trước PDF thật với dữ liệu mẫu SO-MAU-0001 hoặc một đơn), FR-003 (thêm sample_fee, liên hệ người mua, chức vụ người ký, CCCD), FR-005/FR-009 (thông báo trong app), FR-006 (save/restore/publish/archive, một ngôn ngữ, Sales chỉ đọc, mã lỗi), FR-007, FR-008 (mã ký 10 phút, dùng một lần); BR-001 (trạng thái Ready/Signed/Superseded/Voided; mẫu Draft/Active/Archived), BR-005; đoạn quy tắc số tiền (bỏ điều khoản flexible v4, hợp đồng batch ghi ngày giao chính thức); US-1..US-3 (thông báo thiếu mẫu, `SAMPLE_NOT_APPROVED`, các mã lỗi ký, tải PDF); entity ContractTemplate, Contract, SignatureEvidence; màn hình S38/S39/S43–S45 có route thật.
+- Thêm: BR-006 (thông tin Bên A), BR-007 (mẫu theo ngôn ngữ và loại khách, cọc 50%), entity SigningChallenge, actor Sales (đọc), SC-004; câu hỏi mở #2 (xem xét pháp lý việc thu CCCD).
+- Bỏ: trạng thái hợp đồng Draft; email/outbox; điều khoản flexible v4 trong hợp đồng mới.
+
 ## 7. Ảnh chưa chụp được
 
 (Điền ở bước 3.)
