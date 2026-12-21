@@ -7216,3 +7216,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Tests added in `tests/staff-order-scope.test.mjs` and `tests/copilot-http.test.mjs`. Checks: typecheck, 487/487 tests and both production builds pass. Not checked on the hosted sites.
 - Service usage: nine page reads on Vercel, one read of the Supabase logs. No n8n run, AI call, email or payment.
 - Remaining: review and merge, release to `main`, repeat SYS-MON-004.
+
+### 2026-12-21 15:00 +07:00 — Thanh / Claude — dev-thanh-release-retest — Retest after the release
+
+- Task: the owner supplied two Vercel screenshots after pull request 160 reached `main` (`5b1b6053`) and asked for the retest.
+- Results: SF-UI-002 run-005 PASS 11/11, Contact fits on a phone. SYS-MON-004 run-002 BLOCKED: the database warning is gone on both sites, but the request logs were not exported and the Sales view of contracts was not opened signed in.
+- Found in the database log: `GET /api/admin/cancellations` always asked for the Sales view, so a Sales Admin without the Sales role never saw "Cancelled by the customer" on a design request. This was missed in pull request 159.
+- Changed: `staffCancellation` in `apps/staff/src/lib/order-operations.ts` uses the role of the session. Test added in `tests/staff-order-scope.test.mjs`.
+- Checks: typecheck, 488/488 tests and the Staff production build pass. One test failed in a first run, while the Staff build it reads was being rewritten; the full rerun on the finished build passed. Not checked on the hosted sites.
+- Service usage: page views on Vercel, reads of the Supabase log. No n8n, AI call, email or payment.
+- Remaining: review and merge, export both request logs, open `/consultant/contracts` as a Sales Admin, release again.
