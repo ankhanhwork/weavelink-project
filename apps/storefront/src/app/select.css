@@ -1,0 +1,58 @@
+/* Every drop-down on the storefront shares one look (owner, 2026-12-21: the arrows sat too far right and the open
+   lists looked like the system's, not the site's). Loaded after the page styles, so it wins over their own select rules.
+   Browsers with customizable select (Chrome and Edge 135+) get the site's own list; others keep the system list with
+   the same arrow. */
+:root {
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75 6 6.25l4.5-4.5' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+select:not([multiple]):disabled { opacity: .55; cursor: not-allowed; }
+
+@supports (appearance: base-select) {
+  select:not([multiple]), select:not([multiple])::picker(select) { appearance: base-select; }
+  /* One line, cut at the edge: a wrapped value made the box taller than the fields beside it. */
+  select:not([multiple]) { align-items: center; gap: .6rem; min-width: 0; overflow: hidden; white-space: nowrap; cursor: pointer; }
+  select:not([multiple])::picker-icon {
+    content: ""; flex: none; width: .75rem; height: .5rem; margin-inline: auto .2rem;
+    background: currentColor; -webkit-mask: var(--select-chevron) center / contain no-repeat; mask: var(--select-chevron) center / contain no-repeat;
+    opacity: .75; transition: rotate .2s ease;
+  }
+  select:not([multiple]):open::picker-icon { rotate: 180deg; }
+
+  select:not([multiple])::picker(select) {
+    min-inline-size: anchor-size(self-inline); max-block-size: min(20rem, 60vh); margin-block: .4rem; padding: .35rem;
+    overflow-y: auto; border: 1px solid var(--border); border-radius: .75rem; background: #fff; color: var(--navy);
+    box-shadow: 0 1rem 2.4rem #10234a26, 0 2px 6px #10234a14;
+    opacity: 1; translate: 0 0;
+    transition: opacity .16s ease, translate .16s ease, display .16s allow-discrete, overlay .16s allow-discrete;
+  }
+  /* A select that sits inside a framed control (a "Sort by" pill) opens its list under the whole frame, not under the
+     select alone, so the list lines up with the frame's edges. */
+  .select-frame { anchor-name: --select-frame; anchor-scope: --select-frame; }
+  .select-frame select:not([multiple])::picker(select) { position-anchor: --select-frame; }
+  @starting-style { select:not([multiple]):open::picker(select) { opacity: 0; translate: 0 -.3rem; } }
+  select:not([multiple]):not(:open)::picker(select) { opacity: 0; translate: 0 -.3rem; }
+
+  select:not([multiple]) option {
+    display: flex; align-items: center; gap: .6rem; min-height: 2.5rem; padding: .5rem .75rem; border-radius: .5rem;
+    color: var(--navy); font-weight: 500; cursor: pointer;
+  }
+  select:not([multiple]) option:is(:hover, :focus-visible) { background: var(--surface); outline: none; }
+  select:not([multiple]) option:checked { background: #e9eef7; font-weight: 700; }
+  select:not([multiple]) option::checkmark { order: 1; margin-inline-start: auto; color: var(--navy); font-weight: 700; }
+  select:not([multiple]) option:disabled { color: #9aa6b8; cursor: default; }
+  select:not([multiple]) optgroup { padding: .25rem 0; color: var(--muted); font-size: .78rem; font-weight: 700; }
+
+  @media (prefers-reduced-motion: reduce) {
+    select:not([multiple])::picker-icon, select:not([multiple])::picker(select) { transition: none; }
+  }
+}
+
+@supports not (appearance: base-select) {
+  /* shortcut: page rules set `background` shorthand, so the arrow needs !important; drop it when every browser has base-select. */
+  select:not([multiple]) {
+    -webkit-appearance: none; appearance: none; padding-inline-end: 2.3rem !important;
+    background-image: var(--select-chevron) !important; background-repeat: no-repeat !important;
+    background-position: right .9rem center !important; background-size: .75rem .5rem !important;
+  }
+}

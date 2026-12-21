@@ -1,0 +1,322 @@
+{
+  "uid": "weavelink-hosted",
+  "title": "WeaveLink - Hosted sites",
+  "tags": [
+    "weavelink",
+    "hosted"
+  ],
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "schemaVersion": 41,
+  "links": [
+    {
+      "title": "System",
+      "type": "link",
+      "url": "/d/weavelink-system",
+      "keepTime": true
+    },
+    {
+      "title": "Storefront",
+      "type": "link",
+      "url": "/d/weavelink-service?var-service=storefront",
+      "keepTime": true
+    },
+    {
+      "title": "Staff",
+      "type": "link",
+      "url": "/d/weavelink-service?var-service=staff",
+      "keepTime": true
+    },
+    {
+      "title": "Load runs",
+      "type": "link",
+      "url": "/d/weavelink-golden-signals",
+      "keepTime": true
+    }
+  ],
+  "templating": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Successful checks",
+      "description": "Share of checks that passed in the selected time. Only counts the time the probe was running.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 14,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.95
+              },
+              {
+                "color": "green",
+                "value": 0.995
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "avg_over_time(k6_hosted_up{service!=\"rehearsal\"}[$__range])",
+          "legendFormat": "{{service}} · {{check}}",
+          "instant": true
+        }
+      ],
+      "interval": "30s"
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Last check",
+      "description": "Time since the probe last reported. Red means nobody is watching the sites.",
+      "gridPos": {
+        "x": 14,
+        "y": 0,
+        "w": 10,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 120
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - max by (service) (max_over_time(timestamp(k6_hosted_up{service!=\"rehearsal\"})[$__range:30s]))",
+          "legendFormat": "{{service}}",
+          "instant": true
+        }
+      ],
+      "interval": "30s"
+    },
+    {
+      "id": 3,
+      "type": "state-timeline",
+      "title": "Sites",
+      "description": "page: the site answers. data: the site can read its database.",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 14,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "down",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "up",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "custom": {
+            "fillOpacity": 80
+          }
+        }
+      },
+      "options": {
+        "showValue": "auto",
+        "mergeValues": true,
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "k6_hosted_up",
+          "legendFormat": "{{service}} · {{check}}"
+        }
+      ],
+      "interval": "30s"
+    },
+    {
+      "id": 4,
+      "type": "state-timeline",
+      "title": "Alerts",
+      "description": "Empty when nothing fired.",
+      "gridPos": {
+        "x": 14,
+        "y": 5,
+        "w": 10,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "firing",
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "custom": {
+            "fillOpacity": 80
+          }
+        }
+      },
+      "options": {
+        "showValue": "auto",
+        "mergeValues": true,
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (alertname, service, check) (ALERTS{alertstate=\"firing\",alertname=~\"Hosted.*\"})",
+          "legendFormat": "{{alertname}} · {{service}} · {{check}}"
+        }
+      ],
+      "interval": "30s"
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Answer time",
+      "description": "Seen from this machine, including the network. The alert uses the 3-minute median above 2 s.",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 11
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "always"
+          }
+        }
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "k6_hosted_seconds{service!=\"rehearsal\"}",
+          "legendFormat": "{{service}} · {{check}}"
+        }
+      ],
+      "interval": "30s"
+    }
+  ]
+}

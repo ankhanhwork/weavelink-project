@@ -2,19 +2,20 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { withAuthConnection } from "@weavelink/auth/catalog-db";
 import { readSessionToken, tokenHash, sameOrigin } from "@weavelink/auth/security";
+import {requestId} from "@weavelink/auth/telemetry";
 import { failure, headers, originFor,readBody } from "@weavelink/auth/server";
 import { ProductError, productInput, uuid } from "./product-input.ts";
 import type { ProductInput } from "./product-input.ts";
 
-export async function authorized<T>(request:Request, operation:(client:PoolClient,actor:string)=>Promise<T>) {
+export async function authorized<T>(request:Request, operation:(client:PoolClient,actor:string,capability:string)=>Promise<T>, allow:string[]=["SalesAdmin"]) {
   const token=readSessionToken(request.headers.get("cookie"),"Staff");
   if(!token)throw new ProductError(401,"AUTHENTICATION_REQUIRED","Please sign in.");
   return withAuthConnection(async client=>{
     const {rows}=await client.query("select user_id,capability from app_private.resolve_session($1,'Staff')",[tokenHash(token)]);
     if(!rows[0])throw new ProductError(401,"AUTHENTICATION_REQUIRED","Please sign in.");
-    if(rows[0].capability!=="SalesAdmin")throw new ProductError(403,"FORBIDDEN","Sales Admin access is required.");
+    if(!allow.includes(rows[0].capability))throw new ProductError(403,"FORBIDDEN","Sales Admin access is required.");
     await client.query("reset role");await client.query("set local role weavelink_catalog_writer");
-    return operation(client,rows[0].user_id);
+    return operation(client,rows[0].user_id,rows[0].capability);
   });
 }
 async function choices(client:PoolClient) {
@@ -85,7 +86,7 @@ export async function productModel(request:Request,id?:string) {
   });}catch(error){return errorResponse(error);}
 }
 export function errorResponse(error:unknown) {
-  if(error instanceof ProductError)return Response.json({error:{code:error.code,message:error.message,field_errors:error.fields,request_id:crypto.randomUUID()}},{status:error.status,headers});
+  if(error instanceof ProductError)return Response.json({error:{code:error.code,message:error.message,field_errors:error.fields,request_id:requestId()}},{status:error.status,headers});
   const code=(error as {code?:string}).code;
   if(code==="23505")return failure(409,"DUPLICATE_PRODUCT","SKU or option already exists.");
   if(code==="23514"||code==="23503")return failure(422,"INVALID_PRODUCT","Check product fields, images and lifecycle.");

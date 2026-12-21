@@ -1,0 +1,3 @@
+{"collar_masks":true,"note":"Pilot rig fitted by eye to polo-spin-v1 photos (2026-12-21). Photo pixels around the axis; see packages/domain/design/rig.js.",
+ "sleeve":{"shoulder":[170,175,-35],"cuff":[222,337,-17],"r0":82,"r1":50,"print_top_mm":40,"cuff_mm":26},
+ "collar":{"cz":20,"gap":0.2,"curve":1.6,"bottom":{"ax":92,"az":85,"y_back":78,"y_front":158},"top":{"ax":70,"az":70,"y_back":45,"y_front":85}}}

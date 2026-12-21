@@ -1,0 +1,445 @@
+{
+ "uid": "weavelink-system",
+ "title": "WeaveLink - System",
+ "tags": [
+  "weavelink",
+  "app"
+ ],
+ "timezone": "browser",
+ "refresh": "5s",
+ "time": {
+  "from": "now-15m",
+  "to": "now"
+ },
+ "schemaVersion": 41,
+ "links": [
+  {
+   "title": "System",
+   "type": "link",
+   "url": "/d/weavelink-system",
+   "keepTime": true
+  },
+  {
+   "title": "Storefront",
+   "type": "link",
+   "url": "/d/weavelink-service?var-service=storefront",
+   "keepTime": true
+  },
+  {
+   "title": "Staff",
+   "type": "link",
+   "url": "/d/weavelink-service?var-service=staff",
+   "keepTime": true
+  },
+  {
+   "title": "Load runs",
+   "type": "link",
+   "url": "/d/weavelink-golden-signals",
+   "keepTime": true
+  }
+ ],
+ "templating": {
+  "list": []
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "state-timeline",
+   "title": "Readiness",
+   "description": "The app and its database answer.",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 6
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "down",
+         "color": "red"
+        },
+        "1": {
+         "text": "ready",
+         "color": "green"
+        }
+       }
+      }
+     ],
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "text"
+     },
+     "custom": {
+      "fillOpacity": 80
+     }
+    }
+   },
+   "options": {
+    "showValue": "auto",
+    "mergeValues": true,
+    "legend": {
+     "showLegend": false
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "min by (service) (weavelink_ready or up{job=\"weavelink\"})",
+     "legendFormat": "{{service}}"
+    }
+   ],
+   "interval": "5s"
+  },
+  {
+   "id": 2,
+   "type": "state-timeline",
+   "title": "Alerts",
+   "description": "Empty when nothing fired.",
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 12,
+    "h": 6
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "1": {
+         "text": "firing",
+         "color": "red"
+        }
+       }
+      }
+     ],
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "text"
+     },
+     "custom": {
+      "fillOpacity": 80
+     }
+    }
+   },
+   "options": {
+    "showValue": "auto",
+    "mergeValues": true,
+    "legend": {
+     "showLegend": false
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max by (alertname, service) (ALERTS{alertstate=\"firing\"})",
+     "legendFormat": "{{alertname}} · {{service}}"
+    }
+   ],
+   "interval": "5s"
+  },
+  {
+   "id": 3,
+   "type": "timeseries",
+   "title": "App CPU",
+   "description": "1 means one full CPU core.",
+   "gridPos": {
+    "x": 0,
+    "y": 6,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "min": 0,
+     "custom": {
+      "fillOpacity": 10
+     }
+    }
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max",
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "rate(process_cpu_seconds_total{job=\"weavelink\"}[30s])",
+     "legendFormat": "{{service}}"
+    }
+   ],
+   "interval": "5s"
+  },
+  {
+   "id": 4,
+   "type": "timeseries",
+   "title": "App memory",
+   "description": "",
+   "gridPos": {
+    "x": 12,
+    "y": 6,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "min": 0,
+     "custom": {
+      "fillOpacity": 10
+     }
+    }
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max",
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "process_resident_memory_bytes{job=\"weavelink\"}",
+     "legendFormat": "{{service}}"
+    }
+   ],
+   "interval": "5s"
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Event loop delay p99",
+   "description": "How long the app is too busy to react.",
+   "gridPos": {
+    "x": 0,
+    "y": 14,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "min": 0,
+     "custom": {
+      "fillOpacity": 10
+     }
+    }
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max",
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "nodejs_eventloop_delay_p99_seconds",
+     "legendFormat": "{{service}}"
+    }
+   ],
+   "interval": "5s"
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "Database connections in use",
+   "description": "Share of each app's own limit.",
+   "gridPos": {
+    "x": 12,
+    "y": 14,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "min": 0,
+     "custom": {
+      "fillOpacity": 10
+     },
+     "max": 1
+    }
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max",
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (service) (weavelink_db_connections{state=\"in_use\"}) / sum by (service) (weavelink_db_connections_max > 0)",
+     "legendFormat": "{{service}}"
+    }
+   ],
+   "interval": "5s"
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "Failed database connections",
+   "description": "Per second.",
+   "gridPos": {
+    "x": 0,
+    "y": 22,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ops",
+     "min": 0,
+     "custom": {
+      "fillOpacity": 10
+     }
+    }
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max",
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "rate(weavelink_db_connection_failures_total[30s])",
+     "legendFormat": "{{service}}"
+    }
+   ],
+   "interval": "5s"
+  },
+  {
+   "id": 8,
+   "type": "timeseries",
+   "title": "Machine",
+   "description": "Docker's virtual machine, shared by the apps, the database and k6.",
+   "gridPos": {
+    "x": 12,
+    "y": 22,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "min": 0,
+     "custom": {
+      "fillOpacity": 10
+     },
+     "max": 1
+    }
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max",
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max(sum by (service) (rate(host_cpu_seconds_total{state=\"busy\"}[30s])) / sum by (service) (rate(host_cpu_seconds_total[30s])))",
+     "legendFormat": "CPU used"
+    },
+    {
+     "refId": "B",
+     "expr": "max(1 - host_memory_free_bytes / host_memory_total_bytes)",
+     "legendFormat": "memory used"
+    }
+   ],
+   "interval": "5s"
+  }
+ ]
+}

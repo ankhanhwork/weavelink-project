@@ -68,17 +68,15 @@ export async function customerProfile(cookie: string | null, id: string) {
   if (!account) return null;
   const sales = await asOrdersActor(actor, async c => {
     if (!await canOpen(c, actor, id)) return null;
-    const [orders, payments, refunds, assignments] = await Promise.all([
-      c.query(`select order_id,order_number,product_name_snapshot,sku_snapshot,status,total_vnd,contract_total_vnd,balance_due_vnd,created_at,updated_at,design_id,size_quantities,
+    const orders = await c.query(`select order_id,order_number,product_name_snapshot,sku_snapshot,status,total_vnd,contract_total_vnd,balance_due_vnd,created_at,updated_at,design_id,size_quantities,
         buyer_type,buyer_legal_name,buyer_tax_id,billing_address,contact_phone,contact_email,recipient_name,phone,address_line,ward,province,country,estimated_delivery_to
-        from app_private.orders where customer_id=$1 order by created_at desc,order_id`, [id]),
-      c.query(`select p.payment_attempt_id,p.order_id,o.order_number,p.purpose,p.amount_vnd,p.status,p.created_at,p.settled_at
-        from app_private.payment_attempts p join app_private.orders o using(order_id) where o.customer_id=$1 order by p.created_at desc`, [id]),
-      c.query(`select r.refund_id,r.order_id,o.order_number,r.amount_vnd,r.status,r.requested_at
-        from app_private.order_refunds r join app_private.orders o using(order_id) where o.customer_id=$1 order by r.requested_at desc`, [id]),
-      c.query(`select a.assignment_id,a.assigned_at,a.ended_at,a.active,u.full_name as sales_name
-        from app_private.customer_assignments a left join app_private.users u on u.user_id=a.sales_user_id where a.customer_id=$1 order by a.assigned_at desc`, [id]),
-    ]);
+        from app_private.orders where customer_id=$1 order by created_at desc,order_id`, [id]);
+    const payments = await c.query(`select p.payment_attempt_id,p.order_id,o.order_number,p.purpose,p.amount_vnd,p.status,p.created_at,p.settled_at
+        from app_private.payment_attempts p join app_private.orders o using(order_id) where o.customer_id=$1 order by p.created_at desc`, [id]);
+    const refunds = await c.query(`select r.refund_id,r.order_id,o.order_number,r.amount_vnd,r.status,r.requested_at
+        from app_private.order_refunds r join app_private.orders o using(order_id) where o.customer_id=$1 order by r.requested_at desc`, [id]);
+    const assignments = await c.query(`select a.assignment_id,a.assigned_at,a.ended_at,a.active,u.full_name as sales_name
+        from app_private.customer_assignments a left join app_private.users u on u.user_id=a.sales_user_id where a.customer_id=$1 order by a.assigned_at desc`, [id]);
     return { orders: orders.rows, payments: payments.rows, refunds: refunds.rows, assignments: assignments.rows };
   });
   if (!sales) return null;

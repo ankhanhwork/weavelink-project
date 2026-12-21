@@ -1,6 +1,7 @@
 // Photographic templates are synthetic; current artwork is rendered deterministically.
 import {surfacePoint} from '../../../../../packages/domain/design/geometry.js';
 import {rasterPrint,inkLight,methodLook,inkPalette,methodLight,fabricFeel,dtgUnderbase} from '../../../../../packages/domain/design/print-surface.js';
+import flatTrims from './polo-flat-trims.json' with {type:'json'};
 export const views = [
   {name:'Front · Flat lay', side:'front', tile:0, origin:[.255,.235], u:[.49,0], v:[0,.65]},
   {name:'Front · Shaped', side:'front', tile:1, origin:[.29,.23], u:[.42,0], v:[0,.67]},
@@ -49,8 +50,36 @@ export function photoView(draft,index){
 // the simulated fabric texture is only laid over the shaped and 360° views, which share one photo per colour.
 const textured=new Map();
 function fabricPhoto(draft,view,size){
-  const key=view.url+'|'+size;if(textured.has(key))return textured.get(key);
-  const c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(photos.get(view.url),0,0,size,size);
+  const group=flatTrims.groups[flatTrims.photos[view.url.split('/').pop()]],trims=group&&draft?.trims;
+  const key=view.url+'|'+size+'|'+(trims?.collar??'')+'|'+(trims?.cuffs??'');if(textured.has(key))return textured.get(key);
+  const c=document.createElement('canvas');c.width=c.height=size;
+  const x=c.getContext('2d',{willReadFrequently:!!trims});
+  x.drawImage(photos.get(view.url),0,0,size,size);
+  if(trims){
+    const pixels=x.getImageData(0,0,size,size),data=pixels.data;
+    const source=rgb(draft.colour),neutral=source.reduce((a,b)=>a+b,0)/3,unit=size/flatTrims.size;
+    const mask=document.createElement('canvas');mask.width=mask.height=size;
+    const mx=mask.getContext('2d',{willReadFrequently:true});
+    const tint=(polygons,hex)=>{
+      if(!hex||hex===draft.colour)return;
+      const target=rgb(hex),path=new Path2D();
+      mx.clearRect(0,0,size,size);
+      for(const polygon of polygons){
+        polygon.forEach(([u,v],i)=>i?path.lineTo(u*unit,v*unit):path.moveTo(u*unit,v*unit));
+        path.closePath();
+      }
+      mx.fill(path,'evenodd');
+      const alpha=mx.getImageData(0,0,size,size).data;
+      for(let k=0;k<data.length;k+=4){
+        if(!alpha[k+3])continue;
+        const weight=alpha[k+3]/255,light=(data[k]+data[k+1]+data[k+2])/3,shade=(light-neutral)*.55;
+        for(let channel=0;channel<3;channel++)data[k+channel]+=(target[channel]+shade-data[k+channel])*weight;
+      }
+    };
+    tint([group.collar,...(group.opening?[group.opening]:[])],trims.collar);
+    tint(group.cuffs,trims.cuffs);
+    x.putImageData(pixels,0,0);
+  }
   textured.set(key,c);return c;
 }
 const geometry = (index,draft) => photoView(draft,index) ?? views[index];
@@ -152,7 +181,7 @@ export function editorBackground(side,colour,draft){
 function rgb(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));}
 function base(kind,index,colour,draft){
   const photo=kind==='polo'?photoView(draft,index):null;
-  const key=photo?photo.url+'|'+(draft?.material??''):`${kind}-${index}-${colour}`; if(baseCache.has(key))return baseCache.get(key);
+  const key=photo?photo.url+'|'+(draft?.material??'')+'|'+(draft?.trims?.collar??'')+'|'+(draft?.trims?.cuffs??''):`${kind}-${index}-${colour}`; if(baseCache.has(key))return baseCache.get(key);
   const canvas=document.createElement('canvas');const c=canvas.getContext('2d',{willReadFrequently:true});
   canvas.width=512;canvas.height=kind==='polo'?512:1024;
   if(photo){

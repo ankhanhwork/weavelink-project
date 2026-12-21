@@ -1,16 +1,16 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { withCatalogConnection } from "@weavelink/auth/catalog-db";
 import { readCatalog, readProduct } from "./catalog-query.ts";
 import {readStorageImage} from "@weavelink/auth/storage";
+import { requestId } from "@weavelink/auth/telemetry";
 
 const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
-const missing = () => Response.json({ error: { code: "NOT_FOUND", message: "Product not found.", field_errors: {}, request_id: randomUUID() } }, { status: 404, headers });
+const missing = () => Response.json({ error: { code: "NOT_FOUND", message: "Product not found.", field_errors: {}, request_id: requestId() } }, { status: 404, headers });
 function fail(error: unknown) {
   const status = typeof error === "object" && error !== null && "status" in error && (error.status === 400 || error.status === 422) ? error.status : 503;
-  return Response.json({ error: { code: status === 503 ? "CATALOG_UNAVAILABLE" : "INVALID_FILTER", message: status === 503 ? "Catalog is temporarily unavailable." : "Check the catalog filters.", field_errors: {}, request_id: randomUUID() } }, { status, headers });
+  return Response.json({ error: { code: status === 503 ? "CATALOG_UNAVAILABLE" : "INVALID_FILTER", message: status === 503 ? "Catalog is temporarily unavailable." : "Check the catalog filters.", field_errors: {}, request_id: requestId() } }, { status, headers });
 }
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 

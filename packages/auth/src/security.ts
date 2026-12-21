@@ -41,9 +41,10 @@ export function safeReturnTo(value: unknown, portal: Portal): string {
     const once=(allowed:string[])=>keys.every(k=>allowed.includes(k)&&q.getAll(k).length===1);
     const back=q.get("return"),backOk=!q.has("return")||(!!back&&/^\/(admin|consultant)\/pipeline(?:\/case\/[^/?#]+)?(\?|$)/.test(back)&&safeReturnTo(back,portal)===back);
     const caseRoute=url.pathname.match(/^\/(admin|consultant)\/pipeline(?:\/case\/([^/]+))?$/);
-    const caseParams=["model","view","lead","case","order","page","q","order_status","product","from","to","stage","period"];
+    const caseParams=["model","view","lead","case","order","page","q","order_status","product","from","to","stage","period","owner","awaiting","due_missing"];
     const pipelineOk=!!caseRoute&&(!caseRoute[2]||uuid.test(caseRoute[2]))&&once(caseParams)
-      &&["lead","case","order"].every(key=>!q.has(key)||uuid.test(q.get(key)??""))
+      &&["lead","case","order","owner"].every(key=>!q.has(key)||uuid.test(q.get(key)??""))
+      &&["awaiting","due_missing"].every(key=>!q.has(key)||q.get(key)==="1")
       &&(!q.has("model")||["b2b","b2b2c","b2c","unclassified","BusinessBuyer","ResellerShop","Individual","Unclassified"].includes(q.get("model")??""))
       &&(!q.has("view")||["board","list"].includes(q.get("view")??""))
       &&(!q.has("page")||/^[1-9]\d{0,4}$/.test(q.get("page")??""))

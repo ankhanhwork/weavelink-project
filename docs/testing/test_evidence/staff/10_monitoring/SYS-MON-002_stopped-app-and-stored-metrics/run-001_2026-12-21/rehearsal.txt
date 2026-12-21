@@ -1,0 +1,19 @@
+02:59:04Z START mon-stopped-001 scenario=stopped
+02:59:12Z ready[staff=1 storefront=1] errors[staff=0 storefront=0] p95_s[staff=0.0482 storefront=0.0857] firing[-]
+02:59:19Z ready[staff=1 storefront=1] errors[staff=0 storefront=0] p95_s[staff=0.069 storefront=0.0995] firing[-]
+02:59:25Z ready[staff=1 storefront=1] errors[staff=0 storefront=0] p95_s[staff=0.0994 storefront=0.223] firing[-]
+02:59:31Z ready[staff=1 storefront=1] errors[staff=0 storefront=0] p95_s[staff=0.0987 storefront=0.249] firing[-]
+02:59:31Z BREAK
+02:59:34Z ready[staff=1 storefront=1] errors[staff=0 storefront=0] p95_s[staff=0.0987 storefront=0.249] firing[-]
+02:59:40Z ready[staff=1 storefront=1] errors[staff=0 storefront=0] p95_s[staff=0.122 storefront=0.243] firing[-]
+02:59:45Z ready[staff=1] errors[staff=0 storefront=0] p95_s[staff=0.137 storefront=0.238] firing[-]
+02:59:51Z ready[staff=1] errors[staff=0 storefront=0] p95_s[staff=0.072 storefront=0.196] firing[-]
+02:59:56Z ready[staff=1] errors[staff=0 storefront=0] p95_s[staff=0.073 storefront=0.215] firing[-]
+03:00:02Z ready[staff=1] errors[staff=0] p95_s[staff=0.0488] firing[Unavailable/storefront]
+03:00:02Z DETECTED Unavailable/storefront
+03:00:02Z FIX
+03:00:04Z ready[staff=1] errors[staff=0] p95_s[staff=0.0488] firing[Unavailable/storefront]
+03:00:10Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.0472] firing[Unavailable/storefront]
+03:00:10Z RECOVERED
+03:00:10Z END PASS
+exit 0

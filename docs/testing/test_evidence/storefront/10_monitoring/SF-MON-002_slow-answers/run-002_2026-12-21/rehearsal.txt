@@ -1,0 +1,28 @@
+03:04:01Z START mon-slow-002 scenario=slow
+03:04:07Z ready[staff=1 storefront=1] errors[staff=nan] p95_s[staff=nan storefront=nan] firing[-]
+03:04:13Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.0387 storefront=0.0725] firing[-]
+03:04:19Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.0459 storefront=0.0687] firing[-]
+03:04:26Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.0429 storefront=0.0725] firing[-]
+03:04:26Z BREAK
+03:04:28Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.0429 storefront=0.0725] firing[-]
+03:04:33Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.0427 storefront=0.0608] firing[-]
+03:04:39Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.425 storefront=0.182] firing[-]
+03:04:44Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.733 storefront=0.487] firing[-]
+03:04:50Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.857 storefront=0.768] firing[-]
+03:04:56Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.921 storefront=0.905] firing[-]
+03:05:01Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.921 storefront=0.918] firing[-]
+03:05:07Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.928 storefront=0.922] firing[-]
+03:05:12Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.929 storefront=0.921] firing[ElevatedP95/staff]
+03:05:18Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.929 storefront=0.913] firing[ElevatedP95/staff ElevatedP95/storefront]
+03:05:18Z DETECTED ElevatedP95/staff ElevatedP95/storefront
+03:05:18Z FIX
+03:05:20Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.929 storefront=0.913] firing[ElevatedP95/staff ElevatedP95/storefront]
+03:05:26Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.93 storefront=0.873] firing[ElevatedP95/staff ElevatedP95/storefront]
+03:05:31Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.905 storefront=0.817] firing[ElevatedP95/staff ElevatedP95/storefront]
+03:05:37Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.855 storefront=0.712] firing[ElevatedP95/staff ElevatedP95/storefront]
+03:05:42Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.787 storefront=0.456] firing[ElevatedP95/staff]
+03:05:48Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.55 storefront=0.0962] firing[ElevatedP95/staff]
+03:05:53Z ready[staff=1 storefront=1] errors[staff=0] p95_s[staff=0.0489 storefront=0.0897] firing[-]
+03:05:54Z RECOVERED
+03:05:54Z END PASS
+exit 0
