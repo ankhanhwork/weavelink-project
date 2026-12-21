@@ -1,0 +1,7 @@
+# Staff, a request with a chosen ID and an unknown session: answer, then log line
+{"sent":"77b573c7-5585-4080-ba41-939e1d4b2e7e","status":401,"header":"77b573c7-5585-4080-ba41-939e1d4b2e7e","body":"{\"error\":{\"code\":\"AUTHENTICATION_REQUIRED\",\"message\":\"Please sign in.\",\"field_errors\":{},\"request_id\":\"77b573c7-5585-4080-ba41-939e1d4b2e7e\"}}"}
+{"time":"2026-12-21T03:41:52.755Z","level":"info","service":"staff","message":"request","request_id":"77b573c7-5585-4080-ba41-939e1d4b2e7e","method":"GET","route":"/api/sales/pipeline","status":401,"duration_ms":5}
+
+# Storefront, one request during the outage
+{"time":"2026-12-21T03:30:53.121Z","level":"error","service":"storefront","message":"database connection failed","request_id":"1a21aeec-fed3-42e2-b5d5-6174546e47d0","code":"57P03"}
+{"time":"2026-12-21T03:30:53.127Z","level":"info","service":"storefront","message":"request","request_id":"1a21aeec-fed3-42e2-b5d5-6174546e47d0","method":"GET","route":"/","status":200,"duration_ms":21}

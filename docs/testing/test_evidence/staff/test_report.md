@@ -40,7 +40,7 @@ R6-1 · 10 Staff checks passed including the [ST-07 correction](bug_report.md#r6
 | Performance | Pending | — | — | — | — | Awaiting baseline |
 | Reliability | Pending | — | — | — | — | Awaiting baseline |
 | AI | Pending | — | — | — | — | Awaiting baseline |
-| Monitoring | 2 | 2 | 0 | 0 | 0 | ST-MON-001 and ST-MON-002 PASS on 2026-12-21, local isolated target at `8e1c2d7f` plus the monitoring change. Shared SYS-MON-001 (logs, request IDs, health) and SYS-MON-002 (stopped app, stored metrics) PASS. Not covered: hosted sites, 30-day retention over time, an approved SLO |
+| Monitoring | 2 | 2 | 0 | 0 | 0 | ST-MON-001 and ST-MON-002 PASS on 2026-12-21, local isolated target at merged `dev` `f74f522b`. Shared SYS-MON-001 (logs, request IDs, health) and SYS-MON-002 (stopped app, stored metrics) PASS. Not covered: hosted sites, 30-day retention over time, an approved SLO |
 
 ## Cycle snapshots
 
