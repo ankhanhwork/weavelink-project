@@ -1,0 +1,1186 @@
+{
+ "app": "storefront",
+ "role": "customer",
+ "origin": "http://localhost:3000",
+ "widths": [
+  1440,
+  360
+ ],
+ "tags": [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22aa"
+ ],
+ "scannedAt": "2026-12-20T18:16:12.499Z",
+ "screenshots": "JPEG quality 60, pages wider than 960 px resampled to 960 px; full-resolution PNGs kept outside Git under .local/ui-raw/",
+ "results": [
+  {
+   "path": "/orders/new?design_id=3f8e5e4a-6909-4364-85b2-9246e295aae9",
+   "width": 1440,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/orders/new",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "01_orders-new-design-id-3f8e5e4a-6909-4364-85b2-9246e295aae9_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 61,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"My orders\"",
+     "a \"Choose another design\"",
+     "a \"\"",
+     "input \"\"",
+     "a \"\"",
+     "input \"\"",
+     "a \"\"",
+     "input \"\"",
+     "a \"\"",
+     "select \"65/35 cotton-polyester 100% cotton\"",
+     "select \"Black Navy White\"",
+     "select \"Direct print Sublimation Screen print Heat-transfe\"",
+     "select \"Front Back Both\"",
+     "input \"buyer_type\"",
+     "a \"Size guide\"",
+     "button \"Split evenly across sizes\"",
+     "button \"Remove one S\"",
+     "input \"S quantity\"",
+     "button \"Add one S\"",
+     "button \"Remove one M\"",
+     "input \"M quantity\"",
+     "button \"Add one M\"",
+     "button \"Remove one L\"",
+     "input \"L quantity\"",
+     "button \"Add one L\"",
+     "button \"Remove one XL\"",
+     "input \"XL quantity\"",
+     "button \"Add one XL\"",
+     "input \"\"",
+     "button \"Clear and enter new details\"",
+     "input \"buyer_legal_name\"",
+     "input \"buyer_tax_id\"",
+     "input \"\"",
+     "a \"Edit in your profile\"",
+     "input \"signer_position\"",
+     "input \"contact_phone\"",
+     "input \"contact_email\"",
+     "input[role=combobox] \"Type to search\"",
+     "input[role=combobox] \"Type to search\"",
+     "input \"address_line\"",
+     "input \"\"",
+     "button \"Get quote\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/orders/merge?quote_id=44109c1c-95ef-45c8-b6b9-5f7f7b1809c0&design_id=3f8e5e4a-6909-4364-85b2-9246e295aae9",
+   "width": 1440,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/orders/merge",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "02_orders-merge-quote-id-44109c1c-95ef-45c8-b6b9-5f7f7b1809c0-d_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 13,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"My orders\"",
+     "input \"\""
+    ]
+   }
+  },
+  {
+   "path": "/orders/merge/terms?quote_id=44109c1c-95ef-45c8-b6b9-5f7f7b1809c0&design_id=3f8e5e4a-6909-4364-85b2-9246e295aae9",
+   "width": 1440,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/orders/merge/terms",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "03_orders-merge-terms-quote-id-44109c1c-95ef-45c8-b6b9-5f7f7b18_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 22,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"My orders\"",
+     "a \"Choose production option\"",
+     "a \"Back to production choice\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/orders/summary?quote_id=44109c1c-95ef-45c8-b6b9-5f7f7b1809c0",
+   "width": 1440,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/orders/summary",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "04_orders-summary-quote-id-44109c1c-95ef-45c8-b6b9-5f7f7b1809c0_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    },
+    {
+     "id": "target-size",
+     "impact": "serious",
+     "help": "All touch targets must be 24px large, or leave sufficient space",
+     "nodes": 1,
+     "targets": [
+      ".order-back"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 24,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"My orders\"",
+     "a \"Edit contract details\"",
+     "a \"Edit delivery details\"",
+     "button \"Place order\"",
+     "a \"Edit order details\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/orders",
+   "width": 1440,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/orders",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "05_orders_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 67,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"+ Create order\"",
+     "input \"e.g. SO-2026-0044\"",
+     "select \"All statuses Awaiting digital approval Digital des\"",
+     "a \"SO-2026-0122\"",
+     "a \"Cancel\"",
+     "a \"SO-2026-0117\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0116\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0115\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0114\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0113\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0112\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0111\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0110\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0109\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0108\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0107\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0100\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0099\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0098\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0095\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0094\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0093\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0090\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0089\"",
+     "a \"Order again\"",
+     "select \"10 20 50\"",
+     "button \"1\"",
+     "button \"2\"",
+     "button \"5\"",
+     "button \"Next page\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/orders/7bd71ef7-4c79-4fc6-a8a6-7e95b6c85f97",
+   "width": 1440,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/orders/7bd71ef7-4c79-4fc6-a8a6-7e95b6c85f97",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "06_orders-7bd71ef7-4c79-4fc6-a8a6-7e95b6c85f97_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 27,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"My orders\"",
+     "button \"Approve digital design\"",
+     "a \"\"",
+     "a \"\"",
+     "a \"\"",
+     "a \"\"",
+     "summary \"Cancel order\"",
+     "a \"Contact us →\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/orders/10b26113-7d80-47a4-aa47-c98fbdbc8299",
+   "width": 1440,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/orders/10b26113-7d80-47a4-aa47-c98fbdbc8299",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "07_orders-10b26113-7d80-47a4-aa47-c98fbdbc8299_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 24,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"My orders\"",
+     "a \"Order this design again\"",
+     "summary \"Sample shipment details\"",
+     "a \"Download contract PDF\"",
+     "a \"Contact us →\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/orders/76ee930a-556c-437a-a475-66ff94a0d3df/payment?purpose=DEPOSIT",
+   "width": 1440,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/orders/76ee930a-556c-437a-a475-66ff94a0d3df/payment",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "08_orders-76ee930a-556c-437a-a475-66ff94a0d3df-payment-purpose-_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 22,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"My orders\"",
+     "a \"Order #SO-2026-0059\"",
+     "a \"Return to order\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/orders/new?design_id=3f8e5e4a-6909-4364-85b2-9246e295aae9",
+   "width": 360,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/orders/new",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "09_orders-new-design-id-3f8e5e4a-6909-4364-85b2-9246e295aae9_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 61,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"My orders\"",
+     "a \"Choose another design\"",
+     "a \"\"",
+     "input \"\"",
+     "a \"\"",
+     "input \"\"",
+     "a \"\"",
+     "input \"\"",
+     "a \"\"",
+     "select \"65/35 cotton-polyester 100% cotton\"",
+     "select \"Black Navy White\"",
+     "select \"Direct print Sublimation Screen print Heat-transfe\"",
+     "select \"Front Back Both\"",
+     "input \"buyer_type\"",
+     "a \"Size guide\"",
+     "button \"Split evenly across sizes\"",
+     "button \"Remove one S\"",
+     "input \"S quantity\"",
+     "button \"Add one S\"",
+     "button \"Remove one M\"",
+     "input \"M quantity\"",
+     "button \"Add one M\"",
+     "button \"Remove one L\"",
+     "input \"L quantity\"",
+     "button \"Add one L\"",
+     "button \"Remove one XL\"",
+     "input \"XL quantity\"",
+     "button \"Add one XL\"",
+     "input \"\"",
+     "button \"Clear and enter new details\"",
+     "input \"buyer_legal_name\"",
+     "input \"buyer_tax_id\"",
+     "input \"\"",
+     "a \"Edit in your profile\"",
+     "input \"signer_position\"",
+     "input \"contact_phone\"",
+     "input \"contact_email\"",
+     "input[role=combobox] \"Type to search\"",
+     "input[role=combobox] \"Type to search\"",
+     "input \"address_line\"",
+     "input \"\"",
+     "button \"Get quote\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/orders/merge?quote_id=44109c1c-95ef-45c8-b6b9-5f7f7b1809c0&design_id=3f8e5e4a-6909-4364-85b2-9246e295aae9",
+   "width": 360,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/orders/merge",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "10_orders-merge-quote-id-44109c1c-95ef-45c8-b6b9-5f7f7b1809c0-d_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 13,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"My orders\"",
+     "input \"\""
+    ]
+   }
+  },
+  {
+   "path": "/orders/merge/terms?quote_id=44109c1c-95ef-45c8-b6b9-5f7f7b1809c0&design_id=3f8e5e4a-6909-4364-85b2-9246e295aae9",
+   "width": 360,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/orders/merge/terms",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "11_orders-merge-terms-quote-id-44109c1c-95ef-45c8-b6b9-5f7f7b18_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 22,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"My orders\"",
+     "a \"Choose production option\"",
+     "a \"Back to production choice\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/orders/summary?quote_id=44109c1c-95ef-45c8-b6b9-5f7f7b1809c0",
+   "width": 360,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/orders/summary",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "12_orders-summary-quote-id-44109c1c-95ef-45c8-b6b9-5f7f7b1809c0_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    },
+    {
+     "id": "target-size",
+     "impact": "serious",
+     "help": "All touch targets must be 24px large, or leave sufficient space",
+     "nodes": 1,
+     "targets": [
+      ".order-back"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 24,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"My orders\"",
+     "a \"Edit contract details\"",
+     "a \"Edit delivery details\"",
+     "button \"Place order\"",
+     "a \"Edit order details\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/orders",
+   "width": 360,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/orders",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "13_orders_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 67,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"+ Create order\"",
+     "input \"e.g. SO-2026-0044\"",
+     "select \"All statuses Awaiting digital approval Digital des\"",
+     "a \"SO-2026-0122\"",
+     "a \"Cancel\"",
+     "a \"SO-2026-0117\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0116\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0115\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0114\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0113\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0112\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0111\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0110\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0109\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0108\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0107\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0100\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0099\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0098\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0095\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0094\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0093\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0090\"",
+     "a \"Order again\"",
+     "a \"SO-2026-0089\"",
+     "a \"Order again\"",
+     "select \"10 20 50\"",
+     "button \"1\"",
+     "button \"2\"",
+     "button \"5\"",
+     "button \"Next page\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/orders/7bd71ef7-4c79-4fc6-a8a6-7e95b6c85f97",
+   "width": 360,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/orders/7bd71ef7-4c79-4fc6-a8a6-7e95b6c85f97",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "14_orders-7bd71ef7-4c79-4fc6-a8a6-7e95b6c85f97_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    },
+    {
+     "id": "scrollable-region-focusable",
+     "impact": "serious",
+     "help": "Scrollable region must have keyboard access",
+     "nodes": 1,
+     "targets": [
+      ".order-stepper"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 28,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"My orders\"",
+     "ol \"Order progress\"",
+     "button \"Approve digital design\"",
+     "a \"\"",
+     "a \"\"",
+     "a \"\"",
+     "a \"\"",
+     "summary \"Cancel order\"",
+     "a \"Contact us →\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/orders/10b26113-7d80-47a4-aa47-c98fbdbc8299",
+   "width": 360,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/orders/10b26113-7d80-47a4-aa47-c98fbdbc8299",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "15_orders-10b26113-7d80-47a4-aa47-c98fbdbc8299_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    },
+    {
+     "id": "scrollable-region-focusable",
+     "impact": "serious",
+     "help": "Scrollable region must have keyboard access",
+     "nodes": 1,
+     "targets": [
+      ".order-stepper"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 25,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"My orders\"",
+     "ol \"Order progress\"",
+     "a \"Order this design again\"",
+     "summary \"Sample shipment details\"",
+     "a \"Download contract PDF\"",
+     "a \"Contact us →\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/orders/76ee930a-556c-437a-a475-66ff94a0d3df/payment?purpose=DEPOSIT",
+   "width": 360,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/orders/76ee930a-556c-437a-a475-66ff94a0d3df/payment",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "16_orders-76ee930a-556c-437a-a475-66ff94a0d3df-payment-purpose-_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 22,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"My orders\"",
+     "a \"Order #SO-2026-0059\"",
+     "a \"Return to order\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  }
+ ]
+}

@@ -7153,6 +7153,124 @@ Verification on the integrated branch: workspace typecheck and production builds
 - No hosted Segmentation pair previously existed. Its local configuration remains available. Synthetic Try-on stays inactive. Tests made two authenticated Preview and three authenticated Production requests expected to call n8n. Remaining credits and exact consumption were not independently measured. No repository code, local environment, deployment protection settings or source branches changed. The development plan, n8n README and migration runbook record the verified environment mapping.
 - Merged dev again after PR #152 (n8n migration) landed; same build-log-only conflict, both sides kept. Typecheck clean, `npm test` 481/481.
 
+### 2026-12-21 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Cycle 4 opened (C4-1, C4-2)
+
+- Task: the lead assigned evidence folders 05 (interface and accessibility), 08 (reliability) and 09 (AI) on 2026-12-21. Monitoring (10) is outside the member's scope. Plan C4-1 to C4-18 is in `docs/testing/qa-tracker.md`.
+- C4-1: Cycle 4 frozen at `dev` `8e1c2d7` (after PR #148). 21 new cases written with requirement links: SF-UI-003 to 007, ST-UI-002 to 006, SF-REL-001 to 003, ST-REL-001, ST-REL-002, SYS-REL-001, SF-AI-001 to 004, ST-AI-001; SF-UI-001 already existed. Expectations come from each screen contract's §8 (360 px to desktop, keyboard, focus, labels, contrast 4.5:1, 24 px targets, data kept after recoverable failures, no duplicate submit), MFG-01 BR-004, MFG-04 SC-007, MFG-05 SC-004 and SC-006, MFG-11 SC-002 and SC-007, and PRD §3.
+- C4-2 (sanity check, not a case run): `npm ci`, typecheck, builds (Storefront 40/40 pages, Staff 50/50 with the known file-tracing warning) and `npm test` 481/481 pass at `8e1c2d7`.
+- Decisions relayed by the member: `@axe-core/playwright` may be added as a development dependency; one try-on and one background-removal image generation are approved; System Admin screens (ST-UI-005) wait for the lead.
+- Blocker for 09: this machine's `.env` still points AI to `group-b-2`. The `group-b-final` webhooks need the Header Auth secret set by AK on 2026-12-20; n8n does not show a saved secret again.
+- Changed: `docs/testing/qa-tracker.md`, both `test_cases.md`, `docs/testing/test_report.md` (Cycle 4 manifest), this log.
+- Service usage: none (no database, n8n or Vercel calls).
+- Remaining: C4-3 onward.
+
+### 2026-12-21 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Accessibility scanner (C4-3)
+
+- Task: C4-3, approved by the member. Added `@axe-core/playwright` 4.14.1 as an exact development dependency (brings `axe-core` 4.14.1, MPL-2.0). `npm install` reformatted the `overrides` line in `package.json`; it was restored to its original one-line form.
+- New `tools/ui_scan.mjs`: for given paths, role and widths (default 1440 and 360 px) it saves full-page screenshots, axe findings for WCAG 2.0/2.1/2.2 A and AA, page-level horizontal scrolling with the widest unclipped elements, and a Tab walk recording reachable controls, controls without a visible focus change and hidden focus targets. Signs in through `tests/integration/lib.mjs`; never records cookies or passwords; refuses to overwrite a folder. Mockup comparison stays manual.
+- Checks: `node --check`; trial on local Storefront `/about` as guest (both widths) and `/orders` as the demo Customer (360 px): pages load signed in, findings recorded. Trial output stayed in the session scratch folder, not in evidence.
+- Service usage: two sign-ins and page reads on the local Storefront (shared class database through the app); no n8n or Vercel calls.
+- Remaining: C4-4 onward.
+
+### 2026-12-21 01:30 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Public and sign-in screens (C4-4)
+
+- Task: C4-4, SF-UI-001 to SF-UI-003 on local Storefront at `8e1c2d7`, guest and demo Customer, 1440 and 360 px.
+- Results: SF-UI-007 FAIL and SF-UI-003 FAIL; SF-UI-001 N/A pending lead review because the owner removed S02 on 2026-12-20 (`/about` redirects home). No page scrolls sideways; contrast and target size pass; every control is reachable by Tab with a visible focus change; the Finder works by keyboard; sign-up, sign-in and password forms block empty and invalid input at the field.
+- New defects, all open: BUG-25 brand link name (Low), BUG-26 product ratings not announced (Medium), BUG-27 hidden sticky bar in the Tab order (Medium), BUG-28 AI panel does not take focus (Low), BUG-29 floating buttons over the product action at 360 px (Low), BUG-30 Contact and Home show a hard-coded workshop address, hotline and a 30-piece minimum that differ from the configured contacts and the 10-piece rule (Medium; owner decision needed).
+- Run-001 of each case was a test tool error (the Tab walk stopped at a repeated name); the tool was corrected and run-002 is the result. Also corrected in `tools/ui_scan.mjs` after review: focus changes on child elements or after a transition count as visible (9 catalogue controls had been flagged wrongly), images are scrolled into view and awaited before capture, the Next.js development overlay is skipped, and evidence keeps a JPEG (1440 px pages resampled to 960 px) while full PNGs stay in the ignored `.local/ui-raw/`.
+- New `tests/ui/storefront-public-checks.mjs`: product action overlap at 360 px, Finder keyboard, category focus, AI panel focus, and auth form errors with empty or invalid values only.
+- Changed: storefront `test_cases.md`, `bug_report.md`, `test_report.md`; `docs/testing/test_report.md`; `docs/testing/qa-tracker.md`; `tools/ui_scan.mjs`; `tests/ui/storefront-public-checks.mjs`; six run folders under `05_ui_accessibility`; this log.
+- Service usage: local Storefront only (two demo Customer sign-ins, page reads). No database writes beyond the app's own page-view analytics, no n8n, Vercel or email.
+- Remaining: owner decision on BUG-30; lead review of SF-UI-001 N/A; C4-5 onward.
+
+### 2026-12-21 02:15 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Customer design, order and profile screens (C4-5)
+
+- Task: C4-5, SF-UI-004 to SF-UI-006 on local Storefront at `8e1c2d7` as the demo Customer, 1440 and 360 px.
+- Results: all three FAIL. New open defects: BUG-31 design tool resize handles without value or focus (Medium), BUG-32 small "Edit order details" link on S33 (Low), BUG-33 S35 steps not keyboard-scrollable at 360 px (Low); BUG-29 also seen on S35; BUG-25 everywhere. Pass: no horizontal scroll, contrast, keyboard reach, the order form's empty-submit errors (fields marked invalid, summary alert, focus on the first), design request and change-password validation.
+- Run-001 of each was a tool limitation (S30 captured while loading); `tools/ui_scan.mjs` now waits for loading text to go and records `loadingAtCapture`.
+- New `tests/ui/storefront-customer-checks.mjs` (one synthetic quote; empty form submits; design tool Tab walk). The profile form is never submitted.
+- Data written: one synthetic quote `44109c1c-…` (50 garments, expires on its own); no order. Two demo Customer sign-ins per script run.
+- Privacy: the demo Customer account shows a person's name and phone and photos of printed documents as design files; screenshots of S25, S30, S33, S34, S35 and S11 are kept outside Git (`.local/ui-raw/`). Raised for the lead in the QA tracker.
+- Service usage: Supabase MCP read-only queries to find fixtures (quotes, orders, contracts, payments). No n8n, Vercel or email.
+- Remaining: C4-6 (Staff screens).
+
+### 2026-12-21 03:05 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Staff sign-in, pipeline and order screens (C4-6)
+
+- Task: C4-6, ST-UI-002, ST-UI-003 and ST-UI-006 on local Staff at `8e1c2d7`: guest, demo Sales Admin and the second synthetic Sales `demo.user02`, 1440 and 360 px.
+- Results: ST-UI-006 PASS (first Cycle 4 pass). ST-UI-002 and ST-UI-003 FAIL. New open defects: BUG-34 low contrast (language button, empty board column, inactive Contracts tab; Low), BUG-35 page scrolls sideways at 360 px on the pipeline table view, contract detail and template edit (Medium), BUG-36 Sales board not keyboard-scrollable (Low), BUG-37 faint or missing focus on the payment filter and template preview (Low). Pass: all pages load, keyboard reach is complete, and the Reassign dialog takes and returns focus. `/admin/orders` and `/admin/orders/<id>` redirect to the Sales Pipeline as designed.
+- ST-UI-002 run-001 was a test fixture error (case opened by consultation id instead of request or order id).
+- `tools/ui_scan.mjs` gained `--private`: screenshots stay in `.local/ui-raw/`, element text is not recorded and attribute values in scanner targets are blanked. Used for every Staff page that shows customer data. New `tests/ui/staff-dialog-checks.mjs`.
+- Service usage: Supabase MCP read-only queries for fixture ids; local Staff reads and sign-ins. Nothing saved; no n8n, Vercel or email.
+- Remaining: C4-7 (ST-UI-004; ST-UI-005 waits for the lead).
+
+### 2026-12-21 03:45 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Products, planning and analytics screens (C4-7, ST-UI-004)
+
+- Task: C4-7 part one, ST-UI-004 on local Staff at `8e1c2d7` as the demo Sales Admin, 1440 and 360 px. ST-UI-005 (System Admin) still waits for the lead.
+- Result: FAIL. New open defect BUG-38 (product editor side panel not keyboard-scrollable, Low). BUG-35 now includes the Products list, which is wider than the page even at 1440 px, and the Categories table at 360 px; BUG-34 and BUG-37 also apply here. Pass: all pages load, keyboard reach, production planning, and S47 charts have labels and a daily data table.
+- The first load of `/admin/products/new` showed the designed error state after a 5.2 s server response; three reloads and a second scan showed the form.
+- New `tests/ui/staff-chart-checks.mjs` (counts charts, labels and nearby tables; prints no figures).
+- Service usage: local Staff reads and sign-ins; nothing saved; no n8n, Vercel or email.
+- Remaining: ST-UI-005 after the lead's answer; C4-8 onward (reliability).
+
+### 2026-12-21 04:50 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Session ends during a form (C4-8)
+
+- Task: C4-8, SF-REL-001 and ST-REL-001 on the local apps at `8e1c2d7`. The session was ended as a second tab would end it (same session signed out through `/api/auth/logout`) while the form stayed open; idle expiry was not waited for.
+- Results: both FAIL on the user message only. Storefront: the design request (S24) and Place order (S33) are refused with 401, nothing is created (98 orders before and after), the message "Your session has ended. Sign in again." appears and the typed text stays; but there is no visible sign-in link and the header still looks signed in, and after signing in the typed text is gone (BUG-39, Low). Staff: saving Edit lead is refused with 401, the lead stays at version 37, and the page goes to sign-in with a return path, but without saying why (BUG-40, Low). The Staff order part was not run: no order is in a state a test may act on.
+- New `tests/reliability/session-revoked.mjs`. Three trial starts of the Staff part did not reach the Edit lead form (it sits in the folded Lead profile card) and pressed nothing.
+- Data written: one synthetic quote `19573a64-…` (expires on its own). No request, order or lead change.
+- Service usage: local apps only; no n8n, Vercel or email.
+- Remaining: C4-9 (connection lost, server errors, uploads).
+
+### 2026-12-21 06:10 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Submit failures, retries and uploads (C4-9)
+
+- Task: C4-9, SF-REL-002 and SF-REL-003 on local Storefront at `8e1c2d7`. Failures made in the browser with Playwright routing: request dropped before the server, a 500 answer, or the server's answer dropped after it acted; then retries and double clicks with a 3 s delay.
+- Results: both FAIL. No duplicate was ever created (one order and one request per flow; the request form reuses its Idempotency-Key; Place order is disabled while pending). New open defects: BUG-41 raw "Failed to fetch" on S33, S24 and S20 Save (Low); BUG-42 retry after a lost order answer says to request a new quote though the order exists (Medium); BUG-43 design request button not disabled while pending (Low); BUG-44 the Customer cannot cancel a free order (no fee, no payment, Awaiting digital approval) whose design came from a design request, against MFG-06 (Medium; owner may confirm). Uploads: wrong type, over 10 MiB and six files are refused with clear messages; S24 checks type and size only at Submit.
+- New `tests/reliability/submit-failures.mjs` and `tests/reliability/upload-failures.mjs`. Earlier starts stopped on script errors before writing anything.
+- Data written, all synthetic and cleaned: SO-2026-0127 and SO-2026-0128 (cancelled by the demo Sales Admin, no payment), two design requests (cancelled by the Customer), two quotes (expire on their own). Read-only check: the source design request `b5773c96-…` is still Delivered.
+- Service usage: Supabase MCP read-only queries for the checks; local apps. No n8n, Vercel or email.
+- Remaining: C4-10 (pipeline refresh failures), C4-11 (AI services down).
+
+### 2026-12-21 06:50 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Pipeline refresh failures and conflict (C4-10)
+
+- Task: C4-10, ST-REL-002 on local Staff at `8e1c2d7`: Edit lead open with unsaved text while `GET /api/sales/pipeline…` answers 500 for 35 s and then has its connection cut for 35 s; recovery; then another Sales Admin session changes the same lead before the form is saved.
+- Result: PASS. Unsaved input stays throughout, refreshing resumes (4 successful refreshes in 20 s), and the save after the other change gets 409 `VERSION_CONFLICT` with "This lead changed since you opened it", without overwriting. Observation: during the cut connection nothing new tells the user that refreshing has stopped.
+- Data: the demo lead's product interest was changed once by the "other session" and all four editable fields restored to their earlier (empty) values; version 37 → 39, stage Assigned.
+- Also: the member added the new n8n secret; this machine's `.env` now points the four AI addresses to `group-b-final` (checked without printing values).
+- New `tests/reliability/pipeline-refresh.mjs`. Service usage: local Staff only; no n8n, Vercel or email.
+- Remaining: C4-11 (AI services down), then C4-12 (n8n budget check needs an n8n connection in this session).
+
+### 2026-12-21 07:35 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — AI services unreachable (C4-11)
+
+- Task: C4-11, SYS-REL-001. New launch configurations `storefront-ai-down` and `staff-ai-down` in `.claude/launch.json` start the local apps with the four AI addresses pointing to the closed port `127.0.0.1:9` (Node's `.env` loading keeps variables that are already set); the two existing configurations are unchanged.
+- Result: PASS. Shopping assistant 503 `AI_UNAVAILABLE`, chat panel keeps the question with "Edit and retry", background removal 503 `SEGMENTATION_UNAVAILABLE`, try-on 503 `TRYON_FAILED`, S47 explanation 503 `AI_UNAVAILABLE` with the report still 200; no message names a host, port, stack or secret. Catalogue, product page, order form and quote work. Folder 08 is complete.
+- Noted for SF-AI-002: AI compare as a guest answers 401 "Sign in to use Dony AI"; PRD SH-1 says guests can view comparison results.
+- New `tests/reliability/ai-down.mjs`. Data: one synthetic quote and one empty saved chat for the demo Customer. No request reached n8n; no Vercel or email.
+- Remaining: C4-12 (n8n budget check needs an n8n connection in this session), then the AI cases.
+
+### 2026-12-21 21:30 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — n8n preflight and Copilot P0 replay (C4-12, C4-13)
+
+- C4-12: the member added the new `group-b-final` webhook secret to the local `.env` and signed in to n8n in the built-in browser (no n8n tool in this session). Read only: trial 14 days left, 18/1000 executions used (4 failed, before Cycle 4), the five WeaveLink workflows published and the synthetic try-on draft inactive. AI credit balance not shown: unknown.
+- C4-13, SF-AI-001: FAIL. 17 of 24 automated P0 checks pass. New open defects: BUG-45 a price-tier question in a comparison goes to the policy lane (Medium), BUG-46 internal field names (`price_tiers`, `score_…`) in answers (Low), BUG-47 503 `AI_UNAVAILABLE` for some questions while n8n shows no failed execution (Medium).
+- `tools/check_copilot_p0_live.mjs` updated to the current API and rules: validates only the four answer-contract fields, does not require product evidence on policy answers, treats `score_…` keys as internal names, runs the three CP-04 boundaries signed in (owner decision 2026-12-16), and compares two polos for CP-03-09/11/13 (one garment type).
+- Service usage: 25 runner provider calls; n8n executions 18 → 39 (21), failed executions unchanged; AI credit used unknown. No Vercel or email.
+- Remaining: SF-AI-002 (compare and policy in the browser), SF-AI-003 and SF-AI-004 (one image each, approved), ST-AI-001.
+
+### 2026-12-21 22:25 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — AI Compare and policy answers in the browser (C4-14)
+
+- Task: C4-14, SF-AI-002 on local Storefront (English interface) at `8e1c2d7` with Dony AI on n8n `group-b-final`.
+- Result: FAIL. Pass: guest sign-in gating with a return link to `#compare=<product>`, one-garment-type selection ("Comparing in Polo · 2/3", other types not offered), a grounded comparison without internal field names, a policy answer that cites its source, and the designed "Verified policy information is unavailable" reply. New open defect BUG-48: the product pinned on S15 is not selected after sign-in (Medium). BUG-45 seen again (a shopping statement answered as out of scope) and BUG-47 again (one sequential follow-up got 429). The five-exchange rule could not be shown.
+- Budget finding: the app limits each AI webhook address to `MFG04_AI_REQUEST_BUDGET` = 100 calls in `app_private.catalog_ai_budgets`, counted in the shared class database and never reset. The current Dony AI address has used 58, so about 42 Copilot calls remain for the whole team (local and any environment on this database and address).
+- New `tests/ai/sf-ai-002-compare-and-policy.mjs`. Service usage: 11 provider calls; one read-only Supabase query of the allowance table. No Vercel or email.
+- Remaining: SF-AI-003 (try-on) and SF-AI-004 (background removal), one image each (approved), and ST-AI-001 (S47 explanation, own address and allowance).
+
+### 2026-12-21 22:45 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Cycle 4 summary and release review update (C4-17, C4-18)
+
+- Decision relayed by the member: C4-15 (try-on, background removal) and C4-16 (S47 AI explanation) are deferred to save AI credit; SF-AI-003, SF-AI-004 and ST-AI-001 stay NOT RUN.
+- C4-17: 24 defects opened in Cycle 4, BUG-25 to BUG-48 (18 Storefront, 6 Staff; 10 Medium, 14 Low; none Critical or High). All open; no fix yet, so no retest. BUG-30 and BUG-44 need an owner decision.
+- C4-18: the system report has Cycle 4 counts (Storefront 0 pass, 10 fail, 2 not run, 1 N/A; Staff 2 pass, 4 fail, 2 not run; SYS 1 pass), a Cycle 4 history row and a "Cycle 4 update" in the release review with the defect table and new risks R11 (accessibility), R12 (Copilot allowance about 42 calls left for the team), R13 (order recovery and cancellation) and R14 (personal-looking data in the demo Customer). The recommendation is unchanged in direction: classroom demo GO on conditions (now including enough Copilot allowance and handling BUG-30, BUG-42, BUG-44), real users NO-GO. Both app reports have a Cycle 4 snapshot; the tracker and development plan are updated.
+- Changed: `docs/testing/test_report.md`, both app `test_report.md`, `docs/testing/qa-tracker.md`, `docs/build/development-plan.md`, this log. Service usage: none.
+- Remaining: the lead's decision and review (SF-UI-001 N/A, ST-UI-005 scope, risks); fixes and retests of BUG-25 to BUG-48; deferred AI cases if credit allows; PR of this branch when requested.
+
 ### 2026-12-21 10:07 +07:00 — Thanh / Claude — dev-thanh-monitoring-tests — Monitoring cases (10_monitoring)
 
 - Task: finish test plan §8 locally and run the first 10_monitoring cases for both apps.
@@ -7501,3 +7619,188 @@ Verification on the integrated branch: workspace typecheck and production builds
   - 390 px phone: the row scrolls and a tap highlights a card;
   - no page errors; typecheck clean; `npm test` 488/488; production build compiled.
 - Not checked: Safari, real touch devices, tablets beyond the 768–1279 px rule.
+
+## 2026-12-21 — Dinhthingocanh — dev-na-pipeline-cards — Sales Pipeline cards, one card per lead, Sample & Contract from orders only
+
+- Task: owner approved the S27 mockup direction with the current stages (no Qualified, no Reseller Shop tab), one card per lead for work without an order, and no manual move into Sample & Contract.
+- Changed: staff `admin/pipeline/{cases,pipeline}.tsx` (cards with avatar, summary, phone, email, owner, one design badge, Assign button on Lead In; Owner / Awaiting assessment / Due date missing filters; List with bulk assign, Requested deadline, Last activity and a row menu; + Add lead; Merge status only when merging; Sample & Contract status order fixed; manual quote-confirmation move removed), `lib/pipeline-card.ts` (badge priority and ages), `globals.css`, `packages/auth/src/{security,vi-translate,vi-dictionary}.ts` (new filter keys, Vietnamese), `tests/sales-pipeline.test.mjs`, `tests/integration/ST-INT-003.mjs`.
+- Migration `supabase/migrations/20261221090000_pipeline_customer_cards.sql` is written but **not applied** to the shared class database. It adds `sales_case_cards` (one card per lead, card facts), reads Sample & Contract only from order status (existing lead rows are not rewritten), removes the manual move from `sales_advance`, and lets a lead card id open the whole lead (old request links still work). The Staff UI works without it: cards then stay per request and show no phone, email or badge.
+- Checks: typecheck clean; `npm test` 482/482. Dry run of `sales_case_cards` inside a rolled-back transaction on the class database: 165 rows became 132 cards, no duplicate ids, one lead card with 34 requests. The rest of the migration (view, `sales_advance`, `sales_cases`, `sales_case_detail`) was not run. Localhost: signed in as the demo Sales Admin, the new board layout renders without the migration; the grouped board was not seen.
+- Not done: drag and drop, Manage fields, chat channel and Hot/Warm labels (no data fields), spec S27/MFG-08 update (spec files untouched), SYS-E2E-002 not rerun.
+- Remaining: owner approval to apply the migration, then check the grouped board on localhost and rerun ST-INT-003 and SYS-E2E-002. Not committed, no PR.
+
+### Update 2026-12-21 — Dinhthingocanh — dev-na-pipeline-cards — migration applied
+- Owner approved; `20261221090000_pipeline_customer_cards.sql` applied to the class database (project `teuzimpjbapkmovepmlc`) through the Supabase MCP `apply_migration` (success).
+- Localhost check (demo Sales Admin, default Today view): `/api/sales/pipeline?cases=1` returns 25 cases; Assigned shows one card CRM-95467521 with 34 design requests, phone, email, version and an Overdue badge; Sample & Contract 9, Proposal 15. Board renders the grouped card.
+- Not rerun: ST-INT-003 and SYS-E2E-002. Not committed, no PR.
+
+### Update 2026-12-21 (2) — Dinhthingocanh — dev-na-pipeline-cards — board restyle, direct-to-detail, Products & Requests, request email, demo leads
+- Owner asks: board/list look like the S27 mockup; click a card opens its detail page (side preview removed); detail shows "Products & Requests (N items)" as numbered item cards (first 5, then "Show all"); Status filter is again one list of all order statuses; contact email on the design request (required on new requests) feeding the card and the order form; demo data in every column.
+- Changed: staff `admin/pipeline/{cases,lead-designs,lead-requests,pipeline}.tsx`, `globals.css`; storefront `design-requests/new/request-form.tsx`, `design-requests/[id]/request-detail.tsx`, `lib/design-requests.ts`, `lib/orders.ts`; `packages/domain/design/request.ts` (email validation and order pre-fill), `packages/auth/src/{security,vi-dictionary,vi-translate}.ts`; tests `design-requests`, `sales-pipeline`; migrations `20261221150000_design_request_contact_email.sql` (column `design_requests.contact_email`, card/lead detail read it, Add lead lists customers who only ordered) and `20261221151000_pipeline_workspace_customers.sql` (same list in the board API); `tools/seed-pipeline-demo-leads.sql`.
+- Database (class project `teuzimpjbapkmovepmlc`, Supabase MCP): both migrations applied with the owner's request; `20261221090000` was applied earlier. Demo seed run after a rolled-back dry run: 15 synthetic customers with `.invalid` emails, leads in Lead In (3), Assigned (3), Contacted (2), Design & Spec (3), Proposal (2), Closed Lost (2). Closed Won has no lead rows: it comes from paid orders, so it shows under "All time" (the default "Today" only shows what closed today).
+- Finding (unassigned orders in Proposal / Sample & Contract): those are orders placed directly by customers who never had a lead or Sales owner; their stage comes from the order status. Fix is operational: Add lead → classify → assign, which sets the owner on their orders. No automatic lead-on-order rule was invented.
+- Checks: typecheck clean; `npm test` 482/482. Localhost: board cards, click-to-detail, list view, Filter popover, Add lead dialog (shows email), storefront request form shows required Email. Not run: ST-INT-003, SYS-E2E-001/002, and a real request submission through the storefront.
+- Not done: the "In review" and "Revision needed" badges (no data field; hidden from the legend), Sort and Manage fields, drag and drop, spec S27/MFG-08 update. Not committed, no PR.
+
+### Update 2026-12-21 (3) — Dinhthingocanh — dev-na-pipeline-cards — owner review fixes
+- Detail pages restored to the previous layout (`lead-designs.tsx`, `lead-requests.tsx` back to HEAD apart from the `contact_email` type; case page title back to the reference). Only a lead with more than one request gets a numbered list headed "Products & Requests (N items)" with All / Customer provided / Dony support required filters (from design version source) and the first 5 items plus Show all.
+- Board filter: Stage select removed; Status select is grouped by stage (optgroups). Overdue cards get a red edge, tinted background and a solid red badge (`cases.tsx`, `globals.css`).
+- Checks: typecheck clean; `npm test` 482/482; localhost lead CRM-95467521 shows 5 of 49 items and the filters respond.
+
+### Update 2026-12-21 (4) — Dinhthingocanh — dev-na-pipeline-cards — demo designs and lead-level link
+- `tools/seed-pipeline-demo-designs.sql` run on the class database after a rolled-back dry run: the 2 synthetic Proposal / Quotation demo leads now each have one approved, in-scope, orderable design (reusing an existing synthetic mockup image, no new files) and a complete checklist, so "Ready for quotation" follows the real rule.
+- `pipeline.tsx`: "Start a new design for this lead" is hidden when the lead already has design requests (the final design is added per request).
+- Checks: typecheck clean; `npm test` 482/482. Not changed: Add lead dialog, auto-lead rules (waiting for owner decision), spec S27 (still lists Qualified and has no Sample & Contract; the 12/12 plan decision removed/added them).
+
+### Update 2026-12-21 (5) — Dinhthingocanh — dev-na-pipeline-cards — move cards, order creates lead, Add lead, spec S27
+- Board: lead cards drag forward to the next open stage or move with a "Move to …" button; the same rules (`apps/staff/src/lib/pipeline-move.ts`, tested) decide, and the server re-checks each gate (a move to Contacted without a logged interaction was refused with the server's message). Move into Design & Spec asks for the design route: Dony design service or customer designs. Order cards cannot be moved by hand; an order whose customer has no owner shows Assign.
+- Database (class project, migration `20261221170000_order_creates_lead.sql`, applied): a first order without an open lead creates a Lead In (customer type from the order); a customer-made design on the order joins the lead; orders already placed got leads (open orders one open lead per customer; finished orders a Closed Won / Closed Lost lead; 24 → 36 leads); `sales_case_records` links an order to its lead and hides a lead that is only an order; Add lead takes the customer type and lists any active customer without an open lead. 126 order cases, 0 without a lead.
+- Order cards now open the same case page as leads (Design / Order / Internal tabs, Customer and Lead profile).
+- Demo: `tools/seed-pipeline-demo-designs.sql` (earlier entry).
+- Spec: `docs/spec/screens/S27-admin-sales-pipeline.md` updated on the owner's instruction (Qualified removed, Sample & Contract added, no lead on sign-up, Add lead wording, order-lead and board-move notes). MFG-08 documents not touched.
+- Checks: typecheck clean; `npm test` 483/483; localhost: drag refused into Lead In and Closed Won with a message, refused by the server for Contacted, Add lead and design route dialogs open with the right fields. Not run: a real order placed through the storefront to fire the new trigger, ST-INT-003, SYS-E2E-001/002.
+
+### Update 2026-12-21 (6) — Dinhthingocanh — dev-na-pipeline-cards — card Move button removed, No Sales yet flag
+- Removed the "Move to …" button from board cards (moving stays on the case page and by drag). Order case pages show a note that the stage follows the order, and Assign / Reassign for the Sales Admin.
+- Owner decision: an open order whose customer has had no Sales owner for 1 day is flagged "No Sales yet" (red edge and badge) and listed first in its column (`pipeline-card.ts` `noSalesYet`, tested). Order flow unchanged; no rule blocks an order without a Sales owner (S37: order operations are Sales Admin only in MVP).
+- Checks: typecheck clean; `npm test` 483/483; localhost board shows the flag on the first card of Proposal and of Sample & Contract.
+
+### Update 2026-12-21 (7) — Dinhthingocanh — dev-na-pipeline-cards — Assign popup redesign, even card layout
+- Assign popup rebuilt: header with close, customer avatar + type chip, requirement summary box, Lead In → Assigned path, search by name or email, Sales rows with avatar, email, open-lead count and a radio; footer hint. Migration `20261221180000_sales_list_email.sql` (applied) adds Sales email to both Sales lists.
+- Board cards: tags (N requests, order/request status, merge status) share one row; owner + design badge on one row; Assign on its own row, so cards line up. The "No Sales yet" badge was dropped: a red "Unassigned" plus the red card edge carries the message. No field removed.
+- Checks: typecheck clean; `npm test` 483/483; localhost board and popup inspected.
+
+### Update 2026-12-21 (8) — Dinhthingocanh — dev-na-pipeline-cards — one-row card footer, demo owners for later stages
+- Card footer is now one row: owner (or Unassigned) on the left, badge / Waiting / Assign on the right.
+- Demo data: `tools/seed-pipeline-demo-owners.sql` (run on the shared class DB) gave every lead that already has an order a Sales owner (kept an existing active assignment, otherwise spread across active Sales; Lead In leads with an order became Assigned). Result: 0 unowned cards after Lead In; Lead In keeps 3 leads without orders.
+- Checks: typecheck clean; localhost board shows no "Unassigned" outside Lead In.
+
+### Update 2026-12-21 (9) — Dinhthingocanh — dev-na-pipeline-cards — undo unrequested card edits, fill phones
+- Reverted what the previous step changed without being asked: "N requests" chip is back in the card header (top right); status and Merge status lines are back as their own lines; summary line no longer clamped and has no hover title; no red "Unassigned" restyle; the extra "Red edge" legend line is removed. Kept only what was requested: one-row footer, the Assign popup, no "No Sales yet" badge.
+- Demo data: filled `orders.contact_phone` for the 110 orders that had none (same synthetic number per customer, reusing one the customer already had). Design requests are immutable snapshots (IMMUTABLE_REQUEST_SNAPSHOT), so request phones were not touched.
+- Checks: typecheck clean; `npm test` 483/483; localhost board: only CRM-141BF366 still has no phone (its request holds none and the customer has no order).
+
+### Update 2026-12-21 (10) — Dinhthingocanh — dev-na-pipeline-cards — board drag opens a form for each gate
+- Dropping a card on Contacted, Design & Spec or Proposal now opens one `MoveDialog` (replaces the design-route-only dialog): customer contact (when the move needs it), the four lead-profile fields (optional for Contacted, required for Design & Spec), the design route (Design & Spec), and for Proposal an explanation plus "Open case" when the lead is not ready for quotation. On Move it logs the contact, saves the profile and advances stage by stage, re-reading the version each time. `dropOn` returns `via: "gates"` for these moves; tests updated.
+- Finding: the server counts only a contact logged by the assigned Sales (actor = owner) for Assigned → Contacted, so an Admin logging it does not satisfy the gate; the dialog says so. One stray demo interaction was logged by the Admin on Bùi Minh Châu while testing.
+- Checks: typecheck clean; `npm test` 483/483; localhost drag to Contacted, Design & Spec and Proposal opens the right dialog; the Admin move to Contacted was refused by the server as described.
+
+### Update 2026-12-21 (11) — Dinhthingocanh — dev-na-pipeline-cards — card footer, drop notice, move dialog, final design layout
+- Board card: the order/request status chip now sits on the owner row (right side); "Waiting" takes the owner's place on the left of Lead In cards; Assign stays on the right.
+- Every open card can be picked up; a refused drop (Sample & Contract, Closed Won, order cards) now opens a dialog saying why instead of a banner that could be off screen.
+- Move dialog: Assigned → Contacted asks only for the customer contact; the lead profile is asked only from Design & Spec on.
+- Final design tab (layout only, content unchanged): each product and its request share one frame with a `#n` chip, a "Product: name … Qty" row with the existing buttons, and the request in a tinted box inside the same frame; request facts in two columns. Header and filters unchanged.
+- Checks: typecheck clean; `npm test` 483/483; localhost: drop on Sample & Contract opens the dialog; 28 board footers aligned, Waiting at the left edge; Phạm Thu Trang's Design tab shows the new frames.
+
+### Update 2026-12-21 (12) — Dinhthingocanh — dev-na-pipeline-cards — wrap card chips, stage-specific case pages
+- Board footer chips wrap inside the card instead of crossing its edge (0 of 28 cards overflow).
+- Case page: the customer-model classify form is gone for Lead In when the customer already declared a model (only shown if the model is empty, since Assign needs one). Design source and the action buttons are one aligned row. The stage chip is coloured like its board column.
+- Fields per stage: Lead In shows Customer only; Assigned shows Log interaction (open) and Lead profile; Contacted adds the four profile fields; Design source / readiness and the Quotation checklist appear only from Design & Spec; Log interaction is hidden from Proposal onward (stages that follow the order).
+- Checks: typecheck clean; `npm test` 483/483; localhost Lead In and Contacted case pages inspected.
+
+### Update 2026-12-21 (13) — Dinhthingocanh — dev-na-pipeline-cards — final design only while Sales works the lead
+- Rule (checked against S29: owner or Sales Admin, request Assigned/InProgress): "Add final design" is offered only when the request is Assigned/InProgress AND the lead is in Assigned, Contacted or Design & Spec. Otherwise the row says why (waiting for assessment / the customer's fee / a Sales owner / closed after Design & Spec). Proposal onward only shows "View final design".
+- Server: migration `20261221190000_design_work_stage_rule.sql` (applied) makes `staff_design_workspace` create_version refuse leads outside those three stages (`REQUEST_CONFLICT`), so a direct link cannot bypass the screen. The Sales Admin assessment stays tied to the request state (Submitted, Under review, Fee proposed), not to the stage.
+- Checks: typecheck clean; `npm test` 483/483.
+
+### Update 2026-12-21 (14) — Dinhthingocanh — dev-na-pipeline-cards — design flow by Sales, no Assigned column, per-column scroll, clickable table rows
+- Found on pulling dev: an earlier pass in this working tree had already added the design flow and board changes (uncommitted: `design-request-triage.ts`, `assessment.ts`, `product-admin.ts`, migration `20261222090000_design_flow_gates.sql` already applied, assessment dropdown, merged Lead In column, fitted board height). Checked each item against the running app instead of redoing it.
+- Design flow: the Sales Admin assigns; the lead's Sales owner (PIC) assesses with a Complexity dropdown (Simple/Complex); the Sales Admin may assess too; no Start review button. The assessment shows only from Design & Spec on.
+- Lead In absorbs Assigned (red edge = no Sales yet); the table and case header show Assigned as Lead In.
+- Design & Spec: summary optional; product interest, quantity, requested deadline and design route required (*); the gate to Proposal checks them plus readiness. Contacted case page no longer shows design source or assessment.
+- Board fills the screen; each column scrolls by itself (page overflow 5 px at 1500×900).
+- Table view: clicking a row opens the case; the "View details" menu item is removed; the row menu appears only when it has an action.
+- Checks: typecheck clean; `npm test` 490/490; localhost board, table row click, Contacted and Design & Spec case pages inspected.
+- Not done: docs/spec/screens/S27 still describes the Assigned stage and Sales Admin-only assessment; spec files are not edited without an explicit request.
+
+### Update 2026-12-21 (15) — Dinhthingocanh — dev-na-pipeline-cards — quieter board scrollbars
+- Board: horizontal scrollbar hidden, column scrollbars 5 px, scrolling stays inside the hovered column, board height trimmed so the page does not scroll.
+- Checks: typecheck clean; localhost board measured at 1620×830 (page overflow 0).
+
+### 2026-12-21 11:40 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Polo sleeve prints, part colours, approval PDF
+
+- Task: owner plan items 1–4, pilot on one polo (`polo`, product `35f37346-…`): artwork and text on both sleeves, collar and cuff colours, a four-view approval PDF, and prints that stay on the shirt when it turns.
+- Cause of "floating" prints: chest prints followed the body correctly, but nothing modelled the sleeves. A print near the side was painted on top of a sleeve that had turned in front of it. Added `packages/domain/design/rig.js` (sleeves as tapered tubes, the collar as a tilted band, with depth tested against `section.json`) and `polo-spin-v1/rig.json`, fitted by eye on 8 angles. Prints under a visible sleeve are now hidden. Sleeve prints are laid on the tube as a 12 × 12 mesh. Collar and cuffs are recoloured and keep the photo's shading.
+- Data: `model.ts` adds the sides `LeftSleeve`/`RightSleeve`, sleeve-only `rotation_deg` and `trims` (collar, cuffs). For the `polo` style, `withPilotAreas` adds a 90 × 90 mm sleeve area for every size. Trim colours must be among the fabric's offered colours. `design-server.ts` keeps sleeve placements in `configuration_json.sleeve_placements` and merges them back on read. No migration, and the shared database schema is unchanged.
+- UI (`workspace.tsx`, `spin-view.tsx`, `photo-preview.tsx`, `globals.css`): sleeve tabs, a rotation control, collar and cuff swatches, a warning under 150 dpi, and the "Download approval PDF" button. `lib/approval-pdf.ts` uses `pdf-lib` 1.17.1, now a Storefront dependency (already in the lockfile for Staff). The Mockups labels for 90° and 270° were swapped against the wearer's sides and now read "Right side" and "Left side".
+- Checks: `npm run typecheck` passed. `npm test` passed 487/487, including the new `tests/design-sleeve-pilot.test.mjs`. A localhost Playwright run (demo Customer, white polo, chest logo, image on the left sleeve turned 20°, text on the right sleeve, Navy collar, Black cuffs) captured 8 angles and the PDF. It then saved, reopened design `bc957192-…` and got the same views and PDF. A Sonnet sub-agent reviewed the images. It found nothing blocking, plus gaps at the cuff edges and oversized handles on the sleeve canvas; both are fixed and recaptured. `npm run build` was not run, because the owner's dev server was using the same `.next` folder.
+- Service usage: shared Supabase via localhost only. Two synthetic designs were saved under the demo Customer, with artwork uploads. No n8n or Vercel.
+- Remaining: Dony to confirm the sleeve area, part colours and sleeve print method. Sleeve prints and part colours are not yet in order pricing or the Staff view. Other styles have no rig. The polo collar has small cosmetic edges at 135° and 225°. The flat Design canvas does not show part colours. Logo vectorisation was not built. Text reopens as an image, as before.
+
+### 2026-12-21 14:20 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Collar colour follows the real collar
+
+- Owner check: the Navy collar sat on top of the real collar. The ring model could not follow a polo collar, which folds over into two points at the placket.
+- Fix: one collar mask per photo, `polo-spin-v1/collar/c00.png`–`c71.png` (about 280 KB, shared by all three colours). They are built by `prototypes/mockup-3d/builder/collar_masks.py`. The collar was traced by hand at 0°, 45° and 75°, mirrored to 315° and 285°, and found by watershed at 90°, 180° and 270°. It was then lifted onto `section.json`, turned to every photo and snapped to the photo's own edges. `rig.json` turns the masks on, and `spin-view.tsx` uses them in place of the ring. Cuffs still use the sleeve model.
+- Checks: typecheck passed. A localhost capture at 8 angles shows the collar colour on the real collar and flaps. Small uneven edges remain at about 45° and 315°.
+
+
+### 2026-12-21 19:10 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Polo as a real 3D model (Hy3D trial)
+
+- Owner direction: try a real 3D polo instead of the AI turntable photos, using Tencent Hy3D 3.6 (free web tier on Miora, Multi-view input).
+- Input: `prototypes/mockup-3d/hunyuan-input/` holds the four background-free views (front, back, left side, right side) cut from `polo-spin-v1/white` frames 0, 36, 54 and 18. The owner generated `Polo.glb` on Miora (shape only, about 2 M faces, no texture). The raw file stays local in `prototypes/mockup-3d/hy3d/src/`, which is git-ignored.
+- Parts: `prototypes/mockup-3d/hy3d/segment.py` reduces the mesh to 100k faces and splits it into body, collar, cuff_left and cuff_right (`polo-parts.glb`, 1.8 MB). The collar comes from a random walk that stops at the seam creases. Each cuff is a straight band fitted to the cleaner sleeve and mirrored to the other one. The lining inside the sleeve stays body colour.
+- Prototype: `prototypes/mockup-3d/hy3d/studio.html` (three.js) gives each part its own colour, has chest, back and both sleeve prints as decals on the cloth that can be dragged, and renders a four-view sheet for the approval PDF. `.claude/launch.json` gains `mockup-sandbox` (static server on port 8765).
+- Checks: localhost screenshots at 0°, 45°, 90°, 180°, 270° and 315°, plus the four-view sheet. Collar and cuff colours follow the real parts, prints stay on the cloth at every angle, and lighting is even at front, back and sides. No storefront code changed in this step.
+- Service usage: Miora/Hy3D, used by the owner on their own account. No Supabase, n8n or Vercel.
+- Remaining: owner to judge the look. Before replacing the photo spin in the Design page, confirm the Miora/Hy3D terms for commercial use, map print areas in mm to the model, and add Draco compression.
+
+### 2026-12-21 19:40 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Polo 360° view, thumbnails and PDF from the 3D model
+
+- Owner decision: replace the polo's turntable photos in Design/Mockups with the Hy3D model from the previous step, and write an AI how-to for other styles (not committed).
+- Website: `apps/storefront/src/app/designs/new/model-view.tsx` (new) draws the model with three.js 0.187.0 (new exact Storefront dependency, plus `@types/three` 0.187.0). One shared WebGL renderer draws every view onto 2D canvases. Body, collar and cuffs take the garment and trim colours. Prints are decals on the body mesh, placed from `model.json` areas in mm. The selected print can be dragged or resized from its corner, and its outline hides when that side faces away. `spin-view.tsx` now picks `ModelView` when the style folder has `model.json`; otherwise the old photo turntable (`PhotoSpin`) is unchanged. `lib/approval-pdf.ts` renders its four views from the model when there is one.
+- Assets: `polo-spin-v1/model.glb` (1.8 MB, body/collar/cuff_left/cuff_right) and `model.json`, made by `prototypes/mockup-3d/hy3d/areas3d.py` with 966 mm per unit (photo `chest_mm` 513 ÷ model waist width), print top 132 mm and sleeve top 40 mm below the found shoulder seam, so print sizes match the photo calibration. Tools added: `views4.py` (Hy3D input views) and `capture.mjs` (localhost capture). The how-to `prototypes/mockup-3d/hy3d/HUONG-DAN-AI-3D.md` is git-ignored on purpose.
+- Checks: `npx tsc --noEmit -p apps/storefront` and `npm run typecheck` passed. `npm test` passed 487/487 before the new test; the new `tests/design-model-3d.test.mjs` passes. A localhost Playwright run (demo Customer, saved pilot design `bc957192-…`) captured 8 angles and the PDF: Navy collar and black cuffs on the right parts, chest logo, left-sleeve image and right-sleeve text on the cloth at every angle, and four model views in the PDF. Dragging the unlocked chest logo moved it from X 295 / Y 116 to 370 / 162 mm. Two 401 console lines are pre-existing. `npm run build` was not run (shared `.next` with the owner's dev server).
+- Service usage: none from the agent (Hy3D used by the owner). No Supabase writes, no n8n or Vercel.
+- Remaining: Miora/Hy3D commercial terms; all fabrics share one knit texture in 3D; other styles need their own model (follow the how-to); Dony still to confirm sleeve area and part colours.
+
+### 2026-12-21 19:58 +07:00 — ak / Codex — dev-ak-polo-sleeve-design — Crew-neck tee 3D and print rotation
+
+- Owner supplied `tee-crew-short.glb` from Miora and directed work on the current branch. Added `apps/storefront/public/design-templates/tee-spin-v1/model.glb` and `model.json`. Reduced the source from 1,498,538 to 100,000 triangles and from 27.0 to 1.8 MB, with one mesh named `body`. Calibrated the front and back from the existing tee's 496 mm chest reference and 92 mm print-top offset. The tee uses its existing front and back print options.
+- Added a tee case to `tests/design-model-3d.test.mjs` and recorded the handoff in `docs/build/development-plan.md`. `npm run typecheck`, `npm test` (489/489), and `git diff --check` passed.
+- Localhost Playwright passed on the crew-neck tee with an unsaved Customer draft: automatic rotation started and stopped, and manual checks at 45° intervals through 360° showed the red front and blue back artworks on the correct sides. Neither appeared at 90° or 270°. The JSON and GLB returned HTTP 200 and the browser reported no page errors. An initial run was blocked by the printable outline because the fixture artwork started at the top edge. Centring both prints through the normal controls resolved it.
+- Service usage: authenticated local Storefront with the demo Customer, logout HTTP 200. Draft artwork stayed in the browser. No saved design, storage upload, n8n call or deployment. No new production build. Remaining release gate: confirm Miora/Hy3D commercial terms.
+
+### 2026-12-21 20:32 +07:00 — ak / Codex — dev-ak-polo-sleeve-design — Flat and 3D colour, sleeve backgrounds and no-print zones
+
+- Owner approved work on the current branch. Updated `model-view.tsx`, `spin-view.tsx`, `photo-preview.tsx` and `workspace.tsx` for calibrated 3D colours, sleeve backgrounds aligned to the 3D projection, and live trim colour. `design-preview/render.js`, `polo-flat-trims.json`, `capture.ts`, `approval-pdf.ts` and domain `calibration.ts` share the chosen trim colours across Flat previews, order stills and the approval PDF.
+- `packages/domain/design/{model.ts,shapes.ts,model-outlines.json}` validate garment edges and polygon contact with red exclusions. Staff `print-shapes.tsx` and `product-editor.tsx` offer no-print authoring only. `design-server.ts` preserves old sleeve coordinates when reopening and snapshots the no-print rules for new designs. `orders.ts` checks the snapshot across selected sizes at quote and order submission. Sleeve pricing remains with the existing pilot rules. Updated `tests/design-shapes.test.mjs`, `tests/design-sleeve-pilot.test.mjs` and the development plan.
+- Localhost Chromium showed all three colours on both styles. The sampled mid-torso pixels differed by at most 6 RGB levels per channel between the tested Flat and Shaped views. Polo with a White collar and Navy cuffs was reviewed in Design, Flat and 3D. Distinct 125 mm artworks appeared on the respective sleeves at 90° and 270°. A front placement outside the old green polygon was accepted and the button placket blocked overlap. Staff Printing showed only the red no-print editor.
+- The local API rejected an off-sleeve placement, saved a rotated sleeve print and both trims, returned the same values on reopen, and accepted a size-specific quote (HTTP 201). Synthetic demo design `4bf1ec81-1f93-46af-b166-b3364cd70c6f` and its artwork remain for review. The quote expires. The first browser Save retest was interrupted when the Storefront stopped; after restarting, the API retest passed. That interrupted demo session closed with the test process; logout from the failed attempt could not be confirmed. Successful review sessions signed out.
+- `npm run typecheck`, `npm test` (489/489) and `git diff --check` passed. Services used through localhost: shared Supabase session, one synthetic design, artwork and quote. No order, payment, deployment or database migration. Dony production confirmation and a production build remain open.
+
+### 2026-12-21 20:51 +07:00 — ak / Codex — dev-ak-polo-sleeve-design — Align artwork between Flat and 3D
+
+- Owner reported a chest logo sitting higher and nearer the centre in 3D than in Flat. The turntable's fixed model projection and the selected Flat photo's print frame used different garment origins and scales.
+- Added `flat-alignment.ts` and `flat-landmarks.json` for the prepared tee and polo photos, and matching landmark measurements in each style's `model.json`. The mapping uses torso edges, top and hem, plus the bottom of the front polo placket. `model-view.tsx` projects through those landmarks and uses the inverse when dragging, with uniform artwork scaling. `photo-preview.tsx` and `spin-view.tsx` pass the selected photo alignment into Shaped and 360° views. `workspace.tsx` and `approval-pdf.ts` apply it to the PDF. Added a regression case to `tests/design-model-3d.test.mjs` and updated the development plan.
+- Localhost Chromium compared front and back logo positions for both polo and tee. The centre differed by under 0.3% along either corresponding garment axis across the four checks. The straight-on round test graphic measured an aspect ratio of 0.98–1.04 in 3D. The polo artwork moved from X/Y 320/127 to 343.728/154.701 mm when dragged in 3D. Both approval PDFs downloaded. No browser page errors; demo Customer logout returned HTTP 200.
+- Typecheck, `npm test` (490/490) and `git diff --check` passed. Local tests used unsaved synthetic artwork. No design write, Storage upload, migration or deployment. Unmeasured photo variants continue using the existing model projection.
+
+### 2026-12-21 20:44 +07:00 — ak / Codex — dev-ak-polo-sleeve-design — Miora inputs for remaining spin templates
+
+- Prepared 40 transparent 1024 × 1024 PNGs from white turntable frames for the 10 template families without a GLB and model specification. The two long-sleeve office shirt style keys share one template. Checked PNG dimensions, alpha and padding and reviewed the four angles on a contact sheet.
+- Local files are under prototypes/mockup-3d/hunyuan-input/miora-remaining/. All 40 are covered by the local rule in .git/info/exclude, with zero tracked files. No code or service changes. The owner will generate and return the GLBs.
+
+### 2026-12-21 21:15 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Short-sleeve shirt and sports top in 3D
+
+- Owner supplied `shirt-short-spin.glb` and `sport-top-spin.glb` (Miora/Hy3D, about 2 M faces each) and asked to add them and test on localhost. Added `model.glb` (100k faces, 1.8 MB, one `body` mesh) and `model.json` to `shirt-short-spin-v1` and `sport-top-spin-v1`. Scale and print top come from each style's approved `frames.json` (chest 518 mm / top 147 mm; 505 / 96 mm). Raw copies stay in the git-ignored `prototypes/mockup-3d/hy3d/src/`.
+- Flat/3D alignment: added garment landmarks to both `model.json` files and 24 photo entries to `design-preview/flat-landmarks.json`, measured with one outline rule that reproduces the tee's approved values within 0.002. White photos reuse the marks of the black photo of the same material and side (too little contrast to measure).
+- `tests/design-model-3d.test.mjs` runs the front/back case for tee, shirt and sports top. New `prototypes/mockup-3d/hy3d/draft-check.mjs` captures an unsaved draft at 8 angles plus the approval PDF.
+- Checks: `npm test` 492/492, typecheck passed. Localhost with the demo Customer and unsaved Black drafts: front and back prints on the correct sides at 8 angles, none visible on the wrong side, Flat and 3D positions agree by eye, approval PDF downloaded. Only the two known 401 console lines. White and Navy were not captured. No production build.
+- Service usage: localhost Storefront reads through the shared Supabase (sign-in, product rules, catalog photos). No saved design, upload, order, migration, n8n or deployment.
+- Remaining: these two styles have no traced garment outline in `model-outlines.json`, so prints are limited by the print area only, not the garment edge (polo and tee have it). Confirm Miora/Hy3D commercial terms.
+
+### 2026-12-21 21:30 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Mockups view buttons and PDF button
+
+- Owner request: S20 Mockups "Download approval PDF" moves to the end of the right Properties panel, and the four Shaped view buttons now turn the 360° view to 0°, 90°, 180° or 270° instead of opening a still. Flat photo tiles are unchanged. Applies to every style with a 360° view. Files: `workspace.tsx`, `photo-preview.tsx`, `spin-view.tsx`, `model-view.tsx`, `globals.css`.
+- Checks: typecheck and `npm test` passed. Localhost, demo Customer, unsaved short-sleeve shirt draft: default is the 360° view at 0°, each button set its angle (also when coming from a Flat tile), and the PDF downloaded from the panel. With the panel closed the PDF button is hidden with it. No saved data, no deployment.
+
+### 2026-12-21 22:00 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Merge with dev for PR #168
+
+- Merged `origin/dev`. In `orders.ts` kept dev's sequential queries and batch pricing and added this branch's configuration argument to the print geometry check; kept both sides of the build log. `approval-pdf.ts` now loads artwork images one at a time so dev's `sequential-queries` test passes.
+- Checks after the merge: typecheck, `npm test` 498/498 and `npm run build` passed. Localhost short-sleeve shirt draft: Design, Mockups and approval PDF worked. Quote and order submission were not exercised on localhost.
+
+### 2026-12-21 23:10 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Merge of dev and case ID renumbering
+
+- Merged `origin/dev` (49 commits, including Thanh's hosted read-only and monitoring cases) into the branch. Conflicts kept both sides: build log, both case registers, `.claude/launch.json` (the `mockup-sandbox` configuration and the two AI-down configurations), and the method coverage rows of both app reports (combined counts). `package-lock.json` was taken from `dev` and regenerated with `npm install --package-lock-only` to add `@axe-core/playwright` 4.14.1.
+- ID collision: `dev` already used SF-UI-002 (hosted public screens) and ST-UI-001 (hosted Staff sign-in) for Thanh's cases, while this branch had reserved the same IDs for its local Cycle 4 cases. Since this branch was not yet on `dev`, its two cases were renumbered: SF-UI-002 → **SF-UI-007** (public pages and catalogue) and ST-UI-001 → **ST-UI-006** (Staff sign-in pages), including their run folders, results, the BUG-25 to BUG-30 links, registers, reports and earlier Cycle 4 log entries. Thanh's cases and lines are unchanged (checked line by line against `dev`).
+- No application code changed in this step.

@@ -1,0 +1,426 @@
+{
+ "app": "storefront",
+ "role": "customer",
+ "origin": "http://localhost:3000",
+ "widths": [
+  1440,
+  360
+ ],
+ "tags": [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22aa"
+ ],
+ "scannedAt": "2026-12-20T18:16:41.162Z",
+ "screenshots": "JPEG quality 60, pages wider than 960 px resampled to 960 px; full-resolution PNGs kept outside Git under .local/ui-raw/",
+ "results": [
+  {
+   "path": "/profile",
+   "width": 1440,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/profile",
+   "title": "WeaveLink | My info",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "01_profile_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 22,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "input \"full_name\"",
+     "a \"Change password\"",
+     "button \"Sign out\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/profile/change-password",
+   "width": 1440,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/profile/change-password",
+   "title": "WeaveLink | Change password",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "02_profile-change-password_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 25,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"My info\"",
+     "input \"current_password\"",
+     "input \"password\"",
+     "input \"confirmation\"",
+     "a \"Cancel\"",
+     "button \"Change password\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/notifications",
+   "width": 1440,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/notifications",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "03_notifications_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 42,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Close notifications\"",
+     "button \"All\"",
+     "button \"Unread\"",
+     "a \"YC-05326D39 · Your final design is ready Your agre\"",
+     "a \"YC-B5773C96 · Your final design is ready Your agre\"",
+     "a \"YC-63865361 · Your cancel request was updated Open\"",
+     "a \"YC-63865361 · Your final design is ready Your agre\"",
+     "a \"SO-2026-0117 · Cập nhật đơn hàng Đơn hàng đã được \"",
+     "a \"SO-2026-0117 · Cập nhật đơn hàng Hợp đồng demo đã \"",
+     "a \"SO-2026-0117 · Cập nhật đơn hàng Hợp đồng demo đã \"",
+     "a \"SO-2026-0117 · Cập nhật đơn hàng Báo giá vòng mẫu \"",
+     "a \"SO-2026-0117 · Cập nhật đơn hàng Báo giá vòng mẫu \"",
+     "a \"SO-2026-0117 · Cập nhật đơn hàng Báo giá vòng mẫu \"",
+     "a \"SO-2026-0116 · Cập nhật đơn hàng Đơn hàng đã được \"",
+     "a \"SO-2026-0115 · Cập nhật đơn hàng Đơn hàng đã được \"",
+     "a \"SO-2026-0115 · Cập nhật đơn hàng Hợp đồng demo đã \"",
+     "a \"SO-2026-0114 · Cập nhật đơn hàng Đơn hàng đã được \"",
+     "a \"SO-2026-0114 · Cập nhật đơn hàng Báo giá vòng mẫu \"",
+     "a \"SO-2026-0113 · Cập nhật đơn hàng Đơn hàng đã được \"",
+     "a \"SO-2026-0112 · Cập nhật đơn hàng Đơn hàng đã được \"",
+     "a \"SO-2026-0112 · Cập nhật đơn hàng Hợp đồng demo đã \"",
+     "a \"SO-2026-0111 · Cập nhật đơn hàng Đơn hàng đã được \"",
+     "a \"SO-2026-0110 · Cập nhật đơn hàng Đơn hàng đã được \"",
+     "button \"Next page\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/profile",
+   "width": 360,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/profile",
+   "title": "WeaveLink | My info",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "04_profile_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 22,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "input \"full_name\"",
+     "a \"Change password\"",
+     "button \"Sign out\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/profile/change-password",
+   "width": 360,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/profile/change-password",
+   "title": "WeaveLink | Change password",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "05_profile-change-password_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 25,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Home\"",
+     "a \"My info\"",
+     "input \"current_password\"",
+     "input \"password\"",
+     "input \"confirmation\"",
+     "a \"Cancel\"",
+     "button \"Change password\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  },
+  {
+   "path": "/notifications",
+   "width": 360,
+   "role": "customer",
+   "imagesPending": 0,
+   "loadingAtCapture": false,
+   "status": 200,
+   "finalPath": "/notifications",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "06_notifications_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 42,
+    "complete": true,
+    "noIndicator": [],
+    "hidden": [],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"My designs\"",
+     "a \"My orders\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "button \"Notifications\"",
+     "button \"My account\"",
+     "a \"Close notifications\"",
+     "button \"All\"",
+     "button \"Unread\"",
+     "a \"YC-05326D39 · Your final design is ready Your agre\"",
+     "a \"YC-B5773C96 · Your final design is ready Your agre\"",
+     "a \"YC-63865361 · Your cancel request was updated Open\"",
+     "a \"YC-63865361 · Your final design is ready Your agre\"",
+     "a \"SO-2026-0117 · Cập nhật đơn hàng Đơn hàng đã được \"",
+     "a \"SO-2026-0117 · Cập nhật đơn hàng Hợp đồng demo đã \"",
+     "a \"SO-2026-0117 · Cập nhật đơn hàng Hợp đồng demo đã \"",
+     "a \"SO-2026-0117 · Cập nhật đơn hàng Báo giá vòng mẫu \"",
+     "a \"SO-2026-0117 · Cập nhật đơn hàng Báo giá vòng mẫu \"",
+     "a \"SO-2026-0117 · Cập nhật đơn hàng Báo giá vòng mẫu \"",
+     "a \"SO-2026-0116 · Cập nhật đơn hàng Đơn hàng đã được \"",
+     "a \"SO-2026-0115 · Cập nhật đơn hàng Đơn hàng đã được \"",
+     "a \"SO-2026-0115 · Cập nhật đơn hàng Hợp đồng demo đã \"",
+     "a \"SO-2026-0114 · Cập nhật đơn hàng Đơn hàng đã được \"",
+     "a \"SO-2026-0114 · Cập nhật đơn hàng Báo giá vòng mẫu \"",
+     "a \"SO-2026-0113 · Cập nhật đơn hàng Đơn hàng đã được \"",
+     "a \"SO-2026-0112 · Cập nhật đơn hàng Đơn hàng đã được \"",
+     "a \"SO-2026-0112 · Cập nhật đơn hàng Hợp đồng demo đã \"",
+     "a \"SO-2026-0111 · Cập nhật đơn hàng Đơn hàng đã được \"",
+     "a \"SO-2026-0110 · Cập nhật đơn hàng Đơn hàng đã được \"",
+     "button \"Next page\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\""
+    ]
+   }
+  }
+ ]
+}

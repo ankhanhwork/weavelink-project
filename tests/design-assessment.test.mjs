@@ -21,12 +21,13 @@ test("Staff plan 1.3 / S27 §3.11: review, assess and reject follow MFG-05 state
   assert.equal(assessmentBlocked("Submitted", "review", true), null);
   assert.equal(assessmentBlocked("UnderReview", "review", true), "REQUEST_CONFLICT");
   assert.equal(assessmentBlocked("UnderReview", "assess", true), null);
-  assert.equal(assessmentBlocked("Submitted", "assess", true), "REQUEST_CONFLICT");
+  assert.equal(assessmentBlocked("Submitted", "assess", true), null); // no separate Start review step (2026-12-22)
   assert.equal(assessmentBlocked("FeeProposed", "assess", true), null);
   assert.equal(assessmentBlocked("Approved", "assess", true), "REQUEST_CONFLICT");
-  // Reject only from UnderReview (S27: UnderReview → Rejected).
+  // Reject from Submitted or UnderReview.
   assert.equal(assessmentBlocked("UnderReview", "reject", true), null);
-  for (const state of ["Submitted", "FeeProposed", "Approved", "Assigned", "Cancelled"]) assert.equal(assessmentBlocked(state, "reject", true), "REQUEST_CONFLICT");
+  assert.equal(assessmentBlocked("Submitted", "reject", true), null);
+  for (const state of ["FeeProposed", "Approved", "Assigned", "Cancelled"]) assert.equal(assessmentBlocked(state, "reject", true), "REQUEST_CONFLICT");
 });
 
 test("Staff plan 1.4 / S27 §3.11: committed due date is absolute, in the future and only for assigned requests", async () => {

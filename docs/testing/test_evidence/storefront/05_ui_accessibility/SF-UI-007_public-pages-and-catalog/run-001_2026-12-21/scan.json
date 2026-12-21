@@ -1,0 +1,463 @@
+{
+ "app": "storefront",
+ "role": "guest",
+ "origin": "http://localhost:3000",
+ "widths": [
+  1440,
+  360
+ ],
+ "tags": [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22aa"
+ ],
+ "scannedAt": "2026-12-20T17:55:37.303Z",
+ "results": [
+  {
+   "path": "/",
+   "width": 1440,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "01_home_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 30,
+    "noIndicator": [],
+    "hidden": [],
+    "first": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\""
+    ]
+   }
+  },
+  {
+   "path": "/about",
+   "width": 1440,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "02_about_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 32,
+    "noIndicator": [],
+    "hidden": [],
+    "first": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\""
+    ]
+   }
+  },
+  {
+   "path": "/contact",
+   "width": 1440,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/contact",
+   "title": "WeaveLink | Contact Dony",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "03_contact_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 21,
+    "noIndicator": [],
+    "hidden": [],
+    "first": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\""
+    ]
+   }
+  },
+  {
+   "path": "/catalog",
+   "width": 1440,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/catalog",
+   "title": "WeaveLink | Catalog",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "04_catalog_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 8,
+    "noIndicator": [],
+    "hidden": [],
+    "first": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\""
+    ]
+   }
+  },
+  {
+   "path": "/products/35f37346-e794-57d5-b077-84d35fa8d11f",
+   "width": 1440,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/products/35f37346-e794-57d5-b077-84d35fa8d11f",
+   "title": "WeaveLink | Product",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "05_products-35f37346-e794-57d5-b077-84d35fa8d11f_1440.jpg",
+   "axe": [
+    {
+     "id": "aria-hidden-focus",
+     "impact": "serious",
+     "help": "ARIA hidden element must not be focusable or contain focusable elements",
+     "nodes": 1,
+     "targets": [
+      ".detail-sticky"
+     ]
+    },
+    {
+     "id": "aria-prohibited-attr",
+     "impact": "serious",
+     "help": "Elements must only use permitted ARIA attributes",
+     "nodes": 12,
+     "targets": [
+      "div:nth-child(1) > dd[aria-label=\"2 out of 5\"]",
+      "div:nth-child(2) > dd[aria-label=\"5 out of 5\"]",
+      "div:nth-child(3) > dd[aria-label=\"5 out of 5\"]"
+     ]
+    },
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 8,
+    "noIndicator": [],
+    "hidden": [],
+    "first": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\""
+    ]
+   }
+  },
+  {
+   "path": "/",
+   "width": 360,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "06_home_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 21,
+    "noIndicator": [],
+    "hidden": [
+     "a \"01 \u00b7 DESIGN IT YOURSELF Choose from the catalogue \""
+    ],
+    "first": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\""
+    ]
+   }
+  },
+  {
+   "path": "/about",
+   "width": 360,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "07_about_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 22,
+    "noIndicator": [],
+    "hidden": [],
+    "first": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\""
+    ]
+   }
+  },
+  {
+   "path": "/contact",
+   "width": 360,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/contact",
+   "title": "WeaveLink | Contact Dony",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "08_contact_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 21,
+    "noIndicator": [],
+    "hidden": [],
+    "first": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\""
+    ]
+   }
+  },
+  {
+   "path": "/catalog",
+   "width": 360,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/catalog",
+   "title": "WeaveLink | Catalog",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "09_catalog_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 8,
+    "noIndicator": [],
+    "hidden": [],
+    "first": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\""
+    ]
+   }
+  },
+  {
+   "path": "/products/35f37346-e794-57d5-b077-84d35fa8d11f",
+   "width": 360,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/products/35f37346-e794-57d5-b077-84d35fa8d11f",
+   "title": "WeaveLink | Product",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "10_products-35f37346-e794-57d5-b077-84d35fa8d11f_360.jpg",
+   "axe": [
+    {
+     "id": "aria-prohibited-attr",
+     "impact": "serious",
+     "help": "Elements must only use permitted ARIA attributes",
+     "nodes": 12,
+     "targets": [
+      "div:nth-child(1) > dd[aria-label=\"2 out of 5\"]",
+      "div:nth-child(2) > dd[aria-label=\"5 out of 5\"]",
+      "div:nth-child(3) > dd[aria-label=\"5 out of 5\"]"
+     ]
+    },
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 8,
+    "noIndicator": [],
+    "hidden": [],
+    "first": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\""
+    ]
+   }
+  }
+ ],
+ "screenshots": "JPEG quality 60, 1440 px pages resampled to 960 px wide; full-resolution PNGs kept outside Git under .local/ui-raw/"
+}

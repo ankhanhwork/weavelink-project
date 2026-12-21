@@ -1,0 +1,172 @@
+{
+ "app": "storefront",
+ "role": "guest",
+ "origin": "http://localhost:3000",
+ "widths": [
+  1440,
+  360
+ ],
+ "tags": [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22aa"
+ ],
+ "scannedAt": "2026-12-20T17:57:01.363Z",
+ "results": [
+  {
+   "path": "/about",
+   "width": 1440,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 1440,
+    "viewport": 1440,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "01_about_1440.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 41,
+    "complete": true,
+    "noIndicator": [
+     "nextjs-portal \"\""
+    ],
+    "hidden": [
+     "nextjs-portal \"\""
+    ],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "a \"Sign in\"",
+     "a \"Sign up\"",
+     "a \"What we believe\"",
+     "a \"Inside the factory\"",
+     "a \"Recognition & reviews\"",
+     "a \"Who we sew for\"",
+     "a \"Make yours\"",
+     "a \"Design your uniform \u2192\"",
+     "a \"Contact us\"",
+     "canvas[role=slider] \"Turn the t-shirt: drag or use the arrow keys\"",
+     "button[role=radio] \"T-shirt\"",
+     "button[role=radio] \"Polo\"",
+     "button[role=radio] \"Office shirt\"",
+     "button[role=radio] \"Work jacket\"",
+     "button[role=radio] \"Safety vest\"",
+     "button[role=radio] \"Cap\"",
+     "button[role=radio] \"Navy\"",
+     "button[role=radio] \"White\"",
+     "button[role=radio] \"Black\"",
+     "figure \"\u201cExcellent factory, professional staff\u201d D Dhiraj M\"",
+     "figure \"\u201cVery professional\u201d C Cong Tam Pham Google Maps, J\"",
+     "figure \"\u201cGood quality, fair price, professional work and a\"",
+     "figure \"\u201cWe still use Dony's driver uniforms. Quality, goo\"",
+     "figure \"\u201cThey understand and patiently listen to customers\"",
+     "a \"01 \u00b7 DESIGN IT YOURSELF Choose from the catalogue \"",
+     "a \"02 \u00b7 LET DONY HELP Talk to the uniform team Call t\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\"",
+     "nextjs-portal \"\""
+    ]
+   }
+  },
+  {
+   "path": "/about",
+   "width": 360,
+   "role": "guest",
+   "status": 200,
+   "finalPath": "/",
+   "title": "WeaveLink | Storefront",
+   "overflow": {
+    "scrollWidth": 360,
+    "viewport": 360,
+    "pageScroll": false,
+    "widest": []
+   },
+   "screenshot": "02_about_360.jpg",
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 2,
+     "targets": [
+      ".store-header > .store-brand[href=\"/\"]",
+      ".footer-company > .store-brand[href=\"/\"]"
+     ]
+    }
+   ],
+   "axeVersion": "4.14.1",
+   "keyboard": {
+    "reached": 31,
+    "complete": true,
+    "noIndicator": [
+     "nextjs-portal \"\""
+    ],
+    "hidden": [
+     "nextjs-portal \"\""
+    ],
+    "order": [
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"Home\"",
+     "a \"Catalog\"",
+     "a \"Contact\"",
+     "button \"EN\"",
+     "button \"VN\"",
+     "a \"Sign in\"",
+     "a \"Sign up\"",
+     "a \"Design your uniform \u2192\"",
+     "a \"Contact us\"",
+     "canvas[role=slider] \"Turn the t-shirt: drag or use the arrow keys\"",
+     "button[role=radio] \"T-shirt\"",
+     "button[role=radio] \"Polo\"",
+     "button[role=radio] \"Office shirt\"",
+     "button[role=radio] \"Work jacket\"",
+     "button[role=radio] \"Safety vest\"",
+     "button[role=radio] \"Cap\"",
+     "button[role=radio] \"Navy\"",
+     "button[role=radio] \"White\"",
+     "button[role=radio] \"Black\"",
+     "a \"01 \u00b7 DESIGN IT YOURSELF Choose from the catalogue \"",
+     "a \"02 \u00b7 LET DONY HELP Talk to the uniform team Call t\"",
+     "a \"Dony Garment Manufacturing home\"",
+     "a \"090 189 3234\"",
+     "a \"Product catalog\"",
+     "a \"Contact us\"",
+     "a \"090 189 3234\"",
+     "button \"Open AI Copilot\"",
+     "a \"Hotline 090 189 3234\"",
+     "a \"Chat on Zalo\"",
+     "nextjs-portal \"\""
+    ]
+   }
+  }
+ ],
+ "screenshots": "JPEG quality 60, 1440 px pages resampled to 960 px wide; full-resolution PNGs kept outside Git under .local/ui-raw/"
+}
