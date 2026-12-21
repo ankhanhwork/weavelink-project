@@ -3,14 +3,15 @@ import type { ReactNode } from "react";
 // Presentational pieces shared by the customer and staff order pages. They hold no business rules:
 // callers compute the current step, amounts and banner text from the server data.
 
-export function OrderStepper({ steps, current, cancelled = false, className }: { steps: readonly (readonly [string, string])[]; current: number; cancelled?: boolean; className: string }) {
+export function OrderStepper({ steps, current, cancelled = false, className, skipped = [] }: { steps: readonly (readonly [string, string])[]; current: number; cancelled?: boolean; className: string; skipped?: readonly string[] }) {
   return (
     <ol className={className} aria-label="Order progress">
-      {steps.map(([key, text], i) => (
-        <li key={key} className={i < current ? "is-done" : i === current ? (cancelled ? "is-stopped" : "is-current") : ""} aria-current={i === current ? "step" : undefined}>
-          <b>{i < current ? "✓" : i + 1}</b><span>{text}</span>
-        </li>
-      ))}
+      {steps.map(([key, text], i) => {
+        const skip = i < current && skipped.includes(key);
+        return <li key={key} className={skip ? "is-done is-skipped" : i < current ? "is-done" : i === current ? (cancelled ? "is-stopped" : "is-current") : ""} aria-current={i === current ? "step" : undefined}>
+          <b>{skip ? "–" : i < current ? "✓" : i + 1}</b><span>{text}{skip && <small>Skipped</small>}</span>
+        </li>;
+      })}
     </ol>
   );
 }
