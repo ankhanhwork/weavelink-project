@@ -7894,3 +7894,23 @@ Verification on the integrated branch: workspace typecheck and production builds
   - The Contact map is pinned on Dony's listing (EN, VI).
   - `npm run typecheck` clean; `npm run build` (staff and storefront) compiled; `npm test` 498/498.
 - Not checked: real phones and Safari; GPU profiling on a low-end laptop (CPU throttling only).
+
+### 2026-12-22 00:38 +07:00 — ak / Codex — dev-ak-remaining-3d — Remaining eight spin templates in 3D
+
+- Fast-forwarded dev to b2da9ff5 and branched with owner approval. Added model.glb and model.json pairs to apron, cap-baseball, jacket-single, jacket-windbreaker, polo-band, ppe-top, ppe-vest and shirt-office spin templates. Each mesh is named body, has 100,000 triangles and is about 1.8 MB. Print projection uses the existing turntable dimensions, with front only for the apron and cap.
+- Updated model-view.tsx to fit deep objects such as the cap in the frame and exclude inward-facing triangles from decal projection. Extended tests/design-model-3d.test.mjs for the new assets.
+- Localhost Chromium exercised eight unsigned design drafts with demo Customer sign-in. Checked model loads at front, right and back, then retested apron, cap and vest after tightening the projection. Front art no longer appears on the reverse of the apron. The vest showed separate artwork on the intended faces after moving the front mark onto the vest panel. Full typecheck and 506 tests passed. The Storefront typecheck and targeted model tests were repeated after the final renderer adjustment.
+- No design saved, order, migration or deployment. Both successful browser runs signed out. Remaining: align these eight templates to individual Flat photo landmarks, add reflective colours to the vest model if required, validate the other fabric colours and PDF export, and confirm Hy3D commercial terms.
+
+### 2026-12-22 00:56 +07:00 — ak / Codex — dev-ak-remaining-3d — Reflective vest and eight order colours
+
+- Added two silver bands to the vest’s 3D material in model-view.tsx and ppe-vest-spin-v1/model.json. Inspected front, side and back on localhost.
+- Owner approved five synthetic shades across every fabric. Migration 20261221175232_expand_catalog_colours.sql was verified in a rollback transaction and applied on the linked class project. Readback found 12 Published products, 27 product/material listings and eight colours per listing. Existing product snapshots were kept.
+- calibration.ts and spin-sets.ts render the added colours on the 3D styles. workspace.tsx and photo-preview.tsx label the white Flat fallback. globals.css arranges four swatches per row. orders.ts and design-preview/capture.ts use the selected 3D colour for order stills when the matching Flat photo is missing. design-model-3d.test.mjs covers the colour and reference routing.
+- Typecheck and 507 tests passed. Localhost verified eight swatches, the Orange vest render, a saved Orange design and a successful quote (HTTP 201). The demo design and expiring synthetic quote remain. Test sessions signed out. No order, payment or application deployment. Colour-specific Flat photos and final order submission remain unverified.
+
+### 2026-12-22 01:00 +07:00 — ak / Codex — dev-ak-remaining-3d — Restore original catalog palette
+
+- Owner requested undo of the five extra colours. Verified migration 20261221175944_restore_three_catalog_colours.sql in a rollback transaction, then applied it to the linked class Supabase. Readback confirmed exactly three colours on all 27 published product/material listings across 12 products. Existing snapshots were retained.
+- Restored the original swatches, Flat photo handling and checkout capture by reverting only the palette changes in workspace.tsx, photo-preview.tsx, globals.css, capture.ts, orders.ts, spin-sets.ts and calibration.ts. Removed the temporary extended-palette test from design-model-3d.test.mjs. The vest's reflective bands and all eight models remain.
+- Targeted model suite passed (13/13) and git diff --check passed. No code deployment.
