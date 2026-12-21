@@ -7240,3 +7240,14 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: none (no Supabase writes, n8n or Vercel calls).
 - Remaining: test a batch order end to end on localhost with a synthetic Customer; Vietnamese text for the policy (it is English only); a quote already saved before this fix stays stale and must be refreshed from its order details.
 - Follow-up 2026-12-20 (same branch): the batch choice page was made compact (four option cards in one row, shorter policy box, narrower sticky "Your choice" panel). Checked in the localhost browser with the demo Customer: 20-garment Individual order, Batch 50 at 2,558,000 VND, policy tick required, order summary total matches with no `QUOTE_STALE`. The citizen ID step and Place order were left to the owner because a government ID number must not be typed by the agent.
+
+### 2026-12-21 15:15 +07:00 — Thanh / Claude — dev-thanh-chat-cause — Cause of the AI chat 503
+
+- Task: the owner supplied two screenshots of the hosted sites and asked to record the cause and the fix.
+- Results: SYS-MON-004 run-003 FAIL. A Sales Admin without the Sales role now gets the proper refusal on `/consultant/contracts`. The AI chat still answers 503.
+- Cause: Storefront Production calls Copilot v1, which accepts only `compare` and `advisory`; the chat first sends `mode: route`. Earlier entries called the cause unknown because only the v2 workflow had been read.
+- Fix, not applied: point `MFG04_AI_URL` of Production to `weavelink-mfg04-copilot-local-v2`, keep the secret, check the request budget, redeploy. The migration runbook requires the owner's approval. Thanh will ask An Khánh.
+- Changed: `apps/staff/src/app/admin/contracts/contracts.tsx` no longer shows "Loading contracts…" next to an error. Notes in `integrations/n8n/README.md` and `monitoring/README.md`. No workflow or hosting setting was changed.
+- Checks: typecheck, 488/488 tests and the Staff production build pass on `dev` `10e73b8f` plus this change. A first typecheck failed because the build was rewriting its generated files; run alone it passes.
+- Service usage: reads of two n8n workflows and the Supabase log. No AI call, email or payment.
+- Remaining: review and merge, the Vercel setting, a release to `main`, then repeat SYS-MON-004 with exported logs.

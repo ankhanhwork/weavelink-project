@@ -40,7 +40,7 @@ R6-1 · 10 Staff checks passed including the [ST-07 correction](bug_report.md#r6
 | Performance | 1 | 1 | 0 | 0 | 0 | ST-PERF-001 is a one-visitor observation of the hosted sign-in screens. No load test of Staff is recorded |
 | Reliability | Pending | — | — | — | — | Awaiting baseline |
 | AI | Pending | — | — | — | — | Awaiting baseline |
-| Monitoring | 2 | 2 | 0 | 0 | 0 | ST-MON-001 and ST-MON-002 PASS on 2026-12-21, local isolated target at merged `dev` `f74f522b`. Shared SYS-MON-001 (logs, request IDs, health) and SYS-MON-002 (stopped app, stored metrics) PASS. SYS-MON-003 (both hosted sites watched from outside) PASS. SYS-MON-004 (logs, CPU and memory inside Vercel) failed on `67656555`; the retest on `5b1b6053` is BLOCKED: the database warning is gone, but the logs were not exported and the Sales view of contracts was not opened. The cause of one AI chat 503 is unknown. Not covered: continuous hosted monitoring, 30-day retention over time, an approved SLO |
+| Monitoring | 2 | 2 | 0 | 0 | 0 | ST-MON-001 and ST-MON-002 PASS on 2026-12-21, local isolated target at merged `dev` `f74f522b`. Shared SYS-MON-001 (logs, request IDs, health) and SYS-MON-002 (stopped app, stored metrics) PASS. SYS-MON-003 (both hosted sites watched from outside) PASS. SYS-MON-004 (logs, CPU and memory inside Vercel) failed on `67656555`; on `5b1b6053` the database warning and the contracts 503 are gone, but the AI chat still FAILS: Production calls the old AI workflow v1. The fix is a Vercel setting, waiting for the owner. Not covered: continuous hosted monitoring, 30-day retention over time, an approved SLO |
 
 ## Cycle snapshots
 
