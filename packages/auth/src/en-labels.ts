@@ -1,6 +1,6 @@
 // English UI shows raw state codes in places (e.g. "PendingContract"); this maps them to readable English.
 export const enLabels: Record<string, string> = {
-  AwaitingDigitalApproval: "Awaiting digital approval", DigitalDesignApproved: "Digital design approved", SampleInPreparation: "Sample in preparation",
+  AwaitingDigitalApproval: "Awaiting digital approval", DigitalDesignApproved: "Order received", SampleInPreparation: "Sample in preparation",
   SampleShipped: "Sample shipped", SampleApproved: "Sample approved", PendingContract: "Pending contract", AwaitingDeposit: "Awaiting deposit",
   InProduction: "In production", DeliveredAwaitingBalance: "Delivered, awaiting balance", ScheduledOpen: "Scheduled (open)",
   UnderReview: "Under review", FeeProposed: "Fee proposed", InProgress: "In progress", BusinessBuyer: "Business buyer", ResellerShop: "Reseller shop", Individual: "Individual (B2C)", SalesAdmin: "Sales Admin", SystemAdmin: "System Admin",

@@ -4,6 +4,7 @@ import { clientIp, ensureMinimumResponseTime, failure, headers, originFor, readB
 import { tokenHash, sameOrigin } from "./security.ts";
 import { getSupabaseUser, resendSupabaseSignup, signInSupabase, signOutSupabase, signUpSupabase, SupabaseAuthError, SupabaseRateLimitError, verifySupabaseOtp } from "./supabase-auth.ts";
 import { validateRegistration } from "./verification.ts";
+import { sendPendingActivation } from "./recovery-http.ts";
 
 const accepted = () => Response.json({ message: "If eligible, a verification email will be sent." }, { status: 202, headers });
 const invalid = () => failure(422, "INVALID_INPUT", "Check the submitted details.");
@@ -35,6 +36,8 @@ export async function register(request: Request): Promise<Response> {
     if (!rateLimit) return failure(429, "RATE_LIMITED", "Too many requests. Try again later.");
     const pendingUnlinked = existing && existing.active && existing.customer_capability && !existing.verified_at
       && !existing.closed_at && !existing.anonymized_at && !existing.auth_user_id;
+    // The typed password is ignored: only whoever reads that mailbox may set one.
+    if (existing && await sendPendingActivation(input.email)) return failure(409, "ACTIVATION_SENT", "Dony already created an account for this email. We sent you a link: open it to set your password.");
     if (existing && !pendingUnlinked) return inUse();
 
     const auth = await signUpSupabase(input.email, input.password, input.full_name, callbackUrl());

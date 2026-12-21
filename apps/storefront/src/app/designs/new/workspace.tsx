@@ -14,6 +14,7 @@ import {sleeveBackground} from "./model-view";
 import {BackgroundDialog} from "./background-dialog";
 import {DesignJourney,currentDesignJourney} from './journey';
 import {UnsavedGuard,leaveTo} from "@weavelink/auth/unsaved-guard";
+import {OrderCheck} from "./order-check";
 import {TextFields,newText,renderText,type TextSpec} from "./text-tool";
 import {Spinner} from "./spinner";
 import {Info} from "./info";
@@ -46,7 +47,7 @@ const icon=(d:string)=><svg viewBox="0 0 24 24" width="20" height="20" fill="non
 const railIcons={product:icon("M8 3 4 5.5 2.5 10l3 1.2V21h13V11.2l3-1.2L20 5.5 16 3a4 4 0 0 1-8 0Z"),upload:icon("M12 15V4m0 0-4 4m4-4 4 4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"),layers:icon("m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"),history:icon("M3 12a9 9 0 1 0 3-6.7M3 4v4h4m5-1v5l3 2"),text:icon("M5 6V4h14v2M12 4v16m-3 0h6"),download:icon("M12 4v11m0 0-4-4m4 4 4-4M5 19h14")};
 const lockIcon=(locked:boolean)=><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d={locked?"M8 11V8a4 4 0 0 1 8 0v3":"M8 11V8a4 4 0 0 1 7.5-2"}/></svg>;
 const swatchHex:Record<string,string>={White:"#ffffff",Black:"#1c1c1c",Navy:"#263442",Grey:"#a3a8af",Burgundy:"#7a1f2b","Royal blue":"#2453a6",Yellow:"#f2c230",Orange:"#eb6e1f",Green:"#2e8b57","Khaki grey":"#6e7378"};
-export function DesignWorkspace({materialVariants=[],productId,designId,back,initialMode="design",linkedArtwork,fromOrder=false,trackingEnabled=false,tryOnEnabled=false}:{materialVariants?:{material:string;product_id:string;base_unit_price_vnd:number}[];productId:string;designId?:string;back:string;initialMode?:"design"|"mockups"|"try-on";linkedArtwork?:string;fromOrder?:boolean;trackingEnabled?:boolean;tryOnEnabled?:boolean}){
+export function DesignWorkspace({materialVariants=[],productId,designId,back,initialMode="design",linkedArtwork,fromOrder=false,autoCheck=false,trackingEnabled=false,tryOnEnabled=false}:{materialVariants?:{material:string;product_id:string;base_unit_price_vnd:number}[];productId:string;designId?:string;back:string;initialMode?:"design"|"mockups"|"try-on";linkedArtwork?:string;fromOrder?:boolean;autoCheck?:boolean;trackingEnabled?:boolean;tryOnEnabled?:boolean}){
   const [optionNotice,setOptionNotice]=useState("");
   const [rules,setRules]=useState<Rules|null>(null),[draft,setDraft]=useState<Configuration>({color:"",material:"",print_method:"",placements:[]});
   const [artworks,setArtworks]=useState<Artwork[]>([]),[selected,setSelected]=useState<string|null>(null),[side,setSide]=useState<PrintSide>("Front");
@@ -237,6 +238,11 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
     })));
     return spots.find(spot=>!zoneOf(spot))??p;
   }
+  // A quick placement can land on a pocket or placket: take the nearest free height in the same column.
+  function clearSpot(p:Placement,a:{height_mm:number}){
+    for(let d=0;d<a.height_mm;d+=10)for(const y_mm of [p.y_mm-d,p.y_mm+d])if(y_mm>=0&&y_mm+p.height_mm<=a.height_mm&&!zoneOf({...p,y_mm}))return {...p,y_mm};
+    return p;
+  }
   function replace(p:Placement,base=draft){
     const old=base.placements.find(x=>x.asset_id===p.asset_id),problem=zoneOf(p);
     if(problem&&old&&!zoneOf(old)){const text="blocked" in problem?`${problem.blocked} is a no-print area. The logo stays where it was.`:"The artwork must stay on the garment.";if(message!==text)setMessage(text);return;}
@@ -301,6 +307,20 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
     const p=d.resize?keep?{...d.p,width_mm:Math.max(1,Math.min(area.width_mm-d.p.x_mm,(area.height_mm-d.p.y_mm)/ratio,d.p.width_mm+grow)),height_mm:Math.max(1,Math.min(area.width_mm-d.p.x_mm,(area.height_mm-d.p.y_mm)/ratio,d.p.width_mm+grow))*ratio}:{...d.p,width_mm:Math.max(.1,Math.min(area.width_mm-d.p.x_mm,d.p.width_mm+dx)),height_mm:Math.max(.1,Math.min(area.height_mm-d.p.y_mm,d.p.height_mm+dy))}:{...d.p,x_mm:Math.max(0,Math.min(area.width_mm-d.p.width_mm,d.p.x_mm+dx)),y_mm:Math.max(0,Math.min(area.height_mm-d.p.height_mm,d.p.y_mm+dy))};
     replace(p);
   }
+  // "Save & order" stops at the file check; only from there does the Customer reach the order form.
+  const [checking,setChecking]=useState<{designId:string;version:number}|null>(null),[resave,setResave]=useState(false),autoChecked=useRef(false);
+  useEffect(()=>{if(autoCheck&&rules&&saved&&!autoChecked.current){autoChecked.current=true;setChecking({designId:saved.design_id,version:saved.version});}},[autoCheck,rules,saved]);
+  // A logo swapped in the file check is saved into the design, at the same place and size.
+  useEffect(()=>{if(resave){setResave(false);void save(true);}},[resave]); // eslint-disable-line react-hooks/exhaustive-deps
+  function swapLogo(assetId:string,file:File){
+    if(file.size>10485760){setError("Use PNG/JPEG/WebP up to 10 MiB each.");return;}
+    const old=artworks.find(a=>a.uploaded===assetId||a.id===assetId);if(!old)return;
+    const id=crypto.randomUUID();
+    setArtworks(list=>[...list,{id,url:remember(file),file,mime:file.type,name:file.name}]);
+    change({...draft,placements:draft.placements.map(({original_asset_id,...p})=>p.asset_id===old.id?{...p,asset_id:id,processing_method:"Original"}:{...p,...(original_asset_id?{original_asset_id}:{})})});
+    setResave(true);
+  }
+  function toOrder(){const journey=trackingEnabled?currentDesignJourney(productId):null;window.location.assign(`/orders/new?design_id=${checking!.designId}${journey?`&journey_id=${encodeURIComponent(journey)}`:""}`);}
   async function save(continueOrder=false,then?:string){
     if(!rules||busy||invalid||needsReview)return;setBusy(true);setError("");
     try{
@@ -340,7 +360,7 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
       setVersions(v=>[{version:result.version,created_at:new Date().toISOString(),product_version_id:result.product_version_id},...v.filter(x=>x.version!==result.version)]);
       // A full navigation disposes session-only review buffers after a successful save.
       if(then){leaveTo(then);return;}
-      if(continueOrder||fromOrder){window.location.assign(`/orders/new?design_id=${result.design_id}${journey?`&journey_id=${encodeURIComponent(journey)}`:""}`);return;}
+      if(continueOrder||fromOrder){setChecking({designId:result.design_id,version:result.version});}
       // Owner request 2026-12-19: Save keeps the customer in the editor (overrides S20 "route to customer designs"); this address now reopens the saved design.
       const url=new URL(window.location.href);url.searchParams.set("design_id",result.design_id);window.history.replaceState(window.history.state,"",url);
     }catch(e){
@@ -381,7 +401,7 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
         <fieldset className="dt-props-fields" disabled={locked||busy}>
         {textValue&&<TextFields value={textValue} onChange={spec=>setTextEdit({id:artwork.id,spec})}/>}
         {textValue&&!textValue.content.trim()&&<p className="design-note" role="status">Type some text; the garment keeps the last text until then.</p>}
-        <div className="dt-field"><span>Quick placement</span><div className="dt-chips">{(isSleeve(placement.side)?["Centre"] as const:["Left chest","Centre chest","Right chest","Centre"] as const).map(name=><button key={name} disabled={!area} onClick={()=>{if(area){replace(shortcut(placement,area,name,lockSize));setHover(null);}}}>{name}</button>)}</div>
+        <div className="dt-field"><span>Quick placement</span><div className="dt-chips">{(isSleeve(placement.side)?["Centre"] as const:["Left chest","Centre chest","Right chest","Centre"] as const).map(name=><button key={name} disabled={!area} onClick={()=>{if(area){replace(clearSpot(shortcut(placement,area,name,lockSize),area));setHover(null);}}}>{name}</button>)}</div>
           <div className="dt-check-row"><label className="dt-check"><input type="checkbox" checked={lockSize} onChange={e=>setLockSize(e.target.checked)}/>Keep current size</label><Info align="end">Quick placement then only moves the artwork. Without it, Left chest and Right chest resize it to chest size (70 mm wide). Centre chest and Centre keep the size.</Info></div></div>
         {area&&<div className="dt-field dt-size"><span>Size · {Math.round(placement.width_mm)} × {Math.round(placement.height_mm)} mm</span><div className="dt-size-row">
           <button type="button" aria-label="Make logo smaller" onClick={()=>replace(scaled(placement,placement.width_mm*0.9,area))}>−</button>
@@ -407,6 +427,7 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
       <div className="dt-topbar-right"><span className={`dt-status${dirty?" is-dirty":""}`} aria-live="polite">{busy?<Spinner small label="Working"/>:dirty?"Unsaved changes":saved?`Saved · v${saved.version}`:"New draft"}</span>
         {rules&&<><button className="dt-btn" disabled={disabledSave} title={saveTitle} onClick={()=>void save()}>{fromOrder?"Save and return to order":"Save"}</button>{!fromOrder&&<button className="dt-btn dt-primary" disabled={disabledSave} title={saveTitle} onClick={()=>void save(true)}>Save &amp; order</button>}</>}</div>
     </header>
+    {checking&&<OrderCheck key={checking.version} designId={checking.designId} busy={busy||resave} error={error} onClose={()=>setChecking(null)} onContinue={toOrder} onReplace={swapLogo}/>}
     {error&&<div role="alert" className="design-alert dt-alert"><p>{error}</p>{!rules&&<button onClick={()=>void load()} disabled={busy}>Retry</button>}{/^(AUTHENTICATION|SESSION)/.test(error)&&<a href={`/login?return_to=${encodeURIComponent(`/designs/new?product_id=${productId}${designId??saved?.design_id?`&design_id=${designId??saved?.design_id}`:""}`)}`}>Sign in again</a>}
       {error.startsWith("STALE_DESIGN:")&&designId&&<button disabled={busy} onClick={async ()=>{if(await confirmDialog("Discard unsaved changes and reopen the latest saved version?"))void load();}}>Reopen latest version</button>}</div>}
     {message&&!busy&&<p className="dt-message" role="status">{message}</p>}

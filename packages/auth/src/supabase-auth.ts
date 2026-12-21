@@ -137,15 +137,16 @@ export async function confirmSupabasePassword(authUserId: string | null, email: 
 }
 
 /** Sends the staff invitation email through Supabase SMTP; an existing identity gets a sign-in code email instead. */
-export async function sendSupabaseInvitation(email: string, redirectTo: string, linkedIdentity = false): Promise<void> {
+export async function sendSupabaseInvitation(email: string, redirectTo: string, linkedIdentity = false): Promise<AuthUser | null> {
   const { publishableKey, secretKey } = config(!linkedIdentity);
   if (!linkedIdentity) {
     const invited = await call(`invite${redirectParam(redirectTo)}`, secretKey!, { email });
-    if (invited.ok) return;
+    if (invited.ok) return authUser(await invited.json(), email);
     if (![409, 422].includes(invited.status)) throw new Error("Supabase Auth invitation unavailable");
   }
   const otp = await call(`otp${redirectParam(redirectTo)}`, publishableKey, { email, create_user: false });
   if (!otp.ok) throw new Error("Supabase Auth invitation unavailable");
+  return null;
 }
 
 export async function signOutSupabase(accessToken: string, scope: "local" | "global" = "local"): Promise<void> {

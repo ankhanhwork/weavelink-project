@@ -647,6 +647,7 @@ main.store-auth-page { display: grid; justify-items: center; align-content: star
 .pay-due span { color: var(--gold-ink); font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .pay-due strong { color: var(--navy); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
 .quote-summary .order-money { margin-bottom: 1rem; }
+.quote-summary .order-money .is-total { margin: .3rem 0 0; padding: .8rem 1rem; border-radius: .5rem; }
 .quote-summary .order-money .is-total, .order-money .is-total { font-weight: 800; }
 @media (max-width: 700px) {
   .order-create { padding-bottom: 6.5rem; }
@@ -2084,3 +2085,26 @@ form.profile-card { max-width: 30rem; }
 .dr-gallery-card{gap:.75rem}
 .dr-gallery-card .dr-gallery{gap:.6rem}
 .dr-gallery-card .dr-preview{order:2}.dr-gallery-card .dr-caption{order:1}
+
+/* No divider under each label/value row; only the total keeps its line */
+dl>div:not(.is-total){border-top:0!important;border-bottom:0!important}
+
+/* Owner decision 2026-12-22: files are confirmed, and logos checked, before the order is created. */
+.file-check { width: min(40rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); border: 1px solid var(--border-strong); border-radius: 14px; padding: 1.1rem 1.25rem; font-size: .88rem; }
+.file-check::backdrop { background: rgba(15, 23, 32, .5); }
+.file-check header, .file-check footer { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.file-check footer { justify-content: flex-end; margin-top: 1rem; }
+.file-check h2 { margin: 0; font-size: 1.05rem; }
+.file-check h3 { margin: .9rem 0 .4rem; font-size: .88rem; }
+.file-check ul { list-style: none; margin: 0; padding: 0; }
+.file-check-views { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; text-align: center; }
+.file-check-views img, .file-check-empty { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; border: 1px solid var(--border-strong); border-radius: 8px; }
+.file-check-logos li { display: flex; align-items: center; gap: .75rem; border: 1px solid var(--border-strong); border-radius: 8px; padding: .5rem .65rem; margin-bottom: .45rem; }
+.file-check-logos li[data-state="bad"] { border-color: #b42318; }
+.file-check-logos img { width: 3rem; height: 3rem; object-fit: contain; background: repeating-conic-gradient(#e9ebee 0 25%, #fff 0 50%) 0 0 / 10px 10px; border-radius: 6px; }
+.file-check-logos div { flex: 1; min-width: 0; }
+.file-check-logos p { margin: 0; display: flex; gap: .5rem; flex-wrap: wrap; }
+.file-check-logos small { display: block; }
+.file-check-logos em { font-style: normal; color: #1d7a3e; }
+.design-choices output { display: flex; flex-wrap: wrap; gap: .4rem; min-height: 2.4rem; align-items: center; }
+.file-check header button.order-link { background: none; border: 0; color: inherit; padding: .2rem .3rem; min-height: 0; text-decoration: underline; }

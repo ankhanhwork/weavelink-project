@@ -1,3 +1,5 @@
+import type {PoolClient} from "pg";
+import {sendSupabaseInvitation,SupabaseRateLimitError} from "@weavelink/auth/supabase-auth";
 import "server-only";
 import {withAuthConnection} from "@weavelink/auth/catalog-db";
 import {readSessionToken,tokenHash,sameOrigin} from "@weavelink/auth/security";
@@ -6,7 +8,19 @@ import { orderStates } from "../../../../packages/domain/orders/model.ts";
 import {uuid} from "./product-input.ts";
 
 // S27 §4 "Move rejected": the server gate names what is missing; the board shows this text and reloads.
+/** Emails the activation link and remembers which Supabase identity it belongs to. */
+async function invite(client:PoolClient,userId:string,email:string,needsIdentity:boolean){
+  const identity=await sendSupabaseInvitation(email,new URL("/activate",originFor("Customer")).href);
+  if(identity)await client.query("update app_private.users set auth_user_id=$2,updated_at=clock_timestamp() where user_id=$1",[userId,identity.id]);
+  else if(needsIdentity)throw new Error("EMAIL_ALREADY_USED");
+}
+
 const ruleMessages:Record<string,string>={
+  INVALID_EMAIL:"Enter a valid email address.",
+  EMAIL_NOT_CUSTOMER:"This email belongs to an account that cannot be a customer. Use another email.",
+  EMAIL_TAKEN:"Another account already uses this email.",
+  EMAIL_ALREADY_USED:"This email is already registered for sign-in. Ask the customer to sign in, or use another email.",
+  ALREADY_ACTIVATED:"This customer has already activated the account.",
   INTERACTION_REQUIRED:"Log an interaction with the customer after the assignment before moving to Contacted.",
   QUOTE_CONFIRMATION_REQUIRED:"Confirm that the customer agreed to proceed with the quotation.",
   QUALIFICATION_REQUIRED:"Fill requirement summary (10–200 characters), product interest, estimated quantity and requested deadline first.",
@@ -22,6 +36,7 @@ const ruleMessages:Record<string,string>={
   INVALID_CLASSIFICATION:"Choose Business Buyer or Individual Buyer.",
   MODEL_CONFLICT:"This customer already ordered as a different customer type.",
   LEAD_CLOSED:"Closed leads cannot be edited. Reopen the lead first.",
+  INVALID_CONTACT_FIELDS:"Check the contact fields: phone 8–20 digits, company up to 200 characters, position up to 100.",
   INVALID_LEAD_FIELDS:"Check the lead fields: summary 10–200 characters, product up to 200, quantity at least 1.",
   ASSIGNMENT_BLOCKED:"Classify the lead before assigning it; closed leads cannot be assigned.",
   INVALID_SALES_OWNER:"Choose a different active Sales.",
@@ -64,7 +79,7 @@ export async function salesPipeline(request:Request){
       try{body=await readBody(request,4096);}catch{return failure(422,"INVALID_INPUT","Supply a JSON command.");}
       action=String(body.action);delete body.action;key=request.headers.get("idempotency-key");
       if(!key||!uuid.test(key))return failure(422,"INVALID_KEY","Supply a UUID idempotency key.");
-      const fields:Record<string,string[]>={create:["customer_id","customer_model"],classify:["consultation_id","expected_version","customer_model"],assign:["consultation_id","expected_version","sales_user_id"],stage:["consultation_id","expected_version","target_stage","fields"],edit:["consultation_id","expected_version","fields"],link_design:["consultation_id","expected_version","design_id"],drop_design:["consultation_id","expected_version","design_id"],restore_design:["consultation_id","expected_version","design_id"],set_checklist:["consultation_id","expected_version","items"],set_technical:["consultation_id","expected_version","required","reason"],mark_ready:["consultation_id","expected_version"],interaction:["consultation_id","interaction_type","channel","summary","occurred_at"],note:["consultation_id","body","pinned"],review:["consultation_id","body","request_type"],review_decide:["consultation_id","review_id","decision","decision_note"]};
+      const fields:Record<string,string[]>={create:["customer_id","customer_model"],add_lead:["customer_email","customer_name","customer_model","fields"],resend_invite:["consultation_id","email"],classify:["consultation_id","expected_version","customer_model"],assign:["consultation_id","expected_version","sales_user_id"],stage:["consultation_id","expected_version","target_stage","fields"],edit:["consultation_id","expected_version","fields"],edit_contact:["consultation_id","expected_version","fields"],link_design:["consultation_id","expected_version","design_id"],drop_design:["consultation_id","expected_version","design_id"],restore_design:["consultation_id","expected_version","design_id"],set_checklist:["consultation_id","expected_version","items"],set_technical:["consultation_id","expected_version","required","reason"],mark_ready:["consultation_id","expected_version"],interaction:["consultation_id","interaction_type","channel","summary","occurred_at"],note:["consultation_id","body","pinned"],review:["consultation_id","body","request_type"],review_decide:["consultation_id","review_id","decision","decision_note"]};
       const allowed=fields[action];
       if(!allowed||Object.keys(body).some(k=>!allowed.includes(k))||allowed.some(k=>body[k]===undefined))return failure(422,"INVALID_INPUT","Supply the fields for this command.");
       if(allowed.some(k=>k.endsWith("_id")&&(typeof body[k]!=="string"||!uuid.test(body[k] as string)))||("expected_version" in body&&(!Number.isSafeInteger(body.expected_version)||Number(body.expected_version)<1)))return failure(422,"INVALID_INPUT","Supply valid identifiers and the current version.");
@@ -83,13 +98,31 @@ export async function salesPipeline(request:Request){
         const result=await client.query("select app_private.sales_pipeline_workspace($1,$2,$3,$4,$5,$6::uuid,$7,$8,$9,$10,$11,$12,$13::date,$14::date,$15) as result",[tokenHash(token),filters.get("stage"),filters.get("model"),filters.get("q")?.trim()||null,Number(filters.get("page")??1),filters.get("owner"),filters.get("awaiting")==="1",filters.get("due_missing")==="1",Number(filters.get("page_size")??20),salesView,orderStatus,product?.trim()||null,from,to,filters.get("unlinked")==="1"]);return Response.json(result.rows[0].result,{headers});
       }
       if(salesView){
-        if(["create","classify","assign","review_decide"].includes(action))return failure(403,"FORBIDDEN","You cannot perform this Sales operation.");
+        if(["create","add_lead","resend_invite","classify","assign","review_decide"].includes(action))return failure(403,"FORBIDDEN","You cannot perform this Sales operation.");
         const projection=await client.query("select app_private.sales_pipeline_lead($1,true,$2::uuid) as result",[tokenHash(token),body.consultation_id]);
         const lead=projection.rows[0].result.lead;
         if(action==="stage"&&["CLOSED_WON","CLOSED_LOST"].includes(lead.pipeline_stage))return failure(403,"FORBIDDEN","You cannot perform this Sales operation.");
       }
       if(action==="stage"){
         const result=await client.query("select app_private.sales_advance($1,$2::uuid,$3::bigint,$4,$5::jsonb) as result",[tokenHash(token),body.consultation_id,body.expected_version,body.target_stage,JSON.stringify(body.fields??{})]);
+        return Response.json(result.rows[0].result,{headers});
+      }
+      if(action==="add_lead"){
+        if(!body.fields||typeof body.fields!=="object"||Array.isArray(body.fields))return failure(422,"INVALID_INPUT","Supply the lead fields.");
+        const result=await client.query("select app_private.sales_add_lead($1,$2::jsonb,$3::uuid) as result",[tokenHash(token),JSON.stringify(body),key]);
+        const {send_invite,customer_user_id,email,...lead}=result.rows[0].result;
+        // Inside the same transaction: a lead whose email cannot be sent is not kept.
+        if(send_invite)await invite(client,customer_user_id,email,true);
+        return Response.json({...lead,invited:Boolean(send_invite)},{headers});
+      }
+      if(action==="resend_invite"){
+        const target=(await client.query("select app_private.sales_invite_target($1,$2::uuid,$3) as result",[tokenHash(token),body.consultation_id,String(body.email)])).rows[0].result;
+        await invite(client,target.user_id,target.email,target.changed);
+        return Response.json({email:target.email},{headers});
+      }
+      if(action==="edit_contact"){
+        if(!body.fields||typeof body.fields!=="object"||Array.isArray(body.fields))return failure(422,"INVALID_INPUT","Supply the contact fields.");
+        const result=await client.query("select app_private.sales_update_contact($1,$2::uuid,$3::bigint,$4::jsonb) as result",[tokenHash(token),body.consultation_id,body.expected_version,JSON.stringify(body.fields)]);
         return Response.json(result.rows[0].result,{headers});
       }
       if(action==="edit"){
@@ -120,6 +153,7 @@ export async function salesPipeline(request:Request){
   }catch(error){
     const code=(error as {code?:string}).code,known=ruleMessages[(error as {message?:string}).message??""];
     if(known)return failure(code==="40001"?409:422,(error as {message:string}).message,known);
+    if(error instanceof SupabaseRateLimitError)return failure(429,"RATE_LIMITED","Too many emails were sent. Try again later.");
     if(code==="28000")return failure(401,"AUTHENTICATION_REQUIRED","Please sign in.");
     if(code==="42501")return failure(403,"FORBIDDEN","You cannot perform this Sales operation.");
     if(code==="P0002")return failure(404,"NOT_FOUND","Lead or customer not found.");
