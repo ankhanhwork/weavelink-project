@@ -1,6 +1,6 @@
 import "server-only";
 import {randomUUID} from "node:crypto";
-import {formats,ticket} from "./design-upload.ts";
+import {formats,registerUploads,ticket} from "./design-upload.ts";
 import type {Upload} from "./design-upload.ts";
 import {storageConfig,storageRequest,readStorageImage} from "@weavelink/auth/storage";
 import {headers} from "@weavelink/auth/server";
@@ -9,7 +9,7 @@ import {DesignError,object,uuid} from "../../../../packages/domain/design/model.
 export async function designImages(request:Request) {
   try{
     designOrigin(request);
-    return await designOwner(request,async(_client,actor)=>{
+    return await designOwner(request,async(client,actor)=>{
       const body=object(await designBody(request),["action","files","tickets"]);
       if(body.action==="start"){
         if(body.tickets!==undefined||!Array.isArray(body.files)||body.files.length<1||body.files.length>5)throw new DesignError(422,"INVALID_UPLOAD","Choose 1–5 artworks.");
@@ -29,6 +29,13 @@ export async function designImages(request:Request) {
           result.push({id:u.id,url:url.toString(),ticket:ticket(u)});
         }
         return Response.json({uploads:result},{headers});
+      }
+      // Order captures are not part of a design save, so they are scanned and registered here.
+      if(body.action==="finish"){
+        const ids=body.files;
+        if(!Array.isArray(ids)||ids.length<1||ids.length>5||ids.some(x=>typeof x!=="string"||!uuid.test(x)))throw new DesignError(422,"INVALID_UPLOAD","Name the uploaded images.");
+        await registerUploads(client,actor,body.tickets,ids as string[]);
+        return Response.json({asset_ids:ids},{headers});
       }
       throw new DesignError(422,"INVALID_UPLOAD","Scan and register uploaded artwork through the immutable design save.");
     });

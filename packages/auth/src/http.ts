@@ -1,9 +1,10 @@
 import "server-only";
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 import { withAuthConnection } from "./database.ts";
 import { readSessionToken, safeReturnTo, sameOrigin, sessionCookie, staffHome, tokenHash } from "./security.ts";
 import { signInSupabase, signOutSupabase, SupabaseEmailUnconfirmed, type SupabaseLogin } from "./supabase-auth.ts";
+import { requestId } from "./telemetry.ts";
 import type { Portal } from "./security.ts";
 
 export const headers = { "Cache-Control": "no-store", Vary: "Cookie" };
@@ -12,7 +13,7 @@ export async function ensureMinimumResponseTime(startedAt: number, minimumMs = 7
   if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
 }
 export const failure = (status: number, code: string, message: string) => Response.json(
-  { error: { code, message, field_errors: {}, request_id: randomUUID() } }, { status, headers });
+  { error: { code, message, field_errors: {}, request_id: requestId() } }, { status, headers });
 
 export function originFor(portal: Portal): string {
   const raw = process.env[portal === "Customer" ? "STOREFRONT_ORIGIN" : "STAFF_ORIGIN"];

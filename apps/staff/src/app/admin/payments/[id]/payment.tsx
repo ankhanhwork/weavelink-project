@@ -1,4 +1,5 @@
 "use client";
+import {confirmDialog} from "../../../../../../../packages/auth/src/confirm-dialog";
 import {useEffect,useRef,useState} from "react";
 import { StatusBadge } from "../../../staff-status-badge";
 
@@ -15,7 +16,7 @@ export function PaymentDetail({id}:{id:string}){
  const[data,setData]=useState<Detail|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0),[outcome,setOutcome]=useState("Succeeded"),[note,setNote]=useState(""),[failure,setFailure]=useState("");
  const key=useRef<{payload:string;key:string}|null>(null);
  useEffect(()=>{fetch(`/api/admin/payments/${id}`,{cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(`${b.error.code}: ${b.error.message} · ${b.error.request_id}`);setData(b);}).catch(e=>setError(e.message));},[id,refresh]);
- async function post(url:string,body:Record<string,unknown>,confirm?:string){if(confirm&&!window.confirm(confirm))return;
+ async function post(url:string,body:Record<string,unknown>,confirm?:string){if(confirm&&!await confirmDialog(confirm))return;
   const payload=JSON.stringify(body);if(key.current?.payload!==payload)key.current={payload,key:crypto.randomUUID()};// a retry reuses the key only for the identical request
   setBusy(true);setError("");try{const r=await fetch(url,{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":key.current.key},body:payload}),b=await r.json();if(!r.ok)throw Error(`${b.error.code}: ${b.error.message}`);key.current=null;setNote("");setFailure("");setRefresh(x=>x+1);}
   catch(e){setError(e instanceof Error?e.message:"Action failed.");setRefresh(x=>x+1);}finally{setBusy(false);}}

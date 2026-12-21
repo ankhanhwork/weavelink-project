@@ -2,7 +2,7 @@
 
 Đối tượng đọc: **Codex/AI agent trong một phiên mới**, sau khi chủ dự án kết nối MCP tới tài khoản n8n đích và yêu cầu chuyển cấu hình. Cập nhật tài liệu: 18/11/2026. Đây là quy trình thực thi; việc đọc file hoặc có kết nối MCP không tự cấp quyền publish, sửa hosting hay gọi AI. Áp dụng phạm vi người dùng đã cho phép trong phiên hiện tại; không hỏi lại những bước đã được duyệt.
 
-Chủ dự án xác nhận `group-b-1` đã hết hạn. MCP của phiên chuyển đổi đã xác minh `group-b-2` và khôi phục năm workflow theo [trạng thái hiện hành](README.md). Trước khi chạy workflow trong bất kỳ phiên nào, đọc lại metadata qua MCP để xác nhận đúng tài khoản và kiểm tra trial/credits. Nếu tài khoản đã hết hạn hoặc kết nối nhầm đích, phải đổi kết nối và xác minh lại trước khi chạy.
+Ngày 20/12/2026, đã khôi phục sáu workflow từ `group-b-3` sang `group-b-final` và publish năm workflow có webhook. Đã cập nhật localhost, kiểm thử Preview nhánh `dev` của cả hai app, rồi chuyển và kiểm thử Production. Storefront Preview dùng Dony AI v2. Storefront Production giữ hợp đồng Copilot v1 và dùng Personal-photo Try-on. Staff Preview và Production dùng Analytics Explainer. Subject Segmentation dùng trên localhost. Synthetic Try-on giữ inactive. [Danh sách workflow đích](README.md#destination-drafts--20-december-2026)
 
 ## 1. Bắt đầu và tiếp tục một phiên dở dang
 
@@ -16,13 +16,18 @@ Chủ dự án xác nhận `group-b-1` đã hết hạn. MCP của phiên chuy�
 
 ## 2. Bản đồ tham chiếu — luôn kiểm tra lại
 
-Ảnh chụp lịch sử ngày 05/11/2026, **không coi là trạng thái hiện tại của phiên mới**:
+Đối chiếu nguồn `group-b-3` ngày 20/12/2026. Dùng JSON dưới đây để import inactive, rồi gắn credential của tài khoản đích.
 
-| Thành phần | Bản sao local | Tài khoản đã chuyển lần trước | Chính sách cần giữ |
+| Workflow nguồn | JSON để khôi phục | Trạng thái nguồn | Biến ứng dụng |
 |---|---|---|---|
-| Dony AI | [JSON chính](weavelink-mfg04-copilot-local.json) và [SDK](weavelink-mfg04-copilot-local.sdk.ts) | `group-b-3.app.n8n.cloud`, ID `InWn1NtPCeutDvSh` | Kết nối Header Auth, model và Pinecone trước khi publish. Bật `MFG04_POLICY_RAG_ENABLED=true` cho Storefront. |
-| Synthetic Try-on draft | [weavelink-mfg05-tryon.json](weavelink-mfg05-tryon.json) và [SDK](weavelink-mfg05-tryon.sdk.ts) | Cùng domain, ID `fDPZ0Vw7dzRLqciy` | Inactive; caller none; chưa có app webhook; không chạy tạo ảnh trong migration |
-| Email | `packages/auth/src/verification-worker.ts` | Backend Staff gọi Resend | Không tạo/chuyển workflow email nếu không có yêu cầu riêng |
+| Dony AI chính · `InWn1NtPCeutDvSh` | [Copilot Local test](weavelink-mfg04-copilot-local.json) · 29 node | Published | Storefront `MFG04_AI_URL` / `MFG04_AI_SECRET`, `MFG04_POLICY_RAG_ENABLED=true` |
+| Copilot cũ · `ornvL9lPYtqAIMcy` | [Bản published v1](weavelink-mfg04-copilot-published-v1.json) · 6 node | Published, có bản nháp [21 node](weavelink-mfg04-copilot.json) | Cùng cặp biến MFG04 khi môi trường dùng endpoint v1 |
+| Analytics Explainer · `mJOuY1gcEcWMbHn9` | [Analytics](weavelink-mfg11-analytics-explainer.json) · 6 node | Published | Staff `MFG11_AI_URL` / `MFG11_AI_SECRET` |
+| Personal-photo Try-on · `fkY8eKEmtqKrS9N4` | [Personal Try-on](weavelink-mfg05-tryon-personal.json) · 5 node | Published | Storefront `MFG05_TRYON_URL` / `MFG05_TRYON_SECRET` |
+| Subject segmentation · `jiIdGg1V8xGlD9n1` | [Segmentation](weavelink-mfg05-segmentation.json) · 5 node | Published | Storefront `MFG05_SEGMENT_URL` / `MFG05_SEGMENT_SECRET` |
+| Synthetic Try-on · `vdmBlhSFZ7i3n2nK` | [Synthetic Try-on](weavelink-mfg05-tryon.json) · 4 node | Inactive, caller policy `none` | Không có webhook ứng dụng |
+
+Hai bản Copilot cũ dùng chung path v1. Khi cần phục hồi endpoint này, chọn JSON 6 node để publish. Giữ JSON 21 node làm bản nháp trong repo. Chủ dự án đã loại `Upload Document to Pinecone` khỏi gói chuyển tài khoản. Dony AI vẫn cần quyền truy vấn index hiện có `weavelink-policy-classic`. Email thuộc Staff/Resend.
 
 Backend Copilot: `apps/storefront/src/lib/copilot.ts`; quota: `copilot-budget.ts`; public app route: `/api/catalog/copilot`. Kiểm tra lại callers bằng `rg` trước khi sửa.
 
@@ -45,7 +50,10 @@ ID workflow và credential trên tài khoản cũ không dùng lại trên tài 
 
 ## 4. Credential và settings phải giữ
 
-### Copilot
+### Dony AI chính và Copilot cũ
+
+- Dony AI chính dùng POST `/webhook/weavelink-mfg04-copilot-local-v2` với Header Auth. Gắn credential cho các model OpenAI, node embedding và Pinecone. Giữ index `weavelink-policy-classic`, namespace mặc định, embedding `text-embedding-3-small` và giới hạn 4 kết quả.
+- Cấu hình dưới đây áp dụng cho bản published v1 6 node. Cả hai bản dùng timeout workflow 15 giây và tắt lưu payload/progress.
 
 - Sáu node: Catalogue webhook → Validate request → Grounded catalogue answer → Validate evidence → Return grounded response; Catalogue model là subnode model của LLM Chain.
 - Webhook: POST, path `weavelink-mfg04-copilot-v1`, `authentication: headerAuth`, `responseMode: responseNode`.
@@ -54,9 +62,10 @@ ID workflow và credential trên tài khoản cũ không dùng lại trên tài 
 - Workflow timeout 15 giây; `saveDataSuccessExecution: none`, `saveDataErrorExecution: none`, `saveManualExecutions: false`, `saveExecutionProgress: false`. Không tự bật Retry On Fail.
 - Reuse credential hợp lệ trên đích; Gateway có thể tự gắn nhưng phải kiểm tra kết quả. Không suy ra có credits/model chỉ vì Gateway xuất hiện. Không tự mua credits hoặc đổi model khi chưa được phép.
 
-### Try-on
+### Analytics và các workflow hình ảnh
 
-- Giữ bốn node và model tham chiếu `gpt-image-1` theo backup; timeout 120 giây, caller policy none, tắt lưu payload/progress và retry.
+- Analytics giữ timeout 25 giây. Segmentation và Personal-photo Try-on giữ timeout 120 giây và caller policy `none`. Cả ba cần Header Auth và credential model trên đích. Giữ model và cài đặt xử lý ảnh trong JSON.
+- Synthetic Try-on giữ bốn node và model `gpt-image-2.5-sunburst` theo JSON, timeout 120 giây, caller policy `none`, tắt lưu payload/progress và retry.
 - Giữ inactive, không publish/Execute hoặc thêm app URL. Không gửi ảnh cá nhân. Muốn nghiệm thu tạo ảnh phải có nhiệm vụ thực thi riêng.
 
 ### Secret và bàn giao cần thiết
@@ -71,13 +80,13 @@ ID workflow và credential trên tài khoản cũ không dùng lại trên tài 
 2. Với mỗi môi trường, đồng bộ **cùng một cặp URL/secret** và budget phù hợp:
 
    ```dotenv
-   MFG04_AI_URL=https://DESTINATION_HOST/webhook/weavelink-mfg04-copilot-v1
+   MFG04_AI_URL=https://DESTINATION_HOST/webhook/weavelink-mfg04-copilot-local-v2
    MFG04_AI_SECRET=<new-shared-secret>
    MFG04_AI_REQUEST_BUDGET=<authorized-total-attempt-cap>
    ```
 
-   Đây là placeholder, không ghi nguyên mẫu vào cấu hình. Không dùng `/webhook-test/` hoặc `NEXT_PUBLIC_`.
-3. Local: sửa đúng ba biến trong `.env` gốc, giữ mọi biến khác; kiểm tra không trùng key và file vẫn git-ignored. Restart server Storefront đang chạy khi cần để nạp biến mới. Không tự khởi động thêm server trùng port.
+   Đây là ví dụ cho Dony AI chính. Với môi trường còn dùng Copilot v1, giữ path v1 cho đến khi chủ dự án duyệt đổi phiên bản. Dùng Production webhook URL đọc từ workflow đích.
+3. Local: cập nhật cặp URL/secret của từng webhook cần chuyển trong `.env` gốc, kiểm tra không trùng key và file vẫn git-ignored. Khởi động lại app tương ứng để nạp biến mới.
 4. Vercel: xác minh team, project, environment và branch scope hiện tại. Storefront dùng các cặp URL/secret theo từng tính năng `MFG04_AI`, `MFG05_SEGMENT`, `MFG05_TRYON`; Staff dùng `MFG11_AI`. Chuyển cặp đã cấu hình khi webhook đích sẵn sàng. Chỉ thêm cặp mới cho môi trường được duyệt chạy tính năng đó. Giữ biến secret ở loại Secret. Không decrypt toàn bộ env.
 5. Chú ý một variable có thể gắn cả Preview và Production. Giữ cấu hình scope hiện có trừ khi phạm vi chuyển đổi cần thay; không làm mất cấu hình môi trường khác. Kiểm tra target/commit trước redeploy, dùng đúng source đã được duyệt, chờ Ready.
 6. Nghiệm thu Preview trước khi triển khai Production nếu đó là trình tự được duyệt. Không promote `dev` thành Production chỉ để sửa việc tài khoản n8n đổi. Nếu Production đã hỏng từ trước, báo riêng và ghi rõ chỉ biến đã được chuyển/chưa có deployment dùng được.
@@ -94,8 +103,8 @@ Quota backend lưu bền vững theo hash URL endpoint, không reset khi restart
   node --conditions=react-server --test tests/copilot-contract.test.mjs tests/copilot-http.test.mjs tests/copilot-budget.test.mjs
   ```
 
-- Qua môi trường được duyệt: catalog 200; Guest question/advisory 401; duplicate compare selection 422; webhook thiếu/sai secret bị 401/403. Các bài này không cần lượt AI.
-- Nếu được cho phép hai lượt model: một Guest comparison với 2–4 sản phẩm Published cùng branch; một Member advisory dùng tài khoản synthetic hiện có. Kiểm tra status 200, contract_version 1, answer không rỗng, evidence/current versions/IDs hợp lệ; advisory mặc định tối đa bốn gợi ý.
+- Kiểm tra catalog và webhook thiếu/sai secret trong môi trường được duyệt. Phiên khách bị chặn trước khi gửi câu hỏi hoặc so sánh trong Dony AI chính.
+- Nếu được phép chạy thử Dony AI, dùng tài khoản synthetic đã đăng nhập và 2–3 sản phẩm Published cùng loại cho ca so sánh. Kiểm tra câu trả lời, evidence và phiên bản hiện hành của sản phẩm theo hợp đồng. Một thao tác trên Storefront có thể gọi nhiều lượt, gồm cả lượt gợi ý câu hỏi, nên đối chiếu budget theo số lượt thực tế.
 - Member technical follow-up dùng saved material facts, không tính là model test nếu backend trả lời trực tiếp. Đăng xuất phiên demo trong finally dù assertion khác thất bại.
 - Ghi số **attempts**, kể cả lần lỗi; không auto retry. Khi budget/concurrency 429, dừng gọi model và báo đúng nguyên nhân, không tự sửa quota để test xanh.
 - Không chạy script Storage tạo/upload/archive fixtures chỉ để thử n8n. Không load test AI. Giữ Deployment Protection; dùng auth/bypass hiện có đúng origin nếu được phép, không tạo share link/token mới ngoài phạm vi.

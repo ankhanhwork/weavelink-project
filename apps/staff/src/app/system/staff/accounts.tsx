@@ -1,4 +1,5 @@
 "use client";
+import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -56,8 +57,8 @@ export function StaffAccounts({ initialSearch = "" }: { initialSearch?: string }
     if (Object.keys(changes).length === 1) { setEditing(null); return; }
     void run(async () => { await call(`/api/system/staff/${editing.staff_account_id}`, "PATCH", changes); setEditing(null); return `Saved ${data.full_name}. Their open Staff sessions were signed out if their role or email changed.`; });
   }
-  const setStatus = (s: Staff, status: "Active" | "Suspended") => {
-    if (status === "Suspended" && !window.confirm(`Suspend ${s.full_name}? They are signed out and cannot use the Staff Portal until reactivated.`)) return;
+  const setStatus = async (s: Staff, status: "Active" | "Suspended") => {
+    if (status === "Suspended" && !await confirmDialog(`Suspend ${s.full_name}? They are signed out and cannot use the Staff Portal until reactivated.`)) return;
     void run(async () => { await call(`/api/system/staff/${s.staff_account_id}`, "PATCH", { expected_version: s.version, status }); return `${s.full_name} is now ${status}.`; });
   };
   const resend = (s: Staff) => void run(async () => { const r = await call(`/api/system/staff/${s.staff_account_id}/resend`, "POST", { expected_version: s.version }); return `New invitation for ${s.work_email}; the previous link no longer works. ${delivery(r.delivery_status)}`; });

@@ -1,7 +1,9 @@
 "use client";
+import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import {useCallback,useEffect,useRef,useState,type ReactNode} from "react";
 import { useGlidingInk } from "../../ink-tabs";
 import { LeadRequests, buyerLabel, type LeadRequest } from "./lead-requests";
+import { contactTimes } from "../../../../../../packages/domain/design/request";
 import { LeadDesigns, workspaceHref, type LeadDesign } from "./lead-designs";
 
 // S27 (Sales Admin) and S28 (Sales) share this screen: one pipeline, the server decides scope and permissions.
@@ -44,8 +46,8 @@ function blocked(l:Lead){
  }
 }
 
-export function SalesCaseCrm({id,requestId,salesView,admin,converted,top,orderTab}:{
- id:string;requestId:string|null;salesView:boolean;admin:boolean;converted:boolean;top:ReactNode;orderTab:ReactNode;
+export function SalesCaseCrm({id,requestId,salesView,admin,converted,header,top,orderTab}:{
+ id:string;requestId:string|null;salesView:boolean;admin:boolean;converted:boolean;header:ReactNode;top:ReactNode;orderTab:ReactNode;
 }){
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
  const [assignFor,setAssignFor]=useState<Lead[]|null>(null),[lostFor,setLostFor]=useState<Lead|null>(null);
@@ -81,7 +83,7 @@ export function SalesCaseCrm({id,requestId,salesView,admin,converted,top,orderTa
  }
  return <>
   {error&&<p className="pipeline-error" role="alert">{error}</p>}
-  <LeadPanel id={id} requestId={requestId} failed={!!error} salesView={salesView} admin={admin} converted={converted} top={top} orderTab={orderTab} command={command} busy={busy} onMove={move} onAssign={lead=>setAssignFor([lead])}/>
+  <LeadPanel id={id} requestId={requestId} failed={!!error} salesView={salesView} admin={admin} converted={converted} header={header} top={top} orderTab={orderTab} command={command} busy={busy} onMove={move} onAssign={lead=>setAssignFor([lead])}/>
   {assignFor&&<AssignDialog leads={assignFor} sales={sales} command={command} onClose={()=>setAssignFor(null)}/>}
   {lostFor&&<LostDialog lead={lostFor} command={command} onClose={()=>setLostFor(null)}/>}
  </>;
@@ -118,11 +120,11 @@ function LostDialog({lead,command,onClose}:{lead:Lead;command:Command;onClose:()
 }
 
 /** S27 §3.10–3.12 detail panel: header, stage path, lead fields, design requests and the Activity/Notes/Reviews tabs. */
-function LeadPanel({id,requestId,failed,salesView,admin,converted,top,orderTab,command,busy,onMove,onAssign}:{
- id:string;requestId:string|null;failed:boolean;salesView:boolean;admin:boolean;converted:boolean;top:ReactNode;orderTab:ReactNode;command:Command;busy:boolean;
+function LeadPanel({id,requestId,failed,salesView,admin,converted,header,top,orderTab,command,busy,onMove,onAssign}:{
+ id:string;requestId:string|null;failed:boolean;salesView:boolean;admin:boolean;converted:boolean;header:ReactNode;top:ReactNode;orderTab:ReactNode;command:Command;busy:boolean;
  onMove:(l:Lead,t:string)=>Promise<void>;onAssign:(l:Lead)=>void;
 }){
- const[detail,setDetail]=useState<Detail>(),[error,setError]=useState(""),[tab,setTab]=useState<"activity"|"design"|"order"|"notes"|"reviews">(requestId||converted?"design":"activity");
+ const[detail,setDetail]=useState<Detail>(),[error,setError]=useState(""),[tab,setTab]=useState<"design"|"order"|"notes"|"reviews">("design");
  const tabsRef=useRef<HTMLDivElement>(null);useGlidingInk(tabsRef,[tab,detail]);
  const latest=useRef(0);
  const fetchDetail=useCallback(async()=>{const run=++latest.current,r=await fetch(`/api/sales/pipeline/${id}${salesView?"?scope=sales":""}`,{cache:"no-store"}),b=await r.json();if(run!==latest.current)return;if(r.status===401){signIn();return;}if(!r.ok){if(r.status<500)setDetail(undefined);setError(r.status===404?"This lead is not in your scope (it may have been reassigned). Close this panel to continue.":`${b.error.message}`);return;}setDetail(b);setError("");},[id,salesView]);
@@ -131,37 +133,39 @@ function LeadPanel({id,requestId,failed,salesView,admin,converted,top,orderTab,c
  const l=detail?.lead,pending=detail?.reviews.filter(r=>r.status==="Pending").length??0;
  const requests=detail?.design_requests.filter(r=>!requestId||r.request_id===requestId)??[];
  const designs=detail?.designs.filter(d=>!requestId||d.request_id===requestId)??[];
- const request=requests[0],talking=tab==="activity"||tab==="notes"||tab==="reviews";
+ const request=requests[0],talking=tab==="notes"||tab==="reviews";
  return <section className="pipeline-case-crm case-grid" aria-label="Customer and design history">
   <div className="case-main">
-  {top}
-  {error&&<p className="pipeline-error" role="alert">{error}</p>}
-  {!l?!error&&<p role="status">Loading lead…</p>:<>
-   {!converted&&<>
+  <div className="case-hero">
+  {header}
+  {l&&!converted&&<>
    {l.pipeline_stage==="LEAD_IN"&&<p className="pipeline-hint">Lead In · waiting for assignment by the Sales Admin.</p>}
    {!failed&&blocked(l)&&<p className="pipeline-hint">{blocked(l)}</p>}
    {l.pipeline_stage==="CLOSED_LOST"&&<p className="pipeline-hint">Lost: {LOST[l.lost_reason??""]??l.lost_reason}{l.lost_note?` — ${l.lost_note}`:""}</p>}
    <StageActions lead={l} noContact={!detail.interactions?.length} admin={admin} busy={busy} command={act} onMove={t=>onMove(l,t)} onAssign={()=>onAssign(l)}/>
-   </>}
+  </>}
+  </div>
+  {top}
+  {error&&<p className="pipeline-error" role="alert">{error}</p>}
+  {!l?!error&&<p role="status">Loading lead…</p>:<>
    <div ref={tabsRef} className="pipeline-tabs" role="tablist" aria-label="Lead details">
     <button role="tab" aria-selected={tab==="design"} onClick={()=>setTab("design")}>Design</button>
     {orderTab&&<button role="tab" aria-selected={tab==="order"} onClick={()=>setTab("order")}>Order</button>}
-    <button role="tab" aria-selected={talking} onClick={()=>setTab("activity")}>Communication{pending?` (${pending})`:""}</button>
+    <button role="tab" aria-selected={talking} onClick={()=>setTab("notes")}>Internal{pending?` (${pending})`:""}</button>
    </div>
    {tab==="order"&&orderTab}
    {tab==="design"&&<>
-    <LeadDesigns lead={l} designs={designs} requests={requests} linkable={requestId?[]:detail.linkable_designs} busy={busy} command={act}
-     requestCard={r=><LeadRequests requests={[r]} consultationId={l.consultation_id} admin={admin} classified={!!l.customer_model} owned={!!l.owner_staff_id} onChanged={()=>{void fetchDetail();window.dispatchEvent(new Event("pipeline:refresh"));}} onRequestReview={details=>act({action:"review",consultation_id:l.consultation_id,body:details,request_type:"CommittedDueDateChange"})}/>}/>
+    <LeadDesigns oneRequest={!!requestId} lead={l} designs={designs} requests={requests} linkable={requestId?[]:detail.linkable_designs} busy={busy} command={act}
+     requestCard={r=><LeadRequests showState={!requestId} requests={[r]} consultationId={l.consultation_id} admin={admin} classified={!!l.customer_model} owned={!!l.owner_staff_id} onChanged={()=>{void fetchDetail();window.dispatchEvent(new Event("pipeline:refresh"));}} onRequestReview={details=>act({action:"review",consultation_id:l.consultation_id,body:details,request_type:"CommittedDueDateChange"})}/>}/>
     {!requestId&&<p><a href={workspaceHref(`/consultant/design-workspace/new?lead=${l.consultation_id}`)}>Start a new design for this lead</a></p>}</>}
-   {talking&&<div className="pipeline-chips case-subtabs" role="group" aria-label="Communication">{([["activity","Customer conversation"],["notes","Internal Notes"],["reviews",`Admin Reviews${pending?` (${pending} pending)`:""}`]] as const).map(([k,v])=><button key={k} type="button" aria-pressed={tab===k} onClick={()=>setTab(k)}>{v}</button>)}</div>}
-   {tab==="activity"&&<ConversationTab designs={designs} interactions={detail.interactions}/>}
+   {talking&&<div className="pipeline-chips case-subtabs" role="group" aria-label="Internal">{([["notes","Internal Notes"],["reviews",`Admin Reviews${pending?` (${pending} pending)`:""}`]] as const).map(([k,v])=><button key={k} type="button" aria-pressed={tab===k} onClick={()=>setTab(k)}>{v}</button>)}</div>}
    {tab==="notes"&&<NotesTab detail={detail} busy={busy} command={act}/>}
    {tab==="reviews"&&<ReviewsTab detail={detail} admin={admin} busy={busy} command={act}/>}
   </>}
   </div>
   {l&&<aside className="case-side">
-   <section className="case-card"><h3>Customer</h3>
-    <dl>{[["Name",request?.company_name??l.full_name],["Phone / Zalo",request?.contact_phone??null],["Ordering for",request?.buyer_type?buyerLabel[request.buyer_type]??request.buyer_type:null],["Email",l.email??"—"],["Owner",l.owner_name??"—"],["Customer model",modelLabel(l.customer_model)]].map(([k,v])=>v&&<div key={String(k)}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+   <section className="case-card case-customer"><header><h3>Customer</h3><span className="pipeline-badge">CRM Profile</span></header>
+    <dl>{[["Name",request?.company_name??l.full_name],["Phone / Zalo",request?.contact_phone??null],["Call at",request?.preferred_contact_time?contactTimes[request.preferred_contact_time]:null],["Ordering for",request?.buyer_type?buyerLabel[request.buyer_type]??request.buyer_type:null],["Email",l.email??"—"],["Owner",l.owner_name??"—"],["Customer model",modelLabel(l.customer_model)]].map(([k,v])=>v&&<div key={String(k)}><dt>{k}</dt><dd>{v}{(k==="Phone / Zalo"||k==="Email")&&v!=="—"&&<CopyButton text={String(v)}/>}</dd></div>)}</dl>
    </section>
    {l.owner_staff_id&&!closed(l.pipeline_stage)&&<details className="case-card case-card-fold"><summary><span>Log interaction</span></summary><LogInteraction lead={l} busy={busy} command={act}/></details>}
    <details className="case-card case-card-fold" open={l.pipeline_stage==="CONTACTED"}><summary><span>Lead profile</span></summary>
@@ -169,6 +173,11 @@ function LeadPanel({id,requestId,failed,salesView,admin,converted,top,orderTab,c
    </details>
   </aside>}
  </section>;
+}
+
+function CopyButton({text}:{text:string}){
+ const[done,setDone]=useState(false);
+ return <button type="button" className="is-secondary case-copy" onClick={()=>void navigator.clipboard.writeText(text).then(()=>{setDone(true);setTimeout(()=>setDone(false),1500);})}>{done?"Copied":"Copy"}</button>;
 }
 
 function StageActions({lead,noContact,admin,busy,command,onMove,onAssign}:{lead:Lead;noContact:boolean;admin:boolean;busy:boolean;command:Command;onMove:(t:string)=>void;onAssign:()=>void}){
@@ -219,26 +228,6 @@ function LogInteraction({lead,busy,command}:{lead:Lead;busy:boolean;command:Comm
   <div className="pipeline-dialog-actions"><button disabled={busy||!summary.trim()}>Save interaction</button></div></form>;
 }
 
-// Only what was said: the customer's feedback and Dony's replies on this case's designs, plus calls/messages staff logged for the customer.
-// System events are left out; the Design tab already shows versions and request states.
-function ConversationTab({designs,interactions}:{designs:LeadDesign[];interactions:Detail["interactions"]}){
- type Item={at:string;side:"customer"|"dony"|"log";who:string;text:string;version?:number;channel?:string};
- const items:Item[]=[...designs.flatMap(d=>d.versions.flatMap(v=>[
-   ...v.feedback.map((f):Item=>({at:f.created_at,side:"customer",who:"Customer",text:f.preferred_colour?`${f.change_request_text} · ${f.preferred_colour}`:f.change_request_text,version:v.version})),
-   ...v.replies.map((r):Item=>({at:r.created_at,side:"dony",who:r.author_name??"Dony",text:r.reply_text,version:v.version}))])),
-  ...(interactions??[]).map((i):Item=>({at:i.occurred_at,side:"log",who:i.author_name??"Staff",text:i.summary,channel:i.channel}))
- ].sort((x,y)=>Date.parse(x.at)-Date.parse(y.at));
- if(!items.length)return <p className="case-chat-empty">No conversation with the customer yet.</p>;
- const zone={timeZone:"Asia/Ho_Chi_Minh"},days=new Map<string,Item[]>();
- for(const i of items){const k=new Date(i.at).toLocaleDateString("vi-VN",zone);days.set(k,[...(days.get(k)??[]),i]);}
- return <section className="case-chat" aria-label="Customer conversation">{[...days].map(([date,list])=><div key={date} className="case-chat-day">
-  <h4>{date}</h4>
-  <ol>{list.map((m,n)=><li key={n} data-side={m.side}>
-   <header><b>{m.who}</b><time>{new Date(m.at).toLocaleTimeString("vi-VN",{...zone,hour:"2-digit",minute:"2-digit"})}</time>{m.version!==undefined&&<span>Version {m.version}</span>}{m.channel&&<><span>{m.channel}</span><span>Logged by staff</span></>}</header>
-   <p>{m.text}</p></li>)}</ol>
- </div>)}</section>;
-}
-
 function NotesTab({detail,busy,command}:{detail:Detail;busy:boolean;command:Command}){
  const[body,setBody]=useState(""),[pin,setPin]=useState(false),pinned=detail.notes.filter(n=>n.pinned).length;
  return <section><form className="pipeline-edit" onSubmit={e=>{e.preventDefault();void command({action:"note",consultation_id:detail.lead.consultation_id,body,pinned:pin}).then(ok=>{if(ok){setBody("");setPin(false);}});}}>
@@ -276,5 +265,5 @@ function ReviewsTab({detail,admin,busy,command}:{detail:Detail;admin:boolean;bus
    {due&&r.status==="Approved"&&<p className="case-review-next">Approving does not change the date by itself. The Sales Admin sets the new date in the Design tab.</p>}
    {admin&&r.status==="Pending"&&<div className="pipeline-edit"><label>Decision note (required to reject)<textarea maxLength={1000} rows={2} value={notes[r.review_id]??""} onChange={e=>setNotes(x=>({...x,[r.review_id]:e.target.value}))}/></label>
     <div className="pipeline-dialog-actions"><button type="button" disabled={busy} onClick={()=>void command({action:"review_decide",consultation_id:id,review_id:r.review_id,decision:"Approved",decision_note:notes[r.review_id]??""})}>Approve</button>
-     <button type="button" className="is-danger" disabled={busy||!(notes[r.review_id]??"").trim()} onClick={()=>{if(window.confirm("Reject this Admin Review?"))void command({action:"review_decide",consultation_id:id,review_id:r.review_id,decision:"Rejected",decision_note:notes[r.review_id]??""});}}>Reject</button></div></div>}</li>;})}</ul>:<p className="case-chat-empty">No one has asked the Sales Admin for approval yet.</p>}</section>;
+     <button type="button" className="is-danger" disabled={busy||!(notes[r.review_id]??"").trim()} onClick={async ()=>{if(await confirmDialog("Reject this Admin Review?"))void command({action:"review_decide",consultation_id:id,review_id:r.review_id,decision:"Rejected",decision_note:notes[r.review_id]??""});}}>Reject</button></div></div>}</li>;})}</ul>:<p className="case-chat-empty">No one has asked the Sales Admin for approval yet.</p>}</section>;
 }

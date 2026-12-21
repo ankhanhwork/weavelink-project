@@ -4,8 +4,6 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, KeyboardEvent, MouseEvent } from "react";
 import { Breadcrumbs } from "../breadcrumbs";
 import { Seam } from "../home/seam";
-import { contact } from "../home/content";
-import { copy as homeCopy } from "../home/copy";
 import { ProductFinder } from "./product-finder";
 import { catalogCopy, type Lang } from "./copy";
 
@@ -21,7 +19,7 @@ const delay=(i:number)=>({"--i":i}) as CSSProperties;
 const plain=(e:MouseEvent)=>!(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0);
 
 export function CatalogGrid({lang}:{lang:Lang}) {
-  const t=catalogCopy(lang), help=homeCopy(lang).end.contact, phone=contact.phones[0];
+  const t=catalogCopy(lang);
   const name=(n?:{name_vi:string;name_en?:string})=>n?(lang==="en"?n.name_en??n.name_vi:n.name_vi):"";
   const [data,setData]=useState<Results|null>(null);
   const [base,setBase]=useState<Results|null>(null);
@@ -75,37 +73,34 @@ export function CatalogGrid({lang}:{lang:Lang}) {
   const current=tree.find(c=>c.code===(v.sub||v.cat)), openTop=tops.find(top=>top.code===v.cat||tree.some(c=>c.code===v.sub&&c.parent_code===top.code));
   const heading=current?name(current):v.category||t.all;
   const lowest=all.length?Math.min(...all.map(p=>p.price_from??p.base_unit_price_vnd)):null, moq=all.length?Math.min(...all.map(p=>p.min_order_quantity)):null;
-  // The help card fills the grid: on a laptop it spans the cells the last row would leave empty, so it becomes a wide band
-  // after the second row when the products divide evenly.
-  const products=data?.products??[], cols=filtersHidden?4:3, span=cols-(products.length%cols), helpAt=Math.min(cols*2,products.length), wide=span>1;
-  const spanClass=["","","xl:col-span-2","xl:col-span-3","xl:col-span-4"][span];
+  const products=data?.products??[];
   const pages=data?Math.max(1,Math.ceil(data.total/data.pageSize)):1;
 
   return <>
     {/* HERO — the title, the search and three live figures on the homepage's deep blue; a dashed thread closes it. */}
     <section className="bg-deep grain relative z-[5] isolate text-paper">
-      <div className="mx-auto max-w-7xl px-6 pt-4 pb-32 md:px-12">
+      <div className="mx-auto max-w-7xl px-6 pt-4 pb-20 md:px-12">
         <div className="cat-crumbs"><Breadcrumbs trail={[[t.crumb]]} /></div>
-        <div className="mt-8 grid items-end gap-12 lg:grid-cols-[1.15fr_1fr]">
-          <div className="flex flex-col gap-6">
+        <div className="mt-4 grid items-end gap-8 lg:grid-cols-[1.15fr_1fr]">
+          <div className="flex flex-col gap-4">
             {/* S14 element 1: the screen heading is "Product Catalog"; the large line below is display copy. */}
             <h1 className="m-0 flex items-center gap-3 font-mono text-xs font-normal tracking-[.2em] text-thread uppercase"><span aria-hidden="true" className="h-px w-10 bg-thread" />{t.kicker}</h1>
-            <p className={`${lang==="vi"?"text-[clamp(2.4rem,3.5vw,3.25rem)] leading-[1.08] lg:whitespace-nowrap":"text-[clamp(3rem,5.4vw,5rem)] leading-[.98]"} font-extrabold tracking-[-.05em]`}>
+            <p className={`${lang==="vi"?"text-[clamp(1.9rem,2.8vw,2.6rem)] leading-[1.08] lg:whitespace-nowrap":"text-[clamp(2.2rem,3.4vw,3rem)] leading-[1]"} font-extrabold tracking-[-.05em]`}>
               <span className="block overflow-hidden pb-1"><span className="rise block">{t.title[0]}</span></span>
               <span className="cat-glow glow-strong block pb-2">{t.title[1]}</span>
             </p>
-            <p className="max-w-[34rem] text-lg leading-relaxed text-paper/80">{t.lead}</p>
+            <p className="max-w-[34rem] leading-relaxed text-paper/80">{t.lead}</p>
           </div>
-          <div className="flex flex-col gap-7">
+          <div className="flex flex-col gap-5">
             <form className="catalog-search cat-search" role="search" onSubmit={apply}>
               <p aria-hidden="true" className="mb-3 font-mono text-xs tracking-[.2em] text-paper/70 uppercase">{t.searchLabel}</p>
               <ProductFinder value={search} applied={new URLSearchParams(query).get("q")??""} onSubmit={runSearch} onChange={setSearch} filters={new URLSearchParams(Object.fromEntries(Object.entries({category:v.category??""}).filter(([,x])=>x))).toString()}/>
             </form>
-            <dl className="grid grid-cols-3 gap-5 border-t border-paper/15 pt-6">
-              <div className="flex flex-col gap-1"><dt className="order-2 text-xs text-paper/70">{t.stats.styles}</dt><dd className="m-0 flex items-center gap-3 text-3xl font-extrabold">{base?base.total:"—"}
+            <dl className="grid grid-cols-3 gap-5 border-t border-paper/15 pt-4">
+              <div className="flex flex-col gap-1"><dt className="order-2 text-xs text-paper/70">{t.stats.styles}</dt><dd className="m-0 flex items-center gap-3 text-2xl font-extrabold">{base?base.total:"—"}
                 <span aria-hidden="true" className="flex -space-x-3">{all.slice(0,3).map(p=><img key={p.product_id} src={imageOf(p)} alt="" width="36" height="36" className="size-9 rounded-full border-2 border-midnight bg-paper object-contain p-0.5" />)}</span></dd></div>
-              <div className="flex flex-col gap-1"><dt className="order-2 text-xs text-paper/70">{t.stats.moq}</dt><dd className="m-0 text-3xl font-extrabold">{moq??"—"}</dd></div>
-              <div className="flex flex-col gap-1"><dt className="order-2 text-xs text-paper/70">{t.stats.from}</dt><dd className="m-0 text-3xl font-extrabold">{lowest!==null?<>{fmt(lowest)}<span className="text-lg"> ₫</span></>:"—"}</dd></div>
+              <div className="flex flex-col gap-1"><dt className="order-2 text-xs text-paper/70">{t.stats.moq}</dt><dd className="m-0 text-2xl font-extrabold">{moq??"—"}</dd></div>
+              <div className="flex flex-col gap-1"><dt className="order-2 text-xs text-paper/70">{t.stats.from}</dt><dd className="m-0 text-2xl font-extrabold">{lowest!==null?<>{fmt(lowest)}<span className="text-lg"> ₫</span></>:"—"}</dd></div>
             </dl>
           </div>
         </div>
@@ -114,21 +109,21 @@ export function CatalogGrid({lang}:{lang:Lang}) {
     </section>
 
     {/* CATEGORIES — one picture tile per level-1 category (MFG-04 5.6.1); the open category shows its types. */}
-    <section aria-label={t.categories} className="cat-ui relative mx-auto max-w-7xl px-6 pt-6 md:px-12">
-      <p className="mb-4 font-mono text-xs tracking-[.2em] text-dony uppercase">{t.categories}</p>
+    <section aria-label={t.categories} className="cat-ui relative mx-auto max-w-7xl px-6 pt-2 md:px-12">
+      <p className="mb-3 font-mono text-xs tracking-[.2em] text-dony uppercase">{t.categories}</p>
       <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-7">
         {[{code:"",label:t.all,count:base?.total??data?.total??0,img:undefined as string|undefined},...tops.map(c=>({code:c.code,label:name(c),count:c.count,img:picture(c.code)}))].map((c,i)=>{
           const on=c.code?openTop?.code===c.code:!v.cat&&!v.sub&&!v.category;
           return <li key={c.code||"all"} className="cat-tile" style={delay(i)}>
             <a href={href({cat:c.code,sub:"",category:""})} onClick={pick({cat:c.code,sub:"",category:""})} aria-current={on?"page":undefined}
-              className={`tile group flex h-full flex-col items-center gap-2.5 text-center no-underline ${on?"is-on text-dony":"text-ink"}`}>
+              className={`tile group flex h-full flex-col items-center gap-1.5 text-center no-underline ${on?"is-on text-dony":"text-ink"}`}>
               {/* A round fabric patch: on hover a dashed stitch circles it; the open category sits on a Dony-blue disc stitched in yellow. */}
-              <span className="relative mb-1 block aspect-square w-full max-w-[9.25rem]">
+              <span className="relative block aspect-square w-full max-w-[6.25rem]">
                 <span aria-hidden="true" className="tile-disc absolute inset-0 rounded-full bg-dony shadow-[0_18px_34px_-16px_#0000FE]" />
                 <svg viewBox="0 0 100 100" aria-hidden="true" className="tile-ring absolute inset-0 size-full"><circle cx="50" cy="50" r="45.5" fill="none" strokeWidth="2" strokeDasharray="5 4" strokeLinecap="round" /></svg>
                 <span className="tile-photo absolute inset-[11%] grid place-items-center overflow-hidden rounded-full bg-[radial-gradient(75%_70%_at_50%_35%,#FFFFFF,#E3E7F6)] shadow-[0_14px_26px_-16px_#0B1030aa]">
                   {c.img?<img src={c.img} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-110" />
-                    :<svg viewBox="0 0 48 48" aria-hidden="true" className="size-11 fill-none stroke-dony stroke-2"><rect x="6" y="6" width="15" height="15" rx="4" /><rect x="27" y="6" width="15" height="15" rx="4" /><rect x="6" y="27" width="15" height="15" rx="4" /><rect x="27" y="27" width="15" height="15" rx="4" className="fill-thread stroke-ink" /></svg>}
+                    :<svg viewBox="0 0 48 48" aria-hidden="true" className="size-8 fill-none stroke-dony stroke-2"><rect x="6" y="6" width="15" height="15" rx="4" /><rect x="27" y="6" width="15" height="15" rx="4" /><rect x="6" y="27" width="15" height="15" rx="4" /><rect x="27" y="27" width="15" height="15" rx="4" className="fill-thread stroke-ink" /></svg>}
                 </span>
               </span>
               <span className="text-sm leading-tight font-bold">{c.label}</span>
@@ -147,7 +142,7 @@ export function CatalogGrid({lang}:{lang:Lang}) {
       </nav>}
     </section>
 
-    <div className={`mx-auto grid max-w-7xl items-start gap-10 px-6 pt-12 pb-28 md:px-12 ${filtersHidden?"":"lg:grid-cols-[15.5rem_minmax(0,1fr)]"}`}>
+    <div className={`mx-auto grid max-w-7xl items-start gap-10 px-6 pt-8 pb-16 md:px-12 ${filtersHidden?"":"lg:grid-cols-[15.5rem_minmax(0,1fr)]"}`}>
       {/* FILTERS — Industry, Gender, Material and price only (S14 review 2); each applies at once. */}
       {!filtersHidden&&<form aria-label={t.filters} onSubmit={apply} className="cat-ui flex flex-col gap-7 rounded-3xl bg-paper p-6 ring-1 ring-ink/6 lg:sticky lg:top-6">
         <div className="flex items-center justify-between gap-3 border-b border-ink/10 pb-4">
@@ -192,7 +187,7 @@ export function CatalogGrid({lang}:{lang:Lang}) {
         <div className="flex flex-wrap items-end justify-between gap-5 border-b border-ink/10 pb-5">
           <div>
             <p className="font-mono text-xs tracking-[.2em] text-dony uppercase">{t.results}</p>
-            <h2 className="mt-1 text-[2.4rem] leading-none font-extrabold tracking-[-.04em]">{heading}{data&&<sup className="ml-1.5 align-super text-base font-bold text-dony">{data.total}</sup>}</h2>
+            <h2 className="mt-1 text-[1.75rem] leading-none font-extrabold tracking-[-.04em]">{heading}{data&&<sup className="ml-1.5 align-super text-base font-bold text-dony">{data.total}</sup>}</h2>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <button type="button" onClick={()=>window.dispatchEvent(new CustomEvent("dony-compare"))} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-bold text-paper transition-[translate,box-shadow] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-10px_#0000FE]"><span aria-hidden="true" className="text-thread">✦</span>{t.ai}</button>
@@ -220,10 +215,8 @@ export function CatalogGrid({lang}:{lang:Lang}) {
             <a href="/catalog" className="mt-2 inline-flex min-h-11 items-center rounded-full bg-ink px-6 font-bold text-paper no-underline">{t.clear}</a></div>
           :<ul key={query} className={`grid gap-6 sm:grid-cols-2 ${filtersHidden?"xl:grid-cols-4":"xl:grid-cols-3"}`}>
             {products.map((p,i)=><Fragment key={p.product_id}>
-              {i===helpAt&&helpTile()}
               {card(p,i,`/products/${p.product_id}${query?`?${query}`:""}`)}
             </Fragment>)}
-            {helpAt===products.length&&helpTile()}
           </ul>)}
 
         {data&&pages>1&&<nav aria-label={t.pages} className="mt-12 flex items-center justify-center gap-3">
@@ -267,36 +260,5 @@ export function CatalogGrid({lang}:{lang:Lang}) {
     </li>;
   }
 
-  // "Let Dony help": a stitched fabric patch with a real photo of Dony's team, and the contact link as a swinging hang tag.
-  function helpTile() {
-    const c=homeCopy(lang).contact, [before,key,after]=t.help;
-    return <li className={`cat-card bg-deep grain relative isolate overflow-hidden rounded-[1.75rem] text-paper ${spanClass} ${wide?"xl:grid xl:grid-cols-[1.1fr_1fr]":""}`} style={delay(helpAt)}>
-      <span aria-hidden="true" className="patch-stitch pointer-events-none absolute inset-3 z-[2] rounded-[1.25rem]" />
-      <div className={`relative z-[1] flex flex-col gap-5 p-9 ${wide?"xl:py-14 xl:pr-6 xl:pl-14":""}`}>
-        <p className="flex items-center gap-3 font-mono text-xs tracking-[.2em] text-thread uppercase">
-          <svg viewBox="0 0 40 12" aria-hidden="true" className="h-3 w-10 fill-none stroke-thread stroke-[1.5]"><path d="M1 6h30" /><ellipse cx="34" cy="6" rx="5" ry="2.4" /><path d="M1 6c3-4 6 4 9 0" className="stroke-paper/60" /></svg>{help.kicker}</p>
-        <h3 className={`text-[1.9rem] leading-[1.1] font-extrabold tracking-[-.035em] ${wide?"xl:text-[2.9rem]":""}`}>{before}<span className="relative inline-block text-thread">{key}<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true" className="absolute -bottom-2.5 left-0 h-3.5 w-full overflow-visible"><path d="M2 12 C 40 2, 70 18, 100 10 S 160 3, 198 12" fill="none" stroke="#FFF110" strokeWidth="3" strokeDasharray="7 6" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="seam-thread" /></svg></span>{after}</h3>
-        <p className="max-w-md text-paper/80">{help.text}</p>
-        <div className="mt-1">
-          <p className="mb-2.5 text-xs font-bold tracking-[.12em] text-paper/60 uppercase">{c.prepTitle}</p>
-          <ol className="flex flex-wrap gap-2">{c.prep.map(([title],i)=><li key={title} className="inline-flex items-center gap-2 rounded-full bg-paper/10 py-1 pr-3.5 pl-1 text-sm font-semibold ring-1 ring-paper/15 backdrop-blur"><span className="grid size-6 place-items-center rounded-full bg-thread font-mono text-[11px] font-bold text-ink">{i+1}</span>{title}</li>)}</ol>
-        </div>
-        <a href={`tel:${phone.number}`} className="mt-1 w-fit text-paper/80 no-underline hover:text-thread">{t.orCall} <span className="text-lg font-extrabold text-paper">{phone.display}</span> <span className="text-sm text-paper/60">· {help.hotline}</span></a>
-      </div>
-      <div className={`relative min-h-[22rem] ${wide?"xl:min-h-0":""}`}>
-        <figure className="absolute top-10 right-10 bottom-10 left-10 rotate-[2.5deg] overflow-hidden rounded-2xl border-[6px] border-paper shadow-[0_34px_60px_-24px_#000] transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] hover:rotate-0">
-          <img src="/images/dony/factory-floor.webp" alt={t.photoAlt} width="1231" height="924" loading="lazy" decoding="async" className="size-full object-cover" />
-        </figure>
-        <div className="hang-tag absolute top-0 left-2 z-[3] w-56">
-          <span aria-hidden="true" className="absolute -top-8 left-1/2 h-[8.4rem] w-0.5 -translate-x-1/2 bg-[repeating-linear-gradient(#FFFFFFcc_0_6px,transparent_6px_10px)]" />
-          <a href="/contact" className="group relative mt-20 block bg-thread px-6 pt-11 pb-5 text-ink no-underline shadow-[0_26px_40px_-18px_#000] [clip-path:polygon(20%_0,80%_0,100%_18%,100%_100%,0_100%,0_18%)]">
-            <span aria-hidden="true" className="absolute top-3.5 left-1/2 size-4 -translate-x-1/2 rounded-full bg-abyss ring-[3px] ring-ink/15" />
-            <span className="block font-mono text-[10px] tracking-[.2em] uppercase opacity-70">{t.tagTop}</span>
-            <span className="mt-1.5 flex items-center justify-between gap-3 text-[1.6rem] leading-tight font-extrabold tracking-[-.03em]">{help.cta}<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1.5">→</span></span>
-            <span aria-hidden="true" className="mt-3 block pt-2 font-mono text-[10px] tracking-[.15em] uppercase opacity-70 [border-top:1.5px_dashed_#0B103059]">WeaveLink × Dony</span>
-          </a>
-        </div>
-      </div>
-    </li>;
-  }
+
 }

@@ -12,6 +12,13 @@
 | Status | Resolved implementation specification |
 
 
+## Owner decision 2026-12-20: design service agreed outside the website
+
+Where this section differs from the text below, this section applies.
+
+- "Your design" shows the front, back and logo files saved with this order (each replaceable) and prefilled fabric, fabric colour, print method and print side (Front, Back, Both) the Customer may change. "Choose another design" returns to My designs.
+- Editing a design later does not change a placed order. "Your quote" stays visible while the form scrolls on wide screens.
+
 ## 1. Purpose
 
 **Shown when:** The customer enters exact recipient name, phone and full delivery address (address line, ward and province), chooses positive integer quantities by supported size, confirms whether this order is for a Business Buyer, Reseller Shop or Individual (B2C) buyer, and requests a server-priced quote for an owned eligible design. These are Dony's only customer purchasing models; each requires legal name (full name for an Individual), billing address and, except for an Individual, tax ID as commercial snapshots, not tenant or authorization data. The server enforces product MOQ and max_units_per_order and revalidates the saved design against every selected size. All identifiers and permissions come from the server session; recoverable failures preserve entered values.
@@ -130,7 +137,7 @@ Applies MFG-04 section 5.6; where this differs from text above, this section app
 - For 10–299 garments on a batch-enabled product, S30 shows **Order alone** and **Join a batch**. Each batch option shows the batch price, the order-alone price, "Ready / Waiting for sample / Target", the closing date and an estimated delivery date; with no fitting batch it offers **Start a new batch**.
 - The Customer enters a needed-by date; batches whose estimated delivery is later are not offered.
 - Joining is a free registration; the contract and deposit follow after the batch closes (MFG-10 US-3).
-- The sample checkbox follows the MFG-06 2026-12-17 rules (required from 100 garments for Individuals and from 50 for Business Buyers; fee 2 × the 10–49 price).
+- The sample checkbox follows the MFG-06 rules of 2026-12-20 (required and free from 50 garments for every buyer type; below that optional, fee 2 × the 10–49 price added to the contract total).
 
 ## Owner decisions 2026-12-18 — order form
 

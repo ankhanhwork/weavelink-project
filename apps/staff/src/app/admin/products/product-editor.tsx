@@ -1,4 +1,5 @@
 "use client";
+import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import {useEffect,useState} from "react";
 import {priceSummary} from "../../../../../../packages/domain/catalog/pricing";
 import {UnsavedGuard,leaveTo} from "@weavelink/auth/unsaved-guard";
@@ -44,7 +45,7 @@ export function ProductEditor({id,rules=false}:{id?:string;rules?:boolean}) {
   }
   async function save(action:string,then?:string){
     if(busy)return;
-    const confirmed=!["archive","delete","publish","hide"].includes(action)||window.confirm(action==="delete"?"Permanently delete this never-published Draft?":action==="archive"?"Archive permanently? Historical references remain, and this product leaves the public catalog immediately.":`${action==="publish"?"Publish":"Hide"} this product?`);
+    const confirmed=!["archive","delete","publish","hide"].includes(action)||await confirmDialog(action==="delete"?"Permanently delete this never-published Draft?":action==="archive"?"Archive permanently? Historical references remain, and this product leaves the public catalog immediately.":`${action==="publish"?"Publish":"Hide"} this product?`);
     if(!confirmed)return;
     const payload={expected_version:version,action,product:p,confirmed},raw=JSON.stringify(payload);
     const key=attempt?.raw===raw?attempt.key:crypto.randomUUID();setAttempt({raw,key});setBusy(true);setError("");setFieldErrors({});
@@ -97,7 +98,7 @@ export function ProductEditor({id,rules=false}:{id?:string;rules?:boolean}) {
   const title=id?(p.name||"Edit product"):"New product";
   return <section className="product-editor products-v2 pe pe-rules"><UnsavedGuard dirty={JSON.stringify(p)!==savedRaw} canSave={!busy} onSave={to=>save("save",to)}/><div className="editor-heading pe-head"><div><p className="admin-eyebrow">Catalog / Products / {id?"Edit":"New"}</p><h1>{title}{id&&<span className={`admin-badge status-${status.toLowerCase()}`}><i aria-hidden="true"/>{status}</span>}</h1><p>{id?"Edit how this product is sold, printed and produced.":"Save as draft anytime. Publishing requires every item in the checklist."} <span className="pe-meta">{status} · Version {version||"new"} · Made to order</span></p></div></div>
     <p className="pe-info" role="note">Changes create a new product version. Earlier unsubmitted quotes require review; submitted snapshots remain unchanged.</p>
-    {error&&<div role="alert" className="admin-message">{error} <button onClick={()=>{if(window.confirm("Reload authoritative data and discard unsaved edits?"))setRetry(retry+1);}}>Reload current version</button></div>}
+    {error&&<div role="alert" className="admin-message">{error} <button onClick={async ()=>{if(await confirmDialog("Reload authoritative data and discard unsaved edits?"))setRetry(retry+1);}}>Reload current version</button></div>}
     <div className="pe-tabs" role="tablist" aria-label="Product sections">{(Object.keys(TABS) as Tab[]).map(t=>{const errors=Object.keys(fieldErrors).filter(k=>tabOf(k)===t).length;return <button key={t} type="button" role="tab" id={`tab-${t}`} aria-selected={tab===t} onClick={()=>open(t)}>{TABS[t][0]}{errors>0&&<b className="pe-tab-error" aria-label={`${errors} to fix`}>{errors}</b>}</button>;})}</div>
     <div className="editor-body"><form onSubmit={e=>{e.preventDefault();void save("save");}}><fieldset className="pe-shell" disabled={busy||status==="Archived"}><legend className="visually-hidden">{TABS[tab][0]}</legend>
       {tab==="basics"&&basicCard}{tab==="pricing"&&<>{pricingCard}{tiersCard}{priceCard}</>}{tab==="options"&&optionsCard}{tab==="print"&&<>{printOptionsCard}{templatesCard}{areasCard}</>}{tab==="images"&&imagesCard}{tab==="production"&&<fieldset className="editor-flexibility"><legend>Production flexibility (MFG-10)</legend>

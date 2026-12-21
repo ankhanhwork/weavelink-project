@@ -1,10 +1,10 @@
 "use client";
 import {Breadcrumbs} from "../../breadcrumbs";
-import { MoneySummary } from "@weavelink/auth/order-parts";
+import { DesignFiles, DesignSpec, MoneySummary, type DesignSpecData } from "@weavelink/auth/order-parts";
 import {useEffect,useState} from "react";
 import {buyerLabel,sizesLabel} from "../../../lib/order-format";
 import {citizenIdOk,cleanCitizenId,fullAddress} from "../../../../../../packages/domain/orders/buyer-input";
-type Quote={quote_id:string;request_json:Record<string,any>;merchandise_subtotal_vnd:number;shipping_vnd:number;tax_vnd:number;design_fee_vnd:number;sample_fee_vnd?:number;total_vnd:number;expires_at:string;order_id?:string;quote_purpose?:string;merge_opt_in?:boolean;merge_discount_vnd?:number;merge_policy_version?:string|null};
+type Quote={design_spec?:DesignSpecData|null;quote_id:string;request_json:Record<string,any>;merchandise_subtotal_vnd:number;shipping_vnd:number;tax_vnd:number;design_fee_vnd:number;sample_fee_vnd?:number;total_vnd:number;expires_at:string;order_id?:string;quote_purpose?:string;merge_opt_in?:boolean;merge_discount_vnd?:number;merge_policy_version?:string|null};
 const vnd=(n:unknown)=>`${Number(n).toLocaleString("vi-VN")} VND`;
 export function QuoteSummary({quoteId}:{quoteId:string}){
   const [q,setQ]=useState<Quote|null>(null),[account,setAccount]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[citizenId,setCitizenId]=useState(""),[idError,setIdError]=useState("");
@@ -23,6 +23,8 @@ export function QuoteSummary({quoteId}:{quoteId:string}){
   return <main className="order-create"><Breadcrumbs trail={[["My orders","/orders"],["Review quote"]]}/><div className="order-create-heading"><span/><h1>{revision?"Revised Sample Quote":"Order Summary"}</h1><p>{revision?"Review the server-calculated quote before applying the new design to this order.":"Review the server-calculated quote before creating your order."}</p></div>
   <section className="order-card quote-summary"><h2>{b.buyer_legal_name} · {buyerLabel(b.buyer_type)}</h2>
     <dl className="order-facts quote-facts"><div><dt>Quantities</dt><dd>{sizesLabel(b.size_quantities)}</dd></div><div><dt>Production terms</dt><dd>{q.merge_opt_in?`Flexible (policy ${q.merge_policy_version}): wait up to 7 working days, then 8–14 working days; maximum readiness working day 21`:q.request_json.batch?`Batch ${q.request_json.batch.target}: you join for free now; you sign and pay the deposit after the batch closes. Delivery date is an estimate.`:"Standard: 7 calendar days from verified deposit"}</dd></div></dl>
+    <DesignSpec spec={q.design_spec}/>
+    {b.front_asset_id&&<DesignFiles front={{id:b.front_asset_id,url:`/api/designs/images/${b.front_asset_id}`}} back={{id:b.back_asset_id,url:`/api/designs/images/${b.back_asset_id}`}} logos={[]}/>}
     <MoneySummary className="order-money" totalLabel="Total" total={vnd(q.total_vnd)} rows={[["Merchandise subtotal",vnd(q.merchandise_subtotal_vnd)],["Flexible discount",`${Number(q.merge_discount_vnd)?"− ":""}${vnd(q.merge_discount_vnd??0)}`],["Shipping",vnd(q.shipping_vnd)],["Tax","0 VND"],["Design service fee",vnd(q.design_fee_vnd)],...(Number(q.sample_fee_vnd)>0?[["Sample fee",vnd(q.sample_fee_vnd)] as const]:[])]}/>
     <p className="order-muted">Quote expires {new Date(q.expires_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})}</p>
     <div className="quote-block"><h3>Information printed in the contract</h3>{!revision&&<a href={`${edit}#contract`}>Edit contract details</a>}
@@ -31,6 +33,6 @@ export function QuoteSummary({quoteId}:{quoteId:string}){
     <div className="quote-block"><h3>Delivery</h3>{!revision&&<a href={`${edit}#delivery`}>Edit delivery details</a>}
       <dl className="order-facts quote-facts"><div><dt>Recipient</dt><dd><span>{b.recipient_name}</span>{self&&<> <span>(you)</span></>}</dd></div><div><dt>Recipient phone</dt><dd>{b.phone}</dd></div><div><dt>Delivery address</dt><dd>{fullAddress(b)}</dd></div></dl></div>
     <ol className="order-next-steps" aria-label="What happens next">{q.request_json.batch?<><li>Dony reviews your digital design</li><li>You approve it and, if required, approve your sample</li><li>When the batch closes, sign the contract and pay the deposit</li></>:<><li>Dony reviews your digital design</li><li>You approve it, then a physical sample is sent</li><li>Approve the sample, sign the contract, pay the deposit</li></>}</ol>
-    {error&&<p role="alert" className="order-quote-error">{error}</p>}
+    {error&&<p role="alert" className="order-quote-error">{error}{error.startsWith("QUOTE_STALE")&&<> <a href={edit}>Refresh quote</a> (open your order details and continue to get a new one).</>}</p>}
     <button className="order-primary" disabled={busy} onClick={submit}>{busy?"Submitting…":revision?"Accept revised quote":"Place order"}</button><a className="order-back" href={edit}>Edit order details</a></section></main>;
 }

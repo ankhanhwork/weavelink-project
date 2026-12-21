@@ -1,4 +1,5 @@
 "use client";
+import {confirmDialog} from "../../../../../../../packages/auth/src/confirm-dialog";
 import {useEffect,useRef,useState} from "react";
 import {UnsavedGuard,leaveTo} from "@weavelink/auth/unsaved-guard";
 import { StatusBadge } from "../../../staff-status-badge";
@@ -40,7 +41,7 @@ export function TemplateEditor({templateId,sales=false}:{templateId?:string;sale
    if(then==="reload"){location.reload();return;}if(then){leaveTo(then);return;}location.assign(template?`${base}/templates/${template.template_id}/edit`:`${base}/templates/${b.template_id}/edit`);}
   catch(e){setError(e instanceof Error?e.message:"Saving failed.");}finally{setBusy(false);}}
  const save=(publish:boolean,then?:string)=>template?send(publish?"publish":"save_version",publish?{template_id:template.template_id,expected_version:template.version}:{template_id:template.template_id,expected_version:template.version,name,template_body:body},then):send("create",{name,template_body:body,publish,language},then);
- function restore(v:Version){if(!template||!window.confirm(`Restore v${v.version} as new version v${template.latest_version+1}? History is kept; publish it afterwards to use it for new contracts.`))return;
+ async function restore(v:Version){if(!template||!await confirmDialog(`Restore v${v.version} as new version v${template.latest_version+1}? History is kept; publish it afterwards to use it for new contracts.`))return;
   void send("restore_version",{template_id:template.template_id,expected_version:template.version,from_version:v.version},"reload");}
  if(!loaded)return <p role="status">Loading template…</p>;
  const err=(k:string)=>fields[k]??(k==="name"&&name?local.name:k==="template_body"&&body?local.template_body:undefined);
