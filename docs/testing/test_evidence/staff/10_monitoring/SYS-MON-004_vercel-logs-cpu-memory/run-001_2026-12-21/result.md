@@ -43,3 +43,13 @@ Median 31 ms, p95 1,188 ms, p99 2,924 ms, slowest 8,591 ms (AI chat). The slowes
 - The exported log holds record IDs and search words, so it is not kept in the repository.
 - Follow-up: release `main` with the fix, open the same screens again and repeat this case.
 - Service usage: page views by the tester, one AI chat session, and reads of the Supabase and n8n logs.
+
+## Follow-up on the open points, 2026-12-21 13:20 (+07:00)
+
+The results above stay as observed. Fixes are on branch `dev-thanh-hosted-503`.
+
+| Point | Cause | Action |
+|---|---|---|
+| Staff contracts 503 (step 2) | Confirmed. A Sales Admin without the Sales role opened the Sales view. The database refused correctly (`28000`; the only two errors in its log that day, at 11:18), but the code reported the refusal as an outage | Fixed: the answer is now 403 "This view needs the Sales role." An expired session still gets 401. Automated test added |
+| AI chat 503 (step 1) | Still unknown: the failed call left no record anywhere | Not fixed. From the next release a failed call writes one log line with the kind of request, HTTP status, error type and duration, never the question or the answer. No automatic retry was added, because MFG-04 §5.5 forbids it; the customer can edit and send again |
+| Staff in Hong Kong | Not a fault. Nine reads of both sites answered `x-vercel-id: hkg1::sin1::…`: the request enters through Hong Kong and runs in Singapore | None |

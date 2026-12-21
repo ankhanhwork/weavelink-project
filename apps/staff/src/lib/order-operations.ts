@@ -27,10 +27,14 @@ function orderFailure(e:unknown){if((e as Error|undefined)?.message==="CANCELLAT
 export async function orderAuthorized<T>(request:Request,operation:(client:PoolClient,actor:string,role:OrderStaffRole)=>Promise<T>, salesView=false){
  const token=readSessionToken(request.headers.get("cookie"),"Staff");if(!token)throw new ProductError(401,"AUTHENTICATION_REQUIRED","Please sign in.");
  // Release the auth connection before taking the orders one: nesting them exhausts the 3-connection pool under concurrent page loads.
- const identity=await withAuthConnection(async auth=>(await auth.query(
-  salesView ? "select user_id,capability from app_private.sales_pipeline_actor($1,true)" : "select user_id,capability from app_private.resolve_session($1,'Staff')",
-  [tokenHash(token)],
- )).rows[0]);if(!identity)throw new ProductError(401,"AUTHENTICATION_REQUIRED","Please sign in.");if(identity.capability!=="Sales"&&identity.capability!=="SalesAdmin")throw new ProductError(403,"FORBIDDEN","You cannot access orders.");
+ const identity=await withAuthConnection(async auth=>{
+  const session=(await auth.query("select user_id,capability from app_private.resolve_session($1,'Staff')",[tokenHash(token)])).rows[0];
+  return session&&salesView?(await auth.query("select user_id,capability from app_private.sales_pipeline_actor($1,true)",[tokenHash(token)])).rows[0]:session;
+ }).catch(e=>{
+  // The session is valid here, so the database is refusing an account without the Sales role.
+  if((e as {code?:string}).code==="28000")throw new ProductError(403,"FORBIDDEN","This view needs the Sales role.");
+  throw e;
+ });if(!identity)throw new ProductError(401,"AUTHENTICATION_REQUIRED","Please sign in.");if(identity.capability!=="Sales"&&identity.capability!=="SalesAdmin")throw new ProductError(403,"FORBIDDEN","You cannot access orders.");
  return withOrdersConnection(async client=>{await client.query("select set_config('app.order_actor',$1,true),set_config('app.order_role',$2,true)",[identity.user_id,identity.capability]);return operation(client,identity.user_id,identity.capability);});
 }
 // S36 §3 #3/#4a: allowlisted status, date (Asia/Ho_Chi_Minh), product and customer filters, exact order-number search and bounded paging; row scope for Sales stays with the database policy.

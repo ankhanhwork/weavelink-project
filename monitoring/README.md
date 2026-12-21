@@ -46,7 +46,7 @@ docker compose -f monitoring/docker-compose.yml --profile hosted stop hosted
 
 To rehearse the alert, set `$env:REHEARSAL="1"; $env:PROBE_FOR="6m"` before starting. After one minute the probe asks for a page that does not exist, for three minutes, under the name `rehearsal`. The sites themselves are never broken, and nothing here may be used to put load on them.
 
-Limits: it sees the sites from this machine only while the machine and Docker are on, and "Successful checks" does not count the time in between. It cannot see CPU, memory, logs or errors inside Vercel. For those, open the project in Vercel: Logs → Request Logs (kept for about an hour, with a download button) and Observability → Functions.
+Limits: it sees the sites from this machine only while the machine and Docker are on, and "Successful checks" does not count the time in between. It cannot see CPU, memory, logs or errors inside Vercel. For those, open the project in Vercel: Logs → Request Logs (kept for about an hour, with a download button) and Observability → Functions. When the AI chat fails, search the logs for `ai workflow failed`: `TimeoutError` means no answer within 15 seconds, 503 usually means the workflow could not classify the question, 502 means it rejected its own answer, and any other status points to n8n itself. If only `ai chat failed` appears, Storefront rejected the answer or, with a `code`, the database failed.
 
 ## Start the isolated target
 
