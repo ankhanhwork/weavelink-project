@@ -7315,3 +7315,30 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Not checked: phones and tablets (out of scope by owner rule), Vietnamese view, the "upload your logo" path with a real file, Safari.
 - Note: `spec-MFG-05.md` lists 3D preview as outside the approved scope. This is the homepage demo only, at the owner's request. The designer (S20) and orders are unchanged and still use 2D and the 360° photos.
 
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Photo-real 3D turn for the homepage spin and studio
+
+- Task: the owner reported, with a screen recording, that the homepage 360° spin still stopped and started while turning, and that the 3D garments looked low-grade: "tôi cần realistic, tìm và nghiên cứu cách dựng như real ngoài đời".
+- Finding: frame-by-frame analysis of the recording showed the picture changing only every 2–3 frames. Between the 5° photos the old spin only cross-faded, so outlines jumped about six times a second.
+- Approach (researched):
+  - Professional garment modelling (CLO3D or Marvelous Designer with PBR fabric) needs pattern files and an artist.
+  - Gaussian splatting is photo-real, but colours and prints cannot be changed.
+  - Chosen: view-dependent texture mapping (Debevec, Taylor & Malik 1996). The carved 3D shape turns continuously and takes its surface from the two nearest real photos. Cloth, seams, zips and studio light are the photos; the outline moves like a solid object.
+- Changed:
+  - `home/photo-garment.ts` (new):
+    - mesh loader; per-set photo store that downloads all 72 views but decodes only the views near the current angle;
+    - WebGL renderer: projects the photos onto the shape, with the photos as a flat underlay where the shape is thinner;
+    - dye from the white set in the shader;
+    - logo printed on the shape, taking the photo's folds and light, with an ink sheen;
+    - floor shadow from the garment's outline seen from above, turning with it;
+    - the print uniforms are now per view (the earlier module-wide shortcut is gone).
+  - `home/garment-3d.tsx`: the "Make yours" studio uses it (drag, glide, slow auto-turn, keyboard arrows).
+  - `home/outfit-display.tsx`: the hero spin draws through it on a WebGL canvas over the old one. three.js loads after the first sign of a person. The 2D cross-fade stays as the first paint and as the fallback without WebGL.
+  - `public/garments-3d/`: new `tee.bin`, and own shapes for the colour sets shot with other framing (`tee-navy`, `tee-black`, `ppe-vest-navy`, `ppe-vest-black`). Mask overlap with the white set was 0.61–0.95 for these, against 0.99–1.00 for the rest.
+- Checks:
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+  - Recorded the hero autospin on localhost: the picture changes on every frame (before: every 2–3).
+  - Real GPU: hero and studio rAF median 6.9 ms, p95 7.1 ms, no frame over 33 ms; JS heap 41 MB.
+  - Captured the studio's 9 garments and the hero tee, jacket, vest and cap in navy and black, with no page errors.
+- Not checked: Safari, phones and tablets (out of scope by owner rule), Vietnamese view, upload of a real logo file.
+- Limit: the turn is horizontal only, because the photos were shot from one height.
+

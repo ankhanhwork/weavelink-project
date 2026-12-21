@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import type { Lang } from "@weavelink/auth/language";
 import { copy } from "./copy";
+import type { Frames, PhotoGarment } from "./photo-garment";
 
 // 360° outfit display. Each garment is 72 rendered photos (5° apart) with a matching mask, already used by the
 // WeaveLink designer (/design-templates/*-spin-v1). Frames are cut out on a canvas so the garment floats on the hero.
@@ -46,6 +47,11 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
   const [item, setItem] = useState(0), [colour, setColour] = useState(1), [touched, setTouched] = useState(false), [warm, setWarm] = useState(false);
   const st = useRef({ angle: 0, frame: 0, key: "", item: 0, ready: 0, cache: new Map<string, HTMLCanvasElement>(), drag: null as null | { x: number; a: number; t: number; px: number }, vel: 0, seen: false });
   const [ready, setReady] = useState(false);
+  // The photo-real 3D turn (photo-garment.ts) replaces the photo cross-fade, which jumped every 5°. three.js loads
+  // after the first sign of a person; until then, and without WebGL, the 2D canvas below keeps working.
+  const glCanvas = useRef<HTMLCanvasElement>(null), still = useRef<HTMLSpanElement>(null);
+  const [gl, setGl] = useState<null | { g: PhotoGarment; mod: typeof import("./photo-garment") }>(null);
+  const glOn = useRef({ g: null as PhotoGarment | null, shown: false });
 
   const frameKey = (k: number) => `${st.current.key}/${k}`;
   const cut = useCallback(async (key: string, k: number) => {
@@ -70,6 +76,17 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
     stage.current?.style.setProperty("--deg", s.angle.toFixed(1));
     if (readout.current) readout.current.textContent = `${String(deg).padStart(3, "0")}°`;
     canvas.current?.setAttribute("aria-valuenow", String(deg));
+    const g = glOn.current.g;
+    if (g) {
+      g.setAngle(a0);
+      if (g.render() && !glOn.current.shown) {
+        glOn.current.shown = true;
+        if (glCanvas.current) glCanvas.current.style.opacity = "1";
+        if (canvas.current) canvas.current.style.opacity = "0";
+        if (still.current) still.current.style.opacity = "0";
+      }
+      return;
+    }
     const a = s.cache.get(frameKey(k0)), b = s.cache.get(frameKey(k1));
     const ctx = canvas.current?.getContext("2d");
     if (ctx && (a || b)) {
@@ -83,6 +100,17 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
   // or on mouse devices at the first mouse move or wheel, so they never compete with the first paint.
   useEffect(() => {
     const s = st.current, key = `${items[item].id}/${colours[colour].id}`; s.key = key; s.item = item; let live = true;
+    if (gl) {
+      const it = items[item], frames: Frames = new gl.mod.Frames(key);
+      frames.onDecoded = () => { if (live) draw(s.angle); };
+      setReady(false);
+      void gl.mod.loadMesh(gl.mod.meshName(it.id.replace("-spin-v1", ""), colours[colour].id)).catch(() => null).then(m => {
+        if (!live) return;
+        gl.g.setGarment(frames, m, { s: it.s, cx: it.cx, cy: it.cy }); draw(s.angle);
+        void frames.fetchAll(s.frame, () => live).then(() => { if (live) setReady(true); });
+      });
+      return () => { live = false; frames.dispose(); };
+    }
     // Only the garment on show stays decoded: 72 cut frames are about 150 MB, so other sets are dropped.
     for (const id of s.cache.keys()) if (!id.startsWith(`${key}/`)) s.cache.delete(id);
     setReady(false); draw(s.angle);
@@ -92,7 +120,18 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
       if (live) setReady(true);
     })();
     return () => { live = false; };
-  }, [item, colour, warm, cut, draw]);
+  }, [item, colour, warm, cut, draw, gl]);
+  useEffect(() => {
+    const c = glCanvas.current; if (!warm || !c) return;
+    let live = true, ro: ResizeObserver | null = null, made: PhotoGarment | null = null;
+    void import("./photo-garment").then(mod => {
+      if (!live) return;
+      made = mod.PhotoGarment.create(c); if (!made) return;
+      const g = made; ro = new ResizeObserver(() => { g.resize(c.clientWidth, c.clientHeight); draw(st.current.angle); }); ro.observe(c);
+      glOn.current = { g, shown: false }; setGl({ g, mod });
+    }).catch(() => {});
+    return () => { live = false; ro?.disconnect(); made?.dispose(); glOn.current = { g: null, shown: false }; };
+  }, [warm, draw]);
   useEffect(() => {
     if (!matchMedia("(hover: hover)").matches) return;
     // First sign of a person (mouse move, wheel, touch, key; not "scroll", which scripts also fire): start loading the turn and the slow spin.
@@ -140,7 +179,8 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
         <svg viewBox="0 0 200 200" className="absolute inset-0 size-full [transform:rotateX(72deg)_rotate(calc(var(--deg,0)*-1deg))]"><circle cx="100" cy="100" r="96" fill="none" stroke="#FFF110" strokeWidth="1.2" strokeDasharray="2 6" /><circle cx="100" cy="100" r="80" fill="none" stroke="#ffffff40" strokeWidth=".8" /><path d="M100 4v12" stroke="#FFF110" strokeWidth="3" /></svg>
       </div>
       {/* A still contact shadow: a CSS drop-shadow on the canvas was re-blurred on every turned frame and made the spin stutter. */}
-      <span aria-hidden="true" className="absolute bottom-[5%] left-1/2 h-[7%] w-[44%] -translate-x-1/2 rounded-[50%] bg-black/70 blur-2xl" />
+      <span ref={still} aria-hidden="true" className="absolute bottom-[5%] left-1/2 h-[7%] w-[44%] -translate-x-1/2 rounded-[50%] bg-black/70 blur-2xl transition-opacity duration-500" />
+      <canvas ref={glCanvas} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 size-full opacity-0 transition-opacity duration-300" />
       <canvas ref={canvas} width={S} height={S} tabIndex={0} role="slider" aria-label={t.turn(t.garments[item])} aria-valuemin={0} aria-valuemax={355} aria-valuenow={0} aria-valuetext={`${t.garments[item]}, ${t.colours[colour]}`}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}
         className="relative z-10 size-full cursor-grab touch-pan-y active:cursor-grabbing" />
