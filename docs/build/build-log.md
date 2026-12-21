@@ -7259,3 +7259,31 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck, 488/488 tests and the Staff production build pass on `dev` `10e73b8f` plus this change. A first typecheck failed because the build was rewriting its generated files; run alone it passes.
 - Service usage: reads of two n8n workflows and the Supabase log. No AI call, email or payment.
 - Remaining: review and merge, the Vercel setting, a release to `main`, then repeat SYS-MON-004 with exported logs.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Homepage 360 spin fix, My designs and My orders redesign
+
+- Task: the owner asked to smooth the homepage 360° garments (they stuttered, turned different ways and differed in size), and to research and redesign My designs and My orders without changing the flow.
+- Changed:
+  - `home/outfit-display.tsx`:
+    - reads each set's `frames.json` direction, so reversed sets (jacket, navy/black tee, navy vest) turn the same way;
+    - fits each garment to one box and lines up the jacket's side view;
+    - dragging right now turns the front to the right;
+    - the turntable waits until all 72 frames are cut, and only the shown set stays cached;
+    - a static contact shadow replaces the per-frame CSS drop-shadow;
+    - the ground ring no longer blocks the garment buttons.
+  - `orders/orders.tsx`, `account-lists.css`: one card per order.
+    - A six-step track (Design, Sample, Contract, Deposit, Production, Delivery) mapped from the S35 statuses.
+    - A yellow "Your turn" link for the Customer actions in the S35 action table, which opens the order page; a quiet line while Dony works.
+    - Filters, search, paging, reorder, edit and cancel are unchanged.
+  - `designs/gallery.tsx`, `account-lists.css`:
+    - Saved / Requested tabs say what each holds;
+    - the version sits on the preview, states are coloured, and an Open cue shows on hover;
+    - requests with no design show "No design yet" or "Request cancelled";
+    - lazy previews show a shimmer;
+    - fix: the Requested footer counted 20 per page while the API pages by 12, which hid the last page.
+  - `packages/auth/src/vi-dictionary.ts`: Vietnamese for the new strings.
+- Checks:
+  - Typecheck clean; `npm test` 488/488.
+  - Signed in as the synthetic demo Customer on localhost and captured /orders, /designs and /designs?tab=requested at 1440×900, with no page errors.
+  - Homepage spin: the rAF median is 7 ms during autospin, with 1 long frame in 3 s; each garment was captured at 0°, 45° and 90° in white and navy.
+- Not checked: production build, Vietnamese view, order detail and design detail pages (not redesigned).
