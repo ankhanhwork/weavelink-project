@@ -7416,3 +7416,23 @@ Verification on the integrated branch: workspace typecheck and production builds
   - `select.css`: a `.select-frame` wrapper makes its select's list open under the whole frame and as wide as it (CSS anchor, scoped to each frame).
   - `catalog/catalog-grid.tsx`: the Sort by pill uses it.
 - Checks: on `/catalog` the frame runs 966–1173 px and the list's options run 972–1166 px, inset by the list padding. No page errors. Typecheck clean; `npm test` 488/488; production build compiled.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Catalog filter panel: fits the screen, foldable groups
+
+- Task: the owner said the catalog filter bar needed a redesign: you had to scroll to the end of the page to see all of it, and it was neither compact nor good-looking ("research và sửa lại").
+- Finding: the panel was 983 px tall on laptop screens of 900 and 720 px. It was pinned with `top-6`, so its top slid under the pinned site header and its lower part only showed at the end of the page.
+- Research:
+  - Baymard Institute (https://baymard.com/blog/horizontal-filtering-sorting-design, https://baymard.com/blog/ecommerce-filter-ui): a sidebar is the safer choice when there are several filter types. Group filters in sections that fold: key groups open, less important ones folded.
+  - Shopify storefront filtering UX (https://shopify.dev/docs/storefronts/themes/navigation-search/filtering/storefront-filtering/storefront-filtering-ux): show about 10 values with "show more", and fold groups after the first few.
+- Changed:
+  - `catalog/catalog-grid.tsx`:
+    - The panel is pinned under the site header and never taller than the screen. Its groups scroll inside it; the Filters header and Clear all stay in place.
+    - Each group (Industry, Gender, Material, Price) folds. Material starts folded unless one is chosen. A folded group shows its chosen value in a yellow tag.
+    - Industry shows 6 options plus "Show all N industries" / "Show fewer". The chosen industry always stays visible.
+    - Gender uses the same chips as Industry. Spacing is tighter.
+  - `catalog/copy.tsx`: new show-all and show-fewer labels in EN and VI.
+- Checks:
+  - At 1280×720 and 1440×900 the panel is 597 px with everything visible (Material folded), against 983 before. With more open it caps at 608 px and scrolls inside. It stays whole and pinned at the end of the page.
+  - Captured: default, Material chosen, Material folded with its value, all industries, Vietnamese. No page errors.
+  - Typecheck clean; `npm test` 488/488; production build compiled.
+- Not checked: phones and tablets (out of scope by owner rule), Safari.

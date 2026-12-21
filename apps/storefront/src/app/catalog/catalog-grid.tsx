@@ -28,6 +28,9 @@ export function CatalogGrid({lang}:{lang:Lang}) {
   const [search,setSearch]=useState("");
   const [sortChosen,setSortChosen]=useState(false);
   const [filtersHidden,setFiltersHidden]=useState(false);
+  // Filter groups: Industry, Gender and Price start open; Material starts folded unless one is chosen.
+  const [folds,setFolds]=useState<Record<string,boolean>>({});
+  const [moreInd,setMoreInd]=useState(false);
   const [v,setV]=useState<Record<string,string>>({});
   const pending=useRef<AbortController|null>(null);
   const sync=(params:URLSearchParams)=>{const next:Record<string,string>={};for(const k of KEYS)next[k]=params.get(k)??"";next.category||=params.get("scope")??"";next.sort||=next.q?"relevance":"name";setV(next);setSearch(next.q);setQuery(params.toString());};
@@ -60,6 +63,8 @@ export function CatalogGrid({lang}:{lang:Lang}) {
   // S14: typing only shows Product Finder suggestions; Enter, "View all results", a keyword chip or clear runs the grid search.
   function runSearch(value:string){const q=value.trim();setSearch(q);go({q,...(sortChosen?{}:{sort:q?"relevance":"name"})});}
   function apply(event:FormEvent<HTMLFormElement>){event.preventDefault();runSearch(search);}
+  const isOpen=(id:string)=>folds[id]??(id==="material"?!!v.material:true);
+  const toggle=(id:string)=>setFolds(f=>({...f,[id]:!isOpen(id)}));
   const active=[...new URLSearchParams(query).entries()].filter(([k,val])=>t.chip[k]&&val&&k!=="sort");
   const label=(k:string,val:string)=>k==="cat"||k==="sub"?name(data?.tree.find(c=>c.code===val))||val:k==="industry"?name(data?.industries.find(i=>i.code===val))||val:k==="print"?printNames[val]??val:k==="audience"?t.genders[val]??val:val;
   const href=(over:Record<string,string>)=>{const p=new URLSearchParams(query);p.delete("page");p.delete("scope");for(const [k,val] of Object.entries(over)){if(val)p.set(k,val);else p.delete(k);}return `/catalog${p.size?`?${p}`:""}`;};
@@ -143,42 +148,45 @@ export function CatalogGrid({lang}:{lang:Lang}) {
 
     <div className={`mx-auto grid max-w-7xl items-start gap-10 px-6 pt-8 pb-16 md:px-12 ${filtersHidden?"":"lg:grid-cols-[15.5rem_minmax(0,1fr)]"}`}>
       {/* FILTERS — Industry, Gender, Material and price only (S14 review 2); each applies at once. */}
-      {!filtersHidden&&<form aria-label={t.filters} onSubmit={apply} className="cat-ui flex flex-col gap-7 rounded-3xl bg-paper p-6 ring-1 ring-ink/6 lg:sticky lg:top-6">
-        <div className="flex items-center justify-between gap-3 border-b border-ink/10 pb-4">
-          <p className="flex items-center gap-2 text-lg font-extrabold">{t.filters}{active.length>0&&<span className="grid size-6 place-items-center rounded-full bg-thread text-xs text-ink">{active.length}</span>}</p>
+      {!filtersHidden&&<form aria-label={t.filters} onSubmit={apply} className="cat-ui flex min-h-0 flex-col overflow-hidden rounded-3xl bg-paper ring-1 ring-ink/6 lg:sticky lg:top-[5.75rem] lg:max-h-[calc(100dvh-7rem)]">
+        <div className="flex items-center justify-between gap-3 border-b border-ink/10 px-5 py-4">
+          <p className="m-0 flex items-center gap-2 text-lg font-extrabold">{t.filters}{active.length>0&&<span className="grid size-6 place-items-center rounded-full bg-thread text-xs text-ink">{active.length}</span>}</p>
           <a href="/catalog" className="text-sm font-bold text-dony underline-offset-4 hover:underline">{t.clear}</a>
         </div>
-        {data&&data.industries.length>0&&<fieldset className="flex flex-col gap-3">
-          <legend className="mb-3 text-xs font-extrabold tracking-[.12em] uppercase">{t.industry}</legend>
+        {/* The panel never grows past the screen: its groups scroll inside it, and each group folds (S14, owner 2026-12-21). */}
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-3 [scrollbar-width:thin]">
+        {data&&data.industries.length>0&&(()=>{
+          const all=[{code:"",label:t.allIndustries,count:undefined as number|undefined},...data.industries.map(i=>({code:i.code,label:name(i),count:i.count}))];
+          const cur=v.industry??"", shown=moreInd?all:all.filter((i,n)=>n<=6||i.code===cur);
+          return <FilterGroup id="industry" title={t.industry} value={all.find(i=>i.code===cur&&cur)?.label} open={isOpen("industry")} onToggle={()=>toggle("industry")}>
+            <div className="flex flex-wrap gap-1.5">
+              {shown.map(i=><button key={i.code||"all"} type="button" aria-pressed={cur===i.code} onClick={()=>go({industry:i.code})}
+                className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors ${cur===i.code?"bg-dony text-paper":"bg-mist text-ink hover:bg-[#dfe3f5]"}`}>{i.label}{i.count!==undefined&&<span className="font-mono text-[10px] opacity-70">{i.count}</span>}</button>)}
+            </div>
+            {all.length>7&&<button type="button" aria-expanded={moreInd} onClick={()=>setMoreInd(x=>!x)} className="mt-2 text-[13px] font-bold text-dony underline-offset-4 hover:underline">{moreInd?t.showLess:t.showAll(all.length-1)}</button>}
+          </FilterGroup>;
+        })()}
+        <FilterGroup id="gender" title={t.gender} value={v.audience?t.genders[v.audience]:undefined} open={isOpen("gender")} onToggle={()=>toggle("gender")}>
           <div className="flex flex-wrap gap-1.5">
-            {[{code:"",label:t.allIndustries,count:undefined as number|undefined},...data.industries.map(i=>({code:i.code,label:name(i),count:i.count}))].map(i=>
-              <button key={i.code||"all"} type="button" aria-pressed={(v.industry??"")===i.code} onClick={()=>go({industry:i.code})}
-                className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors ${(v.industry??"")===i.code?"bg-dony text-paper":"bg-mist text-ink hover:bg-[#dfe3f5]"}`}>{i.label}{i.count!==undefined&&<span className="font-mono text-[10px] opacity-70">{i.count}</span>}</button>)}
-          </div>
-        </fieldset>}
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-3 text-xs font-extrabold tracking-[.12em] uppercase">{t.gender}</legend>
-          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-mist p-1">
             {["","male","female","unisex"].map(g=><button key={g||"all"} type="button" aria-pressed={(v.audience??"")===g} onClick={()=>go({audience:g})}
-              className={`min-h-9 rounded-xl px-2 text-[13px] font-bold transition-colors ${(v.audience??"")===g?"bg-ink text-paper shadow":"text-ink hover:bg-paper"}`}>{t.genders[g]}</button>)}
+              className={`inline-flex min-h-8 items-center rounded-full px-3 text-[13px] font-semibold transition-colors ${(v.audience??"")===g?"bg-dony text-paper":"bg-mist text-ink hover:bg-[#dfe3f5]"}`}>{t.genders[g]}</button>)}
           </div>
-        </fieldset>
-        {data&&data.materials.length>0&&<fieldset className="flex flex-col gap-3">
-          <legend className="mb-3 text-xs font-extrabold tracking-[.12em] uppercase">{t.material}</legend>
-          <div className="flex flex-col gap-1">
+        </FilterGroup>
+        {data&&data.materials.length>0&&<FilterGroup id="material" title={t.material} value={v.material||undefined} open={isOpen("material")} onToggle={()=>toggle("material")}>
+          <div className="flex flex-col">
             {["",...data.materials].map(m=><button key={m||"all"} type="button" aria-pressed={(v.material??"")===m} onClick={()=>go({material:m})}
-              className="group flex min-h-9 items-center gap-3 rounded-xl px-2 text-left text-sm font-semibold text-ink hover:bg-mist">
+              className="group flex min-h-8 items-center gap-2.5 rounded-lg px-1.5 py-1 text-left text-[13.5px] font-semibold text-ink hover:bg-mist">
               <span aria-hidden="true" className={`grid size-4 shrink-0 place-items-center rounded-full border-2 ${(v.material??"")===m?"border-dony":"border-ink/30"}`}>{(v.material??"")===m&&<span className="size-2 rounded-full bg-dony" />}</span>{m||t.allMaterials}</button>)}
           </div>
-        </fieldset>}
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-3 text-xs font-extrabold tracking-[.12em] uppercase">{t.price}</legend>
+        </FilterGroup>}
+        <FilterGroup id="price" title={t.price} value={v.min_price||v.max_price?`${v.min_price||"0"}–${v.max_price||"…"}`:undefined} open={isOpen("price")} onToggle={()=>toggle("price")}>
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
             <input type="number" min="0" step="1000" inputMode="numeric" aria-label={t.minLabel} placeholder={t.min} value={v.min_price??""} onChange={e=>setV(x=>({...x,min_price:e.target.value}))} onBlur={()=>priceBlur("min_price")} onKeyDown={priceKey} className="m-0 min-h-10 w-full min-w-0 rounded-xl border border-ink/15 bg-paper-alt px-3 py-2 text-sm text-ink focus:border-dony" />
             <span aria-hidden="true" className="text-ink-muted">–</span>
             <input type="number" min="0" step="1000" inputMode="numeric" aria-label={t.maxLabel} placeholder={t.max} value={v.max_price??""} onChange={e=>setV(x=>({...x,max_price:e.target.value}))} onBlur={()=>priceBlur("max_price")} onKeyDown={priceKey} className="m-0 min-h-10 w-full min-w-0 rounded-xl border border-ink/15 bg-paper-alt px-3 py-2 text-sm text-ink focus:border-dony" />
           </div>
-        </fieldset>
+        </FilterGroup>
+        </div>
       </form>}
 
       <div className="cat-ui min-w-0">
@@ -260,4 +268,16 @@ export function CatalogGrid({lang}:{lang:Lang}) {
   }
 
 
+}
+
+/** One foldable filter group. Folded, its header still shows the chosen value. */
+function FilterGroup({id,title,value,open,onToggle,children}:{id:string;title:string;value?:string;open:boolean;onToggle:()=>void;children:React.ReactNode}){
+  return <section className="border-t border-ink/8 first:border-t-0">
+    <h3 className="m-0"><button type="button" aria-expanded={open} aria-controls={`filter-${id}`} onClick={onToggle} className="flex min-h-12 w-full items-center gap-2 text-left">
+      <span className="text-xs font-extrabold tracking-[.12em] text-ink uppercase">{title}</span>
+      {!open&&value&&<span className="ml-auto max-w-[8.5rem] truncate rounded-full bg-thread px-2 py-0.5 text-[11px] font-bold text-ink">{value}</span>}
+      <svg viewBox="0 0 12 8" aria-hidden="true" className={`${!open&&value?"":"ml-auto"} size-3 shrink-0 fill-none stroke-ink stroke-[1.8] transition-transform motion-reduce:transition-none ${open?"rotate-180":""}`}><path d="M1.5 1.75 6 6.25l4.5-4.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    </button></h3>
+    <div id={`filter-${id}`} role="group" aria-label={title} hidden={!open} className="pb-4">{children}</div>
+  </section>;
 }
