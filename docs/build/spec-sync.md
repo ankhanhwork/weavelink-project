@@ -178,6 +178,11 @@ Không cần spec: `/auth/callback` (trang kỹ thuật nhận phiên), staff `/
 - Thêm: BR-009 (giới hạn: đăng nhập 5 lần/15 phút theo tài khoản và IP; đăng ký 10/IP/giờ; gửi lại xác minh và khôi phục 3/email và IP/giờ), BR-010 (ẩn và gộp thông báo). US-1.5, US-1.6, US-2.6, US-2.7, US-6.4, US-6.5; SC-004, SC-005.
 - Bỏ: "durable email outbox" và email thứ cấp cho thông báo (không có email nghiệp vụ); "MVP không có giao diện mời nhân viên"; Reseller Shop trong phạm vi (thay bằng Individual buyer).
 
+### MFG-02 (v1.1)
+- Đổi: FR-001 (trả full_name, email, pending_email, role, roles, version), FR-002 (email chỉ đọc ở storefront), FR-003 (đổi tên cả hai portal; đổi email chỉ portal staff, 202, 409 `EMAIL_IN_USE`/`VERSION_CONFLICT`), FR-005 (sai mật khẩu hiện tại 403 `REAUTHENTICATION_FAILED`; mật khẩu mới trùng mật khẩu cũ 422), BR-003 (chỉ nhân viên), BR-004 (Supabase Auth gửi email xác nhận; bỏ "notify old/new" do hệ thống gửi).
+- Thêm: US-3.4 (khách không đổi email), SC-004. Phạm vi: S11/S12 đã phát hành ở cả hai portal.
+- Bỏ: "ẩn route profile đến khi phát hành"; Buyer Organization / Reseller Shop trên profile. Xem C-09.
+
 ## 7. Ảnh chưa chụp được
 
 (Điền ở bước 3.)
@@ -194,3 +199,4 @@ Không cần spec: `/auth/callback` (trang kỹ thuật nhận phiên), staff `/
 | C-06 | Hai quyết định chủ dự án đang chờ từ QA Cycle 4: BUG-30 (liên hệ ghi tối thiểu 30 áo, hệ thống là 10) và BUG-44 (huỷ đơn miễn phí từ yêu cầu thiết kế). Spec ghi theo code cho đến khi có quyết định. | `docs/build/development-plan.md` mục "QA Cycle 4" | Mở |
 | C-07 | Trang Contact và Home lấy số điện thoại, email từ `home/content.ts` (cố định trong code), footer lấy từ cấu hình hệ thống. S03-002 yêu cầu "configured contacts". Chấp nhận nội dung cố định hay coi là lỗi? Ngoài ra `contact/contact-form.tsx` không được dùng. | `apps/storefront/src/app/home/content.ts`, `apps/storefront/src/lib/company-contacts.ts`, `apps/storefront/src/app/contact/contact-form.tsx` | Mở |
 | C-08 | In tay áo polo, màu cổ/bo tay và mô hình 3D Miora/Hy3D là thử nghiệm: Dony chưa xác nhận vùng in tay áo, màu phối và phương pháp in; chưa xác nhận điều khoản thương mại Miora/Hy3D. Spec ghi là pilot không ảnh hưởng giá/kiểm tra đơn. Cần chủ dự án xác nhận trước khi ghi thành quy tắc chính thức. | `docs/build/development-plan.md` mục "Polo sleeves", "Crew-neck tee 3D" | Mở |
+| C-09 | Khách hàng (storefront) không đổi được email: API chỉ cho `action=email` ở portal staff, trigger đổi email chỉ áp dụng cho tài khoản nhân viên (chú thích code: "Customer email change stays off until … also covers customer identities"). Spec MFG-02 ghi đúng hiện trạng. Có cần mở đổi email cho khách không? | `packages/auth/src/profile.ts:17,55`, `supabase/migrations/20261125054954_mfg02_staff_profile.sql` | Mở |
