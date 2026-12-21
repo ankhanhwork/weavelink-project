@@ -77,6 +77,8 @@ export class Frames {
   private views = new Map<number, View>();
   private busy = new Set<number>();
   private dead = false;
+  // A parked set (a garment not on show) keeps its downloaded files but no decoded views.
+  private parked = false;
 
   constructor(set: string) {
     this.set = set;
@@ -123,14 +125,25 @@ export class Frames {
     this.busy.add(k);
     void this.pair(k)
       .then(([a, b]) => Promise.all([createImageBitmap(a, { colorSpaceConversion: "none" }), createImageBitmap(b, { colorSpaceConversion: "none" })]))
-      .then(([img, mask]) => { if (this.dead) { img.close(); mask.close(); return; } this.views.set(k, { img, mask }); this.onDecoded?.(); })
+      .then(([img, mask]) => { if (this.dead || this.parked) { img.close(); mask.close(); return; } this.views.set(k, { img, mask }); this.onDecoded?.(); })
       .catch(() => {}).finally(() => this.busy.delete(k));
   }
   /** Keeps the views around k decoded, more of them ahead in the turning direction, and frees the far ones. */
   keep(k: number, ahead: number, turn: number) {
+    this.parked = false;
     for (let d = 0; d <= ahead; d++) { this.decode((k + d * (turn < 0 ? -1 : 1) + N) % N); if (d && d <= 2) this.decode((k - d * (turn < 0 ? -1 : 1) + N) % N); }
     for (const [j, v] of this.views) { const d = Math.min(Math.abs(j - k), N - Math.abs(j - k)); if (d > ahead + 4) { v.img.close(); v.mask.close(); this.views.delete(j); } }
   }
+  /** Asks for the views around `deg` and says whether the two it is drawn from are decoded. */
+  ready(deg: number) { const { k } = this.span(deg); this.keep(k, 2, 1); return this.views.has(k) && this.views.has((k + 1) % N); }
+  /** Whether the views the turn reaches in the next 10° are decoded, so an auto-turn never outruns them. */
+  ahead(deg: number, dir: number) {
+    const { k } = this.span(deg);
+    for (let d = 0; d <= 2; d++) if (!this.views.has((k + (dir < 0 ? -d : d) + N) % N)) return false;
+    return this.views.has((k + 1) % N);
+  }
+  /** Frees the decoded views but keeps the downloaded files, for a garment that may come back. */
+  release() { this.parked = true; for (const v of this.views.values()) { v.img.close(); v.mask.close(); } this.views.clear(); }
   /** Brightness of the front photo (dark, middle, light) for dyeing the white set and for the print's shading. */
   private async measure(): Promise<Tone> {
     const [a, b] = await this.pair(0), W = 160;
@@ -153,9 +166,14 @@ uniform sampler2D tA, mA, tB, mB;
 uniform float w, dyeOn, lo, hi, hl;
 uniform vec3 dye;
 vec4 photos(vec2 a, vec2 b) {
-  float ma = texture2D(mA, a).r, mb = texture2D(mB, b).r, wa = (1. - w) * ma, wb = w * mb;
+  float ma = texture2D(mA, a).r, mb = texture2D(mB, b).r;
+  // The outline: both masks blurred (mip level 3, about 8 px), blended and cut at one half, so between two photos the
+  // edge slides from one photo's outline to the next. Fading one mask into the other left a see-through double edge.
+  float sa = textureLod(mA, a, 3.).r, sb = textureLod(mB, b, 3.).r, edge = smoothstep(.42, .58, mix(sa, sb, w));
+  float wa = (1. - w) * ma, wb = w * mb;
+  if (wa + wb < 1e-3) { wa = (1. - w) * sa; wb = w * sb; }
   vec3 c = (texture2D(tA, a).rgb * wa + texture2D(tB, b).rgb * wb) / max(wa + wb, 1e-4);
-  return vec4(c, wa + wb);
+  return vec4(c, edge);
 }
 // Dye the white photo, keeping its folds and its sheen (same rule as the 2D studio).
 vec3 fabric(vec3 c) {
@@ -224,7 +242,8 @@ export class PhotoGarment {
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 12000);
   private top = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 20000);
   private group = new THREE.Group();
-  private slots = [0, 1].map(() => ({ k: -1, t: tex(), m: tex() }));
+  // Three texture slots: the two views being blended and the next one, uploaded before it is needed (see render).
+  private slots = [0, 1, 2].map(() => ({ k: -1, mk: -1, t: tex(), m: tex(true) }));
   private uni = {
     tA: { value: null as THREE.Texture | null }, mA: { value: null as THREE.Texture | null }, tB: { value: null as THREE.Texture | null }, mB: { value: null as THREE.Texture | null },
     w: { value: 0 }, dyeOn: { value: 0 }, dye: { value: new THREE.Color() }, lo: { value: .3 }, hi: { value: .9 }, hl: { value: .8 },
@@ -262,7 +281,7 @@ export class PhotoGarment {
   /** A garment: its photos, its 3D shape (null: show the photos only) and its framing. */
   setGarment(frames: Frames, mesh: Mesh | null, fit: Fit) {
     this.frames = frames; this.mesh = mesh; this.fit = fit;
-    for (const s of this.slots) s.k = -1;
+    for (const s of this.slots) s.k = s.mk = -1;
     if (this.cloth) { this.group.remove(this.cloth); this.cloth = null; }
     const axis = mesh?.axis ?? 360, centre = mesh?.centre ?? 360;
     this.uni.axis.value = axis; this.uni.centre.value = centre;
@@ -313,11 +332,12 @@ export class PhotoGarment {
     this.uni.uOn.value = 1; this.uni.uStitch.value = stitch ? 1 : 0; this.uni.uGloss.value = stitch ? .05 : .12;
   }
 
-  private bind(i: number, k: number, v: View) {
-    const s = this.slots[i];
-    if (s.k !== k) { s.t.image = v.img; s.m.image = v.mask; s.t.needsUpdate = s.m.needsUpdate = true; s.k = k; }
+  private bind(s: (typeof this.slots)[number], k: number, v: View) {
+    if (s.k !== k) { s.t.image = v.img; s.t.needsUpdate = true; s.k = k; this.uploads++; }
+    if (s.mk !== k) { s.m.image = v.mask; s.m.needsUpdate = true; s.mk = k; this.uploads++; }
     return s;
   }
+  private uploads = 0;
 
   /** Draws the current angle. False while the photos for it are not decoded yet. */
   render() {
@@ -328,9 +348,19 @@ export class PhotoGarment {
     let A = f.view(k0) && { k: k0, v: f.view(k0)! }, B = f.view(k1) && { k: k1, v: f.view(k1)! };
     if (!A && !B) { const n = f.near(k0); if (!n) return false; A = B = n; w = 0; } // a fast fling: the shape still turns, the photo catches up
     else if (!A) { A = B; w = 1; } else if (!B) { B = A; w = 0; }
-    // Reuse a slot that already holds a view, so a turn uploads one new photo per 5°, not two.
-    const ia = this.slots[1].k === A!.k ? 1 : this.slots[0].k === A!.k ? 0 : this.slots[0].k === B!.k ? 1 : 0;
-    const sa = this.bind(ia, A!.k, A!.v), sb = B!.k === A!.k ? sa : this.bind(1 - ia, B!.k, B!.v);
+    // Slots already holding a view are reused. The view the turn reaches next is uploaded ahead, one texture per frame
+    // and only in a frame that uploads nothing else, so crossing into the next 5° costs no upload at all (an upload was
+    // the one slow step of a frame on modest laptops).
+    this.uploads = 0;
+    const free = (...busy: (typeof this.slots)[number][]) => this.slots.find(s => !busy.includes(s) && s.k !== A!.k && s.k !== B!.k) ?? this.slots.find(s => !busy.includes(s))!;
+    // A slot holding the view (even half of it, from an upload ahead) is finished rather than replaced.
+    const sa = this.bind(this.slots.find(s => s.k === A!.k) ?? free(), A!.k, A!.v);
+    const sb = B!.k === A!.k ? sa : this.bind(this.slots.find(s => s !== sa && s.k === B!.k) ?? free(sa), B!.k, B!.v);
+    const nk = (this.turn < 0 ? A!.k - 1 + N : B!.k + 1) % N, nv = f.view(nk), spare = free(sa, sb);
+    if (!this.uploads && nv && spare !== sa && spare !== sb) {
+      if (spare.k !== nk) { spare.t.image = nv.img; spare.t.needsUpdate = true; spare.k = nk; spare.mk = -1; this.gl.initTexture(spare.t); }
+      else if (spare.mk !== nk) { spare.m.image = nv.mask; spare.m.needsUpdate = true; spare.mk = nk; this.gl.initTexture(spare.m); }
+    }
     const u = this.uni;
     u.tA.value = sa.t; u.mA.value = sa.m; u.tB.value = sb.t; u.mB.value = sb.m; u.w.value = w;
     const ta = f.at[A!.k] * Math.PI / 180, tb = f.at[B!.k] * Math.PI / 180;
@@ -354,7 +384,8 @@ export class PhotoGarment {
   }
 }
 
-function tex() {
-  const t = new THREE.Texture(); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false;
-  t.minFilter = t.magFilter = THREE.LinearFilter; return t;
+// Masks keep mipmaps: the shader reads a blurred level of them to move the outline (see `photos`).
+function tex(mips = false) {
+  const t = new THREE.Texture(); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = mips;
+  t.minFilter = mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter; return t;
 }
