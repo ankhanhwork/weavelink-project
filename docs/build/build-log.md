@@ -7206,3 +7206,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Open: the cause of one 503 from the AI chat (nothing records it), and why Vercel shows a Staff request in `hkg1` when the configuration asks for `sin1`.
 - Service usage: reads of the Supabase and n8n logs. No AI call, email or payment by the agent.
 - Remaining: review and merge, release to `main`, then repeat SYS-MON-004.
+
+### 2026-12-21 13:20 +07:00 — Thanh / Claude — dev-thanh-hosted-503 — Open points of SYS-MON-004
+
+- Task: the owner asked to fix the three points left open by SYS-MON-004.
+- Staff contracts 503: a Sales Admin without the Sales role opened the Sales view, and the refusal from the database was reported as an outage. `orderAuthorized` in `apps/staff/src/lib/order-operations.ts` now checks the session first and answers 403; an expired session still gets 401. This covers every screen that uses the Sales view of orders and contracts.
+- AI chat 503: the cause of the observed failure cannot be recovered. `apps/storefront/src/lib/copilot.ts` now logs the kind of request, HTTP status, error type and duration of a failed call, never the question, the answer or a raw provider error. No retry, as MFG-04 §5.5 requires.
+- Staff in Hong Kong: not a fault. Both sites answer `hkg1::sin1`, so requests enter in Hong Kong and run in Singapore. No change.
+- Tests added in `tests/staff-order-scope.test.mjs` and `tests/copilot-http.test.mjs`. Checks: typecheck, 487/487 tests and both production builds pass. Not checked on the hosted sites.
+- Service usage: nine page reads on Vercel, one read of the Supabase logs. No n8n run, AI call, email or payment.
+- Remaining: review and merge, release to `main`, repeat SYS-MON-004.
