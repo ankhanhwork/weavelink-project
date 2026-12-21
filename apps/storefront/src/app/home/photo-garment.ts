@@ -25,7 +25,7 @@ export function loadMesh(name: string) {
       const buf = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
       const [nv, nf] = new Uint32Array(buf, 0, 2), [, axis, centre] = new Float32Array(buf, 8, 3);
       let o = 20;
-      const q = new Int16Array(buf.slice(o, o += nv * 6)); o += nv; // the per-vertex photo shade is not needed: the photos are
+      const q = new Int16Array(buf.slice(o, o += nv * 6)), shade = new Uint8Array(buf, o, nv); o += nv; // soft shadow, used by setModel only
       const nq = new Int8Array(buf, o, nv * 3); o += nv * 3;
       const idx = nv < 65536 ? new Uint16Array(buf.slice(o, o + nf * 2)) : new Uint32Array(buf.slice(o, o + nf * 4));
       const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3);
@@ -51,6 +51,8 @@ export function loadMesh(name: string) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
       geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+      const col = new Uint8Array(nv * 3); for (let i = 0; i < col.length; i++) col[i] = shade[Math.floor(i / 3)];
+      geo.setAttribute("color", new THREE.BufferAttribute(col, 3, true));
       geo.setIndex(new THREE.BufferAttribute(idx, 1));
       geo.computeBoundingSphere();
       return { geo, axis, centre, radius, foot };
@@ -100,10 +102,12 @@ export class Frames {
     return p;
   }
   private async pair(k: number) { const n = await this.file(k); return Promise.all([this.blob(`${n}.webp`), this.blob(`m${n}.png`)]); }
-  /** Downloads every view so turning never waits on the network. */
+  /** Downloads every view so turning never waits on the network. Every 4th view comes first: someone who turns the garment
+   *  early then finds a photo near any angle, instead of a garment that stands still. */
   async fetchAll(from: number, alive: () => boolean) {
+    const all = Array.from({ length: N }, (_, i) => i), order = [...all.filter(i => i % 4 === 0), ...all.filter(i => i % 4 === 2), ...all.filter(i => i % 2)];
     for (let d = 0; d < N && alive() && !this.dead; d += 6)
-      await Promise.all(Array.from({ length: 6 }, (_, i) => this.pair((from + d + i) % N).catch(() => null)));
+      await Promise.all(order.slice(d, d + 6).map(i => this.pair((from + i) % N).catch(() => null)));
   }
   view(k: number) { return this.views.get(k) ?? null; }
   /** The view at or before `deg`, and how far it is to the next one (0..1). */
@@ -119,16 +123,21 @@ export class Frames {
     return null;
   }
   private decode(k: number) {
-    if (this.views.has(k) || this.busy.has(k) || this.dead) return;
+    if (this.views.has(k) || this.busy.has(k) || this.dead || this.busy.size >= 4) return;
     this.busy.add(k);
     void this.pair(k)
       .then(([a, b]) => Promise.all([createImageBitmap(a, { colorSpaceConversion: "none" }), createImageBitmap(b, { colorSpaceConversion: "none" })]))
       .then(([img, mask]) => { if (this.dead) { img.close(); mask.close(); return; } this.views.set(k, { img, mask }); this.onDecoded?.(); })
-      .catch(() => {}).finally(() => this.busy.delete(k));
+      .catch(() => {}).finally(() => { this.busy.delete(k); this.next(); });
   }
+  // Only a few photos decode at once, always for the angle on show now: a long queue of photos already turned past left the
+  // garment stuck on an old picture on a busy computer.
+  private next = () => {};
   /** Keeps the views around k decoded, more of them ahead in the turning direction, and frees the far ones. */
   keep(k: number, ahead: number, turn: number) {
-    for (let d = 0; d <= ahead; d++) { this.decode((k + d * (turn < 0 ? -1 : 1) + N) % N); if (d && d <= 2) this.decode((k - d * (turn < 0 ? -1 : 1) + N) % N); }
+    const dir = turn < 0 ? -1 : 1;
+    this.next = () => { for (let d = 0; d <= ahead; d++) { this.decode((k + d * dir + N) % N); if (d && d <= 2) this.decode((k - d * dir + N) % N); } };
+    this.next();
     for (const [j, v] of this.views) { const d = Math.min(Math.abs(j - k), N - Math.abs(j - k)); if (d > ahead + 4) { v.img.close(); v.mask.close(); this.views.delete(j); } }
   }
   /** Brightness of the front photo (dark, middle, light) for dyeing the white set and for the print's shading. */
@@ -150,12 +159,34 @@ export class Frames {
 // Shared by the cloth and the photo underlay: two photo views blended, and an optional dye.
 const common = /* glsl */ `
 uniform sampler2D tA, mA, tB, mB;
-uniform float w, dyeOn, lo, hi, hl;
+uniform float w, reach, dyeOn, lo, hi, hl;
 uniform vec3 dye;
+// One photo's cloth colour. The last few pixels before the edge are mixed with the grey backdrop, which drew a pale line
+// round dark garments, so they take their colour from just inside the edge. Each photo is cleaned on its own: cleaning
+// one with the other made the whole edge flash at every new photo, 6 times a second, which looked like stutter.
+vec3 inside(sampler2D t, sampler2D m, vec2 q) {
+  const float e = 3. / ${S}.;
+  vec2 g = vec2(texture2D(m, q + vec2(e, 0.)).r - texture2D(m, q - vec2(e, 0.)).r, texture2D(m, q + vec2(0., e)).r - texture2D(m, q - vec2(0., e)).r);
+  return texture2D(t, q + g / max(length(g), 1.) * 1.3 * e).rgb;
+}
 vec4 photos(vec2 a, vec2 b) {
-  float ma = texture2D(mA, a).r, mb = texture2D(mB, b).r, wa = (1. - w) * ma, wb = w * mb;
-  vec3 c = (texture2D(tA, a).rgb * wa + texture2D(tB, b).rgb * wb) / max(wa + wb, 1e-4);
-  return vec4(c, wa + wb);
+  float ma = texture2D(mA, a).r, mb = texture2D(mB, b).r, wa = (1. - w) * (ma + .001), wb = w * (mb + .001);
+  return vec4((inside(tA, mA, a) * wa + inside(tB, mB, b) * wb) / (wa + wb), max(ma, mb));
+}
+// The garment's edge between two photos. Laying both photos over each other showed two edges, a ghost up to 14 px wide.
+// A turn moves the edge sideways only, so each mask is softened sideways (by "reach", the farthest an edge moves) and the middle of the blend is the one true edge.
+float outline(vec2 q) {
+  float m = 0., some = 0., all = 1.;
+  for (int i = 0; i < 5; i++) {
+    vec2 p = q + vec2(float(i - 2) * reach / 2. / ${S}., 0.); float a = texture2D(mA, p).r, b = texture2D(mB, p).r;
+    some = max(some, max(a, b)); all = min(all, min(a, b));
+  }
+  if (all > .99) m = 1.;
+  else if (some > .01) {
+    for (int i = 0; i < 20; i++) { vec2 p = q + vec2((float(i) - 9.5) * reach / 9.5 / ${S}., 0.); m += mix(texture2D(mA, p).r, texture2D(mB, p).r, w) / 20.; }
+  }
+  float soft = max(.06, .7 * fwidth(m)); // about one screen pixel, so a level hem has no steps
+  return smoothstep(.5 - soft, .5 + soft, m);
 }
 // Dye the white photo, keeping its folds and its sheen (same rule as the 2D studio).
 vec3 fabric(vec3 c) {
@@ -166,19 +197,21 @@ vec3 fabric(vec3 c) {
 }`;
 
 const clothVert = /* glsl */ `
-varying vec3 vObj; varying vec3 vNrm; varying vec3 vView;
-void main() { vObj = position; vNrm = normal; vView = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
+uniform float axis, centre;
+varying vec3 vObj; varying vec3 vNrm; varying vec3 vView; varying vec2 vPhoto;
+void main() { vObj = position; vPhoto = vec2(axis + (modelMatrix * vec4(position, 1.)).x, centre - position.y) / ${S}.; vNrm = normal; vView = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 const clothFrag = /* glsl */ `
 ${common}
 uniform float axis, centre, cA, sA, cB, sB;
 uniform float uOn, uStitch, uGloss;
 uniform sampler2D uLogo;
 uniform vec3 uC, uU, uV, uN;
-varying vec3 vObj; varying vec3 vNrm; varying vec3 vView;
+varying vec3 vObj; varying vec3 vNrm; varying vec3 vView; varying vec2 vPhoto;
 vec2 at(float c, float s) { return vec2((axis + vObj.x * c + vObj.z * s) / ${S}., (centre - vObj.y) / ${S}.); }
 void main() {
   vec4 p = photos(at(cA, sA), at(cB, sB));
-  if (p.a < .03) discard;
+  float edge = outline(vPhoto);
+  if (p.a < .5 || edge < .03) discard;
   float lum = dot(p.rgb, vec3(.3, .59, .11));
   vec3 col = fabric(p.rgb);
   // The print sits in the cloth: its colour takes the photo's light and folds, and the ink has its own sheen.
@@ -194,7 +227,7 @@ void main() {
       col = mix(col, c, ink);
     }
   }
-  gl_FragColor = vec4(col, p.a);
+  gl_FragColor = vec4(col, edge);
 }`;
 
 const flatVert = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
@@ -202,7 +235,10 @@ const flatVert = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Positi
 // the real garment (thin sleeves, cuffs), and they are the whole picture if the 3D shape is missing.
 const underFrag = /* glsl */ `${common}
 varying vec2 vUv;
-void main() { vec2 q = vec2(vUv.x, 1. - vUv.y); vec4 p = photos(q, q); if (p.a < .03) discard; gl_FragColor = vec4(fabric(p.rgb), p.a); }`;
+void main() { vec2 q = vec2(vUv.x, 1. - vUv.y); vec4 p = photos(q, q);
+  // Softening also closes narrow gaps (between arm and body), where the photos show only backdrop: leave those open.
+  float edge = outline(q) * smoothstep(.02, .25, mix(texture2D(mA, q).r, texture2D(mB, q).r, w));
+  if (edge < .03) discard; gl_FragColor = vec4(fabric(p.rgb), edge); }`;
 // The floor shadow: the garment's outline seen from above (rendered each frame, so it turns with the garment), blurred.
 const floorFrag = /* glsl */ `
 uniform sampler2D foot; varying vec2 vUv;
@@ -224,16 +260,21 @@ export class PhotoGarment {
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 12000);
   private top = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 20000);
   private group = new THREE.Group();
-  private slots = [0, 1].map(() => ({ k: -1, t: tex(), m: tex() }));
+  // Two textures are on show; the others receive the next photos early, one upload per frame, so a new photo never costs
+  // a frame when its turn comes.
+  private slots = [0, 1, 2, 3].map(() => ({ k: -1, t: tex(), m: tex() }));
   private uni = {
     tA: { value: null as THREE.Texture | null }, mA: { value: null as THREE.Texture | null }, tB: { value: null as THREE.Texture | null }, mB: { value: null as THREE.Texture | null },
-    w: { value: 0 }, dyeOn: { value: 0 }, dye: { value: new THREE.Color() }, lo: { value: .3 }, hi: { value: .9 }, hl: { value: .8 },
+    w: { value: 0 }, reach: { value: 10 }, dyeOn: { value: 0 }, dye: { value: new THREE.Color() }, lo: { value: .3 }, hi: { value: .9 }, hl: { value: .8 },
     axis: { value: 360 }, centre: { value: 360 }, cA: { value: 1 }, sA: { value: 0 }, cB: { value: 1 }, sB: { value: 0 },
     uOn: { value: 0 }, uStitch: { value: 0 }, uGloss: { value: .1 }, uLogo: { value: null as THREE.Texture | null },
     uC: { value: new THREE.Vector3() }, uU: { value: new THREE.Vector3() }, uV: { value: new THREE.Vector3() }, uN: { value: new THREE.Vector3(0, 0, 1) },
   };
   private cloth: THREE.Mesh | null = null;
-  private clothMat = new THREE.ShaderMaterial({ uniforms: this.uni, vertexShader: clothVert, fragmentShader: clothFrag, transparent: true, side: THREE.DoubleSide });
+  private clothMat = new THREE.ShaderMaterial({ uniforms: this.uni, vertexShader: clothVert, fragmentShader: clothFrag, transparent: true });
+  // A real 3D model (setModel) needs no photos: plain cloth under studio lights that stay with the camera.
+  private litMat = new THREE.MeshStandardMaterial({ roughness: .95, vertexColors: true, side: THREE.DoubleSide });
+  private lights = new THREE.Group();
   private black = new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide });
   private under = new THREE.Mesh(new THREE.PlaneGeometry(S, S), new THREE.ShaderMaterial({ uniforms: this.uni, vertexShader: flatVert, fragmentShader: underFrag, transparent: true, depthWrite: false }));
   private rt = new THREE.WebGLRenderTarget(160, 160);
@@ -245,6 +286,8 @@ export class PhotoGarment {
   private angle = 0;
   private turn = 1;
   ahead = 4;
+  /** The last picture lacked a photo: draw again when one arrives. */
+  waiting = true;
 
   static create(canvas: HTMLCanvasElement) {
     try { return new PhotoGarment(canvas); } catch { return null; }
@@ -254,13 +297,17 @@ export class PhotoGarment {
     this.gl.setPixelRatio(Math.min(devicePixelRatio, 2)); this.gl.setClearColor(0, 0);
     this.cam.position.set(0, 0, 6000);
     this.top.position.set(0, 10000, 0); this.top.up.set(0, 0, -1); this.top.lookAt(0, 0, 0);
+    // Drawn last, so it only works where the cloth left the picture open; drawing both everywhere was too slow on 2x screens.
+    this.under.renderOrder = 1;
     this.under.position.z = -2000; this.floor.position.z = -3000;
-    this.scene.add(this.floor, this.under, this.group);
+    const lamp = (hex: number, power: number, x: number, y: number, z: number) => { const l = new THREE.DirectionalLight(hex, power); l.position.set(x, y, z); return l; };
+    this.lights.add(new THREE.HemisphereLight(0xffffff, 0x9a9ea8, 1.15), lamp(0xffffff, 2.2, -5, 5, 4.5), lamp(0xffffff, .5, 6, 1, 2));
+    this.scene.add(this.floor, this.under, this.group, this.lights);
   }
   resize(w: number, h: number) { if (w && h) { this.gl.setSize(w, h, false); this.frame(); } }
 
   /** A garment: its photos, its 3D shape (null: show the photos only) and its framing. */
-  setGarment(frames: Frames, mesh: Mesh | null, fit: Fit) {
+  setGarment(frames: Frames | null, mesh: Mesh | null, fit: Fit) {
     this.frames = frames; this.mesh = mesh; this.fit = fit;
     for (const s of this.slots) s.k = -1;
     if (this.cloth) { this.group.remove(this.cloth); this.cloth = null; }
@@ -273,8 +320,8 @@ export class PhotoGarment {
       Object.assign(this.top, { left: -R, right: R, top: R, bottom: -R }); this.top.updateProjectionMatrix();
       this.floor.scale.set(2 * R, 2 * R * k, 1); this.floor.position.set(0, mesh.foot - 4, -3000);
     }
-    this.floor.visible = !!mesh;
-    void frames.tone.then(t => { if (this.frames === frames) { this.uni.lo.value = t.lo; this.uni.hi.value = t.hi; this.uni.hl.value = t.hl; } }).catch(() => {});
+    this.floor.visible = !!mesh; this.uni.reach.value = Math.max(10, (mesh?.radius ?? 0) * .06);
+    void frames?.tone.then(t => { if (this.frames === frames) { this.uni.lo.value = t.lo; this.uni.hi.value = t.hi; this.uni.hl.value = t.hl; } }).catch(() => {});
     this.frame(); this.place();
   }
   setDye(hex: string | null) { this.uni.dyeOn.value = hex ? 1 : 0; if (hex) this.uni.dye.value.set(hex).convertLinearToSRGB(); }
@@ -313,44 +360,67 @@ export class PhotoGarment {
     this.uni.uOn.value = 1; this.uni.uStitch.value = stitch ? 1 : 0; this.uni.uGloss.value = stitch ? .05 : .12;
   }
 
-  private bind(i: number, k: number, v: View) {
-    const s = this.slots[i];
-    if (s.k !== k) { s.t.image = v.img; s.m.image = v.mask; s.t.needsUpdate = s.m.needsUpdate = true; s.k = k; }
+  /** A garment drawn from its real 3D model, with no photos: `hex` is the cloth colour. */
+  setModel(mesh: Mesh, hex: string, fit: Fit) {
+    this.setGarment(null, mesh, fit);
+    this.litMat.color.set(hex); this.floor.position.y = mesh.foot + 6; // no gap under the straight hem
+  }
+
+  /** The textures of view k. A view not uploaded yet takes the slot whose view is farthest from the current angle. */
+  private bind(k: number, v: View) {
+    const far = (j: number) => j < 0 ? N : Math.min(Math.abs(j - k), N - Math.abs(j - k)), sent = (x: THREE.Texture) => this.sent.get(x) === x.version;
+    let s = this.slots.find(x => x.k === k);
+    // A photo dropped before it was fully uploaded cannot be uploaded any more: start again with the new copy.
+    if (!s || (s.t.image !== v.img && !(sent(s.t) && sent(s.m)))) {
+      s ??= this.slots.reduce((a, b) => far(b.k) > far(a.k) ? b : a);
+      s.t.image = v.img; s.m.image = v.mask; s.t.needsUpdate = s.m.needsUpdate = true; s.k = k;
+    }
     return s;
   }
+  /** Uploads one waiting texture of the photo that comes next in the turn. */
+  private ahead1(k: number, f: Frames) {
+    const n = (k + (this.turn < 0 ? -1 : 2) + N) % N, v = f.view(n); if (!v) return;
+    const s = this.bind(n, v), t = [s.t, s.m].find(x => x.version !== this.sent.get(x));
+    if (t) { this.gl.initTexture(t); this.sent.set(t, t.version); }
+  }
+  private sent = new WeakMap<THREE.Texture, number>();
 
   /** Draws the current angle. False while the photos for it are not decoded yet. */
   render() {
-    const f = this.frames; if (!f) return false;
-    const a = this.angle, { k: k0, w: w0 } = f.span(a), k1 = (k0 + 1) % N;
+    const f = this.frames, a = this.angle;
+    if (!f) { if (!this.cloth) return false; this.paint(this.litMat); return true; }
+    const { k: k0, w: w0 } = f.span(a), k1 = (k0 + 1) % N;
     let w = w0;
-    f.keep(k0, this.ahead, this.turn);
+    f.keep(k0, this.ahead, this.turn); this.waiting = !f.view(k0) || !f.view(k1);
     let A = f.view(k0) && { k: k0, v: f.view(k0)! }, B = f.view(k1) && { k: k1, v: f.view(k1)! };
     if (!A && !B) { const n = f.near(k0); if (!n) return false; A = B = n; w = 0; } // a fast fling: the shape still turns, the photo catches up
     else if (!A) { A = B; w = 1; } else if (!B) { B = A; w = 0; }
-    // Reuse a slot that already holds a view, so a turn uploads one new photo per 5°, not two.
-    const ia = this.slots[1].k === A!.k ? 1 : this.slots[0].k === A!.k ? 0 : this.slots[0].k === B!.k ? 1 : 0;
-    const sa = this.bind(ia, A!.k, A!.v), sb = B!.k === A!.k ? sa : this.bind(1 - ia, B!.k, B!.v);
+    const sa = this.bind(A!.k, A!.v), sb = this.bind(B!.k, B!.v);
+    for (const x of [sa.t, sa.m, sb.t, sb.m]) this.sent.set(x, x.version);
     const u = this.uni;
     u.tA.value = sa.t; u.mA.value = sa.m; u.tB.value = sb.t; u.mB.value = sb.m; u.w.value = w;
     const ta = f.at[A!.k] * Math.PI / 180, tb = f.at[B!.k] * Math.PI / 180;
     u.cA.value = Math.cos(ta); u.sA.value = Math.sin(ta); u.cB.value = Math.cos(tb); u.sB.value = Math.sin(tb);
-    // The photo underlay shows views k0/k1 as flat pictures; the cloth turns to the exact angle.
-    this.group.rotation.y = a * Math.PI / 180;
+    this.paint(this.clothMat);
+    if (A!.k !== B!.k) this.ahead1(k0, f);
+    return true;
+  }
+
+  private paint(mat: THREE.Material) {
+    this.group.rotation.set(mat === this.litMat ? .06 : 0, this.angle * Math.PI / 180, 0); // the model is seen from slightly above
     if (this.cloth) {
       this.cloth.material = this.black; this.under.visible = this.floor.visible = false;
       this.gl.setRenderTarget(this.rt); this.gl.setClearColor(0xffffff, 1); this.gl.clear(); this.gl.render(this.scene, this.top);
-      this.cloth.material = this.clothMat; this.under.visible = this.floor.visible = true;
+      this.cloth.material = mat; this.under.visible = mat === this.clothMat; this.floor.visible = true;
       this.gl.setRenderTarget(null); this.gl.setClearColor(0, 0);
     }
     this.gl.render(this.scene, this.cam);
-    return true;
   }
 
   dispose() {
     this.frames = null; this.uni.uLogo.value?.dispose();
     for (const s of this.slots) { s.t.dispose(); s.m.dispose(); }
-    this.rt.dispose(); this.clothMat.dispose(); this.black.dispose(); this.gl.dispose();
+    this.rt.dispose(); this.clothMat.dispose(); this.litMat.dispose(); this.black.dispose(); this.gl.dispose();
   }
 }
 

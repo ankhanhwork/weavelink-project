@@ -7846,3 +7846,61 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: `npm test` 498/498; typecheck passed for both apps; Storefront production build passed. Localhost with mocked list responses: the button in cards and table reads "Order" in EN and "Đặt hàng" in VI, with the same link. "Order" stands alone nowhere else on the Storefront except the hidden heading of that button's column.
 - Service usage: none.
 - Remaining: not checked signed in, on phones or in Safari.
+
+### 2026-12-21 23:50 +07:00 — Thanh / Claude — dev-thanh-home-tee-3d — Homepage hero: clean T-shirt from the real 3D model
+
+- Task: the owner reported that the white T-shirt in the homepage hero looks bad, most of all while turning.
+- Findings (localhost, 1617 px wide, nine angles):
+  - Halo and rough edge: between two photos, 5° apart, the hero laid both over each other, so the garment had two edges. This affected every hero garment, not only the tee.
+  - Flat white with grey patches: the white tee photos themselves are overexposed and compressed, so the folds are not in them.
+  - Frame rate was not measured before the change.
+- Changed:
+  - `prototypes/mockup-3d/builder/model_to_web.py` (new) turns `tee-spin-v1/model.glb` into `public/garments-3d/tee-model.bin` (0.84 MB) with soft shadow per point. `tee-model-white.webp` (22 KB) is its front view, shown until the 3D view is ready. `HUONG-DAN.md` describes it.
+  - `home/photo-garment.ts`: `setModel` draws a real model with studio lights and a cloth colour. For photo garments, the edge now moves between the two photos instead of showing both, and the grey backdrop rim is left out of the colour.
+  - `home/outfit-display.tsx`: the hero T-shirt uses the model in white, navy and black. If the model does not load it uses the photos as before; without WebGL the 2D view is unchanged.
+  - `tests/design-model-3d.test.mjs`: checks that the model file is complete.
+- Checks:
+  - `npm test` 499/499, typecheck and the Storefront production build passed. One earlier test run failed 1 case because it ran while the build was replacing `.next`; the full rerun passed.
+  - Captures: T-shirt white at 9 angles, navy and black at 3 or more; Polo, Office shirt, Work jacket, Safety vest and Cap at 6 angles in one or two colours each. No page errors.
+  - Intel UHD GPU, 1× and 2× pixel density: tee, polo, jacket and vest turn at 60 fps, no frame over 34 ms. Drag and arrow keys work; with reduced motion the tee does not turn by itself.
+  - The T-shirt now downloads 0.86 MB (before about 1.65 MB: shape plus white photos).
+- Service usage: none.
+- Remaining:
+  - The "Make yours" studio further down still uses the tee photos; only its edge got cleaner.
+  - Already in the source photos: a grey patch between arm and body on the navy Work jacket near 48° (photo 60), and a pale opening at the back of the Cap.
+  - The tee model comes from Miora/Hy3D: confirm its commercial terms before release, now also for the homepage.
+  - `tee-navy.bin` and `tee-black.bin` are now used only as the fallback.
+  - Not checked: Safari, phones, the signed-in header. Not committed, no PR.
+
+### 2026-12-22 00:30 +07:00 — Thanh / Claude — dev-thanh-home-tee-3d — Homepage hero: the other garments turn without stutter
+
+- Task: the owner found that only the T-shirt turned smoothly; Polo, Office shirt, Work jacket, Safety vest and Cap still stuttered. The check in the previous entry missed it: it measured frame rate and angle, not whether the picture itself moved evenly, and it only counted frames over 34 ms, so single dropped frames (33 ms) passed.
+- Findings (picture change per 0.47° of hand turning, so speed plays no part):
+  - The whole edge of the garment flashed at every new photo, 6 times a second: the change there was 1.5 to 3 times the normal step, against none on the T-shirt. Part of it came from the backdrop clean-up added in the previous entry.
+  - 4 to 9 frames were dropped in 5.5 s, when a new photo was uploaded and when each decoded photo caused an extra drawing.
+  - On a busy computer the garment could stand on an old picture, because photos already turned past were still decoded first.
+- Changed in `home/photo-garment.ts` (also used by the "Make yours" studio) and `home/outfit-display.tsx`:
+  - each photo is cleaned of its backdrop rim on its own, and the edge moves evenly between photos, also for the Cap's long peak;
+  - the next photo is uploaded early, one texture per frame, and a decoded photo redraws only when the picture was waiting for it;
+  - at most four photos decode at once, always for the current angle; downloads start with every fourth photo around the garment;
+  - parts hidden behind the cloth are no longer drawn, which 2× screens needed.
+- Checks:
+  - Picture change is now within about 20% across the 5° between photos for all five garments (before: a jump of 1.5 to 3 times).
+  - Dropped frames at 2× pixel density on the Intel UHD GPU: 1 in 389 for the T-shirt, none for the other five. A run right after a server start, with the page also open in another window, dropped up to 64.
+  - On a 4 Mbit/s connection, dragging early left the picture still for 83 ms at most.
+  - Reduced motion, missing model and missing WebGL still work. `npm test` 499/499, typecheck and Storefront production build passed.
+- Service usage: none.
+- Remaining: the owner should judge the turn on their own screen. The grey patch on the navy Work jacket (photo 60, near 50°) and the pale opening of the Cap are still in the source photos. Not checked: Safari and phones. Not committed, no PR.
+
+### 2026-12-22 00:50 +07:00 — Thanh / Claude — dev-thanh-home-tee-3d — Homepage hero: garments turn like the "Make yours" ones
+
+- Task: the owner still saw the hero garments (except the T-shirt) turn less smoothly than the same garments in "Make yours", and asked for the same smoothness.
+- Finding: the photos and drawing code are shared, so the difference was the page around them. The hero wrote the angle to a CSS variable on the whole stage in every frame, and the browser restyled everything in it (2.29 ms per frame, against 0.20 ms in "Make yours"). With the processor slowed 4 times, the navy Work jacket showed 91 late frames of 198, "Make yours" none of 300. The earlier checks ran at full speed only and missed this. The hero also turned twice as fast (32° against 16° a second), which makes every hitch easier to see.
+- Changed in `home/outfit-display.tsx`: only the floor ring is turned directly; the degree label changes only when the whole number changes, without replacing its text node; the five photo garments turn by themselves at 16° a second, as in "Make yours" (the T-shirt keeps 32°).
+- Tried and dropped: using the dyed white photos for every colour, as "Make yours" does. It was not needed for the smoothness and changed the approved navy.
+- Checks (processor slowed 4 times, 4 s each, about 240 frames):
+  - Navy 0 to 2 late frames for each garment, white 0 to 5, black 0 to 3 (one single 167 ms pause on the black Office shirt); "Make yours" 0 to 1. Navy runs just after a server start had up to 11.
+  - Auto-turn, drag, arrow keys both ways and reduced motion work, no page errors. Changing garments and colours 20 times did not crash the page.
+  - `npm test` 499/499, typecheck and Storefront production build passed.
+- Service usage: none.
+- Remaining: the owner should judge the turn on their own screen. Not checked: Safari and phones. Not committed, no PR.

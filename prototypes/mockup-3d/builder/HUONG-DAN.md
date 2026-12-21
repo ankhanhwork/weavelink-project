@@ -114,6 +114,11 @@ The homepage studio ("Make yours") shows these garments in 3D with live lights a
   - The apron's neck strap is a solid band.
   - The inside of long sleeves, which the photos never see, is plain grey shading.
 
+## Website mesh from a real 3D model (2026-12-21)
+
+- `model_to_web.py` turns a one-mesh `.glb` (such as `tee-spin-v1/model.glb`) into the same `.bin` format. The shade byte then holds soft shadow (ambient occlusion). The command is at the top of the script.
+- The homepage hero draws it with `setModel` in `photo-garment.ts`: studio lights and a cloth colour, no photos. To use it for another garment, add `model` to that garment in `outfit-display.tsx`, with a poster of the front view.
+
 ## If you work in the WeaveLink repository
 
 - Read `AGENTS.md` first. `spec-MFG-05.md` puts 3D preview **outside the approved scope**. Keep this as a local prototype until the team agrees to change that.

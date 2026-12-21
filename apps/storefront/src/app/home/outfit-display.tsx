@@ -9,8 +9,10 @@ import type { Frames, PhotoGarment } from "./photo-garment";
 // The sets were shot at different zooms and the jacket two frames early, so each is fitted to one box:
 // s = scale, cx/cy = centre of its union mask over all 72 frames (720px frame), off = degrees to line up its side views
 // (measured after reading reversed sets backwards).
+// model = the garment's real 3D model (built by model_to_web.py), used instead of the photos: the white tee photos are
+// overexposed, so its folds and edges were lost. poster = the model's front view, shown until the 3D view is ready.
 const items = [
-  { id: "tee-spin-v1", name: "T-shirt", s: 1.13, cx: 356, cy: 364, off: 0 },
+  { id: "tee-spin-v1", name: "T-shirt", s: 1.13, cx: 356, cy: 364, off: 0, model: { file: "tee-model", poster: "/garments-3d/tee-model-white.webp", s: 1.1, cx: 360, cy: 365 } },
   { id: "polo-spin-v1", name: "Polo", s: .94, cx: 358, cy: 362, off: 0 },
   { id: "shirt-office-spin-v1", name: "Office shirt", s: .9, cx: 360, cy: 368, off: 0 },
   { id: "jacket-single-spin-v1", name: "Work jacket", s: .94, cx: 356, cy: 366, off: 10 },
@@ -18,9 +20,9 @@ const items = [
   { id: "cap-baseball-spin-v1", name: "Cap", s: 1, cx: 362, cy: 354, off: 0 },
 ] as const;
 const colours = [
-  { id: "navy", name: "Navy", hex: "#1D2A4A" },
-  { id: "white", name: "White", hex: "#F2F2F2" },
-  { id: "black", name: "Black", hex: "#151515" },
+  { id: "navy", name: "Navy", hex: "#1D2A4A", cloth: "#2A3C50" },
+  { id: "white", name: "White", hex: "#F2F2F2", cloth: "#ffffff" },
+  { id: "black", name: "Black", hex: "#151515", cloth: "#2F2F31" },
 ] as const;
 // Close-ups of embroidery sewn at Dony (garment.dony.vn, used with Dony's permission). x/y in % of the stage, d = depth.
 const chips = [
@@ -43,9 +45,9 @@ const load = (src: string) => new Promise<HTMLImageElement>((ok, fail) => { cons
 
 export function OutfitDisplay({ lang }: { lang: Lang }) {
   const t = copy(lang).outfit;
-  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), readout = useRef<HTMLSpanElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), readout = useRef<HTMLSpanElement>(null), ring = useRef<SVGSVGElement>(null);
   const [item, setItem] = useState(0), [colour, setColour] = useState(1), [touched, setTouched] = useState(false), [warm, setWarm] = useState(false);
-  const st = useRef({ angle: 0, frame: 0, key: "", item: 0, ready: 0, cache: new Map<string, HTMLCanvasElement>(), drag: null as null | { x: number; a: number; t: number; px: number }, vel: 0, seen: false });
+  const st = useRef({ angle: 0, deg: 0, frame: 0, key: "", item: 0, ready: 0, cache: new Map<string, HTMLCanvasElement>(), drag: null as null | { x: number; a: number; t: number; px: number }, vel: 0, seen: false });
   const [ready, setReady] = useState(false);
   // The photo-real 3D turn (photo-garment.ts) replaces the photo cross-fade, which jumped every 5°. three.js loads
   // after the first sign of a person; until then, and without WebGL, the 2D canvas below keeps working.
@@ -76,9 +78,13 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
     const a0 = (s.angle + items[s.item].off + 360) % 360;
     const f = a0 / 5, k0 = Math.floor(f) % N, k1 = (k0 + 1) % N, t = f - Math.floor(f); s.frame = k0;
     const deg = Math.round(s.angle) % 360;
-    stage.current?.style.setProperty("--deg", s.angle.toFixed(1));
-    if (readout.current) readout.current.textContent = `${String(deg).padStart(3, "0")}°`;
-    canvas.current?.setAttribute("aria-valuenow", String(deg));
+    // Only the ring turns: a CSS variable on the stage restyled everything in it on every frame, which made the turn stutter.
+    if (ring.current) ring.current.style.transform = `rotateX(72deg) rotate(${-s.angle}deg)`;
+    if (s.deg !== deg) {
+      s.deg = deg;
+      if (readout.current?.firstChild) readout.current.firstChild.nodeValue = `${String(deg).padStart(3, "0")}°`;
+      canvas.current?.setAttribute("aria-valuenow", String(deg));
+    }
     const g = glOn.current.g;
     if (g) {
       g.setAngle(a0);
@@ -104,18 +110,28 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
   useEffect(() => {
     const s = st.current, key = `${items[item].id}/${colours[colour].id}`; s.key = key; s.item = item; let live = true;
     if (gl) {
-      const it = items[item], f: Frames = new gl.mod.Frames(key);
-      f.onDecoded = () => { if (live) draw(s.angle); };
+      const it = items[item]; let f: Frames | null = null;
       setReady(false); frames.current = null;
-      void gl.mod.loadMesh(gl.mod.meshName(it.id.replace("-spin-v1", ""), colours[colour].id)).catch(() => null).then(m => {
+      const photos = async () => {
+        const own = f = new gl.mod.Frames(key); own.onDecoded = () => { if (live && gl.g.waiting) draw(s.angle); };
+        const m = await gl.mod.loadMesh(gl.mod.meshName(it.id.replace("-spin-v1", ""), colours[colour].id)).catch(() => null);
         if (!live) return;
-        gl.g.setGarment(f, m, { s: it.s, cx: it.cx, cy: it.cy }); draw(s.angle); frames.current = f; setFetch(n => n + 1);
-      });
-      return () => { live = false; f.dispose(); frames.current = null; };
+        gl.g.setGarment(own, m, { s: it.s, cx: it.cx, cy: it.cy }); gl.g.waiting = true; draw(s.angle); frames.current = own; setFetch(n => n + 1);
+      };
+      if ("model" in it) void gl.mod.loadMesh(it.model.file).then(m => { if (live) { gl.g.setModel(m, colours[colour].cloth, it.model); draw(s.angle); setReady(true); } }, () => { if (live) void photos(); });
+      else void photos();
+      return () => { live = false; f?.dispose(); frames.current = null; };
     }
     // Only the garment on show stays decoded: 72 cut frames are about 150 MB, so other sets are dropped.
     for (const id of s.cache.keys()) if (!id.startsWith(`${key}/`)) s.cache.delete(id);
-    setReady(false); draw(s.angle);
+    setReady(false);
+    const it = items[item];
+    if (!glFail && "model" in it && colours[colour].id === "white")
+      void load(it.model.poster).then(img => {
+        const ctx = canvas.current?.getContext("2d"); if (!ctx || s.key !== key || s.angle !== 0 || glOn.current.shown) return;
+        ctx.clearRect(0, 0, S, S); ctx.drawImage(img, 0, 0, S, S);
+      }, () => { if (live) draw(s.angle); });
+    else { canvas.current?.getContext("2d")?.clearRect(0, 0, S, S); draw(s.angle); }
     // The turntable waits until every frame is cut, so it never stalls on a missing photo mid-turn.
     if (warm && glFail) void (async () => {
       for (let d = 1; d < N && live; d++) { try { await cut(key, (s.frame + d) % N); } catch { /* skip a missing frame */ } await new Promise(r => setTimeout(r, 8)); }
@@ -174,7 +190,7 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
       const dt = Math.min((now - (last || now)) / 1000, .05); last = now;
       if (s.seen && !s.drag) {
         if (Math.abs(s.vel) > .5) { s.vel *= Math.exp(-3.5 * dt); draw(s.angle + s.vel * dt); }
-        else if (!touched) draw(s.angle + 32 * dt);
+        else if (!touched) draw(s.angle + ("model" in items[s.item] ? 32 : 16) * dt); // photo garments at the "Make yours" speed
       }
       raf = requestAnimationFrame(tick);
     };
@@ -199,7 +215,7 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
       <span aria-hidden="true" className="absolute inset-[6%] rounded-full bg-[radial-gradient(circle_at_calc(50%+var(--mx,0)*20%)_calc(45%+var(--my,0)*20%),#3D4BFF66,transparent_62%)]" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-[8%] bottom-[2%] h-[26%] [perspective:600px]">
         <div className="size-full rounded-full bg-[radial-gradient(closest-side,#FFF11040,#0000FE33_55%,transparent)] [transform:rotateX(72deg)]" />
-        <svg viewBox="0 0 200 200" className="absolute inset-0 size-full [transform:rotateX(72deg)_rotate(calc(var(--deg,0)*-1deg))]"><circle cx="100" cy="100" r="96" fill="none" stroke="#FFF110" strokeWidth="1.2" strokeDasharray="2 6" /><circle cx="100" cy="100" r="80" fill="none" stroke="#ffffff40" strokeWidth=".8" /><path d="M100 4v12" stroke="#FFF110" strokeWidth="3" /></svg>
+        <svg ref={ring} viewBox="0 0 200 200" className="absolute inset-0 size-full will-change-transform [transform:rotateX(72deg)]"><circle cx="100" cy="100" r="96" fill="none" stroke="#FFF110" strokeWidth="1.2" strokeDasharray="2 6" /><circle cx="100" cy="100" r="80" fill="none" stroke="#ffffff40" strokeWidth=".8" /><path d="M100 4v12" stroke="#FFF110" strokeWidth="3" /></svg>
       </div>
       {/* A still contact shadow: a CSS drop-shadow on the canvas was re-blurred on every turned frame and made the spin stutter. */}
       <span ref={still} aria-hidden="true" className="absolute bottom-[5%] left-1/2 h-[7%] w-[44%] -translate-x-1/2 rounded-[50%] bg-black/70 blur-2xl transition-opacity duration-500" />
