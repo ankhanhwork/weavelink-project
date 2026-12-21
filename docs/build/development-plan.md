@@ -777,3 +777,9 @@ Các số §11–63 là số cũ, không phải thứ tự task mới. Hai mục
 - Staff được thay bản chốt ghi nhầm; đơn đã đặt giữ bản cũ.
 - Sau khi đã làm thiết kế/sample, khách muốn huỷ phải gửi yêu cầu → Sales Admin báo số tiền → khách thanh toán mô phỏng → Sales Admin duyệt. Bỏ nút yêu cầu sửa sample.
 - Khác với `docs/spec/` hiện tại (chưa sửa spec). Migration `20261219090000` chưa chạy trên database nào.
+
+## Quyết định 2026-12-22 — định dạng mã số thuế (S30)
+
+- Theo yêu cầu của thành viên nhóm (Ngọc Anh): mã số thuế của khách công ty phải là 10 chữ số, hoặc 10 chữ số + "-" + 3 chữ số với chi nhánh (`0101234567-001`). Dấu cách và dấu chấm được bỏ; 13 chữ số liền được tự thêm dấu gạch.
+- Kiểm tra cả trên form S30 và server (`packages/domain/orders/buyer-input.ts`). Không kiểm tra chữ số kiểm tra (checksum) và không tra cứu cơ quan thuế.
+- Khác với `docs/spec/screens/S30-create-order.md` (1–50 ký tự); spec chưa sửa. Đơn cũ không bị đổi; MST cũ sai định dạng được điền sẵn sẽ báo lỗi để khách sửa.

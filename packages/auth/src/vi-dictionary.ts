@@ -2789,6 +2789,8 @@ export const viMessages: Record<string, string> = {
   "Company name *": "Tên công ty *",
   "Enter the exact legal name on your business registration certificate. It is printed in the contract.": "Nhập đúng tên pháp lý trên giấy chứng nhận đăng ký doanh nghiệp. Tên này được in vào hợp đồng.",
   "Tax ID *": "Mã số thuế *",
+  "10 digits, or 13 for a branch (0101234567-001), as on your business registration certificate.": "10 chữ số, hoặc 13 chữ số với chi nhánh (0101234567-001), đúng như trên giấy chứng nhận đăng ký doanh nghiệp.",
+  "Use 10 digits, or 10 digits, a dash and 3 digits for a branch (e.g. 0101234567-001).": "Nhập 10 chữ số, hoặc 10 chữ số, dấu gạch ngang và 3 chữ số với chi nhánh (ví dụ 0101234567-001).",
   "Registered business address *": "Địa chỉ đăng ký kinh doanh *",
   "Registered business address": "Địa chỉ đăng ký kinh doanh",
   "Same as the delivery address": "Giống địa chỉ giao hàng",
