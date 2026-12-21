@@ -26,7 +26,7 @@ Proposed starter cases only. Expand with exact requirements and approved fixture
 | SYS-MON-004 | P1 | Shared case | Kept in the [Staff register](../staff/test_cases.md) | See there | — | — |
 | SF-E2E-001 | P1 | [S14](../../../spec/screens/S14-product-catalog.md), [S15](../../../spec/screens/S15-product-detail.md) | Hosted site, Guest, read-only. [hosted-readonly.mjs](../../../../tests/e2e/hosted-readonly.mjs): Home, Catalog, sort, category, Finder, product, Customize, unknown product | Each step matches the public catalog data, and Customize asks for sign-in | PASS | 2 |
 | SF-E2E-002 | P1 | [S05](../../../spec/screens/S05-customer-login.md), S11, S25, S34, S35 | Hosted site, demo Customer, read-only; a person signs in by hand. [hosted-readonly.mjs](../../../../tests/e2e/hosted-readonly.mjs) | Every screen shows its own content, with no sign-in page, no refused or failed request and no script error | PASS | 1 |
-| SF-UI-002 | P2 | S01, S02, S05, S14, S15 | Hosted site, Guest. [hosted-readonly.mjs](../../../../tests/e2e/hosted-readonly.mjs): public screens at desktop and phone width | No sideways scrolling, no text cut off at the edge (added in revision 2), one main heading, images loaded with text, controls named, no script error | FAIL | 4 |
+| SF-UI-002 | P2 | S01, S02, S05, S14, S15 | Hosted site, Guest. [hosted-readonly.mjs](../../../../tests/e2e/hosted-readonly.mjs): public screens at desktop and phone width | No sideways scrolling, no text cut off at the edge (added in revision 2), one main heading, images loaded with text, controls named, no script error | PASS | 5 |
 | SF-SEC-001 | P0 | [S05](../../../spec/screens/S05-customer-login.md) | Hosted site, signed out. [hosted-readonly.mjs](../../../../tests/e2e/hosted-readonly.mjs): private screens and data addresses | Screens lead to sign-in and data addresses refuse with 401 | PASS | 1 |
 | SF-PERF-004 | P2 | Test plan §7, observation only | Hosted site, one visitor, no load. [hosted-readonly.mjs](../../../../tests/e2e/hosted-readonly.mjs) | Every answer is valid; times are recorded. Does not close SC-006 | PASS | 1 |
 
@@ -82,6 +82,7 @@ Proposed starter cases only. Expand with exact requirements and approved fixture
 | SF-E2E-002 | run-001 · 2026-12-21 11:17 +07:00 | 67656555 (hosted) | Initial | PASS 6/6 | Thanh | — | [Result](03_e2e/SF-E2E-002_customer-screens-hosted/run-001_2026-12-21/result.md) |
 | SF-UI-002 | run-003 · 2026-12-21 11:34 +07:00 | 67656555 (hosted) | Regression | FAIL 9/11. Contact is cut off on a phone; the Home report was a false alarm | Thanh | Proposed defect, Medium; check corrected | [Result](05_ui_accessibility/SF-UI-002_public-screens-hosted/run-003_2026-12-21/result.md) |
 | SF-UI-002 | run-004 · 2026-12-21 11:35 +07:00 | 67656555 (hosted) | Regression | FAIL 10/11. Contact is cut off on a phone | Thanh | Proposed defect, Medium, see the result | [Result](05_ui_accessibility/SF-UI-002_public-screens-hosted/run-004_2026-12-21/result.md) |
+| SF-UI-002 | run-005 · 2026-12-21 14:50 +07:00 | 5b1b6053 (hosted) | Retest | PASS 11/11. Contact fits on a phone | Thanh | — | [Result](05_ui_accessibility/SF-UI-002_public-screens-hosted/run-005_2026-12-21/result.md) |
 
 [System history](../../test_report.md#tester-1-baseline) · [Integration matrix](../../test_report.md#integration-review)
 

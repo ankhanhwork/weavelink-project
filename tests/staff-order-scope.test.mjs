@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
-import {staffOrders,staffOrderAction} from "../apps/staff/src/lib/order-operations.ts";
+import {staffCancellation,staffOrders,staffOrderAction} from "../apps/staff/src/lib/order-operations.ts";
 import {contractsBoard} from "../apps/staff/src/lib/contract-templates.ts";
 
 const require=createRequire(new URL("../packages/auth/package.json",import.meta.url)),{Pool}=require("pg");
@@ -52,4 +52,16 @@ test("the Sales view refuses a Sales Admin without the Sales role instead of rep
  assert.equal(response.status,403);assert.equal((await response.json()).error.code,"FORBIDDEN");
  t.mock.restoreAll();mock([]);response=await view();
  assert.equal(response.status,401);
+});
+
+test("a Sales Admin without the Sales role still sees that the customer cancelled a design request",async t=>{
+ const calls=[],cancellation={reason:"Changed plans",fee_vnd:0,decided_at:"2026-12-21T00:00:00Z"};
+ t.mock.method(Pool.prototype,"connect",async()=>({release(){},async query(sql,args){calls.push({sql,args});
+  if(sql.includes("sales_pipeline_actor"))throw Object.assign(new Error("AUTHENTICATION_REQUIRED"),{code:"28000"});
+  if(sql.includes("resolve_session"))return {rows:[{user_id:actor,capability:"SalesAdmin"}]};
+  return {rows:sql.includes("cancellation_staff_view")?[{v:cancellation}]:[]};
+ }}));
+ const response=await staffCancellation(request(`/api/admin/cancellations?request_id=${orderId}`));
+ assert.equal(response.status,200);assert.deepEqual((await response.json()).cancellation,cancellation);
+ assert.ok(calls.some(c=>c.sql.includes("set_config('app.order_actor'")&&c.args[1]==="SalesAdmin"));
 });
