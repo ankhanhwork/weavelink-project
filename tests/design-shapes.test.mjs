@@ -6,12 +6,12 @@ import {productInput} from "../apps/staff/src/lib/product-input.ts";
 const logo=(x,y,w=60,h=60)=>({x_mm:x,y_mm:y,width_mm:w,height_mm:h});
 // A 200 mm wide body (centre-relative -100..100) with a 20 mm placket down the middle, in a 300×400 mm area.
 const shapes=[{side:"Front",mode:"allow",label:"Body",points:[[-100,0],[100,0],[100,400],[-100,400]]},{side:"Front",mode:"block",label:"Placket",points:[[-10,0],[10,0],[10,100],[-10,100]]}];
-test("S19 drawn shapes: artwork stays in a printable shape and off every no-print shape",()=>{
+test("S19 ignores historical allow shapes and rejects any contact with no-print zones",()=>{
   const r=region(shapes,"polo","Front",300,400);
   assert.equal(regionProblem(logo(60,150),r),null,"inside the body");
-  assert.deepEqual(regionProblem(logo(0,150),r),{outside:true},"left of the body, though inside the rectangle");
+  assert.equal(regionProblem(logo(0,150),r),null,"outside the former allow shape");
   assert.deepEqual(regionProblem(logo(120,20),r),{blocked:"Placket"});
-  assert.equal(regionProblem(logo(160,20,60,60),r),null,"touching the placket edge is fine");
+  assert.deepEqual(regionProblem(logo(160,20,60,60),r),{blocked:"Placket"});
   assert.deepEqual(regionProblem(logo(60,20,180,10),r),{blocked:"Placket"},"a wide thin logo cannot straddle a narrow zone");
 });
 test("a side without drawn shapes keeps the style's built-in zones; drawn shapes replace them",()=>{
@@ -23,9 +23,12 @@ test("design validation reports the drawn shape rules",()=>{
   const method=crypto.randomUUID(),p={asset_id:crypto.randomUUID(),side:"Front",processing_method:"Original",...logo(0,150)};
   const rules={product_id:crypto.randomUUID(),product_version_id:crypto.randomUUID(),version:1,name:"Synthetic",colors:["Black"],materials:["Cotton"],methods:[{id:method,name:"Direct print",compatible_materials:["Cotton"],incompatible_materials:[],sides:["Front"]}],sizes:["M"],areas:[{size:"M",side:"Front",width_mm:300,height_mm:400,origin_x_mm:0,origin_y_mm:0}],templates:[],shapes};
   const c={color:"Black",material:"Cotton",print_method:method,placements:[p]};
-  assert.throws(()=>validateConfiguration(c,rules),{code:"OUTSIDE_PRINT_SHAPE"});
+  validateConfiguration(c,rules);
   assert.throws(()=>validateConfiguration({...c,placements:[{...p,x_mm:120,y_mm:20}]},rules),{code:"NO_PRINT_ZONE"});
   validateConfiguration({...c,placements:[{...p,x_mm:60}]},rules);
+  const sizes={...rules,sizes:["M","S"],areas:[...rules.areas,{...rules.areas[0],size:"S",width_mm:250}]};
+  validateConfiguration(c,sizes,["M"]);
+  assert.throws(()=>validateConfiguration(c,sizes,["M","S"]),{code:"OUTSIDE_PRINT_AREA"});
 });
 test("Staff input accepts drawn shapes only for a side with a print area and rejects malformed points",()=>{
   const template={id:crypto.randomUUID(),side:"Front",width:300,height:400};

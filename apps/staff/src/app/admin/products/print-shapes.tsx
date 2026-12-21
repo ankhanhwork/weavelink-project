@@ -3,10 +3,8 @@ import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog"
 import {useEffect,useRef,useState} from "react";
 import {inside,type Shape} from "../../../../../../packages/domain/design/shapes";
 import {noPrintZones} from "../../../../../../packages/domain/design/no-print";
-import outlines from "../../../../../../packages/domain/design/shape-outlines.json";
 
-// S19 (owner decision 2026-12-07): Sales Admin draws where customers may print (green) and may not (red) on one side
-// of this product. Points are millimetres from the print area's top centre; the dashed frame is the largest print area.
+// S19: Sales Admin draws the zones to keep clear, in millimetres from the surface's top centre.
 type Pt=number[];
 type Frame={origin:number[];u:number[];v:number[]};
 const TOOLS={edit:"Select / edit",rect:"Rectangle",ellipse:"Ellipse",poly:"Polygon",free:"Freehand",line:"Line"} as const;
@@ -16,16 +14,14 @@ const segDist=(p:Pt,a:Pt,b:Pt)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Ma
 // Ramer–Douglas–Peucker: thin a hand-drawn line to its corners.
 const rdp=(pts:Pt[],eps:number):Pt[]=>{if(pts.length<3)return pts;let m=0,k=0;for(let i=1;i<pts.length-1;i++){const d=segDist(pts[i],pts[0],pts[pts.length-1]);if(d>m){m=d;k=i;}}return m>eps?[...rdp(pts.slice(0,k+1),eps).slice(0,-1),...rdp(pts.slice(k),eps)]:[pts[0],pts[pts.length-1]];};
 console.assert(rdp([[0,0],[1,.01],[2,0],[2,2]],.5).length===3&&segDist([1,1],[0,0],[2,0])===1,"print-shapes geometry self-check");
-// The machine's first drawing: the garment body found on the style's photo, plus the style's buttons, zips and pockets.
 export function proposal(style:string|null|undefined,side:"Front"|"Back",w:number,h:number):Shape[]{
-  const body=(outlines as Record<string,{outline:number[][]}>)[`${style}/${side}`]?.outline;
-  return [...(body?[{side,mode:"allow" as const,label:"Garment body",points:body}]:[]),...noPrintZones(style,side,w,h).map(z=>({side,mode:"block" as const,label:z.label,points:rectPts(z.x_mm-w/2,z.y_mm,z.width_mm,z.height_mm)}))];
+  return noPrintZones(style,side,w,h).map(z=>({side,mode:"block",label:z.label,points:rectPts(z.x_mm-w/2,z.y_mm,z.width_mm,z.height_mm)}));
 }
 export function PrintShapes({side,area,photos,shapes,suggest,onChange}:{side:"Front"|"Back";area:{w:number;h:number};photos:{material:string;color:string;asset_id:string;frame:Frame}[];shapes:Shape[];suggest:()=>Shape[];onChange:(shapes:Shape[])=>void}){
-  const canvas=useRef<HTMLCanvasElement>(null),[tool,setTool]=useState<Tool>("edit"),[mode,setMode]=useState<"allow"|"block">("allow"),[thick,setThick]=useState(30),[sel,setSel]=useState<number|null>(null),[img,setImg]=useState<HTMLImageElement|null>(null),[pick,setPick]=useState("");
+  const canvas=useRef<HTMLCanvasElement>(null),[tool,setTool]=useState<Tool>("edit"),[thick,setThick]=useState(30),[sel,setSel]=useState<number|null>(null),[img,setImg]=useState<HTMLImageElement|null>(null),[pick,setPick]=useState("");
   const photo=photos.find(x=>x.asset_id===pick)??photos[0];
   // Pointer handlers read the latest props and state through this ref, so they are attached once.
-  const live=useRef({shapes,tool,mode,thick,sel,onChange});live.current={shapes,tool,mode,thick,sel,onChange};
+  const live=useRef({shapes,tool,thick,sel,onChange});live.current={shapes,tool,thick,sel,onChange};
   const view=useRef({k:1,ox:0,oy:0,fit:1}),redraw=useRef(()=>{}),refit=useRef(()=>{});
   useEffect(()=>{setImg(null);if(!photo)return;const i=new Image();i.onload=()=>setImg(i);i.src=`/api/admin/products/images/${photo.asset_id}`;return()=>{i.onload=null;};},[photo?.asset_id]);
   useEffect(()=>{
@@ -34,25 +30,21 @@ export function PrintShapes({side,area,photos,shapes,suggest,onChange}:{side:"Fr
     const world=img&&photo?{w:img.width,h:img.height,sx:photo.frame.u[0]*img.width/300,sy:photo.frame.v[1]*img.height/400,cx:(photo.frame.origin[0]+photo.frame.u[0]/2)*img.width,top:photo.frame.origin[1]*img.height}:{w:area.w+160,h:area.h+160,sx:1,sy:1,cx:area.w/2+80,top:80};
     const px=(p:Pt):[number,number]=>[world.cx+p[0]*world.sx,world.top+p[1]*world.sy];
     const toMm=(e:PointerEvent|MouseEvent):Pt=>{const r=cv.getBoundingClientRect(),v=view.current;return [((e.clientX-r.left-v.ox)/v.k-world.cx)/world.sx,((e.clientY-r.top-v.oy)/v.k-world.top)/world.sy];};
-    const frame=rectPts(-area.w/2,0,area.w,area.h);
     let drag:{pan?:number[];make?:Pt;v?:number;move?:Pt}|null=null,draft:Pt[]|null=null,work:Shape[]|null=null;  // work: shapes being dragged, committed on release
     const path=(pts:Pt[])=>{g.beginPath();pts.forEach((p,i)=>g[i?"lineTo":"moveTo"](...px(p)));g.closePath();};
     const draw=()=>{const r=cv.getBoundingClientRect(),v=view.current,list=work??live.current.shapes,s=live.current.sel;
       if(cv.width!==Math.floor(r.width)||cv.height!==Math.floor(r.height)){cv.width=Math.floor(r.width);cv.height=Math.floor(r.height);}
       g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(v.k,0,0,v.k,v.ox,v.oy);
       if(img)g.drawImage(img,0,0);else{g.fillStyle="#fff";g.fillRect(0,0,world.w,world.h);}
-      const lw=(n:number)=>n/v.k,allow=list.filter(x=>x.mode==="allow");
-      g.save();path(frame);g.clip();g.fillStyle="rgba(46,160,67,.28)";if(allow.length)for(const x of allow){path(x.points);g.fill();}else{path(frame);g.fill();}g.restore();
-      for(const x of list.filter(x=>x.mode==="block")){path(x.points);g.fillStyle="rgba(229,57,53,.4)";g.fill();}
-      list.forEach((x,i)=>{path(x.points);g.lineWidth=lw(i===s?3:1.5);g.strokeStyle=x.mode==="allow"?"#1b7f37":"#c62828";g.stroke();});
-      path(frame);g.setLineDash([lw(8),lw(5)]);g.lineWidth=lw(2);g.strokeStyle="#ff9800";g.stroke();g.setLineDash([]);
+      const lw=(n:number)=>n/v.k;
+      list.forEach((x,i)=>{path(x.points);g.fillStyle="rgba(229,57,53,.4)";g.fill();g.lineWidth=lw(i===s?3:1.5);g.strokeStyle="#c62828";g.stroke();});
       if(s!==null&&list[s])for(const p of list[s].points){g.beginPath();g.arc(...px(p),lw(7),0,7);g.fillStyle="#fff";g.fill();g.lineWidth=lw(2);g.strokeStyle="#1b2430";g.stroke();}
       if(draft){g.beginPath();draft.forEach((p,i)=>g[i?"lineTo":"moveTo"](...px(p)));g.lineWidth=lw(2);g.strokeStyle="#1565c0";g.stroke();}
     };
     const fit=()=>{const r=cv.getBoundingClientRect(),k=Math.min(r.width/world.w,r.height/world.h);view.current={k,fit:k,ox:(r.width-world.w*k)/2,oy:(r.height-world.h*k)/2};draw();};
     redraw.current=draw;refit.current=fit;fit();
     const commit=(list:Shape[],select:number|null=live.current.sel)=>{setSel(select);live.current.sel=select;live.current.onChange(list.map(x=>({...x,points:x.points.map(p=>[Math.round(p[0]),Math.round(p[1])])})));};
-    const add=(pts:Pt[])=>{if(pts.length>=3)commit([...live.current.shapes,{side,mode:live.current.mode,label:"",points:pts.slice(0,200)}],live.current.shapes.length);};
+    const add=(pts:Pt[])=>{if(pts.length>=3)commit([...live.current.shapes,{side,mode:"block",label:"",points:pts.slice(0,200)}],live.current.shapes.length);};
     const shapeOf=(t:Tool,a:Pt,b:Pt):Pt[]=>{const x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]),w=Math.abs(b[0]-a[0]),h=Math.abs(b[1]-a[1]);
       if(t==="rect")return rectPts(x,y,w,h);
       if(t==="ellipse")return Array.from({length:32},(_,i)=>[x+w/2+w/2*Math.cos(i/16*Math.PI),y+h/2+h/2*Math.sin(i/16*Math.PI)]);
@@ -89,12 +81,11 @@ export function PrintShapes({side,area,photos,shapes,suggest,onChange}:{side:"Fr
   const picked=sel!==null?shapes[sel]:undefined,patch=(change:Partial<Shape>)=>onChange(shapes.map((x,i)=>i===sel?{...x,...change}:x));
   return <div className="print-shapes">
     <div className="print-shapes-bar"><strong>{side}</strong>{(Object.keys(TOOLS) as Tool[]).map(t=><button type="button" key={t} aria-pressed={tool===t} onClick={()=>setTool(t)}>{TOOLS[t]}</button>)}
-      <label><input type="radio" checked={mode==="allow"} onChange={()=>setMode("allow")}/> New shape: printable</label><label><input type="radio" checked={mode==="block"} onChange={()=>setMode("block")}/> no printing</label>
       {tool==="line"&&<label>Line thickness (mm) <input type="number" min={5} max={500} value={thick} onChange={e=>setThick(e.target.valueAsNumber||30)}/></label>}</div>
     <div className="print-shapes-bar">{photos.length>1&&<label>Photo <select value={photo?.asset_id} onChange={e=>setPick(e.target.value)}>{photos.map(x=><option key={x.asset_id} value={x.asset_id}>{x.material} · {x.color}</option>)}</select></label>}<button type="button" onClick={()=>refit.current()}>Fit to view</button>
       <button type="button" onClick={async ()=>{if(!shapes.length||await confirmDialog(`Replace the ${side.toLowerCase()} shapes with the machine proposal?`)){setSel(null);onChange(suggest());}}}>{shapes.length?"Reset to machine proposal":"Start from machine proposal"}</button>
-      {picked&&<><label>Name <input value={picked.label} maxLength={60} onChange={e=>patch({label:e.target.value})}/></label><button type="button" onClick={()=>patch({mode:picked.mode==="allow"?"block":"allow"})}>{picked.mode==="allow"?"Printable → make no-print":"No-print → make printable"}</button><button type="button" onClick={()=>{setSel(null);onChange(shapes.filter((_,i)=>i!==sel));}}>Delete shape</button></>}</div>
-    <canvas ref={canvas} className="print-shapes-canvas" style={{cursor:tool==="edit"?"default":"crosshair"}} role="img" aria-label={`${side} print shapes: ${shapes.filter(s=>s.mode==="allow").length} printable, ${shapes.filter(s=>s.mode==="block").length} no-print`}/>
-    <p className="pe-hint">{shapes.length?"":"No shapes drawn for this side yet: customers keep the standard rules for this garment style. "}Green = printable, red = no printing, dashed orange = print area ({area.w} × {area.h} mm). Customers can print inside the print area and a green shape, never on red. Wheel zooms; drag empty space to move. Click a shape to select; drag a dot to reshape; double-click an edge to add a dot; right-click a dot to remove it. Polygon: click each corner, double-click to finish.</p>
+      {picked&&<><label>Name <input value={picked.label} maxLength={60} onChange={e=>patch({label:e.target.value})}/></label><button type="button" onClick={()=>{setSel(null);onChange(shapes.filter((_,i)=>i!==sel));}}>Delete shape</button></>}</div>
+    <canvas ref={canvas} className="print-shapes-canvas" style={{cursor:tool==="edit"?"default":"crosshair"}} role="img" aria-label={`${side}: ${shapes.length} no-print areas`}/>
+    <p className="pe-hint">{shapes.length?"":"This side uses the garment style’s standard exclusions. "}Draw red zones where artwork cannot be printed. Wheel to zoom, drag empty space to pan, or drag a point to reshape a zone. Double-click to finish a polygon.</p>
   </div>;
 }

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>WeaveLink – polo 3D (Hy3D thử nghiệm)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;background:#ececec;font:14px system-ui,sans-serif;overflow:hidden}
+  canvas{display:block}
+  .panel{position:fixed;top:14px;left:14px;background:#fff;border-radius:14px;padding:12px 14px;display:grid;gap:8px;width:240px;box-shadow:0 2px 10px #0001}
+  .panel label{display:grid;gap:3px;font-size:12px;color:#444}
+  .row{display:flex;gap:6px;flex-wrap:wrap}
+  .row button,.bar button{background:#6b6b6b;color:#fff;border:0;border-radius:8px;padding:7px 10px;font-weight:600;cursor:pointer}
+  .row button.on{background:#1d3557}
+  .bar{position:fixed;top:14px;right:14px;display:flex;gap:6px}
+  #sheet{position:fixed;bottom:14px;right:14px;max-width:46vw;border-radius:10px;box-shadow:0 2px 10px #0003;display:none;background:#fff}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="panel">
+  <strong>Polo 3D (Hy3D) – thử nghiệm</strong>
+  <label>Màu thân<input type="color" id="c-body" value="#f4f4f2"></label>
+  <label>Màu cổ áo<input type="color" id="c-collar" value="#263442"></label>
+  <label>Màu bo tay<input type="color" id="c-cuffs" value="#263442"></label>
+  <div>Hình in đang chọn (kéo trên áo để di chuyển):</div>
+  <div class="row" id="prints"></div>
+  <label>Ảnh cho hình in đang chọn<input type="file" id="art" accept="image/*"></label>
+  <label>Kích thước<input type="range" id="size" min="0.05" max="0.8" step="0.01"></label>
+  <label>Xoay<input type="range" id="spin" min="-180" max="180" step="1"></label>
+  <button id="shots">Chụp 4 góc (cho PDF)</button>
+</div>
+<div class="bar" id="views"></div>
+<img id="sheet" alt="4 góc">
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+import {DecalGeometry} from "three/addons/geometries/DecalGeometry.js";
+import {mergeVertices} from "three/addons/utils/BufferGeometryUtils.js";
+
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(devicePixelRatio);renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xececec);
+const camera=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,0.01,100);camera.position.set(0,0.05,4.6);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=0.6;
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(2,4,3);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,0.35);fill.position.set(-3,1,-2);scene.add(fill);
+// Lights travel with the camera so every view (front, back, sides) is lit the same way.
+function light(cam){sun.position.copy(cam.position).add(new THREE.Vector3(2,3,0).applyQuaternion(cam.quaternion));fill.position.copy(cam.position).add(new THREE.Vector3(-3,0,0).applyQuaternion(cam.quaternion));}
+
+function knit(){
+  const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d"),d=x.createImageData(256,256);
+  for(let j=0;j<256;j++)for(let i=0;i<256;i++){const v=128+50*Math.sin(i*Math.PI/2)*Math.sin(j*Math.PI/4+(i%8<4?0:Math.PI/2))+(Math.random()-.5)*40,q=(j*256+i)*4;d.data[q]=d.data[q+1]=d.data[q+2]=v;d.data[q+3]=255;}
+  x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
+}
+const bump=knit();
+// One material per garment part, so each part takes its own colour.
+// Sheen follows the fabric colour so dark trims stay dark instead of turning grey.
+const fabric=c=>{const m=new THREE.MeshPhysicalMaterial({color:c,roughness:0.92,sheen:0.5,sheenRoughness:0.85,side:THREE.DoubleSide});m.sheenColor.set(c);return m;};
+const mats={body:fabric("#f4f4f2"),collar:fabric("#263442"),cuffs:fabric("#263442")};
+const partOf=name=>name.startsWith("cuff")?"cuffs":name==="collar"?"collar":"body";
+
+const shirt=new THREE.Group();scene.add(shirt);
+let body=null;
+const g=await new GLTFLoader().loadAsync(new URLSearchParams(location.search).get("f")||"polo-parts.glb");
+g.scene.traverse(o=>{if(!o.isMesh)return;
+  o.geometry.deleteAttribute("normal");o.geometry=mergeVertices(o.geometry,1e-5);o.geometry.computeVertexNormals();
+  o.material=mats[partOf(o.name)];if(o.name==="body")body=o;});
+shirt.add(g.scene);
+const box=new THREE.Box3().setFromObject(shirt),size=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());
+const k=2/Math.max(size.x,size.y);shirt.scale.setScalar(k);shirt.position.copy(ctr.multiplyScalar(-k));
+scene.updateMatrixWorld(true);
+
+// Prints: decals projected onto the body mesh (sleeves are part of the body), so they follow the cloth.
+const ray=new THREE.Raycaster();
+function cast(from,dir){ray.set(from,dir.clone().normalize());return ray.intersectObject(body)[0];}
+function label(text,fg,w=1024,h=320,font=170){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");
+  x.fillStyle=fg;x.font=`bold ${font}px system-ui`;x.textAlign="center";x.textBaseline="middle";x.fillText(text,w/2,h/2);return c;}
+function badge(){const c=document.createElement("canvas");c.width=c.height=512;const x=c.getContext("2d");
+  x.fillStyle="#e63946";x.beginPath();x.arc(256,256,240,0,7);x.fill();x.fillStyle="#fff";x.font="bold 150px system-ui";x.textAlign="center";x.textBaseline="middle";x.fillText("WL",256,262);return c;}
+const prints=[
+  {name:"Ngực",art:label("DONY","#1d3557"),size:0.42,spin:0,depth:0.25,from:new THREE.Vector3(0.18,0.32,3),dir:new THREE.Vector3(0,0,-1)},
+  {name:"Tay trái",art:badge(),size:0.17,spin:0,depth:0.14,from:new THREE.Vector3(3,0.42,0),dir:new THREE.Vector3(-1,0,0)},
+  {name:"Tay phải",art:label("TEAM 26","#1d3557",1024,300,190),size:0.2,spin:0,depth:0.14,from:new THREE.Vector3(-3,0.42,0),dir:new THREE.Vector3(1,0,0)},
+  {name:"Lưng",art:label("WEAVELINK","#1d3557",1400,300,190),size:0.6,spin:0,depth:0.25,from:new THREE.Vector3(0,0.42,-3),dir:new THREE.Vector3(0,0,1)},
+];
+for(const p of prints){
+  const h=cast(p.from,p.dir);p.point=h.point.clone();p.normal=h.face.normal.clone().transformDirection(body.matrixWorld);
+  setArt(p,p.art);
+}
+function setArt(p,src){
+  const t=src instanceof HTMLCanvasElement?new THREE.CanvasTexture(src):new THREE.Texture(src);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;
+  p.mat?.map?.dispose();p.mat=new THREE.MeshStandardMaterial({map:t,transparent:true,roughness:0.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,bumpMap:bump});
+  p.aspect=(src.width||1)/(src.height||1);rebuild(p);
+}
+function rebuild(p){
+  if(p.mesh){scene.remove(p.mesh);p.mesh.geometry.dispose();}
+  const look=new THREE.Object3D();look.position.copy(p.point);look.lookAt(p.point.clone().add(p.normal));look.rotateZ(THREE.MathUtils.degToRad(p.spin));
+  p.mesh=new THREE.Mesh(new DecalGeometry(body,p.point,look.rotation,new THREE.Vector3(p.size,p.size/p.aspect,p.depth)),p.mat);
+  p.mesh.renderOrder=1;scene.add(p.mesh);
+}
+// knit bump scaled to the shirt
+bump.repeat.set(60,60);for(const m of Object.values(mats)){m.bumpMap=bump;m.bumpScale=0.8;}
+
+let active=prints[0];
+const row=document.getElementById("prints");
+function select(p){active=p;[...row.children].forEach((b,i)=>b.classList.toggle("on",prints[i]===p));
+  document.getElementById("size").value=p.size;document.getElementById("spin").value=p.spin;}
+for(const p of prints){const b=document.createElement("button");b.textContent=p.name;b.onclick=()=>select(p);row.append(b);}
+select(prints[0]);
+document.getElementById("size").oninput=e=>{active.size=+e.target.value;rebuild(active);};
+document.getElementById("spin").oninput=e=>{active.spin=+e.target.value;rebuild(active);};
+document.getElementById("art").onchange=async e=>{const f=e.target.files[0];if(f)setArt(active,await createImageBitmap(f,{imageOrientation:"flipY"}));};
+for(const [id,part] of [["c-body","body"],["c-collar","collar"],["c-cuffs","cuffs"]])
+  document.getElementById(id).oninput=e=>{mats[part].color.set(e.target.value);mats[part].sheenColor.set(e.target.value);};
+
+const ndc=new THREE.Vector2();let dragging=null;
+function aim(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);}
+renderer.domElement.addEventListener("pointerdown",e=>{aim(e);
+  const hit=ray.intersectObjects(prints.map(p=>p.mesh))[0];if(!hit)return;
+  dragging=prints.find(p=>p.mesh===hit.object);select(dragging);controls.enabled=false;renderer.domElement.setPointerCapture(e.pointerId);});
+renderer.domElement.addEventListener("pointermove",e=>{if(!dragging)return;aim(e);const h=ray.intersectObject(body)[0];if(!h)return;
+  dragging.point.copy(h.point);dragging.normal.copy(h.face.normal).transformDirection(body.matrixWorld);rebuild(dragging);});
+renderer.domElement.addEventListener("pointerup",()=>{dragging=null;controls.enabled=true;});
+
+const views={"Trước":0,"3/4 trái":45,"Trái":90,"Sau":180,"Phải":270,"3/4 phải":315};
+function look(deg){const r=camera.position.distanceTo(controls.target),a=THREE.MathUtils.degToRad(deg);camera.position.set(Math.sin(a)*r,0.05,Math.cos(a)*r);controls.target.set(0,0,0);controls.update();}
+for(const [n,deg] of Object.entries(views)){const b=document.createElement("button");b.textContent=n;b.onclick=()=>look(deg);document.getElementById("views").append(b);}
+
+// 4 views for the approval PDF, rendered straight from the model.
+function sheet(){
+  const W=1600,H=520,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);
+  const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W/4,H-40);r.toneMapping=renderer.toneMapping;
+  const cam=new THREE.PerspectiveCamera(30,(W/4)/(H-40),0.01,100),bg=scene.background;scene.background=new THREE.Color(0xffffff);
+  [["Trước",0],["Sau",180],["Hông trái",90],["Hông phải",270]].forEach(([n,deg],i)=>{const a=THREE.MathUtils.degToRad(deg);
+    cam.position.set(Math.sin(a)*4.6,0.05,Math.cos(a)*4.6);cam.lookAt(0,0,0);light(cam);r.render(scene,cam);x.drawImage(r.domElement,i*W/4,0);
+    x.fillStyle="#333";x.font="bold 22px system-ui";x.textAlign="center";x.fillText(n,i*W/4+W/8,H-12);});
+  scene.background=bg;r.dispose();return c.toDataURL("image/png");
+}
+document.getElementById("shots").onclick=()=>{const s=document.getElementById("sheet");s.src=sheet();s.style.display="block";};
+
+const fit=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);};
+addEventListener("resize",fit);
+renderer.setAnimationLoop(()=>{controls.update();light(camera);renderer.render(scene,camera);});
+window.__studio={scene,prints,mats,look,sheet};document.title+=" ✓";
+</script>
+</body>
+</html>
