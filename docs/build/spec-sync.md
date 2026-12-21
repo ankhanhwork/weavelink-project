@@ -183,6 +183,11 @@ Không cần spec: `/auth/callback` (trang kỹ thuật nhận phiên), staff `/
 - Thêm: US-3.4 (khách không đổi email), SC-004. Phạm vi: S11/S12 đã phát hành ở cả hai portal.
 - Bỏ: "ẩn route profile đến khi phát hành"; Buyer Organization / Reseller Shop trên profile. Xem C-09.
 
+### MFG-03 (v1.3)
+- Thêm: FR-009 (DBIZ3 extension, danh sách Customer accounts chỉ đọc `/system/customers`), US-1.5 (gửi lại lời mời), US-2.5 (có việc đang mở thì không tạm ngưng được), US-5, SC-004, SC-005.
+- Đổi: FR-001 (20 dòng/trang trên S48, page_size 10/20/50, lọc mặc định ẩn Deleted), FR-003 (Supabase Auth gửi email; trạng thái Delivered/Failed/Pending), FR-004 (trang riêng "Add employee" `/system/staff/new`, 1–3 vai trò, Idempotency-Key bắt buộc), FR-007 (xác nhận bằng cách gõ lại work email), BR-002 (Invited chỉ thành Active khi nhận lời mời), BR-005 (áp dụng cho cả tạm ngưng), BR-007 (Individual buyer; Reseller Shop chỉ còn bản ghi cũ).
+- Bỏ: "MVP chưa có giao diện quản lý nhân viên/nhận lời mời; tài khoản dựng sẵn"; email outbox.
+
 ## 7. Ảnh chưa chụp được
 
 (Điền ở bước 3.)
