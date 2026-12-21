@@ -7246,3 +7246,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Noted for SF-AI-002: AI compare as a guest answers 401 "Sign in to use Dony AI"; PRD SH-1 says guests can view comparison results.
 - New `tests/reliability/ai-down.mjs`. Data: one synthetic quote and one empty saved chat for the demo Customer. No request reached n8n; no Vercel or email.
 - Remaining: C4-12 (n8n budget check needs an n8n connection in this session), then the AI cases.
+
+### 2026-12-21 21:30 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — n8n preflight and Copilot P0 replay (C4-12, C4-13)
+
+- C4-12: the member added the new `group-b-final` webhook secret to the local `.env` and signed in to n8n in the built-in browser (no n8n tool in this session). Read only: trial 14 days left, 18/1000 executions used (4 failed, before Cycle 4), the five WeaveLink workflows published and the synthetic try-on draft inactive. AI credit balance not shown: unknown.
+- C4-13, SF-AI-001: FAIL. 17 of 24 automated P0 checks pass. New open defects: BUG-45 a price-tier question in a comparison goes to the policy lane (Medium), BUG-46 internal field names (`price_tiers`, `score_…`) in answers (Low), BUG-47 503 `AI_UNAVAILABLE` for some questions while n8n shows no failed execution (Medium).
+- `tools/check_copilot_p0_live.mjs` updated to the current API and rules: validates only the four answer-contract fields, does not require product evidence on policy answers, treats `score_…` keys as internal names, runs the three CP-04 boundaries signed in (owner decision 2026-12-16), and compares two polos for CP-03-09/11/13 (one garment type).
+- Service usage: 25 runner provider calls; n8n executions 18 → 39 (21), failed executions unchanged; AI credit used unknown. No Vercel or email.
+- Remaining: SF-AI-002 (compare and policy in the browser), SF-AI-003 and SF-AI-004 (one image each, approved), ST-AI-001.

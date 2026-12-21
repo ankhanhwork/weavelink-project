@@ -42,7 +42,7 @@ R6-1 · 11 Storefront checks passed. See [shared defects](../staff/bug_report.md
 | Authorization | Pending | — | — | — | — | Awaiting baseline |
 | Performance | Pending | — | — | — | — | Awaiting baseline |
 | Reliability | 3 | 0 | 3 | 0 | 0 | Cycle 4 at `8e1c2d7`: SF-REL-001 to 003 FAIL on BUG-39 and BUG-41 to BUG-44. The server side holds everywhere: 401 on an ended session, no duplicate order or request after drops, double clicks or retries, and bad files never attached. The faults are messages, one misleading retry (BUG-42) and a cancellation rule (BUG-44). SYS-REL-001 is counted under Staff |
-| AI | 4 | 0 | 0 | 0 | 4 | Cycle 4 cases SF-AI-001 to 004 written, not run; they wait for the `group-b-final` webhook secret on the tester's machine. Older Copilot history in the [cases](test_cases.md#ai-history) |
+| AI | 4 | 0 | 1 | 0 | 3 | Cycle 4 at `8e1c2d7`: SF-AI-001 FAIL, 17/24 automated Copilot P0 checks pass (BUG-45 to BUG-47). SF-AI-002 to 004 not run. Older Copilot history in the [cases](test_cases.md#ai-history) |
 | Monitoring | Pending | — | — | — | — | Awaiting baseline |
 
 ## Cycle snapshots
