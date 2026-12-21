@@ -7220,3 +7220,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Data written: one synthetic quote `19573a64-…` (expires on its own). No request, order or lead change.
 - Service usage: local apps only; no n8n, Vercel or email.
 - Remaining: C4-9 (connection lost, server errors, uploads).
+
+### 2026-12-21 06:10 +07:00 — QA (Quốc Anh) — dev-qa-ui-reliability-ai — Submit failures, retries and uploads (C4-9)
+
+- Task: C4-9, SF-REL-002 and SF-REL-003 on local Storefront at `8e1c2d7`. Failures made in the browser with Playwright routing: request dropped before the server, a 500 answer, or the server's answer dropped after it acted; then retries and double clicks with a 3 s delay.
+- Results: both FAIL. No duplicate was ever created (one order and one request per flow; the request form reuses its Idempotency-Key; Place order is disabled while pending). New open defects: BUG-41 raw "Failed to fetch" on S33, S24 and S20 Save (Low); BUG-42 retry after a lost order answer says to request a new quote though the order exists (Medium); BUG-43 design request button not disabled while pending (Low); BUG-44 the Customer cannot cancel a free order (no fee, no payment, Awaiting digital approval) whose design came from a design request, against MFG-06 (Medium; owner may confirm). Uploads: wrong type, over 10 MiB and six files are refused with clear messages; S24 checks type and size only at Submit.
+- New `tests/reliability/submit-failures.mjs` and `tests/reliability/upload-failures.mjs`. Earlier starts stopped on script errors before writing anything.
+- Data written, all synthetic and cleaned: SO-2026-0127 and SO-2026-0128 (cancelled by the demo Sales Admin, no payment), two design requests (cancelled by the Customer), two quotes (expire on their own). Read-only check: the source design request `b5773c96-…` is still Delivered.
+- Service usage: Supabase MCP read-only queries for the checks; local apps. No n8n, Vercel or email.
+- Remaining: C4-10 (pipeline refresh failures), C4-11 (AI services down).
