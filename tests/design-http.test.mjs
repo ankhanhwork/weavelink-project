@@ -72,7 +72,8 @@ test("Empty gallery pages succeed; unavailable Requested is distinct; owner read
  assert.equal((await gallery(req(null,"/api/designs?role=Admin"))).status,422);
  assert.equal((await gallery(req(null,"/api/designs?page_size=50"))).status,200);
  assert.equal((await gallery(req(null,"/api/designs?page_size=13"))).status,422);
- assert.equal((await gallery(req(null,"/api/designs?status=Delivered"))).status,200);
+ assert.equal((await gallery(req(null,"/api/designs?status=Updated"))).status,200);
+ const filtered=calls.findLast(c=>c.sql.includes("limit $5 offset $4"));assert.deepEqual(filtered.args.slice(2),["Updated",0,20]);
  assert.equal((await gallery(req(null,"/api/designs?status=Draft"))).status,422);
  assert.equal((await readDesign(req(null),design)).status,404);
  assert.equal((await readDesign(req(null,"/api/designs?version=bad"),design)).status,422);

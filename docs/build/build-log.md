@@ -7818,3 +7818,15 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: `npm test` 498/498; typecheck passed for both apps. Localhost with mocked list responses: each fix confirmed in the browser, labels and the empty state in EN and VI. No production build after the change.
 - Service usage: no sign-in, no saved data, no migration, n8n or deployment.
 - Remaining: My orders search still sends one request per key press (left out by the owner). In `next dev` only, opening `/orders` with filters in the URL drops them; the production build keeps them. S34 names a date filter that the page does not have. Not checked with a real account, on phones or in Safari.
+
+### 2026-12-21 23:06 +07:00 — Thanh / Claude — dev-thanh-design-filter — My designs: filter by what the customer can do
+
+- Task: the owner showed that the Saved tab's Status filter had only "Saved" and asked to rethink what it needs. This replaces the Saved/Delivered choice merged earlier today (PR 171).
+- Finding: in the class database all 45 customer designs are Saved and all 29 Dony designs are Delivered, so that status only repeats who made the design. What differs is whether the design can be ordered: 56 ready, 10 on a changed product, 8 on a product not on sale (7 Hidden, 1 Archived).
+- Changed:
+  - Saved tab filters: Product and Status (Ready to order, Product updated, Not available to order). The last one replaces "Product discontinued" on the cards too: that was wrong for Hidden products, which can go back on sale. A Made by filter was tried and removed at the owner's request, because the Saved / Requested tabs already split by who designs; Dony designs alone are under Requested, status Delivered. The words and the rule are those of the card and its Order button. The Requested tab is unchanged.
+  - `request.ts` (domain) holds the choices; `design-server.ts` filters on them (`status`); `security.ts` accepts them in return links; `gallery.tsx`, `account-lists.css` and `vi-dictionary.ts` show them. `vi-dictionary.ts` also adds the missing Vietnamese for the two card notes.
+  - `tests/design-http.test.mjs`, `tests/design-model.test.mjs`: new values accepted, unknown ones refused.
+- Checks: `npm test` 498/498; typecheck passed for both apps; Storefront production build passed. Localhost with mocked list responses, EN and VI: each choice, with a product, reload, Clear filters and the return link. The status rule run read-only on the class database returned the counts above.
+- Service usage: read-only queries on the class Supabase. No sign-in, saved data, migration, n8n or deployment.
+- Remaining: old links with `status=Saved` or `status=Delivered` show the invalid-filter message. A Dony design on a changed product still says "open to re-save" on its card, although only Dony can update it (5 designs). Not checked signed in, on phones or in Safari.

@@ -6,7 +6,7 @@ import {useEffect,useRef,useState} from "react";
 import {previewSupport,surfaceFor} from "../../../../../packages/domain/design/calibration";
 import type {Photo} from "../../../../../packages/domain/design/model";
 import type {Placement} from "../../../../../packages/domain/design/model";
-import {requestStates} from "../../../../../packages/domain/design/request";
+import {requestStates,savedStates} from "../../../../../packages/domain/design/request";
 import {PhotoPreview} from "./new/photo-preview";
 type Card={source_design_request_id?:string|null;design_version_id?:string;cover_asset_id?:string|null;orderable?:boolean;product_available?:boolean;design_id:string;product_id:string;product_version_id:string;source:string;placements:Placement[];name:string;status:string;current_version:number;updated_at:string;print_method_name:string|null;print_method_code?:string|null;configuration_json:{color:string;material:string;print_method:string};photos?:Photo[];areas?:{side:"Front"|"Back";width_mm:number;height_mm:number}[]};
 type RequestCard={request_id:string;product_id:string;name:string;state:string;version:number;created_at:string;cover?:{version_id:string;version:number;asset_id:string|null}|null};
@@ -42,7 +42,7 @@ export function DesignGallery(){
   const open=(d:Card)=>d.source_design_request_id?`/design-requests/${d.source_design_request_id}?${new URLSearchParams({return_to:back("saved")})}`:d.product_available===false&&d.source==="CustomerUploaded"?null:d.source==="CustomerUploaded"?`/designs/new?${new URLSearchParams({product_id:d.product_id,design_id:d.design_id,return_to:back("saved")})}`:`/designs/${d.design_id}?tab=feedback`;
   const openRequest=(r:(typeof requests)[number])=>`/design-requests/${r.request_id}?${new URLSearchParams({return_to:back("requested")})}`;
   const when=(t:string)=>new Date(t).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",dateStyle:"short",timeStyle:"short"});
-  const order=(d:Card)=>d.product_available===false?<span className="dg-stale" title="Dony no longer sells this product. The design is kept for your records.">Product discontinued</span>:d.orderable===false?<span className="dg-stale" title="The product was updated. Open the design and save it again to order.">Product updated · open to re-save</span>:<a className="dg-btn dg-primary" href={`/orders/new?design_id=${d.design_id}`} onClick={e=>e.stopPropagation()}>Order</a>;
+  const order=(d:Card)=>d.product_available===false?<span className="dg-stale" title="This product is not on sale right now. The design is kept for your records.">Not available to order</span>:d.orderable===false?<span className="dg-stale" title="The product was updated. Open the design and save it again to order.">Product updated · open to re-save</span>:<a className="dg-btn dg-primary" href={`/orders/new?design_id=${d.design_id}`} onClick={e=>e.stopPropagation()}>Order</a>;
   const nav=(href:string|null)=>()=>{if(href)window.location.href=href;};
   const key=(href:string|null)=>(e:React.KeyboardEvent)=>{if(href&&e.key==="Enter"){e.preventDefault();window.location.href=href;}};
   return <main className="design-page dg-page">
@@ -54,7 +54,7 @@ export function DesignGallery(){
     </div>
     <div className="list-filters">
       <label className="list-filters-grow">Product<select disabled={busy} value={product} onChange={e=>filter("product_id",e.target.value)}><option value="">All products</option>{products.map(p=><option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></label>
-      <label>Status<select disabled={busy} value={status} onChange={e=>filter("status",e.target.value)}><option value="">All statuses</option>{(requested?requestStates:["Saved","Delivered"]).map(s=><option key={s} value={s}>{s}</option>)}</select></label>
+      <label>Status<select disabled={busy} value={status} onChange={e=>filter("status",e.target.value)}><option value="">All statuses</option>{(requested?requestStates.map(s=>[s,s]):Object.entries(savedStates)).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
       <button type="button" className="list-clear" disabled={busy||!(product||status)} onClick={clearFilters}>Clear filters</button>
     </div>
     <div className="list-hero-seam"><Seam color="#F5F6FC" below /></div></div>
