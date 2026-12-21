@@ -160,3 +160,17 @@ test('a board card moves only forward through the allowed gates, and order cards
   assert.equal(canDrag({stage:'PROPOSAL_QUOTATION',kind:'order',order_id:'o1',version:2},true),false);
   assert.equal(canDrag(lead('CLOSED_LOST'),true),false);
 });
+
+test('pipeline card sits in the mockup column and says the next step', async () => {
+  const {nextStep,place}=await import('../apps/staff/src/lib/pipeline-card.ts');
+  const owned={owner_name:'Sales A'};
+  assert.deepEqual(place({stage:'LEAD_IN'}),{col:'lead',sub:'Not contacted'});
+  assert.deepEqual(place({stage:'LEAD_IN',request_status:'Submitted'}),{col:'design',sub:'To assess'});
+  assert.deepEqual(place({stage:'PROPOSAL_QUOTATION'}),{col:'quote',sub:'No price requested yet'});
+  assert.deepEqual(place({stage:'PROPOSAL_QUOTATION',order_id:'x',order_status:'AwaitingDigitalApproval'}),{col:'closing',sub:'Sample'});
+  assert.equal(place({stage:'CLOSED_WON',order_id:'x',order_status:'InProduction'}).col,'production');
+  assert.equal(place({stage:'CLOSED_WON',order_id:'x',order_status:'Cancelled'}).col,'lost');
+  assert.deepEqual(nextStep({stage:'LEAD_IN'}),{who:'dony',label:'Assign a Sales'});
+  assert.equal(nextStep({...owned,stage:'SAMPLE_CONTRACT',order_id:'x',order_status:'SampleShipped'}).who,'customer');
+  assert.equal(nextStep({...owned,stage:'CLOSED_WON',order_id:'x',order_status:'Completed'}),null);
+});

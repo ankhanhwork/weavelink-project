@@ -7976,3 +7976,223 @@ Verification on the integrated branch: workspace typecheck and production builds
   - `npm test` 499/499, typecheck and the Storefront production build passed.
 - Service usage: none.
 - Remaining: on computers PR #175 downloads all six garments when the page opens (over 1,100 small files when colours are changed early); consider loading a garment only when its button is pointed at. Not checked: Safari and phones. The Miora/Hy3D commercial terms must be confirmed before release.
+
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — board redesign (local only, not pushed)
+
+- Task: owner asked to redesign the whole Sales Pipeline board per the discussed mockup, on the local machine only.
+- Changed: staff `admin/pipeline/cases.tsx` (collapsible columns, Closed Won/Lost collapsed by default, split into sub-columns, next-step line with whose turn and waiting time, quick filters "Without a Sales" and "Dony's turn", dashed card without a Sales; phone/email and the duplicate order status removed from board cards), `lib/pipeline-card.ts` (`nextStep`), `globals.css`, `packages/auth/src/vi-dictionary.ts`, `tests/sales-pipeline.test.mjs`. No database change.
+- Checks: `npm test` 491/491, staff typecheck clean; localhost board and sub-columns inspected with the demo Sales Admin. Drag and drop and the Vietnamese wording were not rechecked on screen.
+- Note: quick-filter counts cover the cards loaded on the board (up to 100).
+- Remaining: owner review; not committed, not pushed (previous commit `ff97fccc` is also local only).
+
+### Update 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — board rebuilt to the drawn mockup (local only)
+- Columns are now Lead, Design, Quotation, Closing, Production and delivery, Completed, Lost, computed from stored stage and order/request status (`pipeline-card.ts` `place`); columns and sub-columns collapse to strips, Completed and Lost start collapsed, Quotation starts split.
+- Cancelled orders sit in Lost on the board even after a deposit (stored stage unchanged). Board defaults to All time and loads every page (up to 500 cards).
+- Not built: quote cards and quote states ("Waiting for Dony to quote", "Quoted", "Quote expired" stay empty), over-limit quote request, order value/quantity and batch progress on cards; the case page still shows the old stage names.
+- Checks: `npm test` 491/491, staff typecheck clean; localhost board, collapse and sub-columns inspected. Drag and drop and the Vietnamese wording not checked on screen. Not committed, not pushed.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — large-order quote requests (local only)
+
+- Owner decisions: an order above product capacity is quoted by the Sales Admin inside the system; the price holds 7 days; automatic web quotes keep 30 minutes; the customer orders at the quoted total (delivery and fees included).
+- Changed: migration `20261222120000_dony_quote_requests.sql` (**not applied**) and rollback test `dony_quote_requests.sql`; storefront `lib/orders.ts`, `api/orders/quote-requests/`, `quote-requests/` page, order form "Request a quote", My orders link; staff `lib/quote-requests.ts`, `api/sales/quote-requests`, `admin/pipeline/{quote-cards,cases}.tsx`; `vi-dictionary.ts`.
+- Checks: migration and test passed inside a rolled-back transaction on project `teuzimpjbapkmovepmlc`; `npm test` 491/491; typecheck clean except the existing storefront `three` install. Customer and Sales Admin screens not exercised end to end (they need the migration). Capacity and production planning were not reviewed for orders above the product limit.
+- Remaining: owner approval to apply the migration, then run the flow on localhost. Spec S30 still says larger orders contact Dony. Not committed, not pushed.
+
+### Update 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — quote request migration applied
+- Owner approved; `20261222120000_dony_quote_requests.sql` applied to the class database (project `teuzimpjbapkmovepmlc`) through the Supabase MCP (success).
+- After applying (rolled back): the customer database role can create a request and a matching server quote and cannot set a price; localhost `/api/sales/quote-requests` returns 200 for the Sales Admin with no requests yet.
+- Remaining: end-to-end run on localhost with a demo Customer (sign-in required). Code is not committed and not pushed.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — cards and toolbar after the owner's reference image (local only)
+- Cards show avatar, customer, contact person, need, phone, email, owner and one badge; tighter spacing; columns have a thin colour line on a neutral ground; toolbar has search (name, phone, email on the board), Filter (now holds Today/All time), Sort, Manage fields; two warning cards replace the quick-filter chips. Sub-columns start closed.
+- Migration `20261222140000_pipeline_card_contact.sql` (**not applied**) adds contact name and position to cards; without it the card shows the reference there.
+- Checks: staff typecheck clean; `npm test` 491/491; localhost board inspected. Not committed, not pushed.
+
+### Update 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — card contact migration applied
+- Owner approved; `20261222140000_pipeline_card_contact.sql` applied to the class database (project `teuzimpjbapkmovepmlc`) through the Supabase MCP (success). It only changes the card-reading function. Code is not committed and not pushed.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Add lead form (local only)
+- Form (after the MyFiin "Thêm lead" layout, fields from S27 3.1): customer account, type, source, company, position, phone, product, quantity, wanted date, need, optional Sales assignment. The customer must still have an account (S27).
+- Migration `20261222150000_add_lead_form.sql` (**not applied**) and test `add_lead_form.sql`; `lib/sales-pipeline.ts` action `add_lead`; `cases.tsx`, `globals.css`, `vi-dictionary.ts`.
+- Checks: staff typecheck clean; `npm test` 491/491; save path passed in a rolled-back transaction on the class database. Saving from the screen needs the migration. Not committed, not pushed.
+
+### Update 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Add lead migration applied
+- Owner approved; `20261222150000_add_lead_form.sql` applied to the class database (project `teuzimpjbapkmovepmlc`) through the Supabase MCP (success).
+- After applying (rolled back): the application database role saves a lead with details and Sales assignment, and the card shows the typed phone. Localhost board loads. Saving from the form itself was not clicked (it would leave a lead in the shared database). Code is not committed and not pushed.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — lead with invited account (local only)
+- Owner decisions: Add lead requires an email; a new email gets a Customer account activated by an emailed link where the customer sets the password (no initial password is sent). This replaces S27's "customer with an account" rule; `docs/spec` is not edited.
+- Changed: migration `20261222160000_lead_account_invite.sql` (**not applied**), test `add_lead_form.sql`; staff Add lead form, "Not activated" mark and Resend link; `lib/sales-pipeline.ts`; storefront `/activate` and `/api/auth/activate`; `packages/auth` (`activateAccount`, invitation returns the identity); `vi-dictionary.ts`.
+- Checks: typecheck clean; `npm test` 491/491; migration and database test passed in a rolled-back transaction. No email was sent.
+- Remaining: owner approval to apply the migration; in the Supabase dashboard allow the `/activate` redirect and review the invitation email text (also used for staff); send one real invitation and activate it. Adding a lead on localhost fails until the migration is applied. Not committed, not pushed.
+
+### Update 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — invited customers on sign-up and reset
+- Owner request: unactivated accounts stay off the Customer screen; signing up or "Forgot password" with such an email sends an activation link (through the password-reset email, to `/activate`) instead of failing.
+- Changed: `recovery-http.ts`, `verification-http.ts`, `vi-dictionary.ts`, the pending migration `20261222160000` and its test.
+- Checks: typecheck clean; `npm test` 491/491; directory rule passed in a rolled-back transaction. No email sent. Migration still **not applied**; sign-up and reset on this machine need it.
+
+### Update 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — lead invitation migration applied
+- Owner approved; `20261222160000_lead_account_invite.sql` applied to the class database (project `teuzimpjbapkmovepmlc`) through the Supabase MCP (success).
+- After applying (rolled back): the application database role adds a lead for a new email, the unactivated account stays off the Customer directory and its card is marked pending. Localhost pipeline and Customer screens load.
+- Remaining: Supabase dashboard — allow the `/activate` redirect, review the invitation email text; one real invitation and activation. Code is not committed and not pushed.
+
+### Update 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Supabase Auth setting for invitations
+- Owner request: added `http://localhost:3000/activate` to the Supabase Auth Redirect URLs (now 9). Remove it after the official release if no longer needed.
+- The "Invite user" email template is worded for staff ("Dony Staff Portal"); it needs a customer version before a real invitation is sent. Not changed yet.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — case pages and white board (local only)
+- Case page after the MyFiin opportunity layout: breadcrumb, customer title, stage bar with the next step, property grid, tabs (Need, Design, Order, Admin Reviews), activity column (history, interactions, internal notes). Quote cards open a page (`/pipeline/quote/[id]`) instead of a popup. White board; cards the system places are no longer draggable and say why.
+- No database change. Checks: staff typecheck clean; `npm test` 491/491; localhost board, one design case and one order case inspected. Quote page not seen with data (no quote requests yet); consultant (Sales) view not inspected. Not committed, not pushed.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — board fixes, case page layout, order-files review (local only)
+- Board: page-coloured ground, larger horizontal scrollbar plus drag-to-pan and edge auto-scroll, compact alert chips, every card draggable with a popup explaining why a move is refused and which steps are in between.
+- Case page: full width, fixed key block, tabs below, activity column down the right side.
+- New draft `docs/build/pipeline-detail-and-order-files.md`: per-stage field changes and review of the order design-files flow. On `origin/dev` (PR #168) sleeve artwork appears not to reach the order files (code reading only, not reproduced). `origin/dev` fetched, not merged.
+- No database change. Checks: typecheck clean, `npm test` 491/491, localhost board and design case page. The reported stuck scrollbar was not reproduced. Not committed, not pushed.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Lead page rebuild (local only)
+- Case page: facts edited in place (no edit form, nothing frozen), Sales in charge picked in its row, the stage bar moves the lead, "Not successful" on the bar line, one composer under the activity feed (contact, internal note, ask Sales Admin). Details and Admin Reviews tabs removed; Lead and Lost cards without an order show a short list of the customer's designs and requests.
+- New migration `20261222170000_edit_lead_contact.sql` (phone, company, position, source). Dry run with rolled-back checks passed. NOT applied: until it is, saving those four fields returns an error.
+- Checks: typecheck clean, `npm test` 491/491, localhost: one design-stage and one lost case viewed; stage message and inline edit open/cancel checked. No value was saved, no stage moved. No card is currently in the Lead column; Sales (consultant) view not viewed. Not committed, not pushed.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — One layout for every case page (local only)
+
+- Task: all case detail pages share the same layout, fields and tabs; order details redesigned inside it.
+- Layout: header, phase bar (Cancel order / Not successful on the same line), next-step box, shared property list, five tabs (Need, Design, Quotation, Contract and payment, Production and delivery), activity column with order history merged in. Unreached information stays blank.
+- Changed: `orders/[id]/detail.tsx` (hands sections to the case page; same actions), `pipeline/{pipeline,cases,case-parts,quote-cards}.tsx`, `globals.css`, `vi-dictionary.ts`. A quote card with a lead now opens that case on the Quotation tab.
+- Checks: staff typecheck clean; `npm test` 491/491; localhost viewed closing, production (merge), quotation-stage and cancelled cases. No order action was submitted.
+- Not verified: sample dispatch/delivery, contract generation, cancellation decision and refunds were not clicked; Sales/consultant view; a case with a real large-order quote request; an order without a lead; Lead column (empty).
+- No migration, push or PR. Service usage: none.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Case page, second pass (local only)
+
+- Owner feedback: fewer tabs and facts, activity column at the right edge with per-tab entry forms, next step in a popup from the stage bar, one compact Design tab, every quote version, payment transactions in place.
+- Changed: `pipeline/{pipeline,case-parts,cases,lead-designs,quote-cards}.tsx`, `orders/[id]/detail.tsx`, `lib/quote-requests.ts` (`?lead=` history), `globals.css`, `vi-dictionary.ts`.
+- New migration `20261222180000_quote_history.sql`: price history of large-order quotes and a staff read of a case's quotes. Rolled-back test passed; NOT applied (waiting for approval). Until then the Quotation tab shows the order price and current quote requests.
+- Checks: staff typecheck clean; `npm test` passing; localhost viewed closing, production and quotation-stage cases. No order action or contact was submitted.
+- Not verified: Sales view; large-order quote request with data; history list with the migration applied; order actions from the popup.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Design service inside the case page (local only)
+
+- Owner feedback: no separate page for design service, no large request cards, a readable list for a customer with many requests.
+- Changed: `lead-designs.tsx` (one line per request/design; details and the design workspace open underneath; cancelled and rejected hidden behind a toggle), `design-workspace/workspace.tsx` (`embedded` mode: no header, no redirect, no address change), `lead-requests.tsx` (removed the link to the workspace page), `globals.css`, `vi-dictionary.ts`.
+- Checks: staff typecheck clean; `npm test` 491/491; localhost viewed a 72-row case, an in-progress and a delivered request. Nothing was published or saved.
+- Not verified: publishing a final design, importing a customer file, assessment and due-date forms from the new row; Sales view; Vietnamese.
+- The standalone `/consultant/design-workspace` routes still exist. Migration `20261222180000_quote_history.sql` is still not applied.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Case page: order tab, per-order design service, simpler gates (local only)
+
+- Owner feedback: add an Order tab, mark the ordered quote, design service per order, no manual checklist, no customer-file import or design linking, grouped facts, card title "customer - product".
+- Changed: `case-parts.tsx`, `pipeline.tsx`, `lead-designs.tsx`, `quote-cards.tsx`, `cases.tsx`, `orders/[id]/detail.tsx`, `globals.css`, `vi-dictionary.ts`.
+- New, NOT applied: `supabase/migrations/20261222190000_simpler_gates.sql` (drops the checklist gate, no linked design needed for customer-made designs, Add lead source optional). Rolled-back dry run passed.
+- Checks: staff typecheck clean; `npm test` 491/491; localhost viewed an order case, a quotation lead and the board.
+- Not verified: saving an interaction, moving to Quotation, Add lead without a source, Sales view, Vietnamese.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Row dividers, order tab order and links, quotation layout (local only)
+
+- Changed: tab order (design service, quotation, order, payment, production), order number only (internal id hidden), links between order and quotation, narrower quotation card, no divider under field rows (staff and storefront).
+- Checks: staff typecheck clean; `npm test` 491/491; localhost viewed one order case. Storefront and other staff pages not viewed after the CSS change.
+- Found: `edit_contact` (phone, company, position, source) fails until `20261222170000_edit_lead_contact.sql` is applied; migrations 170000, 180000, 190000 are all unapplied.
+- Open: a customer lead case page still lists requests already used by an order (needs a small database addition); staff cannot create a quote without a website quote request.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Need removed, quote column, design service layout (local only)
+
+- Changed: removed the Need field and its client-side Design gate; short dropdown arrow; sideways swipe over board columns; expired quotes shown inside Quoted in red (hidden once the same customer asks again); sub-status badge in the case header; B2B card title uses the company name; customer request fields listed in full; one text size in Design service; "leave out of quotation" only when a design blocks it; technical adjustment hidden in the case page.
+- Checks: staff typecheck clean; `npm test` 491/491; localhost viewed a delivered design request and the board.
+- Not verified: touchpad swipe (board fits the test width), expired quote card, quotation text sizes after this change, assessment and upload forms, Vietnamese, Sales view.
+- Not built (need database changes): staff-entered quote; left/right angle images, logo position and size on the final design; one card per design request from the Design stage (owner decision pending).
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Compact design requests, inline assessment, no Admin questions (local only)
+
+- Owner decisions: the lead's Sales owner may assess and set the design delivery date; remove Questions to Admin; assessment in the request table; final design submitted from a popup.
+- Changed: Complexity column with "Not assessed" highlight; assessment popup; assessment allowed before the lead reaches Design; request detail shows filled fields only; shorter status names; Sales owner allowed to `set_due` (ownership checked server-side); Questions to Admin tab and due-date change request removed from the case page; "No price requested yet" sub-column; small dropdowns.
+- Checks: staff typecheck clean; `npm test` 491/491; localhost viewed the table, a delivered request, the final-design popup and the assessment popup. Nothing was saved.
+- Not verified: saving an assessment, a delivery date or a final design; Sales account view; Vietnamese.
+- Existing Admin Review records stay in the database and are no longer reachable from the case page.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Drop notice redesign, plain delivery-date line (local only)
+
+- Changed: the "cannot go there" dialog (compact, facts box, Open case button); removed the floating border around the delivery-date line; the submit-final-design button is only as wide as its text; stale checklist wording removed from the move dialog.
+- Checks: staff typecheck clean; `npm test` 491/491; localhost viewed the notice and measured the line and button styles.
+- Not verified: a real move by dragging (nothing was saved), Vietnamese.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Finish the next step in the drag popup (local only)
+
+- Changed: the move popup asks for the missing product, quantity, date and design route and marks the design agreed before Quotation; dragging Not contacted → Contacted opens the contact popup; Batch merge sub-column removed (the card keeps "Wait for the batch to fill"); empty-tab messages use the full width.
+- Checks: staff typecheck clean; `npm test` 491/491; localhost measured the empty message and listed Closing sub-columns.
+- Not verified: the new popup fields (every open lead in the current data has a running design request, so none can be dragged); Vietnamese.
+- Moving to Quotation from the popup still needs `20261222190000_simpler_gates.sql` (the database still requires the checklist).
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Contract step visible, customer wording, order files size (local only)
+
+- Changed: the contract form also shows in the Contract and payment tab; the customer order list says Dony is preparing the contract until one is ready; the staff card at Pending contract is Dony's turn; order files section uses page-size text.
+- Checks: typecheck clean; `npm test` 491/491; localhost staff SO-2026-0126 shows Generate contract (not clicked).
+- Not verified: customer order list (needs a customer sign-in); Vietnamese.
+- Open: the board has no contract status, so the card cannot switch to the customer's turn after a contract is generated.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — End-to-end self-customised order, paused at order summary
+
+- Done on localhost as the signed-in test customer: customised a Workwear shirt with text, saved the design, filled 30 pcs with a sample, got a quote.
+- Paused: Place order needs a citizen ID number, which the owner types.
+- Seen so far: "Left chest" quick placement lands on the chest pocket and blocks saving; the order form offers print methods the design tool rejects for that fabric; Print side arrives empty although the design has front artwork.
+- No code changed.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — End-to-end run of SO-2026-0129, blocked at sample dispatch
+
+- Done on localhost: owner placed the order; customer approved the digital design; Sales Admin began the sample.
+- Blocked: Dispatch sample returns 503. `weavelink_orders` has no UPDATE right on `orders.sample_delivered_at` / `sample_response_due_at`.
+- Added `20261222200000_sample_dispatch_grant.sql` (dry run rolled back; NOT applied).
+- Mismatches so far: staff sub-column shows "Design approval" after the customer approved; staff badge "Not Registered" is the batch-merge status and reads as an unregistered account; staff contact person is the account name while the order buyer differs; staff Phone is empty although the order has one.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Sample dispatch fixed, order run to contract signature
+
+- Applied `20261222200000_sample_dispatch_grant.sql` to `teuzimpjbapkmovepmlc` (owner approved).
+- SO-2026-0129 on localhost: sample dispatched, delivery recorded, customer approved the sample, contract v1 generated.
+- Paused: signing needs the customer's password, which the owner types.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — SO-2026-0129 completed end to end (localhost)
+
+- Run: contract signed (owner), simulated deposit, production, shipment, delivery evidence, receipt, simulated balance; order Completed on both sides.
+- New mismatches: customer sees "Confirm delivery received" before delivery evidence exists and gets RECEIPT_NOT_AVAILABLE; staff next-step popup says the step "moves by itself" above an action button; staff Quotation tab still waits for `20261222180000_quote_history.sql`.
+- No code changed in this run; test data left in the shared database (design with "E2E TEST", order SO-2026-0129).
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Fixes from the end-to-end run (local only)
+
+- Changed: customer cannot see Confirm delivery before delivery is verified (detail and list); DigitalDesignApproved sits in Sample; no "Not Registered" badge; order cases show the order phone and name; next-step popup drops the "moves by itself" line when there is an action; Left chest moves off the pocket; the order form offers only print methods valid for the fabric and colour.
+- Correction: "Print side empty despite artwork" was wrong. Design `b5f47cec…` was saved without artwork (the text was most likely removed by a test click), so SO-2026-0129 has a print method and side but no artwork.
+- Checks: typecheck clean; `npm test` 491/491; localhost: Left chest, order form method list, staff case fields.
+- Not verified: Shipped state on the customer side (no order in that state), Vietnamese.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Sample block, contract PDF in a new tab (local only)
+
+- Changed: staff order tab has a Sample block (dates, courier, tracking and the current action); contract PDF links in both apps open in a new tab.
+- Checked against spec: digital approval is required with or without a sample (spec-MFG-06); buyer details prefill from the latest order (S30); the signer is the account name (spec-MFG-06, MFG-09). No rule changed.
+- Checks: typecheck clean; `npm test` 491/491; localhost Sample block on SO-2026-0129.
+- Not verified: the PDF link click, the action form inside the Sample block for an order still sampling.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Digital approval step removed (local only)
+
+- Owner decision: no digital approval for self-designed or design-service orders (recorded in the development plan; spec and PRD unchanged).
+- Changed: new and revised orders start at the sample or the contract; automatic approval event is kept for reporting, hidden from activity lists and sends no notice; Closing has two sub-columns; customer progress, status label and next-step text updated.
+- Checks: typecheck clean; `npm test` 491/491.
+- Not verified: placing a new order after the change (needs the citizen ID typed by the owner), sample revision. `tests/e2e/sys-e2e-001` and `tests/integration/SYS-INT-002` still call `approve-digital` and need updating.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Merged latest dev (local only)
+
+- Merged `origin/dev` (34 commits: 3D mockups, sleeve prints, no-print zones, approval PDF, low-resolution logo warning) into the branch; uncommitted work restored and left uncommitted.
+- Conflicts resolved: `.claude/launch.json`, design workspace (dev's zone check kept, quick-placement clearing re-applied), storefront `orders.ts` (approval-step removal kept, dev's geometry check argument added), build log (both entries).
+- Checks: `npm ci`, typecheck clean, `npm test` 500/500, order form loads on localhost. No new migration. The logo warning and sleeve prints were not tried by hand.
+- A safety stash "sales-pipeline wip before dev merge 2026-12-22" is still in `git stash list`.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Logo quality check at order time (local only)
+
+- Added: order file pop-up (garment views, logo files, replace file), 150 dpi block in the pop-up and on the server, sleeve surcharge, sleeve logo and sleeve picture saved with the order, Sales "Replace logo file"; removed the Print side choice.
+- Checks: typecheck clean; `npm test` 502/502; localhost: pop-up opens, a 200 px logo is refused in the pop-up and by `POST /api/orders` (LOW_RESOLUTION_LOGO), a sharp one reaches the next validation; order-files SQL dry run rolled back. No migration.
+- Not verified: placing the order end to end (citizen ID is typed by the owner), a design with sleeve print, Sales logo replacement. Sleeve pictures show as "Other file" on order pages. One test quote and two small test images remain in the shared database/storage.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — File check moved to "Save & order" (local only)
+
+- Owner decision: the file check opens on "Save & order" (also from My designs "Order"); order images are front and back only, sleeve pictures removed (owner will revisit sleeves). A replaced logo is saved into the design. Summary page places the order directly; the order form shows files read-only. Fixed the quote Total bar overflowing its card.
+- Checks: typecheck clean; `npm test` 502/502; localhost: small logo blocked, sharp replacement saved as version 2 and allowed, form, quote and Total bar checked. A test design and quote remain in the shared database.
+- Not verified: placing the order end to end (citizen ID is typed by the owner).

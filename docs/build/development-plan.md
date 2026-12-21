@@ -386,6 +386,10 @@ Lỗi ghi source FR/BR hoặc màn hình, role, fixture ID, bước tái hiện,
 
 ## 10. Hoàn tất và bước kế tiếp
 
+**Quyết định chủ dự án 2026-12-22 — kiểm tra file logo khi đặt đơn.** Bấm "Save & order" ở màn thiết kế mở popup gồm hình áo trước, sau (chưa lấy ảnh tay áo, chủ dự án sẽ sửa sau) và file logo; logo dưới 150 dpi ở cỡ in thì không tạo được đơn cho đến khi thay file đạt. Không có bước Sales duyệt; Sales có thể thay file logo trên đơn sau khi trao đổi ngoài hệ thống. Bỏ ô Print side trên form đặt đơn. Mỗi tay áo có in tính phụ phí như một mặt in (dùng mức phụ phí mặt trước); in tay áo vẫn là thử nghiệm áo polo, Dony chưa xác nhận vùng in.
+
+**Quyết định chủ dự án 2026-12-22 — bỏ bước duyệt thiết kế số.** Đơn mới (tự thiết kế hoặc từ design service) bắt đầu ngay ở bước mẫu thử, hoặc ở hợp đồng nếu không có mẫu; bản sửa mẫu được chấp nhận cũng đi thẳng sang mẫu mới. Quyết định này thay cho bước duyệt số trong `docs/spec/specs/spec-MFG-06.md`, S35 và `docs/prd.md` (các tệp đó chưa sửa). Đơn cũ đang `AwaitingDigitalApproval` vẫn duyệt như trước.
+
 Hoàn tất toàn hệ thống khi coverage không thiếu chức năng đã định nghĩa, tất cả BR/scenario trong scope có bằng chứng, hai portal hoạt động theo quyền, provider integration đã kiểm chứng, R10 pass và nhóm đã UAT. Không lấy số màn hình render được làm tiêu chí hoàn thành.
 
 Trạng thái bàn giao hiện hành (tổng hợp checkpoint §57 và §61–63, chưa kiểm tra lại dịch vụ trong lần dọn tài liệu này):
