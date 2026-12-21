@@ -1,0 +1,193 @@
+# Đồng bộ spec với website: danh sách lệch
+
+Nhánh `dev-long-spec-sync`, tạo từ `dev` tại `b2da9ff5` (2026-12-22). Quy trình ở [spec-sync-runner.md](spec-sync-runner.md).
+Nguyên tắc: code hiện tại là chuẩn. Chỗ code có vẻ là lỗi thì ghi ở mục "Cần hỏi", không đưa vào spec. Bỏ qua `/mockup-3d` (prototype).
+
+## 1. Trạng thái các bước
+
+| Bước | Nội dung | Trạng thái | Commit / ghi chú |
+|---|---|---|---|
+| 0 | Chuẩn bị: tạo nhánh, lập danh sách lệch | Xong | Commit `docs: add spec-sync mismatch list` |
+| 1 | Spec MFG-01 đến MFG-12 | Chưa làm | |
+| 2 | Screen spec S01–S50, thêm S51+ | Chưa làm | |
+| 3 | Ảnh màn hình | Chưa làm | |
+| 4 | screen-list và function-list | Chưa làm | |
+| 5 | Architecture, README spec, PRD | Chưa làm | |
+| 6 | ERD và data model | Chưa làm | |
+| 7 | Development plan | Chưa làm | |
+| 8 | Kiểm tra chéo | Chưa làm | |
+
+## 2. Ghi chú chung cho các bước sau
+
+- Nhiều spec đã được nối thêm mục "Owner decision 2026-12-xx … where this section differs from the text below, this section applies" (MFG-05, MFG-06, MFG-10, S24–S30, S35, S37, S31, S32, S46). Phần thân bên dưới vẫn giữ quy tắc cũ. Bước 1 và 2 cần đưa nội dung các mục đó vào đúng bảng FR/BR/field/action rồi bỏ phần thân đã lỗi thời, giữ nguyên ID.
+- Thanh toán trong code là mô phỏng nội bộ (`simulate-payment`, nhãn "classroom simulation"), không gọi VNPay. Bằng chứng: `apps/storefront/src/app/orders/[id]/payment/payment.tsx`, `apps/storefront/src/lib/orders.ts`.
+- Email hiện trạng: Supabase Auth gửi email xác minh đăng ký, gửi lại xác minh, khôi phục mật khẩu, đổi email và lời mời nhân viên (`packages/auth/src/supabase-auth.ts`, `packages/auth/src/verification-http.ts`, `packages/auth/src/verification-worker.ts`). Thông báo nghiệp vụ (đơn, thiết kế, hợp đồng) chỉ có trong hộp thông báo trong app; không có email nghiệp vụ. Spec còn mô tả "durable email outbox" cho mọi email (MFG-01 §Depends on, FR-005…).
+- Reseller Shop đã bỏ cho yêu cầu, đơn và phân loại mới từ 2026-12-17; thay bằng Individual (B2C). Bản ghi cũ giữ nhãn. MFG-06 đã ghi; README, PRD, context, S02, S04, S24, S27, S28, S30, S43, S48, MFG-01/02/03/04/05/07/08/09 vẫn nói Reseller Shop / B2B2C. Bằng chứng: `supabase/migrations/20261216093401_b2c_individual_buyer.sql`, `apps/staff/src/app/admin/pipeline/cases.tsx` (dòng 22–23).
+- MFG-10 v5.1 (Batch) đã viết lại spec module, nhưng S01, S31, S32, S46, S49, function-list (F-SYS-006) và architecture vẫn còn chính sách "merge/flexible 5% tối đa 250.000 VND" của v4.2.
+
+## 3. Chỗ lệch theo module
+
+### MFG-01 Identity & Access
+- Trang `/verify-email` (nhập mã 6 số hoặc mở link) và `/auth/callback` (nhận phiên Supabase) có trong code, chưa có trong spec/screen-list. Bằng chứng: `apps/storefront/src/app/verify-email/page.tsx`, `apps/storefront/src/app/auth/callback/page.tsx`.
+- Nhận lời mời nhân viên là trang riêng `/staff/invitation` (link email hoặc mã 6 số), đã chạy. S08 ghi route `/staff/login` và nói nhận lời mời "không thuộc MVP UI". Bằng chứng: `apps/staff/src/app/staff/invitation/page.tsx`, `accept.tsx`, `apps/staff/src/lib/staff-accounts.ts:128`.
+- Email do Supabase Auth gửi (xem mục 2), không qua outbox riêng như FR mô tả.
+- Staff portal không có trang chủ: `/` chuyển theo vai trò (Sales → `/consultant/pipeline`, Sales Admin → `/admin/pipeline`, System Admin → `/system/staff`, chưa đăng nhập → `/staff/login`). Bằng chứng: `apps/staff/src/app/page.tsx`, `packages/auth/src/security.ts:5`.
+- S13: có ở cả hai app (`/notifications` storefront và staff); mở thông báo khi bấm, gộp cập nhật của staff theo đơn (spec S13 đã sửa một phần ở `5e23b632`); "quieter notifications" (`770cb34f`) chưa có trong spec. Bằng chứng: `apps/*/src/app/notifications/`, `apps/*/src/app/api/notifications/[id]/open/route.ts`.
+
+### MFG-02 Profile & Settings
+- Staff cũng có `/profile` và `/profile/change-password` trong staff portal (migration `20261125054954_mfg02_staff_profile.sql`). S11/S12 chỉ ghi actor Member trên storefront. Bằng chứng: `apps/staff/src/app/profile/page.tsx`, `apps/staff/src/app/profile/change-password/page.tsx`.
+
+### MFG-03 Dony Staff Accounts
+- Thêm nhân viên là trang riêng `/system/staff/new` ("Add employee"); S48 mô tả như action trong S48. Bằng chứng: `apps/staff/src/app/system/staff/new/page.tsx`, `apps/staff/src/app/system/staff/accounts.tsx:86`.
+- Màn hình mới "Customer accounts" `/system/customers` cho System Admin: tìm theo tên/email, lọc trạng thái, chỉ đọc. Chưa có spec; MFG-03 ghi "Business Buyers không quản lý ở đây". Bằng chứng: `apps/staff/src/app/system/customers/page.tsx`, `apps/staff/src/lib/customer-accounts.ts`, `apps/staff/src/lib/staff-menu.ts:18`.
+
+### MFG-04 Product Catalog
+- Trang chủ S01 viết lại thành trang kể chuyện tiếng Việt/Anh ("One Thread": chương ghim theo cuộn, áo 360°/3D, studio, băng chuyền tác phẩm, đánh giá, ảnh từ garment.dony.vn). S01 còn quảng cáo điều khoản flexible 5%/250.000 VND (đã bỏ ở v5.0). Bằng chứng: `apps/storefront/src/app/page.tsx`, `apps/storefront/src/app/home/*`, `docs/build/homepage-storytelling/`.
+- S02 About Dony đã bị chủ dự án bỏ (2026-12-20): `/about` chuyển về `/`, menu không còn About. Bằng chứng: `apps/storefront/src/app/about/page.tsx`, `apps/storefront/src/app/store-navigation.tsx:8`. Xem "Cần hỏi" C-01.
+- S03 Contact: có bản đồ Google Maps ghim theo place id của Dony (chủ dự án 2026-12-21), nút gọi và Zalo, email, mạng xã hội, mục "cần chuẩn bị gì". S03-003 cấm ghim vị trí chính xác; spec chưa có Zalo/email/mạng xã hội. Liên hệ trên trang Contact và Home lấy từ `apps/storefront/src/app/home/content.ts` (cố định trong code); footer lấy từ cấu hình (`apps/storefront/src/lib/company-contacts.ts`). Bằng chứng: `apps/storefront/src/app/contact/page.tsx:8-9,86-89`. Xem C-07.
+- S14/S15 giao diện "showroom": giá treo áo với linh vật, công tắc màu chung White/Navy/Black, bộ lọc trong panel gập được, ô danh mục không đếm số, sân khấu 360° 24 ảnh ở trang chi tiết, số lượng gõ hoặc kéo theo bậc giá; SKU và size chỉ ở trang chi tiết. Bằng chứng: `apps/storefront/src/app/catalog/clothes-rack.tsx`, `catalog-grid.tsx`, `apps/storefront/src/app/products/[id]/turntable.tsx`, `material-pricing.tsx`.
+- Dony AI: phải đăng nhập cho mọi thao tác chat, kể cả so sánh; chat thống nhất (so sánh, hỏi sản phẩm, chính sách); lịch sử theo tài khoản, nhiều cuộc hội thoại; gửi 5 lượt gần nhất làm ngữ cảnh; câu hỏi gợi ý. S14/S15/MFG-04 FR-018..025 còn cho Guest xem so sánh. Bằng chứng: `apps/storefront/src/app/catalog/copilot.tsx:256,328`, `apps/storefront/src/app/api/catalog/copilot/route.ts`, migrations `20261216090127_catalog_account_conversations.sql`, `20261216091907_catalog_chat_threads.sql`.
+- Quản lý danh mục: trang `/admin/products/categories` (Sales Admin), chưa có screen spec. Bằng chứng: `apps/staff/src/app/admin/products/categories/`, `apps/staff/src/app/api/admin/categories/route.ts`, migration `20261209084049_mfg04_category_admin.sql`.
+- Sales có danh sách sản phẩm chỉ đọc `/consultant/products` (tên, SKU, danh mục, tối thiểu, giá từ). S16 chỉ cho Sales Admin. Bằng chứng: `apps/staff/src/app/consultant/products/page.tsx`.
+- S19: chỉ soạn vùng cấm in (no-print zones); vùng in lấy từ ảnh/khung đã hiệu chỉnh, có phiên bản print zones. S19 còn mô tả "bounded 2D print area" do Sales Admin sửa. Bằng chứng: `apps/staff/src/app/admin/products/[id]/design-rules/page.tsx`, `apps/staff/src/app/admin/products/print-shapes.tsx`, `packages/domain/design/no-print.ts`, migration `20261219234000_catalog_print_zones.sql`.
+- Giá: MOQ 10, tối đa 499, 500+ hỏi báo giá; bậc 10–49/50–99/100–299/300–499 = 100/95/90/85%; giá vốn tuỳ chọn chặn bậc dưới 30% biên. MFG-04 đã sửa ở `7e7b3f33`; cần kiểm lại S15/S16/S17/S18 và function-list. Bằng chứng: `supabase/migrations/20261216120000_moq10_max499_price_tiers.sql`, `20261216160000_tier_ratios_unit_cost.sql`.
+
+### MFG-05 Product Design
+- S20: thước kẻ với tâm ngắm, Quick placement (giữ kích thước, có Centre chest), khoá từng artwork (Mockups mặc định khoá), công cụ chữ (lưu thành ảnh, tính vào giới hạn 5 artwork, mở lại không sửa chữ được), panel đóng/đổi cỡ, nút Place. Save giữ người dùng ở editor (S20 action 5 ghi "route to customer designs"); Save & order mở trang đặt hàng. Bằng chứng: `apps/storefront/src/app/designs/new/workspace.tsx`, `text-tool.tsx`, `info.tsx`.
+- S20/S22 tay áo polo (thử nghiệm chỉ cho `polo`): tab Left sleeve / Right sleeve, màu cổ và bo tay chọn từ màu vải, cảnh báo dưới 150 dpi; lưu trong cấu hình thiết kế, không vào `design_placements`, nên giá và kiểm tra đơn bỏ qua. Bằng chứng: `apps/storefront/src/app/designs/new/workspace.tsx`, `model-view.tsx`, `docs/build/development-plan.md` mục "Polo sleeves". Xem C-08.
+- S22 Mockups: mô hình 3D thật (three.js) cho polo, áo thun cổ tròn, sơ mi ngắn tay, áo thể thao; xoay 360°, Shaped views, "Download approval PDF" 2 trang. Các kiểu khác dùng ảnh. S22 còn mô tả 6 góc ảnh 2D và "front/back first". Bằng chứng: `apps/storefront/src/app/designs/new/model-view.tsx`, `spin-view.tsx`, `photo-preview.tsx`.
+- Vùng cấm in được kiểm ở Design, Save và đặt hàng cho thiết kế mới; ảnh chụp đã duyệt giữ hình học cũ. Bằng chứng: `packages/domain/design/no-print.ts`, `apps/storefront/src/lib/orders.ts`.
+- S23: ảnh thử đồ cá nhân giữ suốt phiên làm việc, có nhãn "Earlier design"; có nút tải ảnh xem trước thử đồ; có chụp camera. S23 element 7 ghi "never save/download". Bằng chứng: `apps/storefront/src/app/designs/new/personal-tryon.tsx`.
+- S25 My designs: bộ lọc Product và Status (Ready to order, Product updated, Not available to order); ghi chú "Product updated · contact Dony" cho thiết kế Dony làm khi sản phẩm đổi; chế độ lưới/bảng; header band. S25 chỉ có "Product updated · open to re-save". Bằng chứng: `apps/storefront/src/app/designs/gallery.tsx:40-60`.
+- Dịch vụ thiết kế offline (chủ dự án 2026-12-20) đã ghi bằng mục nối thêm; cần đưa vào thân MFG-05 (FR-005/006/010/011/013/017/018/021, BR-003) và S24/S26/S29. Bằng chứng: `apps/storefront/src/app/design-requests/`, `apps/staff/src/app/consultant/design-workspace/`, migration `20261219090000_design_service_offline_and_order_files.sql`.
+- Email liên hệ bắt buộc trên yêu cầu thiết kế mới, dùng cho thẻ pipeline và điền sẵn form đặt hàng. Bằng chứng: migration `20261221150000_design_request_contact_email.sql`, `apps/storefront/src/app/design-requests/new/request-form.tsx`, `packages/domain/design/request.ts`.
+- Đánh giá yêu cầu: Sales owner của lead đánh giá bằng dropdown Simple/Complex, Sales Admin cũng được; chỉ hiện từ Design & Spec. "Add final design" chỉ khi request Assigned/InProgress và lead ở Assigned, Contacted hoặc Design & Spec; server chặn. Spec (S27 D-03, MFG-05) ghi Sales Admin đánh giá. Bằng chứng: migrations `20261221190000_design_work_stage_rule.sql`, `20261222090000_design_flow_gates.sql`, `apps/staff/src/app/admin/pipeline/lead-requests.tsx`.
+- Trang `/admin/design-requests` (Admin triage) vẫn tồn tại, mở từ case page bằng link "Review design request". Chưa có screen spec. Bằng chứng: `apps/staff/src/app/admin/design-requests/page.tsx`, `apps/staff/src/app/admin/pipeline/cases.tsx:439`. Xem C-05.
+
+### MFG-06 Order & Payment
+- Thanh toán mô phỏng, có thêm mục đích `SERVICE_FEE` (trả phí khi huỷ). MFG-06 FR-005, bảng trạng thái và S40/S41/S42 mô tả VNPay hosted và thông báo ký số. Bằng chứng: `apps/storefront/src/app/orders/[id]/payment/payment.tsx:6`.
+- Điểm bắt đầu đặt hàng: My orders, "Order this design again" trên đơn đã xong, "Order your saved design" ở trang sản phẩm; My orders hiện lý do không đặt lại được (Available/Resave/ContactDony/Discontinued). Bằng chứng: `apps/storefront/src/app/orders/reorder.tsx` (cả "Order this design again"), `orders.tsx:50`, `apps/storefront/src/app/products/[id]/saved-design-link.tsx`.
+- Form đặt hàng điền sẵn người mua và giao hàng từ đơn gần nhất; ô số lượng theo size là một control. S30 đã có phần buyer contact/citizen ID; cần kiểm phần prefill. Bằng chứng: `apps/storefront/src/app/orders/new/form.tsx`.
+- Đơn giữ file thiết kế riêng (front/back/logo) và lựa chọn in sửa được; đã có mục nối thêm ở S30/S35/S37, chưa vào thân MFG-06. Bằng chứng: migration `20261219090000_design_service_offline_and_order_files.sql` (bảng `order_design_files`).
+- Huỷ đơn: yêu cầu huỷ có duyệt, phí dịch vụ và chi phí mẫu, hoàn một phần khi giữ phí, "Pay and cancel" sau khi làm thiết kế/mẫu. MFG-06/07 đã sửa một phần (`f00226cb`); S35/S37 chưa nói tới cancellation request. Bằng chứng: `apps/storefront/src/app/cancel-request.tsx`, `apps/storefront/src/app/api/cancellations/route.ts`, `apps/staff/src/app/customer-cancelled.tsx`, `apps/staff/src/app/api/admin/cancellations/route.ts`, migrations `20261218140000_cancellation_requests.sql`, `20261219090100_cancellation_requests.sql`, `20261218150000_partial_refund_retained_fees.sql`, `20261220090000_cancel_pay_and_cancel.sql`.
+- Mẫu: miễn phí từ 50 áo cho mọi loại người mua (đã sửa `cf09e957`); cảnh báo khi mẫu đã giao không được phản hồi, Dony huỷ và tính phí; tính phí thiết kế và mẫu khi khách quyết định không đặt. Bằng chứng: migrations `20261218110000_sample_response_timer.sql`, `20261218130000_sample_overdue_warning.sql`, `20261218120000_service_fee_on_decline.sql`.
+- Đơn đầu tiên không có lead mở sẽ tạo Lead In. Bằng chứng: migration `20261221170000_order_creates_lead.sql`.
+
+### MFG-07 Order Management
+- S36 `/admin/orders` và S37 `/admin/orders/{id}` không còn là trang riêng: chuyển hướng vào Sales Pipeline (List view với bộ lọc đơn; `?order=` mở case page). Menu staff không có mục Orders. Bằng chứng: `apps/staff/src/app/admin/orders/page.tsx`, `apps/staff/src/app/admin/orders/[id]/page.tsx`, `apps/staff/src/lib/staff-menu.ts:7`. Xem C-04.
+- S34 My orders là thẻ có thanh tiến độ và bước tiếp theo ("ai làm tiếp"), header band, bộ lọc. S34 mô tả danh sách/bảng. Bằng chứng: `apps/storefront/src/app/orders/orders.tsx:14,38`.
+- Sales Admin xem được yêu cầu huỷ của khách (`38a99d21`). Bằng chứng: `apps/staff/src/app/customer-cancelled.tsx`.
+
+### MFG-08 Sales
+- Stage thực tế: Lead In → (Assigned) → Contacted → Design & Spec Alignment → Proposal / Quotation → Sample & Contract → Closed Won / Closed Lost. Không còn Qualified. Board gộp Assigned vào Lead In (viền đỏ = chưa có Sales). Proposal trở đi theo trạng thái đơn. MFG-08 và S28 còn Qualified, chưa có Sample & Contract; S27 đã sửa một phần (`54dc8efa`) nhưng còn cột Assigned và đánh giá chỉ Sales Admin. Bằng chứng: `apps/staff/src/app/admin/pipeline/cases.tsx:18-29`, `apps/staff/src/lib/pipeline-move.ts`.
+- Tab: All customers, B2B – Business Buyer, B2C – Individual Buyer, Unclassified (Admin). Spec: B2B / B2B2C. Bằng chứng: `cases.tsx:23`.
+- Một thẻ cho mỗi lead; thẻ đơn; kéo thả mở hộp thoại theo từng cổng (Contacted cần liên hệ; Design & Spec cần product interest, quantity, requested deadline, design route); thẻ đơn không kéo tay; từ chối kéo hiện hộp thoại lý do; mỗi cột cuộn riêng; bấm hàng trong bảng mở case. Bằng chứng: `apps/staff/src/lib/pipeline-move.ts`, `apps/staff/src/lib/pipeline-card.ts`, `apps/staff/src/app/admin/pipeline/cases.tsx`, migrations `20261221090000_pipeline_customer_cards.sql`, `20261213110000_sales_case_merge_status.sql`.
+- Case page riêng `/admin/pipeline/case/{id}` và `/consultant/pipeline/case/{id}` (tab Design / Order / Internal, hồ sơ Customer và Lead, trường theo stage) thay panel bên. Bằng chứng: `apps/staff/src/app/admin/pipeline/case/[id]/page.tsx`, `apps/staff/src/app/consultant/pipeline/case/[id]/page.tsx`.
+- Popup Assign mới (tìm theo tên/email, số lead đang mở), "+ Add lead" liệt kê khách chưa có lead mở, tự làm mới 15 giây khi trang hiện, dừng sau 5 phút không thao tác. Bằng chứng: migration `20261221180000_sales_list_email.sql`, `20261221151000_pipeline_workspace_customers.sql`, commit `8c6dd614`.
+- Hồ sơ khách hàng CRM: `/admin/customers`, `/admin/customers/{id}`, `/consultant/customers`, `/consultant/customers/{id}`. Chưa có spec. Bằng chứng: `apps/staff/src/app/customer-directory.tsx`, `customer-profile.tsx`, `customer-designs.tsx`, migration `20261212120000_staff_customer_directory.sql`.
+
+### MFG-09 Contract Management
+- S38 không có route `/contracts/{id}`; hợp đồng của khách hiển thị và ký trong trang đơn `/orders/{id}` (mã ký 10 phút sau khi nhập lại mật khẩu, tải PDF). Bằng chứng: `apps/storefront/src/app/orders/[id]/detail.tsx:26`, `apps/storefront/src/app/api/orders/[id]/contracts/[contractId]/pdf/route.ts`, `apps/storefront/src/lib/orders.ts:203`.
+- Mẫu hợp đồng theo ngôn ngữ (vi/en), song ngữ, xem trước PDF thật, khôi phục phiên bản, bố cục hợp đồng Việt Nam chuẩn; địa chỉ tỉnh/phường/đường. Bằng chứng: `apps/staff/src/app/admin/contracts/templates/editor.tsx`, `apps/staff/src/lib/contract-templates.ts`, `apps/staff/src/lib/contract-pdf.ts`, migrations `20261217120000_contract_templates_v2_bilingual.sql`, `20261217160000_contract_template_language.sql`, `20261218090000_contract_templates_formal_layout.sql`.
+- Sales được xem S43 và mẫu ở chế độ chỉ đọc: `/consultant/contracts`, `/consultant/contracts/templates/{id}` (chủ dự án 2026-12-12). S43–S45 chỉ ghi Sales Admin. Bằng chứng: `apps/staff/src/app/consultant/contracts/page.tsx`, `apps/staff/src/lib/contract-templates.ts:13`, migration `20261217100000_sales_read_active_contract_templates.sql`.
+
+### MFG-10 Batch (v5.1)
+- S31 `/orders/merge?design_id=&quote_id=` vẫn dùng: là bước chọn "Order alone" hoặc "Join a batch" cho báo giá đủ điều kiện, bắt buộc đồng ý Batch policy (`batch-2026-12-20`) mới được tham gia. S31 spec ghi "Retired by v5.0". Bằng chứng: `apps/storefront/src/app/orders/new/form.tsx:28`, `apps/storefront/src/app/orders/merge/choice.tsx:7-8,48`, `packages/domain/production/batch-policy.ts`.
+- S32 route thật là `/orders/merge/terms`, không phải `/merge-terms`; trang vẫn hiện điều khoản v4.2 và không còn link nào trỏ tới. Xem C-02.
+- S46 route thật là `/admin/production-planning` (spec `/admin/merge-batches`); tên menu "Production Planning"; trang đã thiết kế lại thành batch console với tổng quan, thẻ số liệu, cài đặt batch và kinh tế sửa được. Phần thân S46 vẫn là v4. Bằng chứng: `apps/staff/src/app/admin/production-planning/page.tsx`, `planning.tsx`, `apps/staff/src/app/api/admin/batch-settings/route.ts`, `apps/staff/src/app/api/admin/batches/`.
+- Khách xem trạng thái batch và công tắc "order alone" trên S35. Bằng chứng: `apps/storefront/src/app/orders/[id]/batch-panel.tsx`, `apps/storefront/src/app/api/orders/[id]/batch/route.ts`.
+
+### MFG-11 Data Analytics
+- S47 có ba route: `/admin/analytics` (Overview), `/admin/analytics/journey` (Journey & conversion), `/admin/analytics/intents` (chế độ intent). Spec chỉ ghi `/admin/analytics`. Bằng chứng: `apps/staff/src/app/admin/analytics/`.
+- Bộ lọc phân khúc có Individual buyers và vẫn giữ Reseller shops (dữ liệu cũ). Bằng chứng: `apps/staff/src/app/admin/analytics/overview.tsx:18,94`.
+- Link "fallback S36" và link đơn trỏ `/admin/orders/{id}` nay chuyển hướng vào pipeline.
+
+### MFG-12 System Operations
+- S49 còn nhắc giá trị chính sách merge/flexible v4 (3 chỗ) và function-list F-SYS-006 ghi "MFG-10 v4 final demo policy merge policy values"; cài đặt batch nằm ở S46 (`batch-settings`). Bằng chứng: `apps/staff/src/app/system/configuration/configuration.tsx`, `apps/staff/src/app/api/admin/batch-settings/route.ts`.
+- Có health route và request ID trong lỗi API, log JSON (monitoring). Không phải tính năng người dùng; chỉ ghi nếu spec NFR cần. Bằng chứng: `apps/*/src/app/api/health/`, `monitoring/`.
+
+## 4. Chỗ lệch theo màn hình
+
+### 4.1 Route trong spec khác code
+
+| Screen | Route trong spec | Route trong code | Bằng chứng |
+|---|---|---|---|
+| S02 | `/about` | Chuyển về `/` (trang đã bỏ) | `apps/storefront/src/app/about/page.tsx` |
+| S08 (lời mời) | `/staff/login` | `/staff/invitation` | `apps/staff/src/app/staff/invitation/page.tsx` |
+| S32 | `/merge-terms` | `/orders/merge/terms` | `apps/storefront/src/app/orders/merge/terms/page.tsx` |
+| S36 | `/admin/orders` | Chuyển sang pipeline List view | `apps/staff/src/app/admin/orders/page.tsx` |
+| S37 | `/admin/orders/{order_id}` | Chuyển sang pipeline `?order=` (case page) | `apps/staff/src/app/admin/orders/[id]/page.tsx` |
+| S38 | `/contracts/{contract_id}` | Trong `/orders/{order_id}` | `apps/storefront/src/app/orders/[id]/detail.tsx` |
+| S46 | `/admin/merge-batches` | `/admin/production-planning` | `apps/staff/src/app/admin/production-planning/page.tsx` |
+| S47 | `/admin/analytics` | thêm `/journey`, `/intents` | `apps/staff/src/app/admin/analytics/*/page.tsx` |
+
+S20, S24, S25, S26, S29, S30, S31, S33, S34, S35, S40, S41, S42, S43, S44, S45, S48, S49, S50 có route khớp.
+
+### 4.2 Trang chính thức chưa có screen spec (ứng viên S51+)
+
+| Route | Vai trò | Nội dung | Bằng chứng |
+|---|---|---|---|
+| `/verify-email` | Guest | Xác minh email bằng link hoặc mã 6 số | `apps/storefront/src/app/verify-email/` |
+| `/staff/invitation` | Nhân viên được mời | Nhận lời mời, đặt mật khẩu (hoặc tách khỏi S08) | `apps/staff/src/app/staff/invitation/` |
+| `/system/staff/new` | System Admin | Add employee (hoặc gộp vào S48) | `apps/staff/src/app/system/staff/new/` |
+| `/system/customers` | System Admin | Customer accounts, chỉ đọc | `apps/staff/src/app/system/customers/page.tsx` |
+| `/admin/customers`, `/admin/customers/{id}` | Sales Admin | Danh bạ và hồ sơ khách hàng CRM | `apps/staff/src/app/admin/customers/` |
+| `/consultant/customers`, `/consultant/customers/{id}` | Sales | Như trên, phạm vi Sales | `apps/staff/src/app/consultant/customers/` |
+| `/admin/pipeline/case/{id}`, `/consultant/pipeline/case/{id}` | Sales Admin / Sales | Case page của lead hoặc đơn | `apps/staff/src/app/admin/pipeline/case/` |
+| `/admin/products/categories` | Sales Admin | Quản lý danh mục | `apps/staff/src/app/admin/products/categories/` |
+| `/consultant/products` | Sales | Danh sách sản phẩm chỉ đọc | `apps/staff/src/app/consultant/products/page.tsx` |
+| `/consultant/contracts`, `/consultant/contracts/templates/{id}` | Sales | S43/S45 chỉ đọc (có thể ghi vào S43–S45 thay vì màn hình mới) | `apps/staff/src/app/consultant/contracts/` |
+| `/admin/design-requests` | Sales Admin | Admin triage yêu cầu thiết kế (xem C-05) | `apps/staff/src/app/admin/design-requests/` |
+| Staff `/profile`, `/profile/change-password`, `/notifications` | Staff | Có thể ghi vào S11/S12/S13 thay vì màn hình mới | `apps/staff/src/app/profile/`, `notifications/` |
+
+Không cần spec: `/auth/callback` (trang kỹ thuật nhận phiên), staff `/` (chuyển hướng), `/mockup-3d` (prototype).
+
+### 4.3 Màn hình có nội dung lệch (route khớp)
+
+- S01: trang kể chuyện mới; bỏ quảng cáo flexible 5%.
+- S03: bản đồ ghim, Zalo, email, mạng xã hội, các bước chuẩn bị (xem MFG-04).
+- S04: Reseller Shop trong nội dung.
+- S13: hai portal, mở khi bấm, gộp theo đơn.
+- S14/S15: showroom, Dony AI bắt buộc đăng nhập, lịch sử hội thoại.
+- S16–S19: danh mục, giá bậc mới, vùng cấm in.
+- S20–S23, S25: xem MFG-05.
+- S24, S26, S29: dịch vụ thiết kế offline, email liên hệ, quy tắc "Add final design" theo stage.
+- S27, S28: stage, tab, thẻ, kéo thả, case page, popup Assign, Add lead, tự làm mới.
+- S30, S33: prefill, đơn giữ file và lựa chọn in, chuyển tới S31 khi đủ điều kiện batch.
+- S31: đang dùng cho Batch v5.1 (spec ghi đã bỏ).
+- S34, S35: thẻ có tiến độ, đặt lại, yêu cầu huỷ, Pay and cancel, batch panel, hợp đồng trong trang đơn.
+- S40–S42: thanh toán mô phỏng, `SERVICE_FEE`.
+- S43–S45: mẫu theo ngôn ngữ, PDF thật, khôi phục phiên bản, Sales chỉ đọc.
+- S46: batch console.
+- S47: route con, phân khúc Individual.
+- S48: Add employee là trang riêng; nhiều vai trò một tài khoản (spec đã có role set).
+- S49: bỏ tham chiếu chính sách merge v4.
+- Ảnh `docs/spec/screens/img/` đều là ảnh cũ (64 file); S02-01 không còn trang để chụp.
+
+## 5. Tài liệu tổng hợp và dữ liệu
+
+- `docs/spec/docs/screen-list.md`: route S32, S36, S37, S38, S46 sai; S02 còn Should; S31/S32 ghi Could theo v4; thiếu các trang ở 4.2.
+- `docs/spec/docs/function-list.md`: F-SYS-006 còn chính sách merge v4; thiếu chức năng cho danh mục, customer CRM, case page, Customer accounts, cancellation request, batch policy.
+- `docs/spec/README.md`, `docs/prd.md`, `docs/spec/docs/architecture/context.md`: còn VNPay như cổng thật (README 4, PRD 3, context 1), About Dony (PRD 2, README 2), Reseller Shop (README 4, PRD 1, context 2); chưa có Individual (B2C).
+- `data/`: chưa có các bảng `batch_registrations`, `batch_settings`, `batches`, `cancellation_requests`, `catalog_account_conversations`, `design_service_cancellations`, `design_version_mockups`, `order_design_files`, `production_holidays`, `sales_case_first_orders`; chưa có `design_requests.contact_email`, `catalog_print_zones`. Data cập nhật lần cuối ở `7e7b3f33` (2026-12-18).
+
+## 6. FR/BR đã thêm, đổi, bỏ
+
+(Điền ở bước 1.)
+
+## 7. Ảnh chưa chụp được
+
+(Điền ở bước 3.)
+
+## 8. Cần hỏi
+
+| ID | Câu hỏi | Bằng chứng | Trạng thái |
+|---|---|---|---|
+| C-01 | S02 About Dony đã bỏ khỏi website (`/about` chuyển về `/`). Giữ file S02 với trạng thái "Removed 2026-12-20" hay xoá khỏi screen-list? Quy tắc hiện tại: không xoá màn hình. | `apps/storefront/src/app/about/page.tsx` | Mở |
+| C-02 | `/orders/merge/terms` (S32) không còn link nào trỏ tới và vẫn hiện điều khoản merge v4.2 (5%, tối đa 250.000 VND, chờ 7 ngày làm việc), trong khi Batch policy v5.1 nằm trong S31. Có vẻ là trang sót. Gỡ trang hay giữ cho đơn v4.2? | `apps/storefront/src/app/orders/merge/terms/page.tsx` | Mở |
+| C-03 | Ô gợi ý ở case page vẫn ghi "Classify this lead as Business Buyer or Reseller Shop" dù Reseller Shop đã bỏ; checklist của lead Individual dùng checklist Business Buyer và hiện nhãn "Business Buyer". Có vẻ là lỗi chữ. | `apps/staff/src/app/admin/pipeline/lead-requests.tsx:71`, `apps/staff/src/app/admin/pipeline/lead-designs.tsx:30,61` | Mở |
+| C-04 | S36/S37 không còn trang riêng; danh sách và chi tiết đơn cho staff nằm trong Sales Pipeline (List view và case page). Ghi S36/S37 thành "gộp vào S27/S28" hay giữ hai màn hình với route chuyển hướng? | `apps/staff/src/app/admin/orders/page.tsx`, `[id]/page.tsx` | Mở |
+| C-05 | `/admin/design-requests` (Admin triage) còn link từ case page, nhưng luồng mới cho Sales owner đánh giá trên case page. Đây còn là màn hình chính thức không? | `apps/staff/src/app/admin/design-requests/page.tsx`, `apps/staff/src/app/admin/pipeline/cases.tsx:439` | Mở |
+| C-06 | Hai quyết định chủ dự án đang chờ từ QA Cycle 4: BUG-30 (liên hệ ghi tối thiểu 30 áo, hệ thống là 10) và BUG-44 (huỷ đơn miễn phí từ yêu cầu thiết kế). Spec ghi theo code cho đến khi có quyết định. | `docs/build/development-plan.md` mục "QA Cycle 4" | Mở |
+| C-07 | Trang Contact và Home lấy số điện thoại, email từ `home/content.ts` (cố định trong code), footer lấy từ cấu hình hệ thống. S03-002 yêu cầu "configured contacts". Chấp nhận nội dung cố định hay coi là lỗi? Ngoài ra `contact/contact-form.tsx` không được dùng. | `apps/storefront/src/app/home/content.ts`, `apps/storefront/src/lib/company-contacts.ts`, `apps/storefront/src/app/contact/contact-form.tsx` | Mở |
+| C-08 | In tay áo polo, màu cổ/bo tay và mô hình 3D Miora/Hy3D là thử nghiệm: Dony chưa xác nhận vùng in tay áo, màu phối và phương pháp in; chưa xác nhận điều khoản thương mại Miora/Hy3D. Spec ghi là pilot không ảnh hưởng giá/kiểm tra đơn. Cần chủ dự án xác nhận trước khi ghi thành quy tắc chính thức. | `docs/build/development-plan.md` mục "Polo sleeves", "Crew-neck tee 3D" | Mở |
