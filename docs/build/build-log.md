@@ -7248,3 +7248,14 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck clean; `npm test` 476/476. Not checked in a browser (the tab was in use). Not changed: `docs/spec/specs/spec-MFG-06.md` still states 100 for Individuals and a "fee paid first" wording; the owner has not yet asked for a spec edit.
 - Remaining: update MFG-06 once the owner confirms; existing orders keep the terms they were created with.
 - Follow-up 2026-12-20: at the owner's request `docs/spec/specs/spec-MFG-06.md` was updated: sample required from 50 garments for every buyer type, the paid-sample fee goes into the contract total and is collected on its own only on cancellation, and the "collect the fee before shipping" item is retired. No code change in this step.
+
+### 2026-12-21 15:15 +07:00 — Thanh / Claude — dev-thanh-chat-cause — Cause of the AI chat 503
+
+- Task: the owner supplied two screenshots of the hosted sites and asked to record the cause and the fix.
+- Results: SYS-MON-004 run-003 FAIL. A Sales Admin without the Sales role now gets the proper refusal on `/consultant/contracts`. The AI chat still answers 503.
+- Cause: Storefront Production calls Copilot v1, which accepts only `compare` and `advisory`; the chat first sends `mode: route`. Earlier entries called the cause unknown because only the v2 workflow had been read.
+- Fix, not applied: point `MFG04_AI_URL` of Production to `weavelink-mfg04-copilot-local-v2`, keep the secret, check the request budget, redeploy. The migration runbook requires the owner's approval. Thanh will ask An Khánh.
+- Changed: `apps/staff/src/app/admin/contracts/contracts.tsx` no longer shows "Loading contracts…" next to an error. Notes in `integrations/n8n/README.md` and `monitoring/README.md`. No workflow or hosting setting was changed.
+- Checks: typecheck, 488/488 tests and the Staff production build pass on `dev` `10e73b8f` plus this change. A first typecheck failed because the build was rewriting its generated files; run alone it passes.
+- Service usage: reads of two n8n workflows and the Supabase log. No AI call, email or payment.
+- Remaining: review and merge, the Vercel setting, a release to `main`, then repeat SYS-MON-004 with exported logs.
