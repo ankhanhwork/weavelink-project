@@ -32,3 +32,22 @@ groups:
         annotations:
           summary: "{{ $labels.service }}: the app or its database does not answer"
           runbook: monitoring/README.md#alerts
+
+  # Hosted sites, seen from this machine by k6/probe.js every 30 s. Two failed rounds in a row are needed.
+  - name: weavelink-hosted
+    rules:
+      - alert: HostedDown
+        expr: k6_hosted_up == 0
+        for: 45s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.service }} (hosted): the {{ $labels.check }} check fails"
+          runbook: monitoring/README.md#watch-the-hosted-sites
+      # The median ignores the single slow answer after a quiet period.
+      - alert: HostedSlow
+        expr: quantile_over_time(0.5, k6_hosted_seconds[3m]) > 2
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.service }} (hosted): the {{ $labels.check }} check takes {{ $value | humanizeDuration }}"
+          runbook: monitoring/README.md#watch-the-hosted-sites

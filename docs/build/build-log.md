@@ -7174,3 +7174,14 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Still open for QA: `tools/aut_cases.mjs --check` fails on `batch-policy`, `cancellation-refund` and `showroom-assets`.
 - Service usage: local containers only. No Supabase, n8n or Vercel calls.
 - Remaining: review and merge.
+
+### 2026-12-21 11:40 +07:00 — Thanh / Claude — dev-thanh-hosted-readonly — Read-only checks and monitoring of the hosted sites
+
+- Task: the owner asked to test the two public Vercel sites for the report, and to monitor them. Target: `main` `67656555`. One visitor, no load, nothing written. The owner signed in by hand.
+- Added: `tests/e2e/hosted-readonly.mjs` (read-only checks), `monitoring/k6/probe.js` with the `hosted` Compose profile, alerts `HostedDown` and `HostedSlow` with rule tests, the dashboard Hosted sites, and a README section. No app code changed.
+- Results: SF-E2E-001, SF-E2E-002, SF-SEC-001, SF-PERF-004, ST-UI-001, ST-SEC-002, ST-PERF-001 and SYS-MON-003 pass. ST-E2E-001 fails 4/7 because the script opened the Sales screens for a Sales Admin; it needs a retest. ST-E2E-002 (Sales) was not run. SF-UI-002 fails 10/11 on the Contact screen. Its first version missed that, so the case now also checks for cut-off text. The first runs of SF-E2E-001 and SF-UI-002 failed on script errors; all runs are kept.
+- Monitoring: 24 rounds in 12 minutes without a failure on both sites. The rehearsal alert fired after 53 s and cleared.
+- Findings for QA, not numbered: on a phone the Contact screen hides part of its text (Medium; on `dev` the email addresses and links are still cut off). `/api/admin/contracts?scope=sales` answers 503 "Products are temporarily unavailable" to a Sales Admin instead of a refusal (Low, also on `dev`). On a 360px phone the floating buttons cover part of the catalog. Signed out, four Staff screens stay on "Please sign in" and "Loading". The home page sends no CSP or X-Frame-Options header.
+- Data: the hosted Customers screen lists personal-looking names and email addresses, and one order holds photos of documents. Signed-in screenshots are therefore not kept in the repository. The team should replace this data with synthetic data.
+- Service usage: page views on Vercel and reads of the shared Supabase. Supabase logs were read to find the cause of the 503. No n8n, email, payment or AI call.
+- Remaining: a phone layout for the Contact screen, retest ST-E2E-001, run ST-E2E-002, review and merge. Continuous hosted monitoring needs a machine that stays on.

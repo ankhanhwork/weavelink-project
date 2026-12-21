@@ -51,3 +51,26 @@ tests:
         exp_alerts:
           - exp_labels: { severity: warning, service: staff }
             exp_annotations: { summary: "staff: p95 is 972.2ms", runbook: "monitoring/README.md#alerts" }
+  - name: a hosted outage fires after two failed rounds and clears, one failed round does not
+    interval: 30s
+    input_series:
+      - { series: 'k6_hosted_up{service="staff",check="data"}', values: '1x4 0x5 1x10' }
+      - { series: 'k6_hosted_up{service="storefront",check="page"}', values: '1x4 0 1x14' }
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: HostedDown
+        exp_alerts:
+          - exp_labels: { severity: critical, service: staff, check: data }
+            exp_annotations: { summary: "staff (hosted): the data check fails", runbook: "monitoring/README.md#watch-the-hosted-sites" }
+      - { eval_time: 6m, alertname: HostedDown }
+  - name: a slow hosted site fires, one slow answer does not
+    interval: 30s
+    input_series:
+      - { series: 'k6_hosted_seconds{service="staff",check="page"}', values: '0.2x4 3x14' }
+      - { series: 'k6_hosted_seconds{service="storefront",check="page"}', values: '0.2x4 10 0.2x14' }
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: HostedSlow
+        exp_alerts:
+          - exp_labels: { severity: warning, service: staff, check: page }
+            exp_annotations: { summary: "staff (hosted): the page check takes 3s", runbook: "monitoring/README.md#watch-the-hosted-sites" }
