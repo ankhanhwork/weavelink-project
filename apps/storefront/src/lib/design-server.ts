@@ -9,6 +9,7 @@ import {requestId} from "@weavelink/auth/telemetry";
 import {readStorageImage} from "@weavelink/auth/storage";
 import {configuration,DesignError,isSleeve,object,poloSleeve,uuid,validateConfiguration,withPilotAreas} from "../../../../packages/domain/design/model.ts";
 import type {Rules} from "../../../../packages/domain/design/model.ts";
+import {savedStates} from "../../../../packages/domain/design/request.ts";
 import {registerUploads} from "./design-upload.ts";
 import {attributeFirstDesign} from './analytics-attribution.ts';
 
@@ -145,13 +146,16 @@ export async function gallery(request:Request) {
     if([...params.keys()].some(k=>!["tab","page","page_size","product_id","status"].includes(k))||[...params.keys()].some(k=>params.getAll(k).length>1))throw new DesignError(422,"INVALID_FILTER","Unsupported gallery filters.");
     if(params.has("tab")&&params.get("tab")!=="saved")throw new DesignError(404,"NOT_RELEASED","Requested designs are not available yet.");
     const page=Number(params.get("page")??1),size=Number(params.get("page_size")??20),product=params.get("product_id"),status=params.get("status");
-    if(!Number.isInteger(page)||page<1||page>10000||![10,20,50].includes(size)||(product&&!uuid.test(product))||(status&&!["Saved","Delivered"].includes(status)))throw new DesignError(422,"INVALID_FILTER","Choose a valid page, product and status.");
+    if(!Number.isInteger(page)||page<1||page>10000||![10,20,50].includes(size)||(product&&!uuid.test(product))||(status&&!Object.hasOwn(savedStates,status)))throw new DesignError(422,"INVALID_FILTER","Choose a valid page, product and status.");
     return await designOwner(request,async(client,actor)=>{
       const filters=[actor,product,status];
       const visible="((v.source='CustomerUploaded' and v.review_state='Approved') or (v.source='CustomerProvidedImport' and v.review_state='Approved' and exists(select 1 from app_private.customer_provided_confirmations c where c.design_version_id=v.design_version_id)))";
       // Owner decision 2026-12-17: a design Dony made for a request joins My designs once the Customer has approved it.
       const listed=`((d.source_design_request_id is null and d.status='Saved' and ${visible}) or (d.source_design_request_id is not null and d.status='Delivered' and v.source in ('DonyDesign','DonyTechnicalAdjustment') and v.review_state='Approved'))`;
-      const count=(await client.query(`select count(*)::integer as total from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version where d.customer_id=$1 and ${listed} and ($2::uuid is null or d.product_id=$2) and ($3::text is null or d.status=$3)`,filters)).rows[0].total;
+      // Same order as the card's action: a product not on sale (Hidden or Archived) comes first, then a design its current version cannot take.
+      const state="case when not exists(select 1 from app_private.products sp where sp.product_id=d.product_id and sp.status='Published') then 'Unavailable' when app_private.orderable_product_version(v.design_version_id) is null then 'Updated' else 'Ready' end";
+      const matches=`($2::uuid is null or d.product_id=$2) and ($3::text is null or ${state}=$3)`;
+      const count=(await client.query(`select count(*)::integer as total from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version where d.customer_id=$1 and ${listed} and ${matches}`,filters)).rows[0].total;
       const designs=(await client.query(`select d.design_id,d.source_design_request_id,
         coalesce((select m.asset_id from app_private.design_version_mockups m where m.design_version_id=v.design_version_id),(select pl.asset_id from app_private.design_placements pl where pl.design_version_id=v.design_version_id order by pl.placement_id limit 1)) as cover_asset_id,
         d.product_id,d.current_version,d.status,d.updated_at,v.design_version_id,v.product_version_id,v.source,p.name,v.configuration_json,
@@ -166,7 +170,7 @@ export async function gallery(request:Request) {
         from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version
         join app_private.product_versions p on p.product_version_id=v.product_version_id
         where d.customer_id=$1 and ${listed}
-        and ($2::uuid is null or d.product_id=$2) and ($3::text is null or d.status=$3)
+        and ${matches}
         order by d.updated_at desc,d.design_id limit $5 offset $4`,[...filters,(page-1)*size,size])).rows;
       const products=(await client.query(`select distinct on (d.product_id) d.product_id,p.name from app_private.designs d
         join app_private.design_versions v on v.design_id=d.design_id and v.version=d.current_version
