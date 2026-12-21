@@ -2740,6 +2740,7 @@ export const viMessages: Record<string, string> = {
   "Ready to order": "Đặt hàng được ngay",
   "Product updated": "Sản phẩm đã cập nhật",
   "Product updated · open to re-save": "Sản phẩm đã cập nhật · mở để lưu lại",
+  "Product updated · contact Dony": "Sản phẩm đã cập nhật · liên hệ Dony",
   "Not available to order": "Hiện không đặt được",
   "Change design": "Đổi thiết kế",
   "Edit design": "Sửa thiết kế",
