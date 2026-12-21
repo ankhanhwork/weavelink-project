@@ -7401,3 +7401,10 @@ Verification on the integrated branch: workspace typecheck and production builds
   - `catalog/copy.tsx`: removed the now unused `styles` label (EN and VI).
 - Kept, not shown in the owner's screenshots: the counts on the Types and Industry chips, and the "Showing N of M garment styles" line.
 - Checks: captured `/catalog` and Protective workwear: no count in the heading or tiles, and no page errors. Typecheck clean; `npm test` 488/488; production build compiled.
+
+## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Catalog: no counts on the Types chips
+
+- Task: the owner sent a screenshot of the Types chips ("All styles 2", "Protective top 1", "Reflective vest 1"): "tương tự bỏ số trong phần này".
+- Changed: `catalog/catalog-grid.tsx`: the Types chips show the name only.
+- Kept: the counts on the Industry chips in the filters, which the owner did not ask about.
+- Checks: on `/catalog?cat=cat06` the chips read "All styles", "Protective top", "Reflective vest", with no page errors. Typecheck clean; `npm test` 488/488; production build compiled.

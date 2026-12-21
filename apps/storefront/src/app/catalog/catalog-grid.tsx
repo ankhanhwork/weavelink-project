@@ -133,10 +133,10 @@ export function CatalogGrid({lang}:{lang:Lang}) {
       </ul>
       {openTop&&tree.some(c=>c.parent_code===openTop.code)&&<nav aria-label={t.types} className="mt-4 flex flex-wrap items-center gap-2">
         <span className="mr-1 font-mono text-xs tracking-[.15em] text-ink-muted uppercase">{t.types}</span>
-        {[{code:"",label:t.all,count:openTop.count},...tree.filter(c=>c.parent_code===openTop.code).map(c=>({code:c.code,label:name(c),count:c.count}))].map(c=>{
+        {[{code:"",label:t.all},...tree.filter(c=>c.parent_code===openTop.code).map(c=>({code:c.code,label:name(c)}))].map(c=>{
           const on=c.code?v.sub===c.code:!v.sub;
           return <a key={c.code||"all"} href={href(c.code?{cat:"",sub:c.code}:{cat:openTop.code,sub:""})} onClick={pick(c.code?{cat:"",sub:c.code}:{cat:openTop.code,sub:""})} aria-current={on?"page":undefined}
-            className={`inline-flex min-h-9 items-center gap-2 rounded-full px-4 text-sm font-bold no-underline transition-colors ${on?"bg-ink text-paper":"bg-paper text-ink ring-1 ring-ink/10 hover:ring-dony"}`}>{c.label}<span className={`font-mono text-[11px] ${on?"text-thread":"text-ink-muted"}`}>{c.count}</span></a>;
+            className={`inline-flex min-h-9 items-center gap-2 rounded-full px-4 text-sm font-bold no-underline transition-colors ${on?"bg-ink text-paper":"bg-paper text-ink ring-1 ring-ink/10 hover:ring-dony"}`}>{c.label}</a>;
         })}
       </nav>}
     </section>
