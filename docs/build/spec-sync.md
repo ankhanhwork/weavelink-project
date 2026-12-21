@@ -8,7 +8,7 @@ Nguyên tắc: code hiện tại là chuẩn. Chỗ code có vẻ là lỗi thì
 | Bước | Nội dung | Trạng thái | Commit / ghi chú |
 |---|---|---|---|
 | 0 | Chuẩn bị: tạo nhánh, lập danh sách lệch | Xong | Commit `docs: add spec-sync mismatch list` |
-| 1 | Spec MFG-01 đến MFG-12 | Chưa làm | |
+| 1 | Spec MFG-01 đến MFG-12 | Xong (2026-12-22) | Mỗi module một commit `docs: sync spec MFG-0X with the website` (MFG-05 thêm `docs: keep idempotency keys in spec MFG-05`); FR/BR đổi ghi ở mục 6; câu hỏi mới C-10 đến C-14 |
 | 2 | Screen spec S01–S50, thêm S51+ | Chưa làm | |
 | 3 | Ảnh màn hình | Chưa làm | |
 | 4 | screen-list và function-list | Chưa làm | |
