@@ -101,6 +101,9 @@ export const contact = {
   hours: { en: "Monday–Saturday, 8:00–18:00", vi: "Thứ Hai – Thứ Bảy, 8:00–18:00" },
   map: "https://maps.app.goo.gl/2NzhLwSha6f2FrBo6",
   mapQuery: "F5/2B Liên Ấp 2-6, Vĩnh Lộc, Bình Chánh, Hồ Chí Minh",
+  // Google place id (cid) of Dony's listing "CHI NHÁNH CÔNG TY TNHH DONY VIỆT NAM", 2B Liên ấp 2-6, Vĩnh Lộc A, Bình Chánh,
+  // which the `map` link above opens (ftid 0x2e6955f144a44d41:0x25a6d1145cf083e1, checked 21 Dec 2026).
+  placeCid: "2713085710926119905",
   phones: [
     { label: { en: "Uniform hotline · Zalo", vi: "Đồng phục · Zalo" }, number: "0902977756", display: "0902 977 756" },
     { label: { en: "Hotline · Zalo", vi: "Hotline · Zalo" }, number: "0901893234", display: "0901 893 234" },
