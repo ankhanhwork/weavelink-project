@@ -7185,3 +7185,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Data: the hosted Customers screen lists personal-looking names and email addresses, and one order holds photos of documents. Signed-in screenshots are therefore not kept in the repository. The team should replace this data with synthetic data.
 - Service usage: page views on Vercel and reads of the shared Supabase. Supabase logs were read to find the cause of the 503. No n8n, email, payment or AI call.
 - Remaining: a phone layout for the Contact screen, retest ST-E2E-001, run ST-E2E-002, review and merge. Continuous hosted monitoring needs a machine that stays on.
+
+### 2026-12-21 11:48 +07:00 — Thanh / Claude — dev-thanh-contact-mobile — Contact page on phones
+
+- Task: the owner asked to fix the Contact screen that hides part of its text on phones (found by SF-UI-002 run-004). S03 §8 requires 360px and up.
+- Cause: every section used fixed desktop columns inside boxes that hide what does not fit.
+- Changed: `apps/storefront/src/app/contact/page.tsx`, layout classes only. Sections stack below 1024px, the address card sits under the illustration, and two labels too small to read on phones are hidden there. Their meaning stays in the illustration's text alternative. No text, link or data changed.
+- Checks on localhost at 360, 390, 640, 768, 1024, 1280 and 1440px in English and Vietnamese: before, 10 texts were cut off at 360 and 390px and email addresses ran into the next column up to 768px; after, none. From 1024px the page height is unchanged and the layout was compared by eye. Storefront typecheck and production build pass.
+- Not checked: a real phone. The floating chat buttons still cover part of the page at some scroll positions, on every screen.
+- Service usage: page views on localhost, which read the shared Supabase. No n8n, email or AI call.
+- Remaining: review and merge. The hosted site keeps the defect until the next release of `main`; then repeat SF-UI-002.
