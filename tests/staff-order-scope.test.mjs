@@ -15,6 +15,16 @@ function mockDb(t,role="Sales"){
  t.mock.method(Pool.prototype,"connect",async()=>{const client=connection++;return{async query(sql,args){calls.push({connection:client,sql,args});if(sql.includes("resolve_session"))return{rows:[{user_id:actor,capability:role}]};if(sql.startsWith("select count(*)"))return{rows:[{n:1}]};if(sql.startsWith("select o.order_id,o.order_number"))return{rows:[{order_id:orderId,order_number:"SO-2026-0001",product_name_snapshot:"Demo polo",status:"Completed",total_vnd:1780000,version:8,delivery_evidence:"DEMO-POD-2026-0001"}]};return{rows:[]};},release(){}};});return calls;
 }
 
+test("Contracts reports a service outage without catalog wording or database details",async t=>{
+ t.mock.method(Pool.prototype,"connect",async()=>{throw new Error("synthetic database failure");});
+ const response=await contractsBoard(request("/api/admin/contracts"));
+ assert.equal(response.status,503);
+ const {error}=await response.json();
+ assert.equal(error.code,"CONTRACTS_UNAVAILABLE");
+ assert.equal(error.message,"Contracts are temporarily unavailable.");
+ assert.ok(error.request_id);
+});
+
 test("assigned Sales list runs under Sales RLS scope and exposes no operational controls",async t=>{
  const calls=mockDb(t),response=await staffOrders(request()),body=await response.json();
  assert.equal(response.status,200);assert.equal(body.can_operate,false);assert.deepEqual(body.orders.map(o=>o.order_id),[orderId]);
