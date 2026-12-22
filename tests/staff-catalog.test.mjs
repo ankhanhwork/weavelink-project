@@ -52,6 +52,8 @@ test("Sales product list is always limited to Published products, whatever statu
   const page=calls.find(call=>call.sql.includes("select p.product_id"));
   const cover=calls.findIndex(call=>call.sql.includes("product_variant_images")),readOnly=calls.findIndex(call=>call.sql==="set transaction read only");
   assert.ok(readOnly>=0&&readOnly<cover); assert.match(calls[cover].sql,/p\.status='Published'/);
+  assert.match(calls[cover].sql,/product_variant_images vi join app_private\.assets using\(asset_id\)/);
+  assert.match(calls[cover].sql,/product_images i join app_private\.assets using\(asset_id\)/);
   assert.match(page.sql,/p\.status='Published'/); assert.equal(page.values[0],"Published");
   database(t,"SystemAdmin"); assert.equal((await publishedStaffCatalog(request())).status,403);
   assert.equal((await publishedStaffCatalog(request("",null))).status,401);
