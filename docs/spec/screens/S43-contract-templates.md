@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-09](../specs/spec-MFG-09.md) |
 | Route | Sales Admin: `/admin/contracts?tab=templates\|contracts` (menu "Contract"); Sales: `/consultant/contracts?tab=templates\|contracts` (menu "Contracts", read-only) |
 | Mockup image | img/S43-01-contract-templates.png |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2). |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). Updated 2026-12-22 by Claude (spec sync 2, for Long): load failure with Retry and plain contract errors. |
 
 
 ## 1. Purpose
@@ -43,6 +43,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | Loading | "Loading contracts…" | Read pending |
 | Empty | "No contracts match." | Filters |
 | Action failed | "Template action failed." | Publish or archive refused |
+| Load failed | "Contracts are temporarily unavailable." (or the server's message) with "Retry"; the tables are hidden | The list cannot be read. The server answers 409 `VERSION_CONFLICT` ("Reload the contract before continuing."), 409 `CONTRACT_CONFLICT`, 422 `INVALID_CONTRACT` or 503 `CONTRACTS_UNAVAILABLE` instead of a raw database error (MFG-09). |
 
 ## 5. Interactions and navigation
 

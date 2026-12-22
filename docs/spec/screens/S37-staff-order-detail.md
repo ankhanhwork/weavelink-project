@@ -9,12 +9,14 @@
 | Belongs to module | [MFG-06](../specs/spec-MFG-06.md), [MFG-07](../specs/spec-MFG-07.md); content now in [MFG-08](../specs/spec-MFG-08.md) screens |
 | Route | `/admin/orders/{order_id}` redirects to the Sales Pipeline with `?order={order_id}`, which opens the order on the case page |
 | Mockup image | img/S37-01-staff-order-detail.png |
-| Status | Redirect only (2026-12-22, spec-sync step 2). The separate page no longer exists; the staff menu has no Orders item. Kept so links and IDs stay valid; see C-04 in `docs/build/spec-sync.md`. |
+| Status | Merged into S27/S28 and S54 by owner decision 2026-12-22 (spec-sync C-04); no page of its own, the route only redirects. Kept for traceability (spec sync 2, code `1ae5be3d`, Claude (spec sync 2, for Long)). |
 
 
 ## 1. Purpose
 
-**Shown when:** A staff user opens an old link to `/admin/orders/{order_id}`. The route has no page of its own any more; it redirects to the Order tab of the case page ([S54](S54-sales-case-page.md) section 3.5), where the same order data and actions are shown.
+> **Current website (2026-12-22):** this screen is merged into the Order, Contract and payment and Production and delivery tabs of the case page ([S54](S54-sales-case-page.md)), reached from [S27](S27-admin-sales-pipeline.md) / [S28](S28-sales-pipeline.md). The staff order detail is specified there; this file only records the redirect. Do not build a separate page.
+
+**Shown when:** A staff user opens an old link to `/admin/orders/{order_id}`, or an in-app notification that still points there (for example "Cancellation fee paid" for an order). The route has no page of its own any more; it redirects to the case page ([S54](S54-sales-case-page.md), sections 3.6–3.9), where the same order data and actions are shown.
 
 **The user leaves this screen when:** The redirect completes.
 
@@ -22,7 +24,7 @@
 
 ![S37 redirect destination: order case page](img/S37-01-staff-order-detail.png)
 
-The screenshot shows where `/admin/orders/{order_id}` lands: the order's case page (S54). Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
+The screenshot shows where `/admin/orders/{order_id}` lands: the order's case page (S54). Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence. The image shows the case page before the redesign in code `c153acbc` and is out of date.
 
 ## 3. Element inventory
 
@@ -68,7 +70,7 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | Keep this screen as a redirect or record it as merged into S27/S28/S54? See C-04 in `docs/build/spec-sync.md`. | No | Open |
+| 1 | Keep this screen as a redirect or record it as merged into S27/S28/S54? Owner decision 2026-12-22 (C-04): merged into S27/S28; recorded here as merged. | No | Resolved |
 
 ## Completion checklist
 

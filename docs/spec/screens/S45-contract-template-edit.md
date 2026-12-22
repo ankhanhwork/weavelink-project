@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-09](../specs/spec-MFG-09.md) |
 | Route | Sales Admin: `/admin/contracts/templates/{template_id}/edit`; Sales: `/consultant/contracts/templates/{template_id}` (read-only) |
 | Mockup image | img/S45-01-contract-template-edit.png |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2). |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). Updated 2026-12-22 by Claude (spec sync 2, for Long): keyboard-reachable Version history region. |
 
 
 ## 1. Purpose
@@ -35,7 +35,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | 5 | PDF preview | Embedded PDF | Real PDF rendered with "Fixed sample data · SO-MAU-0001", watermark "PREVIEW" / "BẢN XEM TRƯỚC"; "Open PDF in new tab"; "Preview with" | — | "Choose the contract language to see the PDF."; "Enter a name and valid contract terms to see the PDF."; "The PDF is loading… Please wait a few seconds."; "PDF preview failed." |
 | 6 | Save as v{n+1} | Button | "Saving creates v{n+1}. Publish it to use it for new contracts."; "Saved · v{n}" | — | Every save is a new version; nothing is overwritten. |
 | 7 | Publish v{n} | Button | "Save the new version before publishing."; "The latest version is published." | — | — |
-| 8 | Version history | List | Versions with date, "Renamed: …", "Restored from v{n}"; View ("Viewing v{n} from {date} (read-only)", "Back to latest v{n}", "Back to my edits"); Restore (confirm "Restore v{n} as new version v{m}? History is kept; publish it afterwards to use it for new contracts.") | Yes | Contracts keep the version they were generated with. |
+| 8 | Version history | Table (labelled region "Version history" that can take keyboard focus) | Versions with date, "Renamed: …", "Restored from v{n}"; View ("Viewing v{n} from {date} (read-only)", "Back to latest v{n}", "Back to my edits"); Restore (confirm "Restore v{n} as new version v{m}? History is kept; publish it afterwards to use it for new contracts.") | Yes | Contracts keep the version they were generated with. |
 | 9 | Read-only notice | Text | Sales: "Read-only. Only Sales Admin can create or edit templates." | Sales | — |
 
 ## 4. States

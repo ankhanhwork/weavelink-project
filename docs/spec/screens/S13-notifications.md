@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-01](../specs/spec-MFG-01.md) |
 | Route | `/notifications?return_to={route}` on both portals; the same panel also opens as a popover from the bell in the header account menu |
 | Mockup image | img/S13-01-notifications.png |
-| Status | Resolved implementation specification; synced with the website 2026-12-22 |
+| Status | Resolved implementation specification; synced with the website 2026-12-22. Updated 2026-12-22 by Claude (spec sync 2, for Long): batch shortfall and cancellation notices, pay-then-confirm cancellation notices, no notice for the automatic digital approval. |
 
 
 ## 1. Purpose
@@ -60,8 +60,8 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 ### Notification sources (current website)
 
-- **Customer**: order lifecycle events of their own orders (quote, sample, contract ready, payment results, shipment, cancellation request decisions, batch status), design-request decisions and final design delivery. Payloads omit CRM notes and internal discussion.
-- **Sales / Sales Admin**: lead assignment, new design requests, order events grouped per order, cancellation requests, design-service events; Sales Admin also receives refund-required and system configuration activation notices (MFG-12 FR-008).
+- **Customer**: order lifecycle events of their own orders (quote, sample, contract ready, payment results, shipment, cancellation request decisions, batch status), design-request decisions and final design delivery. When a batch falls short or is cancelled, each Customer with a reserved, ready or signed place gets one notice: "Your batch is short" ("The batch did not reach its quantity. Open your order to wait or to order alone.") or "Your batch was cancelled" ("Open your order to order alone or to cancel it."), opening the order, or My orders when the order is unknown (owner answer C-17). When Sales Admin confirms a paid cancellation the Customer gets "Your cancel request was updated". The digital approval recorded automatically when an order is placed sends no notice (MFG-06 BR-010). Payloads omit CRM notes and internal discussion.
+- **Sales / Sales Admin**: lead assignment, new design requests, order events grouped per order, cancellation requests, design-service events; active Sales Admins are told of a pay-then-confirm cancellation: "Cancellation fee paid" ("Check the payment, then confirm the cancellation.") or "Customer cancelled" ("The customer cancelled. No fee was due."), opening the case page (MFG-06 BR-013); Sales Admin also receives refund-required and system configuration activation notices (MFG-12 FR-008).
 - **System Admin**: system configuration activation notices.
 
 An old notification never bypasses current ownership or assignment checks. Marking a notification read does not approve a design, accept a fee, approve a cancellation or change a stage.

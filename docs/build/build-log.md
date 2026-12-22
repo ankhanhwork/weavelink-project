@@ -8754,6 +8754,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Added [ST-E2E-004 run-003](../testing/test_evidence/staff/03_e2e/ST-E2E-004_production-release/run-003_2026-12-22/result.md) with SHA-256 references and eight unchanged screenshots free of contact or transaction details. Kept the other originals private. Updated the Staff case history, defect register, report and development plan. Twelve form items passed. BUG-34 and BUG-50–55 are Verified. BUG-35–38 and BUG-40 remain Resolved for missing steps. The extra contrast observation maps to BUG-57.
 - Offline evidence review only. No live app, provider, database, workflow, deployment or AI service test. No business writes. Release and independently check BUG-56–60 separately. Lead closure and full acceptance remain open.
 
+## 2026-12-22 18:12 +07:00 · Long / Claude Code · dev-long-spec-sync-2 · Incremental spec sync to 1ae5be3d
+
+- Read only `b2da9ff5..1ae5be3d` (PR #176–#204, 20 new migrations) and the owner's answers to C-02, C-04, C-06, C-10–C-15, C-17, C-18, C-20, C-26. Updated module specs MFG-01, 04–12, 42 screen specs, new S58 (My quote requests) and S59 (Account activation), function list (123 IDs), screen list (59), use cases (54), PRD labels (C-18 accepted), data model (107 tables, ERD 79 business tables, 133 relationships) and development plan counts.
+- Answers that the code does not match yet, and other gaps, are open questions C-27 to C-41 in [spec-sync](spec-sync.md#8-cần-hỏi). Screenshots were not recaptured; the out-of-date list is in spec-sync §9.
+- Checks: relative links in changed Markdown 0 broken; `check_end_to_end_traceability.py` PASS; Mermaid blocks render; `check_data_package.py` still FAIL (expects 75 tables, C-19). No code, tests, `data/seed/` or secrets touched.
+
 ## 2026-12-22 18:46 +07:00 · ak / Claude Code · dev-ak-svg-order-check · Vector logo order checked end to end
 
 - Task: the owner asked for a test order with a vector logo and a check of Staff "Download SVG".

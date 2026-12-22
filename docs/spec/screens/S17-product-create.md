@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-04](../specs/spec-MFG-04.md) |
 | Route | `/admin/products/new?from={list url}` |
 | Mockup image | img/S17-01-product-create.png |
-| Status | Resolved implementation specification; synced with the website 2026-12-22 |
+| Status | Resolved implementation specification; synced with the website 2026-12-22; spec sync 2 (2026-12-22, Claude for Long): product content language |
 
 
 ## 1. Purpose
@@ -31,7 +31,7 @@ The editor has six tabs; each tab lists its own fields.
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
 | 1 | Heading | Heading | "Catalog / Products / New", "New product", status line "Will be saved as Draft · Made to order" | Yes | — |
-| 2 | Basics tab | Fields | Product name, SKU, Category → Sub-category (from S52), Branch, Audience (Unisex / Men / Women), Collar style, Sleeve style, Industries, Garment subtype, Description, Curated keywords | Name, SKU, sub-category, branch to publish | SKU unique; category codes allowlisted. |
+| 2 | Basics tab | Fields | "Product content language" choice Tiếng Việt / English, then Product name, Description, Curated keywords, Garment subtype, Collar style, Sleeve style in the chosen language; SKU, Category → Sub-category (from S52), Branch, Audience (Unisex / Men / Women), Industries. Category, branch, sub-category, industry and material names are shown in the staff language (S52 English names when English) | Name (Vietnamese), SKU, sub-category, branch to publish | SKU unique; category codes allowlisted. The English copy is optional (MFG-04 BR-021): name ≤120, description ≤10000, keywords ≤2000, subtype ≤120, collar and sleeve style ≤60 characters; an error on an English field opens the Basics tab with English selected. |
 | 3 | Pricing tab | Fields | Base unit price (VND), MOQ (total garments), Per-order capacity (garments), optional unit cost, Quantity tiers (Add tier / Remove tier: from–to and customer price per garment) | Yes to publish | Whole numbers in VND; MOQ 10..capacity (MFG-04 BR-002); tiers default to 10–49 / 50–99 / 100–299 / 300–499 at 100 / 95 / 90 / 85 %; with a unit cost every tier keeps at least a 30 % margin (BR-018). |
 | 4 | Sizes, colours, fabrics tab | Fields | Sizes, colours, materials with per-garment surcharges, colours per fabric ("No colour library for this fabric yet.") | Yes to publish | At least one size, colour and material. |
 | 5 | Printing tab | Fields | Print options (PrintMethod / PrintSide with label and surcharge; Add option / Remove option), Print areas: a calibrated 2D template per garment side and drawn no-print shapes (see S19) | Print options to publish | Surcharges are integers. |

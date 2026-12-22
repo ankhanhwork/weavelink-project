@@ -9,12 +9,12 @@
 | Belongs to module | [MFG-06](../specs/spec-MFG-06.md) |
 | Route | `/orders/summary?quote_id={id}` |
 | Mockup image | `img/S33-01-order-summary.png` |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2). |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). Updated 2026-12-22 by Claude (spec sync 2, for Long): checkout layout, quote panel, next steps without a digital approval, logo print check, Dony-priced quotes. |
 
 
 ## 1. Purpose
 
-**Shown when:** After [S30](S30-create-order.md) (or [S31](S31-production-option.md) for a batch-eligible quote). The Customer reviews the server-calculated quote and places the order. For a sample revision the page is "Revised Sample Quote" and applies the new design to the existing order.
+**Shown when:** After [S30](S30-create-order.md) (or [S31](S31-production-option.md) for a batch-eligible quote), or after "Order at this price" on My quote requests (a Dony-priced quote, MFG-06 BR-024). The Customer reviews the server-calculated quote and places the order. For a sample revision the page is "Revised Sample Quote" and applies the new design to the existing order.
 
 **The user leaves this screen when:** "Place order" succeeds (to the new order, [S35](S35-customer-order-detail.md)), they choose an "Edit …" link (back to S30), or "My orders" (S34).
 
@@ -28,14 +28,14 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Heading | Heading | "Order Summary"; "Review the server-calculated quote before creating your order." (revision: "Revised Sample Quote", "Review the server-calculated quote before applying the new design to this order.") | Yes | — |
-| 2 | Order details | Facts | Product, design, Quantities; "Edit order details" | Yes | — |
-| 3 | Information printed in the contract | Facts | Buyer legal name and type; Company name / Full name, Tax ID, Registered business address / Contract address, Contract signer; "Edit contract details" | Yes | — |
-| 4 | Citizen ID number (CCCD) * | Input | Individual only | Yes (Individual) | "Enter the 12 digits on your citizen ID card." Sent only with Place order; never prefilled or stored on the quote. |
-| 5 | Delivery | Facts | Recipient, Recipient phone, Delivery address, Phone or Zalo, Email; "Edit delivery details" | Yes | — |
-| 6 | Price | Totals | Merchandise subtotal, Flexible discount (legacy), Sample fee, Design service fee, Shipping, Total; "Standard: 7 calendar days from verified deposit" or the batch line "Batch {target}: you join for free now; you sign and pay the deposit after the batch closes. Delivery date is an estimate." | Yes | Server values only. |
-| 7 | What happens next | Ordered list | Dony reviews your digital design → You approve it, then a physical sample is sent (or "if required, approve your sample") → Approve the sample, sign the contract, pay the deposit (batch: "When the batch closes, sign the contract and pay the deposit") | Yes | — |
-| 8 | Place order / Accept revised quote | Submit | "Submitting…" | Yes | Idempotency-Key. A stale quote shows "Refresh quote". |
+| 1 | Heading | Heading | Breadcrumb "My orders / Order Summary", kicker "My account", "Order Summary"; "Check your design, contract and delivery details before placing your order." (revision: "Revised Sample Quote", "Review the server-calculated quote before applying the new design to this order.") | Yes | — |
+| 2 | 1 {Product name} | Section | Front and back images (for a design delivered by Dony, the delivered mockup images), Fabric, Fabric colour, Print method, Print side; Quantities; Physical sample (None, Requested, Required); Production terms ("Standard: 7 calendar days from verified deposit", the batch line "Batch {target} · Free registration. Delivery is an estimate until the batch closes.", or legacy flexible terms) | Yes | — |
+| 3 | 2 Information printed in the contract | Facts | Buyer; Company name / Full name; Tax ID; Registered business address / Contract address; Contract signer; Phone or Zalo; Email; "Edit contract details" | Yes | — |
+| 4 | Citizen ID number (CCCD) * | Input | Individual only; "12 digits, used only in your contract. No photo is needed." | Yes (Individual) | "Enter the 12 digits on your citizen ID card." Sent only with Place order; never prefilled or stored on the quote. |
+| 5 | 3 Delivery | Facts | Recipient ("(you)" when it is the buyer), Recipient phone, Delivery address; "Edit delivery details" | Yes | — |
+| 6 | Your quote | Sticky panel | Product name; Total quantity; Price per garment (when the subtotal divides evenly); Merchandise subtotal, Flexible discount, Shipping, Tax, Design service fee, Sample fee ("Free" or the amount; omitted when there is no sample), Total; "Quote expires {date time}" | Yes | Server values only. A Dony-priced quote shows the Dony total. |
+| 7 | What happens next | Ordered list | "Receive and approve sample" (only with a sample), then "Sign the contract" and "Pay the deposit" (batch: "When the batch closes, sign the contract and pay the deposit"). There is no digital-approval step (MFG-06 BR-001). | Yes | — |
+| 8 | Place order / Accept revised quote | Submit | "Submitting…"; "Edit order details" | Yes | Idempotency-Key. A stale quote shows "Refresh quote". |
 
 ## 4. States
 
@@ -44,12 +44,13 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | Loading | "Loading your server quote…" | Read pending |
 | Stale quote | "Refresh quote" | `QUOTE_STALE` (prices or rules changed) |
 | Submit failed | "Could not submit order." | Server error |
+| Logo too small | "LOW_RESOLUTION_LOGO: A logo is too small for its print size. It needs to be at least {n} pixels wide. Edit the design to replace it." | A Customer-uploaded logo below 150 dpi at its print size (MFG-06 BR-025) |
 
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Place order | Activate | Creates the order in AwaitingDigitalApproval; the lead gets an order card on the pipeline | S35 |
+| 1 | Place order | Activate | Checks the Customer's logos (BR-025), then creates the order with the digital approval already recorded: `DigitalDesignApproved`, or `PendingContract` when there is no sample; the lead gets an order card on the pipeline | S35 |
 | 2 | Edit links | Activate | Back to the form with the quote | S30 |
 | 3 | My orders | Activate | Navigate | S34 |
 
@@ -67,6 +68,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 1. An Individual without a 12-digit citizen ID cannot place the order.
 2. A quote whose prices changed asks the Customer to refresh before placing.
+3. A 20-piece order without a sample is created at `PendingContract`; a 60-piece order at `DigitalDesignApproved`.
 
 ## 7. Linked requirements
 

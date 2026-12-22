@@ -2,9 +2,9 @@
 
 | Field | Value |
 |---|---|
-| Status | Approved by Client, 2026-09-30; synced with the website 2026-12-22 (spec-sync step 5) |
+| Status | Approved by Client, 2026-09-30; synced with the website 2026-12-22 (spec-sync step 5; spec sync 2 with the code at `1ae5be3d`, 2026-12-22, Claude (spec sync 2, for Long)); label changes in section 7 accepted by the owner 2026-12-22 (spec-sync C-18) |
 | Role | Single source for MVP release priority. Module specs, `docs/spec/docs/screen-list.md` and screen Priority fields use the same labels. |
-| Size | 12 modules, 53 use cases (52 active), 122 function IDs (116 active), 57 screens (54 on the website) |
+| Size | 12 modules, 54 use cases (53 active), 125 function IDs (119 active), 59 screens (55 on the website) |
 
 ## 1. Priority labels
 
@@ -19,7 +19,7 @@
 
 **Core value.** WeaveLink replaces scattered coordination with one traceable path from product discovery and design to contract, payment, production and delivery. Customers design on the website or ask Dony to design, always see the next step of their order, and can join a batch to pay less for a small order. Staff see every design request and order as part of one lead in the Sales Pipeline. AI helps customers choose and preview products and helps Sales Admin read analytics, but never changes business records.
 
-**MVP scope in one line.** Must is the end-to-end order path: sign up → choose a product → design → order → approve digital design → approve physical sample (when required) → sign contract → pay deposit → production and delivery → pay balance → complete.
+**MVP scope in one line.** Must is the end-to-end order path: sign up → choose a product → design → order (the digital design is approved when ordering) → approve physical sample (when required) → sign contract → pay deposit → production and delivery → pay balance → complete.
 
 - **Must**: required for the end-to-end order path above.
 - **Should**: built immediately after Must; includes the AI features.
@@ -59,9 +59,9 @@ After the initial scope baseline, Group B refined the MVP during detailed specif
 | M-3 | Home, catalog, product detail | MFG-04 | S01, S14, S15 | F-PROD-001, 002 | Bilingual storytelling Home; catalog with filters, sort and pagination; detail with 360° view, tier prices and options |
 | M-4 | Self-design tool | MFG-05 | S20 | F-DES-001 → 003, F-DES-022 | Front/back, up to 5 artworks including text saved as images, mm placement, printing down to the hem inside the garment outline, no-print zones checked in the editor, on Save and at ordering, immutable saved versions |
 | M-5 | Saved-design gallery | MFG-05 | S25 (Saved tab) | F-DES-004 (Saved) | Product and Status filters, grid or table; the Requested tab is Could (C-2) |
-| M-6 | Create order, quote, order summary | MFG-06 | S30, S33 | F-PAY-001 → 003 | Order alone; form prefilled from the latest order; 30-minute server quote; order keeps its own design files; the batch choice S31 is Should (SH-12) |
-| M-7 | Customer orders | MFG-06, MFG-07 | S34, S35 | F-ORD-001 → 004; F-PAY-007, F-PAY-008 | Order cards with progress and next step; digital-design and sample approval or revision; receipt confirmation; cancellation and cancellation requests (MFG-06 BR-013); 5-minute order timer for receipt auto-confirmation and overdue notices |
-| M-8 | Staff orders | MFG-07 | S36, S37 (redirect into S27/S28 List view and the S54 Order tab) | F-ORD-005 → 007 | Sales Admin runs sample, production, shipping, delivery evidence and receipt confirmation on the Customer's behalf; Sales is read-only on assigned customers |
+| M-6 | Create order, quote, order summary | MFG-06 | S30, S33, S58 | F-PAY-001 → 003 | Order alone; form prefilled from the latest order; 30-minute server quote; above the product's maximum a quote request priced by Sales Admin for 7 days and ordered from My quote requests (S58); logos checked for 150 dpi; the digital approval is recorded when the order is placed; order keeps its own design files; the batch choice S31 is Should (SH-12) |
+| M-7 | Customer orders | MFG-06, MFG-07 | S34, S35 | F-ORD-001 → 004; F-PAY-007, F-PAY-008 | Order cards with progress and next step; sample approval or revision (digital approval only for orders placed before 2026-12-22); receipt confirmation; cancellation, cancellation requests and pay-then-confirm cancellation (MFG-06 BR-013); 5-minute order timer for receipt auto-confirmation and overdue notices |
+| M-8 | Staff orders | MFG-07 | S36, S37 (merged into the S27/S28 List view and the S54 case page, spec-sync C-04) | F-ORD-005 → 007 | Sales Admin runs sample, production, shipping, delivery evidence and receipt confirmation on the Customer's behalf; Sales is read-only on assigned customers |
 | M-9 | Contract generation and signing | MFG-09 | S39, S38 (contract section of S35) | F-CONTR-003, 004, 005, 008, 009 | Sales Admin generates from the Active template for the buyer's language and type; the Customer consents, types the matching name, re-enters the password and enters a 10-minute signing code; not a certified digital signature |
 | M-10 | Simulated deposit and balance | MFG-06 | S40 | F-PAY-004 → 006 | Classroom simulation ("Simulate success" / "Simulate failure"); no bank or VNPay; repeated outcomes never settle twice; staff cannot mark an order paid |
 | M-11 | In-app notifications | MFG-01 | S13 | F-USER-012, 013 | Both portals; list, unread filter, mark read, reauthorized links; staff updates grouped per order; no business email |
@@ -111,12 +111,12 @@ The AI features run as n8n workflows that call OpenAI models; each has a call bu
 |---|---|---|---|---|
 | C-1 | Design-rules editor (garment surfaces and no-print zones) | MFG-04 | S19 | F-PROD-007, 008 (rules) |
 | C-2 | Offline design service and final-design publication | MFG-05 | S24, S25 (Requested), S26, S29, S57 | F-DES-005 → 013, 019, 020 (017, 018, 021 retired) |
-| C-3 | Sales Pipeline, assignment, case page and customer CRM | MFG-08 | S27, S28, S54, S55, S56 | F-SALES-001 → 010 |
+| C-3 | Sales Pipeline, assignment, case page, large-order quote pricing and customer CRM; activation of accounts created by Add lead | MFG-08, MFG-01 | S27, S28, S54, S55, S56, S59 | F-SALES-001 → 011, F-USER-014 |
 | C-4 | Contract template administration and regeneration | MFG-09 | S43–S45 | F-CONTR-001, 002, 006, 007 |
 | C-5 | Staff accounts, invitation acceptance and Customer accounts | MFG-03 | S48, S08 (invitation), S51 | F-ACC-001 → 009 |
 | C-6 | Full cancellation/refund, auto-confirmation timer and Overdue — moved to Must (M-7) on 2026-12-22 | MFG-06, MFG-07 | S35, S42, S54 | MFG-06 FR-007, FR-008 (F-PAY-007, F-PAY-008) |
 | C-7 | Analytics journey and conversion, prompt analysis and export | MFG-11 | S47 | F-DA-003, 004, 006 |
-| C-8 | Batch production planning (formerly Order merge); the customer batch choice S31 is SH-12 | MFG-10 | S46, S32 (legacy terms page, spec-sync C-02) | F-MER-004 → 007 |
+| C-8 | Batch production planning (formerly Order merge), including paid orders added to a batch's run; the customer batch choice S31 is SH-12 | MFG-10 | S46; S32 removed 2026-12-22 (spec-sync C-02) | F-MER-004 → 008 |
 
 C-6 stays listed so its ID is kept; MFG-06 BR-019 was retired and the website runs only the full rules (section 2.1). See section 7.
 
@@ -129,16 +129,16 @@ C-6 stays listed so its ID is kept; MFG-06 BR-019 was retired and the website ru
 
 ## 6. MVP done criteria
 
-- A demo Customer completes: sign up → design → order → digital approval → sample receipt and approval (when required) → contract → simulated deposit → receipt → simulated balance → `Completed`.
+- A demo Customer completes: sign up → design → order (digital approval recorded) → sample receipt and approval (when required) → contract → simulated deposit → receipt → simulated balance → `Completed`.
 - A sample revision returns the order to `AwaitingDigitalApproval` with new design/quote versions; prior evidence is kept.
 - No gate can be skipped (contract before sample approval, deposit before contract, balance before receipt).
 - Deposit plus balance equals the contract total in integer VND; a repeated simulated outcome never settles twice.
-- Cancellation follows MFG-06 BR-013: direct while nothing is chargeable, otherwise through a cancellation request decided by Sales Admin; fees owed are kept from the refund or paid as a service fee.
+- Cancellation follows MFG-06 BR-013: direct while nothing is chargeable, otherwise through a cancellation request decided by Sales Admin; fees owed are kept from the refund or paid as a service fee; an order from a design-service request or with a sample record is cancelled only after a Sales Admin confirms the fee the Customer paid (pay-then-confirm).
 - Sales sees only assigned-customer orders; Sales Admin sees all; a Customer sees only their own orders.
 
 ## 7. Label changes after approval
 
-These labels differ from the scope approved on 2026-09-30. They follow the module and screen specs synced with the website; the owner's confirmation is open (spec-sync C-18).
+These labels differ from the scope approved on 2026-09-30. They follow the module and screen specs synced with the website; the owner accepted them on 2026-12-22 (spec-sync C-18). The rows marked "spec sync 2" were added after that answer and still need the owner's confirmation.
 
 | Item | Approved label | Current label | Reason |
 |---|---|---|---|
@@ -150,3 +150,8 @@ These labels differ from the scope approved on 2026-09-30. They follow the modul
 | Customer accounts S51 (F-ACC-009), case page S54 (F-SALES-009), customer directory and profile S55/S56 (F-SALES-010), design-request triage S57 | — (new) | Could | DBIZ3 extensions in MFG-03, MFG-08 and MFG-05 |
 | S02 About Dony | Should | Should — removed 2026-12-20 | Owner removed the page (spec-sync C-01) |
 | S49, S50 | Won't | Won't — built | Built on the website although excluded from the release scope |
+| S58 My quote requests (MFG-06 BR-024, in F-PAY-002) | — (new) | Must (M-6) | spec sync 2: large orders above the product's maximum are priced by Dony; MFG-06 lists the screen as Must |
+| S59 account activation (F-USER-014), large-order quote pricing (F-SALES-011) | — (new) | Could (C-3) | spec sync 2: DBIZ3 extensions in MFG-01 and MFG-08, labelled with the Sales Pipeline's "+ Add lead" and quote cards (MFG-01 open question 3) |
+| Paid orders added to a batch's run (F-MER-008) | — (new) | Could (C-8) | spec sync 2: DBIZ3 extension in MFG-10 (FR-009), on the S46 batch page |
+| S32 Production terms (legacy) | Could (C-8) | Could — removed 2026-12-22 | Owner removed the page; `/orders/merge/terms` redirects to `/orders` (spec-sync C-02) |
+| S36, S37 Staff order list and detail | Must (M-8) | Must — merged into S27/S28/S54 2026-12-22 | Owner decision (spec-sync C-04) |
