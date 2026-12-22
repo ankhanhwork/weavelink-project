@@ -4,7 +4,7 @@ import {useEffect,useState} from "react";
 
 // MFG-10 v5.0 S35: batch status of one order, and switching to order alone when the batch is short or cancelled.
 type Info={state:string;status:string;target:number;floor:number;ready:number;reserved:number;signed:number;closes_on:string;signing_deadline:string|null;extended:boolean;
- batch_subtotal_vnd:number;alone_subtotal_vnd:number;can_order_alone:boolean};
+ batch_subtotal_vnd:number;alone_subtotal_vnd:number;can_order_alone:boolean;official_delivery?:string|null};
 const vnd=(n:unknown)=>`${Number(n??0).toLocaleString("vi-VN")} VND`;
 const day=(d:string)=>new Date(`${d}T00:00:00`).toLocaleDateString("vi-VN");
 function message(b:Info){
@@ -32,6 +32,7 @@ export function BatchPanel({orderId,onChanged,onLoaded}:{orderId:string;onChange
   <p>{message(b)}</p>
   <p className="order-muted">Ready {b.ready} · waiting for sample {b.reserved} · signed {b.signed} · target {b.target} (minimum {b.floor})</p>
   <p className="order-muted">Batch price {vnd(b.batch_subtotal_vnd)} · ordering alone {vnd(b.alone_subtotal_vnd)}</p>
+  {b.official_delivery&&<p>Official delivery date: <b>{day(b.official_delivery)}</b></p>}
   {error&&<p role="alert" className="order-alert">{error}</p>}
   {b.can_order_alone&&<button type="button" className="order-outline" disabled={busy} onClick={alone}>{busy?"Switching…":"Order alone instead"}</button>}
  </section>;

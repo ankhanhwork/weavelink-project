@@ -67,14 +67,6 @@ export function Configuration() {
       <div className="staff-accounts-actions"><button className="staff-accounts-primary" disabled={busy}>{busy ? "Saving…" : "Save settings"}</button></div>
     </form>
     <div className="staff-accounts-card">
-      <h2>Fixed policies (read-only)</h2>
-      <dl className="system-facts">
-        <dt>Production policy</dt><dd>{config.policies.policy_version}</dd>
-        <dt>Flexible production incentive</dt><dd>{config.policies.flexible_incentive}</dd>
-        <dt>Waiting and production time</dt><dd>{config.policies.waiting}</dd>
-      </dl>
-    </div>
-    <div className="staff-accounts-card">
       <h2>Backup and restore</h2>
       <p>{config.backup.reason}</p>
     </div>

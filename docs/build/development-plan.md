@@ -799,3 +799,11 @@ Các số §11–63 là số cũ, không phải thứ tự task mới. Hai mục
 - Theo yêu cầu của thành viên nhóm (Ngọc Anh): mã số thuế của khách công ty phải là 10 chữ số, hoặc 10 chữ số + "-" + 3 chữ số với chi nhánh (`0101234567-001`). Dấu cách và dấu chấm được bỏ; 13 chữ số liền được tự thêm dấu gạch.
 - Kiểm tra cả trên form S30 và server (`packages/domain/orders/buyer-input.ts`). Không kiểm tra chữ số kiểm tra (checksum) và không tra cứu cơ quan thuế.
 - Khác với `docs/spec/screens/S30-create-order.md` (1–50 ký tự); spec chưa sửa. Đơn cũ không bị đổi; MST cũ sai định dạng được điền sẵn sẽ báo lỗi để khách sửa.
+
+## Owner decision 2026-12-22 — staff silent merge
+
+Sales Admin may sew a paid order in a batch run without the Customer joining the batch (beyond spec MFG-10; spec not edited). Staff only; the order keeps its price and due date.
+
+## Owner decisions 2026-12-22 — answers to the spec-sync questions
+
+C-02 retired terms page redirects; C-06 minimum is 10, an accepted design fee ends free cancellation; C-10 the Customer pays the fee, Sales Admin confirms, then the order is cancelled; C-11 official delivery date after a batch closes; C-12 no-answer samples are warned and closed by staff, never automatically; C-14 retired policies hidden; C-17 notify Customers of a short or cancelled batch; C-20 add the foreign keys; C-13, C-15, C-26 fix. C-04, C-18 confirmed.

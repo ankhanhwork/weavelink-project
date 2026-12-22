@@ -270,14 +270,14 @@ export async function requestSigningChallenge(request:Request,id:string){try{ori
 // Cancel requests (owner decision 2026-12-19). The database holds every rule; these only pass the Customer's own call through.
 const cancellationFailure=(e:unknown)=>{const code=(e as {code?:string}).code;return error(code==="P0002"?new DesignError(404,"NOT_FOUND","Not found."):code==="23514"||code==="23505"?new DesignError(409,"CANCELLATION_CONFLICT","The cancel request changed. Reload the page."):e);};
 const cancellationSubject=(order:unknown,request:unknown)=>{const id=order??request;if((order!=null)===(request!=null)||typeof id!=="string"||!uuid.test(id))throw new DesignError(422,"INVALID_INPUT","Choose an order or a design request.");return [order??null,request??null] as const;};
-export async function readCancellation(request:Request){try{const q=new URL(request.url).searchParams,[order,design]=cancellationSubject(null,q.get("request_id"));return await owner(request,async client=>Response.json((await client.query("select app_private.cancellation_view($1,$2) as v",[order,design])).rows[0].v,{headers}));}catch(e){
+export async function readCancellation(request:Request){try{const q=new URL(request.url).searchParams,[order,design]=cancellationSubject(q.get("order_id"),q.get("request_id"));return await owner(request,async client=>Response.json((await client.query("select app_private.cancellation_view($1,$2) as v",[order,design])).rows[0].v,{headers}));}catch(e){
  // The cancel-request part of the database may not be applied yet: keep the direct cancellation.
  if((e as {code?:string}).code==="42883")return Response.json({needs_approval:false,current:null},{headers});
  return cancellationFailure(e);}}
-export async function writeCancellation(request:Request){try{origin(request);return await owner(request,async(client,actor)=>{const b=await body(request),[order,design]=cancellationSubject(null,b.request_id),reason=cancellationReason(b.reason);if(!Number.isSafeInteger(b.due_vnd))throw new DesignError(422,"INVALID_INPUT","Reload the page and try again.");
+export async function writeCancellation(request:Request){try{origin(request);return await owner(request,async(client,actor)=>{const b=await body(request),[order,design]=cancellationSubject(b.order_id,b.request_id),reason=cancellationReason(b.reason);if(!Number.isSafeInteger(b.due_vnd))throw new DesignError(422,"INVALID_INPUT","Reload the page and try again.");
  const result=(await client.query("select app_private.cancellation_confirm($1,$2,$3,$4) as v",[order,design,reason,b.due_vnd])).rows[0].v;
- // Same transaction: the order is cancelled (contract voided, deposit refunded) or nothing changes.
- if(order){const o=(await client.query("select * from app_private.orders where order_id=$1 and customer_id=$2 for update",[order,actor])).rows[0];if(o.status!=="Cancelled")await cancelOrder(client,actor,o,reason);}
+ // A paid fee waits for Sales Admin. With nothing to pay the order is cancelled in the same transaction.
+ if(order&&result.status==="Approved"){const o=(await client.query("select * from app_private.orders where order_id=$1 and customer_id=$2 for update",[order,actor])).rows[0];if(o.status!=="Cancelled")await cancelOrder(client,actor,o,reason);}
  return Response.json(result,{headers});});}catch(e){return cancellationFailure(e);}}
 
 export async function actOnOrder(request:Request,id:string){try{origin(request);if(!uuid.test(id))throw new DesignError(404,"NOT_FOUND","Order not found.");return await owner(request,async(client,actor)=>{

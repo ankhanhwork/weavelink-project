@@ -83,7 +83,7 @@ export function LeadRequests({requests,consultationId,admin=false,assessor=false
  if(!requests.length)return <p className="lead-requests-empty">No design request yet. The Customer creates one at S24.</p>;
  return <ol className="lead-requests">{requests.map(r=><li key={r.request_id} className={awaitingAssessment(r.state)?"is-awaiting":""}>
   <header><b>Request {`YC-${r.request_id.slice(0,8).toUpperCase()}`}</b>{showState&&<span className={`lead-request-state is-${r.state.toLowerCase()}`}>{stateLabel[r.state]??r.state}</span>}<small>Submitted {when(r.created_at)}</small></header>
-  {r.state==="Cancelled"&&<CustomerCancelled requestId={r.request_id}/>}
+  <CustomerCancelled requestId={r.request_id} canConfirm/>
   <Properties rows={([["Requirements",r.requirements,true],["Quantity",r.estimated_quantity],["Requested deadline",r.requested_deadline?day(r.requested_deadline):null],["Company",r.company_name],["Phone / Zalo",r.contact_phone],["Email",r.contact_email],["Call at",r.preferred_contact_time?contactTimes[r.preferred_contact_time]:null],
     ["Assessment note",r.rationale,true],["Rejection reason",r.rejection_reason,true],["Design fee",r.complexity?requestFee(r):null],["Design delivery date",r.committed_due_at&&!["Assigned","InProgress"].includes(r.state)?requestDue(r):null]] as [string,ReactNode,boolean?][]).filter(x=>x[1]!==null&&x[1]!==undefined&&x[1]!=="")}/>
   {["Assigned","InProgress"].includes(r.state)&&!lost&&(admin||assessor)&&<DueControl key={`${r.request_id}:${r.version}`} r={r} onDone={onChanged}/>}

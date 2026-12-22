@@ -1,6 +1,6 @@
 // MFG-10 v5.1: the Batch policy a Customer must accept before joining a batch. Figures come from the live Staff
 // settings; everything else restates the spec rules (BR-001…BR-017, US-1…US-4). Bump the version when the wording changes.
-export const BATCH_POLICY_VERSION = "batch-2026-12-20";
+export const BATCH_POLICY_VERSION = "batch-2026-12-22";
 
 export type PolicyRules = { floorPercent: number; minOrders: number; customerSharePct: number; openDays: number };
 export type PolicySection = { title: string; items: string[] };
@@ -30,7 +30,7 @@ export function batchPolicySections(r: PolicyRules): PolicySection[] {
     { title: "5. Samples", items: [
       "If your order needs or you request a sample, Dony makes and ships it while the batch is open. Your garments count as Ready only after you approve the sample. An order without a sample is Ready as soon as you join.",
       "A batch never waits for a sample. Registering with a sample closes 5 working days before the closing date (6 working days outside Dony's city).",
-      "You must approve the sample or ask for a revision within 1 working day after you receive it. Otherwise the order closes automatically, the sample fee is kept and the sample stays valid for 30 days.",
+      "Please approve the sample or ask for a revision within 1 working day after you receive it. If you do not answer, we send you a warning, and Dony staff may then close the order. The order never closes automatically; if staff close it, the sample fee is kept.",
       "A revision is offered only if it can finish at least 1 working day before the closing date; otherwise your order moves to the next batch.",
       "If you dislike the sample for any reason you leave the batch and lose only the sample fee.",
     ] },

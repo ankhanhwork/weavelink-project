@@ -7,7 +7,7 @@ const en = {
     line1: "One thread.", line2a: "Every ", line2b: "uniform.",
     lead: "From a workshop in Bình Chánh, Dony sews uniforms for gyms, taxis, resorts and factories. Turn the garment, pick a colour, then design your own team's uniform in WeaveLink.",
     design: "Design your uniform", talk: "Contact us",
-    stats: [["100+", "garment workers"], ["4", "production lines"], ["30", "pieces minimum"]],
+    stats: [["100+", "garment workers"], ["4", "production lines"], ["10", "pieces minimum"]],
   },
   outfit: {
     garments: ["T-shirt", "Polo", "Office shirt", "Work jacket", "Safety vest", "Cap"],
@@ -31,7 +31,7 @@ const en = {
     lead: "Our own workshops handle every step, from the first cut to the final check, so one team answers for the whole order.",
     source: "Source",
     order: "Example order: 120 navy polos, our logo embroidered on the chest.",
-    badges: ["12 embroidery machines", "100+ garment workers", "4 production lines", "From 30 pieces"],
+    badges: ["12 embroidery machines", "100+ garment workers", "4 production lines", "From 10 pieces"],
   },
   work: {
     name: "Who we sew for", title: "One thread, many teams.",
@@ -82,7 +82,7 @@ const en = {
     addressLabel: "Address", hoursLabel: "Opening hours", call: "Call us",
     mapTitle: "Dony's workshop on Google Maps",
     prepTitle: "What helps us quote faster",
-    prep: [["Product", "T-shirts, polos, shirts, jackets, caps or aprons, or a garment you have in mind."], ["Quantity", "A rough number of pieces and sizes. Orders start from 30 pieces."], ["Logo & colours", "Your logo file, brand colours and where the logo should go."]],
+    prep: [["Product", "T-shirts, polos, shirts, jackets, caps or aprons, or a garment you have in mind."], ["Quantity", "A rough number of pieces and sizes. Orders start from 10 pieces."], ["Logo & colours", "Your logo file, brand colours and where the logo should go."]],
   },
 };
 
@@ -91,7 +91,7 @@ const vi: typeof en = {
     line1: "Một\nđường chỉ.", line2a: "Mọi bộ\n", line2b: "đồng phục.",
     lead: "Từ xưởng may ở Bình Chánh, Dony may đồng phục cho phòng gym, hãng taxi, khu nghỉ dưỡng và nhà máy. Xoay thử chiếc áo, chọn màu, rồi tự thiết kế đồng phục cho đội của bạn trên WeaveLink.",
     design: "Thiết kế đồng phục", talk: "Liên hệ",
-    stats: [["100+", "công nhân may"], ["4", "chuyền sản xuất"], ["30", "sản phẩm tối thiểu"]],
+    stats: [["100+", "công nhân may"], ["4", "chuyền sản xuất"], ["10", "sản phẩm tối thiểu"]],
   },
   outfit: {
     garments: ["Áo thun", "Áo polo", "Sơ mi", "Áo khoác", "Áo phản quang", "Mũ lưỡi trai"],
@@ -115,7 +115,7 @@ const vi: typeof en = {
     lead: "Mọi công đoạn, từ nhát cắt đầu tiên đến khâu kiểm hàng cuối cùng, đều do xưởng của chúng tôi đảm nhận. Một đội chịu trách nhiệm cho cả đơn hàng.",
     source: "Nguồn",
     order: "Ví dụ: 120 áo polo xanh navy, thêu logo công ty trên ngực trái.",
-    badges: ["12 máy thêu", "Hơn 100 công nhân", "4 chuyền sản xuất", "Từ 30 sản phẩm"],
+    badges: ["12 máy thêu", "Hơn 100 công nhân", "4 chuyền sản xuất", "Từ 10 sản phẩm"],
   },
   work: {
     name: "Khách hàng của Dony", title: "Một đường chỉ, nhiều đội ngũ.",
@@ -166,7 +166,7 @@ const vi: typeof en = {
     addressLabel: "Địa chỉ", hoursLabel: "Giờ làm việc", call: "Gọi xưởng",
     mapTitle: "Xưởng may Dony trên Google Maps",
     prepTitle: "Thông tin giúp báo giá nhanh hơn",
-    prep: [["Sản phẩm", "Áo thun, polo, sơ mi, áo khoác, mũ, tạp dề hoặc mẫu bạn đang hình dung."], ["Số lượng", "Số lượng và size ước tính. Dony nhận đơn từ 30 sản phẩm."], ["Logo & màu sắc", "File logo, màu thương hiệu và vị trí muốn đặt logo."]],
+    prep: [["Sản phẩm", "Áo thun, polo, sơ mi, áo khoác, mũ, tạp dề hoặc mẫu bạn đang hình dung."], ["Số lượng", "Số lượng và size ước tính. Dony nhận đơn từ 10 sản phẩm."], ["Logo & màu sắc", "File logo, màu thương hiệu và vị trí muốn đặt logo."]],
   },
 };
 

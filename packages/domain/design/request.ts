@@ -53,7 +53,8 @@ export function requestPrefill(lastType:string|null,last:Record<string,string>|n
   if(declared.contact_email)out.contact_email=declared.contact_email;
   return Object.keys(out).length?out:null;
 }
-export function canCancelRequest(state:string,assignee:string|null){return assignee===null&&["Submitted","UnderReview","FeeProposed","Approved"].includes(state);}
+// An accepted design fee ends free cancellation (owner decision 2026-12-22).
+export function canCancelRequest(state:string,assignee:string|null,acceptedFee:number|null=null){return acceptedFee===null&&assignee===null&&["Submitted","UnderReview","FeeProposed","Approved"].includes(state);}
 
 // S27 Design Consultation Summary: a committed due date is only expected once a request is eligible (Approved or
 // active); "Missing" is never overdue, and only Assigned/InProgress requests can be Overdue (S27 §3.11, badge rule 1).

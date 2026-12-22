@@ -14,12 +14,14 @@ export function orderApprovalUnits(orders:ApprovalOrder[],observedUntil:string){
  return orders.map(order=>{
   const events=order.events.filter(e=>at(e)<=cutoff).sort((a,b)=>at(a)-at(b));
   const digital=events.filter(e=>e.event_type==='DigitalDesignApproved'),samples=events.filter(e=>e.event_type==='SampleApproved');
+  // An order without a physical sample passes that stage at the moment the sample was skipped.
+  const skipped=events.filter(e=>e.event_type==='SampleSkipped');
   const sameVersion=(a:Event,b:Event)=>!!a.design_version_id&&a.design_version_id===b.design_version_id&&at(a)<=at(b);
   // A deposit after cancellation is a late receipt (MFG-06 BR-013), never an accepted-deposit conversion.
   const cancelledAt=events.find(e=>e.event_type==='OrderCancelled');
   const next=(after:string|null,match:(e:Event)=>boolean,before=Infinity)=>after===null?null:events.find(e=>match(e)&&at(e)>=Date.parse(after)&&at(e)<before)?.created_at??null;
   const chains=digital.map(d=>{
-   const sample=samples.filter(s=>sameVersion(d,s))[0]?.created_at??null;
+   const sample=samples.filter(s=>sameVersion(d,s))[0]?.created_at??skipped.find(s=>at(s)>=at(d))?.created_at??null;
    const ready=next(sample,e=>e.event_type==='ContractGenerated'),signed=next(ready,e=>e.event_type==='ContractSigned');
    const deposit=next(signed,e=>e.event_type==='DemoPaymentSucceeded'&&e.purpose==='DEPOSIT',cancelledAt?at(cancelledAt):Infinity);
    const production=next(deposit,e=>e.event_type==='ProductionStarted'),receipt=next(production,e=>e.event_type==='CustomerReceiptConfirmed'||e.event_type==='ReceiptAutoConfirmed');
