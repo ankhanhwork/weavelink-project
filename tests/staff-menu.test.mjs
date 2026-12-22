@@ -19,6 +19,7 @@ test("simultaneous Staff grants show the union of their menus once",()=>{
 test("the expanded sidebar groups each role with all of its own links",()=>{
  const groups=groupsFor(["SystemAdmin","Sales","SalesAdmin"]);
  assert.deepEqual(groups.map(group=>group.label),["Sales Admin","Sales","System Admin"]);
+ assert.deepEqual(groups.map(group=>group.short),["S.Ad","Sales","Sys.Ad"]);
  for(const group of groups)assert.deepEqual(group.links.map(link=>link.href),hrefs(group.role));
  assert.deepEqual(groupsFor(["Sales"]).map(group=>group.label),["Sales"]);
  assert.deepEqual(groupsFor([]),[]);

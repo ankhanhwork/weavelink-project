@@ -8307,3 +8307,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck and 514 tests passed on the final code. On localhost, signed-out requests to the three new API routes returned 401 and the page redirected to sign-in. The owner signed in with an account holding Sales, Sales Admin and System Admin (active capability SalesAdmin). The Sales list showed 12 Published products with 12 covers even when Draft was requested; detail tabs, no-print zones, Vietnamese wording and 375 px width were reviewed. The detail response held no cost or production fields, unknown IDs returned 404 and POST returned 405. The Sales Admin list kept its tabs, row menus and create action, and the editor kept its six tabs and drawing tools after a retry. No product was changed. The Staff production build passed.
 - Service usage: no migration, workflow run or deployment.
 - Remaining: browser check with a Sales-only account; its access is covered by automated tests only. The development database was intermittently slow, with some 503 responses during connection timeouts.
+
+## 2026-12-22 11:46 +07:00 · ak / Claude Code · dev-ak-sales-product-view
+
+- Task: owner-approved role groups on the collapsed Staff sidebar, labelled S.Ad, Sales and Sys.Ad.
+- Changed: staff-shell.tsx uses the same expandable groups in both sidebar modes and drops the flat icon list that repeated Pipeline, Customer, Contract and Product; staff-menu.ts holds the short labels; globals.css styles the collapsed groups and lets a tall menu scroll; staff-menu.test.mjs covers the labels. Tooltips give the full page and role name. An account with one role sees icons only.
+- Checks: Staff typecheck and 514 tests passed. On localhost with a three-role account, checked the labels, tooltips, opening and closing groups, keeping open groups when switching modes, a 600 px high window and the phone menu.
+- Service usage: no migration, workflow run or deployment.
+- Remaining: the one-role view was not checked in a browser. Staff accounts and Customer accounts still share one icon.
