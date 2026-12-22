@@ -50,7 +50,7 @@ const icon=(d:string)=><svg viewBox="0 0 24 24" width="20" height="20" fill="non
 const railIcons={product:icon("M8 3 4 5.5 2.5 10l3 1.2V21h13V11.2l3-1.2L20 5.5 16 3a4 4 0 0 1-8 0Z"),upload:icon("M12 15V4m0 0-4 4m4-4 4 4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"),layers:icon("m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"),history:icon("M3 12a9 9 0 1 0 3-6.7M3 4v4h4m5-1v5l3 2"),text:icon("M5 6V4h14v2M12 4v16m-3 0h6"),download:icon("M12 4v11m0 0-4-4m4 4 4-4M5 19h14")};
 const lockIcon=(locked:boolean)=><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d={locked?"M8 11V8a4 4 0 0 1 8 0v3":"M8 11V8a4 4 0 0 1 7.5-2"}/></svg>;
 const swatchHex:Record<string,string>={White:"#ffffff",Black:"#1c1c1c",Navy:"#263442",Grey:"#a3a8af",Burgundy:"#7a1f2b","Royal blue":"#2453a6",Yellow:"#f2c230",Orange:"#eb6e1f",Green:"#2e8b57","Khaki grey":"#6e7378"};
-export function DesignWorkspace({materialVariants=[],productId,designId,back,initialMode="design",linkedArtwork,fromOrder=false,autoCheck=false,trackingEnabled=false,tryOnEnabled=false}:{materialVariants?:{material:string;product_id:string;base_unit_price_vnd:number}[];productId:string;designId?:string;back:string;initialMode?:"design"|"mockups"|"try-on";linkedArtwork?:string;fromOrder?:boolean;autoCheck?:boolean;trackingEnabled?:boolean;tryOnEnabled?:boolean}){
+export function DesignWorkspace({materialVariants=[],productId,designId,back,initialMode="design",linkedArtwork,fromOrder=false,autoCheck=false,trackingEnabled=false,tryOnEnabled=false,initialMaterial,initialColour}:{initialMaterial?:string;initialColour?:string;materialVariants?:{material:string;product_id:string;base_unit_price_vnd:number}[];productId:string;designId?:string;back:string;initialMode?:"design"|"mockups"|"try-on";linkedArtwork?:string;fromOrder?:boolean;autoCheck?:boolean;trackingEnabled?:boolean;tryOnEnabled?:boolean}){
   const [optionNotice,setOptionNotice]=useState("");
   const [rules,setRules]=useState<Rules|null>(null),[draft,setDraft]=useState<Configuration>({color:"",material:"",print_method:"",placements:[]});
   const [artworks,setArtworks]=useState<Artwork[]>([]),[selected,setSelected]=useState<string|null>(null),[side,setSide]=useState<PrintSide>("Front");
@@ -190,7 +190,7 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
           setError("NOT_FOUND: Artwork not found in this design.");
         }
         setNeedsReview(d.product_version_id!==model.rules.product_version_id);markDirty(!!version&&version!==d.current_version);
-      }else{{const r:Rules=model.rules,material=r.materials[0]??"",color=r.material_colors?.[material]?.[0]??r.colors[0]??"";
+      }else{{const r:Rules=model.rules,material=r.materials.find(m=>m===initialMaterial)??r.materials[0]??"",shades=r.material_colors?.[material]?.length?r.material_colors[material]:r.colors,color=shades.find(c=>c===initialColour)??shades[0]??"";
         // Preselect the first print method that passes the fabric rules, so a new draft never opens in an error state.
         const method=r.methods.find(m=>!m.code||!printProblem(m as typeof m&PrintRule,r.fabrics?.find(f=>f.label===material),r.light_colors?.includes(color),r.overrides))??r.methods[0];
         setDraft({color,material,print_method:method?.id??"",placements:[]});}setSide(model.rules.areas.some((a:{side:PrintSide})=>a.side==="Front")?"Front":model.rules.areas[0]?.side??"Front");}

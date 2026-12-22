@@ -1,6 +1,6 @@
-import { enLabels } from "./en-labels";
+import { enLabels } from "./en-labels.ts";
 import type { Lang } from "./language";
-import { viMessages } from "./vi-dictionary";
+import { viMessages } from "./vi-dictionary.ts";
 
 const collapse = (s: string) => s.replace(/\s+/g, " ").trim();
 
@@ -113,15 +113,22 @@ const patterns: [RegExp, (...m: string[]) => string][] = [
   [/^Saved: (\d+) working days? · version (\d+) · (.+)$/, (n, v, t) => `Đã lưu: ${n} ngày làm việc · phiên bản ${v} · ${t}`],
 ];
 
+// The same for English: stored Vietnamese notices that embed values.
+const enPatterns: [RegExp, (...m: string[]) => string][] = [
+  [/^Số dư (.+) VND đã quá hạn thanh toán \(hạn (.+)\)\. .+$/, (n, d) => `The balance of ${n} VND is overdue (due ${d}). There is no late fee; the order can still be paid.`],
+  [/^Đơn (\S+) sắp hết hạn chờ \(ngày chờ cuối (.+?)\) .+ chiết khấu (.+?) VND vẫn được giữ \(ước tính −(.+?) VND\)\. .+$/, (o, d, n, e) => `Order ${o} is about to reach the end of its waiting time (last waiting day ${d}) without an approved shared production plan. If it is produced alone, the discount of ${n} VND still applies (estimated −${e} VND). Review it in Production planning.`],
+  [/^Đơn (\S+) đã hết hạn chờ \(ngày chờ cuối (.+?)\)\. .+ Chiết khấu giữ lại (.+?) VND \(ước tính −(.+?) VND\); hạn tối đa (.+) không đổi\.$/, (o, d, n, e, max) => `Order ${o} has reached the end of its waiting time (last waiting day ${d}). Sales Admin has to approve a shared or separate production plan; the order stays Confirmed and does not move by itself. Discount kept: ${n} VND (estimated −${e} VND); the latest date ${max} does not change.`],
+  [/^Kế hoạch sản xuất (chung|riêng) \((.+)\) có nguy cơ trễ hạn: (.+)\. Hoàn (?:thiện|thành) sớm nhất (.+), hạn cam kết (.+?)\. .+$/, (kind, name, why, d, due) => `The ${kind === "chung" ? "shared" : "separate"} production plan (${name}) is at risk of being late: ${why.startsWith("đã quá") ? "its planned start date has passed" : "it may finish after the committed date"}. Earliest finish ${d}, committed date ${due}. Review it in Production planning; the system does not change the schedule or start production by itself.`],
+];
+
 const cache = new Map<string, string>();
 let dict: Record<string, string> = viMessages;
 let vietnamese = true;
 
 function lookup(text: string): string | undefined {
   const exact = dict[text] ?? (text.endsWith(".") ? dict[text.slice(0, -1)] : undefined) ?? dict[`${text}.`];
-  if (!vietnamese) return exact;
   if (exact !== undefined) return exact;
-  for (const [re, fn] of patterns) {
+  for (const [re, fn] of vietnamese ? patterns : enPatterns) {
     const m = re.exec(text);
     if (m) return fn(...m.slice(1));
   }

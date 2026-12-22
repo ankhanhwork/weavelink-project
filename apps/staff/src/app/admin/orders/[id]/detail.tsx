@@ -6,7 +6,7 @@ import { DesignFiles, DesignSpec, MoneySummary,CustomerChanges} from "@weavelink
 import {useEffect,useState,type ReactNode} from "react";
 import {signInAfterExpiry} from "../../pipeline/pipeline";
 import {Properties,type OrderSlots,goTab} from "../../pipeline/case-parts";
-import {autoConfirmAt,balanceOverdue} from "../../../../../../../packages/domain/orders/model";
+import {autoConfirmAt,balanceOverdue,sizeEntries} from "../../../../../../../packages/domain/orders/model";
 
 type Data={order:Record<string,any>;templates?:{template_id:string;name:string;active_version:number;language:"vi"|"en"}[];events:{event_type:string;details:Record<string,unknown>;created_at:string}[];contracts:{contract_id:string;version:number;content?:string;pdf_storage_key?:string|null;status:string;content_sha256:string;signed_at?:string|null}[];payments:{payment_attempt_id:string;purpose:string;amount_vnd:number;status:string;created_at?:string}[];refunds:{refund_id:string;payment_attempt_id:string;amount_vnd:number;status:string;requested_at:string;failure_reason:string|null}[];readiness:null|{readiness_day_1:string;last_waiting_date:string;production_window_first_date:string;earliest_completion_date:string;production_due_date:string};can_operate:boolean;cancellation_request?:null|{request_id:string;status:string;reason:string;fee_vnd:number|null;retained_from_deposit_vnd:number|null;decision_note:string|null;pay_due_at:string|null;created_at:string};cancellation_fee_vnd?:number};
 const cancellable=["AwaitingDigitalApproval","DigitalDesignApproved","SampleInPreparation","SampleShipped","PendingContract","AwaitingDeposit","Confirmed"];
@@ -31,7 +31,7 @@ export function PipelineOrderDetail({id,salesView=false,render}:{id:string;sales
  if(!data)return render({status:"",action:<p role={error?"alert":"status"}>{error||"Loading order…"}</p>});
  const o=data.order,latest=data.contracts[0],total=Number(o.contract_total_vnd??o.total_vnd),percent=Number(o.deposit_percent??50),deposit=Math.floor(total*percent/100),balance=o.balance_due_vnd===null?total-deposit:Number(o.balance_due_vnd);
  const file=(asset:string|null)=>asset?{id:asset,url:`/api/admin/orders/${id}/images/${asset}${salesView?"?scope=sales":""}`}:null;
- const sizes=Object.entries(o.size_quantities as Record<string,number>),qty=sizes.reduce((n,[,q])=>n+Number(q),0);
+ const sizes=sizeEntries(o.size_quantities),qty=sizes.reduce((n,[,q])=>n+Number(q),0);
  const depositAttempt=data.payments.filter(p=>p.purpose==="DEPOSIT").at(-1),balanceAttempt=data.payments.filter(p=>p.purpose==="BALANCE").at(-1);
  const refundRetry=o.status==="Cancelled"&&data.payments.some(p=>p.status==="Succeeded"&&p.purpose!=="SERVICE_FEE"&&!data.refunds.some(r=>r.payment_attempt_id===p.payment_attempt_id&&r.status!=="Failed"));
  const shipFields=<>{field("Carrier","carrier",true)}{field("Tracking number","tracking_number",true)}{field("Estimated delivery from","estimated_delivery_from",false,"date")}{field("Estimated delivery to","estimated_delivery_to",false,"date")}</>;

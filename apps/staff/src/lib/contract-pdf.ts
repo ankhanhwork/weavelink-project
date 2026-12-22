@@ -5,6 +5,7 @@ import {readFile} from "node:fs/promises";
 import fontkit from "@pdf-lib/fontkit";
 import {PDFDocument,StandardFonts,rgb,type PDFFont,type PDFPage} from "pdf-lib";
 import {vndInWords} from "./money-words.ts";
+import {sizeEntries} from "../../../../packages/domain/orders/model.ts";
 
 const localFontDir=join(process.cwd(),"node_modules","@fontsource","tinos","files");
 const fontDir=existsSync(localFontDir)?localFontDir:join(process.cwd(),"..","..","node_modules","@fontsource","tinos","files");
@@ -101,7 +102,7 @@ export async function renderContractPdf(data:ContractSnapshot){
  const goodsTable=()=>{
   const widths=[28,171,44,52,80,96],pieces=Object.values(data.quantities).reduce((a,b)=>a+b,0),num=(n:number)=>n.toLocaleString(lang==="en"?"en-US":"vi-VN");
   const unitPrice=pieces&&data.merchandiseVnd%pieces===0?num(data.merchandiseVnd/pieces):"—";
-  const sizes=`${t.sizes}: ${Object.entries(data.quantities).filter(([,n])=>n>0).map(([s,n])=>`${s}×${n}`).join(", ")}`;
+  const sizes=`${t.sizes}: ${sizeEntries(data.quantities).filter(([,n])=>n>0).map(([s,n])=>`${s}×${n}`).join(", ")}`;
   const fee=(label:string,amount:number,sign="")=>[label,t.service,"1",num(amount),sign+num(amount)];
   const rows=[[data.product,t.unit,num(pieces),unitPrice,num(data.merchandiseVnd)],...(data.designFeeVnd?[fee(t.designFee,data.designFeeVnd)]:[]),...(data.sampleFeeVnd?[fee(t.sampleFee,data.sampleFeeVnd)]:[]),fee(t.shipping,data.shippingVnd),...(data.discountVnd?[fee(t.discount,data.discountVnd,"-")]:[]),...(data.taxVnd?[fee(t.taxRow,data.taxVnd)]:[])];
   const size=10.5,lead=14,tableRow=(cells:string[][],set=regular,spans=widths,aligns=["c","l","c","c","r","r"])=>{const h=Math.max(...cells.map(c=>c.length))*lead+8;room(h);let x=M;cells.forEach((c,i)=>{page.drawRectangle({x,y:y-h,width:spans[i],height:h,borderColor:ink,borderWidth:.6});

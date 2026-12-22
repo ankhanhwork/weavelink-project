@@ -1,3 +1,9 @@
+const sizeOrder = ["XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL", "4XL", "5XL"];
+/** Quantities per size from smallest to largest: the database returns the JSON keys as L, M, S, XL. Other labels keep their place at the end. */
+export function sizeEntries(quantities: Record<string, number>): [string, number][] {
+  const rank = (size: string) => (sizeOrder.indexOf(size) + 1) || sizeOrder.length + 1;
+  return Object.entries(quantities).sort(([a], [b]) => rank(a) - rank(b));
+}
 export const orderStates = [
   "AwaitingDigitalApproval",
   "DigitalDesignApproved",
