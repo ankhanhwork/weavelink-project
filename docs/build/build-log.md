@@ -8464,3 +8464,15 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Prepared PR #197 into dev with the owner's approval to merge. Integrated dev at 5d9f14ea while retaining the catalog and other contribution records from both sides of the conflicts in the development plan and build log. The existing Staff image fix also merged cleanly. No spec or seed changes in the PR.
 - Both app builds and 517 automated tests passed after integration. On localhost, all 24 EN/VN product detail responses rendered the correct initial labels with JavaScript disabled. The authenticated Staff Sales product endpoint returned localized EN/VN names and excluded the protected cost and production fields. Demo session signed out.
 - Service usage: GitHub PR and localhost demo reads. App deployment remains separate.
+
+## 2026-12-22 15:19 +07:00 · Thanh · dev-thanh-mobile-ai-icon
+
+- Replaced the floating Copilot star character with a symmetric SVG in `apps/storefront/src/app/catalog/copilot.tsx` to eliminate font-dependent alignment. `apps/storefront/src/app/globals.css` enlarges the star on mobile to 15.2 px in the stack and 19.8 px at checkout. Button sizes stay unchanged. This log records verification.
+- Storefront typecheck and `git diff --check` passed. Edge on localhost verified icon and button centres within 0.01 CSS px at 360, 384, 390, 700, 701 and 1280 px. Screenshot measurements at the three phone widths showed less than 1 CSS px of offset. Dragging and tapping the AI button worked.
+- Used the shared launcher on Home and simulated checkout with its stylesheet and main class. No physical device or signed-in Design session tested. No AI message, workflow run or deployment.
+
+## 2026-12-22 15:22 +07:00 · Thanh · dev-thanh-mobile-ai-icon
+
+- Increased the three mobile button diameters by 20% in `apps/storefront/src/app/globals.css` (vertical stack) and `apps/storefront/src/app/orders/checkout.css` (horizontal row). Reserved the additional width beside the quote action. Icon sizes stayed the same. This log records the follow-up.
+- Edge on localhost at 320, 360, 384, 390 and 700 px measured 39.2 px stacked and 50.9 px horizontal buttons, a centred star and a 13.8 px gap from the quote button at the default position. At 701 and 1280 px all circles stayed at 54.4 px. Drag, tap and `git diff --check` passed.
+- Used Home and a simulated checkout with the actual stylesheet and English and Vietnamese button labels. No physical phone, signed-in checkout, AI message, workflow run or deployment.
