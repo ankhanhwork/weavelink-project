@@ -8917,3 +8917,9 @@ Verification on the integrated branch: workspace typecheck and production builds
 - `apps/storefront/src/app/designs/new/workspace.tsx`: on the Design canvas a dragged or resized logo now follows the pointer and its part on a no-print zone or off the garment is hidden. Dropped there, it returns to its last allowed place with the message. The saved-design rule is unchanged: artwork never overlaps a no-print zone. `globals.css`: the message floats at the bottom and no longer moves the layout.
 - Checks: typecheck, Storefront build and `npm test` 562/562 pass. Browser on localhost (Workwear shirt, demo Customer): canvas position constant through edge, inside, past and drop; the logo is cut at the edge, hidden inside and visible again past the pocket. Nothing was saved; session signed out.
 - Not checked: touch, sleeves. Dragging on Mockups still stops at the zone edge.
+
+## 2026-12-22 22:10 +07:00 · Thanh / Codex · dev-thanh-staff-local-retest · Independent Staff evidence review
+
+- Based on dev aa93efa7. [ST-E2E-003 run-005](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-005_2026-12-22/result.md) records the supplied 21:04–21:21 ICT localhost run by N.A. with Claude Code. Verified both fixes are ancestors of 4a17a2ec. Checked ZIP CRCs, reviewed 34 images and indexed their SHA-256 values in result.md. Stored 30 unique files. The two Playwright images reconstruct the command output. Kept the source ZIP and identifying TXT private.
+- Updated the Staff defect register, case history, app and system reports and development plan. All seven items passed. BUG-56–60 moved to Verified. BUG-37 and BUG-40 retain their status. Sales had no desktop overflow to exercise. The order 401 was simulated.
+- Evidence review only. No new service calls to the apps, n8n, Supabase or AI workflows. Lead closure and release checks remain open. Review the calendar icon and Escape behavior. Track any recurrence of the isolated Sales 503.
