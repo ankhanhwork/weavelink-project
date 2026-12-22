@@ -258,3 +258,24 @@ test("A failed AI call leaves a log line with the cause but never the question",
  [call]=await ask();
  assert.equal(call.error,"TimeoutError");assert.equal(call.status,undefined);
 });
+
+const chatRequest=(question,language="vi")=>request({mode:"compare",product_ids:ids,question,language},memberCookie);
+const priced=products.map(p=>({...p,facts:{...p.facts,tiers:[{from:10,to:49,unit_price_vnd:90000},{from:50,to:null,unit_price_vnd:80000}]}}));
+const grounded={contract_version:1,answer:"price_tiers: 90.000 và 80.000",candidate_product_ids:[],evidence:[{product_id:ids[0],product_version:1,field:"tiers"}]};
+
+test("A price question about selected products is answered from them when the router says policy (BUG-45, BUG-46)",async t=>{
+ db(t,priced,true);const modes=[];
+ router(t,null,b=>{modes.push(b.mode);return b.mode==="route"?{intent:"policy"}:grounded;});
+ const r=await copilot(chatRequest("Nếu đặt 49 chiếc và 50 chiếc thì đơn giá khác nhau thế nào?"));
+ assert.equal(r.status,200);assert.deepEqual(modes,["route","compare"]);assert.equal((await r.json()).answer,"giá theo số lượng: 90.000 và 80.000");
+});
+test("An answer that fails the evidence check is asked for once more, then replaced by the fixed fallback (BUG-47)",async t=>{
+ db(t,priced,true);let answers=0;
+ router(t,null,b=>b.mode==="route"?{intent:"compare"}:++answers===1?{...grounded,evidence:[]}:grounded);
+ const second=await copilot(chatRequest("So sánh giúp mình"));
+ assert.equal(second.status,200);assert.equal(answers,2);assert.match((await second.json()).answer,/90\.000/);
+ t.mock.restoreAll();db(t,priced,true);answers=0;
+ router(t,null,b=>b.mode==="route"?{intent:"compare"}:(answers++,{...grounded,evidence:[]}));
+ const never=await copilot(chatRequest("So sánh giúp mình"));
+ assert.equal(never.status,200);assert.equal(answers,2);assert.match((await never.json()).answer,/^Chưa đủ dữ liệu/);
+});

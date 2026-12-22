@@ -40,7 +40,7 @@ test("configuration reports secrets as status only and backup as unavailable",as
  const body=await (await readConfiguration(request("/api/system/configuration"))).json();
  assert.equal(body.backup.available,false);
  assert.ok(!("providers" in body)&&!("references" in body),"no provider bindings");
- assert.ok(!Object.hasOwn(body.policies,"shipping_vnd"));
+ assert.ok(!Object.hasOwn(body,"policies"));
  assert.ok(!JSON.stringify(body).includes("re_"),"no provider key material");
 });
 

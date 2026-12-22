@@ -5,15 +5,12 @@ import {sameOrigin} from "@weavelink/auth/security";
 import {confirmSupabasePassword} from "@weavelink/auth/supabase-auth";
 import {ProductError,uuid} from "./product-input.ts";
 import {asSystemAdmin,fail,staffError} from "./staff-accounts.ts";
-import {POLICY_VERSION} from "../../../../packages/domain/production/planning.ts";
 
 // S49/S50 (MFG-12, reopened 2026-11-11). Backup/restore is not offered: the current Supabase plan has no point-in-time recovery.
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers});
-const policies=()=>({policy_version:POLICY_VERSION,flexible_incentive:"min(floor(merchandise subtotal × 5%), 250,000 VND); standard batching adds no incentive",
-  waiting:"Up to 7 Monday–Friday waiting days, then 8–14 production working days (15–21 at full wait); the readiness date is day 1, weekend readiness rolls forward; nothing starts automatically at expiry"});
 
 export async function readConfiguration(request:Request){try{
-  return await asSystemAdmin(request,async(client,actor)=>{const config=(await client.query("select app_private.system_config_read($1) r",[actor])).rows[0].r;delete config.references;return json({...config,policies:policies(),
+  return await asSystemAdmin(request,async(client,actor)=>{const config=(await client.query("select app_private.system_config_read($1) r",[actor])).rows[0].r;delete config.references;return json({...config,
     backup:{available:false,reason:"Backups and restore are not available: the current Supabase plan has no point-in-time recovery (MFG-12 FR-003–005)."}});});
 }catch(e){return staffError(e);}}
 

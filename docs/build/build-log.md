@@ -9061,3 +9061,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 ## 2026-12-22 23:53 +07:00 · Thanh / Codex · dev-thanh-fix-bug75 · Staff scope
 
 - Removed ST-UI-005 from the current test plan, QA queue, development plan and active Staff case register at Thanh’s request. Staff report now counts six applicable UI cases. Kept earlier snapshots, the retired ID, ST-UAT-004 and access checks. No new test result or application change. Checked the active case count and diff. No service usage. Independent BUG-75 retest remains pending.
+
+## 2026-12-22 23:52 +07:00 | Long / Claude Code | dev-long-quality-fixes | Open Storefront defects, missing tests and documents
+
+- Fixed twelve Storefront defects: BUG-25, 26, 27, 31, 32, 39, 41, 42, 45, 46, 47, 48 (see the [register](../testing/test_evidence/storefront/bug_report.md)). Signed-out visitors of Staff pages go to sign-in and return to the page they asked for. Both sites have a plain not-found page. The account menu no longer causes a 401 in the console for guests. Removed the retired merge policy from S49 (C-14).
+- Packages: `unzipper` 0.12.5, `uuid` 11.1.1 (under `exceljs`) and `semver` 7.8.6; `npm audit` went to 0 findings. `exceljs` is now an external server package in the Staff build because the new `unzipper` names an optional AWS client that the app does not use.
+- Tests: new files for MFG-01 FR-014, MFG-08 FR-011, MFG-10 FR-009, the Batch v5 lifecycle, BUG-39/41/42 and the Staff redirect; more cases for BUG-45 to BUG-47. SYS-INT-001 and SYS-INT-002 follow the current rules and were not run.
+- Documents: development plan §0.5.1 maps the Must acceptance criteria to test files and names the criteria without one. Vague criteria in MFG-04, 05, 10, 11 and 12 now state the result the website already gives; no rule changed. PRD calls S49/S50 an extension. Team sheet has commit totals. The AI usage log has eight original prompts.
+- Checks: typecheck, both builds and 610/610 automated tests, rerun on `dev` `7651ddf9` on this branch; public pages in a local build at 1366 px with read-only use of the shared database. No writes, email, n8n or AI calls. Not checked: signed-in pages, real AI answers.
+- Remaining: independent retest of the twelve defects; reruns of SF-REL-002, SF-AI-001 and SF-AI-002; the owner's answer on BUG-73 and BUG-74. The assistant's fallback text still gives the old hotline 090 189 3234 (same cause as BUG-74).

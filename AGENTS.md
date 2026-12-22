@@ -39,7 +39,7 @@ For every request to write or change code, read `.agents/skills/ponytail/SKILL.m
 1. Never edit files under `docs/spec/` or `data/` unless the human asks for that change in the current prompt. A requested spec sync (`docs/build/spec-sync-runner.md`) or applying owner answers from `docs/build/spec-sync.md` counts as asking, for the files those tasks name.
 2. Follow the approved written requirements; never invent business rules. If business requirements conflict, or an essential business rule is missing or ambiguous, stop the affected work, cite the relevant documents and ask the human to decide. Resolve routine technical details independently within those requirements.
 3. Never put real personal data in the repository. Seed data is synthetic only.
-4. Never write secrets (API keys, passwords, tokens) into any file. Secrets live in `.env`, which is git-ignored.
+4. Never write secrets (API keys, passwords, tokens) into any file. Secrets live in `.env`, which is git-ignored. One exception, kept at Long's request on 2026-12-22: the synthetic demo accounts in `docs/weavelink-guideline.md`, because the lecturer needs them to grade.
 5. Never run `git reset --hard`, `git clean` or delete files without asking first. Git branch creation and `git push` to the user-requested branch are authorized when the user explicitly requests the branch/PR workflow; never force-push.
 6. After any change, show the list of changed files and a one-line reason for each.
 7. Change only the files the current task needs. Never reformat, rename or reorder files you were not asked to touch.

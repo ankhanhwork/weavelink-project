@@ -2,7 +2,7 @@
 
 **DBIZ 3 · Group B · Final only · Repository evidence through `dev@c29e8ba1` (22 December 2026)**
 
-This retrospective follows the work that turned the approved project specification into the Storefront and Staff CRM. The prompts are reconstructions from the development plan, build log, test reports and Git history. Outputs describe the recorded checkpoints. For F-01A–F-01F and F-03–F-05, An Khánh's attribution comes from the project owner's retrospective confirmation. Where an independent reviewer or a test result is unavailable, the entry gives the level of confirmation in the sources.
+This retrospective follows the work that turned the approved project specification into the Storefront and Staff CRM. The prompts are reconstructions from the development plan, build log, test reports and Git history, except the [eight original prompts](#original-prompts-kept-by-long). Outputs describe the recorded checkpoints. For F-01A–F-01F and F-03–F-05, An Khánh's attribution comes from the project owner's retrospective confirmation. Where an independent reviewer or a test result is unavailable, the entry gives the level of confirmation in the sources.
 
 ### Inputs for reproducing the Final build
 
@@ -649,6 +649,21 @@ The team reports that friends of members tried the Storefront and commented on t
 **Output and verification:** The cited changes landed. The PRD now allows the two order emails; the build log records local and release evidence for those messages. The current plan tracks remaining cancellation and end-to-end checks.
 
 [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/c29e8ba1/docs/build/build-log.md#L8348) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/c29e8ba1/docs/build/build-log.md#L8837) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/c29e8ba1/docs/build/build-log.md#L8853) · [Commit b46b8a74](https://github.com/ankhanhwork/weavelink-project/commit/b46b8a74) · [Commit 39113a05](https://github.com/ankhanhwork/weavelink-project/commit/39113a05) · [Commit 6833a62d](https://github.com/ankhanhwork/weavelink-project/commit/6833a62d) · [Commit 41ca86fb](https://github.com/ankhanhwork/weavelink-project/commit/41ca86fb) · [Commit ec011ab4](https://github.com/ankhanhwork/weavelink-project/commit/ec011ab4) · [Commit ca0c38c8](https://github.com/ankhanhwork/weavelink-project/commit/ca0c38c8)
+
+### Original prompts kept by Long
+
+Unlike the reconstructed prompts in this log, these are the exact words typed into Claude Code (Vietnamese, spelling unchanged), copied on 22 December 2026 from Long's local session history. Times are UTC+7. "[…]" marks a cut. They cover Long's work only; the other members' original prompts are not in this record. Each one shows a decision the member took against or on top of the agent's output.
+
+| When | Original prompt | What the member decided | Result |
+| --- | --- | --- | --- |
+| 25 Nov 16:51 | Hầu hết các thanh filter đang không được đồng bộ - có phần filter thì dạng trượt, có thanh thì dạng box ( không đều nhau) […] Lưu ý: Toàn bộ chỉ sửa cho phần phone và tablet, giữ nguyên cho laptop/pc | **Limited.** One filter grid on phones and tablets only; the laptop layout was off limits. | [9e12d84b](https://github.com/ankhanhwork/weavelink-project/commit/9e12d84b) |
+| 30 Nov 16:47 | bảng này không có nút đóng - sửa lại khi bấm ra ngoài hoặc bấm vào nút đóng (cần thêm vào bảng) thì sẽ hiện ra 1 bảng thông báo ở giữa màn hình gồm 2 nút - lưu và thoát - không lưu và thoát | **Corrected.** The agent's lead panel could not be closed without losing edits; it got a close button and a save prompt. | [77e872e8](https://github.com/ankhanhwork/weavelink-project/commit/77e872e8) |
+| 18 Dec 23:30 | TUYỆT ĐỐI không bịa review, số sao, bằng khen hay logo brand. Nếu thiếu thì để placeholder ghi rõ "[CHỜ XÁC MINH]" và báo tôi. […] DỪNG, chờ tôi duyệt bảng dữ kiện. | **Gated.** The homepage brief stopped the agent twice: Long approved the fact table (23:41) and then chose Concept A (23:55) before any code. | [64ccf558](https://github.com/ankhanhwork/weavelink-project/commit/64ccf558) |
+| 19 Dec 03:40 | sao effect nhìn giả và đểu vậy | **Rejected.** The first homepage motion was reworked to be calmer within the hour. | [51c447e7](https://github.com/ankhanhwork/weavelink-project/commit/51c447e7) |
+| 20 Dec 16:19 | Tôi không duyệt 1 phần trong mục 1 là bỏ hai mục khỏi thanh menu -> giữ nguyên thanh menu, còn lại duyệt | **Partly rejected.** Long refused one item of the agent's plan and approved the rest: sections now play without holding the scroll, the About page is gone. | [4de963a3](https://github.com/ankhanhwork/weavelink-project/commit/4de963a3) |
+| 20 Dec 16:54 | tôi thấy sợi chỉ quá nhiều khiến cảm giác website bị chia cắt quá nhiều phần và ngắt quãng trải nghiệm khách hàng, hãy tiến hành /anthropic-skills:deep-research để nghiên cứu và design lại sao cho hợp lý hơn | **Rejected.** Long's own earlier request (a thread between all sections) did not work in use; after research the page became three acts with one thread. | [e01dc43e](https://github.com/ankhanhwork/weavelink-project/commit/e01dc43e) |
+| 21 Dec 16:19 | tôi thấy khả năng cao do frame chưa khớp với nhau, chưa động bộ và kết nối với nhau nên xảy ra tình trạng khựng lại nhiều frame như tụt fps khiến animaiton bị khựng cho phần sản phẩm quay 360 độ ở đầu home page | **Diagnosed.** Long named the likely cause of the stutter; the spin was put in step with its photos, then rebuilt as one shared engine the same night. | [7c2dec35](https://github.com/ankhanhwork/weavelink-project/commit/7c2dec35) · [6b33155f](https://github.com/ankhanhwork/weavelink-project/commit/6b33155f) |
+| 21 Dec 23:28 | 2. Back lại phần bản đồ trong trang contact về map đúng gg map của dony và được ghim đúng địa chỉ | **Reversed.** Replaced the illustration the agent had drawn on 20 December with Dony's pinned map. | [14c7beff](https://github.com/ankhanhwork/weavelink-project/commit/14c7beff) → [6b33155f](https://github.com/ankhanhwork/weavelink-project/commit/6b33155f) |
 
 ### Screen coverage for a replay
 

@@ -5,7 +5,7 @@ import { UnsavedGuard } from "@weavelink/auth/unsaved-guard";
 
 type Values = { shipping_vnd:number; design_service_fee_vnd: number; company_phone: string | null; company_email?: string | null; company_address: string | null };
 type Config = { version: number; values: Values; activated_at: string; activated_by: string | null;
-  policies: { policy_version: string; flexible_incentive: string; waiting: string }; backup: { available: boolean; reason: string } };
+  backup: { available: boolean; reason: string } };
 type ApiError = { code: string; message: string; field_errors: Record<string, string>; request_id: string };
 const when = (v: string) => new Date(v).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 

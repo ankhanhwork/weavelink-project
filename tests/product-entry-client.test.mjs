@@ -13,7 +13,7 @@ function setup(t){
 }
 test('reload/back preserve navigation identity; transient session failure cannot inflate entries',async t=>{
  const {win,focus}=setup(t);let fail=false;const posts=[];
- t.mock.method(globalThis,'fetch',async(url,options)=>{if(url==='/api/auth/session')return fail?new Response(null,{status:503}):session();posts.push(JSON.parse(options.body));return Response.json({});});
+ t.mock.method(globalThis,'fetch',async(url,options)=>{if(url==='/api/auth/session?optional=1')return fail?new Response(null,{status:503}):session();posts.push(JSON.parse(options.body));return Response.json({});});
  let stop=trackProductEntry('product');await tick();const id=posts[0].product_entry_id;
  fail=true;focus();await tick();assert.equal(win.history.state.weavelinkProductEntry.id,id);
  fail=false;stop();stop=trackProductEntry('product');await tick();focus();await tick();
@@ -22,13 +22,13 @@ test('reload/back preserve navigation identity; transient session failure cannot
 });
 test('late unauthorized responses cannot clear a newer account/navigation pointer',async t=>{
  const {win,focus}=setup(t);let resolveOld,calls=0;const posts=[];
- t.mock.method(globalThis,'fetch',async(url,options)=>{if(url==='/api/auth/session'){calls++;return calls===1?new Promise(resolve=>{resolveOld=resolve;}):session('customer-b');}posts.push(JSON.parse(options.body));return Response.json({});});
+ t.mock.method(globalThis,'fetch',async(url,options)=>{if(url==='/api/auth/session?optional=1'){calls++;return calls===1?new Promise(resolve=>{resolveOld=resolve;}):session('customer-b');}posts.push(JSON.parse(options.body));return Response.json({});});
  const stop=trackProductEntry('product');focus();await tick();const id=posts[0].product_entry_id;
  resolveOld(new Response(null,{status:401}));await tick();assert.equal(win.history.state.weavelinkProductEntry.id,id);assert.equal(win.history.state.weavelinkProductEntry.actor,'customer-b');stop();
 });
 test('logout aborts pending posts and clears only the tracking pointer',async t=>{
  const {win}=setup(t);let resolvePost,signal;
- t.mock.method(globalThis,'fetch',async(url,options)=>url==='/api/auth/session'?session():new Promise(resolve=>{resolvePost=resolve;signal=options.signal;}));
+ t.mock.method(globalThis,'fetch',async(url,options)=>url==='/api/auth/session?optional=1'?session():new Promise(resolve=>{resolvePost=resolve;signal=options.signal;}));
  const stop=trackProductEntry('product');await tick();win.dispatchEvent(new Event('weavelink-session-changed'));
  assert.equal(signal.aborted,true);assert.deepEqual(win.history.state,{router:'preserved'});resolvePost(Response.json({}));await tick();assert.equal(win.history.state.weavelinkProductEntry,undefined);stop();
 });

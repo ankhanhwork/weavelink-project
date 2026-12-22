@@ -23,8 +23,8 @@ export function AccountMenu({ portal, renderNavigation }: {
   const customer = portal === "Customer";
   useEffect(() => {
     let mounted = true;
-    fetch("/api/auth/session", { cache: "no-store" }).then(response => {
-      if (mounted) { setSignedIn(response.ok); setSessionChecked(true); }
+    fetch("/api/auth/session?optional=1", { cache: "no-store" }).then(response => {
+      if (mounted) { setSignedIn(response.status === 200); setSessionChecked(true); }
     }).catch(() => { if (mounted) setSessionChecked(true); });
     return () => { mounted = false; };
   }, []);

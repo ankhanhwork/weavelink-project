@@ -1846,7 +1846,7 @@ form.profile-card { max-width: 30rem; }
 .dt-resize.is-left { left: -5px; } .dt-resize.is-right { right: -5px; }
 .dt-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: transparent; transition: background .12s; }
 .dt-resize:hover::after, .dt-resize:focus-visible::after, .dt-resize:active::after { background: #125ac1; }
-.dt-resize:focus-visible { outline: none; }
+.dt-resize:focus-visible { outline: none; } .dt-resize:focus-visible::after { left: 3px; width: 4px; }
 .dt-props-thumb { grid-template-columns: 3rem minmax(0,1fr) auto; }
 .dt-props-thumb > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .design-page .dt-place { min-height: 2rem; padding: .3rem .9rem; }

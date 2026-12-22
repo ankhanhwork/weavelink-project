@@ -161,7 +161,7 @@ MFG-11 analytics events/results are not the general audit log. Its confirmed rol
 
 | SC ID | Criterion | How it is measured |
 | --- | --- | --- |
-| SC-001 | Audit results remain useful while secrets and sensitive payment data are redacted. | Save the configuration and change a staff account, then search S50 by action, target, request ID and date; confirm actor, outcome, level and no secret values; confirm invalid filters return 422 `INVALID_FILTER`. |
+| SC-001 | Every audit row shows actor, outcome and level, and no row shows secrets or sensitive payment data. | Save the configuration and change a staff account, then search S50 by action, target, request ID and date; confirm actor, outcome, level and no secret values; confirm invalid filters return 422 `INVALID_FILTER`. |
 | SC-002 | Retired 2026-12-22 — backup and restore are not offered. | S49 shows the not-available message and no controls. |
 | SC-003 | Invalid/stale config never activates; valid config activates atomically and notification excludes values. | Submit invalid values (422), a wrong password (401), a stale version (409) and a valid change; confirm the version number, the `ConfigUpdate` audit event and one in-app notice per active Sales Admin and System Admin. |
 
