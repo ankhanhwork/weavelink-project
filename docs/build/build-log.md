@@ -8759,3 +8759,24 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Read only `b2da9ff5..1ae5be3d` (PR #176–#204, 20 new migrations) and the owner's answers to C-02, C-04, C-06, C-10–C-15, C-17, C-18, C-20, C-26. Updated module specs MFG-01, 04–12, 42 screen specs, new S58 (My quote requests) and S59 (Account activation), function list (123 IDs), screen list (59), use cases (54), PRD labels (C-18 accepted), data model (107 tables, ERD 79 business tables, 133 relationships) and development plan counts.
 - Answers that the code does not match yet, and other gaps, are open questions C-27 to C-41 in [spec-sync](spec-sync.md#8-cần-hỏi). Screenshots were not recaptured; the out-of-date list is in spec-sync §9.
 - Checks: relative links in changed Markdown 0 broken; `check_end_to_end_traceability.py` PASS; Mermaid blocks render; `check_data_package.py` still FAIL (expects 75 tables, C-19). No code, tests, `data/seed/` or secrets touched.
+
+## 2026-12-22 18:46 +07:00 · ak / Claude Code · dev-ak-svg-order-check · Vector logo order checked end to end
+
+- Task: the owner asked for a test order with a vector logo and a check of Staff "Download SVG".
+- On localhost, the demo Customer turned a made-up 360 × 240 px logo into a vector logo, saved the design, passed the file check (1089 dpi) and placed SO-2026-0130: 10 polo shirts, no sample, ordered alone, made-up buyer details. It stays at PendingContract in the shared database.
+- The demo Staff account opened the order and downloaded `weavelink-logo.svg` (29,401 bytes, the size stored for that logo). It opens correctly with the four colours of the logo. The same link returns 401 when signed out and with a Customer session.
+- The SVG has thin red edges on two letters. They come from the test image itself, a browser screenshot with coloured text smoothing: the same logo without that smoothing gives none.
+- Found, not fixed: the same logo as a 360 px JPEG at quality 80 is suggested 3 colours instead of 4, so its small red text loses its colour. The limit noted earlier for heavily compressed images also affects ordinary small JPEGs. The customer can raise the number of colours.
+- The order images on the Staff page took about 4 seconds to appear on localhost.
+- Files changed: this log and the development plan. No code changes; no n8n or AI edits used.
+- Remaining: an order with a cropped or erased logo; the AI cut-out on a real photo.
+
+## 2026-12-22 20:00 +07:00 · ak / Claude Code · dev-ak-jpeg-logo-colours · Small coloured text kept in JPEG logos
+
+- Task: the owner asked to fix small text losing its colour in the vector logo tool.
+- Cause: JPEG spreads a thin colour over many shades and each shade was counted alone, so none reached the minimum. Green text in a blue and yellow logo was also taken for a soft edge between those two.
+- Fix (`packages/domain/design/vector.ts`): shades that are mixes of one new colour count together, and a mix of two known colours is only a soft edge next to one of them. Choosing a higher number of colours by hand now also finds muted thin colours.
+- Measured on made-up logos, wrong number of colours: 14 of 90 before, 0 of 90 after on the set used for tuning; 8 of 63 before, 7 of 63 after on a second set. All 7 are one logo with muted green text and black; there the customer must add one colour by hand.
+- Known limits: the kept colour can be somewhat darker or duller than the original in small JPEGs, and thin edges can take that colour.
+- Checks: `npm test` 556/556 (two tests added), typecheck and both builds pass; on localhost the test logo as a JPEG now gets 4 colours and red text. No n8n or AI edits used; nothing saved.
+- Remaining: an order with a cropped or erased logo; the AI cut-out on a real photo.
