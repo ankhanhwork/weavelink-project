@@ -1,30 +1,36 @@
 # WeaveLink
 
-Group B · DBIZ3 · VJCBI College, Foreign Trade University.
+**Group B · DBIZ3 · VJCBI College, Foreign Trade University**
 
-Read [AGENTS.md](AGENTS.md) before working in this repository.
+WeaveLink is a made-to-order garment platform for Dony. Businesses and individual buyers can explore garment bases, customize artwork, request design help and follow their orders. Dony staff use a separate CRM to manage leads, quotes, contracts, production and reporting. The project demonstrates the handoff from a customer design to a staff-managed order using classroom demo data and simulated payments.
 
-## Sources and plan
+## Production and demo
 
-- [Product specifications](docs/spec/README.md): approved module behavior and screens.
-- [MVP priorities](docs/prd.md): course release priorities; the full roadmap includes all specified modules.
-- [Data package](data/README.md): logical models, SQLite validation and synthetic seed.
-- [Development plan](docs/build/development-plan.md): approved stack, architecture, roadmap and current tasks.
-- [Build log](docs/build/build-log.md): implementation and verification evidence.
+| Entry point | Link |
+| --- | --- |
+| Customer Storefront | [Open Storefront](https://weavelink-storefront.vercel.app/) |
+| Staff CRM | [Open Staff sign-in](https://weavelink-staff.vercel.app/staff/login) |
+| User guide and grading accounts | [WeaveLink user guide](docs/weavelink-guideline.md) |
+| Team demo videos | [Video directory](docs/video.md) |
 
-The root `specs/` workflow has been replaced by the consolidated development plan. The current stack is documented in the [development plan](docs/build/development-plan.md). `.specify/` and installed skills remain as reference tooling; do not run their legacy generators to recreate feature folders.
+## Run locally
 
-## Local quickstart
-
-Prerequisites: Node.js 24 LTS and npm 11. The lockfile was created with npm 11.12.1. Python/uv are needed only for the existing data tools.
-
-From the repository root:
+Prerequisites are **Node.js 24 LTS** and **npm 11**. Run these commands from the repository root.
 
 ```sh
 npm ci
 ```
 
-Run each app in a separate terminal:
+For database-backed flows, copy `.env.example` to a root `.env` and populate the variables for the authorized classroom or development environment. Use the restricted `weavelink_web` runtime database login. Configure Supabase Auth, the runtime database and the exact local origins.
+
+```dotenv
+STOREFRONT_ORIGIN=http://localhost:3000
+STAFF_ORIGIN=http://localhost:3001
+```
+
+Use [the data package](data/README.md), [Supabase migrations](supabase/migrations/) and the [current development plan](docs/build/development-plan.md) when provisioning a separate database. Verify seed compatibility with the migration baseline before importing. Product AI uses separately configured n8n workflows. Email delivery depends on the environment settings.
+
+Start each app in its own terminal.
 
 ```sh
 npm run dev:storefront
@@ -34,11 +40,9 @@ npm run dev:storefront
 npm run dev:staff
 ```
 
-Open Storefront at `http://localhost:3000` and Staff CRM at `http://localhost:3001`. Customer sign-in is at `/login`, registration at `/sign-up`, the demo catalog at `/catalog`, and Staff sign-in at `/staff/login`. Most other business routes remain unreleased.
+Open [Storefront on port 3000](http://localhost:3000) and [Staff CRM on port 3001](http://localhost:3001/staff/login). For the already configured deployments and grading accounts, use the [user guide](docs/weavelink-guideline.md).
 
-The public pages and tests run without secrets. Successful sign-in needs a configured runtime database connection. Both apps read the root `.env` locally; start with the variable names in `.env.example` and preserve any existing values. `DATABASE_URL` must use the restricted `weavelink_web` login, never `postgres`; do not send the connection string or password in chat. Set `STOREFRONT_ORIGIN` and `STAFF_ORIGIN` to exact origins without a trailing slash. On Vercel, configure these variables separately for each project. Next.js generates ignored `next-env.d.ts` and `.next/` output locally.
-
-## Verification
+## Verify the code
 
 ```sh
 npm run typecheck
@@ -46,40 +50,29 @@ npm run build
 npm test
 ```
 
-Tests cover the shared security helpers, HTTP contracts with mocked DB transport, and both production servers. Production HTTP checks verify portal isolation, CSRF, unauthenticated sessions, safe dependency failures, logout cookie clearing and unreleased-route 404s. They explicitly clear DATABASE_URL so CI never connects to a developer database. Run `npm run build` before `npm test`: the production HTTP checks start the built servers, and without a build two scaffold tests fail with `ECONNRESET`. GitHub Actions runs the same checks on pull requests and pushes to main. The mocked HTTP tests are not proof of a successful real Supabase login.
+Run the build before the test suite. The HTTP smoke tests start both built apps. For browser journeys, integration tests, test data and known open cases, see the [test plan](docs/testing/test_plan.md) and [system test report](docs/testing/test_report.md).
 
-To run a production build manually:
+## Repository structure
 
-```sh
-npm run start --workspace=@weavelink/storefront -- --port 3000
-npm run start --workspace=@weavelink/staff -- --port 3001
-```
+| Path | Purpose |
+| --- | --- |
+| `apps/storefront` | Customer-facing Next.js app |
+| `apps/staff` | Staff CRM Next.js app |
+| `packages/auth`, `packages/domain` | Shared authentication and business logic |
+| `supabase`, `data` | PostgreSQL migrations, data model, ERD and synthetic seed |
+| `integrations/n8n` | Portable product AI workflows and setup instructions |
+| `tests`, `docs/testing` | Automated tests, case registers and verification evidence |
 
-Use separate terminals for the two long-running commands.
+Storefront and Staff deploy as separate Vercel projects. Automatic deployments run from `main`. Refer to the [current architecture and task list](docs/build/development-plan.md) for the release configuration and boundaries.
 
-## Vercel setup
+## Final submission
 
-Import the same Git repository as two Vercel projects:
-
-| Project | Root Directory | Framework | Node.js | Build command |
-|---|---|---|---|---|
-| Storefront | `apps/storefront` | Next.js | 24.x | `npm run build` |
-| Staff CRM | `apps/staff` | Next.js | 24.x | `npm run build` |
-
-Use npm workspace detection with the root lockfile. If configuring the install command explicitly from an app root, use `npm ci --prefix ../.. --include=dev`. Keep the Next.js output directory default. Configure a separate domain and environment variables for each project; preview projects have been created; the owner will configure and deploy from GitHub. See [Vercel's monorepo documentation](https://vercel.com/docs/monorepos).
-
-Do not connect preview builds to production data or use production payment callbacks. A later migration must run once through a separate release step, never automatically from both app builds.
-
-## Current limitations
-
-Eleven migrations have been applied to the development Supabase project: private identity/session and verification foundations, and catalog product/version/option tables. SQL tests passed against PostgreSQL 17.11 with rollback-only fixtures; Security Advisor reported no findings. See [the development plan](docs/build/development-plan.md) for exact contracts and verification evidence.
-
-To repeat database tests, run the complete `supabase/tests/identity_session.sql`, `login_limits.sql`, `verification_outbox.sql`, and `customer_verification.sql` files through MCP or the project's SQL Editor as an administrator. Each uses BEGIN/ROLLBACK and leaves no fixture rows. The development plan lists the CLI command and required permissions. These SQL tests are separate from `npm test` and are not yet part of GitHub CI.
-
-The shared backend code implements salted scrypt password verification, secure host-only cookies, exact-origin CSRF protection, allowlisted redirects, session lookup and logout. The development runtime now connects through the confirmed Session pooler using `weavelink_web`, with TLS certificate and hostname verification against the bundled public Supabase CA. Its password lives only in ignored `.env`; activate and provision credentials separately for a new environment. Do not copy development credentials into production.
-
-Two synthetic seed identities are provisioned in the development database: Customer `demo.user07@example.invalid` and SalesAdmin `demo.user01@example.invalid`. Their generated passwords are in local `.env` under `DEMO_CUSTOMER_PASSWORD` and `DEMO_STAFF_PASSWORD`. Seed files remain unchanged. With both local apps running on the configured origins, run `npm run test:auth:live` to verify real HTTP login, session capability, portal isolation, revocation and repeated logout. This explicit check requires those development accounts, leaves revoked session/limiter records, and never runs in the default test suite or CI. It does not test browser cookie handling or the unreleased landing pages.
-
-Sign-in, registration, email verification, password recovery and staff invitations use Supabase Auth. Supabase owns passwords and sends every auth email through the project's custom SMTP (a dedicated project Gmail); each email carries a link and an equivalent 6-digit code. WeaveLink keeps its own portal session cookie and Customer/Staff roles. Server environment: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_AUTH_SECRET_KEY`, `AUTH_TOKEN_DERIVATION_KEY`, `DATABASE_URL`, `STOREFRONT_ORIGIN`, `STAFF_ORIGIN`. Keep values in local `.env`/Vercel settings, never Git.
-
-The development database contains six synthetic products, three Published. `/catalog` and `/products/[id]` display Published products and clearly labelled demo illustrations; images are served from the storefront project, not Supabase Storage. Staff catalog management, product lifecycle enforcement, additional filters/search, recovery/reset, invitations, n8n scheduling, and most other modules remain to be built. `python tools/check_catalog_seed.py` produces rollback-only SQL; `--apply-demo` is intended only for a verified empty development catalog. See the development plan before running it. The identity authority is the application's first-party User/Session model, not Supabase Auth.
+| Item | Evidence |
+| --- | --- |
+| Product scope | [PRD and MVP priorities](docs/prd.md) |
+| Specification and screens | [Spec Document](docs/spec/README.md) · [Screen catalogue](docs/spec/docs/screen-list.md) |
+| Data model and ERD | [Data package](data/README.md) · [ERD source](data/03-erd.mmd) |
+| AI-native process and traceability | [Agent instructions](AGENTS.md) · [Constitution](.specify/memory/constitution.md) · [Development plan, tasks and requirement coverage](docs/build/development-plan.md) · [Build log](docs/build/build-log.md) |
+| Testing and validation | [Test plan](docs/testing/test_plan.md) · [System test report](docs/testing/test_report.md) |
+| AI usage and contributions | [Final AI usage log](docs/ai-usage-log.md) · [Team sheet](docs/team-sheet.md) |
+| Demo and instructions | [User guide](docs/weavelink-guideline.md) · [Demo videos](docs/video.md) |

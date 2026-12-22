@@ -8931,3 +8931,19 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Data: design `a1837d0a` saved and request YC-EAF0519D cancelled on the demo Customer. An unfinished Staff integration run, stopped by the member and not recorded as a result, left SO-2026-0135 to SO-2026-0137 Cancelled with two simulated service fees (245,000 and 490,000 VND) in the December figures.
 - Services: shared Supabase through the local app, plus read-only MCP queries. No n8n, AI, email or Vercel.
 - Remaining: SF-UAT-006 (owner approval for a Completed order), SF-UAT-002 (real mailbox), SF-UAT-007 (a member types the invented citizen ID), member acceptance. `tests/integration/SYS-INT-002.mjs` and `lib.mjs` have an uncommitted, unverified update for the new order flow.
+
+## 2026-12-22 22:27 +07:00 — Group B / Codex — dev — English Final submission refresh
+
+- Updated docs/team-sheet.md with the latest work for all six members and commit evidence. Translated docs/ai-usage-log.md into English and added seven entries for the spec sync, feature updates, UAT and monitoring through dev c29e8ba1.
+- Verified 38 entries, three sections, 59 screen IDs, the six roster rows, local links, referenced commit ancestry and whitespace. Service usage: Git fetch/pull only. No application, spec, data, workflow or release changes.
+
+## 2026-12-22 22:39 +07:00 — Group B / Codex — dev — Final submission entry points
+
+- Rewrote the root README for project setup and assessment navigation. Moved and updated the user guide under docs, preserving the four owner-approved grading-account rows. Added docs/video.md with the team Drive link.
+- Updated the three tests that read the moved guide and the current development-plan reference. Verified local Markdown links, exact account-row preservation, test path resolution, Node syntax and whitespace.
+- Reviewed generated shopping PDFs and build drafts as archive candidates. No cleanup files removed. No hosted login, video access, provider calls or deployment.
+
+## 2026-12-22 22:45 +07:00 — ak / Codex — dev-ak-final-submission — Final submission package
+
+- Fast-forwarded dev, retained both sets of build log checkpoints and prepared the submission documents on a separate branch. Removed the two generated shopping guide PDFs and the two superseded Pipeline drafts with owner approval. Kept the homepage walkthrough video.
+- Verified the README and guide links, the four existing grading account rows, updated guide paths in the three tests, and staged whitespace. Service usage: GitHub only.
