@@ -8741,6 +8741,15 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checked: all 20 files of existing orders are still readable, the SVG fields are back and the grants are unchanged. No existing order has a vector logo yet.
 - Remaining: a full order with a vector logo and Staff "Download SVG" in a browser. Service usage: Supabase only.
 
+## 2026-12-22 11:43 +07:00 · ak / Claude Code · dev-ak-limit-vercel-deploys · Automatic Vercel deployments only from main
+
+- Task: the owner asked to turn off automatic deployments on every branch except `main`, including `dev`, to save the daily Vercel deployment allowance.
+- Changed files: `apps/storefront/vercel.json`, `apps/staff/vercel.json` (`git.deploymentEnabled`: `**` off, `main` on); `docs/build/development-plan.md` §0.3 Hosting row.
+- Effect: `dev` and pull requests no longer get a new Preview; existing Previews stay on their last commit. Test on localhost. A branch created earlier needs this change from `dev` before it stops deploying.
+- Checks: both files parse as JSON; the branch patterns were checked with minimatch. Application code is unchanged, so the application tests were not repeated locally.
+- Service usage: none.
+- Remaining: after this reaches `main`, confirm that Production still deploys.
+
 ## 2026-12-22 16:41 +07:00 — na / Claude Code — dev-na-activate-link — keep the activation link across a reload
 
 - Bug: on `/activate`, switching EN/VN or reloading dropped the emailed link, because the token was removed from the address bar and kept only in memory. The page then asked for the email and 6-digit code instead.
@@ -8907,3 +8916,47 @@ Verification on the integrated branch: workspace typecheck and production builds
 - `tests/e2e/sys-e2e-002.e2e.mjs` rewritten for the current journey: request, fee, final design published and replaced by Staff, no in-app review round.
 - Checks: `npm test` 579/579; test-case mapping valid (102 files). No application code changed.
 - Remaining: run SYS-E2E-002, SYS-INT-002 and SYS-INT-003 on localhost (they write synthetic data to the shared database) after the migration history work of C-21/C-41, which runs in its own session.
+
+## 2026-12-22 21:32 +07:00 · Thanh / Codex · dev-thanh-grafana-retest
+
+- Recorded [SYS-MON-003 run-002](../testing/test_evidence/staff/10_monitoring/SYS-MON-003_hosted-sites/run-002_2026-12-22/result.md) on the public Production domains. All 120 site checks passed in 30 rounds. The six expected rehearsal 404s triggered HostedDown after about 49 s. It cleared on recovery. No site alert fired.
+- Saved result.md, dashboard.jpg, samples.csv and alerts.csv. Updated the Staff test_cases.md, both app test_report.md files, the system test_report.md, development-plan.md TX-1 and this log. Kept run-001 and SYS-MON-004 unchanged.
+- Compared live Grafana panels with raw Prometheus samples and k6 logs. The probe exited normally after 150 requests. Two additional public login reads checked deployment metadata. No sign-in, business writes, n8n, AI or deployments.
+- Both Vercel checks completed for 91f94c12. Deployment attempts for 3fd1fe08 were rate limited. The serving SHA remains unconfirmed. Repeat after the next successful release for release-specific evidence. SYS-MON-004 still needs the signed-in segmentation retest and Vercel logs.
+
+## 2026-12-22 · ak / Claude Code · dev-ak-test-plan-update · Test plan revision 2
+
+- Updated the test plan, both case registers, the app and system test reports, the QA tracker and the development plan to `dev` `4a17a2ec`: screens S51–S59, removed S02 and S32, new features and changed cancellation, ordering and design-publication rules.
+- 21 new cases; SYS-INT-002, SYS-INT-003, SYS-E2E-001, SYS-E2E-002 and ST-UI-005 rewritten (NOT RUN). `order-emails` mapped to SYS-AUT-005 in `tools/aut_cases.mjs`.
+- Checks on the unchanged application code: typecheck, both builds, `npm test` 562/562, `node tools/aut_cases.mjs --check` valid (98 files, 17 cases). No functional case, integration script, database, AI, n8n or deployment use.
+- Remaining: assign a tester for Cycle 5 (test plan §2.1); rewrite the four outdated scripts listed in test plan §10 before running them.
+
+## 2026-12-22 21:45 +07:00 · Thanh / Codex · dev-thanh-bug49-retest
+
+- [SYS-MON-004 run-005](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-005_2026-12-22/result.md) started with BUG-49. A signed-in Production AI preview returned 200 in 17.013 s. Verified transparent background and intact artwork, cancelled without saving and signed out. The preflight and test sessions both ended with logout 200 and session 401.
+- Stored result.md and segmentation.png. Updated the Storefront bug_report.md, Staff test_cases.md, system test_report.md, development-plan.md TX-1 and this log. No code, workflow or deployment changes.
+- Checked the published workflow and allowance before one request. The shared reservation count rose from 13 to 14. Exact AI spend and billed n8n executions are unknown. Confirm deployment details and collect Staff activity, request exports, error-level runtime logs and Functions metrics before assessing the whole case.
+
+## 2026-12-22 21:51 +07:00 · Thanh / Codex · dev-thanh-bug49-retest
+
+- Added three supplied Staff editor captures to [SYS-MON-004 run-005](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-005_2026-12-22/result.md#staff-product-covers). Verified each copy against its original. WL-WORK-005 and DEMO-PANTS-006 showed the expected placeholders. WL-POLO-002 showed the white polo.
+- Updated result.md, the Staff case register, system report, development plan and this log. No live service calls or data changes for this review. The screenshots do not establish list behavior or HTTP status. Check both apps' request exports, runtime logs, Functions metrics and deployment details before deciding the overall result.
+
+## 2026-12-22 21:59 +07:00 · Thanh / Codex · dev-thanh-bug49-retest
+
+- Completed [SYS-MON-004 run-005](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-005_2026-12-22/result.md) on Production `91f94c12`. The 101 Storefront and 204 Staff requests had no 404 or 5xx. The segmentation POST matched the browser request and returned 200. All 20 Staff image requests returned 200. Both runtime views showed zero errors during the test. Peak memory was 237 and 231 MB of 2,048 MB.
+- Matched both CSV deployment IDs to the successful GitHub statuses and the Ready screenshots. Stored sanitized requests.csv and two Functions screenshots with result.md. Transcribed four screenshots containing account details. Updated the Staff case register, both app reports, the Storefront BUG-49 evidence, the system report, TX-1 and this log. Preserved run-004 and the pending bug review.
+- All eight monitoring cases now pass within their respective scopes. The 12-hour charts include earlier errors. No new Production or AI calls for this evidence review. Continuous coverage, longer retention and SLO approval remain separate.
+
+## 2026-12-22 22:15 +07:00 · Quốc Anh / Claude Code · dev-qa-noprint-drag · Logo dragged over a no-print zone
+
+- Report (screen recording): the design tool jumped up and down while a logo was dragged against a red zone. The "no-print area" message was inserted above the canvas on each blocked move and pushed the page down.
+- `apps/storefront/src/app/designs/new/workspace.tsx`: on the Design canvas a dragged or resized logo now follows the pointer and its part on a no-print zone or off the garment is hidden. Dropped there, it returns to its last allowed place with the message. The saved-design rule is unchanged: artwork never overlaps a no-print zone. `globals.css`: the message floats at the bottom and no longer moves the layout.
+- Checks: typecheck, Storefront build and `npm test` 562/562 pass. Browser on localhost (Workwear shirt, demo Customer): canvas position constant through edge, inside, past and drop; the logo is cut at the edge, hidden inside and visible again past the pocket. Nothing was saved; session signed out.
+- Not checked: touch, sleeves. Dragging on Mockups still stops at the zone edge.
+
+## 2026-12-22 22:10 +07:00 · Thanh / Codex · dev-thanh-staff-local-retest · Independent Staff evidence review
+
+- Based on dev aa93efa7. [ST-E2E-003 run-005](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-005_2026-12-22/result.md) records the supplied 21:04–21:21 ICT localhost run by N.A. with Claude Code. Verified both fixes are ancestors of 4a17a2ec. Checked ZIP CRCs, reviewed 34 images and indexed their SHA-256 values in result.md. Stored 30 unique files. The two Playwright images reconstruct the command output. Kept the source ZIP and identifying TXT private.
+- Updated the Staff defect register, case history, app and system reports and development plan. All seven items passed. BUG-56–60 moved to Verified. BUG-37 and BUG-40 retain their status. Sales had no desktop overflow to exercise. The order 401 was simulated.
+- Evidence review only. No new service calls to the apps, n8n, Supabase or AI workflows. Lead closure and release checks remain open. Review the calendar icon and Escape behavior. Track any recurrence of the isolated Sales 503.

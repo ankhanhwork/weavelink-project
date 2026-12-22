@@ -13,7 +13,7 @@ const run = new Run({ id: "SYS-INT-002", title: "Order flow up to the deposit ac
   requirement: `[MFG-06](${spec("specs/spec-MFG-06.md")}) BR-001 to BR-004, BR-013, BR-015 and owner decisions 2026-12-16; [MFG-07](${spec("specs/spec-MFG-07.md")}) US-2; [MFG-09](${spec("specs/spec-MFG-09.md")}) FR-003, FR-007, FR-008; [S33](${spec("screens/S33-order-summary.md")}) #7; [S35](${spec("screens/S35-customer-order-detail.md")}) #10 to #12; [PRD §6](../../../../../../../docs/prd.md) gates`,
   dataset: `Demo Customer (\`DEMO_CUSTOMER_EMAIL\`), demo Sales Admin (\`DEMO_STAFF_EMAIL\`), second demo Sales (\`demo.user02\`); product ${exp.sku}, ${exp.material}`,
   preconditions: `Both local apps running. Prices and limits read by [SYS-INT-002.expected.sql](../../../../../../../tests/integration/SYS-INT-002.expected.sql) at ${exp.computed_at}, saved as [expected.json](expected.json); expected totals are derived from them by the written rules. The design is new and has no design request, so no Sales case is linked`,
-  cleanup: "ORDER-A (Individual), ORDER-B (Business Buyer), ORDER-C (requested sample, when created) and any order created by a failed check end Cancelled (terminal, kept). Their contracts are Voided. No payment attempt exists. The synthetic design and its versions stay in the demo Customer's gallery. Sessions signed out.",
+  cleanup: "ORDER-A (Individual), ORDER-B (Business Buyer), ORDER-C (requested sample, when created) and any order created by a failed check end Cancelled (terminal, kept). Their contracts are Voided. The only payment is the simulated service fee paid when ORDER-B is cancelled. The synthetic design and its versions stay in the demo Customer's gallery. Sessions signed out.",
   limits: "- Writes to the shared class database, all synthetic: one design, quotes (expire after 30 minutes), the orders above with samples, contracts and PDFs in Storage, order events and in-app notifications. Cancelled orders count in the December S47 report.\n- One read of each generated contract PDF from Storage through the app's signed link; the link is not recorded." });
 
 const customer = await signIn(store, accounts.customer), admin = await signIn(staff, accounts.salesAdmin), sales = await signIn(staff, accounts.salesB);
@@ -64,10 +64,10 @@ try {
   // --- ORDER-A: Individual, below 50, no sample
   r = await quote(individual, 10);
   const a = await shop("POST", "/api/orders", { quote_id: r.json?.quote_id, buyer_citizen_id: "000000000000" }), A = a.json?.order_id; if (A) opened.add(A);
-  run.step("ORDER-A: Individual without a tax ID, 10 garments, no sample → created as AwaitingDigitalApproval", `${code(a)} ${a.json?.order_number} ${a.json?.status}, total ${vnd(a.json?.total_vnd)} (expected ${vnd(total(10))})`, a.status === 201 && a.json.status === "AwaitingDigitalApproval" && Number(a.json.total_vnd) === total(10));
+  run.step("ORDER-A: Individual without a tax ID, 10 garments, no sample → created as PendingContract: ordering records the design approval and there is no sample", `${code(a)} ${a.json?.order_number} ${a.json?.status}, total ${vnd(a.json?.total_vnd)} (expected ${vnd(total(10))})`, a.status === 201 && a.json.status === "PendingContract" && Number(a.json.total_vnd) === total(10));
   r = await act(A, { action: "approve-digital" });
   const beginA = await staffAct(A, { action: "begin-sample", expected_version: await version(A) });
-  run.step("ORDER-A: digital approval skips the sample and goes straight to PendingContract; staff cannot start a sample (409)", `${r.json?.status}; ${code(beginA)}`, r.json?.status === "PendingContract" && refused(beginA, 409, "ORDER_ACTION_NOT_ALLOWED"));
+  run.step("ORDER-A: there is no separate digital approval (409) and staff cannot start a sample (409)", `${code(r)}; ${code(beginA)}`, refused(r, 409, "ORDER_STATE_CONFLICT") && refused(beginA, 409, "ORDER_ACTION_NOT_ALLOWED"));
   let detail = await staffOrder(A);
   const tplA = detail.templates.find(t => t.language === "vi" && /cá nhân/i.test(t.name));
   r = await staffAct(A, { action: "generate-contract", expected_version: Number(detail.order.version), template_id: tplA?.template_id, template_version: Number(tplA?.active_version) });
@@ -91,17 +91,17 @@ try {
   const replay = await shop("POST", "/api/orders", { quote_id: chosen.json.quote_id }, key), reuse = await shop("POST", "/api/orders", { quote_id: chosen.json.quote_id }); if (reuse.json?.order_id) opened.add(reuse.json.order_id);
   run.step("ORDER-B: Business Buyer, 50 garments → created once: a retry returns the same order and the used quote → 409 QUOTE_UNAVAILABLE", `${code(b)} ${b.json?.order_number}, total ${vnd(b.json?.total_vnd)}; retry ${replay.json?.order_id === B ? "same order" : "different"}; ${code(reuse)}`,
     b.status === 201 && Number(b.json.total_vnd) === total(50) && replay.json?.order_id === B && refused(reuse, 409, "QUOTE_UNAVAILABLE"));
-  const gates = [["start sample", await staffAct(B, { action: "begin-sample", expected_version: 1 })], ["generate contract", await staffAct(B, { action: "generate-contract", expected_version: 1 })], ["start production", await staffAct(B, { action: "start-production", expected_version: 1 })], ["approve sample", await act(B, { action: "confirm-sample" })], ["pay deposit", await act(B, { action: "pay", purpose: "DEPOSIT" })], ["pay balance", await act(B, { action: "pay", purpose: "BALANCE" })]];
-  run.step("Before digital approval no later gate opens: sample, contract, production, sample approval, deposit and balance → 409 each, version unchanged", `${gates.map(([n, g]) => `${n} ${code(g)}`).join("; ")}; version ${await version(B)}`, gates.every(([, g]) => g.status === 409) && await version(B) === 1);
+  const gates = [["approve design again", await act(B, { action: "approve-digital" })], ["generate contract", await staffAct(B, { action: "generate-contract", expected_version: 1 })], ["start production", await staffAct(B, { action: "start-production", expected_version: 1 })], ["approve sample", await act(B, { action: "confirm-sample" })], ["pay deposit", await act(B, { action: "pay", purpose: "DEPOSIT" })], ["pay balance", await act(B, { action: "pay", purpose: "BALANCE" })]];
+  run.step("ORDER-B starts at DigitalDesignApproved and only the sample can follow: contract, production, sample approval, deposit and balance → 409 each, version unchanged", `${b.json?.status}; ${gates.map(([n, g]) => `${n} ${code(g)}`).join("; ")}; version ${await version(B)}`, b.json?.status === "DigitalDesignApproved" && gates.every(([, g]) => g.status === 409) && await version(B) === 1);
   const other = await call(staff, "POST", `/api/admin/orders/${B}/actions`, { cookie: sales, key: uid(), body: { action: "begin-sample", expected_version: 1 } });
   run.step("A Sales (not Sales Admin) cannot operate the order → 403", code(other), other.status === 403);
 
-  const dispatch = async () => { // digital approval → sample started → dispatched
-    const s1 = await act(B, { action: "approve-digital" }), s2 = await staffAct(B, { action: "begin-sample", expected_version: await version(B) }), s3 = await staffAct(B, { action: "dispatch-sample", expected_version: await version(B), carrier: "GHN", tracking_number: `SAMPLE-${uid().slice(0, 8)}` });
-    return [s1, s2, s3].map(x => x.json?.status ?? code(x)); };
-  const path = ["DigitalDesignApproved", "SampleInPreparation", "SampleShipped"], onPath = s => s.join() === path.join();
+  const dispatch = async () => { // sample started → dispatched
+    const s2 = await staffAct(B, { action: "begin-sample", expected_version: await version(B) }), s3 = await staffAct(B, { action: "dispatch-sample", expected_version: await version(B), carrier: "GHN", tracking_number: `SAMPLE-${uid().slice(0, 8)}` });
+    return [s2, s3].map(x => x.json?.status ?? code(x)); };
+  const path = ["SampleInPreparation", "SampleShipped"], onPath = s => s.join() === path.join();
   let states = await dispatch();
-  run.step("Sample cycle 1: approval → sample started → dispatched", states.join(" → "), onPath(states));
+  run.step("Sample cycle 1: sample started → dispatched", states.join(" → "), onPath(states));
   const early = await staffAct(B, { action: "generate-contract", expected_version: await version(B) }), staleV = await staffAct(B, { action: "dispatch-sample", expected_version: 1, carrier: "GHN", tracking_number: "X" });
   run.step("Contract before sample approval → 409; a stale order version → 409 VERSION_CONFLICT", `${code(early)}; ${code(staleV)}`, early.status === 409 && refused(staleV, 409, "VERSION_CONFLICT"));
 
@@ -114,7 +114,7 @@ try {
   const back = (await order(B)).order;
   run.step("A new sample needs a reason of at least 10 characters (422); a valid one starts cycle 2 with the same design and total", `${code(short)}; ${r.json?.status}, cycle ${back.current_sample_cycle}, total ${vnd(back.total_vnd)}`, short.status === 422 && r.json?.status === "DigitalDesignApproved" && Number(back.current_sample_cycle) === 2 && Number(back.total_vnd) === total(50));
   const s2 = await staffAct(B, { action: "begin-sample", expected_version: await version(B) }), s3 = await staffAct(B, { action: "dispatch-sample", expected_version: await version(B), carrier: "GHN", tracking_number: `SAMPLE-${uid().slice(0, 8)}` });
-  states = [r.json?.status, s2.json?.status, s3.json?.status];
+  states = [s2.json?.status, s3.json?.status];
   r = await act(B, { action: "confirm-sample" });
   run.step("Final sample dispatched; the Customer approves it → PendingContract", `${states.join(" → ")} → ${r.json?.status}`, onPath(states) && r.json?.status === "PendingContract");
 
@@ -146,15 +146,17 @@ try {
   run.step("Customer and Staff show the same order; no payment exists and the balance cannot be paid yet (409)", `${fields.filter(f => String(mine.order[f]) !== String(detail.order[f])).join(", ") || "all compared fields equal"}; status ${detail.order.status}, cycle ${detail.order.current_sample_cycle}, payments ${detail.payments.length}; ${code(r = await act(B, { action: "pay", purpose: "BALANCE" }))}`,
     fields.every(f => String(mine.order[f]) === String(detail.order[f])) && detail.payments.length === 0 && refused(r, 409, "PAYMENT_NOT_AVAILABLE"));
 
-  // --- Cancellation before the deposit
-  const now = Number(mine.order.version), noReason = await act(B, { action: "cancel", expected_version: now }), oldV = await act(B, { action: "cancel", expected_version: now - 1, reason: "SYS-INT-002 stale" });
-  r = await act(B, { action: "cancel", expected_version: now, reason: "SYS-INT-002 integration run, stopped before the deposit" }); if (r.json?.status === "Cancelled") opened.delete(B);
-  const twice = await act(B, { action: "cancel", expected_version: now + 1, reason: "SYS-INT-002 repeat" }), late = await act(B, { action: "pay", purpose: "DEPOSIT" });
-  run.step("The Customer cancels before the deposit: no reason → 422, stale version → 409, then Cancelled with no refund; a second cancel and a deposit → 409", `${code(noReason)}; ${code(oldV)}; ${r.json?.status}, refunds ${r.json?.refund_requests}; ${code(twice)}; ${code(late)}`,
-    noReason.status === 422 && refused(oldV, 409, "VERSION_CONFLICT") && r.json?.status === "Cancelled" && r.json.refund_requests === 0 && refused(twice, 409, "CANCEL_NOT_ALLOWED") && refused(late, 409, "PAYMENT_NOT_AVAILABLE"));
-  const endMine = await order(B), endStaff = await staffOrder(B);
-  run.step("Final state: Cancelled on both sites, signed contract Voided, earlier contract still on record, no payments", `Customer ${endMine.order.status}, Staff ${endStaff.order.status}; ${endStaff.contracts.map(c => `v${c.version} ${c.status}`).join(", ")}; payments ${endStaff.payments.length}`,
-    endMine.order.status === "Cancelled" && endStaff.order.status === "Cancelled" && endStaff.contracts.map(c => c.status).join() === "Voided,Superseded" && endStaff.payments.length === 0);
+  // --- Cancellation after sample work: the Customer pays the sample cost, then Sales Admin confirms (MFG-06 BR-013, C-31)
+  const direct = await act(B, { action: "cancel", expected_version: Number(mine.order.version), reason: "SYS-INT-002 direct" }), view = (await shop("GET", `/api/cancellations?order_id=${B}`)).json, ask = (reason, due) => shop("POST", "/api/cancellations", { order_id: B, reason, due_vnd: due });
+  const noReason = await ask("", view?.due_vnd), wrongFee = await ask("SYS-INT-002 wrong fee", 0);
+  run.step(`After a sample was sent, direct cancellation → 409; the request needs a reason (422) and the exact cost of one sample, ${vnd(sampleFee)} (another amount → 409)`, `${code(direct)}; due ${vnd(view?.due_vnd)}; ${code(noReason)}; ${code(wrongFee)}`, refused(direct, 409, "CANCEL_REQUEST_REQUIRED") && Number(view?.due_vnd) === sampleFee && noReason.status === 422 && wrongFee.status === 409);
+  const paid = await ask("SYS-INT-002 integration run, stopped before the deposit", view.due_vnd), waiting = await staffAct(B, { action: "generate-contract", expected_version: await version(B) }), request = (await call(staff, "GET", `/api/admin/cancellations?order_id=${B}`, { cookie: admin })).json?.cancellation;
+  const confirm = cookie => call(staff, "POST", "/api/admin/cancellations", { cookie, body: { cancellation_id: request?.cancellation_id } }), bySales = await confirm(sales), confirmed = await confirm(admin);
+  const endMine = await order(B), endStaff = await staffOrder(B); if (endStaff.order.status === "Cancelled") opened.delete(B);
+  run.step("The Customer pays the fee and the order waits; a Sales cannot confirm (403), Sales Admin confirms → Cancelled", `${code(paid)}; contract meanwhile ${code(waiting)}; Sales ${code(bySales)}; Sales Admin ${code(confirmed)}; order ${endStaff.order.status}`, paid.status === 200 && waiting.status === 409 && bySales.status === 403 && confirmed.status === 200 && endStaff.order.status === "Cancelled");
+  const late = await act(B, { action: "pay", purpose: "DEPOSIT" });
+  run.step("Final state: Cancelled on both sites, signed contract Voided, earlier contract still on record, only the simulated service fee was paid, nothing to refund, no deposit possible (409)", `Customer ${endMine.order.status}, Staff ${endStaff.order.status}; ${endStaff.contracts.map(c => `v${c.version} ${c.status}`).join(", ")}; payments ${endStaff.payments.map(p => `${p.purpose} ${p.status} ${vnd(p.amount_vnd)}`).join(", ")}; refunds ${endStaff.refunds.length}; ${code(late)}`,
+    endMine.order.status === "Cancelled" && endStaff.contracts.map(c => c.status).join() === "Voided,Superseded" && endStaff.payments.length === 1 && endStaff.payments[0].purpose === "SERVICE_FEE" && Number(endStaff.payments[0].amount_vnd) === sampleFee && endStaff.refunds.length === 0 && refused(late, 409, "PAYMENT_NOT_AVAILABLE"));
 } catch (e) {
   run.step("The flow runs to the end", `Stopped: ${e.message}`, false);
 } finally {

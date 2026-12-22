@@ -57,7 +57,7 @@ try {
   let r = await shop("POST", "/api/orders", { quote_id: q.quote_id }); F = r.json?.order_id;
   run.step(`ORDER-F: ${QTY} garments with a requested sample → created; the total includes one garment as sample fee (BUG-19)`, `${code(r)} ${r.json?.order_number}, total ${vnd(r.json?.total_vnd ?? 0)} (expected ${vnd(total)}), fee ${vnd(q.sample_fee_vnd)}`, r.status === 201 && Number(r.json.total_vnd) === total && Number(q.sample_fee_vnd) === fee);
   if (!F) throw new Error("No order");
-  const number = r.json.order_number, sample = async () => { for (const x of [await act({ action: "approve-digital" }), await staffAct({ action: "begin-sample" }), await staffAct({ action: "dispatch-sample", carrier: "GHN", tracking_number: `SAMPLE-${uid().slice(0, 8)}` })]) ok(x, "sample"); };
+  const number = r.json.order_number, sample = async () => { for (const x of [await staffAct({ action: "begin-sample" }), await staffAct({ action: "dispatch-sample", carrier: "GHN", tracking_number: `SAMPLE-${uid().slice(0, 8)}` })]) ok(x, "sample"); };
   await sample(); ok(await staffAct({ action: "record-sample-delivered" }), "sample delivered");
   await page.goto(`${store}/orders/${F}`); await page.getByRole("button", { name: "Approve received sample" }).waitFor();
   const contact = await page.locator(".order-detail-main").getByRole("link", { name: "Contact Dony" }).count(), revise = await page.getByRole("link", { name: "Revise design" }).count();
