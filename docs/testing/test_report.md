@@ -61,6 +61,8 @@ Cycle 1 counts only the automated cases at `07b9a1b`: the typecheck/build gates 
 
 ## Cycle 5 Staff local checks
 
+**Later Staff evidence** · [Current Staff results](test_evidence/staff/test_report.md#staff-uat-on-2026-12-22). BUG-72 Verified. BUG-75 Resolved after a targeted developer retest. The remaining role and chat fixtures passed in isolation. Preserve all earlier snapshots.
+
 **9bbd7c8c · 22 December 2026 · 23:15–23:35 UTC+7.** Developer regression on localhost. 30 selected IDs, 27 PASS, 1 FAIL, 2 BLOCKED. Pass rate 27/28 (96.4%). Execution coverage 28/30 (93.3%). The 20 automated IDs include both builds, the repository suite and its 17 mapped groups. These are overlapping gates, not extra tests. 581/581 tests passed once counted by test. No release decision. [Staff follow-up](test_evidence/staff/test_report.md#staff-follow-up-on-9bbd7c8c). All five Staff developer UAT cases passed. BUG-75 open. ST-SEC-003 and ST-AI-002 blocked. BUG-72 still needs independent review.
 
 ### Earlier target c29e8ba1
@@ -180,7 +182,7 @@ R9 is now partly closed: 05 and 08 are tested; 09 is partly tested; monitoring (
 
 - **R1 stays open.** The release is now `main` `5f20dfd6` (PR 235). The full regression last ran on `b68bc51`, and seven P0 integration and browser cases for the current rules have not run.
 - **Open defects in the registers:** 20, none Critical or High. 18 are from Cycle 4 (BUG-25 to BUG-33, BUG-39, BUG-41 to BUG-48) and two are new (BUG-73, BUG-74). The owner's answers of 22 December changed the behaviour behind BUG-30 and BUG-44; neither has been retested.
-- **Fixed, waiting for an independent check:** BUG-49, BUG-62 to BUG-72.
+- **Fixed, waiting for an independent check:** BUG-49, BUG-62 to BUG-71 and BUG-75. BUG-72 passed independent retest.
 - **Owner answers needed:** the refund clause (BUG-73) and the address and phone in the contract and emails (BUG-74).
 
 ### Recommendation
