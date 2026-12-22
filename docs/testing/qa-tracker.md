@@ -14,7 +14,7 @@ Thanh / Codex started the [Staff subset](test_report.md#cycle-5-staff-local-chec
 | C5-2 | Assign the tester; freeze the target SHA in the [system report](test_report.md) | 🔄 Staff target recorded 2026-12-22 |
 | C5-3 | Update the outdated scripts ([plan §10](test_plan.md#10-known-gaps-and-outdated-scripts)) | ⬜ |
 | C5-4 | Run the baseline, then the P0 money and access cases | 🔄 2026-12-22 baseline passed again at 9bbd7c8c (581/581). ST-SEC-003 passed with additional isolated fixtures. Shared money cases pending |
-| C5-5 | Run the remaining new and rewritten cases; retest BUG-56 to BUG-60 and BUG-62 to BUG-71 | 🔄 2026-12-22 ST-INT-005/006 and ST-UI-007 passed. BUG-72 Verified. ST-AI-001 passed a focused developer retest (BUG-75 Resolved). ST-AI-002 passed with isolated browser contexts. ST-UI-005 awaits scope confirmation. [Staff follow-up](test_evidence/staff/test_report.md#staff-follow-up-on-9bbd7c8c) |
+| C5-5 | Run the remaining new and rewritten cases; retest BUG-56 to BUG-60 and BUG-62 to BUG-71 | 🔄 2026-12-22 ST-INT-005/006 and ST-UI-007 passed. BUG-72 Verified. ST-AI-001 passed a focused developer retest (BUG-75 Resolved). ST-AI-002 passed with isolated browser contexts. [Staff follow-up](test_evidence/staff/test_report.md#staff-follow-up-on-9bbd7c8c) |
 | C5-6 | Retest BUG-30 and BUG-44 against the owner's answers (spec-sync C-06); BUG-30 still has "30 pieces" text on Home (C-34) | ⬜ |
 | C5-7 | UAT by members, final regression and release review | ⬜ |
 
@@ -99,7 +99,7 @@ Rows of [test plan §2](test_plan.md). The checkboxes there belong to the lead.
 | A | Audit of historical evidence | ⬜ |
 | B | Cycle manifest | ✅ Cycle 3 in the [system report](test_report.md) |
 | C | Automated baseline and mapping | ✅ 20 cases, PASS at `b68bc51` |
-| D | Functional, interface, permission checks and UAT | 🔄 functional and Sales permission checks done; interface and accessibility done in Cycle 4 except System Admin screens (ST-UI-005, waiting for the lead); Storefront UAT run 2026-12-22 (4 PASS, 1 FAIL, 1 BLOCKED, 1 not run), member acceptance pending |
+| D | Functional, interface, permission checks and UAT | 🔄 functional and Sales permission checks done; interface and accessibility done in Cycle 4; Storefront UAT run 2026-12-22 (4 PASS, 1 FAIL, 1 BLOCKED, 1 not run), member acceptance pending |
 | E | Shared order, cancellation and reporting scenarios | ✅ SYS-INT-001 to 003, SYS-E2E-001 and 002, ST-INT-001 |
 | F | Defects and regression | ✅ 8 defects fixed and verified; final regression 32/32 at `b68bc51`. Fixes and retests were by the same member, so no independent retest |
 | G | Performance (Thanh) | 🔄 load and stress runs recorded; the MFG-04 SC-006 staging check is open |

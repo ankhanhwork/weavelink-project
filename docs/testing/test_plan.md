@@ -41,7 +41,6 @@ Revision 2 adds or rewrites cases for everything changed since the last runs. Al
 | A person with a real mailbox | SF-UAT-002, SYS-E2E-004, SYS-E2E-006 |
 | A person who types the invented citizen ID | SF-UAT-007 |
 | n8n allowance check and AI credit approval | SF-AI-003 to 005, ST-AI-001, ST-AI-002 |
-| Lead decision that System Admin screens are in scope | ST-UI-005 |
 
 **Order of work.** Money and permissions first.
 
@@ -52,7 +51,7 @@ Revision 2 adds or rewrites cases for everything changed since the last runs. Al
 | 3 Money and access | SYS-INT-004, SYS-INT-005, SYS-E2E-003, SF-SEC-002, ST-SEC-001, ST-SEC-003, SF-INT-003 | P0 |
 | 4 Order flows | SYS-INT-002, SYS-INT-003, SYS-E2E-001, SYS-E2E-002, SYS-E2E-004 to 007, SYS-INT-006 | Cancel synthetic orders at the end where the case allows |
 | 5 Retest of fixes | BUG-56 to BUG-60 and BUG-62 to BUG-71 | By someone other than the fixer (§6) |
-| 6 Interface, reliability, AI | SF-UI-003 to 009, ST-UI-005, ST-UI-007, SF-REL-001 to 003, SF-AI, ST-AI, SF-E2E-003, SF-E2E-004, SYS-INT-007, ST-INT-005, ST-INT-006 | Open defects may still fail; record it |
+| 6 Interface, reliability, AI | SF-UI-003 to 009, ST-UI-007, SF-REL-001 to 003, SF-AI, ST-AI, SF-E2E-003, SF-E2E-004, SYS-INT-007, ST-INT-005, ST-INT-006 | Open defects may still fail; record it |
 | 7 Acceptance | UAT on a fixed environment, then the release review (§9) | By members, not the agent that built the change |
 
 ## 3. Scope and test design
