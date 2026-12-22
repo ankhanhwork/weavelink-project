@@ -398,6 +398,16 @@ Tests are grouped by their primary roadmap milestone. R1 setup checks are record
 
 [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/c29e8ba1/docs/build/build-log.md#L8826) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/c29e8ba1/docs/build/build-log.md#L8865) · [Commit 3a508ebf](https://github.com/ankhanhwork/weavelink-project/commit/3a508ebf) · [Commit e5212451](https://github.com/ankhanhwork/weavelink-project/commit/e5212451) · [Commit 6655c0e0](https://github.com/ankhanhwork/weavelink-project/commit/6655c0e0) · [Commit 65f1fe0e](https://github.com/ankhanhwork/weavelink-project/commit/65f1fe0e) · [Commit 90bb4962](https://github.com/ankhanhwork/weavelink-project/commit/90bb4962) · [Commit 89ea13a3](https://github.com/ankhanhwork/weavelink-project/commit/89ea13a3) · [Staff independent retest](testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-005_2026-12-22/result.md)
 
+#### F-25 follow-up · Exploratory user feedback
+
+The team reports that friends of members tried the Storefront and commented on the interface, Design Tool, Dony AI and UX. Members reviewed the feedback and made UX changes during Phase 2. F-25 records examples of completed UX work and its QA evidence. The team summary does not tie individual comments to specific changes.
+
+**Reconstructed task brief.** This depicts the work for a reader using the record. The original prompt was not retained.
+
+> Review the UX feedback from friends who tried the Storefront. Check whether buyers keep their product choices after sign-in, can return from a quote without losing details, and can find the fields they need to fix. Rerun the affected paths and link the outcomes to the defect register.
+
+[User feedback summary](testing/test_report.md#exploratory-feedback-from-users) · [Storefront QA report](testing/test_evidence/storefront/test_report.md#storefront-uat-on-2026-12-22)
+
 ### F-26 · R9/R10 · Main-only deployment and hosted retests
 
 **Date:** 22 December 2026
