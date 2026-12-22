@@ -8734,3 +8734,9 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: `npm test` 554/554, typecheck and both builds pass. Service usage: no n8n or AI calls.
 - Known limit: in a very small, heavily compressed image a thin coloured text can still lose its colour; the customer can raise the number of colours or redraw with AI.
 - Remaining: apply `20261222251000`; check Staff "Download SVG" and a full order with a vector logo.
+
+## 2026-12-22 18:36 +07:00 · ak / Claude Code · dev-ak-order-vector-applied · Order vector files applied
+
+- The owner approved applying `20261222251000_order_vector_files.sql` to `teuzimpjbapkmovepmlc`; recorded as `20261222113634 order_vector_files`. [PR #209](https://github.com/ankhanhwork/weavelink-project/pull/209) was merged into `dev` as `c86acc64` before that.
+- Checked: all 20 files of existing orders are still readable, the SVG fields are back and the grants are unchanged. No existing order has a vector logo yet.
+- Remaining: a full order with a vector logo and Staff "Download SVG" in a browser. Service usage: Supabase only.
