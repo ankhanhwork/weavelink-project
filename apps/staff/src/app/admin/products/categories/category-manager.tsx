@@ -37,9 +37,10 @@ export function CategoryManager(){
     {adder(null)}
     {tops.map(top=><article className="pe-card cat-card" key={top.code}>
       {edit?.code===top.code?form(edit,setEdit,false,()=>setEdit(null)):<header className="cat-head"><div><h2>{top.name_en}</h2><p>{top.name_vi} · <code>{top.code}</code> · order {top.sort_order}</p></div><div><button type="button" onClick={()=>{setAdding(null);setFields({});setEdit(top);}}>Edit</button><button type="button" onClick={()=>startAdd(top.code)}>+ Add sub-category</button></div></header>}
+      <div className="cat-table-wrap" role="region" aria-label={top.name_en} tabIndex={0}>
       <table className="admin-table cat-table"><thead><tr><th scope="col">Sub-category</th><th scope="col">Code</th><th scope="col">Compare group</th><th scope="col">Price group</th><th scope="col" className="num">Products</th><th scope="col" className="num">Order</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
         {data.categories.filter(c=>c.parent_code===top.code).map(c=>edit?.code===c.code?<tr key={c.code}><td colSpan={7}>{form(edit,setEdit,false,()=>setEdit(null))}</td></tr>:<tr key={c.code}><td><strong>{c.name_en}</strong><small>{c.name_vi}</small></td><td><code>{c.code}</code></td><td>{groupName(c.compare_group)}</td><td>{c.price_key?PRICE[c.price_key]:"—"}</td><td className="num">{c.products}</td><td className="num">{c.sort_order}</td><td><button type="button" onClick={()=>{setAdding(null);setFields({});setEdit(c);}}>Edit</button></td></tr>)}
-      </tbody></table>
+      </tbody></table></div>
       {adder(top.code)}
     </article>)}
   </section>;

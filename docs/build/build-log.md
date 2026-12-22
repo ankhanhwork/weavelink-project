@@ -8560,3 +8560,15 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Added open question 5: saved chats have no expiry or delete action. Recorded that redaction covers only email addresses and phone-like numbers.
 - Checks: compared with the current code; both Mermaid diagrams parse; table column counts match. Documentation only, so application tests were not rerun. No service usage.
 - Remaining: `S47-analytics.md`, `architecture/sequence.md`, `architecture/context.md`, `architecture/system-configuration.md`, `function-list.md` and the data model still describe the earlier behavior or omit `analytics_conversations`; they were outside this request.
+
+## 2026-12-22 16:48 +07:00 · Thanh / Codex · dev-thanh-staff-bugs · Staff BUG-34–38 and BUG-40
+
+- From `dev` at `e4f50ea3`, local fix `a61d533c` updates Staff `globals.css` for contrast, contained scrolling and keyboard focus. Pipeline `cases.tsx` and `pipeline.tsx` provide named scroll regions and convey why sign-in is needed. Staff `login/page.tsx` and auth `vi-dictionary.ts` distinguish rejected changes from expired reads.
+- Contract `contract.tsx` and template `editor.tsx` expose scrollable version tables and show PDF focus. Products `category-manager.tsx`, `product-editor.tsx` and consultant `product-view.tsx` make category tables and previews keyboard accessible. Added `tests/e2e/staff-accessibility.e2e.mjs`. Updated TX-2/TX-3 and the [Staff defect register](../testing/test_evidence/staff/bug_report.md#staff-fixes-on-2026-12-22).
+- Workspace typecheck, both builds and 517/517 tests passed. Rebuilt Staff after adjusting short Product menus and checked first and last menus. The existing Staff product image tracing warning remains. Local Edge at 360 × 800 and 1440 × 900 passed the three new cases and two quote-history cases. Targeted axe checks covered color contrast and keyboard access to scroll regions. Earlier test selectors also matched the Next route announcer or expected a closed menu link to be visible. Scoped the alert and read the attached link before rerunning.
+- Used local apps with shared demo sign-in, reads, PDF preview and logout. Intermittent 503 responses on product/session reads and a navigation timeout occurred during exploration. Direct product edit, design rules, Sales view and Categories checks passed separately. Monitor recurrence. Pipeline edits were intercepted with a simulated 401. No business writes, migrations, n8n, AI, email or deployment.
+- Independent ST-UI-002–004 and ST-REL-001 retests remain open on a build containing the fix. The prior BUG-50 UI release and independent verification are separate.
+
+## 2026-12-22 16:51 +07:00 · Thanh / Codex · dev-thanh-staff-bugs · Staff fixes integration
+
+- Integrated origin/dev at 39637c88 before the PR to dev. Preserved both additions to the shared log. The Staff fixes and regression tests are unchanged from a61d533c. Workspace typecheck, Staff build, 531/531 tests and whitespace checks passed. The existing product image tracing warning remains. No service changes or Production release.
