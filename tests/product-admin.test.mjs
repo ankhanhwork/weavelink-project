@@ -38,6 +38,26 @@ test("Authorized template choices retain the stored base image and calibrated di
  assert.deepEqual((await response.json()).choices.templates,[template]);
 });
 
+test("Staff covers skip inaccessible assets and keep the first readable image in display order",async t=>{
+ const id=crypto.randomUUID(),safe=crypto.randomUUID(),pending=crypto.randomUUID();
+ let readable=[{asset_id:safe,display_order:2}];
+ t.mock.method(Pool.prototype,"connect",async()=>({async query(sql){
+   if(sql.includes("resolve_session"))return {rows:[{user_id:"synthetic",capability:"SalesAdmin"}]};
+   if(sql.includes("select p.*,v.*"))return {rows:[{product_id:id,product_version_id:crypto.randomUUID(),status:"Draft"}]};
+   const checksAssets=/join app_private\.assets using\(asset_id\)/.test(sql);
+   const inaccessible=checksAssets?[]:[{asset_id:pending,display_order:1}];
+   if(sql.includes("from app_private.product_variant_images"))return {rows:inaccessible};
+   if(sql.includes("from app_private.product_images"))return {rows:[...inaccessible,...readable]};
+   return {rows:[]};
+ },release(){}}));
+ const get=async()=>{const response=await productModel(req({}),id);assert.equal(response.status,200);return response.json();};
+ const draft=await get();
+ assert.deepEqual(draft.photos,[]);
+ assert.deepEqual(draft.product.image_asset_ids,[safe]);
+ readable=[];
+ assert.deepEqual((await get()).product.image_asset_ids,[]);
+});
+
 test("Sales reads only Published products, in a read-only transaction, without cost or production data",async t=>{
  const id=crypto.randomUUID(),material=crypto.randomUUID(),calls=[];let capability="Sales",status="Published";
  t.mock.method(Pool.prototype,"connect",async()=>({async query(sql){calls.push(sql);

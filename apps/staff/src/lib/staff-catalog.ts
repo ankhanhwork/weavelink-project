@@ -60,8 +60,8 @@ async function readStaffCatalog(request: Request, publishedOnly: boolean): Promi
         // Sales gets each cover with the list (front white variant photo first, else the first product image) instead of one detail request per row. The read role cannot see images, so a read-only transaction uses the catalog role that can.
         await client.query("set transaction read only");await client.query("reset role");await client.query("set local role weavelink_catalog_writer");
         const covers=await client.query<{product_id:string;asset_id:string|null}>(`select p.product_id,coalesce(
-          (select vi.asset_id from app_private.product_variant_images vi join app_private.material_profiles mp using(material_profile_id) where vi.product_id=p.product_id order by vi.side<>'Front',vi.color_name<>'White',vi.color_name,mp.material_label limit 1),
-          (select i.asset_id from app_private.product_images i join app_private.product_versions v using(product_version_id) where v.product_id=p.product_id and v.version=p.current_version order by i.display_order limit 1)) as asset_id
+          (select vi.asset_id from app_private.product_variant_images vi join app_private.assets using(asset_id) join app_private.material_profiles mp using(material_profile_id) where vi.product_id=p.product_id order by vi.side<>'Front',vi.color_name<>'White',vi.color_name,mp.material_label limit 1),
+          (select i.asset_id from app_private.product_images i join app_private.assets using(asset_id) join app_private.product_versions v using(product_version_id) where v.product_id=p.product_id and v.version=p.current_version order by i.display_order limit 1)) as asset_id
           from app_private.products p where p.product_id=any($1::uuid[]) and p.status='Published'`,[products.map(p=>p.product_id)]);
         const byId=new Map(covers.rows.map(r=>[r.product_id,r.asset_id]));
         for(const p of products)p.cover_asset_id=byId.get(p.product_id)??null;
