@@ -50,6 +50,8 @@ Cycle 1 counts only the automated cases at `07b9a1b`: the typecheck/build gates 
 
 Local build with shared synthetic data (seed source 388c304d, live snapshot unknown). S08 returned 429 on the first retry. Waited for the limit to expire, then confirmed sign-out by 401 after each role. No business mutations, real email, n8n or paid AI. Earlier independent results at 4a17a2ec remain historical.
 
+**Later build · 4f210f54.** [ST-UI-007 retest](test_evidence/staff/05_ui_accessibility/ST-UI-007_staff-new-screens/run-002_2026-12-22/result.md) passed. BUG-72 is Resolved pending independent review. The c29e8ba1 counts above remain frozen.
+
 ## Plan revision 2 (2026-12-22)
 
 The plan and both case registers now describe `dev` `4a17a2ec`. The original planning counts below predate the [Staff run](#cycle-5-staff-local-checks).

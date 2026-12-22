@@ -8937,3 +8937,9 @@ Verification on the integrated branch: workspace typecheck and production builds
 - [Cycle 5](../testing/test_report.md#cycle-5-staff-local-checks) frozen at c29e8ba1. Mapping 98 files / 17 cases, workspace typecheck and builds, 562/562 tests after build. Chrome localhost 5/5 Staff UAT developer checks passed after the login limit expired. Independent acceptance remains open.
 - ST-INT-006 passed with four matched customer totals. ST-UI-007 found BUG-72 at 360 and 1440 px. ST-SEC-003 partial, closed fixture unavailable. No changes to app code, business records or schema. Supabase MCP checked project, aggregate payment balances and remaining login window only. No n8n, paid AI, invitation or order actions. Demo sessions signed out.
 - Updated both case registers, Staff defect and app reports, system report, QA tracker, development plan and log. Added 11 result records, masked captures and scanner measurements. Next work is BUG-72, outstanding access and shared checks, member acceptance and release regression.
+
+## 2026-12-22 22:46 +07:00 · Thanh / Codex · dev-thanh-fix-bug72 · Staff request targets
+
+- Integrated e37ae726 over dev 64c7a47b, preserving both UAT histories. Fixed globals.css in 4f210f54 and added the populated-case regression in staff-accessibility.e2e.mjs at a9e8177e.
+- [ST-UI-007 run-002](../testing/test_evidence/staff/05_ui_accessibility/ST-UI-007_staff-new-screens/run-002_2026-12-22/result.md) includes measurements and two masked captures. All 22 checks passed. The eighth button measured 104 × 28 px at both widths. All 36 expanded buttons met the minimum. Chrome keyboard and pointer checks passed. Staff build 53/53 and npm test 562/562 passed. Updated the Staff registers, Staff and system reports, QA tracker and plan.
+- Localhost demo sessions only. No business changes, n8n or paid AI. BUG-72 Resolved pending independent retest. ST-SEC-003 remains partial.
