@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-12` |
 | Module name | System Operations |
-| Spec version | v1.5 (synced with website 2026-12-22; spec sync 2, 2026-12-22, Claude for Long: S49 fixed-policies section hidden, C-14) |
+| Spec version | v1.5 (synced with website 2026-12-22; spec sync 2, 2026-12-22, Claude for Long: S49 fixed-policies section hidden, C-14); owner answers 2026-12-22 (C-07, C-14) |
 | Author (team member) | Group B |
 | Date | 2026-09-26 |
 | Status | Built on the website: S49 configuration and S50 logs; backup and restore not offered |
@@ -23,7 +23,7 @@ MVP priority: **Won't**; the functions are built on the website but are not part
 
 Audit events are append-only; S50 searches the last 365 days. The website writes audit events for staff account actions (MFG-03) and configuration saves; both are INFO with outcome Succeeded. Sign-in activity, denied actions and job failures are not written to the audit log yet.
 
-Configuration stores secret references, never secret values. Editable settings are: public phone number and public address (S49 says they are shown on the Storefront contact page and footer; empty hides them; today the Storefront footer uses them while the contact page uses fixed content, see `docs/build/spec-sync.md` C-07), suggested Complex design fee `design_service_fee_vnd` (default 200000 VND, integer 1..9999999999; pre-fills the Sales Admin fee for new Complex assessments only), shipping per new quote `shipping_vnd` (integer 0..9999999999 VND) and the SMTP and VNPay environment references. The references are stored only: payments are simulated (MFG-06) and the order emails read the mailbox from server environment variables, so neither reference is used. Batch settings belong to Sales Admin in S46 (MFG-10), not to S49.
+Configuration stores no secrets or secret references: order emails read the mailbox from server environment variables, payments are simulated (MFG-06), and old stored SMTP/VNPay reference values in the database are ignored (C-14). Editable settings are: public phone number, public address and public email `company_email` (optional, at most 254 characters, valid email); they are shown on the Storefront Home, Contact page and footer, an empty value hides it, and built-in fallback values are shown when the configuration cannot be read (C-07); suggested Complex design fee `design_service_fee_vnd` (default 200000 VND, integer 1..9999999999; pre-fills the Sales Admin fee for new Complex assessments only); and shipping per new quote `shipping_vnd` (integer 0..9999999999 VND). Batch settings belong to Sales Admin in S46 (MFG-10), not to S49.
 
 ## 2. Actors (mandatory)
 
@@ -53,7 +53,7 @@ Retired 2026-12-22 — not offered on the website: the current Supabase plan has
 
 Admin edits only allowlisted typed settings. The whole proposed configuration is validated before atomic activation.
 
-1. **Given** a save includes an unknown key, an invalid value (fee outside 1..9999999999, shipping outside 0..9999999999, phone not 8–15 digits with optional +, address over 250 characters) or an environment reference that does not exist, **when** submitted, **then** it returns 422 `INVALID_INPUT` with field errors and the prior version remains active.
+1. **Given** a save includes an unknown key, an invalid value (fee outside 1..9999999999, shipping outside 0..9999999999, phone not 8–15 digits with optional +, address over 250 characters, public email invalid or over 254 characters), **when** submitted, **then** it returns 422 `INVALID_INPUT` with field errors and the prior version remains active.
 2. **Given** the current password is missing or wrong, **when** Save settings is chosen, **then** 401 `AUTHENTICATION_FAILED` is returned ("Enter your current password to confirm.") and nothing changes.
 3. **Given** two valid changes race at one expected version, **when** submitted, **then** one activates and the other returns 409 `VERSION_CONFLICT`.
 4. **Given** a valid save, **when** it commits, **then** S49 shows "Saved as version {n}. Sales Admins and System Admins were notified." and every active Sales Admin and System Admin receives an in-app notice "System configuration updated" naming the version and the changed keys, without values.
@@ -108,7 +108,7 @@ sequenceDiagram
 | FR-003 | F-SYS-003 | Retired 2026-12-22 — backup status is not offered; S49 only states that backups and restore are not available. | System Admin | Won't (MVP) |
 | FR-004 | F-SYS-004 | Retired 2026-12-22 — backups are not offered (no point-in-time recovery on the current Supabase plan). | System Admin | Won't (MVP) |
 | FR-005 | F-SYS-005 | Retired 2026-12-22 — restore is not offered (no point-in-time recovery on the current Supabase plan). | System Admin | Won't (MVP) |
-| FR-006 | F-SYS-006 | Show typed allowlisted settings, masked environment references with their status, active version and validation guidance; production policies are not shown (C-14); design_service_fee_vnd is the suggested Complex assessment fee, not a submission charge. | System Admin | Won't (MVP) |
+| FR-006 | F-SYS-006 | Show typed allowlisted settings, active version and validation guidance; production policies are not shown (C-14); design_service_fee_vnd is the suggested Complex assessment fee, not a submission charge. | System Admin | Won't (MVP) |
 | FR-007 | F-SYS-007 | Check the current password, validate the entire typed config patch, atomically activate the new version and audit; reject unknown keys; design_service_fee_vnd changes affect future assessments only, never existing proposals or accepted fees; shipping_vnd affects new quotes only. | System Admin | Won't (MVP) |
 | FR-008 | F-SYS-008 | Notify active Sales Admins and System Admins in-app of the committed configuration version and changed key names, excluding values. | System | Won't (MVP) |
 
@@ -119,8 +119,8 @@ sequenceDiagram
 | FR-001 | severity, action, outcome, target_type, target_id, buyer_organization_id, from/to (UTC), page/page_size | Enums/IDs/dates/integers | Optional | redacted audit rows, action list and pagination | Paginated object | page 1–1000; page_size 1–100 (default 25); range ≤366 days; otherwise 422 `INVALID_FILTER` |
 | FR-002 | `q` search text ≤100 chars (actor, action, target or request ID) with the FR-001 filters | Text/enums/filters | Optional | filtered redacted results | Paginated object | System Admin only |
 | FR-003 | Retired | — | — | `backup.available=false` with reason | Object | Shown in the S49 configuration response |
-| FR-006 | session-derived Admin privilege | Session | Yes | typed values, reference status ("Reference configured" / "Not configured"), active version, backup availability | View model | The response still carries the fixed `policies` object, which S49 no longer displays |
-| FR-007 | `values` (company_phone, company_address, design_service_fee_vnd, shipping_vnd, smtp_secret_reference, vnpay_secret_reference), `expected_version`, `current_password` | Object/integer/text | Yes | activated version | Object | Invalid 422 `INVALID_INPUT`; wrong password 401 `AUTHENTICATION_FAILED`; stale 409 `VERSION_CONFLICT`; prior config preserved |
+| FR-006 | session-derived Admin privilege | Session | Yes | typed values, active version, backup availability | View model | The response still carries the fixed `policies` object, which S49 no longer displays |
+| FR-007 | `values` (company_phone, company_address, company_email, design_service_fee_vnd, shipping_vnd), `expected_version`, `current_password` | Object/integer/text | Yes | activated version | Object | Invalid 422 `INVALID_INPUT`; wrong password 401 `AUTHENTICATION_FAILED`; stale 409 `VERSION_CONFLICT`; prior config preserved |
 | FR-008 | server-generated committed change log | Internal event | Yes | outbox event and in-app notifications | UUIDs | Active Sales Admin and System Admin recipients; no values; no email |
 
 ### 5.2 Business rules
@@ -131,7 +131,7 @@ sequenceDiagram
 | BR-002 | Retired 2026-12-22 — no backups are run by the website (no point-in-time recovery on the current Supabase plan). | — |
 | BR-003 | Retired 2026-12-22 — restore is not offered. | — |
 | BR-004 | Retired 2026-12-22 — restore is not offered and payments are simulated (MFG-06); there are no provider events to reconcile. | — |
-| BR-005 | Config patch is allowlisted, fully validated, confirmed with the current password and atomically activated; secrets are references only and a reference must name an existing environment variable `WEAVELINK_SMTP_REF_*` or `WEAVELINK_VNPAY_REF_*`. | Prevent partial, unsafe configuration changes. |
+| BR-005 | Config patch is allowlisted, fully validated, confirmed with the current password and atomically activated; no secrets or secret references are accepted. | Prevent partial, unsafe configuration changes. |
 | BR-006 | S49 does not show or edit production policy; the section that described the retired v4.2 flexible-order policy was hidden on 2026-12-22 (owner answer to C-14). Batch settings, product batch enablement and capacity belong to Sales Admin (MFG-04 S19, MFG-10 S46). | Preserve commercial commitments and authority boundaries. |
 
 Configuration notices list the version and changed key names only; values are excluded. Notices are in-app only; no email is sent.
@@ -146,7 +146,7 @@ MFG-11 analytics events/results are not the general audit log. Its confirmed rol
 | --- | --- | --- |
 | AuditEvent | id, actor_id, buyer_organization_id?, target_type/id?, action, outcome, severity, request_id, timestamp, redacted_details | Append-only event; searchable for 365 days. Optional buyer organization is context only, not a tenant scope. |
 | Backup | Retired 2026-12-22 — not built | — |
-| SystemConfig | version, typed_values (company_phone, company_address, design_service_fee_vnd, shipping_vnd, smtp/vnpay secret references), activated_at, actor_id | New version atomically replaces active version; prior remains auditable. |
+| SystemConfig | version, typed_values (company_phone, company_address, company_email, design_service_fee_vnd, shipping_vnd), activated_at, actor_id | New version atomically replaces active version; prior remains auditable. |
 | Notification | recipient, type `SystemConfigActivated`, title, body | One per active Sales Admin and System Admin for each saved version. |
 | Restore journal | Retired 2026-12-22 — not built | — |
 
@@ -179,7 +179,7 @@ MFG-11 analytics events/results are not the general audit log. Its confirmed rol
 | 1 | Resolved decisions: Group B; course DBIZ 3; approved by Group B; no client approver; course/demo use only; MVP priority Won't. | No | Group B | Resolved |
 | 2 | No remaining open questions. | No | Group B | Resolved |
 | 3 | The read-only fixed policy text on S49 still shows the retired v4.2 flexible-order policy (`docs/build/spec-sync.md` C-14). | No | Group B | Resolved 2026-12-22: the section is hidden (C-14). |
-| 4 | The SMTP and VNPay references are still editable but unused (the order emails read the mailbox from server environment variables; payments are simulated). Keep or remove them? | No | Group B | Open |
+| 4 | The SMTP and VNPay references were editable but unused. Keep or remove them? Owner answers 2026-12-22 (C-14): removed from the screen, API and configuration; old stored values are ignored. | No | Group B | Resolved |
 
 ## 11. Traceability to DBIZ2
 

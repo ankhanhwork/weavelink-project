@@ -36,8 +36,8 @@ flowchart TD
     SampleRule -->|"No: below 50 garments, not requested"| Contract
     SampleRule -->|"Yes: free from 50 garments, paid if requested below 50"| Sample["S54 Order tab: Sales Admin prepares, ships and records sample delivery"]
     Sample --> SampleDecision{"S35: sample approved?"}
-    SampleDecision -->|Request revision| Revision["S30: revised design and replacement sample quote; accepting it records the digital approval"]
-    Revision --> Sample
+    SampleDecision -->|Not satisfied| Talk["Customer and Dony agree the next step outside the website"]
+    Talk --> SampleDecision
     SampleDecision -->|Approve| Contract["PendingContract: Sales Admin generates the contract on S54; batch orders only after the batch closes"]
     Contract --> Sign["S38 in S35: consent, matching name, password and 10-minute signing code"]
     Sign -->|Contract replaced| Contract
@@ -61,7 +61,7 @@ The diagram shows the complete business path built on the website; [MVP scope](.
 - Every order, design request and large-order quote request belongs to a lead in the Sales Pipeline (MFG-08 BR-012). From Proposal / Quotation onward the lead stage follows the order status, and Closed Won is set only when the deposit is confirmed, unless the lead still has a running design request (MFG-08 BR-009). The board shows seven work columns worked out from each case: Lead, Design, Quotation, Contract & deposit (called Closing until 2026-12-22), Production and delivery, Completed and Lost (MFG-08 §5.5). A Sales Admin can add a lead by customer name and email; a new email gets an account that the person activates on S59.
 - An order records the digital approval when it is placed; the Customer approves a digital design only on orders placed before 2026-12-22 (MFG-06 BR-001, BR-002). Logos must reach 150 dpi at their print size (MFG-06 BR-025).
 - Above the product's maximum per order there is no automatic price: the Customer sends a quote request, a Sales Admin prices it for 7 days and the Customer orders at exactly that total from S58; such an order never joins a batch (MFG-06 BR-024, MFG-08 FR-011).
-- A sample revision returns the order to `AwaitingDigitalApproval` with a new design, quote and sample cycle on the same order; accepting the replacement quote records the digital approval; the first revision is free (MFG-06 BR-015).
+- The website has no form to request a changed sample: the Customer talks to Dony, then Sales Admin chooses "Make a new sample" on the case page and the order returns to sample preparation with the same design and price (MFG-06 US-2.6). An order already in the earlier Customer revision cycle returned to `AwaitingDigitalApproval` with a new design, quote and sample cycle on the same order; accepting the replacement quote records the digital approval; the first revision is free (MFG-06 BR-015).
 - Batch orders keep a free registration until the batch closes, then sign and pay the deposit within 1 working day; after close the order page and the contract show the official delivery date; a batch order starts production only after Sales Admin confirms its batch (MFG-10). Members of a Shortfall or Cancelled batch get one in-app notice and can switch to Order alone from S35 before a contract exists.
 - On the batch page ("Extra orders") Sales Admin can add an already-deposited order of the same garment, fabric and colour to the batch's run; its price, contract and due date do not change and it starts production only after the batch is Confirmed (MFG-10 FR-009).
 - A Customer cancellation of an order from a design-service request or with a sample record is pay-then-confirm: the Customer pays the fee, the order is held, and it is cancelled once a Sales Admin confirms the payment (MFG-06 BR-013).

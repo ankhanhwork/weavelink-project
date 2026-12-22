@@ -58,7 +58,7 @@ function DueControl({r,onDone}:{r:LeadRequest;onDone:()=>void}){
 function Assessment({r,classified,owned,onDone,initial="Simple"}:{r:LeadRequest;classified:boolean;owned:boolean;onDone:()=>void;initial?:"Simple"|"Complex"}){
  const[complexity,setComplexity]=useState<"Simple"|"Complex">(initial),[rationale,setRationale]=useState(""),[fee,setFee]=useState(""),[due,setDue]=useState(""),[reason,setReason]=useState(""),[rejecting,setRejecting]=useState(false),[changing,setChanging]=useState(false),{send,busy,error}=useRequestCommand(r,onDone);
  useEffect(()=>{if(!["Submitted","UnderReview"].includes(r.state))return;fetch(`/api/admin/design-requests?request_id=${r.request_id}`,{cache:"no-store"}).then(x=>x.json()).then(b=>{if(b.suggested_fee_vnd)setFee(f=>f||String(b.suggested_fee_vnd));}).catch(()=>{});},[r.request_id,r.state]);
- if(!classified)return <p className="lead-request-assess-note" role="status">Classify this lead as Business Buyer or Reseller Shop before assessing its design request.</p>;
+ if(!classified)return <p className="lead-request-assess-note" role="status">Classify this lead as Business Buyer or Individual before assessing its design request.</p>;
  // A fee the Customer has not accepted can be changed after talking to them.
  const revising=r.state==="FeeProposed";
  if(revising&&!changing)return <div className="lead-request-assess"><button type="button" className="is-secondary" onClick={()=>{setComplexity("Complex");setFee(String(r.fee_vnd??""));setChanging(true);}}>Change the fee</button></div>;

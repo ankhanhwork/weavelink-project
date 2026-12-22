@@ -1,0 +1,3 @@
+invitation_id,staff_account_id,email_snapshot,role_snapshot,token_hash,created_at,expires_at,accepted_at,delivery_status,version,roles_snapshot
+08c38c0b-38b8-5dbc-9635-401308317609,b8c0deb3-118f-5bca-9b2c-b919fc03dc6a,demo.user02@example.invalid,Sales,0000000000000000000000000000000000000000000000000000000000000065,2026-10-01T01:00:00Z,2026-10-02T01:00:00Z,2026-10-01T05:00:00Z,Delivered,1,{Sales}
+64016878-6b47-5ebb-afc2-a846bdf5966e,d613b343-246b-553e-b58f-28615c94dae8,demo.user11@example.invalid,Sales,0000000000000000000000000000000000000000000000000000000000000066,2026-12-01T02:00:00Z,2026-12-02T02:00:00Z,,Delivered,1,{Sales}

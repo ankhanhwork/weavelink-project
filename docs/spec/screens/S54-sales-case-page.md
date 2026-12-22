@@ -7,16 +7,16 @@
 | Actor | Sales Admin; Sales (own assigned leads only) |
 | Priority | Could (MVP) |
 | Belongs to module | [MFG-08](../specs/spec-MFG-08.md) (FR-009); MFG-05 design and MFG-06/MFG-07 order and payment actions are embedded |
-| Route | `/admin/pipeline/case/{id}` (Sales Admin) and `/consultant/pipeline/case/{id}` (Sales); `{id}` is a lead, design request or order id (`?by=order` for an order; `?tab=quote` opens the Quotation tab). Board filters are kept in the query for the "Sales Pipeline" breadcrumb. A quote request without a lead: `/admin/pipeline/quote/{id}` and `/consultant/pipeline/quote/{id}`. |
+| Route | `/admin/pipeline/case/{id}` (Sales Admin) and `/consultant/pipeline/case/{id}` (Sales); `{id}` is a lead, design request or order id (`?by=order` for an order; `?tab=quote` opens the Quotation tab). Board filters are kept in the query for the "Sales Pipeline" breadcrumb. The former page `/admin/design-requests?request_id={id}` redirects to that request's case, and without an id to the Sales Pipeline (S57, merged here). A quote request without a lead: `/admin/pipeline/quote/{id}` and `/consultant/pipeline/quote/{id}`. |
 | Mockup image | img/S54-01-sales-case-page.png |
-| Status | New in spec-sync step 2 (2026-12-22), written from the current website. Rewritten for the redesigned case page in spec sync 2 (code `1ae5be3d`, 2026-12-22, Claude (spec sync 2, for Long)): stage bar, facts edited in place, five tabs, Activity panel, quote history; Admin Reviews and the quotation checklist removed. S37 is merged into this page (C-04). |
+| Status | New in spec-sync step 2 (2026-12-22), written from the current website. Rewritten for the redesigned case page in spec sync 2 (code `1ae5be3d`, 2026-12-22, Claude (spec sync 2, for Long)): stage bar, facts edited in place, five tabs, Activity panel, quote history; Admin Reviews and the quotation checklist removed. S37 is merged into this page (C-04). S57 is merged into this page (C-05). spec sync 3 (code at `4a17a2ec`, 2026-12-22): stage bar follows the order, unsaved notice for inline edits, sleeve images.; owner answers 2026-12-22 (C-03, C-05, C-38) Owner answers 2026-12-22 applied (C-42). |
 
 
 ## 1. Purpose
 
 **Shown when:** A staff user opens a card or row on [S27](S27-admin-sales-pipeline.md) or [S28](S28-sales-pipeline.md), or follows a notification. The page shows one customer case: the stage bar, the request and customer facts, design work, quotes, its order (if any) with contract, payment, production and delivery, and the staff activity. It replaces the old detail panel and the separate order detail page S37 (`/admin/orders/{id}` redirects to the pipeline, which opens this page; owner decision 2026-12-22, C-04).
 
-**The user leaves this screen when:** They choose the "Sales Pipeline" breadcrumb, open the contract PDF, follow "Review design request" or "Production planning", or follow a staff-menu link. The Design Workspace ([S29](S29-staff-design-workspace.md)) is embedded in the Design service tab.
+**The user leaves this screen when:** They choose the "Sales Pipeline" breadcrumb, open the contract PDF, follow "Production planning", or follow a staff-menu link. The Design Workspace ([S29](S29-staff-design-workspace.md)) is embedded in the Design service tab.
 
 ## 2. Mockup
 
@@ -32,11 +32,11 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 |---|---|---|---|---|---|
 | 1 | Breadcrumb | Link | "Sales Pipeline / {customer}"; returns to S27/S28 with the same filters | Yes | — |
 | 2 | Case heading | Heading | "{customer, or company for a Business Buyer} - {product}"; reference; sub-column badge; order status and batch badge (Merging / Merged) on an order case; "Copy link" ("Copied") | Yes | — |
-| 3 | Stage bar | Steps | Not contacted, Contacted, Design, Quotation, Contract & deposit, Production and delivery, Completed, each done / now / to do. Clicking a step opens "Next step": the next step with "Dony's turn" / "Customer's turn", "Move to {step}" when the move is allowed, or why not: "Choose the Sales in charge first.", "Log the call or message on the right first, then click this step.", "The customer has to be contacted first.", "Fill in the product, quantity and wanted date first.", "The design has to be agreed first.", "No design is in scope yet.", "A design in scope is not approved yet.", "A technical adjustment is still required.", "Cards only move forward.", "This step follows the order; it moves by itself." | Yes | Same gates as S27. Moving to Design asks "Who makes the design?" (The customer / Dony; Dony is not offered for a Reseller Shop lead). Moving to Quotation marks the design ready first (MFG-08 BR-007). "Mark as not required" clears a technical adjustment. On an order case the next order step (section 3.6–3.8) is offered in this dialog. |
+| 3 | Stage bar | Steps | Not contacted, Contacted, Design, Quotation, Contract & deposit, Production and delivery, Completed, each done / now / to do. Once the case has an order, the bar follows the order, like the board. Clicking a step opens "Next step": the next step with "Dony's turn" / "Customer's turn", "Move to {step}" when the move is allowed, or why not: "Choose the Sales in charge first.", "Log the call or message on the right first, then click this step.", "The customer has to be contacted first.", "Fill in the product, quantity and wanted date first.", "The design has to be agreed first.", "No design is in scope yet.", "A design in scope is not approved yet.", "A technical adjustment is still required.", "Cards only move forward.", "This step follows the order; it moves by itself." | Yes | Same gates as S27. Moving to Design asks "Who makes the design?" (The customer / Dony). Moving to Quotation marks the design ready first (MFG-08 BR-007). "Mark as not required" clears a technical adjustment. On an order case the next order step (section 3.6–3.8) is offered in this dialog. |
 | 4 | End of the bar | Button / label | "Not successful" (open lead without an order; opens "Mark {name} as lost"); "Cancel order" (Sales Admin, order before production; section 3.9); "Lost" with the reason and note | Conditional | MFG-08 BR-010. |
 | 5 | Reopen | Steps | Sales Admin on a Closed Lost lead: the Contacted, Design and Quotation steps offer "Move to …" | Conditional | MFG-08 US-2 #7. |
 | 6 | Urgent notice | Button | "Cancellation request · {status} — answer it" opens the Next step dialog | Conditional | — |
-| 7 | Case without a lead | Layout | A design request or order not linked to a lead shows the column bar with its sub-column, whose turn it is and a hint (for example "Assess the design request and propose the fee."), the facts Contact person, Sales in charge, Phone / Zalo, Email, Order, Order total, Deposit, Balance, the tabs, and for the Sales Admin "Review design request" ([S57](S57-design-request-triage.md)) | Conditional | — |
+| 7 | Case without a lead | Layout | A design request or order not linked to a lead shows the column bar with its sub-column, whose turn it is and a hint (for example "Assess the design request and propose the fee."), the facts Contact person, Sales in charge, Phone / Zalo, Email, Order, Order total, Deposit, Balance, the tabs; the Sales Admin assesses, rejects, changes the fee, sets the due date and confirms a paid cancellation on the Design service tab (sections 3.4 and 3.9) | Conditional | — |
 
 ### 3.2 Request and Customer facts
 
@@ -64,8 +64,8 @@ The page opens on the tab of the card's column (Order on an order case; Quotatio
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
 | 1 | Design requests | Table | "Design requests N": Request (`YC-…`), Product, Complexity, Version, Sent, Status; one row per design of a request; waiting rows first; "Show all N rows" past 8; cancelled and rejected requests hidden behind "Show cancelled requests (N)". On an order case only the request its design came from. Empty: "The customer has not asked for design service." / "This order does not use design service." | — | MFG-05 owns the data. |
-| 2 | Complexity | Select (Sales Admin or the lead's Sales owner) | "Not assessed", Simple, Complex; choosing opens "Design service assessment": Complexity, Rationale (1–500), Proposed design fee (VND, Complex, suggested from configuration), Committed due date (optional, Simple, when the lead has an owner); "Complete assessment"; "Reject request" with "Reason shown to the customer". A proposed fee not yet accepted: "Change the fee", "Send the new fee". | Conditional | MFG-05 FR-006/FR-007. An Unclassified lead shows "Classify this lead as Business Buyer or Reseller Shop before assessing its design request." The Customer accepts the fee on S26. |
-| 3 | Request details | Facts | Requirements, Quantity, Requested deadline, Company, Phone / Zalo, Email, Call at, Assessment note, Rejection reason, Design fee ("Free", "… · Customer agreed", "… · Waiting for the customer to agree"), Design delivery date; customer cancellation banner (section 3.9 #1) | — | — |
+| 2 | Complexity | Select (Sales Admin or the lead's Sales owner) | "Not assessed", Simple, Complex; choosing opens "Design service assessment": Complexity, Rationale (1–500), Proposed design fee (VND, Complex, suggested from configuration), Committed due date (optional, Simple, when the lead has an owner); "Complete assessment"; "Reject request" with "Reason shown to the customer". A proposed fee not yet accepted: "Change the fee", "Send the new fee". | Conditional | MFG-05 FR-006/FR-007. An Unclassified lead shows a hint to classify it (Business Buyer or Individual) before assessing its design request. The Customer accepts the fee on S26. |
+| 3 | Request details | Facts | Ordering for (read-only), Requirements, Quantity, Requested deadline, Company, Phone / Zalo, Email, Call at, Assessment note, Rejection reason, Design fee ("Free", "… · Customer agreed", "… · Waiting for the customer to agree"), Design delivery date; customer cancellation banner (section 3.9 #1) | — | — |
 | 4 | Design delivery date | Date-time + "Save date" | Assigned / InProgress request, Sales Admin or the lead's Sales owner | — | Later than now (owner decision 2026-12-22: the Sales owner may set it too). |
 | 5 | Design scope | Buttons | "Not approved yet, so it blocks the quotation." / "Left out of the quotation." with "Leave out of the quotation" / "Include again" | — | Dropping keeps the design history (MFG-08 BR-008). |
 | 6 | Design workspace | Embedded | The S29 workspace for the design, or for an Assigned / InProgress request without a design yet | — | MFG-05 BR-014. |
@@ -85,8 +85,8 @@ A quote request with no lead has its own page `/admin/pipeline/quote/{id}` (Sale
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
 | 1 | Order | Facts | Order number, Quotation ("Price on this order"), Created, Status, Product and SKU, Sizes, Quantity, Order total | Yes | — |
-| 2 | Sample | Facts + actions (Sales Admin) | "No physical sample for this order." or Started, Sent, Courier, Tracking number, Delivered, Customer answers by, Approved; "Begin sample", "Dispatch sample" (Carrier *, Tracking number *, Estimated delivery from / to), "Record sample delivered"; after delivery: "The customer must answer by …. After that the system only warns; you decide whether to wait or cancel."; after that time "Cancel: customer did not respond (charge service fee)" | Conditional | Only the next step for the status (MFG-07 FR-006). The Customer has 1 working day to answer; no automatic closing. |
-| 3 | Files of this order | Files + uploads (Sales Admin) | Design specification, customer changes, front, back, logos (a vector logo also offers "Download SVG", MFG-05 FR-023), technical drawing, other files; "Replace logo file" (one per logo); "Upload technical drawing" / "Replace technical drawing" | Conditional | PNG, JPEG or WebP (drawing also PDF). A logo is replaced after agreeing with the Customer outside the system, not on a Cancelled or Completed order; "That logo is no longer on this order. Reload the page." |
+| 2 | Sample | Facts + actions (Sales Admin) | "No physical sample for this order." or Started, Sent, Courier, Tracking number, Delivered, Customer answers by, Approved; "Begin sample", "Dispatch sample" (Carrier *, Tracking number *, Estimated delivery from / to), "Record sample delivered"; after delivery: "The customer must answer by …. After that the system only warns; you decide whether to wait or cancel.", and "What must change in the new sample" with "Make a new sample" (confirm "Make a new sample? The order goes back to sample preparation. No extra fee is added."); after that time "Cancel: customer did not respond (charge service fee)" | Conditional | Only the next step for the status (MFG-07 FR-006). The Customer has 1 working day to answer; no automatic closing. |
+| 3 | Files of this order | Files + uploads (Sales Admin) | Design specification, customer changes, front, back, left and right sleeve (when the design prints on a sleeve), logos (a vector logo also offers "Download SVG", MFG-05 FR-023), technical drawing, other files; "Replace logo file" (one per logo); "Upload technical drawing" / "Replace technical drawing" | Conditional | PNG, JPEG or WebP (drawing also PDF). A logo is replaced after agreeing with the Customer outside the system, not on a Cancelled or Completed order; "That logo is no longer on this order. Reload the page." |
 | 4 | Order alerts | Banners | "Read-only: Sales Admin performs fulfillment updates." (Sales); "Buyer type changed — confirm with the customer"; "Cancelled {time} from {status} · Reason: …" | Conditional | — |
 
 ### 3.7 Contract and payment tab
@@ -122,7 +122,7 @@ A quote request with no lead has its own page `/admin/pipeline/quote/{id}` (Sale
 | 2 | Log contact | Form (Interactions tab) | Channel Phone / Zalo / Email / Meeting; "Contact time" or "Meeting time" (Vietnam time); "What was discussed with the customer?" / "Who attended and what was agreed?"; "Log contact" | — | Not in the future; up to 5000 characters (MFG-08 section 5.4). |
 | 3 | Add note | Form (Internal Notes tab) | "Note for staff only", "Pin to top", "Add note" | — | Up to 5000 characters; up to three pinned notes. |
 
-There is no Admin Review section on this page since 2026-12-22 (MFG-08 section 10, #8).
+There is no Admin Review on this page (removed, MFG-08 section 10, #8). There is no command to link a customer design by hand.
 
 ## 4. States
 
@@ -131,7 +131,7 @@ There is no Admin Review section on this page since 2026-12-22 (MFG-08 section 1
 | Loading | "Loading case…" / "Loading lead…" / "Loading order…" / "Loading quote history…" | Read pending |
 | Not in scope | "Sales case" with the error; for a lead "This lead is not in your scope (it may have been reassigned)…" | 403/404 for a Sales |
 | Action failed | Error message above the facts or in the section | Server refusal |
-| Session expired | Redirect to `/staff/login?return_to=…&reason=expired` (`reason=unsaved` when a command was not saved) | 401 |
+| Session expired | Redirect to `/staff/login?return_to=…&reason=expired` (`reason=unsaved` when a command, including an order action, was not saved or a fact edited in place has unsaved changes). The unsaved text itself is not kept. | 401 |
 | Auto-refresh | Re-read every 15 s while visible; a failed background read keeps the case and any unsaved input on screen | Changes elsewhere |
 
 ## 5. Interactions and navigation
@@ -145,8 +145,7 @@ There is no Admin Review section on this page since 2026-12-22 (MFG-08 section 1
 | 5 | Generate contract | Confirm | Creates the contract for the Customer to sign | S54 / S38 (Customer) |
 | 6 | Send the price | Submit | Prices the quote request for 7 days | S54 |
 | 7 | Confirm payment and cancel | Confirm | Cancels the order or design request | S54 |
-| 8 | Review design request | Activate | Opens the triage page | S57 |
-| 9 | Breadcrumb | Activate | Returns with filters | S27 / S28 |
+| 8 | Breadcrumb | Activate | Returns with filters | S27 / S28 |
 
 ## 6. Screen-level rules
 
@@ -174,7 +173,7 @@ There is no Admin Review section on this page since 2026-12-22 (MFG-08 section 1
 |---|---|
 | MFG-08/FR-002, FR-006, FR-007, FR-008, FR-009 | Lead context, activity, notes, contact facts, moves, case page. |
 | MFG-08/FR-011 | Quotation tab and quote request page. |
-| MFG-05/FR-006, FR-007, FR-010 | Assessment, committed date, embedded design workspace. |
+| MFG-05/FR-006, FR-007, FR-009, FR-010, FR-013 | Assessment queue on the case, committed date, embedded design workspace, confirmation of a paid cancellation. |
 | MFG-06, MFG-07 | Order steps, contract generation, payments, refunds and cancellation. |
 
 ## 8. Responsive and accessibility notes
@@ -185,8 +184,8 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | The assessment hint for an unclassified lead still mentions "Reseller Shop"; see C-03 in `docs/build/spec-sync.md`. The checklist part of C-03 is gone with the checklist. | No | Open |
-| 2 | Admin Reviews are no longer shown or created on this page, while the server still supports them (MFG-08 section 10, #8). | No | Open |
+| 1 | The assessment hint for an unclassified lead names only Business Buyer and Individual (owner answers 2026-12-22, C-03). | No | Resolved |
+| 2 | Admin Review is fully removed, including the `review` and `review_decide` commands; old rows stay stored, read-only and are not shown (owner answers 2026-12-22, C-38). | No | Resolved |
 
 ## Completion checklist
 

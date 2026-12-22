@@ -1,0 +1,5 @@
+template_id,version,name,body,created_by_user_id,created_at,restored_from_version
+0509d1aa-4746-5f6f-958e-6767c988a091,1,Demo individual order terms,Điều khoản demo cho đơn {{order.id}} của khách cá nhân {{buyer.legal_name}}. Tạm ứng {{order.deposit_percent}}.,a665a2e5-2dbb-56ec-8336-85275742d2d3,2026-10-05T02:00:00Z,
+5cf5addc-c5fb-59cf-9bcc-884fa538b77b,1,Demo retired terms,Mẫu demo đã ngừng dùng cho đơn {{order.id}}.,a665a2e5-2dbb-56ec-8336-85275742d2d3,2026-10-05T02:00:00Z,
+c7e0e3b8-0302-5aea-8b34-242301cb91f7,1,Demo business order contract,Hợp đồng demo cho đơn {{order.id}} giữa Dony và {{buyer.legal_name}}. Tạm ứng {{order.deposit_percent}}.,a665a2e5-2dbb-56ec-8336-85275742d2d3,2026-10-05T02:00:00Z,
+d6328bc6-eda4-5e48-b5e7-c61258f87b53,1,Demo English draft,Draft demo contract for order {{order.id}}.,a665a2e5-2dbb-56ec-8336-85275742d2d3,2026-10-05T02:00:00Z,

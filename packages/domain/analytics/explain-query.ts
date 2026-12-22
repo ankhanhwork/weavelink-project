@@ -18,7 +18,7 @@ const metrics:Record<string,{en:string;vi:string;field:string;money?:true}>={
   design_fees:{en:'Design fees within revenue',vi:'Phí thiết kế trong doanh thu',field:'design_fee_revenue_vnd',money:true},
 };
 export const queryMetrics=Object.entries(metrics).map(([id,m])=>({id,topic:m.en}));
-const buyers:Record<string,string[]>={BusinessBuyer:['Business buyers','Doanh nghiệp'],ResellerShop:['Reseller shops','Cửa hàng bán lại'],Individual:['Individual buyers','Khách cá nhân']};
+const buyers:Record<string,string[]>={BusinessBuyer:['Business buyers','Doanh nghiệp'],Individual:['Individual buyers','Khách cá nhân']};
 
 // Metrics whose per-product parts add up to the Overview total. New customers do not: first orders are counted across Dony.
 const rankable=['orders','cancellations','revenue','cash','design_fees'];

@@ -8,7 +8,7 @@ This retrospective follows the work that turned the approved project specificati
 
 Use the [current plan sections 0.1–0.6](build/development-plan.md#01-document-map-spec-kit-equivalents) alongside the [PRD](prd.md), [module specifications](spec/specs/), [function list](spec/docs/function-list.md), [screen catalogue and mockups](spec/docs/screen-list.md), [data package](../data/README.md), and [build log](build/build-log.md). Use the older R0–R10 labels below as the historical sequence. When revisions differ, apply the current plan and recorded owner decisions.
 
-Start with the [repository setup](../README.md). Use the lockfile, checked-in migrations and assets, and approved synthetic data. The current plan notes that the seed package reflects the older model, so verify its compatibility with the target schema before importing. Configure both application origins and approved test credentials via the environment, and restore product AI from the [n8n runbook](../integrations/n8n/README.md). Pin each deployment, workflow and test run to its own recorded revision. Hosted Production checks below refer to their recorded builds, which can differ from the latest dev code.
+Start with the [repository setup](../README.md). Use the lockfile, checked-in migrations and assets, and approved synthetic data. PR #228 refreshed the synthetic seed to match the repository migrations. Use the current data package and keep the archived November seed with its historical schema. Configure both application origins and approved test credentials via the environment, and restore product AI from the [n8n runbook](../integrations/n8n/README.md). Pin each deployment, workflow and test run to its own recorded revision. Hosted Production checks below refer to their recorded builds, which can differ from the latest dev code.
 
 ## 1. Initial build
 
@@ -642,7 +642,7 @@ Tests are grouped by their primary roadmap milestone. R1 setup checks are record
 
 ### Screen coverage for a replay
 
-Use the current [screen catalogue](spec/docs/screen-list.md) and record the route, role, synthetic fixture, expected outcome, result and commit for each scenario. S02 and S32 are retired. S36 and S37 now redirect into S27/S28/S54. S38 is a section within S35, and S21–S23 are dialog or editor modes. The catalogue keeps all 59 IDs for traceability and records 55 rendered experiences.
+Use the current [screen catalogue](spec/docs/screen-list.md) and record the route, role, synthetic fixture, expected outcome, result and commit for each scenario. S02 and S32 are retired. S36 and S37 now redirect into S27/S28/S54. S38 is a section within S35, and S21–S23 are dialog or editor modes. The latest catalogue lists 58 screens and 54 rendered experiences. It keeps S02 as historical evidence. The coverage table below includes that retired ID for traceability.
 
 | Screen IDs | Scope | Key entries |
 | --- | --- | --- |

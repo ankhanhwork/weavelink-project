@@ -9,14 +9,14 @@
 | Belongs to module | [MFG-04](../specs/spec-MFG-04.md) |
 | Route | `/about` (redirects to `/` since 2026-12-20) |
 | Mockup image | img/S02-01-about-dony.png |
-| Status | Removed from the website by owner decision 2026-12-20; kept for traceability (spec-sync C-01) |
+| Status | Retired: outside the screen catalogue, kept only as history; removed from the website by owner decision 2026-12-20; owner answers 2026-12-22 (C-01) |
 
 
 ## 1. Purpose
 
-> **Current website (2026-12-22):** the About page no longer exists. `/about` redirects on the server to `/` (S01), the storefront header and footer have no About link, and the company story is told on the S01 storytelling Home page. The sections below describe the retired page and are kept only for traceability until C-01 in `docs/build/spec-sync.md` is decided. Do not build them.
+> **Current website (2026-12-22):** the About page no longer exists. `/about` redirects on the server to `/` (S01), the storefront header and footer have no About link, and the company story is told on the S01 storytelling Home page. The sections below describe the retired page and are kept only as history; this screen is outside the screen catalogue (owner answers 2026-12-22, C-01). Do not build them.
 
-**Shown when:** A visitor opens the public About page from the storefront. S02 shares the public navigation used by the [S01 Home Page](S01-home-page.md); the page introduces Dony as a made-to-order garment manufacturer and summarizes its production capabilities for prospective business buyers and reseller shops.
+**Shown when:** A visitor opens the public About page from the storefront. S02 shares the public navigation used by the [S01 Home Page](S01-home-page.md); the page introduces Dony as a made-to-order garment manufacturer and summarizes its production capabilities for prospective business buyers.
 
 **The user leaves this screen when:** They follow a public storefront navigation link or return to S01.
 

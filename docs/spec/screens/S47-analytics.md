@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-11](../specs/spec-MFG-11.md) |
 | Route | Overview `/admin/analytics` (menu "Analytics"); Journey & conversion `/admin/analytics/journey` (order cohorts) and `/admin/analytics/intents` (journey-intent and product-entry cohorts) |
 | Mockup image | img/S47-01-analytics.png (Overview); img/S47-02-ai-analysis.png (view 02); img/S47-03-journey-conversion.png (view 03) |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2); AI panel updated for MFG-11 v1.7 on 2026-12-22; spec sync 2 (2026-12-22, Claude for Long): C-13 skipped samples and SERVICE_FEE cash |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2); AI panel updated for MFG-11 v1.7 on 2026-12-22; spec sync 2 (2026-12-22, Claude for Long): C-13 skipped samples and SERVICE_FEE cash; owner answers 2026-12-22 (C-03) |
 
 
 ## 1. Purpose
@@ -43,7 +43,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Filters | Toolbar | Period ("Last 12 months" or "Choose dates", "Through (inclusive)"), Product ("All products"), Organization ("All organizations"), Buyer segment ("All segments", Business buyers, Reseller shops (history only), Individual buyers); Apply, Clear filters | No | Date range at most 366 days within the last 12 months (MFG-11 FR-001). |
+| 1 | Filters | Toolbar | Period ("Last 12 months" or "Choose dates", "Through (inclusive)"), Product ("All products"), Organization ("All organizations"), Buyer segment ("All segments", Business buyers, Individual buyers); Apply, Clear filters | No | Date range at most 366 days within the last 12 months (MFG-11 FR-001). |
 | 2 | Key metrics | Tiles | Order revenue, Cash collected, Orders, New customers, Cancelled orders, Design fees | Yes | "Net negative (refunds exceed revenue)" shown when negative. Cash collected includes accepted deposit, balance and service-fee (cancellation fee) payments (MFG-11 BR-001, C-13). |
 | 3 | Charts | Charts | "Recognized order revenue by period", "Net cash collected by period", "Created orders and new customers by period" (left / right axis) | Yes | — |
 | 4 | Revenue composition | Table | Component, Amount, Share: Product revenue (excl. design fee), Design fee (included), Total order revenue | Yes | "Shares are not shown because revenue is zero or negative…" |

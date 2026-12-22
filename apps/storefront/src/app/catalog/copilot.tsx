@@ -1,4 +1,5 @@
 "use client";
+import {contact} from "../home/content";
 import {chatActions,type ChatAction} from "../../lib/copilot-actions";
 import {useEffect,useRef,useState} from "react";
 import {catalogImageSrc} from "../../lib/catalog-presentation";
@@ -82,7 +83,7 @@ export function CopilotCompareButton({productId,lang="en"}:{productId?:string;la
   return <button type="button" className="copilot-entry" onClick={()=>window.dispatchEvent(new CustomEvent("dony-compare",{detail:productId}))}><span aria-hidden="true">✦</span>{productId?(lang==="vi"?"So sánh sản phẩm":"Compare products"):(lang==="vi"?"Mua sắm cùng Dony AI":"Shop with Dony AI")}</button>;
 }
 
-export function Copilot({language}:{language:"en"|"vi"}) {
+export function Copilot({language,hotline}:{language:"en"|"vi";hotline:{number:string;display:string}|null}) {
   const [selected,setSelected]=useState<string[]>([]),[catalog,setCatalog]=useState<Candidate[]>([]),[mode,setMode]=useState<"compare"|"advisory">("advisory"),[question,setQuestion]=useState(""),[answer,setAnswer]=useState<Answer>(),[error,setError]=useState(""),[busy,setBusy]=useState(false),[member,setMember]=useState(false),[loading,setLoading]=useState(false),[historyError,setHistoryError]=useState(false),[opened,setOpened]=useState(false),[asked,setAsked]=useState(""),[wide,setWide]=useState(false),[past,setPast]=useState<Exchange[]>([]),[contextId,setContextId]=useState<string>();
   const [search,setSearch]=useState(""),[pickerError,setPickerError]=useState(false),[topic,setTopic]=useState<"chat"|"advisory"|"policy">("chat");
   const [chatId,setChatId]=useState<string>();
@@ -260,7 +261,7 @@ export function Copilot({language}:{language:"en"|"vi"}) {
   const compareThese=()=>void start("start_compare",candidates.slice(0,3).map(c=>c.product_id));
   const image=(id:string)=>{const c=catalog.find(p=>p.product_id===id);return c?.catalog_image_url??(c?.image_id?`/api/catalog/images/${c.image_id}`:null);};
 
-  return <><Launcher onOpen={()=>showChat()}/>{dialogEl()}</>;
+  return <><Launcher hotline={hotline} onOpen={()=>showChat()}/>{dialogEl()}</>;
   function dialogEl(){return <dialog ref={dialog} aria-label="AI Copilot" className={`copilot-dialog${wide?" is-wide":""}`} onCancel={close} onClose={()=>setOpened(false)}>
       <header className="copilot-head"><span className="copilot-spark" aria-hidden="true">✦</span><div><h2>Dony AI Copilot</h2><p>{mode==="compare"&&group?group:"Shopping assistant"}</p></div>
         <button type="button" className="copilot-icon" aria-pressed={wide} aria-label={wide?(language==="vi"?"Thu hẹp khung chat":"Shrink chat"):(language==="vi"?"Mở rộng khung chat":"Expand chat")} title={wide?(language==="vi"?"Thu hẹp":"Shrink"):(language==="vi"?"Mở rộng":"Expand")} onClick={()=>setWide(v=>!v)}>{wide?"⤡":"⤢"}</button>
@@ -330,7 +331,7 @@ export function Copilot({language}:{language:"en"|"vi"}) {
 }
 
 // Floating launcher (S14-04): Copilot, hotline and Zalo; drag to move, position kept for this browser.
-function Launcher({onOpen}:{onOpen:()=>void}){
+function Launcher({hotline,onOpen}:{hotline:{number:string;display:string}|null;onOpen:()=>void}){
   const [pos,setPos]=useState<{right:number;bottom:number}>({right:20,bottom:24});const drag=useRef<{x:number;y:number;r:number;b:number;moved:boolean}|null>(null);
   useEffect(()=>{try{const v=JSON.parse(localStorage.getItem("copilot-launcher")??"null");if(v&&typeof v.right==="number")setPos(v);}catch{}},[]);
   const down=(e:React.PointerEvent)=>{drag.current={x:e.clientX,y:e.clientY,r:pos.right,b:pos.bottom,moved:false};(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);};
@@ -343,7 +344,7 @@ function Launcher({onOpen}:{onOpen:()=>void}){
         <path d="M12 0Q14 10 24 12Q14 14 12 24Q10 14 0 12Q10 10 12 0Z"/>
       </svg>
     </button>
-    <a className="copilot-launcher-call" href="tel:0901893234" aria-label="Hotline 090 189 3234" title="Hotline 090 189 3234"><span aria-hidden="true">✆</span></a>
-    <a className="copilot-launcher-zalo" href="https://zalo.me/0901893234" target="_blank" rel="noopener noreferrer" aria-label="Chat on Zalo" title="Chat on Zalo">Zalo</a>
+    {hotline&&<a className="copilot-launcher-call" href={`tel:${hotline.number}`} aria-label={`Hotline ${hotline.display}`} title={`Hotline ${hotline.display}`}><span aria-hidden="true">✆</span></a>}
+    <a className="copilot-launcher-zalo" href={contact.zalo} target="_blank" rel="noopener noreferrer" aria-label="Chat on Zalo" title="Chat on Zalo">Zalo</a>
   </div>;
 }

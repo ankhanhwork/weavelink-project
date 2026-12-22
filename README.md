@@ -59,7 +59,7 @@ Run the build before the test suite. The HTTP smoke tests start both built apps.
 | `apps/storefront` | Customer-facing Next.js app |
 | `apps/staff` | Staff CRM Next.js app |
 | `packages/auth`, `packages/domain` | Shared authentication and business logic |
-| `supabase`, `data` | PostgreSQL migrations, data model, ERD and synthetic seed |
+| `supabase`, `data` | PostgreSQL migrations, migration-backed data checks, ERD and synthetic seed |
 | `integrations/n8n` | Portable product AI workflows and setup instructions |
 | `tests`, `docs/testing` | Automated tests, case registers and verification evidence |
 

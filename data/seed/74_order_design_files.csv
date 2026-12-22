@@ -1,0 +1,3 @@
+order_id,front_asset_id,back_asset_id,logo_asset_ids,extra_asset_ids,spec,customer_changed,drawing_asset_id,updated_at,left_asset_id,right_asset_id
+424e5bc2-5059-5915-8d4d-fc9370b90cf9,f0fe9978-bd54-5168-9bef-4ba1aa0991a0,6e2b61a5-8f87-5200-b15e-b04ba14dc9af,{2325a34a-5c69-500a-bb85-50baf6ba7f29},{},"{""print"":""Embroidery""}",{},,2026-11-05T04:00:00Z,,
+9cae9cc5-406e-53ae-9412-618f0c90f51b,92112733-de9c-5ea8-b48d-690d5ae34b12,7cb65af1-ab72-5164-8a6d-f519a9bfe8d7,{},{},"{""print"":""Embroidery""}",{},,2026-11-16T04:00:00Z,3a361c4a-a9dc-5cfe-9ed5-2d85b7ff028e,0e7b935f-1e73-57e6-9836-7daaf9f8cdb9

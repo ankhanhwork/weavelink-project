@@ -22,6 +22,7 @@ async function notify(client:PoolClient,id:string,cancelled:boolean,eventType=ca
   const event=(await client.query("insert into app_private.outbox_events(source_module,source_entity_type,source_entity_id,event_type,payload_json) values('MFG-05','DesignRequest',$1,$2,jsonb_build_object('request_id',$1::uuid)) returning outbox_event_id",[id,type])).rows[0];
   await client.query(`insert into app_private.notifications(recipient_user_id,source_event_id,type,title,body,target_route)
     select user_id,$1,$2,$3,$4,$5 from app_private.staff_accounts where role='SalesAdmin' and status='Active'`,[event.outbox_event_id,type,...(type==="DesignFeeAccepted"?["Design fee accepted","The Customer accepted the design fee. Work on the design can start."]:cancelled?["Design request cancelled","The Customer cancelled an unassigned request."]:["Design request submitted","A Customer request awaits classified lead triage. No fee or assignment has been created."]),`/admin/design-requests?request_id=${id}`]);
+  if(cancelled)await client.query("select app_private.notify_request_lead_owner($1,$2,'CancellationForShop',$3,$4)",[id,event.outbox_event_id,"Customer cancelled","The customer cancelled. No fee was due."]);
 }
 export async function submitRequest(request:Request){
   try{

@@ -27,7 +27,7 @@ test("MFG-09 BR-003: rendering fills only allowlisted values", () => {
 
 test("MFG-09 FR-006: published B2B and B2C bodies are valid and both languages match", () => {
   const load = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
-  const bodies = load("supabase/migrations/20261218090000_contract_templates_formal_layout.sql").split("$body$").filter((_, i) => i % 2 === 1);
+  const bodies = load("supabase/migrations/20261218131000_contract_templates_formal_layout.sql").split("$body$").filter((_, i) => i % 2 === 1);
   assert.equal(bodies.length, 4);
   for (const body of bodies) assert.deepEqual(validateTemplate("Contract", body), {});
   const clauses = body => [...body.matchAll(/^(?:ĐIỀU |ARTICLE )?(\d+(?:\.\d+)?)\. /gm)].map(m => m[1]);
