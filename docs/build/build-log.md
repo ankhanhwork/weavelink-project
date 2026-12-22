@@ -8644,3 +8644,9 @@ Verification on the integrated branch: workspace typecheck and production builds
 ## 2026-12-22 17:17 +07:00 · Thanh / Codex · dev-thanh-staff-regression · Integration into dev
 
 - Integrated origin/dev at c70de048 for the Staff regression PR. Preserved both log additions. The 11 catalog and order scope tests and whitespace checks passed. No service changes or release. Screenshots and independent verification remain pending.
+
+## 2026-12-22 17:50 +07:00 · Thanh / Codex · dev-thanh-release-qa · Release candidate checks
+
+- Opened [PR #205](https://github.com/ankhanhwork/weavelink-project/pull/205) for review from dev `1ae5be3d` to main `24f9fac3`. Both local branches matched their remotes at sync. The PR includes #204. Review and Production deployment were pending at the last GitHub check. Both GitHub verify checks passed. Vercel reported missing author access for both Preview deployments.
+- [ST-E2E-003 run-003](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-003_2026-12-22/result.md) records 537/537 tests, typecheck, both builds and 6/6 Edge cases on localhost. The existing product image tracing warning remains. Captured 14 local images for 12 fixes with identifying fields masked. Reviewed and copied the original images alongside the report, verifying each copy. The PDF crop documents the frame outline only.
+- Read-only Supabase migration history inspection found all seven names in the release diff. Five version numbers differ. No migrations, business submissions, n8n or AI runs. Demo sessions closed with logout 200. Updated Staff test cases and report, the release step and this log. No issue advanced to Verified. Independent checks and release evidence are pending.

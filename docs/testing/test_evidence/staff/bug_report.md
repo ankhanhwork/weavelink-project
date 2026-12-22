@@ -4,7 +4,7 @@
 
 ## Current defects
 
-Cycle 4 (2026-12-21) opened BUG-34 to BUG-38 from the Staff interface and accessibility checks and BUG-40 from the reliability checks. The six fixes merged in #201. BUG-50 merged in #200. All seven and the five additional findings below passed [local developer regression](03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md). Screenshots and independent verification are pending. BUG-25 to BUG-33 are in the [Storefront register](../storefront/bug_report.md). BUG-22 and BUG-24 are verified on `dev` `b68bc51`. BUG-17 to BUG-21 and BUG-23 are in the [Storefront register](../storefront/bug_report.md). The historical import below is partial. Do not count it as a current open or closed issue.
+Cycle 4 (2026-12-21) opened BUG-34 to BUG-38 from the Staff interface and accessibility checks and BUG-40 from the reliability checks. The six fixes merged in #201. BUG-50 merged in #200. All seven and the five additional findings below passed [local developer regression](03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md). [Release candidate results and 14 local screenshots](03_e2e/ST-E2E-003_local-staff-regression/run-003_2026-12-22/result.md) are available. Production and independent retests are pending. BUG-25 to BUG-33 are in the [Storefront register](../storefront/bug_report.md). BUG-22 and BUG-24 are verified on `dev` `b68bc51`. BUG-17 to BUG-21 and BUG-23 are in the [Storefront register](../storefront/bug_report.md). The historical import below is partial. Do not count it as a current open or closed issue.
 
 | ID | Case and failed run | Impact and severity | Owner and priority | Latest status | Fix SHA | Retest and regression | Reviewer |
 |---|---|---|---|---|---|---|---|

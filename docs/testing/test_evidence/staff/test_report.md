@@ -6,9 +6,11 @@
 
 ## Local regression on 2026-12-22
 
+**Release candidate** · [ST-E2E-003 run-003 and local captures](03_e2e/ST-E2E-003_local-staff-regression/run-003_2026-12-22/result.md) at `1ae5be3d` passed 537 automated checks and six Edge cases. The 14 local screenshots cover the twelve fixes and are stored beside the report. [PR #205](https://github.com/ankhanhwork/weavelink-project/pull/205) requires release review. Production retest and independent verification remain pending.
+
 [Initial run](03_e2e/ST-E2E-003_local-staff-regression/run-001_2026-12-22/result.md) · [Retest and screenshot checklist](03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md) · [Defects](bug_report.md)
 
-The seven earlier fixes (BUG-34–38, BUG-40, BUG-50) and five new fixes (BUG-51–55) are **Resolved** on the local build at `493814dc`. All 532 automated tests, 6 browser cases and 26 role/screen checks passed. Each screen was checked at two widths. Screenshots and independent verification remain pending. Historical failures and hosted results below retain their original outcomes.
+The seven earlier fixes (BUG-34–38, BUG-40, BUG-50) and five new fixes (BUG-51–55) are **Resolved** on the local build at `493814dc`. All 532 automated tests, 6 browser cases and 26 role/screen checks passed. Each screen was checked at two widths. Historical failures and hosted results below retain their original outcomes.
 
 ## Staff UAT on 2026-12-22
 
