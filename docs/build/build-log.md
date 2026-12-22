@@ -8791,3 +8791,14 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Data left, all synthetic: `SO-2026-0132` Completed with owner approval (6.230.000 VND in December revenue), one design, one cancelled design request, two quotes.
 - Service usage: shared Supabase through the local apps. No n8n or AI calls, no email.
 - Remaining: SF-UAT-002, the end of SF-UAT-007, member acceptance, the BUG-61 decision, fixes and retests.
+
+## 2026-12-22 20:38 +07:00 · Quốc Anh / Claude Code · dev-qa-uat-fixes · Storefront UAT fixes
+
+- Task: fix the 3 Medium and 7 Low defects of the Storefront UAT. BUG-61 is closed without a change: the team had settled that a Customer who is unhappy with the sample talks to Dony outside the website. The PRD, MFG-06, S35 and some texts still describe a revision request.
+- BUG-62: the Customer is told when the sample is shipped (`notifications.ts`). BUG-63: browser Back from the quote reopens the order form with its details (`orders/new/form.tsx`). BUG-64: fabric and colour chosen on the product page reach the design tool, also through sign-in (`products/[id]/variant-view.tsx`, `design-link.tsx`, `designs/new/page.tsx`, `workspace.tsx`, `security.ts`).
+- BUG-65: the design request form marks every missing or wrong field and moves to the first (`design/request.ts`, `request-form.tsx`, `globals.css`, `vi-dictionary.ts`). BUG-66: its right column keeps its natural height. BUG-67: the status label has normal letter spacing (`status-badge.css`). BUG-68: sizes are listed S, M, L, XL (`orders/model.ts`, `order-format.ts`, both order pages, `contract-pdf.ts`; stored contracts are unchanged).
+- BUG-69: stored notices are shown in English on both sites (`en-labels.ts`, `vi-translate.ts`). BUG-70: pages with the dark header no longer move sideways (`account-lists.css`). BUG-71: the Staff stage bar follows the order (`pipeline.tsx`).
+- Checks: typecheck, both builds (53/53 and 45/45 pages) and `npm test` 558/558 pass. Browser checks on localhost: [fix check](../testing/test_evidence/storefront/04_uat/UAT-fix-check_2026-12-22/result.md); SF-UAT-005 run-002 PASS. The same agent fixed and checked, so the reviewer has to confirm.
+- Documents: Storefront and Staff registers, Storefront cases and report, system report, QA tracker, the plan and this log.
+- Data left, synthetic: one quote that expires by itself, one cancelled design request. Shared Supabase through the local apps; no migration, n8n, AI or email.
+- Remaining: merge and review, SF-UAT-002, the end of SF-UAT-007, member acceptance; the owner may align the PRD and the texts with the BUG-61 decision.
