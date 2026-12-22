@@ -14,7 +14,7 @@ The team uses this development plan instead of the Spec Kit `spec.md` / `plan.md
 | Plan | This file, §0.3 (current architecture); stack history in §2–§4, §8 | |
 | Tasks | This file, §0.4 (task list) and §0.5 (traceability module → FR → task → test case) | |
 | Research, quickstart | `README.md`, AGENTS.md §3 (safe commands) | No `quickstart.md` exists (see §0.2). |
-| Checklists and test cases | [`docs/testing/`](../testing/test_plan.md): test plan, [Storefront](../testing/test_evidence/storefront/test_cases.md) and [Staff](../testing/test_evidence/staff/test_cases.md) case registers, defect registers; code in `tests/`, `supabase/tests/` | 77 registered cases (SF, ST, SYS). |
+| Checklists and test cases | [`docs/testing/`](../testing/test_plan.md): test plan, [Storefront](../testing/test_evidence/storefront/test_cases.md) and [Staff](../testing/test_evidence/staff/test_cases.md) case registers, defect registers; code in `tests/`, `supabase/tests/` | 110 registered case IDs (SF, ST, SYS), test plan revision 2. |
 | Implementation evidence | [`build-log.md`](build-log.md) | One shared log, newest entries last. |
 
 ## 0.2 Constitution check (2026-12-22)
@@ -140,7 +140,7 @@ The [22 December developer run](../testing/test_evidence/staff/01_automated/SYS-
 | TX-4 | Cross-cutting | Fix AI defects BUG-45 to BUG-48 | Not started | Defect registers | — |
 | TX-5 | Cross-cutting | Bring repo migrations and the live database into line | Not started | spec-sync §4.7 | C-21 |
 | TX-6 | Cross-cutting | Regenerate seed, SQLite schema and data checker for 107 tables, or keep the 2026-11 package | Not started | `check_data_package.py` FAIL | C-19 |
-| TX-7 | Cross-cutting | Update `tools/aut_cases.mjs` and the case registers to current tests | Done | `node tools/aut_cases.mjs --check` passed at `65f1fe0e`. Updated both registers. | Remaining functional gaps in C-24 are separate. |
+| TX-7 | Cross-cutting | Update `tools/aut_cases.mjs` and the case registers to current tests | Done | `node tools/aut_cases.mjs --check` passed at `65f1fe0e`. Updated both registers. | Remaining functional gaps in C-24 are separate. Test plan revision 2 (2026-12-22) adds manual cases for the new features, maps `order-emails`, and lists four outdated scripts (test plan §10). Cycle 5 not run. |
 | TX-8 | Cross-cutting | UAT and final regression on the release commit (R10) | Partial | [Staff UAT](../testing/test_evidence/staff/test_report.md#staff-uat-on-2026-12-22). [Storefront UAT](../testing/test_evidence/storefront/test_report.md#storefront-uat-on-2026-12-22) at `477efc14`: 4 PASS, 1 FAIL, 1 BLOCKED, 1 NOT RUN; the failed case passes on `dev-qa-uat-fixes`. [PR #205](https://github.com/ankhanhwork/weavelink-project/pull/205) deployed both apps. [Staff developer retest](../testing/test_evidence/staff/03_e2e/ST-E2E-004_production-release/run-001_2026-12-22/result.md) passed on `91f94c12` including BUG-50 recovery. | Lead to review the 12 verified fixes for closure. Release and independently retest BUG-56–60. The unassigned contact observation on 91f94c12 belongs to BUG-57. SF-UAT-002, the rest of SF-UAT-007, member acceptance, the merge and review of the BUG-62–71 fixes and the full C3-13 release rerun remain open. |
 
 ## 0.5 Traceability: module → FR → task → test case

@@ -8877,3 +8877,10 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Saved result.md, dashboard.jpg, samples.csv and alerts.csv. Updated the Staff test_cases.md, both app test_report.md files, the system test_report.md, development-plan.md TX-1 and this log. Kept run-001 and SYS-MON-004 unchanged.
 - Compared live Grafana panels with raw Prometheus samples and k6 logs. The probe exited normally after 150 requests. Two additional public login reads checked deployment metadata. No sign-in, business writes, n8n, AI or deployments.
 - Both Vercel checks completed for 91f94c12. Deployment attempts for 3fd1fe08 were rate limited. The serving SHA remains unconfirmed. Repeat after the next successful release for release-specific evidence. SYS-MON-004 still needs the signed-in segmentation retest and Vercel logs.
+
+## 2026-12-22 · ak / Claude Code · dev-ak-test-plan-update · Test plan revision 2
+
+- Updated the test plan, both case registers, the app and system test reports, the QA tracker and the development plan to `dev` `4a17a2ec`: screens S51–S59, removed S02 and S32, new features and changed cancellation, ordering and design-publication rules.
+- 21 new cases; SYS-INT-002, SYS-INT-003, SYS-E2E-001, SYS-E2E-002 and ST-UI-005 rewritten (NOT RUN). `order-emails` mapped to SYS-AUT-005 in `tools/aut_cases.mjs`.
+- Checks on the unchanged application code: typecheck, both builds, `npm test` 562/562, `node tools/aut_cases.mjs --check` valid (98 files, 17 cases). No functional case, integration script, database, AI, n8n or deployment use.
+- Remaining: assign a tester for Cycle 5 (test plan §2.1); rewrite the four outdated scripts listed in test plan §10 before running them.
