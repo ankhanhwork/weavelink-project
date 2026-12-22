@@ -33,7 +33,7 @@ async function checkLayout(page, target, axis) {
 
 async function withSession(page, role, check) {
   page.setDefaultTimeout(25000);
-  const row = readFileSync(new URL("../../weavelink-guideline.md", import.meta.url), "utf8")
+  const row = readFileSync(new URL("../../docs/weavelink-guideline.md", import.meta.url), "utf8")
     .split(/\r?\n/).map(line => line.split("|").map(cell => cell.trim())).find(cells => cells[2] === role);
   const login = await page.request.post(origin + "/api/auth/login", { headers, data: { email: row[3], password: row[4] } });
   expect(login.status()).toBe(200);

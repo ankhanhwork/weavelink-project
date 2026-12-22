@@ -8980,6 +8980,27 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Services: shared Supabase through the local app, plus read-only MCP queries. No n8n, AI, email or Vercel.
 - Remaining: SF-UAT-006 (owner approval for a Completed order), SF-UAT-002 (real mailbox), SF-UAT-007 (a member types the invented citizen ID), member acceptance. `tests/integration/SYS-INT-002.mjs` and `lib.mjs` have an uncommitted, unverified update for the new order flow.
 
+## 2026-12-22 22:27 +07:00 — Group B / Codex — dev — English Final submission refresh
+
+- Updated docs/team-sheet.md with the latest work for all six members and commit evidence. Translated docs/ai-usage-log.md into English and added seven entries for the spec sync, feature updates, UAT and monitoring through dev c29e8ba1.
+- Verified 38 entries, three sections, 59 screen IDs, the six roster rows, local links, referenced commit ancestry and whitespace. Service usage: Git fetch/pull only. No application, spec, data, workflow or release changes.
+
+## 2026-12-22 22:39 +07:00 — Group B / Codex — dev — Final submission entry points
+
+- Rewrote the root README for project setup and assessment navigation. Moved and updated the user guide under docs, preserving the four owner-approved grading-account rows. Added docs/video.md with the team Drive link.
+- Updated the three tests that read the moved guide and the current development-plan reference. Verified local Markdown links, exact account-row preservation, test path resolution, Node syntax and whitespace.
+- Reviewed generated shopping PDFs and build drafts as archive candidates. No cleanup files removed. No hosted login, video access, provider calls or deployment.
+
+## 2026-12-22 22:45 +07:00 — ak / Codex — dev-ak-final-submission — Final submission package
+
+- Fast-forwarded dev, retained both sets of build log checkpoints and prepared the submission documents on a separate branch. Removed the two generated shopping guide PDFs and the two superseded Pipeline drafts with owner approval. Kept the homepage walkthrough video.
+- Verified the README and guide links, the four existing grading account rows, updated guide paths in the three tests, and staged whitespace. Service usage: GitHub only.
+
+## 2026-12-22 22:49 +07:00 — ak / Codex — dev-ak-final-submission — PR 230 merge refresh
+
+- Resolved README and development plan conflicts after PR #228 reached dev. Kept its updated constitution, screen inventory and migration-backed seed status, and retained the submission README and moved guide link.
+- Updated the English AI usage log to distinguish its historical snapshot from the current screen catalogue and seed. Verified the merge diff and checked for unresolved markers.
+
 ## 2026-12-22 22:55 +07:00 · Quốc Anh / Claude Code · dev-qa-uat-007 · SF-UAT-007 finished
 
 - [SF-UAT-007 run-002](../testing/test_evidence/storefront/04_uat/SF-UAT-007_individual-order-and-cancel/run-002_2026-12-22/result.md) PASS at `ae495c86`: the member typed the invented citizen ID, SO-2026-0140 was created and cancelled at once with nothing charged. Member acceptance pending.
