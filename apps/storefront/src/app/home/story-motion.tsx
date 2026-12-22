@@ -59,13 +59,19 @@ export function StoryMotion() {
         // Belief: four scenes take turns in one screen by themselves while it is on screen (no scroll pin),
         // and pause while the visitor points at them.
         const stage = root.querySelector<HTMLElement>("[data-scenes]");
+        const listeners = new AbortController();
         let beliefTl: gsap.core.Timeline | undefined;
         if (stage) {
           const scenes = q("[data-scene]", stage), n = scenes.length;
           stage.classList.add("is-pinned");
           gsap.set(scenes.slice(1), { autoAlpha: 0 });
           const dots = q<HTMLButtonElement>("[data-scene-dot]"), at: number[] = [0];
-          const mark = (k: number) => dots.forEach((d, j) => d.setAttribute("aria-current", String(j === k)));
+          let active = -1;
+          const mark = (k: number) => {
+            if (active === k) return;
+            active = k;
+            dots.forEach((d, j) => d.setAttribute("aria-current", String(j === k)));
+          };
           const tl = beliefTl = gsap.timeline({ paused: true, repeat: -1, onUpdate: () => {
             // The dot follows the scene coming in, from the start of its fade.
             const t = tl.time();
@@ -86,18 +92,23 @@ export function StoryMotion() {
               .fromTo(s.querySelectorAll("[data-float]"), { y: 180, autoAlpha: 0, rotate: 8 }, { y: 0, autoAlpha: 1, rotate: 0, stagger: .15, duration: 1, ease: "power3.out", immediateRender: false }, "<-.2");
             at.push(tl.duration());
           });
-          // A dot opens its scene at once (the moment it is fully in), then the loop carries on from there.
-          dots.forEach((d, j) => d.addEventListener("click", () => {
-            tl.time(j ? at[j] : 0);
+          // Open the fully visible scene, then continue the loop from there.
+          const show = (j: number) => {
+            tl.time(at[j]);
             gsap.fromTo(stage, { autoAlpha: .35 }, { autoAlpha: 1, duration: .45, ease: "power2.out" });
             mark(j); sync();
-          }));
+          };
+          dots.forEach((d, j) => d.addEventListener("click", () => show(j), listeners));
+          q<HTMLButtonElement>("[data-scene-step]").forEach(button => {
+            const step = Number(button.dataset.sceneStep);
+            button.addEventListener("click", () => show((active + step + n) % n), listeners);
+          });
           let inView = false, hover = false;
           const sync = () => { if (inView && !hover && !document.hidden) tl.play(); else tl.pause(); };
           ScrollTrigger.create({ trigger: stage, start: "top 75%", end: "bottom 25%", onToggle: self => { inView = self.isActive; sync(); } });
           const area = stage.parentElement ?? stage;
-          area.addEventListener("pointerenter", () => { hover = true; sync(); });
-          area.addEventListener("pointerleave", () => { hover = false; sync(); });
+          area.addEventListener("pointerenter", () => { hover = true; sync(); }, listeners);
+          area.addEventListener("pointerleave", () => { hover = false; sync(); }, listeners);
           // The first scene's highlights and photos arrive with the stage.
           const first = { trigger: stage, start: "top 60%", once: true };
           gsap.from(scenes[0].querySelectorAll(".key-hl"), { scaleX: 0, stagger: .15, duration: .9, ease, scrollTrigger: first });
@@ -140,7 +151,7 @@ export function StoryMotion() {
         // Measure every trigger again in page order once all are set up.
         ScrollTrigger.sort();
         ScrollTrigger.refresh();
-        return () => { beliefTl?.kill(); stage?.classList.remove("is-pinned"); };
+        return () => { listeners.abort(); beliefTl?.kill(); stage?.classList.remove("is-pinned"); };
       });
       // Sections that change height after load (the carousel swapping its list for the 3D stage, images) move every
       // later trigger, so re-measure once the page height settles.

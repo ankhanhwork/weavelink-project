@@ -17,6 +17,14 @@ const Words = ({ text }: { text: string }) => <>{text.split(" ").map((w, i) => <
 const Chapter = ({ n, name, dark }: { n: string; name: string; dark?: boolean }) => <p data-reveal className={`flex items-center gap-3 text-xs font-extrabold uppercase tracking-[.2em] ${dark ? "text-thread" : "text-dony"}`}><span className={`grid size-9 place-items-center rounded-full border-2 ${dark ? "border-thread" : "border-dony"}`}>{n}</span>{name}</p>;
 
 
+function SceneArrow({ step, label }: { step: -1 | 1; label: string }) {
+  return <button type="button" data-scene-step={step} aria-label={label} className="grid size-11 place-items-center rounded-full bg-paper/10 text-paper ring-1 ring-paper/40 transition-colors hover:bg-thread hover:text-ink focus-visible:bg-thread focus-visible:text-ink">
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
+      <path transform={step === -1 ? "rotate(180 12 12)" : undefined} d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  </button>;
+}
+
 /** Highlights key phrases: a glowing yellow word over a marker stroke that sweeps in. A word joined to a key by a
  *  no-break space ("Đúng\u00a0giá") stays on the same line as it. */
 const Hl = ({ text, keys }: { text: string; keys: string[] }) => {
@@ -122,9 +130,10 @@ export default async function Home() {
           </figure>)}
         </article>)}
       </div>
-      {/* Step dots: shown once the scenes play in one screen; each opens its belief straight away. */}
-      <div className="scene-dots absolute inset-x-0 bottom-6 z-10 justify-center gap-2.5" role="group" aria-label={t.tears[0].title}>
+      <div className="scene-dots absolute inset-x-0 bottom-6 z-10 items-center justify-center gap-2.5" role="group" aria-label={t.tears[0].title}>
+        <SceneArrow step={-1} label={vi ? "Nội dung trước" : "Previous slide"} />
         {f.belief.map((s, i) => <button key={s.tag} type="button" data-scene-dot={i} aria-label={`${i + 1} / ${f.belief.length}: ${s.tag}`} className="scene-dot" />)}
+        <SceneArrow step={1} label={vi ? "Nội dung tiếp theo" : "Next slide"} />
       </div>
     </section>
 

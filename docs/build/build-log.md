@@ -8321,3 +8321,10 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - model-view.tsx prepares a replacement model before the studio swaps it in. garment-3d.tsx keeps the same canvas and turn controller across products, matching the hero handoff. story-ui.tsx removes the snapshot crossfade and puts Work shirt and Safety vest demo marks in the open left-chest area.
 - Local Chromium with a delayed GLB confirmed the previous garment still responded to rotation and the next model reused the same canvas. Inspected front captures of both chest marks. Typecheck and whitespace checks passed. No deployment or service mutations. Safari and physical devices were not checked.
+
+## 2026-12-22 11:31 +07:00 · Thanh · dev-thanh-home-belief-arrows
+
+- Added previous and next arrows beside the dots in Home's “What we believe” section. `apps/storefront/src/app/page.tsx` renders both buttons with Vietnamese and English labels. `apps/storefront/src/app/home/story-motion.tsx` shares navigation with the dots, wraps through four scenes and removes listeners when the layout changes. This log records the check.
+- Storefront typecheck passed. Playwright on localhost in Edge verified both directions across the first and last slides, Enter, dot selection and the visible scene at 360 px (Vietnamese, touch emulation) and 1440 px (English). Desktop also passed autoplay resumption and the stacked layout with reduced motion.
+- Local UI checks only. No direct service operations or deployment. Physical phones and Safari remain untested.
+- 11:35 +07:00 · Thanh approved merging this change into `dev`. The branch base matched GitHub's `dev` at `eacd77aa` and `git diff --check` passed.
