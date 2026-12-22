@@ -1,7 +1,7 @@
 "use client";
 import {CaseDialog,CaseTabs,EditText,initialTab,Properties,StageTrack,type OrderSlots,type Step} from "./case-parts";
 import {QuoteHistory,useQuoteRequests} from "./quote-cards";
-import {BOARD,nextStep,type StepFacts} from "../../../lib/pipeline-card";
+import {BOARD,nextStep,place,type StepFacts} from "../../../lib/pipeline-card";
 import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import {useCallback,useEffect,useRef,useState,type ReactNode} from "react";
 import { LeadRequests, type LeadRequest ,ComplexityCell } from "./lead-requests";
@@ -29,9 +29,15 @@ const closed=(s:string)=>s==="CLOSED_WON"||s==="CLOSED_LOST";
 const modelLabel=(v:string|null|undefined)=>v==="BusinessBuyer"?"Business Buyer":v==="ResellerShop"?"Reseller Shop":v==="Individual"?"Individual (B2C)":"Unclassified";
 const when=(t?:string|null)=>t?new Date(t).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
 const day=(t?:string|null)=>t?new Date(`${t.slice(0,10)}T00:00:00+07:00`).toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
+let redirectingToLogin=false;
 /** Expired session: sign in again and return to this exact board/lead (the login API validates return_to). */
 export function signInAfterExpiry(unsaved=false){
- const params=new URLSearchParams({return_to:location.pathname+location.search,reason:unsaved?"unsaved":"expired"});
+ // Both case and lead refreshes can detect logout before the inline editor submits.
+ if(redirectingToLogin)return;
+ redirectingToLogin=true;
+ window.addEventListener("pageshow",()=>{redirectingToLogin=false;},{once:true});
+ const hasDraft=document.querySelector('[data-unsaved-lead-edit="true"]');
+ const params=new URLSearchParams({return_to:location.pathname+location.search,reason:unsaved||hasDraft?"unsaved":"expired"});
  location.assign(`/staff/login?${params}`);
 }
 /** Stages where Sales works the customer by hand (the later ones follow the order). */
@@ -153,7 +159,8 @@ function LeadPanel({id,requestId,salesView,admin,converted,header,order,facts,co
 
  const reopen=l.pipeline_stage==="CLOSED_LOST"&&admin;
  const complete=!!(l.product_interest&&l.estimated_quantity&&l.requested_deadline);
- const at=l.pipeline_stage==="CLOSED_WON"?6:column==="lost"?-1:column==="lead"?(l.pipeline_stage==="CONTACTED"?1:0):BOARD.findIndex(c=>c.key===column)+1;
+ // The bar follows the order, like the board: its lead is already Closed Won from the deposit on.
+ const stage=facts.order_id||l.pipeline_stage==="CLOSED_WON"?place(facts).col:column,at=stage==="lost"?-1:stage==="lead"?(l.pipeline_stage==="CONTACTED"?1:0):BOARD.findIndex(c=>c.key===stage)+1;
  const follows="This step follows the order; it moves by itself.";
  const step=(label:string,i:number,need:string,run:()=>void):Step=>({label,state:i<at?"done":i===at?"now":"todo",
   run:converted?undefined:reopen&&i>=1&&i<=3?run:!shut&&!need?run:undefined,why:converted?follows:need});
@@ -242,7 +249,7 @@ function LeadPanel({id,requestId,salesView,admin,converted,header,order,facts,co
   <aside className="case-side">
    <section className="case-card cd-activity"><h3>Activity</h3>
     <div className="cd-side-tabs" role="group" aria-label="Activity">{kinds.map(([k,v])=><button key={k} type="button" aria-pressed={side===k} onClick={()=>setSide(k)}>{v}</button>)}</div>
-    <div className="cd-stream">
+    <div className="cd-stream" role="region" aria-label="Activity history" tabIndex={0}>
      {side==="all"&&lines(feed)}
      {side==="talk"&&(detail.interactions.length?<ul className="cd-feed">{detail.interactions.map(x=><li key={x.interaction_id}><time>{when(x.occurred_at)}</time><b>{x.author_name??"—"} · {x.channel}</b><p>{x.summary}</p></li>)}</ul>:<p className="cd-empty">No contact logged yet.</p>)}
      {side==="notes"&&(detail.notes.length?<ul className="cd-feed">{detail.notes.map(n=><li key={n.note_id}><time>{when(n.created_at)}</time><b>{n.author_name}{n.pinned?" · Pinned":""}</b><p>{n.body}</p></li>)}</ul>:<p className="cd-empty">No internal note yet.</p>)}

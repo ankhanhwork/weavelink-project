@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-01](../specs/spec-MFG-01.md) |
 | Route | `/sign-up` |
 | Mockup image | img/S04-01-customer-sign-up.png |
-| Status | Resolved implementation specification |
+| Status | Resolved implementation specification; spec sync 2 (2026-12-22, Claude for Long): email of an account Dony created (ACTIVATION_SENT) |
 
 
 ## 1. Purpose
@@ -42,7 +42,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | 10 | 6-digit code | Numeric input + "Verify email" | `code` | Yes in the verification step | Exactly 6 digits; link and code expire after 24 hours; a used code cannot be reused. |
 | 11 | Resend verification code | Secondary action | Generic acknowledgement with the local time (Asia/Ho_Chi_Minh) | No | Rate-limited (MFG-01 BR-009: 3 per email and per IP per hour); the response never reveals whether an account exists. |
 | 12 | Sign in link | Link | "Already have an account? Sign in" | Yes | Destination: S05. |
-| 13 | API errors | Inline alert | Standard error envelope | Conditional | 422 invalid fields or mismatched confirmation; 409 `EMAIL_IN_USE`; 429 rate limit (10 registrations per IP per hour); 503 "Registration is temporarily unavailable." |
+| 13 | API errors | Inline alert | Standard error envelope | Conditional | 422 invalid fields or mismatched confirmation; 409 `EMAIL_IN_USE`; 409 `ACTIVATION_SENT` "Dony already created an account for this email. We sent you a link: open it to set your password." when Dony created an unactivated account for this email from the Sales pipeline (the typed password is ignored and the `/activate` link is sent again, MFG-01 US-7); 429 rate limit (10 registrations per IP per hour); 503 "Registration is temporarily unavailable." |
 
 **`/verify-email` (code page):** heading "Verify email", text "Enter the 6-digit code from your verification email. The code and link expire after 24 hours.", fields Email and 6-digit code, action "Verify email", then "Didn't get a code, or did it expire?" with an Email field and "Resend verification code", and a "Return to sign in" link.
 

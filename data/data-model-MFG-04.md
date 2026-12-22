@@ -2,7 +2,7 @@
 
 ## 1. Scope
 
-This module index assigns data ownership for MFG-04 Product Catalog, synced with `supabase/migrations/` on 2026-12-22 (spec-sync step 6). The full catalogue is `data/04-data-model.md`; this file lists the tables MFG-04 owns, their column types, the migrations that create and change them, and the foreign keys that cross the module boundary.
+This module index assigns data ownership for MFG-04 Product Catalog, synced with `supabase/migrations/` on 2026-12-22 (spec-sync step 6; spec sync 2 the same day, migrations up to `20261222242000_batch_foreign_keys.sql`). The full catalogue is `data/04-data-model.md`; this file lists the tables MFG-04 owns, their column types, the migrations that create and change them, and the foreign keys that cross the module boundary.
 
 ## 2. Owned entities
 
@@ -19,6 +19,7 @@ This module index assigns data ownership for MFG-04 Product Catalog, synced with
 | `print_methods` | Business | PrintMethod | [`data/04-data-model.md`](04-data-model.md) |
 | `print_shapes` | Business | PrintShape (no-print zone) | [`data/04-data-model.md`](04-data-model.md) |
 | `product_colors` | Business | ProductColor | [`data/04-data-model.md`](04-data-model.md) |
+| `product_english_copy` | Business | ProductEnglishCopy | [`data/04-data-model.md`](04-data-model.md) |
 | `product_images` | Business | ProductImage | [`data/04-data-model.md`](04-data-model.md) |
 | `product_industries` | Business | ProductIndustry | [`data/04-data-model.md`](04-data-model.md) |
 | `product_material_colors` | Business | ProductMaterialColor | [`data/04-data-model.md`](04-data-model.md) |
@@ -46,11 +47,12 @@ This module index assigns data ownership for MFG-04 Product Catalog, synced with
 | `fabric_colors` | `color_id uuid`, `material_profile_id uuid`, `name text`, `internal_code text`, `supplier_code text`, `hex text`, `color_group text`, `is_light boolean`, `status text` | `20261123070424_mfg04_catalogue_restructure.sql`; spec-MFG-04.md §5.6.3 |
 | `industries` | `code text`, `name_vi text`, `name_en text`, `sort_order integer` | `20261123070424_mfg04_catalogue_restructure.sql`; spec-MFG-04.md §5.6.1 |
 | `material_print_overrides` | `material_profile_id uuid`, `print_method_id uuid`, `allowed boolean`, `reason text` | `20261123070424_mfg04_catalogue_restructure.sql`; spec-MFG-04.md §5.6.4 |
-| `material_profiles` | `material_profile_id uuid`, `material_label text`, `durability text`, `breathability text`, `wash_durability text`, `wrinkle_resistance text`, `abrasion_resistance text`, `stain_resistance text`, `suited_occupations_json jsonb`, `suited_seasons_json jsonb`, `pros_json jsonb`, `cons_json jsonb`, `material_code text`, `family text`, `cotton_pct smallint`, `polyester_pct smallint`, `other_composition text`, `weave text`, `gsm smallint`, `price_grade text`, `score_breathability smallint`, `score_wash_durability smallint`, `score_wrinkle_resistance smallint`, `score_abrasion_resistance smallint`, `score_stretch smallint`, `score_shape_retention smallint`, `product_lines text[]`, `swatch_asset_id uuid`, `status text` | `20261028080332_catalog_options.sql`; `20261123070424_mfg04_catalogue_restructure.sql`; spec-MFG-04.md §6 MaterialProfile |
+| `material_profiles` | `material_profile_id uuid`, `material_label text`, `durability text`, `breathability text`, `wash_durability text`, `wrinkle_resistance text`, `abrasion_resistance text`, `stain_resistance text`, `suited_occupations_json jsonb`, `suited_seasons_json jsonb`, `pros_json jsonb`, `cons_json jsonb`, `material_code text`, `family text`, `cotton_pct smallint`, `polyester_pct smallint`, `other_composition text`, `weave text`, `gsm smallint`, `price_grade text`, `score_breathability smallint`, `score_wash_durability smallint`, `score_wrinkle_resistance smallint`, `score_abrasion_resistance smallint`, `score_stretch smallint`, `score_shape_retention smallint`, `product_lines text[]`, `swatch_asset_id uuid`, `status text`, `english jsonb` | `20261028080332_catalog_options.sql`; `20261123070424_mfg04_catalogue_restructure.sql`; `20261222055118_catalog_english_content.sql`; spec-MFG-04.md §6 MaterialProfile |
 | `print_areas` | `print_area_id uuid`, `product_version_id uuid`, `size_label text`, `side text`, `width_mm numeric`, `height_mm numeric`, `origin_x_mm numeric`, `origin_y_mm numeric` | `20261028080332_catalog_options.sql`; S19; S20; spec-MFG-04.md BR-007 |
 | `print_methods` | `print_method_id uuid`, `name text`, `multicolor_support boolean`, `fine_detail_support boolean`, `notes text`, `compatible_materials_json jsonb`, `incompatible_materials_json jsonb`, `code text`, `min_cotton_pct smallint`, `min_polyester_pct smallint`, `light_only boolean`, `max_colors smallint`, `gradient_support boolean`, `recommended_min_qty integer`, `recommended_max_qty integer` | `20261028080332_catalog_options.sql` (+2 later); spec-MFG-04.md §6 PrintMethod; §5.6.4 |
 | `print_shapes` | `print_shape_id uuid`, `product_version_id uuid`, `side text`, `mode text`, `label text`, `points jsonb`, `display_order integer` | `20261207070331_mfg05_print_shapes.sql`; spec-MFG-04.md BR-007; spec-MFG-05.md FR-022, BR-013; S19 |
 | `product_colors` | `product_color_id uuid`, `product_version_id uuid`, `color_label text`, `display_order integer` | `20261028080332_catalog_options.sql`; spec-MFG-04.md §6 Product.available_colors |
+| `product_english_copy` | `product_version_id uuid`, `copy jsonb` | `20261222055118_catalog_english_content.sql`; `20261222231000_print_area_to_hem.sql` (copied to the new versions); spec-MFG-04.md BR-021; FR-006 |
 | `product_images` | `product_image_id uuid`, `product_version_id uuid`, `asset_id uuid`, `display_order integer` | `20261028080332_catalog_options.sql`; spec-MFG-04.md BR-003/004 |
 | `product_industries` | `product_id uuid`, `industry_code text` | `20261123070424_mfg04_catalogue_restructure.sql`; spec-MFG-04.md §5.6.1 |
 | `product_material_colors` | `product_version_id uuid`, `material_profile_id uuid`, `color_id uuid` | `20261123070424_mfg04_catalogue_restructure.sql`; spec-MFG-04.md §5.6.3 |
@@ -75,6 +77,7 @@ This module index assigns data ownership for MFG-04 Product Catalog, synced with
 | `analytics_journeys.product_id` | `products.product_id` | Foreign key in `supabase/migrations/20261110084215_mfg11_journey_attribution.sql`. |
 | `analytics_product_entries.product_id` | `products.product_id` | Foreign key in `supabase/migrations/20261110011320_mfg11_product_entries.sql`. |
 | `batches.product_id` | `products.product_id` | Foreign key in `supabase/migrations/20261218090000_batch_production.sql`. |
+| `batches.material_profile_id` | `material_profiles.material_profile_id` | Foreign key in `supabase/migrations/20261222242000_batch_foreign_keys.sql`. |
 | `catalog_account_conversations.user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261216090127_catalog_account_conversations.sql`. |
 | `catalog_ai_leases.endpoint_hash` | `catalog_ai_budgets.endpoint_hash` | Foreign key in `supabase/migrations/20261028170336_catalog_ai_budget.sql`. |
 | `catalog_categories.parent_code` | `catalog_categories.code` | Foreign key in `supabase/migrations/20261123070424_mfg04_catalogue_restructure.sql`. |
@@ -94,6 +97,7 @@ This module index assigns data ownership for MFG-04 Product Catalog, synced with
 | `print_areas.product_version_id` | `product_versions.product_version_id` | Foreign key in `supabase/migrations/20261028080332_catalog_options.sql`. |
 | `print_shapes.product_version_id` | `product_versions.product_version_id` | Foreign key in `supabase/migrations/20261207070331_mfg05_print_shapes.sql`. |
 | `product_colors.product_version_id` | `product_versions.product_version_id` | Foreign key in `supabase/migrations/20261028080332_catalog_options.sql`. |
+| `product_english_copy.product_version_id` | `product_versions.product_version_id` | Foreign key in `supabase/migrations/20261222055118_catalog_english_content.sql`. |
 | `product_images.product_version_id` | `product_versions.product_version_id` | Foreign key in `supabase/migrations/20261028080332_catalog_options.sql`. |
 | `product_images.asset_id` | `assets.asset_id` | Foreign key in `supabase/migrations/20261028080332_catalog_options.sql`. |
 | `product_industries.product_id` | `products.product_id` | Foreign key in `supabase/migrations/20261123070424_mfg04_catalogue_restructure.sql`. |
@@ -113,6 +117,7 @@ This module index assigns data ownership for MFG-04 Product Catalog, synced with
 | `product_versions.product_id` | `products.product_id` | Foreign key in `supabase/migrations/20261028075613_catalog_identity_foundation.sql`. |
 | `product_versions.subcategory_code` | `catalog_categories.code` | Foreign key in `supabase/migrations/20261123070424_mfg04_catalogue_restructure.sql`. |
 | `production_capacity_profiles.material_profile_id` | `material_profiles.material_profile_id` | Foreign key in `supabase/migrations/20261110132735_mfg10_r7_flexibility_capacity.sql`. |
+| `quote_requests.product_version_id` | `product_versions.product_version_id` | Foreign key in `supabase/migrations/20261222120000_dony_quote_requests.sql`. |
 | `size_charts.product_version_id` | `product_versions.product_version_id` | Foreign key in `supabase/migrations/20261123070424_mfg04_catalogue_restructure.sql`. |
 | `subcategory_model_images.subcategory_code` | `catalog_categories.code` | Foreign key in `supabase/migrations/20261124081452_mfg04_subcategory_model_images.sql`. |
 | `subcategory_model_images.asset_id` | `assets.asset_id` | Foreign key in `supabase/migrations/20261124081452_mfg04_subcategory_model_images.sql`. |
@@ -120,7 +125,7 @@ This module index assigns data ownership for MFG-04 Product Catalog, synced with
 
 ## 5. Diagram check
 
-The canonical Mermaid ERD is `data/03-erd.mmd`; `data/04-data-model.md` embeds a verbatim copy. This module's business tables appear as entities: `CATALOG_ACCOUNT_CONVERSATIONS`, `CATALOG_CATEGORIES`, `COMPARE_GROUPS`, `FABRIC_COLORS`, `INDUSTRIES`, `MATERIAL_PRINT_OVERRIDES`, `MATERIAL_PROFILES`, `PRINT_AREAS`, `PRINT_METHODS`, `PRINT_SHAPES`, `PRODUCT_COLORS`, `PRODUCT_IMAGES`, `PRODUCT_INDUSTRIES`, `PRODUCT_MATERIAL_COLORS`, `PRODUCT_MATERIALS`, `PRODUCT_OPTIONS`, `PRODUCT_SIZES`, `PRODUCT_VARIANT_IMAGES`, `PRODUCT_VERSIONS`, `PRODUCTS`, `SIZE_CHARTS`, `SUBCATEGORY_MODEL_IMAGES`, `VOLUME_PRICING_TIERS`. Left out of the ERD as legacy or technical tables: `catalog_conversations`, `catalog_ai_budgets`, `catalog_ai_leases`, `catalog_mutations`. Who-did-it foreign keys and extra file links are listed in section 4 but not drawn. The ERD was checked with Mermaid 11.17.2 on 2026-12-22.
+The canonical Mermaid ERD is `data/03-erd.mmd`; `data/04-data-model.md` embeds a verbatim copy. This module's business tables appear as entities: `CATALOG_ACCOUNT_CONVERSATIONS`, `CATALOG_CATEGORIES`, `COMPARE_GROUPS`, `FABRIC_COLORS`, `INDUSTRIES`, `MATERIAL_PRINT_OVERRIDES`, `MATERIAL_PROFILES`, `PRINT_AREAS`, `PRINT_METHODS`, `PRINT_SHAPES`, `PRODUCT_COLORS`, `PRODUCT_ENGLISH_COPY`, `PRODUCT_IMAGES`, `PRODUCT_INDUSTRIES`, `PRODUCT_MATERIAL_COLORS`, `PRODUCT_MATERIALS`, `PRODUCT_OPTIONS`, `PRODUCT_SIZES`, `PRODUCT_VARIANT_IMAGES`, `PRODUCT_VERSIONS`, `PRODUCTS`, `SIZE_CHARTS`, `SUBCATEGORY_MODEL_IMAGES`, `VOLUME_PRICING_TIERS`. Left out of the ERD as legacy or technical tables: `catalog_conversations`, `catalog_ai_budgets`, `catalog_ai_leases`, `catalog_mutations`. Who-did-it foreign keys and extra file links are listed in section 4 but not drawn. The ERD was checked with Mermaid 11.17.2 on 2026-12-22.
 
 ## 6. Normalization and rule enforcement
 
@@ -143,6 +148,7 @@ The authoritative schema is `supabase/migrations/` (schema `app_private`). The s
 | `print_methods` | `08_print_methods.csv` |
 | `print_shapes` | None yet (C-19). |
 | `product_colors` | `36_product_colors.csv` |
+| `product_english_copy` | None yet (C-19). |
 | `product_images` | `37_product_images.csv` |
 | `product_industries` | `23_product_industries.csv` |
 | `product_material_colors` | `38_product_material_colors.csv` |

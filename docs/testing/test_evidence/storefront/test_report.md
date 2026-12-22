@@ -2,7 +2,7 @@
 
 [Plan](../../test_plan.md) · [System report](../../test_report.md) · [Cases](test_cases.md) · [Defects](bug_report.md)
 
-**Draft.** Owner, cycle, application SHA, dataset, role set and browser matrix pending. No current runs. Review the historical sources before freezing coverage.
+**Plan revision 2, 2026-12-22.** The [case register](test_cases.md) now describes `dev` `4a17a2ec` with seven new cases, none run. Results below keep the build they ran on; none is a result for the current build. See [Cycle 5](../../test_plan.md#21-cycle-5-the-next-run).
 
 ## Evidence index
 
@@ -35,15 +35,35 @@ R6-1 · 11 Storefront checks passed. See [shared defects](../staff/bug_report.md
 | Method | Applicable | Pass | Fail | Blocked | Not run | Evidence and open risks |
 |---|---|---|---|---|---|---|
 | Automated | 6 | 6 | 0 | 0 | 0 | SF-AUT-001–006 PASS at `b68bc51` (final regression C3-13). Earlier cycles in the history. Shared suites counted under SYS-AUT. Map: [tools/aut_cases.mjs](../../../../tools/aut_cases.mjs) |
-| Integration | 2 | 2 | 0 | 0 | 0 | SF-INT-001 and SF-INT-002 PASS at `b68bc51` (C3-13). Scripts in [tests/integration/](../../../../tests/integration/) |
-| E2E | 2 | 2 | 0 | 0 | 0 | SF-E2E-001 (Guest) and SF-E2E-002 (Customer opens their screens) PASS, hosted Production `main` `67656555`, read-only, 2026-12-21. Ordering, paying and approving are not covered on the hosted site |
-| UAT | Pending | — | — | — | — | Awaiting baseline |
-| UI and accessibility | 6 | 1 | 5 | 0 | 0 | Cycle 4 at `8e1c2d7` (2026-12-21, local): SF-UI-003 to 007 FAIL on BUG-25 to BUG-33 ([defects](bug_report.md)); no page scrolls sideways, contrast passes and keyboard reach is complete. SF-UI-001 is N/A pending lead review (S02 removed by the owner on 2026-12-20) and not counted. Scanner: [tools/ui_scan.mjs](../../../../tools/ui_scan.mjs). SF-UI-002 (Thanh) PASS 11/11, hosted Production `main` `5b1b6053`, read-only, 2026-12-21; the Contact screen, cut off on phones in the previous release, now fits |
-| Authorization | 1 | 1 | 0 | 0 | 0 | SF-SEC-001 PASS 11/11, hosted Production `main` `67656555`, read-only, 2026-12-21: signed out only. Access between customers is not covered |
+| Integration | 3 | 2 | 0 | 0 | 1 | SF-INT-001 and SF-INT-002 PASS at `b68bc51` (C3-13). SF-INT-003 (logo print quality) not run. Scripts in [tests/integration/](../../../../tests/integration/) |
+| E2E | 4 | 2 | 0 | 0 | 2 | SF-E2E-001 (Guest) and SF-E2E-002 (Customer opens their screens) PASS, hosted Production `main` `67656555`, read-only, 2026-12-21. SF-E2E-003 (vector logo, crop) and SF-E2E-004 (3D mockups) not run |
+| UAT | 7 | 5 | 0 | 1 | 1 | [UAT on 2026-12-22](#storefront-uat-on-2026-12-22), local apps at `477efc14`. PASS: SF-UAT-001, 003, 004, 006, and SF-UAT-005 on its second run, on the unmerged branch `dev-qa-uat-fixes` (first run FAIL, BUG-65). BLOCKED: SF-UAT-007 (a member types the citizen ID). NOT RUN: SF-UAT-002 (needs a real mailbox). Run by an AI agent; member acceptance pending. BUG-61 closed by a team decision |
+| UI and accessibility | 8 | 1 | 5 | 0 | 2 | Cycle 4 at `8e1c2d7` (2026-12-21, local): SF-UI-003 to 007 FAIL on BUG-25 to BUG-33 ([defects](bug_report.md)); no page scrolls sideways, contrast passes and keyboard reach is complete. SF-UI-008 and 009 not run. SF-UI-001 is N/A pending lead review (S02 removed by the owner on 2026-12-20) and not counted. Scanner: [tools/ui_scan.mjs](../../../../tools/ui_scan.mjs). SF-UI-002 (Thanh) PASS 11/11, hosted Production `main` `5b1b6053`, read-only, 2026-12-21; the Contact screen, cut off on phones in the previous release, now fits |
+| Authorization | 2 | 1 | 0 | 0 | 1 | SF-SEC-001 PASS 11/11, hosted Production `main` `67656555`, read-only, 2026-12-21: signed out only. Access between customers is SF-SEC-002, not run |
 | Performance | 4 | 3 | 0 | 0 | 1 | SF-PERF-002 and SF-PERF-003 PASS on the local isolated target. SF-PERF-004 is a one-visitor observation of the hosted site. SF-PERF-001 (SC-006) not run |
 | Reliability | 3 | 0 | 3 | 0 | 0 | Cycle 4 at `8e1c2d7`: SF-REL-001 to 003 FAIL on BUG-39 and BUG-41 to BUG-44. The server side holds everywhere: 401 on an ended session, no duplicate order or request after drops, double clicks or retries, and bad files never attached. The faults are messages, one misleading retry (BUG-42) and a cancellation rule (BUG-44). SYS-REL-001 is counted under Staff |
-| AI | 4 | 0 | 2 | 0 | 2 | Cycle 4 at `8e1c2d7`: SF-AI-001 FAIL, 17/24 automated Copilot P0 checks pass (BUG-45 to BUG-47); SF-AI-002 FAIL (BUG-48: S15 pin lost after sign-in). SF-AI-003 and 004 deferred by the member on 2026-12-21 to save AI credit. The app's Copilot allowance on the current address is 58 of 100, shared by the team. Older Copilot history in the [cases](test_cases.md#ai-history) |
-| Monitoring | 2 | 2 | 0 | 0 | 0 | SF-MON-001 and SF-MON-002 PASS on 2026-12-21, local isolated target at merged `dev` `f74f522b`. Shared SYS-MON-001 (logs, request IDs, health) and SYS-MON-002 (stopped app, stored metrics) PASS, in the [Staff register](../staff/test_cases.md). Shared SYS-MON-003 (both hosted sites watched from outside) PASS. [SYS-MON-004 run-004](../staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-004_2026-12-22/result.md) FAIL on Production (2026-12-22). The café polo question received an answer. All 10 Copilot POSTs succeeded. The only 5xx in 188 requests came from subject segmentation ([BUG-49](bug_report.md#bug-49)). Not covered: continuous hosted monitoring, 30-day retention over time, an approved SLO |
+| AI | 5 | 0 | 2 | 0 | 3 | Cycle 4 at `8e1c2d7`: SF-AI-001 FAIL, 17/24 automated Copilot P0 checks pass (BUG-45 to BUG-47); SF-AI-002 FAIL (BUG-48: S15 pin lost after sign-in). SF-AI-003 and 004 deferred by the member on 2026-12-21 to save AI credit. The app's Copilot allowance on the current address is 58 of 100, shared by the team. Older Copilot history in the [cases](test_cases.md#ai-history) |
+| Monitoring | 2 | 2 | 0 | 0 | 0 | SF-MON-001 and SF-MON-002 PASS on 2026-12-21, local isolated target at merged `dev` `f74f522b`. Shared SYS-MON-001 (logs, request IDs, health) and SYS-MON-002 (stopped app, stored metrics) PASS, in the [Staff register](../staff/test_cases.md). Shared [SYS-MON-003 run-002](../staff/10_monitoring/SYS-MON-003_hosted-sites/run-002_2026-12-22/result.md) PASS on 2026-12-22. All 120 external checks passed and the rehearsal alert cleared. [SYS-MON-004 run-004](../staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-004_2026-12-22/result.md) FAIL on Production (2026-12-22). The café polo question received an answer. All 10 Copilot POSTs succeeded. The only 5xx in 188 requests came from subject segmentation ([BUG-49](bug_report.md#bug-49)). Not covered: continuous hosted monitoring, 30-day retention over time, an approved SLO |
+
+## Storefront UAT on 2026-12-22
+
+Claude Code ran the cases for Quốc Anh (QA) as a buyer would, on local apps from `dev` `477efc14` with the shared class database, 19:48 to 20:05 (+07:00). Outside the release cycles. The agent gathered the evidence; **a member still has to accept each result**, and the 6-person UAT on a fixed environment (R10) is still to be done.
+
+| Case | Task | Result |
+|---|---|---|
+| [SF-UAT-001](04_uat/SF-UAT-001_customer-sign-in/run-001_2026-12-22/result.md) | Sign in, reload, sign out | PASS |
+| SF-UAT-002 | Sign up with an emailed code, reset the password | NOT RUN: needs a person with a mailbox |
+| [SF-UAT-003](04_uat/SF-UAT-003_find-product-and-price/run-001_2026-12-22/result.md) | Guest finds a polo and the price for 60 | PASS |
+| [SF-UAT-004](04_uat/SF-UAT-004_design-with-logo/run-001_2026-12-22/result.md) | Logo on the shirt, save, find again | PASS; extra check found BUG-64 |
+| [SF-UAT-005](04_uat/SF-UAT-005_ask-dony-to-design/run-001_2026-12-22/result.md) | Ask Dony to design, then cancel | FAIL on one step: missing details poorly shown (BUG-65). [Run-002](04_uat/SF-UAT-005_ask-dony-to-design/run-002_2026-12-22/result.md) after the fix: PASS |
+| [SF-UAT-006](04_uat/SF-UAT-006_company-order-to-completed/run-001_2026-12-22/result.md) | Company order of 50 to Completed | PASS: SO-2026-0132, 3.115.000 + 3.115.000 = 6.230.000 VND |
+| [SF-UAT-007](04_uat/SF-UAT-007_individual-order-and-cancel/run-001_2026-12-22/result.md) | Individual order, then cancel | BLOCKED after the citizen ID rule was checked |
+
+- **Works:** a company buyer can go from a search to a finished order, always sees whose turn it is, cannot skip a step, and the amounts agree everywhere.
+- **Sample changes:** the Customer's page offers only approve or cancel (BUG-61). The team decided that an unhappy Customer talks to Dony outside the website, so this is not a defect. PRD §6 criterion 2 still describes the old way.
+- **Opened:** 1 High (BUG-61), 3 Medium (BUG-62 to BUG-64), 7 Low (BUG-65 to BUG-70, and BUG-71 on Staff).
+- **After the run:** BUG-62 to BUG-71 are fixed on `dev-qa-uat-fixes` and passed the [fix check](04_uat/UAT-fix-check_2026-12-22/result.md), done by the same agent. Not merged; the reviewer has to confirm.
+- **Not covered:** phone width, Vietnamese, batch orders, orders without a sample to Completed, Dony-priced quotes, refunds.
 
 ## Cycle snapshots
 

@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-06](../specs/spec-MFG-06.md) |
 | Route | `/admin/payments?purpose=&status=&refund_status=&date_from=&date_to=&q=&sort=&page=&page_size=` (breadcrumb "Sales / Payment transactions"; not a staff-menu item, it belongs to the Sales Pipeline area) |
 | Mockup image | img/S41-01-payment-transactions.png |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2). |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). Updated 2026-12-22 by Claude (spec sync 2, for Long): SERVICE_FEE in the Purpose filter (owner answer C-15). |
 
 
 ## 1. Purpose
@@ -29,7 +29,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
 | 1 | Heading | Heading | "Payment transactions"; "Track verified order deposits, balances and refunds."; "Payments are simulated for this classroom demo; no provider is contacted." | Yes | — |
-| 2 | Filters | Chips | Search "Order or transaction", Purpose ("All purposes", DEPOSIT, BALANCE), Status ("All statuses", Pending, Succeeded, Failed), Refund ("Any refund", None, …), Date range, Sort (Newest, Amount); "Clear filters" | No | The server also accepts `purpose=SERVICE_FEE`; the menu does not offer it (C-15). |
+| 2 | Filters | Chips | Search "Order or transaction", Purpose ("All purposes", DEPOSIT, BALANCE, SERVICE_FEE), Status ("All statuses", Pending, Succeeded, Failed), Refund ("Any refund", None, …), Date range, Sort (Newest, Amount); "Clear filters" | No | — |
 | 3 | Transactions table | Table | Transaction, Order, Purpose, Amount (VND), Status, Refund, Paid at, Provider reference; actions "Open transaction", "Open order" | Yes | — |
 | 4 | Note | Text | "Amounts and settlement are verified on the server. Pending attempts are not revenue. Open a transaction to reconcile it or follow its refund." | Yes | — |
 
@@ -74,7 +74,8 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | The Purpose filter lacks SERVICE_FEE although the API accepts it; see C-15 in `docs/build/spec-sync.md`. | No | Open |
+| 1 | The Purpose filter lacks SERVICE_FEE although the API accepts it; see C-15 in `docs/build/spec-sync.md`. | No | Resolved 2026-12-22 (owner answer C-15): SERVICE_FEE added to the filter. |
+| 2 | A pay-then-confirm cancellation fee (MFG-06 BR-013) is not a payment transaction, so it is not listed here. Should it be? | No | Open (spec sync 2) |
 
 ## Completion checklist
 

@@ -8749,3 +8749,147 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: both files parse as JSON; the branch patterns were checked with minimatch. Application code is unchanged, so the application tests were not repeated locally.
 - Service usage: none.
 - Remaining: after this reaches `main`, confirm that Production still deploys.
+
+## 2026-12-22 16:41 +07:00 — na / Claude Code — dev-na-activate-link — keep the activation link across a reload
+
+- Bug: on `/activate`, switching EN/VN or reloading dropped the emailed link, because the token was removed from the address bar and kept only in memory. The page then asked for the email and 6-digit code instead.
+- Changed files: `apps/storefront/src/app/activate/form.tsx` keeps the token in `sessionStorage` (this tab only) and removes it once the account is activated or the server rejects the link (409).
+- Checks on localhost with an invalid test token: the two-field link form stayed after a language switch and after a reload; after the rejected link, a reload showed the email and code form. Typecheck and both builds passed. The full test run passed 514 of 517; the three failures were in `tests/copilot-workflow.test.mjs` (one confirmed as its 300 ms script timeout, with a dev server running alongside), and that file passed 7 of 7 when run again.
+- Service usage: three rejected activation attempts sent to Supabase Auth (two before the fix, one after); no email, account or lead created. Remaining: activation with a real invitation email (see the next entry).
+
+## 2026-12-22 18:10 +07:00 — na / Claude Code — dev-na-activate-link — first real customer invitation, end to end
+
+- Localhost, with the owner's own mailbox and approval: a Sales Admin session used "+ Add lead" with a new email (`invited: true`); the lead CRM-324EFF84 "Khách thử kích hoạt" appeared in Lead as "Not activated". The owner opened the emailed link, set the password and signed in (`POST /api/auth/activate` 200, `POST /api/auth/login` 200). After a reload the pipeline no longer showed "Not activated" or "Resend link".
+- Changed files: this log only.
+- Not covered: the 6-digit code from a real email, and a language switch with a real link (checked with an invalid token only; the server log shows no reload of the page during this run).
+- Service usage: one Supabase invitation email. Remaining: the test lead and its Customer account are still in the class database; the "Invite user" email template still needs a customer version.
+
+## 2026-12-22 18:22 +07:00 — na / Claude Code — dev-na-customer-emails — three Dony customer emails
+
+- Branch: `dev-na-activate-link` was renamed to this one and moved to the latest `dev`; it also carries the activation-link fix above.
+- Owner decision (chat, 2026-12-22): order placed and delivery verified now also send an email, from the project Gmail. This changes the earlier "no business email" rule; the owner asked for the matching `docs/spec` edits. `docs/prd.md` M-11 still says "no business email" (not edited, no request for that file).
+- Code: `packages/domain/orders/emails.ts` (both bilingual emails, data read after commit, one attempt, failure only logged); `packages/auth/src/mailer.ts` (SMTP through the new dependency `nodemailer`, off without `SMTP_USER`/`SMTP_PASSWORD`, skips reserved demo domains); hooks in Storefront `lib/orders.ts` (new order only, not a sample revision or a replay) and Staff `lib/order-operations.ts` (`record-delivery-evidence`); images in `apps/storefront/public/email/`; `.env.example`; `tests/order-emails.test.mjs`.
+- Activation email: `supabase/templates/customer-activation.html` with install steps in `README.vi.md`. Supabase shares one invitation template between staff and customers, so the file tells them apart by the `/activate` redirect. It is NOT installed yet.
+- The approved design was adapted to the current flow: no digital approval step (owner decision 2026-12-22), the next step follows sample/no sample/batch, and the delivery email asks to confirm receipt first because the balance opens at receipt.
+- Docs: spec MFG-01, 06, 07, 12; screens S13, S35, S54; function list; context and sequence; development plan §0.3.
+- Checks: typecheck, both builds and 541 tests passed. With a local fake mailbox: emails rendered from real class orders (read only) for sample, no-sample, batch and delivered cases, at 660 and 375 px; the after-response send worked inside a running Staff server through a temporary route (removed). Not checked: placing an order or recording delivery through the screens with email on, a real inbox, and the Supabase template in a real invitation.
+- Service usage: read-only database queries; no email left the computer. Remaining: set the two SMTP variables in both apps (local and Vercel), install the Supabase template, deploy the Storefront so the images load.
+
+## 2026-12-22 18:45 +07:00 — na / Claude Code — dev-na-customer-emails — merge dev and open the email PR
+
+- Merged `origin/dev` (`cb1185bc`). Conflicts: this log keeps both sides; `architecture/context.md` keeps the new Email text and the AI text from `dev`. The email images reached `dev` through PR #210.
+- Four spec sentences that still said "no business email" now match the owner decision: `README.md`, `architecture/system-configuration.md`, S13 SR-004, MFG-12 §1.
+- Checks: `npm ci`, typecheck, both builds and 558/558 tests passed on the merged branch.
+- Supabase: the "Invite user" template was filled in the dashboard but NOT saved. Nothing changed there and no email was sent.
+- Remaining: `SMTP_USER` and `SMTP_PASSWORD` in both Vercel projects; the images on Production; save the Supabase templates; a test in a real inbox; `docs/prd.md` M-11.
+
+## 2026-12-22 19:34 +07:00 · Thanh / Codex · dev-thanh-staff-qa · Staff developer regression
+
+- Started from dev cb1185bc. Commit 65f1fe0e corrected visible and accessible labels in cases.tsx and account-menu.tsx, colours in globals.css and batches.tsx, Activity keyboard scrolling in pipeline.tsx, design context in workspace.tsx and the order 401 path in orders/[id]/detail.tsx. Extended staff-accessibility.e2e.mjs. The new label assertion failed before the fix. An intercepted order 401 initially left the dialog without an unsaved warning. [BUG-56–60](../testing/test_evidence/staff/bug_report.md) are Resolved locally.
+- Updated tools/aut_cases.mjs and both case registers. The first mapping check failed on 10 missing files. The final mapping covered 97 files exactly once across 17 groups. Both builds, workspace typecheck, 554/554 tests and all seven [Staff browser checks](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-004_2026-12-22/result.md) passed. The Staff build still warns about tracing demo images. An initial image 503 under a custom server at repo root did not recur under next start from apps/staff. There were no serious or critical axe findings or page overflow across 58 final viewport checks. Six are exploratory only.
+- [Sales Admin](../testing/test_evidence/staff/03_e2e/ST-E2E-001_sales-admin-screens-hosted/run-002_2026-12-22/result.md) 12/12 and [Sales](../testing/test_evidence/staff/03_e2e/ST-E2E-002_sales-screens-hosted/run-001_2026-12-22/result.md) 6/6 passed on Production 91f94c12 using automated demo sessions. Both ended with logout 200 then session 401. Updated Staff report, defect history, 31 result records and plan TX-1/7/8.
+- Local and hosted app reads, demo authentication and sample PDF preview only. Lead and order saves intercepted after real logout. No business writes, migration, workflow, AI, emails or deployment. Native SVG delivery with a stored order, manual sign-in and visual review, System Admin scope decision, AI budget, full release regression, release of the new fixes and independent verification remain open. No defect advanced to Verified.
+
+## 2026-12-22 19:46 +07:00 · Thanh / Codex · dev-thanh-staff-retest-evidence · Independent evidence review
+
+- From dev 477efc14 after #214. Reviewed the private ZIP from N.A. (Claude Code) for Production 91f94c12. The reported test time was 19:16 without an offset. All 26 entries passed CRC checks. Matched 24 JPGs to 12 TXT entries and compared the completed form. Verified commit ancestry for a61d533c, 23781c89 and 493814dc. The later 65f1fe0e fix is outside this release.
+- Added [ST-E2E-004 run-003](../testing/test_evidence/staff/03_e2e/ST-E2E-004_production-release/run-003_2026-12-22/result.md) with SHA-256 references and eight unchanged screenshots free of contact or transaction details. Kept the other originals private. Updated the Staff case history, defect register, report and development plan. Twelve form items passed. BUG-34 and BUG-50–55 are Verified. BUG-35–38 and BUG-40 remain Resolved for missing steps. The extra contrast observation maps to BUG-57.
+- Offline evidence review only. No live app, provider, database, workflow, deployment or AI service test. No business writes. Release and independently check BUG-56–60 separately. Lead closure and full acceptance remain open.
+
+## 2026-12-22 18:12 +07:00 · Long / Claude Code · dev-long-spec-sync-2 · Incremental spec sync to 1ae5be3d
+
+- Read only `b2da9ff5..1ae5be3d` (PR #176–#204, 20 new migrations) and the owner's answers to C-02, C-04, C-06, C-10–C-15, C-17, C-18, C-20, C-26. Updated module specs MFG-01, 04–12, 42 screen specs, new S58 (My quote requests) and S59 (Account activation), function list (123 IDs), screen list (59), use cases (54), PRD labels (C-18 accepted), data model (107 tables, ERD 79 business tables, 133 relationships) and development plan counts.
+- Answers that the code does not match yet, and other gaps, are open questions C-27 to C-41 in [spec-sync](spec-sync.md#8-cần-hỏi). Screenshots were not recaptured; the out-of-date list is in spec-sync §9.
+- Checks: relative links in changed Markdown 0 broken; `check_end_to_end_traceability.py` PASS; Mermaid blocks render; `check_data_package.py` still FAIL (expects 75 tables, C-19). No code, tests, `data/seed/` or secrets touched.
+
+## 2026-12-22 18:46 +07:00 · ak / Claude Code · dev-ak-svg-order-check · Vector logo order checked end to end
+
+- Task: the owner asked for a test order with a vector logo and a check of Staff "Download SVG".
+- On localhost, the demo Customer turned a made-up 360 × 240 px logo into a vector logo, saved the design, passed the file check (1089 dpi) and placed SO-2026-0130: 10 polo shirts, no sample, ordered alone, made-up buyer details. It stays at PendingContract in the shared database.
+- The demo Staff account opened the order and downloaded `weavelink-logo.svg` (29,401 bytes, the size stored for that logo). It opens correctly with the four colours of the logo. The same link returns 401 when signed out and with a Customer session.
+- The SVG has thin red edges on two letters. They come from the test image itself, a browser screenshot with coloured text smoothing: the same logo without that smoothing gives none.
+- Found, not fixed: the same logo as a 360 px JPEG at quality 80 is suggested 3 colours instead of 4, so its small red text loses its colour. The limit noted earlier for heavily compressed images also affects ordinary small JPEGs. The customer can raise the number of colours.
+- The order images on the Staff page took about 4 seconds to appear on localhost.
+- Files changed: this log and the development plan. No code changes; no n8n or AI edits used.
+- Remaining: an order with a cropped or erased logo; the AI cut-out on a real photo.
+
+## 2026-12-22 20:00 +07:00 · ak / Claude Code · dev-ak-jpeg-logo-colours · Small coloured text kept in JPEG logos
+
+- Task: the owner asked to fix small text losing its colour in the vector logo tool.
+- Cause: JPEG spreads a thin colour over many shades and each shade was counted alone, so none reached the minimum. Green text in a blue and yellow logo was also taken for a soft edge between those two.
+- Fix (`packages/domain/design/vector.ts`): shades that are mixes of one new colour count together, and a mix of two known colours is only a soft edge next to one of them. Choosing a higher number of colours by hand now also finds muted thin colours.
+- Measured on made-up logos, wrong number of colours: 14 of 90 before, 0 of 90 after on the set used for tuning; 8 of 63 before, 7 of 63 after on a second set. All 7 are one logo with muted green text and black; there the customer must add one colour by hand.
+- Known limits: the kept colour can be somewhat darker or duller than the original in small JPEGs, and thin edges can take that colour.
+- Checks: `npm test` 556/556 (two tests added), typecheck and both builds pass; on localhost the test logo as a JPEG now gets 4 colours and red text. No n8n or AI edits used; nothing saved.
+- Remaining: an order with a cropped or erased logo; the AI cut-out on a real photo.
+
+## 2026-12-22 20:15 +07:00 · Quốc Anh / Claude Code · dev-qa-storefront-uat · Storefront UAT
+
+- Task: run UAT for the Storefront by the test plan. Target `dev` `477efc14`; the branch was then fast-forwarded to `379385b2`, which changes documents only.
+- Before the run: `npm ci`, typecheck, both builds (53/53 and 45/45 pages) and `npm test` 554/554 pass.
+- Result: SF-UAT-001, 003, 004, 006 PASS; SF-UAT-005 FAIL (BUG-65); SF-UAT-007 BLOCKED (a member types the citizen ID); SF-UAT-002 NOT RUN (needs a mailbox). Run by an agent in the browser; member acceptance pending. [Report](../testing/test_evidence/storefront/test_report.md#storefront-uat-on-2026-12-22).
+- Defects: BUG-61 to BUG-71 opened (1 High, 3 Medium, 7 Low). BUG-61 needs an owner decision.
+- Changed files: Storefront cases, defect register, report and six run folders under `04_uat`; Staff defect register (BUG-71); `docs/testing/test_report.md`, `qa-tracker.md`; this log and the plan. No application code.
+- Data left, all synthetic: `SO-2026-0132` Completed with owner approval (6.230.000 VND in December revenue), one design, one cancelled design request, two quotes.
+- Service usage: shared Supabase through the local apps. No n8n or AI calls, no email.
+- Remaining: SF-UAT-002, the end of SF-UAT-007, member acceptance, the BUG-61 decision, fixes and retests.
+
+## 2026-12-22 20:01 +07:00 — ak / Claude Code — dev-ak-order-email-prd — PRD matches the order email decision
+
+- Owner confirmed in chat that order placed and delivery verified also send email (PR #213). `docs/prd.md` M-11 updated to match; the module and screen specs were already updated in PR #213.
+- Changed files: `docs/prd.md`, this log. Branch starts from the PR #213 head.
+- Then, on the owner's explicit request: `data/01-entity-dictionary.md` and `data/04-data-model.md` (same sentence updated). Empty `SMTP_USER`/`SMTP_PASSWORD` added to the ignored `.env` for localhost testing.
+- Checks: `npm ci`; `tests/order-emails.test.mjs` 4/4. Read-only: the owner added `SMTP_USER`/`SMTP_PASSWORD` to Vercel Production of both apps (names confirmed); PR #213 `verify` check passes, Vercel Preview blocked because the author is not in the Vercel team. No email sent, no cloud change.
+- Remaining: owner fills `.env` for the localhost test; merge PR #213 and release; optional Supabase activation template; real-inbox test.
+
+## 2026-12-22 — ak / Claude Code — dev-ak-order-email-prd — Localhost order email test
+
+- Gmail SMTP login with `.env` succeeded. Storefront run on port 3020 (3000 held by another copy of the project); temporary launch entry removed afterwards.
+- Demo Customer placed test order SO-2026-0133 (10 pcs, order alone) through the screens with the project mailbox as contact email: `POST /api/orders` 201, no `order_email_failed` log.
+- One `[TEST]` delivery email rendered from that order with made-up carrier/payment values was accepted by SMTP; no delivery was recorded in the database.
+- Not verified: inbox arrival and appearance (owner to check); delivery recording by Staff with email on. Email images are not on `main` yet.
+- Data left: SO-2026-0133 (`PendingContract`) in the class database.
+
+## 2026-12-22 — ak / Claude Code — dev-ak-order-email-prd — Release of the order emails
+
+- Owner checked both test emails in the mailbox; images were broken because `main` has no `public/email` files (Production 404) and the first email pointed at localhost.
+- Owner approved: push this update to PR #213, merge it into `dev`, then merge `dev` into `main`.
+
+## 2026-12-22 20:18 +07:00 · Thanh / Codex · dev-thanh-staff-retest-supplement · Independent Staff follow-up
+
+- From dev a693748a. Reviewed the supplemental ZIP from N.A. using Claude Code, dated 19:53–20:13 ICT. GitHub recorded a successful Staff deployment for 91f94c12 at 17:55 ICT. The build identification is indirect. Confirmed that fix a61d533c is in that release.
+- [ST-E2E-004 run-004](../testing/test_evidence/staff/03_e2e/ST-E2E-004_production-release/run-004_2026-12-22/result.md) records all five supplemental passes. Checked CRCs for 22 entries and inspected all 21 screenshots. Retained 20 unchanged images for the product, keyboard, Analytics and expiry evidence. Kept the payment details and identifying TXT private. The report indexes the original files by SHA-256.
+- Updated Staff bug_report.md for the five transitions, test_cases.md for the fourth run, test_report.md for the combined 12/12 result and development-plan.md for remaining work. No closure by the lead. Review the separate draft-expiry and date-focus observations. BUG-56–60 still require release and independent retesting.
+- Evidence and repository checks only. No new browser run, deployment, data mutation, n8n execution or AI workflow call.
+
+## 2026-12-22 20:38 +07:00 · Quốc Anh / Claude Code · dev-qa-uat-fixes · Storefront UAT fixes
+
+- Task: fix the 3 Medium and 7 Low defects of the Storefront UAT. BUG-61 is closed without a change: the team had settled that a Customer who is unhappy with the sample talks to Dony outside the website. The PRD, MFG-06, S35 and some texts still describe a revision request.
+- BUG-62: the Customer is told when the sample is shipped (`notifications.ts`). BUG-63: browser Back from the quote reopens the order form with its details (`orders/new/form.tsx`). BUG-64: fabric and colour chosen on the product page reach the design tool, also through sign-in (`products/[id]/variant-view.tsx`, `design-link.tsx`, `designs/new/page.tsx`, `workspace.tsx`, `security.ts`).
+- BUG-65: the design request form marks every missing or wrong field and moves to the first (`design/request.ts`, `request-form.tsx`, `globals.css`, `vi-dictionary.ts`). BUG-66: its right column keeps its natural height. BUG-67: the status label has normal letter spacing (`status-badge.css`). BUG-68: sizes are listed S, M, L, XL (`orders/model.ts`, `order-format.ts`, both order pages, `contract-pdf.ts`; stored contracts are unchanged).
+- BUG-69: stored notices are shown in English on both sites (`en-labels.ts`, `vi-translate.ts`). BUG-70: pages with the dark header no longer move sideways (`account-lists.css`). BUG-71: the Staff stage bar follows the order (`pipeline.tsx`).
+- Checks: typecheck, both builds (53/53 and 45/45 pages) and `npm test` 558/558 pass; after merging `dev` `9a1a8a17` all three pass again (562/562). Browser checks on localhost, before that merge: [fix check](../testing/test_evidence/storefront/04_uat/UAT-fix-check_2026-12-22/result.md); SF-UAT-005 run-002 PASS. The same agent fixed and checked, so the reviewer has to confirm.
+- Documents: Storefront and Staff registers, Storefront cases and report, system report, QA tracker, the plan and this log.
+- Data left, synthetic: one quote that expires by itself, one cancelled design request. Shared Supabase through the local apps; no migration, n8n, AI or email.
+- Remaining: merge and review, SF-UAT-002, the end of SF-UAT-007, member acceptance; the owner may align the PRD and the texts with the BUG-61 decision.
+
+## 2026-12-22 20:44 +07:00 · Thanh / Codex · dev-thanh-staff-expiry-date-focus · Staff follow-up to ST-E2E-004 run-004
+
+- Based on dev 9a1a8a17. Reproduced missing focus (BUG-37 follow-up) and the expired-only notice for an edited phone before Save (BUG-40 follow-up). The original 12 independent results remain unchanged.
+- apps/staff/src/app/admin/pipeline/case-parts.tsx marks changed inline edits. pipeline.tsx handles concurrent 401s once and preserves the return path. Only the unsaved flag reaches login. No draft contact data is persisted. apps/staff/src/app/globals.css gives the two date inputs the existing solid 3 px outline and keeps the design request grid from widening a 360 px case page to 598 px.
+- Extended tests/e2e/staff-accessibility.e2e.mjs and updated development-plan.md TX-2/TX-3. Chrome on the built localhost:3001 app passed all 7 Staff accessibility cases. Tab reached From and Through at 360 and 1440 px. Real demo logout followed by the normal timer showed the unsaved notice. Reverting before refresh showed only expiry. The browser blocked edit requests and neither new logout case attempted one. Staff build and typecheck passed. npm test passed 560/560. Existing Turbopack product image tracing warning remains.
+- Demo session login/logout and read-only business data via the local app. No schema, workflow, email or Production changes. Release and independent retest of these follow-ups remain pending.
+
+## 2026-12-22 21:32 +07:00 · Thanh / Codex · dev-thanh-grafana-retest
+
+- Recorded [SYS-MON-003 run-002](../testing/test_evidence/staff/10_monitoring/SYS-MON-003_hosted-sites/run-002_2026-12-22/result.md) on the public Production domains. All 120 site checks passed in 30 rounds. The six expected rehearsal 404s triggered HostedDown after about 49 s. It cleared on recovery. No site alert fired.
+- Saved result.md, dashboard.jpg, samples.csv and alerts.csv. Updated the Staff test_cases.md, both app test_report.md files, the system test_report.md, development-plan.md TX-1 and this log. Kept run-001 and SYS-MON-004 unchanged.
+- Compared live Grafana panels with raw Prometheus samples and k6 logs. The probe exited normally after 150 requests. Two additional public login reads checked deployment metadata. No sign-in, business writes, n8n, AI or deployments.
+- Both Vercel checks completed for 91f94c12. Deployment attempts for 3fd1fe08 were rate limited. The serving SHA remains unconfirmed. Repeat after the next successful release for release-specific evidence. SYS-MON-004 still needs the signed-in segmentation retest and Vercel logs.
+
+## 2026-12-22 · ak / Claude Code · dev-ak-test-plan-update · Test plan revision 2
+
+- Updated the test plan, both case registers, the app and system test reports, the QA tracker and the development plan to `dev` `4a17a2ec`: screens S51–S59, removed S02 and S32, new features and changed cancellation, ordering and design-publication rules.
+- 21 new cases; SYS-INT-002, SYS-INT-003, SYS-E2E-001, SYS-E2E-002 and ST-UI-005 rewritten (NOT RUN). `order-emails` mapped to SYS-AUT-005 in `tools/aut_cases.mjs`.
+- Checks on the unchanged application code: typecheck, both builds, `npm test` 562/562, `node tools/aut_cases.mjs --check` valid (98 files, 17 cases). No functional case, integration script, database, AI, n8n or deployment use.
+- Remaining: assign a tester for Cycle 5 (test plan §2.1); rewrite the four outdated scripts listed in test plan §10 before running them.

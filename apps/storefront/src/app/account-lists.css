@@ -1,6 +1,9 @@
 /* My designs and My orders in the catalog's look (owner, 2026-12-20): a compact deep-blue header band with a thread
    seam, pill filters, and white rounded rows and cards that lift on hover. Layout and behaviour are unchanged. */
-body:has(main.orders-page), body:has(main.dg-page) { background: #F5F6FC; }
+/* The band is 100vw wide, which includes a permanent scrollbar: the body clips that strip so the page does not scroll
+   sideways. Without the rule on html the browser would move the clip to the window, which can still scroll. */
+html:has(main:is(.orders-page, .dg-page)) { overflow-x: hidden; }
+body:has(main.orders-page), body:has(main.dg-page) { background: #F5F6FC; overflow-x: clip; }
 main:is(.orders-page, .dg-page) { position: relative; isolation: isolate; max-width: 80rem; padding: 0 clamp(1rem, 4vw, 3rem) 3rem; }
 /* The header band (owner, 2026-12-21: same as the catalog). It grows with its content, so nothing below runs into it,
    and ends in the catalog's wavy yellow thread. The background reaches both screen edges. */

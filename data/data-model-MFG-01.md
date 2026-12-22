@@ -2,7 +2,7 @@
 
 ## 1. Scope
 
-This module index assigns data ownership for MFG-01 Identity & Access, synced with `supabase/migrations/` on 2026-12-22 (spec-sync step 6). The full catalogue is `data/04-data-model.md`; this file lists the tables MFG-01 owns, their column types, the migrations that create and change them, and the foreign keys that cross the module boundary.
+This module index assigns data ownership for MFG-01 Identity & Access, synced with `supabase/migrations/` on 2026-12-22 (spec-sync step 6; spec sync 2 the same day, migrations up to `20261222242000_batch_foreign_keys.sql`). The full catalogue is `data/04-data-model.md`; this file lists the tables MFG-01 owns, their column types, the migrations that create and change them, and the foreign keys that cross the module boundary.
 
 ## 2. Owned entities
 
@@ -24,7 +24,7 @@ This module index assigns data ownership for MFG-01 Identity & Access, synced wi
 | Table | Persisted attributes (column type) | Trace source |
 |---|---|---|
 | `notifications` | `notification_id uuid`, `recipient_user_id uuid`, `source_event_id uuid`, `type text`, `title text`, `body text`, `target_route text`, `email_delivery_state text`, `created_at timestamptz`, `read_at timestamptz` | `20261031092540_design_request_submission.sql`; spec-MFG-01.md §6 Notification; S13 |
-| `users` | `user_id uuid`, `email text`, `full_name text`, `password_hash text`, `customer_capability boolean`, `verified_at timestamptz`, `active boolean`, `closed_at timestamptz`, `anonymized_at timestamptz`, `version bigint`, `created_at timestamptz`, `updated_at timestamptz`, `auth_user_id uuid`, `pending_email text`, `pending_email_session uuid`, `pending_email_version bigint`, `pending_email_expires_at timestamptz` | `20261028045834_identity_session_foundation.sql` (+2 later); spec-MFG-01.md §6 User; spec-MFG-02.md §6 User |
+| `users` | `user_id uuid`, `email text`, `full_name text`, `password_hash text`, `customer_capability boolean`, `verified_at timestamptz`, `active boolean`, `closed_at timestamptz`, `anonymized_at timestamptz`, `version bigint`, `created_at timestamptz`, `updated_at timestamptz`, `auth_user_id uuid`, `pending_email text`, `pending_email_session uuid`, `pending_email_version bigint`, `pending_email_expires_at timestamptz`, `invited_at timestamptz` | `20261028045834_identity_session_foundation.sql` (+3 later, `invited_at` in `20261222160000_lead_account_invite.sql`); spec-MFG-01.md §6 User; spec-MFG-02.md §6 User |
 | `email_delivery_attempts` | `outbox_event_id uuid`, `attempt_count integer`, `next_attempt_at timestamptz`, `lease_id uuid`, `lease_until timestamptz` | `20261028083736_verification_delivery_worker.sql`; spec-MFG-01.md §5.1 FR-003 |
 | `login_limits` | `bucket_key text`, `window_started_at timestamptz`, `attempt_count integer` | `20261028060522_login_request_limits.sql`; spec-MFG-01.md §5.2 BR-009 |
 | `one_time_tokens` | `token_id uuid`, `user_id uuid`, `purpose text`, `portal text`, `token_hash text`, `expires_at timestamptz`, `consumed_at timestamptz`, `created_at timestamptz` | `20261028071308_verification_outbox_foundation.sql`; spec-MFG-01.md §6 OneTimeToken |
@@ -44,6 +44,9 @@ This module index assigns data ownership for MFG-01 Identity & Access, synced wi
 | `analytics_product_entries.customer_id` | `users.user_id` | Foreign key in `supabase/migrations/20261110011320_mfg11_product_entries.sql`. |
 | `assets.owner_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261028080332_catalog_options.sql`. |
 | `audit_events.actor_id` | `users.user_id` | Foreign key in `supabase/migrations/20261111100100_mfg03_staff_accounts.sql`. |
+| `batch_settings.updated_by_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261222242000_batch_foreign_keys.sql`. |
+| `batch_ship_together.added_by_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261222232000_batch_ship_together.sql`. |
+| `batches.confirmed_by_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261222242000_batch_foreign_keys.sql`. |
 | `cancellation_requests.requested_by_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261218140000_cancellation_requests.sql`. |
 | `cancellation_requests.decided_by_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261218140000_cancellation_requests.sql`. |
 | `catalog_account_conversations.user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261216090127_catalog_account_conversations.sql`. |
@@ -83,6 +86,7 @@ This module index assigns data ownership for MFG-01 Identity & Access, synced wi
 | `production_notice_settings.saved_by_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261110151950_mfg10_r7_wait_notices.sql`. |
 | `production_risk_notices.outbox_event_id` | `outbox_events.outbox_event_id` | Foreign key in `supabase/migrations/20261130092748_mfg10_s46_late_risk_notices.sql`. |
 | `production_wait_notices.outbox_event_id` | `outbox_events.outbox_event_id` | Foreign key in `supabase/migrations/20261110151950_mfg10_r7_wait_notices.sql`. |
+| `quote_requests.customer_id` | `users.user_id` | Foreign key in `supabase/migrations/20261222120000_dony_quote_requests.sql`. |
 | `sales_commands.actor_id` | `users.user_id` | Foreign key in `supabase/migrations/20261108120000_mfg08_crm_foundation.sql`. |
 | `sales_consultations.customer_id` | `users.user_id` | Foreign key in `supabase/migrations/20261108120000_mfg08_crm_foundation.sql`. |
 | `sessions.user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261028045834_identity_session_foundation.sql`. |

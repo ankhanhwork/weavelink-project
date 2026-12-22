@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-06](../specs/spec-MFG-06.md), [MFG-07](../specs/spec-MFG-07.md) |
 | Route | `/orders?q=&status=`; without a session the page redirects to `/login?return_to=%2Forders` |
 | Mockup image | `img/S34-01-customer-orders.png` |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2). |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). Updated 2026-12-22 by Claude (spec sync 2, for Long): five-step progress, contract and delivery waiting lines, My quote requests link. |
 
 
 ## 1. Purpose
@@ -28,12 +28,12 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Breadcrumb and heading | Heading | "My account / My orders"; "Every order from design to delivery, and the step that is yours to take." | Yes | — |
+| 1 | Breadcrumb and heading | Heading | "My account / My orders"; "Every order from design to delivery, and the step that is yours to take."; link "My quote requests" (`/quote-requests`, MFG-06 BR-024) | Yes | — |
 | 2 | Search | Input | "Order number or product" (`q`) | No | Trimmed. |
 | 3 | Status filter | Select | "All statuses" and each order status (`status`); "Clear filters" | No | Allowlisted; otherwise "This filter could not be applied. Clear filters and try again." |
-| 4 | Order card | Card | Order number, product, garment thumbnail, status, total, "Progress: step N of 6" over Design, Sample, Contract, Deposit, Production, Delivery | Yes | — |
-| 5 | Your turn | Next-step link | "Approve the digital design", "Check and approve the sample", "Review the contract", "Pay the deposit", "Confirm you received it", "Pay the remaining balance"; otherwise a status line ("Dony will prepare your sample", "Dony is making your sample", "Confirmed · waiting for production", "Dony is sewing your order", "Delivered and paid", "This order was cancelled") | Yes | — |
-| 6 | Card actions | Buttons | "Edit" (before digital approval), "Cancel" (confirm "Cancel order {number}? You will be asked for a reason on the next screen before it is cancelled."), "Order again" / "Order this design again" | Conditional | Order again: "Re-save design" when the product changed, "Contact Dony" for a changed Dony design, "No longer sold" for a discontinued product. |
+| 4 | Order card | Card | Order number, product, garment thumbnail, status, total, "Progress: step N of 5" over Sample, Contract, Deposit, Production, Delivery (the steps before the contract, including any older digital approval, count as Sample) | Yes | — |
+| 5 | Your turn | Next-step link | "Approve the digital design" (older orders and sample revisions only), "Check and approve the sample", "Review the contract" (only once the contract is Ready), "Pay the deposit", "Confirm you received it" (only after Dony verified delivery), "Pay the remaining balance"; otherwise a status line ("Dony will prepare your sample", "Dony is making your sample", "Dony is preparing your contract", "Confirmed · waiting for production", "Dony is sewing your order", "Your order is on the way", "Delivered and paid", "This order was cancelled") | Yes | — |
+| 6 | Card actions | Buttons | "Edit" (only while a sample revision is requested; opens the revised sample quote form, S30), "Cancel" (confirm "Cancel order {number}? You will be asked for a reason on the next screen before it is cancelled."), "Order again" / "Order this design again" | Conditional | Order again: "Re-save design" when the product changed, "Contact Dony" for a changed Dony design, "No longer sold" for a discontinued product. |
 | 7 | Create order | Link | "Create order" → My designs | Yes | — |
 
 ## 4. States
@@ -67,6 +67,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 1. An order waiting for deposit shows "Pay the deposit" as Your turn.
 2. A discontinued product shows "No longer sold" instead of Order again.
+3. A `PendingContract` order whose contract is not generated yet shows "Dony is preparing your contract", not a Your turn link.
 
 ## 7. Linked requirements
 

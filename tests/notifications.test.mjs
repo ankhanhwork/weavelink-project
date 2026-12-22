@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {notificationList,notificationMark,notificationOpen} from "../packages/auth/src/notifications.ts";
 import {safeReturnTo} from "../packages/auth/src/security.ts";
+import {readFileSync} from "node:fs";
+import {translate} from "../packages/auth/src/vi-translate.ts";
 const require=createRequire(new URL("../packages/auth/package.json",import.meta.url)),{Pool}=require("pg");
 const actor=crypto.randomUUID(),notice=crypto.randomUUID(),requestId=crypto.randomUUID(),readAt="2026-10-30T00:00:00.000Z";
 process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
@@ -20,7 +22,7 @@ test("Inbox denies guests/revoked sessions and arbitrary recipient, duplicate or
 test("Inbox derives recipient, batches target reauthorization, exposes no stored target URL and counts unread",async t=>{
  const calls=db(t);const r=await notificationList(request("Customer",null,"/api/notifications?unread=1"),"Customer");assert.equal(r.status,200);const b=await r.json();assert.equal(b.unread,1);assert.equal(b.notifications[0].can_open,true);assert.ok(!("target_route" in b.notifications[0]));
  assert.deepEqual(calls.find(c=>c.sql.includes("set_config('app.notice_user'")).args,[actor,"Customer"]);
- const list=calls.find(c=>c.sql.startsWith("select notification_id,title"));assert.equal(list.args[0],actor);assert.deepEqual(list.args.slice(-2),[true,0]);assert.ok(list.args[1].includes("Design request review")&&list.args[2].includes("SalesAssignment")&&list.args[3].includes("Đơn hàng mới đã được tạo."));assert.ok(!list.args[3].includes("Đơn hàng đã được gửi đi.")&&!list.args[3].includes("Yêu cầu huỷ đơn đã được duyệt."));assert.equal(calls.filter(c=>c.sql.startsWith("select design_request_id")).length,1);
+ const list=calls.find(c=>c.sql.startsWith("select notification_id,title"));assert.equal(list.args[0],actor);assert.deepEqual(list.args.slice(-2),[true,0]);assert.ok(list.args[1].includes("Design request review")&&list.args[2].includes("SalesAssignment")&&list.args[3].includes("Đơn hàng mới đã được tạo."));assert.ok(!list.args[3].includes("Mẫu vật đã được gửi.")&&!list.args[3].includes("Đơn hàng đã được gửi đi.")&&!list.args[3].includes("Yêu cầu huỷ đơn đã được duyệt."));assert.equal(calls.filter(c=>c.sql.startsWith("select design_request_id")).length,1);
 });
 test("Order notification targets are owner-scoped and open only on the matching portal",async t=>{
  await t.test("Customer order",async t=>{db(t,{route:`/orders/${requestId}`});const r=await notificationOpen(request(),notice,"Customer");assert.equal(r.status,303);assert.equal(r.headers.get("location"),`https://store.example.invalid/orders/${requestId}`);});
@@ -84,4 +86,17 @@ test("Cancel notices open the order or request screen instead of the missing can
   db(t,{role:"SalesAdmin",route:stored});const r=await notificationOpen(request("Staff"),notice,"Staff");
   assert.equal(r.status,303);assert.equal(r.headers.get("location"),process.env.STAFF_ORIGIN+opened);
  });
+});
+test("Stored Vietnamese notices are readable in English and unchanged in Vietnamese",()=>{
+ const source=readFileSync(new URL("../packages/domain/orders/events.ts",import.meta.url),"utf8"),notices=[...source.matchAll(/:"([^"]+)"/g)].map(m=>m[1]).filter(text=>/[À-ỹ]/.test(text));
+ assert.ok(notices.length>30);
+ const dynamic=["Số dư 1.234.000 VND đã quá hạn thanh toán (hạn 20/12/2026 17:00). Không phát sinh phí trễ hạn; đơn vẫn có thể thanh toán.",
+  "Đơn SO-2026-0001 sắp hết hạn chờ (ngày chờ cuối 20/12/2026) mà chưa có kế hoạch may chung được duyệt. Nếu sản xuất riêng, chiết khấu 50.000 VND vẫn được giữ (ước tính −20.000 VND). Hãy xem lại trên Lập kế hoạch sản xuất.",
+  "Đơn SO-2026-0001 đã hết hạn chờ (ngày chờ cuối 20/12/2026). Cần Sales Admin duyệt kế hoạch sản xuất chung hoặc riêng; đơn vẫn Confirmed và không tự chuyển. Chiết khấu giữ lại 50.000 VND (ước tính −20.000 VND); hạn tối đa 25/12/2026 không đổi.",
+  "Kế hoạch sản xuất chung (Batch 7) có nguy cơ trễ hạn: đã quá ngày bắt đầu dự kiến. Hoàn thành sớm nhất 20/12/2026, hạn cam kết 18/12/2026. Hãy xem lại trên Lập kế hoạch sản xuất; hệ thống không tự đổi lịch hay bắt đầu sản xuất."];
+ for(const text of ["Cập nhật đơn hàng","Đơn hàng cần theo dõi",...notices,...dynamic]){
+  assert.doesNotMatch(translate(text,"en"),/[À-ỹ]/,text);
+  assert.equal(translate(text,"vi"),text);
+ }
+ assert.match(translate(dynamic[0],"en"),/1\.234\.000 VND is overdue \(due 20\/12\/2026 17:00\)/);
 });

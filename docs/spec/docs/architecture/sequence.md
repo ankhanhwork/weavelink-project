@@ -1,4 +1,4 @@
-Sequence diagrams synced with the website as of 2026-12-22 (spec-sync step 5). Payment is simulated; business notifications are in-app only; only Supabase Auth sends email.
+Sequence diagrams synced with the website as of 2026-12-22 (spec-sync step 5; spec sync 2 with the code at `1ae5be3d`, 2026-12-22, Claude (spec sync 2, for Long)). Payment is simulated; business notifications are in-app; Supabase Auth sends account emails, and the project mailbox sends the order-placed and delivery-verified emails (owner decision 2026-12-22).
 
 # UC-G01: View product catalog — SD-01: Browse Product Catalog (Guest)
 
@@ -49,12 +49,57 @@ sequenceDiagram
         AuthUI->>AuthController: confirm verification
         AuthController->>UserAccountDatabase: mark Customer verified
         AuthUI-->>Guest: verified, continue to sign in
+    else [account Dony created from the Sales pipeline, not yet activated]
+        AuthService->>SupabaseAuth: send the activation link to /activate again
+        AuthController-->>AuthUI: HTTP 409 ACTIVATION_SENT, typed password not used
+        AuthUI-->>Guest: open the emailed link to set a password (S59)
     else [email already registered]
         AuthService-->>AuthController: email in use, no change
         AuthController-->>AuthUI: HTTP 409 EMAIL_IN_USE
         AuthUI-->>Guest: keep entered values, mark Email field, offer sign-in link
     end
 ```
+
+# UC-G06: Activate account created by Dony — SD-02A: Activate Account
+
+```mermaid
+sequenceDiagram
+    actor SalesAdmin as Sales Admin
+    actor Guest as Invited Customer
+    participant PipelineUI as S27 + Add lead
+    participant ActivateUI as S59 /activate
+    participant AuthService
+    participant SupabaseAuth as Supabase Auth
+    participant UserAccountDatabase
+
+    SalesAdmin->>PipelineUI: add a lead with customer name and a new email
+    PipelineUI->>UserAccountDatabase: create Customer account without password (invited, not verified) and the Lead In
+    PipelineUI->>SupabaseAuth: send the invitation email with a link to /activate and a 6-digit code
+    SupabaseAuth-->>Guest: activation email
+    opt [link lost or email corrected]
+        SalesAdmin->>PipelineUI: Resend activation link
+        PipelineUI->>SupabaseAuth: send the link again
+    end
+    alt [Guest opens the link]
+        Guest->>ActivateUI: /activate with the link session
+    else [Guest enters the code]
+        Guest->>ActivateUI: email and 6-digit code
+    end
+    Guest->>ActivateUI: new password twice (12–128 characters)
+    ActivateUI->>AuthService: activate
+    AuthService->>UserAccountDatabase: lock the invited, unverified Customer account
+    alt [link or code valid and account not yet activated]
+        AuthService->>SupabaseAuth: set the password
+        AuthService->>UserAccountDatabase: mark the account verified
+        AuthService->>SupabaseAuth: sign the link session out
+        ActivateUI-->>Guest: open S05 /login?verified=1
+    else [invalid, used or expired, or account already active]
+        AuthService-->>ActivateUI: HTTP 409 INVALID_TOKEN
+        ActivateUI-->>Guest: ask Dony to send a new link
+    end
+```
+
+A password-recovery request on S06 for an unactivated account sends the activation link instead of a reset email; the response stays generic (MFG-01 US-7, FR-014).
 
 # UC-M01: Log in — SD-03: Log In
 
@@ -257,7 +302,16 @@ sequenceDiagram
     opt Customer cancels before an order exists
         Customer->>RequestUI: confirm cancellation
         RequestUI->>DesignModule: cancel with expected version and key
-        DesignModule->>Database: unassigned: Cancelled, no fee, assigned: reason and accepted fee recorded as paid (simulated)
+        alt Unassigned and no design fee accepted
+            DesignModule->>Database: Cancelled, no fee
+        else Assigned or fee accepted, no fee due
+            DesignModule->>Database: reason recorded, Cancelled at once
+        else Fee due
+            DesignModule->>Database: reason and fee recorded as paid (simulated), cancellation Paid, in-app notice to Sales Admins
+            SalesAdmin->>StaffUI: Confirm payment and cancel (S57 or case page)
+            StaffUI->>DesignModule: confirm the paid cancellation
+            DesignModule->>Database: cancellation Approved, request Cancelled
+        end
     end
 ```
 
@@ -324,7 +378,17 @@ sequenceDiagram
     participant Database
 
     Customer->>OrderUI: enter sizes, buyer and delivery details (prefilled from the latest order)
-    OrderUI->>CheckoutService: request server-priced quote
+    opt [total above the product's maximum per order]
+        Customer->>OrderUI: Request a quote
+        OrderUI->>CheckoutService: quote request with Idempotency-Key
+        CheckoutService->>Database: save or reuse the open request for this design, create Lead In if no open lead
+        CheckoutService-->>OrderUI: open S58 My quote requests
+        Note over CheckoutService,Database: Sales Admin enters one total on S27 / S54, valid 7 days (MFG-08 FR-011)
+        Customer->>OrderUI: Order at this price on S58
+        OrderUI->>CheckoutService: quote request ID
+        CheckoutService->>Database: create a quote with exactly the Dony total, no batch offer
+    end
+    OrderUI->>CheckoutService: request server-priced quote (within capacity)
     CheckoutService->>Database: validate design, product version and tiers, save 30-minute quote
     Database-->>CheckoutService: immutable quote and price breakdown
     opt [quote eligible for a batch]
@@ -337,7 +401,8 @@ sequenceDiagram
     CheckoutService-->>OrderUI: S33 quote for explicit review
     Customer->>OrderUI: submit the current quote
     OrderUI->>CheckoutService: create order with Idempotency-Key
-    CheckoutService->>Database: lock quote, create AwaitingDigitalApproval order with its own design files
+    CheckoutService->>CheckoutService: check every uploaded logo reaches 150 dpi (else 422 LOW_RESOLUTION_LOGO)
+    CheckoutService->>Database: lock quote, create the order with its own design files and record the digital approval: DigitalDesignApproved, or PendingContract when the sample is skipped
     CheckoutService->>Database: register batch membership if chosen
     CheckoutService->>Database: create Lead In if the Customer has no open lead
     CheckoutService->>Database: timeline event and in-app notifications
@@ -426,7 +491,17 @@ sequenceDiagram
     CustomerUI->>OrderModule: order ID and session
     OrderModule->>Database: enforce ownership, load snapshot and timeline
     OrderModule-->>CustomerUI: progress, next step, contract, batch and payment summary
-    alt Nothing chargeable yet
+    alt Order from a design-service request or with a sample record (pay-then-confirm)
+        Customer->>OrderModule: cancel with reason and the shown fee
+        alt Fee due
+            OrderModule->>Database: cancellation Paid (simulated), order held, notify Sales Admins in-app
+            SalesAdmin->>StaffUI: Confirm payment and cancel
+            StaffUI->>OrderModule: confirm the paid cancellation
+            OrderModule->>Database: Cancelled, request full refunds of captured payments
+        else No fee
+            OrderModule->>Database: Cancelled at once
+        end
+    else Nothing chargeable yet
         Customer->>OrderModule: cancel with reason and expected version
         OrderModule->>Database: lock order, Cancelled
     else Fees owed or payment captured, before InProduction
@@ -464,6 +539,12 @@ sequenceDiagram
     participant OrderModule as MFG-06/07 Order & Payment
     participant Database as Database
 
+    opt Add lead
+        Admin->>PipelineUI: + Add lead with customer name, email and model
+        PipelineUI->>SalesModule: add lead
+        SalesModule->>Database: use the Customer account of that email, or create one not yet activated
+        SalesModule->>Database: Lead In with contact facts, activation link emailed for a new account (SD-02A)
+    end
     Admin->>PipelineUI: classify Lead In and open Assign popup
     PipelineUI->>SalesModule: sales_user_id + expected_version + Idempotency-Key
     SalesModule->>Database: validate active Sales, classified lead and current assignment
@@ -481,13 +562,19 @@ sequenceDiagram
         SalesModule-->>PipelineUI: updated board, list and case page
     end
 
+    opt Large-order quote request
+        Admin->>PipelineUI: price the quote card (one total in VND)
+        PipelineUI->>SalesModule: quote_request_id and total
+        SalesModule->>Database: price valid 7 days, earlier prices kept in the quote history
+    end
+
     OrderModule-->>SalesModule: order status change
     SalesModule->>SalesModule: order card stage follows status
     OrderModule-->>SalesModule: AwaitingDeposit to Confirmed
-    SalesModule->>Database: lead Closed Won and history entry
+    SalesModule->>Database: lead Closed Won and history entry, unless a design request is still running
 ```
 
-Stages: Lead In, Assigned, Contacted, Design & Spec Alignment, Proposal / Quotation, Sample & Contract, Closed Won, Closed Lost (MFG-08). Design-request assessment and "Add final design" are on the case page S54 for the lead's Sales owner and Sales Admin. The board refreshes every 15 seconds while visible and stops after 5 minutes without activity.
+Stored stages: Lead In, Assigned, Contacted, Design & Spec Alignment, Proposal / Quotation, Sample & Contract, Closed Won, Closed Lost (MFG-08). The board shows seven work columns worked out from each case: Lead, Design, Quotation, Contract & deposit (called Closing until 2026-12-22), Production and delivery, Completed, Lost (MFG-08 §5.5). Design-request assessment and "Add final design" are on the case page S54 for the lead's Sales owner and Sales Admin. The board refreshes every 15 seconds while visible and stops after 5 minutes without activity.
 
 # MFG-10: Batch production — SD-12
 
@@ -506,21 +593,27 @@ sequenceDiagram
     Customer->>Checkout: Join a batch and accept the Batch policy
     Checkout->>Batch: free registration when the order is created (Reserved, Ready when no sample or sample approved)
     Note over Batch: Counted and closed when a batch page or option list is read
+    opt Paid order of the same garment, fabric and colour
+        Admin->>Batch: Extra orders: add the order to the run if it fits (BR-018)
+        Note over Batch,Order: price, contract and due date unchanged, Customer not told
+    end
     alt Ready reaches target with minimum orders, or T arrives
         Batch->>Batch: close, move registrations still waiting for a sample to the next batch
+        Batch-->>Checkout: S35 and the contract show the official delivery date
         Admin->>Contract: generate contracts for Ready registrations
         Customer->>Contract: sign and pay the deposit within 1 working day
         Admin->>Batch: Confirm when signed garments and orders reach floor and minimum
         Batch->>Order: unsigned registrations Expired, their orders cancelled
-        Admin->>Order: start production for confirmed batch orders
+        Admin->>Order: start production for confirmed batch orders and added orders
     else Shortfall at T
+        Batch-->>Customer: one in-app notice per member Customer (Shortfall, or Cancelled if Sales Admin cancels)
         Batch-->>Checkout: S35 shows Shortfall text and Order alone instead
         Admin->>Batch: extend once if every needed-by date still fits, or cancel
         Customer->>Checkout: optionally switch to Order alone before a contract exists
     end
 ```
 
-No notification is sent for batch events; the Customer sees the text on S35 (spec-sync C-17). Production never starts automatically.
+A Shortfall or Cancelled batch sends each member Customer one in-app notice (spec-sync C-17); Sales are not notified, and added orders are never shown to their Customers. Production never starts automatically.
 
 # MFG-11: Dony analytics, funnel and matching export — SD-13
 

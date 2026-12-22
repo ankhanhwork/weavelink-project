@@ -92,6 +92,64 @@ test("Sales Admin can navigate catalog, filters and contract previews with the k
   });
 });
 
+test("Analytics date fields have a solid keyboard outline at both widths", async ({ page }) => {
+  await withSession(page, "Sales Admin", async () => {
+    const trigger = await visit(page, "/admin/analytics", ".s36-dates summary");
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 800 });
+      await trigger.focus();
+      await page.keyboard.press("Enter");
+      const fields = page.locator(".s36-pop input[type=date]");
+      await expect(fields).toHaveCount(2);
+      for (const field of await fields.all()) {
+        // A native date control has several tab stops, depending on the browser.
+        for (let i = 0; i < 6 && !await field.evaluate(el => el === document.activeElement); i++) {
+          await page.keyboard.press("Tab");
+        }
+        await expect(field).toBeFocused();
+        await expect(field).toBeInViewport({ ratio: 1 });
+        await expect(field).toHaveCSS("outline-style", "solid");
+        await expect(field).toHaveCSS("outline-width", "3px");
+        await expect(field).toHaveCSS("outline-color", "rgb(24, 89, 165)");
+      }
+      await page.keyboard.press("Escape");
+      await expect(fields.first()).toBeHidden();
+    }
+  });
+});
+
+for (const changed of [true, false]) {
+  test(`Case refresh after logout with a ${changed ? "changed" : "reverted"} phone draft`, async ({ page }) => {
+    await withSession(page, "Sales Admin", async () => {
+      let writes = 0;
+      await page.route("**/api/sales/pipeline**", route => {
+        if (route.request().method() === "GET") return route.continue();
+        writes++;
+        return route.abort();
+      });
+      const link = await visit(page, "/admin/pipeline?view=list", ".pipeline-link");
+      await link.click();
+      await page.getByTitle("Edit phone", { exact: true }).click();
+      const before = new URL(page.url());
+      const input = page.getByRole("textbox", { name: "phone", exact: true });
+      const original = await input.inputValue();
+      await input.fill(original + "1");
+      if (!changed) await input.fill(original);
+      // Revoke this browser's session without blurring the field or pressing Save.
+      expect((await page.request.post(origin + "/api/auth/logout", { headers })).ok()).toBe(true);
+      if (!changed) await page.evaluate(() => window.dispatchEvent(new Event("lead:refresh")));
+      await page.waitForURL("**/staff/login?**", { timeout: 25000 });
+      const params = new URL(page.url()).searchParams;
+      expect(params.get("return_to")).toBe(before.pathname + before.search);
+      expect(writes).toBe(0);
+      expect(params.get("reason")).toBe(changed ? "unsaved" : "expired");
+      await expect(page.locator('.staff-login [role="alert"]')).toHaveText(changed
+        ? "Your session has ended. Your changes were not saved. Sign in again."
+        : "Your session has ended. Sign in again.");
+    });
+  });
+}
+
 for (const role of ["Sales", "Sales Admin"]) {
   test(`${role} can scroll the pipeline and understands an expired session`, async ({ page }) => {
     test.setTimeout(120000);
@@ -101,8 +159,12 @@ for (const role of ["Sales", "Sales Admin"]) {
       await page.route("**/api/sales/pipeline**", route => route.request().method() === "GET"
         ? route.continue() : route.fulfill({ status: 401, body: "" }));
       await checkLayout(page, await visit(page, base, ".pb-board"), "x");
+      const card = page.locator(".pb-card-head h3 button").first();
+      await expect(card).toBeVisible();
+      await expect(card).toHaveAccessibleName((await card.textContent()).trim());
       const list = await visit(page, base + "?view=list", ".pipeline-table-wrap");
       await checkLayout(page, list, "x");
+      await expect(page.locator(".pb-views button[aria-pressed=true]")).toHaveAccessibleName(/List/);
       const rows = list.locator(".pipeline-link");
       const count = await rows.count();
       const listUrl = page.url();
@@ -112,6 +174,9 @@ for (const role of ["Sales", "Sales Admin"]) {
       await expect(page).toHaveURL(listUrl);
       await expect(rows).toHaveCount(count, { timeout: 20000 });
       await list.locator(".pipeline-link").first().click();
+      const activity = page.getByRole("region", { name: "Activity history" });
+      await expect(activity).toHaveAttribute("tabindex", "0");
+      await checkLayout(page, activity, "y");
       const field = page.getByTitle("Edit phone", { exact: true });
       await expect(field).toBeVisible({ timeout: 15000 });
       const before = new URL(page.url());
@@ -128,3 +193,34 @@ for (const role of ["Sales", "Sales Admin"]) {
     });
   });
 }
+
+// ST-REL-001. The browser supplies the order state and refuses the action. Never submit a real production command.
+test("Sales Admin sees the unsaved warning if the session ends during an order action", async ({ page }) => {
+  await withSession(page, "Sales Admin", async () => {
+    const response = await page.request.get(origin + "/api/admin/orders?status=Cancelled&page_size=1");
+    expect(response.ok()).toBe(true);
+    const [order] = (await response.json()).orders;
+    expect(order, "Requires one demo order with an existing pipeline case").toBeTruthy();
+    const path = "/admin/orders/" + order.order_id;
+    let refused = 0;
+    await page.route("**/api/admin/orders/**", async route => {
+      const request = route.request();
+      if (request.method() !== "GET") {
+        if (new URL(request.url()).pathname === "/api" + path + "/actions") refused++;
+        return route.fulfill({ status: 401, body: "" });
+      }
+      if (new URL(request.url()).pathname !== "/api" + path) return route.continue();
+      const original = await route.fetch();
+      const json = await original.json();
+      Object.assign(json.order, { status: "Confirmed", merge_opt_in: false });
+      await route.fulfill({ response: original, json });
+    });
+    await visit(page, path, ".cd-bar button");
+    await page.locator(".cd-bar button").first().click();
+    const before = new URL(page.url());
+    await page.getByRole("button", { name: "Start production", exact: true }).click();
+    await expect(page.locator('.staff-login [role="alert"]')).toContainText("Your session has ended. Your changes were not saved.");
+    expect(refused).toBe(1);
+    expect(new URL(page.url()).searchParams.get("return_to")).toBe(before.pathname + before.search);
+  });
+});

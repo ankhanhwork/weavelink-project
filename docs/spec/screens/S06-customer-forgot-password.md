@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-01](../specs/spec-MFG-01.md) |
 | Route | `/forgot-password` (Customer storefront only) |
 | Mockup image | img/S06-01-customer-forgot-password.png |
-| Status | Resolved implementation specification |
+| Status | Resolved implementation specification; spec sync 2 (2026-12-22, Claude for Long): activation link for an account Dony created |
 
 
 ## 1. Purpose
@@ -32,7 +32,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | 2 | Route | Navigation target | `/forgot-password` | Yes | Customer portal only; staff recovery uses S09. |
 | 3 | Email | Email input | Placeholder "you@example.com" | Yes | Valid email, at most 254 characters; normalized; the page never indicates whether it exists. |
 | 4 | Send reset email | Primary action | Label "Sending…" while pending | Yes | Rate-limited: 3 per email and per IP per hour (MFG-01 BR-009); a new request invalidates the previous link. |
-| 5 | Response | Status text | "If the account is eligible, a password reset email will be sent." (HTTP 202) | Yes | Same text for existing, unverified and unknown emails. Only a verified Customer receives an email, sent by Supabase Auth with a link and a 6-digit code. |
+| 5 | Response | Status text | "If the account is eligible, a password reset email will be sent." (HTTP 202) | Yes | Same text for existing, unverified and unknown emails. Only a verified Customer receives a reset email, sent by Supabase Auth with a link and a 6-digit code. An unactivated account that Dony created from the Sales pipeline receives the `/activate` link instead (MFG-01 US-7). |
 | 6 | Back to sign in | Link | "← Back to sign in" | Yes | Destination: S05. |
 | 7 | Help note | Static text | "If an eligible account matches, a reset link will be sent. The link expires in 30 minutes and can only be used once." | Yes | Static. |
 | 8 | API errors | Status text | Standard error envelope | Conditional | 422 invalid email; 429 rate limit; 503 "Password recovery is temporarily unavailable. Try again later." |

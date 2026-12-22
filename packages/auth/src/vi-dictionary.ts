@@ -3539,4 +3539,9 @@ export const viMessages: Record<string, string> = {
   "Nothing is left to print. Bring some of the artwork back first.": "Không còn gì để in. Hãy khôi phục lại một phần hình trước.",
   "The edit failed. Your draft is unchanged.": "Chỉnh ảnh không thành công. Bản nháp của bạn không thay đổi.",
   "AI could not find that part in your image. Describe it differently, paint over it, or use Crop & erase.": "AI không xác định được phần đó trong ảnh. Hãy mô tả cách khác, tô lên phần đó, hoặc dùng Cắt & xóa.",
+  "Choose company or individual.": "Hãy chọn công ty hoặc cá nhân.",
+  "Enter an email such as name@company.com.": "Nhập email theo dạng ten@congty.com.",
+  "Use a whole number from 1 to 100,000.": "Nhập số nguyên từ 1 đến 100.000.",
+  "Describe your requirements in at most 5000 characters.": "Mô tả yêu cầu của bạn, tối đa 5000 ký tự.",
+  "Choose a date at least 3 calendar days ahead.": "Chọn ngày cách hôm nay ít nhất 3 ngày theo lịch.",
 };

@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-11` |
 | Module name | Data Analytics |
-| Spec version | v1.7 (AI analysis and saved chats synced with the code 2026-12-22) |
+| Spec version | v1.8 (AI analysis and saved chats synced with the code 2026-12-22; spec sync 2, 2026-12-22, Claude for Long: C-13 sample-skipped orders and SERVICE_FEE cash) |
 | Author (team member) | Group B |
 | Date | 2026-09-26 |
 | Status | Product decisions resolved; built on the website (Overview, Journey & conversion, exports, AI analysis with saved chats) |
@@ -188,7 +188,7 @@ In as-of mode, eligibility depends on valid cohort attribution and source covera
 
 | Rule | Definition | Reason |
 | --- | --- | --- |
-| BR-001 | Revenue is immutable contract total recognized by completed_at, less successful refunds of previously recognized revenue by refunded_at. A refund on a never-completed order affects cash only, not revenue that was never recognized. Cash is accepted DEPOSIT/BALANCE by paid_at less successful refunds by refunded_at; SERVICE_FEE payments (MFG-06 BR-009) are not counted yet (Open question 3). Exclude duplicate/late receipts and their offsetting refunds from both. Design fees are included once, not added again. Show negative net amounts without clamping. | Preserve existing commercial definitions |
+| BR-001 | Revenue is immutable contract total recognized by completed_at, less successful refunds of previously recognized revenue by refunded_at. A refund on a never-completed order affects cash only, not revenue that was never recognized. Cash is accepted DEPOSIT/BALANCE and SERVICE_FEE payments (MFG-06 BR-009) by paid_at less successful refunds by refunded_at (owner answer to C-13, 2026-12-22). Exclude duplicate receipts (a repeat success for a purpose already paid) and late DEPOSIT/BALANCE receipts (after cancellation) and their offsetting refunds from both; a SERVICE_FEE payment counts even when it settles after the order was cancelled, because cancellation fees are paid then. Design fees are included once, not added again. Show negative net amounts without clamping. | Preserve existing commercial definitions |
 | BR-002 | Order count uses created_at and includes all states. For the same created-order cohort, show cancellations by the result cutoff separately. New customers are distinct customer IDs whose first submitted order across Dony falls in range; a product filter selects that first order, not the first order of that product. | Prevent registration/company counts or product repeat buyers becoming new customers |
 | BR-003 | Server authorizes Sales Admin within Dony. Buyer organization is a descriptive filter, not tenancy. Retain historical product IDs/names for archived/hidden products; do not query only the current Published catalog. | Keep authorization and history correct |
 | BR-004 | Export only approved columns; customer labels are display name/masked email. Escape formula-leading text, cap rows at 100,000 and reject unsupported datasets/columns. | Bound data exposure |
@@ -209,7 +209,7 @@ In as-of mode, eligibility depends on valid cohort attribution and source covera
 | Design service | Request submitted → request approved → design delivered → checkout started → order created | Unit journey; built; expose assessment, fee acceptance when applicable and assignment as detail; Simple requests do not require fee acceptance |
 | Existing-design checkout | Checkout started from an owned Saved/Delivered design → order created | Unit journey; standard path; do not force a new product view/editor/save; identify a repeat order only from prior order evidence |
 
-Each template continues through the common order milestones: order created → digital design approved → physical sample approved → contract Ready → contract Signed → accepted deposit → InProduction → receipt recorded → Completed. An order whose sample was skipped (MFG-06 BR-002) has no physical-sample milestone; how such orders count is Open question 4. Expand sample preparation/dispatch, shipment, receipt source, payment attempts and revision cycles in step detail. Design `Delivered` is not order receipt; batch `Completed` and CRM `ClosedWon` are not order `Completed`.
+Each template continues through the common order milestones: order created → digital design approved → physical sample approved → contract Ready → contract Signed → accepted deposit → InProduction → receipt recorded → Completed. An order whose sample was skipped (MFG-06 BR-002) passes the physical-sample milestone at the time of its first `SampleSkipped` event at or after its digital approval, so it keeps counting through the later stages (owner answer to C-13, 2026-12-22). Expand sample preparation/dispatch, shipment, receipt source, payment attempts and revision cycles in step detail. Design `Delivered` is not order receipt; batch `Completed` and CRM `ClosedWon` are not order `Completed`.
 
 The independent order funnel starts at order created and follows these common milestones; it requires no product-entry or journey link. Missing pre-order tracking does not exclude an otherwise evidenced order from this unit. Missing evidence for a required order milestone is still a coverage limitation, not permission to fabricate a preceding stage.
 
@@ -243,7 +243,7 @@ Contract wait splits sample approval→Ready (Dony generation/render) and Ready�
 | MFG-06 / S30, S33 | `checkout_started`, `order_created` | Eligible checkout rendered; order only on committed creation; quote generation and validation errors are not orders |
 | MFG-06/07 / S35, S37 | Digital/sample approvals, sample-cycle revisions, dispatch, production, shipment, receipt, cancellation and completion | Authoritative append-only timeline with actor/source and bound version/cycle; not current status alone |
 | MFG-09 / S39, S38 | `contract_ready`, `contract_signed` | Persisted Ready PDF and accepted signature for exact contract version/hash; notification delivery is not the milestone |
-| MFG-06 / S40, S41, S42 | Accepted deposit/balance and successful refunds | Validated server settlement/reconciliation; browser return, failed/pending or duplicate/late payment is not conversion |
+| MFG-06 / S40, S41, S42 | Accepted deposit/balance and service-fee payments and successful refunds | Validated server settlement/reconciliation; browser return, failed/pending or duplicate/late payment is not conversion |
 | MFG-10 / S46 | Standard/flexible choice and policy; open-run addition/new sewing group/individual route; waiting-expiry notices, Admin approval, lock and human start | Optional diagnostic context. Distinguish choice, approval and actual production. Count flexible incentives on all production outcomes, including individually approved fallback, with modeled sewing setup benefit and coordination separately from actual cost/revenue. Scheduler notifies and recommends only. |
 
 Event envelope: `event_id`, `schema_version`, `event_name`, `source_kind` (validated interaction or committed business event), `entity_type`, `entity_id`, `occurred_at`, `received_at`, actor kind, server-derived actor/customer reference when applicable, optional validated product-entry/journey IDs, product ID, bound design/quote/order/request/contract IDs and versions, sample cycle, allowlisted outcome/reason code, source event ID, and explicit dataset flags. These are conceptual contracts, not a selected database schema or technology.
@@ -375,8 +375,8 @@ Business decisions D-01–D-04 are closed. Provider compatibility and acceptance
 | --- | --- | --- | --- | --- |
 | 1 | Which provider/model, budget, timeout, concurrency limit, result-size limit and runtime evaluation threshold will be used for F-DA-006? | No | Group B | Resolved — I-01 above. |
 | 2 | Are any business definitions, identity boundaries, observation rules or retention rules unresolved for the specified release? | No | Group B | Resolved — decisions D-01 through D-04 and sections 5.2–5.7 define them, except questions 3–5 below. |
-| 3 | Should cash include SERVICE_FEE payments collected on cancellation (MFG-06 BR-009)? | No | Group B | Open |
-| 4 | Orders with a skipped sample never reach "Physical sample approved" in the order funnel, so their later stages appear as a coverage gap (`docs/build/spec-sync.md` C-13). | No | Group B | Open |
+| 3 | Should cash include SERVICE_FEE payments collected on cancellation (MFG-06 BR-009)? | No | Group B | Resolved 2026-12-22 (C-13): yes; see BR-001. The S47 "Notes on calculations" text in the code still describes cash as deposit/balance only. |
+| 4 | Orders with a skipped sample never reach "Physical sample approved" in the order funnel, so their later stages appear as a coverage gap (`docs/build/spec-sync.md` C-13). | No | Group B | Resolved 2026-12-22 (C-13): a skipped sample passes that stage when it is skipped; see section 5.3 order milestones. |
 | 5 | Should saved AI chats expire, or should a Sales Admin be able to delete them? They currently have neither an expiry nor a delete action. | No | Group B | Open |
 
 ## 11. Traceability
