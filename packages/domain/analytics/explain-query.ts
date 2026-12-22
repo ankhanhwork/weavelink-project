@@ -23,6 +23,25 @@ const buyers:Record<string,string[]>={BusinessBuyer:['Business buyers','Doanh ng
 // Metrics whose per-product parts add up to the Overview total. New customers do not: first orders are counted across Dony.
 const rankable=['orders','cancellations','revenue','cash','design_fees'];
 const stageNames:Record<string,string>={'Order created':'Đã tạo đơn','Digital design approved':'Đã duyệt thiết kế số','Physical sample approved':'Đã duyệt mẫu thật','Contract ready':'Hợp đồng sẵn sàng','Contract signed':'Hợp đồng đã ký','Deposit accepted':'Đã nhận cọc','Production started':'Đã bắt đầu sản xuất','Receipt recorded':'Đã ghi nhận nhận hàng','Completed':'Hoàn tất'};
+// An open-funnel plan can name just one stage. Only expand unambiguous lists of counts,
+// never a question with dates, filters, a conversion rate or an additional instruction.
+export function requestedStageCounts(question:string){
+  const text=question.toLowerCase().normalize('NFC').replace(/[?.!]+$/,'').trim();
+  if(!/^(?:có )?bao nhiêu đơn |^how many orders? /.test(text))return [];
+  const parts=text.split(/ (?:và|and) |,\s*/);
+  if(parts.length<2||parts.length>5)return [];
+  const stages=new Set<string>();
+  for(const part of parts){
+    const name=part.replace(/^(?:(?:có )?bao nhiêu |how many )?(?:đơn hàng |đơn |orders? )?(?:đã |were |have been |reached )?/,'');
+    const stage=Object.keys(stageNames).find(s=>s.toLowerCase()===name||stageNames[s].toLowerCase().replace(/^đã /,'')===name);
+    if(stage)stages.add(stage);
+    else if(['ký hợp đồng','hợp đồng đã ký','signed','signed a contract'].includes(name))stages.add('Contract signed');
+    else if(name==='hoàn thành')stages.add('Completed');
+    else return [];
+  }
+  return stages.size>1?[...stages]:[];
+}
+
 const states:Record<string,string[]>={AwaitingDigitalApproval:['Awaiting digital approval','Chờ duyệt thiết kế số'],DigitalDesignApproved:['Digital design approved, sample not started','Đã duyệt thiết kế số, chưa làm mẫu'],SampleInPreparation:['Sample in preparation','Đang làm mẫu'],SampleShipped:['Sample shipped','Đã gửi mẫu'],PendingContract:['Pending contract','Chờ hợp đồng'],AwaitingDeposit:['Awaiting deposit','Chờ đặt cọc'],Confirmed:['Confirmed, production not started','Đã xác nhận, chưa sản xuất'],InProduction:['In production','Đang sản xuất'],Shipped:['Shipped','Đang giao hàng'],DeliveredAwaitingBalance:['Delivered, awaiting balance','Đã giao, chờ thanh toán phần còn lại']};
 export const queryStages=approvalStages.map((topic,i)=>({id:`stage_${i+1}`,topic}));
 export const queryStates=Object.values(states).map(([topic],i)=>({id:`state_${i+1}`,topic}));
