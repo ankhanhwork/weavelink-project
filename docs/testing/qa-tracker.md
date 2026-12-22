@@ -60,6 +60,7 @@ Branch `dev-qa-storefront-uat`, target `dev` `477efc14`, local apps. Results in 
 | UAT-2 | Run SF-UAT-001 and 003 to 007 | ✅ 2026-12-22: 4 PASS, 1 FAIL (BUG-65), 1 BLOCKED |
 | UAT-3 | Finish SF-UAT-007: a member types 12 invented digits, places the order and cancels it at once | ⏸ needs a member |
 | UAT-4 | SF-UAT-002: sign-up and password reset with a real mailbox | ⏸ needs a member |
+| UAT-9 | Rerun the cases that need no approval on the current build | ✅ 2026-12-22 at `c3ad2778`: SF-UAT-001, 003, 004, 005 PASS. SF-UAT-006 waits for a new owner approval (Completed order) |
 | UAT-5 | A member reviews the evidence and accepts or rejects each result | ⏸ needs a member |
 | UAT-6 | Decision on BUG-61 (sample revision) | ✅ 2026-12-22: the Customer talks to Dony outside the website; closed, not a defect |
 | UAT-7 | Fix and retest BUG-62 to BUG-71 | ✅ 2026-12-22 on `dev-qa-uat-fixes`: [fix check](test_evidence/storefront/04_uat/UAT-fix-check_2026-12-22/result.md), SF-UAT-005 run-002 PASS |
