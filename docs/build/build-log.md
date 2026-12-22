@@ -8893,3 +8893,20 @@ Verification on the integrated branch: workspace typecheck and production builds
 - 21 new cases; SYS-INT-002, SYS-INT-003, SYS-E2E-001, SYS-E2E-002 and ST-UI-005 rewritten (NOT RUN). `order-emails` mapped to SYS-AUT-005 in `tools/aut_cases.mjs`.
 - Checks on the unchanged application code: typecheck, both builds, `npm test` 562/562, `node tools/aut_cases.mjs --check` valid (98 files, 17 cases). No functional case, integration script, database, AI, n8n or deployment use.
 - Remaining: assign a tester for Cycle 5 (test plan §2.1); rewrite the four outdated scripts listed in test plan §10 before running them.
+
+## 2026-12-22 21:45 +07:00 · Thanh / Codex · dev-thanh-bug49-retest
+
+- [SYS-MON-004 run-005](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-005_2026-12-22/result.md) started with BUG-49. A signed-in Production AI preview returned 200 in 17.013 s. Verified transparent background and intact artwork, cancelled without saving and signed out. The preflight and test sessions both ended with logout 200 and session 401.
+- Stored result.md and segmentation.png. Updated the Storefront bug_report.md, Staff test_cases.md, system test_report.md, development-plan.md TX-1 and this log. No code, workflow or deployment changes.
+- Checked the published workflow and allowance before one request. The shared reservation count rose from 13 to 14. Exact AI spend and billed n8n executions are unknown. Confirm deployment details and collect Staff activity, request exports, error-level runtime logs and Functions metrics before assessing the whole case.
+
+## 2026-12-22 21:51 +07:00 · Thanh / Codex · dev-thanh-bug49-retest
+
+- Added three supplied Staff editor captures to [SYS-MON-004 run-005](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-005_2026-12-22/result.md#staff-product-covers). Verified each copy against its original. WL-WORK-005 and DEMO-PANTS-006 showed the expected placeholders. WL-POLO-002 showed the white polo.
+- Updated result.md, the Staff case register, system report, development plan and this log. No live service calls or data changes for this review. The screenshots do not establish list behavior or HTTP status. Check both apps' request exports, runtime logs, Functions metrics and deployment details before deciding the overall result.
+
+## 2026-12-22 21:59 +07:00 · Thanh / Codex · dev-thanh-bug49-retest
+
+- Completed [SYS-MON-004 run-005](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-005_2026-12-22/result.md) on Production `91f94c12`. The 101 Storefront and 204 Staff requests had no 404 or 5xx. The segmentation POST matched the browser request and returned 200. All 20 Staff image requests returned 200. Both runtime views showed zero errors during the test. Peak memory was 237 and 231 MB of 2,048 MB.
+- Matched both CSV deployment IDs to the successful GitHub statuses and the Ready screenshots. Stored sanitized requests.csv and two Functions screenshots with result.md. Transcribed four screenshots containing account details. Updated the Staff case register, both app reports, the Storefront BUG-49 evidence, the system report, TX-1 and this log. Preserved run-004 and the pending bug review.
+- All eight monitoring cases now pass within their respective scopes. The 12-hour charts include earlier errors. No new Production or AI calls for this evidence review. Continuous coverage, longer retention and SLO approval remain separate.
