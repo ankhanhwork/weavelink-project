@@ -8545,3 +8545,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Only final answers are saved, with the redacted question. Proposals, errors and unsent text are not. If saving fails, the answer still appears with a notice. Follow-ups now use the last three questions of the chat, even when the open report has changed. Saved chats have no expiry, as in Dony AI, so answer figures outlive the seven-day report links.
 - Checks: 531 tests, typecheck and the Staff build passed. In the browser, restore, list, open an older chat, New chat and list update worked against mocked responses on desktop; the list also at 375 px. With the table missing, the real endpoint returned 503, as expected.
 - Not done: the migration is not applied and its SQL test has not run, because the Supabase connection needs sign-in. No real save or restore has been tested. No AI, n8n or deployment use.
+
+## 2026-12-22 16:42 +07:00 · ak / Claude Code · dev · Analytics chat history applied and verified (T11-4)
+
+- With the owner's approval, `20261222230000_analytics_conversations.sql` was applied to the shared project `teuzimpjbapkmovepmlc` through Supabase notebook `307ab536` and recorded as version `20261222230000`. Read-back: row-level security on, one policy, read/insert/update for `weavelink_orders`, no delete, no access for `anon`, `authenticated` or `service_role`.
+- Live localhost check as Sales Admin: a question was saved, restored after reload, New chat started empty, a second chat was saved and the first reopened from the list.
+- Rolled-back access check as `weavelink_orders`: another account, no account and the Sales role each saw 0 rows, and writing for another account was refused (42501). This replaced `supabase/tests/analytics_conversations.sql`, which was not run.
+- Fixed the panel being cut on the left by the page scrollbar on windows up to 900 px wide.
+- Service usage: two n8n executions with one model call each; remaining allowance not checked. Two test chats remain in the Sales Admin demo account. Production is not deployed.

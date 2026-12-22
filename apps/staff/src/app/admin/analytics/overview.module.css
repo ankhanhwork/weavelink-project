@@ -242,7 +242,7 @@
 .ai{position:fixed;top:0;right:0;bottom:0;z-index:60;width:min(420px,100vw);max-height:none;margin:0;padding:20px 18px;border-left:1px solid #e3e8f0;background:#fff;box-shadow:-12px 0 32px #10234a2e;overflow-y:auto;transform:translateX(105%);visibility:hidden;transition:transform .28s ease,visibility 0s linear .28s}
 .aiOpen{transform:none;visibility:visible;transition:transform .28s ease}
 .ai[hidden]{display:grid}
-@media(max-width:900px){.ai{position:fixed;width:100vw;padding:20px 16px;border:0}}
+@media(max-width:900px){.ai{position:fixed;width:100%;padding:20px 16px;border:0}}
 @media(prefers-reduced-motion:reduce){.ai,.aiOpen{transition:none}}
 .ai{height:100vh;height:100dvh;align-content:start}
 .ai{display:flex;flex-direction:column;gap:12px}
