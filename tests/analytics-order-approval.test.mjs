@@ -42,3 +42,7 @@ test('status beyond the recorded timeline is unknown coverage, not nonconversion
  assert.equal(orderApprovalFunnel([{...full(),status:'AwaitingDeposit'}],asOf).eligible,1);
  assert.equal(orderApprovalFunnel([{...full(),status:'Cancelled'}],asOf).eligible,1);
 });
+test('an order without a physical sample passes the sample stage and can reach the contract',()=>{
+ const result=orderApprovalFunnel([order([event('DigitalDesignApproved',2,'v1'),event('SampleSkipped',2),event('ContractGenerated',3)])],asOf);
+ assert.deepEqual(result.stages.slice(0,4).map(s=>s.count),[1,1,1,1]);assert.equal(result.unknown_coverage,0);
+});

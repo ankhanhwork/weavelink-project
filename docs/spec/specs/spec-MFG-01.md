@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-01` |
 | Module name | Identity & Access |
-| Spec version | v1.0 |
+| Spec version | v1.1 (synced with website 2026-12-22) |
 | Author (team member) | Group B |
 | Date | 2026-09-19 |
 | Status | Final Group B demo specification; client operating approval not claimed |
@@ -15,13 +15,13 @@
 
 ## 1. Purpose and scope (mandatory)
 
-This module provides Customer registration, verification, email/password authentication, sign-out and password recovery through separate Customer storefront and Dony employee CRM portal entry points. Customer screens use the public storefront shell and navigation; staff screens use the internal Dony CRM shell and never show store/cart navigation. Public registration creates Customer capability only. A Customer may represent a company commissioning uniforms for internal use or a Reseller Shop commissioning garments from the shop's own designs for resale. This organization context does not grant an internal Dony role. Sales, Sales Admin and System Admin access is provisioned only by MFG-03 in the complete system; for MVP the named staff roles are pre-provisioned as described in the [MVP scope](../../prd.md), without an invitation or account-administration UI. Google, Facebook and other external identity-provider login are not supported.
+This module provides Customer registration, verification, email/password authentication, sign-out and password recovery through separate Customer storefront and Dony employee CRM portal entry points. Customer screens use the public storefront shell and navigation; staff screens use the internal Dony CRM shell and never show store/cart navigation. Public registration creates Customer capability only. A Customer may represent a company commissioning uniforms for internal use (Business Buyer) or an individual ordering for personal use (Individual buyer, B2C). Reseller Shop is no longer offered for new requests, orders or classifications since 2026-12-17; older records keep their label. This buyer context does not grant an internal Dony role. Sales, Sales Admin and System Admin access is provisioned only by MFG-03 through the System Admin staff screen and an emailed invitation that the employee accepts on `/staff/invitation`. Google, Facebook and other external identity-provider login are not supported.
 
-**In scope:** register and verify a Customer; authenticate existing Customers and invited/active Dony employees through their respective portal routes; revoke a session; request and complete portal-bound email recovery; show each authenticated recipient their persisted in-app notifications (S13).
+**In scope:** register and verify a Customer (`/sign-up`, `/verify-email`, `/auth/callback`); accept a staff invitation (`/staff/invitation`); authenticate existing Customers and active Dony employees through their respective portal routes; route a signed-in employee from the staff portal root `/` to the workspace of their role; revoke a session; request and complete portal-bound email recovery; show each authenticated recipient their persisted in-app notifications on both portals (S13).
 
 **Out of scope:** profile maintenance is MFG-02; staff provisioning is MFG-03; phone/SMS verification is disabled.
 
-**Depends on:** a durable email outbox, secure session storage and server-side authorization.
+**Depends on:** Supabase Auth (password storage and the verification, recovery, email-change and invitation emails it sends), WeaveLink server-side session storage and authorization. Business events (design, order, contract) produce in-app notifications only; no business email is sent.
 
 ## 2. Actors (mandatory)
 
@@ -31,7 +31,7 @@ This module provides Customer registration, verification, email/password authent
 | Invited Dony employee | Accepts a token-bound invitation, signs in and recovers access through the employee portal | MFG-01/MFG-03 boundary |
 | Member | Authenticated active user; signs out | MFG-01 resolved contract; UC-M04 |
 | Customer | Capability created by public registration | MFG-01 role boundary |
-| System | Issues tokens, sends email and enforces limits | MFG-01 function contract |
+| System | Issues sessions, asks Supabase Auth to send account emails, enforces limits and shapes the notification inbox | MFG-01 function contract |
 
 ## 3. User scenarios and acceptance criteria (mandatory)
 
@@ -40,15 +40,19 @@ This module provides Customer registration, verification, email/password authent
 1. **Given** a new normalized email and valid fields, **when** submitted, **then** one pending Customer and verification event are created atomically.
 2. **Given** a duplicate email, **when** registration is retried, **then** return 409 `EMAIL_IN_USE`, create no other account and send no email; the form keeps the entered values, marks the Email field and offers a sign-in link (owner decision 2026-11-29).
 3. **Given** a rate-limited resend verification request for a known or unknown email, **when** accepted, **then** return the same generic acknowledgement and queue mail only for an eligible pending account.
-4. **Given** a valid unconsumed verification link or its 6-digit email code, **when** used within 24 hours, **then** activate exactly once.
+4. **Given** a valid unconsumed verification link (opened through `/auth/callback`) or its 6-digit email code (entered on `/verify-email`), **when** used within 24 hours, **then** the pending Customer is activated exactly once and the page confirms "Email verified. You can sign in."; an invalid or expired code returns 409 `INVALID_TOKEN` and the page offers "Resend verification code".
+5. **Given** a pending Customer whose email Supabase Auth already confirmed, **when** that Customer signs in with the correct password, **then** the account is activated during sign-in even if the callback page was skipped.
+6. **Given** more than 10 registration requests from one IP in one hour, or more than 3 resend/recovery requests for one email or IP in one hour, **when** another request arrives, **then** return 429 `RATE_LIMITED`.
 
 ### US-2 (Must): Log in
 
 1. **Given** a verified active user, **when** credentials are correct, **then** create a revocable session with active capabilities.
-2. **Given** invalid credentials or an unverified Customer account, **when** attempts one through five occur in 15 minutes, **then** return the same generic 401; later attempts in the account/IP window return 429.
-3. **Given** an unverified Customer account, **when** login is attempted, **then** no session is created. After any failed login, the UI offers a rate-limited resend action and returns a generic acknowledgement without disclosing account or verification state.
+2. **Given** an unknown email or a wrong password, **when** attempts one through five occur in 15 minutes, **then** return the same generic 401 `AUTHENTICATION_FAILED`; a sixth attempt for the same account or IP in the window returns 429 `RATE_LIMITED`. A successful sign-in clears the counter.
+3. **Given** an unverified Customer account and the correct password, **when** login is attempted on `/login`, **then** no session is created, the response is 403 `EMAIL_NOT_VERIFIED` ("Your email is not verified yet…") and only then the login form shows the Resend verification form prefilled with that email (owner decision 2026-11-23). A wrong password never reveals verification state.
 4. **Given** an external redirect, **when** login succeeds, **then** discard it and use an allowlisted internal route.
 5. Customer accounts use `/login` on the Dony storefront; Dony employees use `/staff/login` on the separate internal CRM. Employee accounts cannot use public registration and have no Google/Facebook or other provider sign-in.
+6. **Given** a signed-in employee without a valid return route, **when** login succeeds or the staff root `/` is opened, **then** route Sales to `/consultant/pipeline`, Sales Admin to `/admin/pipeline` and System Admin to `/system/staff`; a visitor without a staff session is sent to `/staff/login`. An employee holding several roles is routed by the first of Sales Admin, Sales, System Admin.
+7. **Given** a valid invitation link or the 6-digit code from the invitation email, **when** the invited employee opens `/staff/invitation`, sets a 12–128 character password (skipped if the identity already has one) and accepts, **then** the StaffAccount becomes Active; a used, replaced or expired invitation returns 409 `INVALID_TOKEN` and a wrong code returns 409 `INVALID_CODE`.
 
 ### US-3 (Must): Forgot password
 
@@ -67,15 +71,17 @@ This module provides Customer registration, verification, email/password authent
 
 ### US-6 (Must): View notifications
 
-1. **Given** an authenticated Customer or Dony employee, **when** S13 opens, **then** return only that recipient's persisted in-app notifications, newest first, with bounded pagination; the recipient is derived from the session, never from client input.
-2. **Given** an unread notification, **when** the recipient marks it read, **then** store `read_at` once; repeating the action is an idempotent no-op.
-3. **Given** a notification with a target route, **when** the recipient opens it, **then** re-check authorization for the target; an inaccessible or obsolete target is hidden or returns 404 without disclosing data.
-4. Notifications are created by the owning modules' committed outbox events and deduplicated per event/recipient. The in-app inbox is authoritative; email delivery is secondary and its failure never removes the in-app notification.
+1. **Given** an authenticated Customer (storefront `/notifications`) or Dony employee (staff `/notifications`), **when** S13 opens, **then** return only that recipient's persisted in-app notifications, newest first, 20 per page, with an All / Unread filter, the total and the unread count; the recipient is derived from the session, never from client input.
+2. **Given** an unread notification, **when** the recipient marks it read or uses "mark all read", **then** store `read_at` once per notification; repeating the action is an idempotent no-op and a foreign ID returns 404.
+3. **Given** a notification with a target route, **when** the recipient clicks it, **then** the server re-checks the target, marks the notification read and redirects (303) to the target screen; an inaccessible or obsolete target returns 404 without disclosing data. A staff click without a session goes to `/staff/login` and returns to the notification after sign-in.
+4. **Given** notifications about the reader's own actions or minor steps (for example a payment the Customer just made, or order steps Dony staff perform themselves), **when** the inbox is listed, **then** they stay stored but are not shown ("quieter notifications").
+5. **Given** several updates of the same order for one employee, **when** the staff inbox is listed, **then** they appear as one row titled with the order number and buyer, showing the newest update and how many earlier ones it groups; reading or opening that row marks all its updates read.
+6. Notifications are created by the owning modules' committed events and deduplicated per event/recipient. The in-app inbox is the only channel for business events; no business email is sent.
 
 ### Edge cases
 
 - Expired, consumed or replaced tokens are rejected without revealing account details.
-- Email failure does not roll back account/token state; delivery remains retryable.
+- A recovery email that Supabase Auth fails to send still returns the generic acknowledgement and is logged; the user can request again.
 - Recoverable errors preserve nonsecret input; passwords/tokens are never echoed.
 - Missing authentication returns 401, prohibited action 403 and inaccessible object 404.
 
@@ -171,35 +177,35 @@ sequenceDiagram
 | --- | --- | --- | --- | --- |
 | FR-001 | F-USER-001 | Render the registration form and verification guidance. | Guest | Must |
 | FR-002 | F-USER-002 | Validate fields and atomically create one pending Customer. | Guest | Must |
-| FR-003 | F-USER-003 | Issue a hashed verification token and durable email event. | Guest / System | Must |
-| FR-004 | F-USER-004 | Render separate Customer and Dony Employee email/password portal modes, portal-specific recovery and invitation onboarding; do not offer external identity providers. | Guest / invited employee | Must |
-| FR-005 | F-USER-005 | Authenticate, rate-limit and establish a secure server session. | Guest | Must |
+| FR-003 | F-USER-003 | Ask Supabase Auth to send the verification email (link and 6-digit code) and accept either on `/auth/callback` or `/verify-email`. | Guest / System | Must |
+| FR-004 | F-USER-004 | Render separate Customer and Dony Employee email/password portal modes, portal-specific recovery and invitation acceptance on `/staff/invitation`; do not offer external identity providers. | Guest / invited employee | Must |
+| FR-005 | F-USER-005 | Authenticate, rate-limit, establish a secure server session and route staff to their role workspace. | Guest | Must |
 | FR-006 | F-USER-006 | Revoke the current session idempotently. | Member | Must |
 | FR-007 | F-USER-007 | Render the email-only recovery form. | Guest / Member | Must |
 | FR-008 | F-USER-008 | Validate recovery input without exposing account existence. | Guest / Member | Must |
-| FR-009 | F-USER-009 | Issue and deliver a hashed reset token. | System | Must |
+| FR-009 | F-USER-009 | Record a hashed portal-bound reset request and ask Supabase Auth to send the reset email. | System | Must |
 | FR-010 | F-USER-010 | Verify token purpose, expiry and consumption state. | Guest | Must |
 | FR-011 | F-USER-011 | Atomically replace the password and revoke sessions. | Valid token holder | Must |
-| FR-012 | F-USER-012 | List the session owner's persisted in-app notifications with unread count, pagination and reauthorized target links. | Member | Must |
-| FR-013 | F-USER-013 | Mark an owned notification read idempotently. | Member | Must |
+| FR-012 | F-USER-012 | List the session owner's persisted in-app notifications with unread count, All/Unread filter, pagination, hidden own-action events, staff grouping per order and reauthorized target links that mark the notification read on open. | Member | Must |
+| FR-013 | F-USER-013 | Mark an owned notification, or all owned unread notifications, read idempotently. | Member | Must |
 
 ### 5.1 Input / Output contract
 
 | FR ID | Input field | Type | Required | Output field | Type | Notes / validation |
 | --- | --- | --- | --- | --- | --- | --- |
 | FR-001 | route/session context | Session context | Yes | registration form | View model | Name, email, password, confirmation |
-| FR-002 | full_name, email, password, confirmation | Strings | Yes | generic registration acknowledgement | Object | New normalized address: create pending Customer and queue verification. Existing address: no change; 409 `EMAIL_IN_USE` (owner decision 2026-11-29). |
-| FR-003 | server user; resend email | UUID / email | Yes | token and email event | Object | Hashed, single-use, 24 hours, rate-limited; the email shows the token as a link and as an equivalent 6-digit code |
+| FR-002 | full_name, email, password, confirmation | Strings | Yes | registration acknowledgement | Object | New normalized address: create pending Customer and send verification (202). Existing address: no change; 409 `EMAIL_IN_USE` (owner decision 2026-11-29). 10 requests/IP/hour, then 429. |
+| FR-003 | server user; resend email; link session or email + 6-digit code | UUID / email / token | Yes | verified status | Object | Single-use, 24 hours, issued by Supabase Auth; the email shows a link and an equivalent 6-digit code; resend limited to 3 per email or IP per hour with a generic 202 |
 | FR-004 | route/session context | Session context | Yes | login model | View model | Includes recovery link |
-| FR-005 | email, password, redirect | Strings / URL | Yes | session and capabilities | Object | Generic 401; later limited attempts 429; redirect allowlisted |
+| FR-005 | email, password, return_to | Strings / URL | Yes | session cookie, return_to | Object | Generic 401; unverified Customer with correct password 403 `EMAIL_NOT_VERIFIED`; sixth attempt per account/IP in 15 minutes 429; return_to allowlisted, otherwise role home |
 | FR-006 | secure-cookie session | Session | Yes | session_invalidated | Boolean | Clear cookie; repeated call succeeds |
 | FR-007 | route context | Route context | Yes | recovery form | View model | Email only |
 | FR-008 | email | String | Yes | accepted | Boolean/status | Three requests/account/IP/hour; generic response |
-| FR-009 | server user/channel | UUID / enum | Yes | reset email event | Object | Hashed 30-minute token; retries at 1, 5, 30 minutes |
+| FR-009 | server user, portal | UUID / enum | Yes | reset request and email | Object | Hashed portal-bound 30-minute request; a new request replaces the previous one; delivery failure is logged, response stays generic |
 | FR-010 | reset token | Opaque token | Yes | validity status | Enum | Purpose/expiry/consumption checked; one concurrent winner |
 | FR-011 | token, new_password, confirmation | Token / strings | Yes | confirmation | Object | Consume token, replace hash, revoke sessions; 409/422 as specified |
-| FR-012 | session, page, page_size, unread_only? | Session / integers / boolean | Session required | notifications, unread_count, page | Paginated object | page ≥1; page_size 1–50; recipient from session only; target routes reauthorized on open |
-| FR-013 | notification_id, session | UUID / session | Yes | read_at | Object | Owner only; foreign ID 404; repeated call returns the original read_at |
+| FR-012 | session, page, unread? | Session / integer / `1` | Session required | notifications (with reference and can_open), total, unread, page, page_size | Paginated object | page 1–10000; page_size fixed at 20; other query keys 422 `INVALID_FILTER`; recipient from session only; target routes reauthorized on open |
+| FR-013 | notification_id or all=true, session | UUID / boolean / session | Yes | read_at or marked count | Object | Owner only; foreign ID 404; repeated call returns the original read_at; a staff order row marks every update of that order |
 
 ### 5.2 Business rules
 
@@ -209,34 +215,36 @@ sequenceDiagram
 | BR-002 | Client-supplied role, user ID or buyer-organization identifier is never authority; internal Dony roles come only from an active StaffAccount created through MFG-03. | Prevent privilege escalation. |
 | BR-003 | Password is 12-128 characters, spaces allowed, stored only as a hash. | Protect credentials. |
 | BR-004 | Sessions use Secure, HttpOnly, SameSite=Lax cookies, CSRF protection, 30-minute idle and 24-hour absolute expiry. | Bound session exposure. |
-| BR-005 | Tokens are random, hashed, purpose-bound, single-use and replaced on resend. A verification, reset or invitation email presents one token both as a link and as an equivalent 6-digit code; using either form consumes it. | Prevent token replay/leakage. |
+| BR-005 | Tokens are random, purpose-bound, single-use and replaced on resend; WeaveLink stores only hashes of its own tokens. A verification, reset or invitation email (sent by Supabase Auth) presents a link and an equivalent 6-digit code; using either form consumes it. | Prevent token replay/leakage. |
 | BR-006 | UUIDs, UTC timestamps, version checks and idempotency apply. | Make retries and concurrency deterministic. |
 | BR-007 | Customer and employee recovery routes use generic responses and hashed single-use 30-minute tokens (link or 6-digit code); each token is bound to the portal that issued it and returns there after reset. | Prevent enumeration and portal confusion. |
 | BR-008 | Authentication is first-party email/password only. Google, Facebook and other social/third-party sign-in flows are unsupported. | Match the registration, invitation and recovery model. |
+| BR-009 | Sign-in attempts are limited to 5 per account and 5 per IP in a 15-minute window; registration to 10 per IP per hour; verification resend and password recovery to 3 per email and per IP per hour. | Slow down guessing and email abuse. |
+| BR-010 | The in-app inbox hides events the reader caused or that are routine for them, and groups a staff member's updates of one order into one row; hidden rows stay stored. | Keep notifications useful. |
 
 ## 6. Key entities (mandatory)
 
 | Entity | Attributes (from Input/Output fields) | Relationships |
 | --- | --- | --- |
-| User | id, email, full_name, password_hash, customer_capability, verified_at, active, version | No single global staff role |
+| User | id, email, full_name, auth_user_id, customer_capability, verified_at, active, closed_at, version | Password hash held by Supabase Auth and linked through auth_user_id; no single global staff role |
 | StaffAccount | id, user_id, work_email, roles, status, version | One internal Dony employee account with one or more distinct roles (`Sales`, `Sales Admin`, `System Admin`) provisioned by MFG-03; separate from Customer registration. An active Staff session can use all granted roles at once. Each operation still applies its role-specific authorization and record scope. |
 | SystemCapability | user_id, role, active | System Admin is separate |
 | Session | id, user_id, token_hash, expiries, revoked_at | Raw token not stored/logged |
-| OneTimeToken | user_id, purpose, token_hash, expires_at, consumed_at | Single-use and purpose-bound |
-| Notification | id, recipient_user_id, source_event_id, type, title, body, target_route?, email_delivery_state, created_at, read_at? | Unique per source event and recipient; created by owning modules' outbox events |
+| OneTimeToken | user_id, purpose, token_hash, expires_at, consumed_at | Single-use and purpose-bound; stored as `password_recovery_requests` (portal, link_hash) and staff invitations; verification codes live in Supabase Auth |
+| Notification | id, recipient_user_id, source_event_id, type, title, body, target_route?, email_delivery_state, created_at, read_at? | Unique per source event and recipient; created by owning modules' events; `email_delivery_state` is stored but no business email is sent |
 
 ## 7. Screens involved
 
 | Screen ID | Screen name | Priority | Screen Spec file |
 | --- | --- | --- | --- |
-| S04 | Registration | Must | `screens/S04-customer-sign-up.md` |
+| S04 | Registration, with email verification on `/verify-email` and `/auth/callback` | Must | `screens/S04-customer-sign-up.md` |
 | S05 | Customer storefront login | Must | `screens/S05-customer-login.md` |
 | S06 | Customer storefront recovery request | Must | `screens/S06-customer-forgot-password.md` |
 | S07 | Customer storefront password reset | Must | `screens/S07-customer-reset-password.md` |
-| S08 | Dony employee CRM login and invitation acceptance | Must | `screens/S08-staff-login.md` |
+| S08 | Dony employee CRM login and invitation acceptance (`/staff/login`, `/staff/invitation`) | Must | `screens/S08-staff-login.md` |
 | S09 | Dony employee CRM recovery request | Must | `screens/S09-staff-forgot-password.md` |
 | S10 | Dony employee CRM password reset | Must | `screens/S10-staff-reset-password.md` |
-| S13 | Notifications | Must | `screens/S13-notifications.md` |
+| S13 | Notifications (storefront and staff portal) | Must | `screens/S13-notifications.md` |
 | S11 | Profile page (MFG-02, MVP Should); no separate logout page | Should | `screens/S11-profile.md` |
 | Storefront / CRM shell | Logout action | Must | Header/account-menu action; no separate screen |
 | S14 | Safe default catalog destination | Must | `screens/S14-product-catalog.md` |
@@ -248,12 +256,14 @@ sequenceDiagram
 | SC-001 | All thirteen functions map one-to-one to FRs and retries/concurrency are deterministic. | Contract, idempotency and race tests. |
 | SC-002 | Login, resend and recovery do not disclose account existence; registration reports an email already in use (owner decision 2026-11-29). | Compare status, body and timing class for new/existing addresses and known/unknown credentials. |
 | SC-003 | Passwords, raw tokens and session secrets never appear in responses/logs/demo data. | Security and log inspection. |
+| SC-004 | Each limit in BR-009 returns 429 on the first request over the limit and allows requests again after the window. | Scripted attempts against `/api/auth/login`, `/api/auth/register`, `/api/auth/resend-verification`, `/api/auth/recover`. |
+| SC-005 | A Customer and an employee each see only their own notifications; clicking one marks it read and opens its target; a staff order's updates show as one row. | Two test accounts; inspect `/notifications` on both portals before and after a click. |
 
 ## 9. Assumptions
 
 - This is a DBIZ 3 classroom demo by Group B; no client approver is assigned.
 - Organization/contact data are fictional labeled samples.
-- Email is the only verification/recovery channel.
+- Email is the only verification/recovery channel; Supabase Auth sends these emails.
 
 ## 10. Open questions
 

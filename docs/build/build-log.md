@@ -8345,6 +8345,24 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Local UI checks only. No direct service operations or deployment. Physical phones and Safari remain untested.
 - 11:35 +07:00 · Thanh approved merging this change into `dev`. The branch base matched GitHub's `dev` at `eacd77aa` and `git diff --check` passed.
 
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-silent-merge — Staff silent merge (local only)
+
+- Sales Admin can add a paid order that still fits to a batch's run, and remove it before production starts. The Customer does not join the batch: price, contract and due date are unchanged and nothing is shown to them.
+- Added orders take run capacity and Dony's saving, not the Customer target, floor, revenue or customer saving. Their production waits for the batch to be confirmed; cancelling the batch releases them.
+- Migration `20261222232000_batch_ship_together.sql` (staff-only table, pipeline merge badge) dry-run only, not applied. Production planning fails on this branch until it is applied.
+- Checks: typecheck clean, `npm test` 515/515, `npm run build`. Screen not yet checked in the browser.
+
+- 2026-12-22 later: silent merge migration applied to the shared database (owner approved). Localhost as Sales Admin: added SO-DEMO-046 to a Signing batch (pipeline showed Merging, Dony saving rose by one setup), then removed it; one inactive test row remains. Supersedes the "not applied / not checked" line above.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-silent-merge — Spec-sync answers implemented (local only)
+
+- Code for C-02, C-06, C-10, C-11, C-12, C-13, C-14, C-15, C-17, C-26; silent merge now never adds a sewing day to a closed batch.
+- Migrations 20261222240000 (cancel: pay then confirm), 241000 (batch notices), 242000 (foreign keys): dry-run only, not applied. The cancel and notice screens are not checked in the browser until they are.
+- Checks: typecheck clean, `npm test` 516/516, `npm run build`.
+- Open: a design-service cancellation fee is not a payment record, so Analytics cash does not include it; the sample T-5/T-1 deadlines in the policy are still not enforced.
+
+- 2026-12-22 later: migrations 240000, 241000 and 242000 applied to the shared database (owner approved). Localhost as Sales Admin: the confirmation banner shows on the case page (moved out of the next-step popup), SERVICE_FEE filter present; storefront says 10 pieces. One synthetic test request on SO-DEMO-046 left as Withdrawn. Confirm button and the Customer side of cancellation not exercised (no Customer session). Supersedes "dry-run only" above.
+
 ## 2026-12-22 11:50 +07:00 · Thanh · dev-thanh-mobile-home
 
 - Mobile Storefront header and Home belief slides. `apps/storefront/src/app/store-navigation.tsx` opens the existing links from a menu button and closes on selection, outside interaction or Escape. `apps/storefront/src/app/globals.css` keeps phone controls on one row. `apps/storefront/src/app/home/story.css` lets highlighted text wrap with its punctuation, hides the blue strokes on phones and leaves room for the header and floating actions. This log records verification.
@@ -8399,3 +8417,230 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Updated `apps/storefront/src/app/globals.css` to shrink the vertical AI, hotline and Zalo circles to 60% of their previous diameter at widths up to 700 px. Removed the shared button padding and minimum height from the mobile AI button so the star centres in both layouts. This log records the checks.
 - Edge on localhost measured 32.6 px circles on Home and 42.4 px circles in the horizontal checkout layout at 360, 390 and 700 px. Both layouts kept 54.4 px circles at 701 and 1280 px. At 360 and 390 px the star was within 1 CSS pixel of centre on both axes. Tapping AI opened the dialog. `git diff --check` passed.
 - Tested the checkout layout by applying its stylesheet and main class on Home. Signed-in checkout and physical phones remain untested. No order, AI request, workflow run or deployment.
+
+## 2026-12-22 +07:00 — Claude (coordinator, for Long) — dev-long-spec-sync — Spec sync with the current website (runner steps 0–8)
+
+- Task:
+  - Ran `docs/build/spec-sync-runner.md`, one session per step, in order.
+  - The owner authorized editing `docs/spec/`, `docs/prd.md` and `data/` (except `data/seed/`); the lecturer approved updating the spec to match the website.
+  - The demo password table in `weavelink-guideline.md` is kept for grading.
+- Commits on `dev-long-spec-sync` (from `dev` at b2da9ff5):
+  - Step 0, 0323e132: mismatch list in `docs/build/spec-sync.md`.
+  - Step 1, a9a37fdf..cd9cf789: `spec-MFG-01..12` synced, one commit per module.
+  - Step 2, 17f92dee..5fc581c5: screen specs S01–S50 synced and S51–S57 added.
+  - Step 3, a1ccdc8f/a7850ac0: 69 screen images recaptured at 1440×900 on localhost. Data was masked and writes blocked; S02-01 and S31-01 kept the old images.
+  - Step 4, c80b0e15: screen-list now has 57 screens; function-list has 120 IDs (114 active, 6 retired).
+  - Step 5, 700d267c: architecture docs, spec README and PRD. All 23 Mermaid diagrams render; 53 use cases (52 active).
+  - Step 6, 23d0da84: ERD and data model rebuilt from 183 migrations. 102 tables, 74 of them business tables drawn in the ERD.
+  - Step 7, ee403df4: development plan gets a document map, constitution check, current architecture, task list and module → FR → task → test traceability.
+  - Step 8, 965ace43: cross-check; 0 broken links or images, IDs and totals consistent.
+- Changed: 168 files under `docs/spec/`, `docs/prd.md`, `data/` (not `data/seed/`), `docs/build/development-plan.md`, `docs/build/spec-sync.md`. No application code changed.
+- Checks:
+  - The coordinator reviewed each step's commits and spot-checked them against code.
+  - Coordinator link scan over 99 Markdown files: 0 broken links.
+  - `check_end_to_end_traceability.py` passes.
+  - Step 7 ran 92 test files: 496/496 passed.
+  - No secrets or real personal data were added.
+- Known failures, logged as open questions:
+  - `data/tools/check_data_package.py` expects 75 tables; the seed is not regenerated (C-19).
+  - `tools/aut_cases.mjs --check` fails: 6 test files are not mapped to a case (C-24).
+- Service usage: none beyond local apps on localhost for step 3. No email, no paid AI.
+- Remaining: open questions C-01..C-26 in `docs/build/spec-sync.md` §8 need owner decisions. The PR into `dev` is not merged.
+
+## 2026-12-22 12:57 +07:00 · ak / Codex · dev-ak-catalog-bilingual · Bilingual catalog content
+
+- Based on current dev `ca16d1b3` in a separate worktree. Staff Product uses the Contract-style language picker for name, description, keywords, subtype, collar and sleeve. English copy is saved with the same product version and Sales Admin permissions. Missing English fields fall back to Vietnamese.
+- Changed Staff `product-editor.tsx` for the picker, `product-input.ts` for validation, and `product-admin.ts` for versioned reads and writes. Storefront `catalog-query.ts` reads translations, `product-search.ts` indexes English names and keywords, `catalog-grid.tsx` and `product-finder.tsx` localize results, and product detail `page.tsx`, `material-pricing.tsx`, and `variant-view.tsx` localize displayed facts while retaining the fabric keys used in pricing and photo selection. `vi-dictionary.ts` supplies the new label. `product-input.test.mjs` covers bilingual validation. Updated the development plan and this log.
+- Migration `20261222055118_catalog_english_content.sql` adds copy alongside existing product versions and translates 12 Published products and four fabric profiles. Verified with rollback and the public catalog reader role before applying through the Supabase MCP to the linked class project. Readback confirmed all 12 current Published versions have English copy.
+- Checks passed: workspace typecheck, both production builds, 516 automated tests after building, and whitespace. On localhost Edge, checked Catalog, Finder and all 12 product detail responses in EN and VN, with workwear certification wording and translated fabric labels checked on screen. Signed in as demo Sales Admin, checked a Published translation, and switched, saved and reopened both languages on a synthetic Draft. Temporary Drafts were removed and demo sessions signed out.
+- Service usage: Supabase migration and synthetic Staff checks. No n8n execution or Vercel deployment. Remaining: branch review and deployment.
+
+## 2026-12-22 15:00 +07:00 · ak / Codex · dev-ak-catalog-bilingual · EN/VN audit and Sol handoff
+
+- Luna Catalog reproduced EN Finder placeholder and curated terms such as “Try somi trang or polo den” and “sơ mi” on S14. Legacy category query ?category=Bảo%20hộ shows “Search · Bảo hộ”. VN Finder retains “12 published products”, “POPULAR KEYWORDS” and “FEATURED PRODUCTS”. See `catalog/product-finder.tsx` and `search-config.ts`. The public shell and Contact mostly followed the selected language.
+- Luna Detail opened accordions for all 12 S15 products in both languages. No unexpected Vietnamese was detected in the main English detail content. VN still shows English print restrictions and model photo captions on all 12, an English accessible price caption, “Colour” in the sticky view, and partly English size guidance for the cap and apron. See `products/[id]/material-pricing.tsx`, `variant-view.tsx`, `page.tsx` and shared `print-rules.ts`. Colour and quantity combinations were sampled.
+- Luna Staff reproduced EN Sales detail for WL-WORK-104 showing Vietnamese description, taxonomy, industries and fabrics beside “Workwear shirt”. EN Sales Admin editor shows Vietnamese sub-category options. VN editor keeps English breadcrumb, instructions and field labels. VN Sales UI also has “Unisex” and “GIÁ TỪ · CATALOG (VND)”. See `product-admin.ts`, the Sales `product-view.tsx`, and `product-editor.tsx`. The sampled EN list titles and the English editable copy displayed correctly.
+- A signed-in Customer on EN S24 Request a design for WL-WORK-104 saw “Áo bảo hộ lao động” and “Áo bảo hộ” on the product card. `design-requests/new/page.tsx` reads the product without forwarding the current locale.
+- Sol received and acknowledged the reports. Preserve canonical taxonomy and fabric keys, existing print checks, and the Sales read-only field allowlist during fixes. Recheck default/no-result/category Finder, the S24 card, both Staff roles and all 12 public detail pages. Only the development plan and this log changed in the audit. Local browser and demo sign-ins only; demo sessions signed out. No catalog or configuration writes, n8n runs or deployments.
+
+## 2026-12-22 15:12 +07:00 · ak / Codex and Sol · dev-ak-catalog-bilingual · Locale fixes and Luna retest
+
+- Sol localized Finder headings, counts, examples, keyword chips, legacy categories and footer address wording; updated S24 to pass the portal locale to the product card. Files: Storefront `catalog/catalog-grid.tsx`, `catalog/product-finder.tsx`, `design-requests/new/page.tsx` and `layout.tsx`. After Luna's retest, Codex localized six additional S24 VN form hints in `design-requests/new/request-form.tsx`.
+- Sol localized visible and accessible S15 print restrictions, material control text, photo captions, sticky labels and size values while retaining underlying fabric keys and print decisions. Codex completed the structured chart headings and available-size text after Luna's retest. Files: Storefront `products/[id]/page.tsx`, `material-pricing.tsx`, `variant-view.tsx` and shared `packages/domain/catalog/print-rules.ts`.
+- Sol localized Staff Editor chrome independently of the selected content language and added localized taxonomy, materials and industry display. Sales detail selects safe localized content through the existing read-only Published product endpoint. Files: Staff `admin/products/new/page.tsx`, `admin/products/[id]/edit/page.tsx`, `admin/products/[id]/design-rules/page.tsx`, `admin/products/product-editor.tsx`, `api/consultant/products/[id]/route.ts`, `lib/product-admin.ts`, shared `packages/auth/src/vi-dictionary.ts` and `packages/domain/catalog/labels.ts`. Extended `tests/catalog-structure.test.mjs` and `tests/product-admin.test.mjs`. Updated handoff and this log.
+- Luna Catalog verified EN/VN blank and no-match Finder, legacy category, keyword submission, footer and S24 product card and all six updated form strings. Luna Detail loaded all 12 products per language, exercised print/fabric/colour/quantity UI, and rechecked eight cap, tee, jacket and apron page loads after the size patch. Luna Staff used the authorized demo Sales Admin account for EN/VN editor and Sales views, verified absence of unit-cost and production fields on the Sales endpoint, verified POST returns 405 and signed out. A Sales-only browser account was not checked.
+- Both applications built and the 516-test suite passed during the retest. Demo sessions signed out. No new migration, catalog write, workflow run or deployment. Generic UI labels such as “Size guide” can briefly appear in English during first-load VN client translation. Branch review and deployment remain pending.
+
+## 2026-12-22 15:19 +07:00 · ak / Codex and Sol · dev-ak-catalog-bilingual · S15 first-render locale
+
+- Sol fixed the first-render English labels on the Vietnamese product detail by rendering with the request locale. In Storefront `products/[id]/page.tsx` supplies localized headings, product facts and actions; `material-pricing.tsx` localizes controls, pricing and messages; `variant-view.tsx` and `turntable.tsx` localize photo, 360° and sticky controls; `design-link.tsx` and `saved-design-link.tsx` localize their CTAs; `detail-labels.ts` displays localized colour and side labels while preserving selection keys. Shared `breadcrumbs.tsx` and `catalog/copilot.tsx` accept the locale for S15. Updated this log and the development plan.
+- Reproduced before the fix on localhost Edge with JavaScript disabled. After the fix Luna loaded all 12 EN and 12 VN product details with JavaScript disabled. All requests returned HTTP 200, and initial headings, actions and accessibility labels matched the locale. With JavaScript enabled, Luna rechecked workwear and cap in both languages, including the size guide, fabric, colour, quantity validation, accessible price and colour labels, sticky details and design CTAs.
+- Storefront typecheck, production build, whitespace and 516 automated tests passed. No database changes, workflows or deployment. The checked scope was the product detail content; shared portal chrome outside S15 was not audited in this pass. Branch review and deployment remain pending.
+
+## 2026-12-22 15:24 +07:00 · ak / Codex · dev-ak-catalog-bilingual · PR integration
+
+- Prepared PR #197 into dev with the owner's approval to merge. Integrated dev at 5d9f14ea while retaining the catalog and other contribution records from both sides of the conflicts in the development plan and build log. The existing Staff image fix also merged cleanly. No spec or seed changes in the PR.
+- Both app builds and 517 automated tests passed after integration. On localhost, all 24 EN/VN product detail responses rendered the correct initial labels with JavaScript disabled. The authenticated Staff Sales product endpoint returned localized EN/VN names and excluded the protected cost and production fields. Demo session signed out.
+- Service usage: GitHub PR and localhost demo reads. App deployment remains separate.
+
+## 2026-12-22 15:19 +07:00 · Thanh · dev-thanh-mobile-ai-icon
+
+- Replaced the floating Copilot star character with a symmetric SVG in `apps/storefront/src/app/catalog/copilot.tsx` to eliminate font-dependent alignment. `apps/storefront/src/app/globals.css` enlarges the star on mobile to 15.2 px in the stack and 19.8 px at checkout. Button sizes stay unchanged. This log records verification.
+- Storefront typecheck and `git diff --check` passed. Edge on localhost verified icon and button centres within 0.01 CSS px at 360, 384, 390, 700, 701 and 1280 px. Screenshot measurements at the three phone widths showed less than 1 CSS px of offset. Dragging and tapping the AI button worked.
+- Used the shared launcher on Home and simulated checkout with its stylesheet and main class. No physical device or signed-in Design session tested. No AI message, workflow run or deployment.
+
+## 2026-12-22 15:22 +07:00 · Thanh · dev-thanh-mobile-ai-icon
+
+- Increased the three mobile button diameters by 20% in `apps/storefront/src/app/globals.css` (vertical stack) and `apps/storefront/src/app/orders/checkout.css` (horizontal row). Reserved the additional width beside the quote action. Icon sizes stayed the same. This log records the follow-up.
+- Edge on localhost at 320, 360, 384, 390 and 700 px measured 39.2 px stacked and 50.9 px horizontal buttons, a centred star and a 13.8 px gap from the quote button at the default position. At 701 and 1280 px all circles stayed at 54.4 px. Drag, tap and `git diff --check` passed.
+- Used Home and a simulated checkout with the actual stylesheet and English and Vietnamese button labels. No physical phone, signed-in checkout, AI message, workflow run or deployment.
+
+## 2026-12-22 15:55 +07:00 · ak / Claude Code · dev · n8n settings on Vercel (BUG-49) and AI call caps
+
+- Compared the local `.env`, the connected n8n account (`group-b-final`) and both Vercel projects. Readable webhook URLs matched the published workflows. Storefront Production had no `MFG05_SEGMENT_*` settings, the leading cause of BUG-49.
+- Added `MFG05_SEGMENT_URL` and `MFG05_SEGMENT_REQUEST_BUDGET` to Storefront Production. The owner entered `MFG05_SEGMENT_SECRET`. Vercel hides secret values, so their contents were not compared.
+- The owner asked to remove the AI call limits. The application accepts 1 to 1000, so the chat, segmentation, try-on and per-customer try-on caps are now 1000 in Storefront Production and the local `.env`. The Preview `dev` chat cap is also 1000 from its next deployment. Recorded use before the change: chat 66, try-on 2, segmentation 1. The n8n trial allowance and AI credit are now the effective limit.
+- Redeployed Storefront Production from the same `main` commit `24f9fac3` as `dpl_DfY2bYncaUU6QKmHL33WVuuDa8V2`. It is Ready on the Production domain. Home and the catalog API returned 200, and segmentation without sign-in returned 401.
+- Service usage: one n8n request with an empty payload, rejected with 400 before any model call. No migration or workflow change.
+- Remaining: a signed-in segmentation test on Production before closing BUG-49. Policy retrieval on Production and segmentation/try-on on Preview are unchanged.
+
+## 2026-12-22 16:06 +07:00 · ak / Claude Code · dev · Analytics assistant query plans, phase 1 (T11-4)
+
+- Overview questions can now name another period, a product or a buyer group, or compare two periods. The model returns a typed plan. `packages/domain/analytics/explain-query.ts` checks it against allowed metrics, periods and filters. `createOverview`, extracted unchanged from the Overview handler in `analytics.ts`, runs it. The server computes differences and wording. No SQL comes from the model.
+- Each query is saved as a normal Overview result, and the answer links to it. The report and filters on screen do not change. Filters the question does not name stay as in the open report. The role is checked again after the model call. Product names now go to the model as aliases; product, organization and result IDs and organization names do not.
+- n8n workflow `iKXHwHI3XTvhVXVJ` gained contract v3 (`Is query request`, `Plan analytics query`) and is published as `6a58a7c7`. Contracts v1 and v2 keep their path and prompt, so the deployed Staff app is unaffected. The JSON and SDK backups are aligned; the SDK file was not run through the n8n validator.
+- Checks: 524 tests, workspace typecheck and the Staff build passed. Live localhost golden sets: 6/6 for the new `query` mode, compared with the report API, and 3/3 for `funnel`. One comparison in the browser at 610 px wide showed both periods and no new console errors.
+- Service usage: 10 n8n executions with one model call each. Remaining trial allowance and AI credit were not checked.
+- Remaining: Production deployment, phone and wide desktop layouts, Vietnamese page mode, ST-AI-001. Not built: Journey plans, rankings, product or buyer-group comparisons, follow-up questions.
+
+## 2026-12-22 16:24 +07:00 · ak / Claude Code · dev · Analytics chat motion and assistant phase 2 (T11-4)
+
+- Chat: a question appears at once with a typing indicator, the draft clears, focus stays in the box, and the reply fades in and scrolls into view. Enter sends and Shift+Enter adds a line, without interrupting Vietnamese input methods. Errors stay beside their question with Retry. Reduced-motion settings are respected. After the first question the suggestions become one scrolling row.
+- Correction to phase 1: MFG-11 US-4.2 requires an explicit Apply when a question needs another context. Phase 1 ran those queries at once. The assistant now shows the periods and filters and queries only after "Show these figures". That step makes no model call and validates the plan again. A question matching the open report is answered from that saved result without a refresh.
+- New plans: product ranking (created orders, cancellations, revenue, cash, design fees), order conversion for one or two periods and optionally one stage, and current waiting by state. Up to three earlier questions from the same report support follow-ups; they are redacted and not stored. "Best selling" without a metric shows created orders and revenue.
+- `analytics.ts` adds `by_product` to new Overview results. `createFunnel` was extracted from the conversion handler. Order conversion has no buyer or organization filter, so such questions are refused rather than widened.
+- `auto-translate.tsx` now translates textarea placeholders and labels in both apps; typed text is still untouched.
+- n8n workflow `iKXHwHI3XTvhVXVJ` is published as `b2865624`. Only contract v3 changed; v1 and v2 are untouched. JSON and SDK backups match the values sent.
+- Checks: 530 tests, workspace typecheck and both app builds passed. Live localhost golden sets: `query` 9/9 against the report APIs, including product parts summing to the totals, and `funnel` 3/3. Browser checks in Vietnamese covered desktop 1280 px and the phone layout at 375 px.
+- Service usage: 15 n8n executions with one model call each. Remaining trial allowance and AI credit were not checked.
+- Remaining: Production deployment, a physical phone, ST-AI-001. Not built: journey-intent plans, comparisons between products or buyer groups, lowest-ranked products.
+
+## 2026-12-22 — na — dev-na-contract-no-preview — contract section: buttons instead of an embedded preview
+
+- Task: at the owner's request, the customer order page no longer shows the contract PDF inline; it shows "View contract" (opens the PDF in a new tab) and "Download contract PDF".
+- Changed files:
+  - `apps/storefront/src/app/orders/[id]/detail.tsx`: removed the PDF iframe; renamed "Open in a new tab" to "View contract".
+  - `apps/storefront/src/app/globals.css`: removed the iframe style; gave the button row its own top spacing.
+  - `packages/auth/src/vi-dictionary.ts`: "View contract" → "Xem hợp đồng" (replaces the unused "Open in a new tab" entry).
+- Checks: `npm run typecheck` clean. Localhost SO-2026-0065: no iframe, both links return 200, signing panel unchanged.
+- Service usage: none. Remaining work: none.
+
+## 2026-12-22 15:57 +07:00 · Codex · dev · Hosted Staff UAT
+
+- User-requested [Staff Production check](../testing/test_evidence/staff/test_report.md#staff-uat-on-2026-12-22), deployed SHA unknown. Local documentation base `713608cf`. Edge 159, desktop English, guest and three demo roles. ST-UAT-001–004 passed. Exploratory ST-UAT-005 failed in both Sales roles, tracked once as BUG-50. The history request returned 503 and Quotation showed an empty result.
+- Updated Staff `test_cases.md`, `test_report.md`, `bug_report.md`, five `04_uat` result files and 34 privacy-limited screenshots, this log and the development plan. No application change, deployment or business submission.
+- Service usage was Staff browser access only, with login and logout. No direct Supabase or n8n operation, AI, email or payment. All three roles signed out with session 401 in completed runs. One extra Sales diagnostic stalled on response completion. Its browser was closed and that server logout was unconfirmed.
+- Evidence validation passed for all 5 result files, 34 PNGs and 59 local link references. The case register matched four passes and one failure. `git diff --check` passed.
+- Next, investigate quote history availability and the UI message, repeat both roles after a fix and obtain independent acceptance on the release SHA. No write scenarios or final regression in this check.
+
+## 2026-12-22 16:12 +07:00 · Thanh / Codex · dev-thanh-fix-quote-history · BUG-50
+
+- Pulled dev to `5c1a8a66` and preserved both appended entries in this log. Supabase MCP confirmed the shared class project, missing history function and corresponding PostgreSQL errors. The approved existing `20261222180000_quote_history.sql` passed a rollback rehearsal, then applied as `20261222090315_quote_history`. No existing priced requests required backfill. Verified the function, grants, trigger and RLS. The advisor reports no RLS policies on the private price table, consistent with denying direct reads and using the scoped function.
+- Staff `admin/pipeline/quote-cards.tsx` separates loading, unavailable and empty results and offers Retry. `packages/auth/src/vi-dictionary.ts` translates both states. Added `tests/e2e/quote-history.e2e.mjs` for both roles. Updated the plan, this log, Staff case, defect and report registers and [ST-UAT-005 run-002](../testing/test_evidence/staff/04_uat/ST-UAT-005_quote-history/run-002_2026-12-22/result.md) with eight cropped screenshots.
+- Production reads returned 200 for Sales (0 versions) and Sales Admin (210 panels for 210 versions). Local dev reloads interrupted two attempts. On the local production build, the alert assertion failed before the UI patch and both roles passed afterward. Workspace typecheck, both builds, 15/15 pipeline tests, 517/517 suite tests and whitespace checks passed. Existing Staff product image file-tracing warning remains.
+- No Vercel deployment, n8n, email, AI or business submission. One timed-out local test did not confirm logout. UI deployment and independent verification remain open. Keep the hosted failure and retest in the register.
+
+## 2026-12-22 16:16 +07:00 · Thanh / Codex · dev-thanh-fix-quote-history · BUG-50 integration
+
+- Committed the Staff UI, translation and Playwright regression as `23781c89` on top of `dev` at `5c1a8a66`. Linked the fix in the Staff defect register. The accompanying documentation includes the initial UAT, the failed history check and the retest across six run records and 42 screenshots.
+- GitHub target is `dev`. The Production UI release and independent verification remain separate. No further database or workflow operation.
+
+## 2026-12-22 16:35 +07:00 · ak / Claude Code · dev · Analytics chat history per account (T11-4)
+
+- Merged `origin/dev` (PRs 199 and 200) and kept both sets of log entries. 530 tests and typecheck passed on the merge.
+- Owner decision: Analytics chats are saved per account with Chat history and New chat, like Storefront Dony AI. This replaces the page-memory-only rule in spec-MFG-11 §5.7 and D-04. The approved spec files were not edited and still state the old rule.
+- Added migration `20261222230000_analytics_conversations.sql` and its SQL test: one row per account and chat, row-level security limited to the signed-in Sales Admin's own rows, no access for public roles. `analytics-conversations.ts` saves and lists chats; `GET /api/admin/analytics/explain` restores the latest or a chosen chat.
+- Only final answers are saved, with the redacted question. Proposals, errors and unsent text are not. If saving fails, the answer still appears with a notice. Follow-ups now use the last three questions of the chat, even when the open report has changed. Saved chats have no expiry, as in Dony AI, so answer figures outlive the seven-day report links.
+- Checks: 531 tests, typecheck and the Staff build passed. In the browser, restore, list, open an older chat, New chat and list update worked against mocked responses on desktop; the list also at 375 px. With the table missing, the real endpoint returned 503, as expected.
+- Not done: the migration is not applied and its SQL test has not run, because the Supabase connection needs sign-in. No real save or restore has been tested. No AI, n8n or deployment use.
+
+## 2026-12-22 16:42 +07:00 · ak / Claude Code · dev · Analytics chat history applied and verified (T11-4)
+
+- With the owner's approval, `20261222230000_analytics_conversations.sql` was applied to the shared project `teuzimpjbapkmovepmlc` through Supabase notebook `307ab536` and recorded as version `20261222230000`. Read-back: row-level security on, one policy, read/insert/update for `weavelink_orders`, no delete, no access for `anon`, `authenticated` or `service_role`.
+- Live localhost check as Sales Admin: a question was saved, restored after reload, New chat started empty, a second chat was saved and the first reopened from the list.
+- Rolled-back access check as `weavelink_orders`: another account, no account and the Sales role each saw 0 rows, and writing for another account was refused (42501). This replaced `supabase/tests/analytics_conversations.sql`, which was not run.
+- Fixed the panel being cut on the left by the page scrollbar on windows up to 900 px wide.
+- Service usage: two n8n executions with one model call each; remaining allowance not checked. Two test chats remain in the Sales Admin demo account. Production is not deployed.
+
+## 2026-12-22 16:53 +07:00 · ak / Claude Code · dev · Spec MFG-11 v1.7 synced with the Analytics assistant (T11-4)
+
+- At the owner's request, updated `docs/spec/specs/spec-MFG-11.md` to v1.7: chats saved per account with Chat history and New chat (US-4.7, US-4.8, 5.7, D-04, entities, SC-002, SC-009); supported plan reports and their limits (5.5); proposal confirmation, follow-ups and the FR-005 contract (5.1); the model selects topics or proposes a plan and receives no metric values (section 1, 4.1, 4.2, 5.5).
+- Added open question 5: saved chats have no expiry or delete action. Recorded that redaction covers only email addresses and phone-like numbers.
+- Checks: compared with the current code; both Mermaid diagrams parse; table column counts match. Documentation only, so application tests were not rerun. No service usage.
+- Remaining: `S47-analytics.md`, `architecture/sequence.md`, `architecture/context.md`, `architecture/system-configuration.md`, `function-list.md` and the data model still describe the earlier behavior or omit `analytics_conversations`; they were outside this request.
+
+## 2026-12-22 16:48 +07:00 · Thanh / Codex · dev-thanh-staff-bugs · Staff BUG-34–38 and BUG-40
+
+- From `dev` at `e4f50ea3`, local fix `a61d533c` updates Staff `globals.css` for contrast, contained scrolling and keyboard focus. Pipeline `cases.tsx` and `pipeline.tsx` provide named scroll regions and convey why sign-in is needed. Staff `login/page.tsx` and auth `vi-dictionary.ts` distinguish rejected changes from expired reads.
+- Contract `contract.tsx` and template `editor.tsx` expose scrollable version tables and show PDF focus. Products `category-manager.tsx`, `product-editor.tsx` and consultant `product-view.tsx` make category tables and previews keyboard accessible. Added `tests/e2e/staff-accessibility.e2e.mjs`. Updated TX-2/TX-3 and the [Staff defect register](../testing/test_evidence/staff/bug_report.md#staff-fixes-on-2026-12-22).
+- Workspace typecheck, both builds and 517/517 tests passed. Rebuilt Staff after adjusting short Product menus and checked first and last menus. The existing Staff product image tracing warning remains. Local Edge at 360 × 800 and 1440 × 900 passed the three new cases and two quote-history cases. Targeted axe checks covered color contrast and keyboard access to scroll regions. Earlier test selectors also matched the Next route announcer or expected a closed menu link to be visible. Scoped the alert and read the attached link before rerunning.
+- Used local apps with shared demo sign-in, reads, PDF preview and logout. Intermittent 503 responses on product/session reads and a navigation timeout occurred during exploration. Direct product edit, design rules, Sales view and Categories checks passed separately. Monitor recurrence. Pipeline edits were intercepted with a simulated 401. No business writes, migrations, n8n, AI, email or deployment.
+- Independent ST-UI-002–004 and ST-REL-001 retests remain open on a build containing the fix. The prior BUG-50 UI release and independent verification are separate.
+
+## 2026-12-22 16:51 +07:00 · Thanh / Codex · dev-thanh-staff-bugs · Staff fixes integration
+
+- Integrated origin/dev at 39637c88 before the PR to dev. Preserved both additions to the shared log. The Staff fixes and regression tests are unchanged from a61d533c. Workspace typecheck, Staff build, 531/531 tests and whitespace checks passed. The existing product image tracing warning remains. No service changes or Production release.
+
+## 2026-12-22 17:04 +07:00 · ak / Claude Code · dev · Related documents synced with spec MFG-11 v1.7 (T11-4)
+
+- Merged `origin/dev` (PR 201) and kept both sets of log entries.
+- At the owner's request, updated the remaining documents for saved Analytics chats, proposed queries and the model receiving no metric values: `S47-analytics.md`, `sequence.md`, `context.md`, `system-configuration.md`, `function-list.md`, `screen-list.md` and one retention sentence in `spec-MFG-12.md`.
+- Added `analytics_conversations` to the ERD and its embedded copy, the logical model, entity dictionary, CRUD matrix, MFG-01 and MFG-11 module models, edge-case register, traceability, review and data README. Seed files and the SQLite schema are unchanged.
+- Checks: 531/531 tests, typecheck and the Staff build passed after the merge. All Mermaid diagrams in the changed files parse, the ERD copy is identical, table columns match and the end-to-end traceability check passes. `check_data_package.py` still fails as before on the 75-table seed (C-19), now reporting 103.
+- Remaining: `quote_requests`, `quote_request_prices` and columns from other migrations after `20261222090000` are not in the data model; this is noted there. The S47 AI image predates Chat history and New chat. No n8n, database or deployment use.
+
+## 2026-12-22 16:45 +07:00 · ak / Claude Code · dev-ak-design-ai-tools · Design tool batch 1: trims, try-on, print area to the hem
+
+- Task (owner request): collar and cuff colours must fit the fabric; Try on must show them; the printable area must reach the hem on all 12 products while no-print zones stay strict. Vector logo, AI background selection and photo styles are later batches, not started.
+- Changed files:
+  - `packages/domain/design/shapes.ts`, `model.ts`: an allow shape labelled "Print boundary" is the enforced garment outline of that product version; older versions keep their previous limits, so accepted designs are not re-judged.
+  - `apps/storefront/src/app/designs/new/workspace.tsx`: draws the boundary on the canvas (left out of the PNG export).
+  - `apps/storefront/src/lib/design-preview/polo-flat-trims.json`, `render.js`: one collar/cuff mask per photo (18 flat, 12 model photos) instead of six shared shapes; white trims keep their folds.
+  - `integrations/n8n/weavelink-mfg05-tryon-personal.json`, `.sdk.ts`: the prompt tells the model to keep collar and cuff colours.
+  - `supabase/migrations/20261222231000_print_area_to_hem.sql`: new version of 12 products with larger areas, boundary and no-print zones; two photo frames corrected; vest photo scale corrected by 1.28 (prints could be larger than the vest). Stops if Staff changed the areas since measuring. **Not applied.**
+  - `tests/design-shapes.test.mjs`: boundary, migration data and mask coverage. `.claude/launch.json`: `staff-3002` entry.
+- Checks: `npm test` 520/520, typecheck clean, Storefront build passed. An earlier run had one connection reset in `scaffold.test.mjs` while a build ran at the same time; it passed when rerun alone. Outlines and masks were checked on overlays of the product photos. Localhost with the new rules simulated in the browser: polo text stops 1 mm above the 640 mm limit and cannot leave the garment; Try on shows white collar and cuffs on the four model views; vest, cap, apron and office shirt show the expected limits.
+- Not checked: the migration has not run on any database (no local Postgres; Supabase connector needs sign-in), so rehearse it in a rolled-back transaction first. AI try-on with a customer photo was not run. Staff build not run (no Staff file changed; shared geometry is covered by typecheck and tests).
+- Service usage: n8n read-only lookup, 0 executions, no AI credit; no database write.
+- Remaining: owner approval, then rehearse and apply the migration and update the live try-on workflow. Applying creates new product versions, so self-saved designs must be saved again before ordering. Dony to confirm printing near the hem per size (photos are about 14% longer than the demo size chart) and collar/cuff colours. Office shirt, work top and jacket photos are calibrated smaller than the size chart, so their real maximum print is smaller than the garment.
+
+## 2026-12-22 16:49 +07:00 · ak / Claude Code · dev-ak-design-ai-tools · Boundary line removed, live try-on prompt updated
+
+- Task (owner request): remove the dashed blue outline from the design canvas, update the live try-on prompt, extend the ruler and print area to the hem.
+- Changed files: `apps/storefront/src/app/designs/new/workspace.tsx` no longer draws the garment outline (this replaces the drawing described in the previous entry). The limit is still enforced; the red no-print zones stay visible. Until the migration is applied, polo keeps its old outline, traced from the 3D model, which does not match the photo.
+- n8n `group-b-final`: workflow `wWc4JMsrYgvUntdu`, node "One garment edit", prompt only; published version `77479978`. The portable JSON and SDK copies already had the same prompt.
+- Checks: `npm test` 520/520, typecheck clean, localhost polo canvas shows no outline.
+- Service usage: 0 n8n executions, no AI credit, no database operation. AI try-on not run with the new prompt.
+- Remaining: `20261222231000_print_area_to_hem.sql` is not applied, so the ruler and print area are unchanged. The Supabase MCP plugin still reports that sign-in is needed; after sign-in, rehearse with rollback, then apply.
+
+## 2026-12-22 17:04 +07:00 · ak / Claude Code · dev-ak-design-ai-tools · Print areas to the hem applied
+
+- Owner approved applying the print-area migration to the shared database `teuzimpjbapkmovepmlc` and reconnected the Supabase MCP plugin.
+- Renamed the file to `20261222231000_print_area_to_hem.sql`; `20261222230000` was taken by `analytics_conversations`. Rehearsed in a transaction and rolled back, then applied as `20261222100052 print_area_to_hem`. The 12 published products each moved up one version. Row counts of the copied child tables match the previous versions, and checksums of all stored outlines match the file.
+- Found on localhost and fixed: placements are stored from the left edge of the area, so older designs moved sideways when an area changed width (20 mm on polo). `recentre()` in `packages/domain/design/model.ts`, used by `designs/new/workspace.tsx` with the saved version's area widths from `design-server.ts`, keeps them in place. Gallery, orders and Staff read the areas of the saved version and are unaffected. One test added in `tests/design-shapes.test.mjs`.
+- Checks: `npm test` 521/521, typecheck clean, Storefront build passed. Localhost with live data: polo ruler 480×640 mm, text dragged to the hem stops inside the garment, an existing polo design reopens with its logo in place; 8 of the 12 products were read through the API with the new areas. No design was saved and no order placed.
+- Service usage: Supabase migration and read queries; no n8n execution or AI credit.
+- Hosted sites read the same database but run the older code until this branch is released: they use the new sizes without the photo-accurate outline or the sideways fix, so release soon.
+- To undo: set `products.current_version` back by one for the 12 SKUs. Photo frames are not versioned: divide the vest `u`/`v` by 1.28 and add 0.14 × the old `u` to `origin[0]`; restore `e42f239d…` to origin [0.565,0.2207], u 0.1842, v 0.2455 and `0c9d096d…` to origin [0.2966,0.2311], u 0.3036, v 0.4048.
+- Remaining: Dony to confirm printing near the hem per size; try-on with a customer photo; review and release.
+
+## 2026-12-22 17:14 +07:00 · Thanh / Codex · dev-thanh-staff-regression · ST-E2E-003
+
+- Based on merged dev `e325b44d`. [Initial run](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-001_2026-12-22/result.md) found BUG-51–55. Local fix `493814dc` updates contracts.tsx and contract-templates.ts for service errors and read retry, cases.tsx for browser Back, staff-catalog.ts and product-list.tsx for batched covers, globals.css for contact wrapping and contrast, and vi-dictionary.ts for contract messages.
+- playwright.config.mjs now honors the selected channel. Extended staff-accessibility.e2e.mjs, staff-catalog.test.mjs and staff-order-scope.test.mjs. The new catalog and contract assertions failed before the fixes. Workspace typecheck, both builds, 532/532 tests, 6/6 local browser cases and 26 role/screen checks at both widths passed. The existing product image tracing warning remains.
+- Updated Staff test_cases.md, bug_report.md, test_report.md, two result.md records and TX-2/3/8. [Retest and pending screenshots](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md) covers seven earlier fixes and five new ones. Developer regression only. Independent review, hosted retest and deployment are pending.
+- Local demo sessions, read-only business data, PDF preview and intercepted errors. One initial Admin logout returned 503. All final walkthrough logouts returned 200. No business changes, migrations, n8n, AI, email or external release.
+
+## 2026-12-22 17:17 +07:00 · Thanh / Codex · dev-thanh-staff-regression · Integration into dev
+
+- Integrated origin/dev at c70de048 for the Staff regression PR. Preserved both log additions. The 11 catalog and order scope tests and whitespace checks passed. No service changes or release. Screenshots and independent verification remain pending.

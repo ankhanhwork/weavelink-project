@@ -1,6 +1,9 @@
 import type {Shape} from "../../../../packages/domain/design/shapes.ts";
 export const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+export const englishProductFields = {name:120, description:10000, keywords:2000, sub_type:120, collar_style:60, sleeve_style:60} as const;
+export type EnglishProduct = Partial<Record<keyof typeof englishProductFields, string>>;
 export type ProductInput = {
+  english?: EnglishProduct;
   name: string; sku: string; category: string; branch: string; sub_type: string; description: string; keywords: string;
   base_unit_price_vnd: number; min_order_quantity: number; max_units_per_order: number; unit_cost_vnd?: number|null;
   sizes: string[]; colors: string[]; materials: {material_profile_id:string;option_surcharge_vnd:number}[];
@@ -26,12 +29,22 @@ export function productInput(value: unknown, allowed: {categories:string[];sizes
   const bad=(field:string,message="Check this field."):never=>{throw new ProductError(422,"INVALID_PRODUCT","Check product fields.",{[field]:message});};
   if(!value||typeof value!=="object"||Array.isArray(value))bad("product");
   const b=value as Record<string,unknown>;
-  const keys=["name","sku","category","branch","sub_type","description","keywords","base_unit_price_vnd","min_order_quantity","max_units_per_order","sizes","colors","materials","tiers","options","areas","image_asset_ids","template_ids","subcategory_code","audience","collar_style","sleeve_style","industries","material_colors","merge_enabled","small_order_max_quantity","production_type_key","capacities","shapes","unit_cost_vnd"];
+  const keys=["name","sku","category","branch","sub_type","description","keywords","base_unit_price_vnd","min_order_quantity","max_units_per_order","sizes","colors","materials","tiers","options","areas","image_asset_ids","template_ids","subcategory_code","audience","collar_style","sleeve_style","industries","material_colors","merge_enabled","small_order_max_quantity","production_type_key","capacities","shapes","unit_cost_vnd","english"];
   for(const key of Object.keys(b))if(!keys.includes(key))bad(key,"Unsupported field.");
   const text=(key:string,max:number,required=false)=>{const v=b[key];if(typeof v!=="string"||v.includes("\0")||Array.from(v.trim()).length>max||(required&&!v.trim()))bad(key,required?`Enter 1 to ${max} characters.`:`Use at most ${max} characters.`);return (v as string).trim();};
   const money=(v:unknown,field:string)=>{if(typeof v!=="number"||!Number.isSafeInteger(v)||v<0)bad(field,"Use a nonnegative integer.");return v as number;};
   const list=(key:string,max=100)=>{const v=b[key];if(!Array.isArray(v)||v.length>max)bad(key);return v as unknown[];};
   const labels=(key:string,choices:string[])=>{const v=list(key);if(v.some(x=>typeof x!=="string"||!choices.includes(x))||new Set(v).size!==v.length)bad(key,"Choose configured values without duplicates.");return v as string[];};
+  let english: EnglishProduct | undefined;
+  if(b.english!==undefined){
+    if(!b.english||typeof b.english!=="object"||Array.isArray(b.english))bad("english");
+    english={};
+    for(const [key,value] of Object.entries(b.english as object)){
+      const field=key as keyof EnglishProduct;
+      if(!Object.hasOwn(englishProductFields,key)||typeof value!=="string"||value.includes("\0")||Array.from(value.trim()).length>englishProductFields[field])bad(`english.${key}`);
+      english[field]=value.trim();
+    }
+  }
   const category=text("category",120);if(category&&!allowed.categories.includes(category))bad("category");
   const branch=text("branch",60);if(branch&&!["Đồng phục","Đồ bảo hộ lao động"].includes(branch))bad("branch");
   const capacity=money(b.max_units_per_order,"max_units_per_order"), moq=money(b.min_order_quantity,"min_order_quantity");
@@ -109,7 +122,7 @@ export function productInput(value: unknown, allowed: {categories:string[];sizes
   if(new Set(capacities.map(c=>c.material_profile_id)).size!==capacities.length)bad("capacities","Duplicate material capacity.");
   if(merge){if(!typeKey)bad("production_type_key","Required when flexible production is enabled.");if(threshold===null)bad("small_order_max_quantity","Required when flexible production is enabled.");
     if(!materials.length||materials.some(m=>!capacities.some(c=>c.material_profile_id===m.material_profile_id&&c.daily_output_capacity!==null)))bad("capacities","Enter daily capacity for every material before enabling flexible production.");}
-  return {subcategory_code:sub as string|null,audience:audience as string|null,collar_style:b.collar_style===undefined?"":text("collar_style",60),sleeve_style:b.sleeve_style===undefined?"":text("sleeve_style",60),industries,material_colors:fabricColors,name:text("name",120,true),sku:text("sku",120,true),category,branch,sub_type:text("sub_type",120),description:text("description",10000),keywords:text("keywords",2000),base_unit_price_vnd:money(b.base_unit_price_vnd,"base_unit_price_vnd"),min_order_quantity:moq,max_units_per_order:capacity,sizes,colors,materials,tiers,options,areas,image_asset_ids:images as string[],template_ids:templateIds as string[],merge_enabled:merge as boolean,small_order_max_quantity:threshold,production_type_key:typeKey,capacities,shapes,unit_cost_vnd:cost};
+  return {english,subcategory_code:sub as string|null,audience:audience as string|null,collar_style:b.collar_style===undefined?"":text("collar_style",60),sleeve_style:b.sleeve_style===undefined?"":text("sleeve_style",60),industries,material_colors:fabricColors,name:text("name",120,true),sku:text("sku",120,true),category,branch,sub_type:text("sub_type",120),description:text("description",10000),keywords:text("keywords",2000),base_unit_price_vnd:money(b.base_unit_price_vnd,"base_unit_price_vnd"),min_order_quantity:moq,max_units_per_order:capacity,sizes,colors,materials,tiers,options,areas,image_asset_ids:images as string[],template_ids:templateIds as string[],merge_enabled:merge as boolean,small_order_max_quantity:threshold,production_type_key:typeKey,capacities,shapes,unit_cost_vnd:cost};
 }
 
 /** Owner decision 2026-12-16: lowest tier price that keeps a 30% margin on price, rounded up to 1,000 VND. */

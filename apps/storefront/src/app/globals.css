@@ -412,8 +412,7 @@ body:has(.order-detail){background:#fff;color:var(--navy)}
 .order-stepper .is-current b{border-color:var(--gold);background:var(--navy);color:#fff;box-shadow:0 0 0 3px #f4b40055}.order-stepper .is-current span{color:var(--navy);font-weight:800}
 .order-stepper .is-stopped b{border-color:var(--danger);background:#fff;color:var(--danger)}.order-stepper .is-stopped span{color:var(--danger);font-weight:700}
 .order-stepper .is-skipped b{border:2px dashed var(--border-strong);background:#fff;color:var(--muted)}.order-stepper span small{display:block;color:var(--muted);font-size:.7rem;font-style:italic}
-.order-contract-view{display:block;width:100%;height:34rem;margin:.9rem 0 .7rem;border:1px solid var(--border);border-radius:.6rem;background:#f5f7fb}
-.order-contract-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.2rem;margin:0}.order-contract-actions .order-outline{width:auto;margin:0}
+.order-contract-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.2rem;margin:.9rem 0 .2rem}.order-contract-actions .order-outline{width:auto;margin:0}
 .order-contract-sample{margin-top:.6rem}.order-contract-sample dd small{display:block;color:var(--muted);font-size:.8rem;font-weight:500}
 .order-contract-tech{margin-top:.8rem;color:var(--muted);font-size:.8rem}.order-contract-tech summary{cursor:pointer;font-weight:600}.order-contract-tech code{display:block;margin:.4rem 0 .2rem;overflow-wrap:anywhere;font-size:.75rem}
 .order-sign h3{margin:0;color:var(--navy);font-size:1.05rem}.order-sign>.order-muted{margin:0}
@@ -941,8 +940,9 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
 .copilot-launcher-call { background: #f5b400; color: var(--navy); font-size: 1.3rem; }
 .copilot-launcher-zalo { background: var(--navy); color: #fff; font-size: .8rem; }
 @media (max-width: 700px) {
-  .copilot-launcher-ai { min-height: 0; padding: 0; line-height: 1; }
-  body:not(:has(main.checkout)) .copilot-launcher > * { width: 2.04rem; height: 2.04rem; font-size: 1rem; }
+  .copilot-launcher-ai { min-height: 0; padding: 0; }
+  .copilot-launcher-ai svg { width: .95em; height: .95em; }
+  body:not(:has(main.checkout)) .copilot-launcher > * { width: 2.448rem; height: 2.448rem; font-size: 1rem; }
   body:not(:has(main.checkout)) .copilot-launcher > .copilot-launcher-zalo { font-size: .6rem; }
 }
 .copilot-past { display: flex; flex-direction: column; gap: .6rem; }

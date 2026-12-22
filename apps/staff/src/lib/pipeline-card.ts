@@ -79,7 +79,7 @@ export const BOARD = [
   { key: "lead", label: "Lead", drop: "CONTACTED", subs: ["Not contacted", "Contacted"] },
   { key: "design", label: "Design", drop: "DESIGN_CONSULTATION", subs: ["To assess", "Designing", "Waiting for the customer"] },
   { key: "quote", label: "Quotation", drop: "PROPOSAL_QUOTATION", subs: ["No price requested yet", "Waiting for Dony to quote", "Quoted"] },
-  { key: "closing", label: "Closing", drop: "SAMPLE_CONTRACT", subs: ["Sample", "Contract and deposit"] },
+  { key: "closing", label: "Contract & deposit", drop: "SAMPLE_CONTRACT", subs: ["Sample", "Contract and deposit"] },
   { key: "production", label: "Production and delivery", drop: "SAMPLE_CONTRACT", subs: ["Production", "Delivering", "Awaiting payment"] },
   { key: "completed", label: "Completed", drop: "CLOSED_WON", subs: [] },
   { key: "lost", label: "Lost", drop: "CLOSED_LOST", subs: [] },

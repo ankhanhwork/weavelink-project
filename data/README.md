@@ -10,21 +10,21 @@ This folder contains the approved Session 5 data-model package for WeaveLink. It
 |---|---|
 | [`01-entity-dictionary.md`](01-entity-dictionary.md) | Canonical entities, definitions, ownership, aliases, classifications, and approved conflict resolutions. |
 | [`02-crud-matrix.md`](02-crud-matrix.md) | Function-to-entity Create/Read/Update/Delete interactions, entity coverage, and resolved anomalies. |
-| [`03-erd.mmd`](03-erd.mmd) | Conceptual Mermaid ERD containing entities, cited relationships, cardinality, and optionality only. |
-| [`04-data-model.md`](04-data-model.md) | Logical tables, attributes, keys, constraints, citations, and the conceptual ERD embedded unchanged. |
+| [`03-erd.mmd`](03-erd.mmd) | Mermaid ERD of the 75 business tables in `supabase/migrations/` (123 cited relationships, cardinality and optionality); the header lists the 16 technical and 12 legacy tables left out. |
+| [`04-data-model.md`](04-data-model.md) | Catalogue of the 103 tables created by `supabase/migrations/` (attributes, keys, constraints, citations) and the ERD embedded unchanged. |
 | [`05-review.md`](05-review.md) | Quality rubric, scenario and release-priority coverage, seed exceptions, and integrity-check results. |
 | [`06-edge-case-register.md`](06-edge-case-register.md) | Enumerated lifecycle, boundary, privacy, and data-rule fixture coverage. |
 | [`07-end-to-end-traceability.md`](07-end-to-end-traceability.md) | PRD-to-FR-to-field-to-seed-to-screen index and three reviewer-ready trace examples. |
 | [`data-model-MFG-01.md` ... `data-model-MFG-12.md`](.) | Per-module data-model views; each persisted entity has exactly one schema owner module. |
 | [`schema/`](schema/) | SQLite validation schema, deterministic filename-order loader, and execution instructions. |
-| [`seed/`](seed/) | One generated, numerically ordered CSV per logical table and the deterministic generator. |
+| [`seed/`](seed/) | Generated, numerically ordered CSV files and the deterministic generator; still the 75-table model of 2026-11, not regenerated for the 103-table catalogue (C-19 in [`docs/build/spec-sync.md`](../docs/build/spec-sync.md)). |
 | [`tools/check_data_package.py`](tools/check_data_package.py) | Checks catalogue, ERD, schema, seed, ownership, phone-type, and unique-constraint consistency. |
 | [`tools/check_end_to_end_traceability.py`](tools/check_end_to_end_traceability.py) | Checks FR coverage and the three exact trace fixtures. |
 
 ## Traceability and scope
 
 - Every persisted entity, field group, relationship, and constraint is traceable to relevant material under `docs/spec/`.
-- The canonical logical model records only types declared by `docs/spec/`. The SQLite validation schema uses conservative physical types inferred from the synthetic seed shape; it validates this Session 7 data package and does not select the future application stack.
+- Since the spec sync of 2026-12-22 the table catalogue and column types follow `supabase/migrations/`; `docs/spec/` still declares the business domain. The SQLite validation schema uses conservative physical types inferred from the synthetic seed shape; it validates this Session 7 data package and does not select the future application stack.
 - The logical model covers the approved product scope. Seed coverage distinguishes the Must/MVP, Should, Could, and Won't priorities defined in `docs/prd.md`.
 - The package does not add behavior that is absent from the specification. Unsupported seed quantities or scenarios are documented as evidence-based exceptions in [`05-review.md`](05-review.md).
 - `03-erd.mmd` is a diagram-only file. The copy embedded in `04-data-model.md` must remain unchanged from it.

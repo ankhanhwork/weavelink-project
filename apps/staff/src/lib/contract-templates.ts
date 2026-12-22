@@ -1,6 +1,6 @@
 import "server-only";
 import type {PoolClient} from "pg";
-import {headers,originFor,readBody} from "@weavelink/auth/server";
+import {failure,headers,originFor,readBody} from "@weavelink/auth/server";
 import {sameOrigin} from "@weavelink/auth/security";
 import {errorResponse} from "./product-admin.ts";
 import {ProductError,uuid} from "./product-input.ts";
@@ -17,6 +17,15 @@ const contractStatuses=["Ready","Signed","Superseded","Voided"],templateStatuses
 const admin=(role:string)=>{if(role!=="SalesAdmin")throw new ProductError(403,"FORBIDDEN","Sales Admin access is required.");};
 const notFound=()=>new ProductError(404,"NOT_FOUND","Template not found.");
 
+function contractFailure(error:unknown){
+ if(error instanceof ProductError)return errorResponse(error);
+ const code=(error as {code?:string}|null)?.code;
+ if(code==="40001"||code==="40P01")return failure(409,"VERSION_CONFLICT","Reload the contract before continuing.");
+ if(code==="23505")return failure(409,"CONTRACT_CONFLICT","This contract version already exists.");
+ if(code==="23514"||code==="23503")return failure(422,"INVALID_CONTRACT","Check the contract details.");
+ return failure(503,"CONTRACTS_UNAVAILABLE","Contracts are temporarily unavailable.");
+}
+
 export async function contractsBoard(request:Request){try{return await orderAuthorized(request,async(client,_actor,role)=>{const manage=role==="SalesAdmin";
  const q=new URL(request.url).searchParams,status=q.get("status"),text=q.get("q")?.trim().slice(0,80)||null,page=Math.max(1,Math.min(500,Number(q.get("page"))||1));
  if(status&&![...contractStatuses,...(manage?templateStatuses:["Active"])].includes(status))throw new ProductError(422,"INVALID_FILTER","Choose a listed status.");
@@ -28,14 +37,14 @@ export async function contractsBoard(request:Request){try{return await orderAuth
  const counts=await client.query("select (select count(*)::integer from app_private.contract_templates where $1 or status='Active') templates,(select count(*)::integer from app_private.order_contracts c join app_private.orders o using(order_id)) contracts",[manage]);
  const orders=await client.query("select order_id,order_number,buyer_legal_name from app_private.orders order by created_at desc limit 20");
  return Response.json({templates:templates.rows,contracts:contracts.rows,counts:counts.rows[0],page,preview_orders:orders.rows,can_manage:manage},{headers});
-},salesScope(request));}catch(e){return errorResponse(e);}}
+},salesScope(request));}catch(e){return contractFailure(e);}}
 
 export async function contractTemplate(request:Request,id:string){try{if(!uuid.test(id))throw notFound();return await orderAuthorized(request,async(client,_actor,role)=>{
  const t=(await client.query("select template_id,name,status,language,latest_version,active_version,version,updated_at,published_at,archived_at from app_private.contract_templates where template_id=$1",[id])).rows[0];if(!t||(role!=="SalesAdmin"&&t.status!=="Active"))throw notFound();
  // Row security already limits Sales to the published version of an Active template.
  const versions=(await client.query("select version,name,body,created_at,restored_from_version from app_private.contract_template_versions where template_id=$1 order by version desc",[id])).rows;
  return Response.json({template:t,versions,can_manage:role==="SalesAdmin"},{headers});
-},salesScope(request));}catch(e){return errorResponse(e);}}
+},salesScope(request));}catch(e){return contractFailure(e);}}
 
 // S39: one contract with its order terms, approved sample and the template version it was rendered from.
 export async function contractDetail(request:Request,id:string){try{if(!uuid.test(id))throw new ProductError(404,"NOT_FOUND","Contract not found.");return await orderAuthorized(request,async(client,_actor,role)=>{admin(role);
@@ -46,7 +55,7 @@ export async function contractDetail(request:Request,id:string){try{if(!uuid.tes
  const history=await client.query("select c.contract_id,c.version,c.status,c.generated_at,c.template_version,t.name template_name from app_private.order_contracts c left join app_private.contract_templates t on t.template_id=c.template_id where c.order_id=$1 order by c.version desc",[c.order_id]);
  const templates=await client.query("select template_id,name,active_version,language from app_private.contract_templates where status='Active' order by published_at desc nulls last,name");
  return Response.json({contract:c,order:order.rows[0],sample:sample.rows[0]??null,history:history.rows,templates:templates.rows},{headers});
-});}catch(e){return errorResponse(e);}}
+});}catch(e){return contractFailure(e);}}
 
 async function lockTemplate(client:PoolClient,b:Record<string,unknown>){
  if(typeof b.template_id!=="string"||!uuid.test(b.template_id)||!Number.isSafeInteger(b.expected_version))throw new ProductError(422,"INVALID_INPUT","Choose a template and its current version.");
@@ -105,4 +114,4 @@ export async function contractTemplateAction(request:Request){try{
   else throw new ProductError(422,"INVALID_ACTION","Choose a supported template action.");
   await remember(client,actor,key,payload,result);return Response.json(result,{headers});
  },salesScope(request));
-}catch(e){return errorResponse(e);}}
+}catch(e){return contractFailure(e);}}

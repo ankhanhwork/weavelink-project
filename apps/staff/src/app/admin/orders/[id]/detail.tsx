@@ -1,4 +1,5 @@
 "use client";
+import {CustomerCancelled} from "../../../customer-cancelled";
 import {confirmDialog} from "../../../../../../../packages/auth/src/confirm-dialog";
 import { StatusBadge } from "../../../staff-status-badge";
 import { DesignFiles, DesignSpec, MoneySummary,CustomerChanges} from "@weavelink/auth/order-parts";
@@ -66,6 +67,7 @@ const lang=form.contract_language==="en"?"en":"vi",ts=(data?.templates??[]).filt
  const pendingCancel=data.cancellation_request&&["Pending","Approved"].includes(data.cancellation_request.status)&&o.status!=="Cancelled";
  const canCancel=!salesView&&data.can_operate&&o.status!=="Cancelled"&&cancellable.includes(o.status);
  const alert=<>
+  <CustomerCancelled orderId={o.order_id} canConfirm={!salesView&&!!data.can_operate}/>
   {(salesView||!data.can_operate)&&<p className="cd-empty">Read-only: Sales Admin performs fulfillment updates.</p>}
   {o.declared_buyer_type&&o.declared_buyer_type!==o.buyer_type&&<div className="staff-order-warning" role="alert"><span aria-hidden="true">!</span><div><strong>Buyer type changed — confirm with the customer</strong><p>{o.declared_buyer_type==="Individual"?"The design request said Individual, but this order is placed as a Company. Check with the customer before preparing the contract.":"The design request said Company, but this order is placed as an Individual. Check with the customer before preparing the contract."}</p></div></div>}
   {o.status==="Cancelled"&&<p className="staff-order-banner" role="status">Cancelled {when(o.cancelled_at)} from {o.cancelled_from_status??"—"} · Reason: {o.cancellation_reason??"Not recorded"}</p>}

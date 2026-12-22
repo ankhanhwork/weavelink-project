@@ -3,9 +3,10 @@ export type Member={order_id:string;order_number:string;order_status:string;quan
 export type Batch={batch_id:string;sku:string;name:string;material:string|null;fabric_color:string;target:number;floor:number;maximum:number;status:string;closes_on:string;closed_on:string|null;signing_deadline:string|null;extended:boolean;
  reserved:number;ready:number;signed:number;earliest_needed_by:string|null;can_confirm:boolean;can_extend:boolean;can_cancel:boolean;members:Member[];
  value:{orders:number;revenue_vnd:number;customer_saving_vnd:number;avoided_setups:number;setup_saving_vnd:number;fabric_saving_vnd:number;coordination_cost_vnd:number;dony_saving_vnd:number};
- sew_together:{order_id:string;order_number:string;quantity:number;due:string;run_delivery:string;fits:boolean}[]};
+ added:{order_id:string;order_number:string;order_status:string;quantity:number;due:string;run_delivery:string|null;fits:boolean;delays_batch:boolean}[];
+ sew_together:{order_id:string;order_number:string;quantity:number;due:string;run_delivery:string;fits:boolean;delays_batch:boolean}[]};
 export type Value={revenue_vnd:number;customer_saving_vnd:number;orders:number;avoided_setups:number;dony_saving_vnd:number;fabric_saving_vnd:number};
-export type Act=(id:string,action:"confirm"|"extend"|"cancel")=>void;
+export type Act=(id:string,action:"confirm"|"extend"|"cancel"|"add-order"|"remove-order",orderId?:string)=>void;
 
 export const LABEL:Record<string,string>={Open:"Open",Shortfall:"Below floor",Signing:"Signing",Confirmed:"Confirmed",Cancelled:"Cancelled",Completed:"Completed"};
 export const live=(b:Batch)=>!["Cancelled","Completed"].includes(b.status);

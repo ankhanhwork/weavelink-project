@@ -17,5 +17,5 @@ export default defineConfig({
   retries: 0,
   timeout: 60_000,
   reporter: [["list"], ["html", { outputFolder: "../../.local/e2e/report", open: "never" }]],
-  use: { ...devices["Desktop Chrome"], trace: "retain-on-failure", screenshot: "only-on-failure", locale: "en-US", timezoneId: "Asia/Ho_Chi_Minh" },
+  use: { ...devices["Desktop Chrome"], channel: process.env.PLAYWRIGHT_CHANNEL, trace: "retain-on-failure", screenshot: "only-on-failure", locale: "en-US", timezoneId: "Asia/Ho_Chi_Minh" },
 });

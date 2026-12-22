@@ -19,7 +19,8 @@ type Listed=Awaited<ReturnType<typeof listBatches>>;
 type Item=Listed[number];
 /** One batch's economics, the same formula for the batch page and the programme total. */
 function batchValue(b:Item,r:BatchRules){
- const n=b.members.length,garments=b.members.reduce((a:number,m:M)=>a+m.quantity,0),fabric=Math.round(r.fabricSavingPct/100*Number(b.unit_cost_vnd??0)*garments),setups=Math.max(0,n-1)*(r.setupCostVnd+r.cuttingCostVnd),coordination=n>1?r.coordinationCostVnd:0;
+ // Added (silent) orders save Dony a setup too; they give the Customer no discount and are not batch revenue.
+ const n=b.members.length+b.added.length,garments=b.members.reduce((a:number,m:M)=>a+m.quantity,0)+b.added.reduce((a:number,m:{quantity:number})=>a+m.quantity,0),fabric=Math.round(r.fabricSavingPct/100*Number(b.unit_cost_vnd??0)*garments),setups=Math.max(0,n-1)*(r.setupCostVnd+r.cuttingCostVnd),coordination=n>1?r.coordinationCostVnd:0;
  return {orders:n,revenue_vnd:b.members.reduce((a:number,m:M)=>a+m.batch_subtotal_vnd,0),customer_saving_vnd:b.members.reduce((a:number,m:M)=>a+m.alone_subtotal_vnd-m.batch_subtotal_vnd,0),
   avoided_setups:Math.max(0,n-1),setup_saving_vnd:setups,fabric_saving_vnd:fabric,coordination_cost_vnd:coordination,dony_saving_vnd:setups+fabric-coordination};
 }
@@ -42,7 +43,7 @@ export async function staffBatchAction(request:Request,id:string){try{
   const result=await batchAction(client,actor,id,b.action,async orderId=>{
    const o=(await client.query("select order_id,status,version from app_private.orders where order_id=$1 for update",[orderId])).rows[0];
    if(o)await cancelOrder(client,actor,o,"Batch signing window ended without a signed contract.");
-  });
+  },b.order_id);
   return Response.json(result,{headers});});
 }catch(e){return fail(e);}}
 

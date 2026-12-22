@@ -66,9 +66,15 @@ export function rotatedBox(p:Pick<Placement,"x_mm"|"y_mm"|"width_mm"|"height_mm"
   return {x_mm:p.x_mm+p.width_mm/2-w/2,y_mm:p.y_mm+p.height_mm/2-h/2,width_mm:w,height_mm:h};
 }
 export function fits(p:Placement,a:Area){const b=rotatedBox(p),e=1e-6;return p.side===a.side&&p.width_mm>0&&p.height_mm>0&&b.x_mm>=-e&&b.y_mm>=-e&&b.x_mm+b.width_mm<=a.width_mm+e&&b.y_mm+b.height_mm<=a.height_mm+e;}
+/** Moves artwork saved against another product version so it keeps its distance from the garment's centre line, which areas are centred on. */
+export function recentre(placements:Placement[],from:Pick<Area,"side"|"width_mm">[],to:Pick<Area,"side"|"width_mm">[]){
+  const width=(areas:typeof from,side:string)=>Math.max(0,...areas.filter(a=>a.side===side).map(a=>Number(a.width_mm)));
+  return placements.map(p=>{const a=width(from,p.side),b=width(to,p.side);return a&&b&&a!==b?{...p,x_mm:Math.round((p.x_mm+(b-a)/2)*1000)/1000}:p;});
+}
 export function printRegion(r:Pick<Rules,"style"|"shapes">,a:Pick<Area,"side"|"width_mm"|"height_mm">):Region{
   if(isSleeve(a.side))return {outline:r.style==="polo"?poloSleeve.outlines[a.side]:undefined,block:[]};
   const zones=region(r.shapes,r.style,a.side,Number(a.width_mm),Number(a.height_mm));
+  if(zones.outline)return zones;
   const outline=(modelOutlines as Record<string,number[][]>)[`${r.style}/${a.side}`];
   return {...zones,outline:outline?.map(([x,y])=>[x+a.width_mm/2,y])};
 }

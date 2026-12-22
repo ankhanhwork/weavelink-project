@@ -2,12 +2,13 @@
 artifact: CRUD Matrix
 step: S2
 generated: 2026-09-28
-sources: docs/spec/docs/function-list.md; docs/spec/specs/spec-MFG-01.md through spec-MFG-12.md; docs/spec/screens/S01 through S50
+synced: 2026-12-22 (spec-sync step 6, checked against supabase/migrations/ and the application code)
+sources: supabase/migrations/; docs/spec/docs/function-list.md; docs/spec/specs/spec-MFG-01.md through spec-MFG-12.md; docs/spec/screens/S01 through S50
 ---
 
 # WeaveLink CRUD Matrix
 
-Ops apply to persisted logical records. Read-only projections and transient objects are identified in Anomalies rather than treated as tables.
+Ops apply to persisted logical records. Entity names follow `data/01-entity-dictionary.md`, which names the table in `supabase/migrations/` that stores each entity. Read-only projections and transient objects are identified in Anomalies rather than treated as tables. Retired functions (F-DES-017, F-DES-018, F-DES-021, F-SYS-003..005) keep their rows with the retirement noted, so the earlier records they created stay traceable.
 
 ## Interactions
 
@@ -56,6 +57,7 @@ Ops apply to persisted logical records. Read-only projections and transient obje
 | F-ACC-008 Soft-delete staff | StaffAccount | U | `spec-MFG-03.md §5 FR-008` |
 | F-ACC-008 Soft-delete staff | Session | U | `spec-MFG-03.md §5 FR-008` |
 | F-ACC-008 Soft-delete staff | AuditEvent | C | `spec-MFG-03.md §5 FR-008` |
+| F-ACC-009 Customer account list | User | R | `spec-MFG-03.md §5 FR-009`; `S51` `/system/customers` |
 | F-PROD-001 Browse catalogue | Product | R | `spec-MFG-04.md §5 FR-001` |
 | F-PROD-001 Browse catalogue | ProductImage | R | `S14-product-catalog.md §3` |
 | F-PROD-002 Product detail | Product | R | `spec-MFG-04.md §5 FR-002` |
@@ -87,7 +89,7 @@ Ops apply to persisted logical records. Read-only projections and transient obje
 | F-PROD-010 Archive/delete product | Product | U,D | `spec-MFG-04.md §5 FR-010`; `spec-MFG-04.md §5.2 BR-005` |
 | F-PROD-011 Visibility change | Product | U | `spec-MFG-04.md §5 FR-011` |
 | F-PROD-012 Product Finder | Product | R | `spec-MFG-04.md §5 FR-012..017` |
-| F-PROD-012 Product Finder | SearchSynonymSet | R | `spec-MFG-04.md §5.2 BR-011` |
+| F-PROD-012 Product Finder | SearchSynonymSet | R | `spec-MFG-04.md §5.2 BR-011`; kept in the repository, not a table |
 | F-PROD-013 AI Compare | Product | R | `spec-MFG-04.md §5 FR-018..025` |
 | F-PROD-013 AI Compare | MaterialProfile | R | `spec-MFG-04.md §5 FR-025` |
 | F-PROD-013 AI Compare | PrintMethod | R | `spec-MFG-04.md §5 FR-023/025` |
@@ -97,6 +99,13 @@ Ops apply to persisted logical records. Read-only projections and transient obje
 | F-PROD-006/008 Save product | ProductIndustry, ProductMaterialColor, SizeChart | C/D (per version) | `spec-MFG-04.md §5.6`; S17–S19 owner decision 2026-11-23 |
 | F-PROD-013 AI Compare | CompareGroup, MaterialPrintOverride | R | `spec-MFG-04.md §5.6.4–5.6.5` |
 | F-PROD-014 Product advisory | PrintMethod | R | `spec-MFG-04.md §5 FR-023/025` |
+| F-PROD-015 Dony AI conversation history | ChatSession | C,R,U,D | `spec-MFG-04.md §5 FR-026`; `catalog_account_conversations` |
+| F-PROD-015 Dony AI conversation history | Product | R | `spec-MFG-04.md §5 FR-026` |
+| F-PROD-016 Category management | CatalogCategory | C,R,U | `spec-MFG-04.md §5 FR-027`; categories are never deleted |
+| F-PROD-016 Category management | CompareGroup | R | `spec-MFG-04.md §5 FR-027` |
+| F-PROD-017 Sales product list | Product | R | `spec-MFG-04.md §5 FR-028` |
+| F-PROD-006/008 Save product | PrintShape, ProductVariantImage | C,U,D (per version) | `spec-MFG-04.md §5 FR-006/008`; `S19-product-design-rules.md §3` |
+| F-PROD-001/002 View catalogue | ProductVariantImage, SubcategoryModelImage | R | `spec-MFG-04.md §5.6.1/5.6.3` |
 | F-DES-001 Design workspace | Product | R | `spec-MFG-05.md §5 FR-001` |
 | F-DES-001 Design workspace | PrintArea | R | `S20-design-tool.md §3` |
 | F-DES-002 Preview design | Asset | R | `spec-MFG-05.md §5 FR-002` |
@@ -125,28 +134,29 @@ Ops apply to persisted logical records. Read-only projections and transient obje
 | F-DES-015 Render mockups | ProductMockupTemplate | R | `spec-MFG-05.md §5 FR-015` |
 | F-DES-015 Render mockups | DesignVersion | R | `spec-MFG-05.md §5 FR-015` |
 | F-DES-016 Virtual try-on | DesignVersion | R | `spec-MFG-05.md §5 FR-016` |
-| F-DES-017 Revision feedback | DesignFeedback | C | `spec-MFG-05.md §5 FR-017`; approved D4 |
-| F-DES-017 Revision feedback | DesignFeedbackAsset | C | `spec-MFG-05.md §5.1 FR-017`; approved D8 |
-| F-DES-017 Revision feedback | Asset | R | `spec-MFG-05.md §5 FR-017` |
-| F-DES-018 Approve design | CustomerApproval | C | `spec-MFG-05.md §5 FR-018` |
-| F-DES-018 Approve design | Design | U | `spec-MFG-05.md §5 FR-018` |
-| F-DES-018 Approve design | DesignRequest | U | `spec-MFG-05.md §5 FR-018` |
+| F-DES-017 Revision feedback (retired 2026-12-20) | DesignFeedback | R | `spec-MFG-05.md §5 FR-017`; legacy rows read-only |
+| F-DES-017 Revision feedback (retired 2026-12-20) | Asset | R | `spec-MFG-05.md §5 FR-017`; attachments in `design_feedback.attachment_ids` |
+| F-DES-018 Approve design (retired 2026-12-20) | CustomerApproval | R | `spec-MFG-05.md §5 FR-018`; legacy rows read-only |
 | F-DES-019 Import design | Design | C | `spec-MFG-05.md §5 FR-019` |
 | F-DES-019 Import design | DesignVersion | C | `spec-MFG-05.md §5 FR-019` |
 | F-DES-020 Confirm customer source | CustomerProvidedConfirmation | C | `spec-MFG-05.md §5 FR-020` |
 | F-DES-020 Confirm customer source | Design | U | `spec-MFG-05.md §5 FR-020` |
-| F-DES-021 Staff reply | StaffReply | C | `spec-MFG-05.md §5 FR-021`; approved D4 |
-| F-DES-021 Staff reply | StaffReplyAsset | C | `spec-MFG-05.md §5.1 FR-021`; approved D8 |
+| F-DES-021 Staff reply (retired 2026-12-20) | StaffReply | R | `spec-MFG-05.md §5 FR-021`; legacy rows read-only |
+| F-DES-022 No-print zone check | PrintShape | R | `spec-MFG-05.md §5 FR-022` |
+| F-DES-022 No-print zone check | DesignPlacement | R | `spec-MFG-05.md §5 FR-022` |
+| F-DES-010 Publish final design | FinalDesignFile | C,U | `spec-MFG-05.md §6 FinalDesignFile`; `design_version_mockups` |
+| F-DES-013 Cancel request | DesignServiceCancellation | C,U | `spec-MFG-05.md §6 DesignServiceCancellation`; cancellation after assignment |
+| F-DES-013 Cancel request | PaymentTransaction | C | `spec-MFG-05.md §6 DesignServiceCancellation`; simulated SERVICE_FEE payment |
 | F-PAY-001 Order workflow model | Design | R | `spec-MFG-06.md §5 FR-001` |
 | F-PAY-001 Order workflow model | Product | R | `spec-MFG-06.md §5 FR-001` |
 | F-PAY-002 Create quote | Quote | C | `spec-MFG-06.md §5 FR-002` |
-| F-PAY-002 Create quote | QuoteSizeQuantity | C | `spec-MFG-06.md §5 FR-002`; approved D2 |
 | F-PAY-002 Create quote | ProductVersion | R | `spec-MFG-06.md §5 FR-002` |
 | F-PAY-002 Create quote | DesignVersion | R | `spec-MFG-06.md §5 FR-002` |
 | F-PAY-003 Create/advance order | Order | C,U | `spec-MFG-06.md §5 FR-003` |
-| F-PAY-003 Create/advance order | OrderSizeQuantity | C | `spec-MFG-06.md §6 Order`; approved D2 |
 | F-PAY-003 Create/advance order | OrderBuyerId | C | `spec-MFG-06.md` Owner decisions 2026-12-18; `S33-order-summary.md` Owner decisions 2026-12-18 |
-| F-PAY-003 Create/advance order | OrderQuoteCycle | C | `spec-MFG-06.md §5.2 BR-015`; approved D5 |
+| F-PAY-003 Create/advance order | Quote | C,U | `spec-MFG-06.md §5.2 BR-015`; sample-revision quote (`order_quotes.revision_cycle`, `replaces_quote_id`) |
+| F-PAY-003 Create/advance order | OrderDesignFiles | C,U | `spec-MFG-06.md §6 OrderDesignFiles`; `spec-MFG-06.md §5.2 BR-022` |
+| F-PAY-003 Create/advance order | FinalDesignFile | R | `spec-MFG-05.md §6 FinalDesignFile` |
 | F-PAY-003 Create/advance order | ProductionSample | C,U | `spec-MFG-06.md §5 FR-003` |
 | F-PAY-003 Create/advance order | OrderTimelineEvent | C | `spec-MFG-06.md §5.2 BR-010` |
 | F-PAY-004 Start payment | PaymentTransaction | C | `spec-MFG-06.md §5 FR-004` |
@@ -158,6 +168,15 @@ Ops apply to persisted logical records. Read-only projections and transient obje
 | F-PAY-006 Payment summary | Order | R | `spec-MFG-06.md §5 FR-006` |
 | F-PAY-006 Payment summary | PaymentTransaction | R | `spec-MFG-06.md §5 FR-006` |
 | F-PAY-006 Payment summary | RefundRecord | R | `spec-MFG-06.md §5 FR-006` |
+| F-PAY-007 Cancellation and cancellation request | CancellationRequest | C,R,U | `spec-MFG-06.md §5 FR-007`; `spec-MFG-06.md §5.2 BR-013` |
+| F-PAY-007 Cancellation and cancellation request | Order | U | `spec-MFG-06.md §5 FR-007` |
+| F-PAY-007 Cancellation and cancellation request | PaymentTransaction | C | `spec-MFG-06.md §5 FR-007`; SERVICE_FEE payment |
+| F-PAY-007 Cancellation and cancellation request | RefundRecord | C | `spec-MFG-06.md §6 OrderRefund` |
+| F-PAY-007 Cancellation and cancellation request | OrderTimelineEvent | C | `spec-MFG-06.md §5 FR-007` |
+| F-PAY-008 Order timer | Order | R,U | `spec-MFG-06.md §5 FR-008`; `run_order_timers` |
+| F-PAY-008 Order timer | OrderTimelineEvent | C | `spec-MFG-06.md §5 FR-008` |
+| F-PAY-008 Order timer | CancellationRequest | U | `spec-MFG-06.md §5 FR-008`; unpaid approved requests expire |
+| F-PAY-008 Order timer | BatchRegistration | R,U | `spec-MFG-06.md §5 FR-008`; sample-response timer |
 | F-ORD-001 List own orders | Order | R | `spec-MFG-07.md §5 FR-001` |
 | F-ORD-002 Order detail | Order | R | `spec-MFG-07.md §5 FR-002` |
 | F-ORD-002 Order detail | OrderBuyerId | R | `spec-MFG-06.md` Owner decisions 2026-12-18; last four digits only |
@@ -195,6 +214,12 @@ Ops apply to persisted logical records. Read-only projections and transient obje
 | F-SALES-008 Pipeline actions | InternalNote | C | `spec-MFG-08.md §5 FR-008` |
 | F-SALES-008 Pipeline actions | AdminReview | C,U | `spec-MFG-08.md §5 FR-008` |
 | F-SALES-008 Pipeline actions | LeadDesignLink | C,U | `spec-MFG-08.md §5 FR-008` |
+| F-SALES-009 Case page | Consultation | R | `spec-MFG-08.md §5 FR-009`; `S54` |
+| F-SALES-009 Case page | DesignRequest | R | `spec-MFG-08.md §5 FR-009` |
+| F-SALES-009 Case page | Order | R | `spec-MFG-08.md §5 FR-009` |
+| F-SALES-009 Case page | SalesCaseFirstOrder | C,R | `spec-MFG-08.md §5 FR-009`; `sales_case_first_orders` |
+| F-SALES-010 CRM customer directory | User | R | `spec-MFG-08.md §5 FR-010`; `S55`/`S56` |
+| F-SALES-010 CRM customer directory | CustomerAssignment | R | `spec-MFG-08.md §5 FR-010` |
 | F-CONTR-001 Find templates | ContractTemplate | R | `spec-MFG-09.md §5 FR-001` |
 | F-CONTR-001 Find templates | Order | R | `spec-MFG-09.md §5 FR-001` |
 | F-CONTR-002 Preview template | ContractTemplate | R | `spec-MFG-09.md §5 FR-002` |
@@ -206,43 +231,49 @@ Ops apply to persisted logical records. Read-only projections and transient obje
 | F-CONTR-005 Ready notice | OutboxEvent | C | `spec-MFG-09.md §5 FR-005` |
 | F-CONTR-006 Manage templates | ContractTemplate | C,R,U | `spec-MFG-09.md §5 FR-006` |
 | F-CONTR-007 Regenerate contract | Contract | C,U | `spec-MFG-09.md §5 FR-007` |
-| F-CONTR-008 Sign contract | SignatureEvidence | C | `spec-MFG-09.md §5 FR-008` |
+| F-CONTR-008 Sign contract | SigningChallenge | C,U | `spec-MFG-09.md §6 SigningChallenge` |
+| F-CONTR-008 Sign contract | SignatureEvidence | C | `spec-MFG-09.md §5 FR-008`; stored in `order_contracts.signature_evidence` |
 | F-CONTR-008 Sign contract | Contract | U | `spec-MFG-09.md §5 FR-008` |
 | F-CONTR-008 Sign contract | Order | U | `spec-MFG-09.md §5.2 BR-005` |
 | F-CONTR-009 Signing notice | OutboxEvent | C | `spec-MFG-09.md §5 FR-009` |
-| F-MER-001 Show production choice | Product | R | `spec-MFG-10.md §5 FR-001` |
-| F-MER-001 Show production choice | ProductionCapacityProfile | R | `spec-MFG-10.md §5.2 BR-004/005` |
-| F-MER-002 Show terms | SystemConfig | R | `spec-MFG-10.md §5 FR-001/002`; `spec-MFG-12.md §5.2 BR-006` |
-| F-MER-003 Save preference | FlexiblePreference | C,U | `spec-MFG-10.md §5 FR-003` |
-| F-MER-003 Save preference | Quote | U | `spec-MFG-10.md §5 FR-003` |
-| F-MER-004 Recommend plans | Order | R | `spec-MFG-10.md §5 FR-004` |
-| F-MER-004 Recommend plans | ProductionBatch | R | `spec-MFG-10.md §5 FR-004` |
-| F-MER-004 Recommend plans | ProductionCapacityProfile | R | `spec-MFG-10.md §5 FR-004` |
-| F-MER-005 Calculate benefit | ProductionBatch | R | `spec-MFG-10.md §5 FR-005` |
-| F-MER-005 Calculate benefit | FlexiblePreference | R | `spec-MFG-10.md §5 FR-005` |
-| F-MER-006 Approve/start plan | ProductionBatch | C,U | `spec-MFG-10.md §5 FR-006` |
-| F-MER-006 Approve/start plan | BatchMembership | C,U | `spec-MFG-10.md §5 FR-006` |
-| F-MER-006 Approve/start plan | IndividualProductionPlan | C,U | `spec-MFG-10.md §5 FR-006`; approved D4 |
-| F-MER-006 Approve/start plan | ProductionReadiness | C,U | `spec-MFG-10.md §5.2 BR-002/003` |
-| F-MER-006 Approve/start plan | Order | U | `spec-MFG-10.md §5.2 BR-006` |
-| F-MER-007 Planning notice | OutboxEvent | C | `spec-MFG-10.md §5 FR-007` |
+| F-MER-001 Batch choice view | Product | R | `spec-MFG-10.md §5 FR-001` |
+| F-MER-001 Batch choice view | Batch | R | `spec-MFG-10.md §5 FR-001` |
+| F-MER-001 Batch choice view | BatchSettings | R | `spec-MFG-10.md §6 BatchSettings` |
+| F-MER-001 Batch choice view | Quote | R | `spec-MFG-10.md §5 FR-001` |
+| F-MER-002 Batch policy view | BatchSettings | R | `spec-MFG-10.md §5 FR-001`; policy version kept in code |
+| F-MER-003 Join batch | Batch | C,U | `spec-MFG-10.md §5 FR-003`; a new batch opens when none fits |
+| F-MER-003 Join batch | BatchRegistration | C | `spec-MFG-10.md §5 FR-003`; one active registration per order |
+| F-MER-003 Join batch | Quote | R | `spec-MFG-10.md §5 FR-003` |
+| F-MER-004 Production planning console | Batch | R | `spec-MFG-10.md §5 FR-004`; `S46` |
+| F-MER-004 Production planning console | BatchRegistration | R | `spec-MFG-10.md §5 FR-004` |
+| F-MER-004 Production planning console | BatchSettings | R,U | `spec-MFG-10.md §6 BatchSettings`; Settings tab |
+| F-MER-004 Production planning console | ProductionHoliday | C,R,D | `spec-MFG-10.md §6 BatchSettings`; holiday list |
+| F-MER-004 Production planning console | ProductionCapacityProfile | C,R,U | `spec-MFG-10.md §6 ProductionCapacityProfile` |
+| F-MER-005 Batch economics estimate | Batch | R | `spec-MFG-10.md §5 FR-005` |
+| F-MER-005 Batch economics estimate | BatchSettings | R | `spec-MFG-10.md §5 FR-005` |
+| F-MER-006 Batch close and confirmation | Batch | U | `spec-MFG-10.md §5 FR-006` |
+| F-MER-006 Batch close and confirmation | BatchRegistration | U | `spec-MFG-10.md §5 FR-006`; roll-over changes `batch_id` |
+| F-MER-006 Batch close and confirmation | Order | U | `spec-MFG-10.md §5 FR-006` |
+| F-MER-006 Batch close and confirmation | Contract | C | `spec-MFG-10.md §5 FR-006`; signing window after close |
+| F-MER-007 Batch status notice and order-alone switch | BatchRegistration | R,U | `spec-MFG-10.md §5 FR-007` |
+| F-MER-007 Batch status notice and order-alone switch | Order | U | `spec-MFG-10.md §6 Order alone switch` |
+| F-MER-007 Batch status notice and order-alone switch | OrderTimelineEvent | C | `spec-MFG-10.md §6 Order alone switch`; `BatchLeftOrderAlone` |
 | F-DA-001 Dashboard | AnalyticsResult | C,R | `spec-MFG-11.md §5 FR-001`; `spec-MFG-11.md §6` |
-| F-DA-001 Dashboard | AnalyticsEvent | R | `spec-MFG-11.md §5.4` |
+| F-DA-001 Dashboard | Order, OrderTimelineEvent, PaymentTransaction | R | `spec-MFG-11.md §5.4`; AnalyticsEvent has no table |
 | F-DA-002 Metric detail | AnalyticsResult | C,R | `spec-MFG-11.md §5 FR-002` |
 | F-DA-003 Export | ExportRequest | C,R,U | `spec-MFG-11.md §5 FR-003`; `spec-MFG-11.md §5.6` |
 | F-DA-003 Export | AnalyticsResult | R | `spec-MFG-11.md §5.6` |
 | F-DA-004 Funnel | ProductEntry | R | `spec-MFG-11.md §5.3/5.4` |
 | F-DA-004 Funnel | JourneyIntent | R | `spec-MFG-11.md §5.3/5.4` |
-| F-DA-004 Funnel | AnalyticsEvent | R | `spec-MFG-11.md §5.4` |
+| F-DA-004 Funnel | Order, Quote | R | `spec-MFG-11.md §5.4`; through the attribution tables |
 | F-DA-004 Funnel | AnalyticsResult | C,R | `spec-MFG-11.md §5 FR-004` |
-| F-DA-006 AI analysis | AnalyticsResult | R | `spec-MFG-11.md §5.5` |
+| F-DA-006 AI analysis | AnalyticsResult | C,R | `spec-MFG-11.md §5.5`; a confirmed plan creates new results |
+| F-DA-006 AI analysis | AnalyticsConversation | C,R,U | `spec-MFG-11.md §5.7`; `analytics_conversations`; no delete action (open question 5) |
 | F-SYS-001 View logs | AuditEvent | R | `spec-MFG-12.md §5 FR-001` |
 | F-SYS-002 Search logs | AuditEvent | R | `spec-MFG-12.md §5 FR-002` |
-| F-SYS-003 Backup console | Backup | R | `spec-MFG-12.md §5 FR-003` |
-| F-SYS-004 Run backup | Backup | C,U | `spec-MFG-12.md §5 FR-004` |
-| F-SYS-005 Restore | Backup | R | `spec-MFG-12.md §5 FR-005` |
-| F-SYS-005 Restore | RestoreJournal | C,U | `spec-MFG-12.md §5 FR-005`; `spec-MFG-12.md §5.2 BR-004` |
-| F-SYS-005 Restore | Session | U | `spec-MFG-12.md §5.2` restore success rule |
+| F-SYS-003 Backup console (retired 2026-12-22) | Backup | — | `spec-MFG-12.md §5 FR-003`; no table |
+| F-SYS-004 Run backup (retired 2026-12-22) | Backup | — | `spec-MFG-12.md §5 FR-004`; no table |
+| F-SYS-005 Restore (retired 2026-12-22) | RestoreJournal | — | `spec-MFG-12.md §5 FR-005`; no table |
 | F-SYS-006 Settings form | SystemConfig | R | `spec-MFG-12.md §5 FR-006` |
 | F-SYS-007 Save configuration | SystemConfig | C | `spec-MFG-12.md §5 FR-007`; versioned activation |
 | F-SYS-007 Save configuration | AuditEvent | C | `spec-MFG-12.md §5 FR-007` |
@@ -252,55 +283,72 @@ Ops apply to persisted logical records. Read-only projections and transient obje
 
 | Entity | Created by | Read by | Updated by | Deleted by |
 |---|---|---|---|---|
-| User | F-USER-002, F-ACC-004 | F-USER-001/004/005/008, F-PROF-001/002/004 | F-USER-011, F-PROF-003/005 | — |
+| User | F-USER-002, F-ACC-004 | F-USER-001/004/005/008, F-PROF-001/002/004, F-ACC-009, F-SALES-010 | F-USER-011, F-PROF-003/005 | — |
 | StaffAccount | F-ACC-004 | F-USER-004/005, F-ACC-001/002/005/007 | F-ACC-006/008 | Soft-delete through F-ACC-008 |
-| Session | F-USER-005 | — | F-USER-006/011, F-PROF-005, F-ACC-006/008, F-SYS-005 | — |
+| Session | F-USER-005 (Supabase Auth) | — | F-USER-006/011, F-PROF-005, F-ACC-006/008 | — |
 | OneTimeToken | F-USER-003/009, F-PROF-003 | F-USER-010 | F-USER-003/009/011 | — |
 | Notification | Owning outbox projection | F-USER-012 | F-USER-013 | — |
 | OutboxEvent | Notification-producing functions | Worker projection | Delivery worker | — |
 | StaffInvitation | F-ACC-003/004 | — | F-ACC-003 | — |
 | Product and normalized children | F-PROD-006 | F-PROD-001..014, F-DES-001/002, F-PAY-001/002 | F-PROD-008/011 | Draft hard-delete only; otherwise archive |
 | Asset/ProductImage | Upload/save/generate functions | Product, design, contract and evidence functions | Scan/lifecycle processing | No unsupported deletion rule |
-| SearchSynonymSet | Seed/admin source not specified | F-PROD-012 | Administration not specified | — |
+| SearchSynonymSet | Repository file (no table) | F-PROD-012 | Code change | — |
+| CatalogCategory/CompareGroup | Seed; F-PROD-016 | F-PROD-001/003/013/016 | F-PROD-016 | Never deleted |
+| PrintShape/ProductVariantImage/SubcategoryModelImage | F-PROD-006/008 | F-PROD-001/002, F-DES-001/022 | F-PROD-008 | Per version |
+| ChatSession | F-PROD-015 | F-PROD-015 | F-PROD-015 | Deleted with the user; the Customer can delete a conversation |
 | PrintMethod/MaterialProfile | Seed/reference source | F-PROD-013/014 | Administration not specified | — |
-| Design/DesignVersion/Placement | F-DES-003/010/019 | F-DES-004/015/016, F-PAY-001/002 | F-DES-010/018/020 | — |
-| DesignRequest | F-DES-006 | F-DES-004/009, F-ACC-007 | F-DES-007/012/013/018, F-SALES-003 | — |
-| DesignFeedback/StaffReply and their Asset links; Approval/Confirmation | F-DES-017/021/018/020 | Collaboration detail views | Append-only | — |
-| Quote and QuoteSizeQuantity | F-PAY-002 | F-PAY-003, F-MER-003 | F-MER-003 replacement | — |
-| Order and OrderSizeQuantity | F-PAY-003 | F-PAY-004/006, F-ORD-001/002/005, contract/merge functions | Payment, fulfilment, contract and planning functions | — |
+| Design/DesignVersion/Placement | F-DES-003/010/019 | F-DES-004/015/016/022, F-PAY-001/002 | F-DES-010/020 | — |
+| FinalDesignFile | F-DES-010 | F-DES-004, F-PAY-003 | F-DES-010 | — |
+| DesignServiceCancellation | F-DES-013 | Design request views, Sales Admin | F-DES-013 | — |
+| DesignRequest | F-DES-006 | F-DES-004/009, F-ACC-007, F-SALES-009 | F-DES-007/012/013, F-SALES-003 | — |
+| DesignFeedback/StaffReply/CustomerApproval (legacy) | No longer created (F-DES-017/018/021 retired) | Design detail views | — | — |
+| CustomerProvidedConfirmation | F-DES-020 | Design detail views | Append-only | — |
+| Quote (sizes in `request_json`) | F-PAY-002, F-PAY-003 (sample revision) | F-PAY-003, F-MER-001/003 | F-PAY-003 | — |
+| Order (sizes in `size_quantities`) | F-PAY-003 | F-PAY-004/006/008, F-ORD-001/002/005, F-SALES-009, contract and batch functions | Payment, cancellation, timer, fulfilment, contract and batch functions | — |
+| OrderDesignFiles | F-PAY-003 | F-ORD-002, staff order pages | F-PAY-003 | — |
+| CancellationRequest | F-PAY-007 | F-ORD-002, Sales Admin order pages | F-PAY-007/008 | — |
 | OrderBuyerId | F-PAY-003 | F-ORD-002, F-CONTR-003 | No change after ordering | — |
-| OrderQuoteCycle/ProductionSample | F-PAY-003 | Order detail/contract generation | F-PAY-003 | — |
-| PaymentTransaction/RefundRecord | F-PAY-004/F-PAY-005 | F-PAY-005/006, F-ORD-002 | F-PAY-005 | — |
+| ProductionSample | F-PAY-003 | Order detail/contract generation | F-PAY-003 | — |
+| PaymentTransaction/RefundRecord | F-PAY-004/005/007, F-DES-013 | F-PAY-005/006, F-ORD-002, F-DA-001 | F-PAY-005 | — |
 | OrderTimelineEvent | Order/payment/fulfilment transitions | F-ORD-002, analytics projection | Append-only | — |
 | Consultation and CRM children | F-SALES-003/008 or approved S27 lead action | F-SALES-001/002/005/006/007 | F-SALES-003/008 | — |
 | ContractTemplate | F-CONTR-006 | F-CONTR-001/002 | F-CONTR-006 | Archive only |
-| Contract/SignatureEvidence | F-CONTR-003/004/007/008 | F-ORD-002 and contract views | F-CONTR-004/007/008 | Void/supersede only |
-| FlexiblePreference | F-MER-003 | F-MER-005 | F-MER-003 | — |
-| ProductionReadiness/Plan/Batch/Membership | F-MER-006 | F-MER-004/005/006 | F-MER-006 | Release membership before start only |
-| ProductionCapacityProfile | Approved S19 write | F-MER-001/004/006 | Approved S19 write | Inactivation/versioning only |
-| ProductEntry/JourneyIntent/AnalyticsEvent | Validated collector/owning events | F-DA-001/004 | Append-only | Retention cleanup only |
-| AnalyticsResult | F-DA-001/002/004 | F-DA-001/002/003/004/006 | — | Seven-day expiry cleanup |
+| Contract/SignatureEvidence | F-CONTR-003/004/007/008, F-MER-006 | F-ORD-002 and contract views | F-CONTR-004/007/008 | Void/supersede only |
+| SigningChallenge | F-CONTR-008 | F-CONTR-008 | F-CONTR-008 (used once) | Expires after 10 minutes |
+| SalesCaseFirstOrder | F-SALES-009 | F-SALES-009 | — | — |
+| Batch/BatchRegistration | F-MER-003 | F-MER-001/004/005/007, F-PAY-008 | F-MER-003/006/007, F-PAY-008 | — |
+| BatchSettings/ProductionHoliday | Seed; F-MER-004 | F-MER-001/002/004/005 | F-MER-004 | Holidays can be removed |
+| FlexiblePreference (legacy) | No longer created | Order detail of older orders | — | — |
+| ProductionReadiness/IndividualProductionPlan/ProductionBatch/BatchMembership (legacy) | No longer created | Order detail of older orders | — | — |
+| ProductionCapacityProfile | F-MER-004 | F-MER-001/004/006 | F-MER-004 | Inactivation/versioning only |
+| ProductEntry/JourneyIntent (and attribution rows) | Validated collector/owning events | F-DA-001/004 | Append-only | Retention cleanup only |
+| AnalyticsConversation | F-DA-006 | F-DA-006 | F-DA-006 | Only with the account |
+| AnalyticsResult | F-DA-001/002/004/006 | F-DA-001/002/003/004/006 | — | Seven-day expiry cleanup |
 | ExportRequest | F-DA-003 | F-DA-003 | F-DA-003 worker | Seven-day expiry cleanup |
 | AuditEvent | Business/system actions | F-SYS-001/002 | Append-only | 365-day retention cleanup |
-| Backup | F-SYS-004 | F-SYS-003/005 | F-SYS-004 worker | Retention cleanup |
-| SystemConfig | F-SYS-007 | F-MER-002, F-SYS-006 | New version, not in-place | — |
-| RestoreJournal | F-SYS-005 | Restore/reconciliation worker | F-SYS-005 | — |
+| Backup (retired) | — | — | — | — |
+| SystemConfig | F-SYS-007 | F-SYS-006 | New version, not in-place | — |
+| RestoreJournal (retired) | — | — | — | — |
 
 ## Anomalies
 
 | Kind | Entity or function | Hypothesis (missing function / surplus entity) | Resolution |
 |---|---|---|---|
-| Entity with no C | SearchSynonymSet | Missing administration function | Retain as a versioned seed/reference entity; storage/administration remains a Plan decision (`spec-MFG-04.md §10 Q3`). |
+| Entity with no C | SearchSynonymSet | Missing administration function | Kept in the repository (`apps/storefront/src/lib/search-config.ts`), not a table; changed by a code change (spec-MFG-04 open question resolved in spec sync). |
 | Entity with no C | PrintMethod, MaterialProfile, ProductMockupTemplate | Missing administration function | Retain as seeded reference data because product comparison/mockup functions require them; do not invent admin functions. |
-| Entity with no C | ProductionCapacityProfile | Missing function in function list | The approved S19 extension is its write surface (`S19-product-design-rules.md §Deferred production-flexibility fields`). |
+| Entity with no C | ProductionCapacityProfile | Missing function in function list | Written on the S46 Settings tab through F-MER-004 (`save_capacity_profile`). |
 | Entity with no C/U/D | StaffWorkSummary | Surplus persisted entity | Treat as a derived read projection, not a table or CSV (approved D1). |
 | Entity with no C/U/D | ProductSearchIndex | Surplus mandated table | Treat as a logical derived projection; physical storage is a Plan decision (approved D1). |
-| Entity with no C/U/D | MergeRecommendation | Surplus persisted entity | Treat as a transient calculation that reserves nothing (approved D1). |
-| Entity with no C/U/D | TryOnSessionJob, AIAnalysisResult | Surplus persisted entity | Keep session-memory only as explicitly required; no table/CSV (approved D1). |
+| Entity with no C/U/D | MergeRecommendation, BatchJoinBlock | Surplus persisted entity | Derived; no table. BatchJoinBlock counts Expired registrations (`batch_expired_count`). |
+| Entity with no C/U/D | TryOnSessionJob | Surplus persisted entity | Keep session-memory only as explicitly required; no table/CSV (approved D1). |
+| Declared entity untouched | AIAnalysisResult | Missing persistence decision | Resolved 2026-12-22: a final answer is an entry of `analytics_conversations.exchanges` (spec-MFG-11 D-04). |
 | Function touching no entity | F-USER-007 Recovery form | Missing function | Screen-only function; no persisted interaction required. |
 | Function touching no entity | Static About/Contact screens | Missing function | Static content; intentionally outside business data CRUD. |
 | Multiple creators | Notification | Ownership unclear | Owning modules create OutboxEvent; MFG-01 projection creates the recipient Notification, separating ownership (approved D4). |
 | Multiple creators | AuditEvent | Ownership unclear | Events originate across modules but MFG-12 owns schema, redaction and retention. |
 | Declared entity untouched | SystemCapability | Surplus entity | Derive from active StaffAccount and User capability; no separate table (approved D1/D3). |
-| Declared entity untouched | ChatSession/ChatMessage | Missing persistence decision | Exclude from persisted model/CSV until the Plan decision; the five-turn behavior remains a transient contract (approved D1). |
-
+| Declared entity untouched | ChatMessage | Missing persistence decision | Resolved: ChatSession is stored in `catalog_account_conversations` (F-PROD-015) and ChatMessage is an entry of its `exchanges` array. |
+| Retired function | F-DES-017, F-DES-018, F-DES-021 | Surplus entities | DesignFeedback, StaffReply and CustomerApproval are legacy tables read only for older designs; no function creates rows. |
+| Retired function | F-SYS-003..005 | Surplus entities | Backup and RestoreJournal have no table (retired 2026-12-22). |
+| Entity with no function | Legacy v4.2 production tables | Surplus entities | `flexible_preferences`, `production_readiness`, `individual_production_plans`, `production_batches`, `batch_memberships` and the three notice tables stay for older orders only (`20261218090000_batch_production.sql`). |
+| Entity with no C/U/D | AnalyticsEvent | Surplus entity | No table; analytics reads `orders`, `order_events`, `payment_attempts` and the attribution tables directly. |

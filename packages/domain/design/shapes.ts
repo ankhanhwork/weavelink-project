@@ -1,12 +1,15 @@
 import {noPrintZones} from "./no-print.ts";
-// Shape points are millimetres from the surface's top centre. Historical allow rows are retained for old snapshots.
+// Shape points are millimetres from the surface's top centre. Historical allow rows are retained for old snapshots
+// and stay unused; only an allow row with this label is enforced, so designs saved on earlier versions keep their own limits.
+export const PRINT_BOUNDARY = "Print boundary";
 export type Shape = {side:"Front"|"Back";mode:"allow"|"block";label:string;points:number[][]};
 export type Region = {outline?:number[][];block:{label:string;points:number[][]}[]};
 export const inside=(p:number[],pts:number[][])=>{let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [xi,yi]=pts[i],[xj,yj]=pts[j];if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)c=!c;}return c;};
 export function region(shapes:Shape[]|undefined,style:string|null|undefined,side:"Front"|"Back",areaWidth:number,areaHeight:number):Region{
-  const own=(shapes??[]).filter(s=>s.side===side&&s.mode==="block");
-  if(!own.length)return {block:noPrintZones(style,side,areaWidth,areaHeight).map(z=>({label:z.label,points:[[z.x_mm,z.y_mm],[z.x_mm+z.width_mm,z.y_mm],[z.x_mm+z.width_mm,z.y_mm+z.height_mm],[z.x_mm,z.y_mm+z.height_mm]]}))};
-  return {block:own.map(s=>({label:s.label||"No-print area",points:s.points.map(p=>[p[0]+areaWidth/2,p[1]])}))};
+  const own=(shapes??[]).filter(s=>s.side===side&&s.mode==="block"),toArea=(points:number[][])=>points.map(p=>[p[0]+areaWidth/2,p[1]]);
+  const boundary=(shapes??[]).find(s=>s.side===side&&s.mode==="allow"&&s.label===PRINT_BOUNDARY),outline=boundary&&toArea(boundary.points);
+  if(!own.length)return {outline,block:noPrintZones(style,side,areaWidth,areaHeight).map(z=>({label:z.label,points:[[z.x_mm,z.y_mm],[z.x_mm+z.width_mm,z.y_mm],[z.x_mm+z.width_mm,z.y_mm+z.height_mm],[z.x_mm,z.y_mm+z.height_mm]]}))};
+  return {outline,block:own.map(s=>({label:s.label||"No-print area",points:toArea(s.points)}))};
 }
 const cross=(a:number[],b:number[],c:number[])=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 const within=(a:number,b:number,x:number)=>x>=Math.min(a,b)-1e-7&&x<=Math.max(a,b)+1e-7;

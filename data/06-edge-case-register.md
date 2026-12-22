@@ -61,8 +61,45 @@ The rows below cover business rules that create, constrain or prohibit persisted
 | MFG-08 BR-001–BR-011 | `13_customer_assignments.csv`; `12_consultations.csv`; `22_admin_reviews.csv` through `54_interaction_logs.csv` | Active assignment uniqueness, stage history, scoped design, interaction/note/review fixtures are present. |
 | MFG-09 BR-001–BR-005 | `03_contract_templates.csv`; `40_contracts.csv`; `41_signature_evidence.csv` | Template/contract state variants, immutable signed evidence and sample-bound contract fixtures are present. |
 | MFG-10 BR-001–BR-010 | `56_flexible_preferences.csv`; `65_production_readiness.csv`; batch/plan tables | Flexible policy/incentive, readiness, capacity, batch, membership and individual-plan fixtures are present. |
-| MFG-11 BR-001–BR-011 | `01_analytics_results.csv`; `17_product_entries.csv`; `24_journey_intents.csv`; `38_analytics_events.csv`; `14_export_requests.csv` | Result metadata, linked evidence and export lifecycle are available; no fabricated persistent AI conversation exists. |
+| MFG-11 BR-001–BR-011 | `01_analytics_results.csv`; `17_product_entries.csv`; `24_journey_intents.csv`; `38_analytics_events.csv`; `14_export_requests.csv` | Result metadata, linked evidence and export lifecycle are available; AI chats (`analytics_conversations`) have no seed. |
 | MFG-12 BR-001–BR-006 | `10_audit_events.csv`; `11_backups.csv`; `21_system_configs.csv`; `33_restore_journals.csv`; `05_outbox_events.csv` | Redacted audit states, backup/restore outcomes, secret references and ConfigChanged notice fixture are present. |
+
+## Database-constraint coverage (`supabase/migrations/`)
+
+Added on 2026-12-22 (spec-sync step 6). The running database enforces the edge cases below whatever the seed contains; each is a `CHECK`, unique index or foreign key in `supabase/migrations/` and is listed per table in `data/04-data-model.md`.
+
+| Edge case | Table and constraint | Expected outcome |
+|---|---|---|
+| Duplicate email, SKU, order number, material label/code, print method name/code | `users`, `products`, `orders`, `material_profiles`, `print_methods` unique constraints | Second insert rejected. |
+| Contract template name differing only in case or outer spaces | `contract_templates` unique index on `lower(btrim(name))` | Rejected as a duplicate. |
+| Second Pending payment for the same order and purpose | `payment_attempts` partial unique index where `status = 'Pending'` | Rejected; purposes are `DEPOSIT`, `BALANCE`, `SERVICE_FEE` only. |
+| Second open lead for one Customer | `sales_consultations` partial unique index on `customer_id` outside `CLOSED_WON`/`CLOSED_LOST` | Rejected. |
+| Second active Sales assignment for one Customer | `customer_assignments` partial unique index where `active` | Rejected. |
+| Second Pending or Approved cancellation request for one order | `cancellation_requests` | Rejected (BR-013). |
+| Second open design-service cancellation (Requested, AwaitingPayment, Paid) for one order or request; both or neither of `order_id` and `design_request_id` | `design_service_cancellations` | Rejected. |
+| Citizen ID not exactly 12 digits | `order_buyer_ids.citizen_id` check | Rejected; leading zeros kept. |
+| Quote expiry other than 30 minutes; non-zero tax | `order_quotes` checks | Rejected. |
+| Contract deposit other than 50%; design fee above contract total | `order_contracts` checks | Rejected. |
+| Signing challenge older than 10 minutes or created more than 5 minutes after password re-entry | `contract_signing_challenges` checks | Rejected. |
+| Batch target outside 11..300; registration quantity outside 10..299; alone subtotal below batch subtotal | `batches`, `batch_registrations`, `batch_settings` checks | Rejected. |
+| Sample Shipped/Approved without carrier, tracking and dispatch time; revision reason outside 10..1000 characters | `order_samples` checks | Rejected. |
+| Analytics result expiry other than 168 hours | `analytics_results` check | Rejected. |
+| Outbox payload over 4096 bytes; audit details over 2048 bytes | `outbox_events`, `audit_events` checks | Rejected. |
+| Login over 5 attempts per 15 minutes; registration over 10 per hour; verification email over 3 per hour | `login_limits`, `registration_limits`, `verification_limits` | Request refused. |
+
+## Seed values that no longer match the migrations
+
+The seed in `data/seed/` was not regenerated in spec sync (`data/seed/` is out of scope); see C-19 in `docs/build/spec-sync.md`. Until then, these seed values differ from the running database:
+
+| Seed file (table name in the seed) | Seed value | Current database rule |
+|---|---|---|
+| `staff_invitations`, `one_time_tokens` | StaffInvitation token valid 48 hours | Invitation valid 24 hours (`20261112150000_supabase_auth_staff_invitations.sql`). |
+| `contract_templates` | Status `Published` | Status `{Draft,Active,Archived}`; `contract_template_versions` holds each body. |
+| `contracts` (`order_contracts`) | Status `Draft` | Status `{Ready,Signed,Superseded,Voided}`. |
+| `payment_transactions` (`payment_attempts`) | Status `Expired`; no `SERVICE_FEE` purpose | Status `{Pending,Succeeded,Failed}`; purpose adds `SERVICE_FEE`. |
+| `consultations` (`sales_consultations`) | Model `B2B`/`B2B2C`/`Unclassified`; stages `LeadIn`, `Qualified` and similar | Model `{BusinessBuyer,ResellerShop,Individual}` or empty; stages `LEAD_IN` … `CLOSED_LOST`. |
+| `backups`, `restore_journals`, `analytics_events`, `search_synonym_sets`, `signature_evidence`, size-quantity and quote-cycle files | Rows present | No table; retired or stored in another table. |
+| — | No rows | New tables without seed: `batches`, `batch_registrations`, `batch_settings`, `production_holidays`, `cancellation_requests`, `design_service_cancellations`, `order_design_files`, `design_version_mockups`, `contract_template_versions`, `contract_signing_challenges`, `sales_case_first_orders`, `print_shapes`, `product_variant_images`, `subcategory_model_images`, `catalog_account_conversations`, `analytics_conversations` and the analytics attribution tables. |
 
 ## Regeneration proof
 
@@ -72,3 +109,4 @@ The rows below cover business rules that create, constrain or prohibit persisted
 - Expected output: 75 CSV files and 744 rows; validation runs before write and reports every assertion as `PASS`.
 - Load command: `uv run data/schema/load_seed.py --database data/schema/weavelink-midterm.db`
 - Cross-artifact command: `uv run data/tools/check_data_package.py` and `uv run data/tools/check_end_to_end_traceability.py`
+- Status on 2026-12-22: the data model now follows `supabase/migrations/` (103 tables); `check_data_package.py` reports a count mismatch against the 75-table seed until the seed, `data/schema/` and the checker are regenerated (C-19).

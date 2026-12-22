@@ -63,7 +63,7 @@ export async function readRequest(request:Request,id:string){
         from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id
         where d.source_design_request_id=$1 and d.customer_id=$2 and v.source in ('DonyDesign','DonyTechnicalAdjustment') and v.review_state='Approved'
         order by v.created_at desc,v.design_version_id`,[id,actor])).rows;
-      return Response.json({request:{...row,attachment_ids:assets.map(a=>a.asset_id),shared_versions,can_cancel:canCancelRequest(row.state,row.assigned?"assigned":null)}},{headers});
+      return Response.json({request:{...row,attachment_ids:assets.map(a=>a.asset_id),shared_versions,can_cancel:canCancelRequest(row.state,row.assigned?"assigned":null,row.accepted_fee_version??null)}},{headers});
     });
   }catch(error){return designFailure(error);}
 }
@@ -123,10 +123,10 @@ export async function cancelRequest(request:Request,id:string){
       const body=object(await designBody(request),["expected_version"]),key=request.headers.get("Idempotency-Key"),payload={action:"cancel-design-request",id,body};
       if(!Number.isSafeInteger(body.expected_version)||Number(body.expected_version)<1)throw new DesignError(422,"INVALID_VERSION","Supply the current request version.");
       const previous=await replay(client,actor,key,payload);if(previous)return Response.json(previous,{headers});
-      const row=(await client.query("select state,version,assignee_staff_id from app_private.design_requests where design_request_id=$1 and customer_id=$2 for update",[id,actor])).rows[0];
+      const row=(await client.query("select state,version,assignee_staff_id,accepted_fee_version from app_private.design_requests where design_request_id=$1 and customer_id=$2 for update",[id,actor])).rows[0];
       if(!row)throw new DesignError(404,"NOT_FOUND","Request not found.");
       if(row.state!=="Cancelled"){
-        if(row.version!==body.expected_version||!canCancelRequest(row.state,row.assignee_staff_id))throw new DesignError(409,"REQUEST_CONFLICT","Request changed or is already assigned. Reload its current state.");
+        if(row.version!==body.expected_version||!canCancelRequest(row.state,row.assignee_staff_id,row.accepted_fee_version))throw new DesignError(409,"REQUEST_CONFLICT","Request changed or is already assigned. Reload its current state.");
         await client.query("update app_private.design_requests set state='Cancelled',version=version+1,updated_at=now() where design_request_id=$1",[id]);
         await notify(client,id,true);
       }

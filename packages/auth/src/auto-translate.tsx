@@ -15,8 +15,10 @@ function walk(root: Node, text: Translator) {
   if (root.nodeType === Node.TEXT_NODE) return fixText(root as Text, text);
   if (root.nodeType !== Node.ELEMENT_NODE) return;
   const el = root as Element;
-  if (SKIP.has(el.tagName) || el.closest("[data-no-translate]")) return;
-  fixAttrs(el, text);
+  if (el.closest("[data-no-translate]")) return;
+  // A textarea keeps what the user typed; its placeholder and label are interface wording.
+  if (!SKIP.has(el.tagName) || el.tagName === "TEXTAREA") fixAttrs(el, text);
+  if (SKIP.has(el.tagName)) return;
   el.childNodes.forEach(node => walk(node, text));
 }
 function fixText(node: Text, text: Translator) {

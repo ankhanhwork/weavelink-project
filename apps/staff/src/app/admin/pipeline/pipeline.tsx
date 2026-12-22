@@ -30,7 +30,10 @@ const modelLabel=(v:string|null|undefined)=>v==="BusinessBuyer"?"Business Buyer"
 const when=(t?:string|null)=>t?new Date(t).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
 const day=(t?:string|null)=>t?new Date(`${t.slice(0,10)}T00:00:00+07:00`).toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
 /** Expired session: sign in again and return to this exact board/lead (the login API validates return_to). */
-const signIn=()=>location.assign(`/staff/login?return_to=${encodeURIComponent(location.pathname+location.search)}`);
+export function signInAfterExpiry(unsaved=false){
+ const params=new URLSearchParams({return_to:location.pathname+location.search,reason:unsaved?"unsaved":"expired"});
+ location.assign(`/staff/login?${params}`);
+}
 /** Stages where Sales works the customer by hand (the later ones follow the order). */
 
 /** Moves a lead may take from here; the server re-checks every gate (S27 TR-01..TR-09). */
@@ -50,8 +53,8 @@ export function useLeadCommand(salesView:boolean){
   let key=keys.current.get(payload);if(!key){key=crypto.randomUUID();keys.current.set(payload,key);}
   try{
    const r=await fetch(`/api/sales/pipeline${scope}`,{method:"POST",headers:{"content-type":"application/json","idempotency-key":key},body:payload});
+   if(r.status===401){signInAfterExpiry(true);return false;}
    const b=await r.json();
-   if(r.status===401){signIn();return false;}
    if(!r.ok){if(r.status===409)window.dispatchEvent(new Event("lead:refresh"));throw Error(b.error.message);}
    window.dispatchEvent(new Event("lead:refresh"));return true;
   }catch(e){setError(e instanceof Error?e.message:"Could not save the case.");return false;}
@@ -136,7 +139,7 @@ function LeadPanel({id,requestId,salesView,admin,converted,header,order,facts,co
  const[side,setSide]=useState<"all"|"talk"|"notes">("all"),[more,setMore]=useState(false),[route,setRoute]=useState(false),[popup,setPopup]=useState<{step?:Step}|null>(null);
  const{quotes,canPrice,reload}=useQuoteRequests();
  const latest=useRef(0);
- const fetchDetail=useCallback(async()=>{const run=++latest.current,r=await fetch(`/api/sales/pipeline/${id}${salesView?"?scope=sales":""}`,{cache:"no-store"}),b=await r.json();if(run!==latest.current)return;if(r.status===401){signIn();return;}if(!r.ok){if(r.status<500)setDetail(undefined);setError(r.status===404?"This lead is not in your scope (it may have been reassigned). Close this panel to continue.":`${b.error.message}`);return;}setError("");setDetail(b);},[id,salesView]);
+ const fetchDetail=useCallback(async()=>{const run=++latest.current,r=await fetch(`/api/sales/pipeline/${id}${salesView?"?scope=sales":""}`,{cache:"no-store"});if(r.status===401){if(run===latest.current)signInAfterExpiry();return;}const b=await r.json();if(run!==latest.current)return;if(!r.ok){if(r.status<500)setDetail(undefined);setError(r.status===404?"This lead is not in your scope (it may have been reassigned). Close this panel to continue.":`${b.error.message}`);return;}setError("");setDetail(b);},[id,salesView]);
  useEffect(()=>{const f=()=>void fetchDetail().catch(()=>{});f();window.addEventListener("lead:refresh",f);return()=>window.removeEventListener("lead:refresh",f);},[fetchDetail]);
  const act:Command=async body=>{const ok=await command(body);if(ok)await fetchDetail();return ok;};
  const l=detail?.lead;
@@ -165,7 +168,7 @@ function LeadPanel({id,requestId,salesView,admin,converted,header,order,facts,co
   step("Contacted",1,contactNeed,()=>void onMove(l,"CONTACTED")),
   step("Design",2,designNeed,()=>{if(reopen)void onMove(l,"DESIGN_CONSULTATION");else setRoute(true);}),
   step("Quotation",3,quoteNeed,()=>void toQuote()),
-  step("Closing",4,follows,()=>{}),step("Production and delivery",5,follows,()=>{}),step("Completed",6,follows,()=>{})];
+  step("Contract & deposit",4,follows,()=>{}),step("Production and delivery",5,follows,()=>{}),step("Completed",6,follows,()=>{})];
  steps[0]!.run=undefined;for(const s of steps.slice(4))s.run=undefined;
 
  const owner=admin&&!shut&&l.customer_model
