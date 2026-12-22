@@ -169,7 +169,7 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | S08 | Dony employee CRM login and invitation acceptance | Must | `screens/S08-staff-login.md` |
 | S48 | Dony Staff Accounts (`/system/staff`) and Add employee (`/system/staff/new`) | Could | `screens/S48-staff-accounts.md` |
-| — | Customer accounts (`/system/customers`), read-only | Could | Screen spec to be added in step 2 |
+| S51 | Customer accounts (`/system/customers`), read-only | Could | `screens/S51-customer-accounts.md` |
 
 ## 8. Success criteria (mandatory)
 
