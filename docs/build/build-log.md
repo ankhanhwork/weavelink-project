@@ -8780,3 +8780,24 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Updated tools/aut_cases.mjs and both case registers. The first mapping check failed on 10 missing files. The final mapping covered 97 files exactly once across 17 groups. Both builds, workspace typecheck, 554/554 tests and all seven [Staff browser checks](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-004_2026-12-22/result.md) passed. The Staff build still warns about tracing demo images. An initial image 503 under a custom server at repo root did not recur under next start from apps/staff. There were no serious or critical axe findings or page overflow across 58 final viewport checks. Six are exploratory only.
 - [Sales Admin](../testing/test_evidence/staff/03_e2e/ST-E2E-001_sales-admin-screens-hosted/run-002_2026-12-22/result.md) 12/12 and [Sales](../testing/test_evidence/staff/03_e2e/ST-E2E-002_sales-screens-hosted/run-001_2026-12-22/result.md) 6/6 passed on Production 91f94c12 using automated demo sessions. Both ended with logout 200 then session 401. Updated Staff report, defect history, 31 result records and plan TX-1/7/8.
 - Local and hosted app reads, demo authentication and sample PDF preview only. Lead and order saves intercepted after real logout. No business writes, migration, workflow, AI, emails or deployment. Native SVG delivery with a stored order, manual sign-in and visual review, System Admin scope decision, AI budget, full release regression, release of the new fixes and independent verification remain open. No defect advanced to Verified.
+
+## 2026-12-22 20:01 +07:00 — ak / Claude Code — dev-ak-order-email-prd — PRD matches the order email decision
+
+- Owner confirmed in chat that order placed and delivery verified also send email (PR #213). `docs/prd.md` M-11 updated to match; the module and screen specs were already updated in PR #213.
+- Changed files: `docs/prd.md`, this log. Branch starts from the PR #213 head.
+- Then, on the owner's explicit request: `data/01-entity-dictionary.md` and `data/04-data-model.md` (same sentence updated). Empty `SMTP_USER`/`SMTP_PASSWORD` added to the ignored `.env` for localhost testing.
+- Checks: `npm ci`; `tests/order-emails.test.mjs` 4/4. Read-only: the owner added `SMTP_USER`/`SMTP_PASSWORD` to Vercel Production of both apps (names confirmed); PR #213 `verify` check passes, Vercel Preview blocked because the author is not in the Vercel team. No email sent, no cloud change.
+- Remaining: owner fills `.env` for the localhost test; merge PR #213 and release; optional Supabase activation template; real-inbox test.
+
+## 2026-12-22 — ak / Claude Code — dev-ak-order-email-prd — Localhost order email test
+
+- Gmail SMTP login with `.env` succeeded. Storefront run on port 3020 (3000 held by another copy of the project); temporary launch entry removed afterwards.
+- Demo Customer placed test order SO-2026-0133 (10 pcs, order alone) through the screens with the project mailbox as contact email: `POST /api/orders` 201, no `order_email_failed` log.
+- One `[TEST]` delivery email rendered from that order with made-up carrier/payment values was accepted by SMTP; no delivery was recorded in the database.
+- Not verified: inbox arrival and appearance (owner to check); delivery recording by Staff with email on. Email images are not on `main` yet.
+- Data left: SO-2026-0133 (`PendingContract`) in the class database.
+
+## 2026-12-22 — ak / Claude Code — dev-ak-order-email-prd — Release of the order emails
+
+- Owner checked both test emails in the mailbox; images were broken because `main` has no `public/email` files (Production 404) and the first email pointed at localhost.
+- Owner approved: push this update to PR #213, merge it into `dev`, then merge `dev` into `main`.

@@ -64,7 +64,7 @@ After the initial scope baseline, Group B refined the MVP during detailed specif
 | M-8 | Staff orders | MFG-07 | S36, S37 (redirect into S27/S28 List view and the S54 Order tab) | F-ORD-005 → 007 | Sales Admin runs sample, production, shipping, delivery evidence and receipt confirmation on the Customer's behalf; Sales is read-only on assigned customers |
 | M-9 | Contract generation and signing | MFG-09 | S39, S38 (contract section of S35) | F-CONTR-003, 004, 005, 008, 009 | Sales Admin generates from the Active template for the buyer's language and type; the Customer consents, types the matching name, re-enters the password and enters a 10-minute signing code; not a certified digital signature |
 | M-10 | Simulated deposit and balance | MFG-06 | S40 | F-PAY-004 → 006 | Classroom simulation ("Simulate success" / "Simulate failure"); no bank or VNPay; repeated outcomes never settle twice; staff cannot mark an order paid |
-| M-11 | In-app notifications | MFG-01 | S13 | F-USER-012, 013 | Both portals; list, unread filter, mark read, reauthorized links; staff updates grouped per order; no business email |
+| M-11 | In-app notifications | MFG-01 | S13 | F-USER-012, 013 | Both portals; list, unread filter, mark read, reauthorized links; staff updates grouped per order; business email only for order placed and delivery verified, sent to the order's contact email (owner decision 2026-12-22) |
 
 ### 2.1 MVP rules (MFG-06 BR-019) — retired
 
