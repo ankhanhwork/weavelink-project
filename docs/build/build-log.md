@@ -8477,6 +8477,36 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Edge on localhost at 320, 360, 384, 390 and 700 px measured 39.2 px stacked and 50.9 px horizontal buttons, a centred star and a 13.8 px gap from the quote button at the default position. At 701 and 1280 px all circles stayed at 54.4 px. Drag, tap and `git diff --check` passed.
 - Used Home and a simulated checkout with the actual stylesheet and English and Vietnamese button labels. No physical phone, signed-in checkout, AI message, workflow run or deployment.
 
+## 2026-12-22 15:55 +07:00 · ak / Claude Code · dev · n8n settings on Vercel (BUG-49) and AI call caps
+
+- Compared the local `.env`, the connected n8n account (`group-b-final`) and both Vercel projects. Readable webhook URLs matched the published workflows. Storefront Production had no `MFG05_SEGMENT_*` settings, the leading cause of BUG-49.
+- Added `MFG05_SEGMENT_URL` and `MFG05_SEGMENT_REQUEST_BUDGET` to Storefront Production. The owner entered `MFG05_SEGMENT_SECRET`. Vercel hides secret values, so their contents were not compared.
+- The owner asked to remove the AI call limits. The application accepts 1 to 1000, so the chat, segmentation, try-on and per-customer try-on caps are now 1000 in Storefront Production and the local `.env`. The Preview `dev` chat cap is also 1000 from its next deployment. Recorded use before the change: chat 66, try-on 2, segmentation 1. The n8n trial allowance and AI credit are now the effective limit.
+- Redeployed Storefront Production from the same `main` commit `24f9fac3` as `dpl_DfY2bYncaUU6QKmHL33WVuuDa8V2`. It is Ready on the Production domain. Home and the catalog API returned 200, and segmentation without sign-in returned 401.
+- Service usage: one n8n request with an empty payload, rejected with 400 before any model call. No migration or workflow change.
+- Remaining: a signed-in segmentation test on Production before closing BUG-49. Policy retrieval on Production and segmentation/try-on on Preview are unchanged.
+
+## 2026-12-22 16:06 +07:00 · ak / Claude Code · dev · Analytics assistant query plans, phase 1 (T11-4)
+
+- Overview questions can now name another period, a product or a buyer group, or compare two periods. The model returns a typed plan. `packages/domain/analytics/explain-query.ts` checks it against allowed metrics, periods and filters. `createOverview`, extracted unchanged from the Overview handler in `analytics.ts`, runs it. The server computes differences and wording. No SQL comes from the model.
+- Each query is saved as a normal Overview result, and the answer links to it. The report and filters on screen do not change. Filters the question does not name stay as in the open report. The role is checked again after the model call. Product names now go to the model as aliases; product, organization and result IDs and organization names do not.
+- n8n workflow `iKXHwHI3XTvhVXVJ` gained contract v3 (`Is query request`, `Plan analytics query`) and is published as `6a58a7c7`. Contracts v1 and v2 keep their path and prompt, so the deployed Staff app is unaffected. The JSON and SDK backups are aligned; the SDK file was not run through the n8n validator.
+- Checks: 524 tests, workspace typecheck and the Staff build passed. Live localhost golden sets: 6/6 for the new `query` mode, compared with the report API, and 3/3 for `funnel`. One comparison in the browser at 610 px wide showed both periods and no new console errors.
+- Service usage: 10 n8n executions with one model call each. Remaining trial allowance and AI credit were not checked.
+- Remaining: Production deployment, phone and wide desktop layouts, Vietnamese page mode, ST-AI-001. Not built: Journey plans, rankings, product or buyer-group comparisons, follow-up questions.
+
+## 2026-12-22 16:24 +07:00 · ak / Claude Code · dev · Analytics chat motion and assistant phase 2 (T11-4)
+
+- Chat: a question appears at once with a typing indicator, the draft clears, focus stays in the box, and the reply fades in and scrolls into view. Enter sends and Shift+Enter adds a line, without interrupting Vietnamese input methods. Errors stay beside their question with Retry. Reduced-motion settings are respected. After the first question the suggestions become one scrolling row.
+- Correction to phase 1: MFG-11 US-4.2 requires an explicit Apply when a question needs another context. Phase 1 ran those queries at once. The assistant now shows the periods and filters and queries only after "Show these figures". That step makes no model call and validates the plan again. A question matching the open report is answered from that saved result without a refresh.
+- New plans: product ranking (created orders, cancellations, revenue, cash, design fees), order conversion for one or two periods and optionally one stage, and current waiting by state. Up to three earlier questions from the same report support follow-ups; they are redacted and not stored. "Best selling" without a metric shows created orders and revenue.
+- `analytics.ts` adds `by_product` to new Overview results. `createFunnel` was extracted from the conversion handler. Order conversion has no buyer or organization filter, so such questions are refused rather than widened.
+- `auto-translate.tsx` now translates textarea placeholders and labels in both apps; typed text is still untouched.
+- n8n workflow `iKXHwHI3XTvhVXVJ` is published as `b2865624`. Only contract v3 changed; v1 and v2 are untouched. JSON and SDK backups match the values sent.
+- Checks: 530 tests, workspace typecheck and both app builds passed. Live localhost golden sets: `query` 9/9 against the report APIs, including product parts summing to the totals, and `funnel` 3/3. Browser checks in Vietnamese covered desktop 1280 px and the phone layout at 375 px.
+- Service usage: 15 n8n executions with one model call each. Remaining trial allowance and AI credit were not checked.
+- Remaining: Production deployment, a physical phone, ST-AI-001. Not built: journey-intent plans, comparisons between products or buyer groups, lowest-ranked products.
+
 ## 2026-12-22 — na — dev-na-contract-no-preview — contract section: buttons instead of an embedded preview
 
 - Task: at the owner's request, the customer order page no longer shows the contract PDF inline; it shows "View contract" (opens the PDF in a new tab) and "Download contract PDF".
@@ -8506,6 +8536,50 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Committed the Staff UI, translation and Playwright regression as `23781c89` on top of `dev` at `5c1a8a66`. Linked the fix in the Staff defect register. The accompanying documentation includes the initial UAT, the failed history check and the retest across six run records and 42 screenshots.
 - GitHub target is `dev`. The Production UI release and independent verification remain separate. No further database or workflow operation.
+
+## 2026-12-22 16:35 +07:00 · ak / Claude Code · dev · Analytics chat history per account (T11-4)
+
+- Merged `origin/dev` (PRs 199 and 200) and kept both sets of log entries. 530 tests and typecheck passed on the merge.
+- Owner decision: Analytics chats are saved per account with Chat history and New chat, like Storefront Dony AI. This replaces the page-memory-only rule in spec-MFG-11 §5.7 and D-04. The approved spec files were not edited and still state the old rule.
+- Added migration `20261222230000_analytics_conversations.sql` and its SQL test: one row per account and chat, row-level security limited to the signed-in Sales Admin's own rows, no access for public roles. `analytics-conversations.ts` saves and lists chats; `GET /api/admin/analytics/explain` restores the latest or a chosen chat.
+- Only final answers are saved, with the redacted question. Proposals, errors and unsent text are not. If saving fails, the answer still appears with a notice. Follow-ups now use the last three questions of the chat, even when the open report has changed. Saved chats have no expiry, as in Dony AI, so answer figures outlive the seven-day report links.
+- Checks: 531 tests, typecheck and the Staff build passed. In the browser, restore, list, open an older chat, New chat and list update worked against mocked responses on desktop; the list also at 375 px. With the table missing, the real endpoint returned 503, as expected.
+- Not done: the migration is not applied and its SQL test has not run, because the Supabase connection needs sign-in. No real save or restore has been tested. No AI, n8n or deployment use.
+
+## 2026-12-22 16:42 +07:00 · ak / Claude Code · dev · Analytics chat history applied and verified (T11-4)
+
+- With the owner's approval, `20261222230000_analytics_conversations.sql` was applied to the shared project `teuzimpjbapkmovepmlc` through Supabase notebook `307ab536` and recorded as version `20261222230000`. Read-back: row-level security on, one policy, read/insert/update for `weavelink_orders`, no delete, no access for `anon`, `authenticated` or `service_role`.
+- Live localhost check as Sales Admin: a question was saved, restored after reload, New chat started empty, a second chat was saved and the first reopened from the list.
+- Rolled-back access check as `weavelink_orders`: another account, no account and the Sales role each saw 0 rows, and writing for another account was refused (42501). This replaced `supabase/tests/analytics_conversations.sql`, which was not run.
+- Fixed the panel being cut on the left by the page scrollbar on windows up to 900 px wide.
+- Service usage: two n8n executions with one model call each; remaining allowance not checked. Two test chats remain in the Sales Admin demo account. Production is not deployed.
+
+## 2026-12-22 16:53 +07:00 · ak / Claude Code · dev · Spec MFG-11 v1.7 synced with the Analytics assistant (T11-4)
+
+- At the owner's request, updated `docs/spec/specs/spec-MFG-11.md` to v1.7: chats saved per account with Chat history and New chat (US-4.7, US-4.8, 5.7, D-04, entities, SC-002, SC-009); supported plan reports and their limits (5.5); proposal confirmation, follow-ups and the FR-005 contract (5.1); the model selects topics or proposes a plan and receives no metric values (section 1, 4.1, 4.2, 5.5).
+- Added open question 5: saved chats have no expiry or delete action. Recorded that redaction covers only email addresses and phone-like numbers.
+- Checks: compared with the current code; both Mermaid diagrams parse; table column counts match. Documentation only, so application tests were not rerun. No service usage.
+- Remaining: `S47-analytics.md`, `architecture/sequence.md`, `architecture/context.md`, `architecture/system-configuration.md`, `function-list.md` and the data model still describe the earlier behavior or omit `analytics_conversations`; they were outside this request.
+
+## 2026-12-22 16:48 +07:00 · Thanh / Codex · dev-thanh-staff-bugs · Staff BUG-34–38 and BUG-40
+
+- From `dev` at `e4f50ea3`, local fix `a61d533c` updates Staff `globals.css` for contrast, contained scrolling and keyboard focus. Pipeline `cases.tsx` and `pipeline.tsx` provide named scroll regions and convey why sign-in is needed. Staff `login/page.tsx` and auth `vi-dictionary.ts` distinguish rejected changes from expired reads.
+- Contract `contract.tsx` and template `editor.tsx` expose scrollable version tables and show PDF focus. Products `category-manager.tsx`, `product-editor.tsx` and consultant `product-view.tsx` make category tables and previews keyboard accessible. Added `tests/e2e/staff-accessibility.e2e.mjs`. Updated TX-2/TX-3 and the [Staff defect register](../testing/test_evidence/staff/bug_report.md#staff-fixes-on-2026-12-22).
+- Workspace typecheck, both builds and 517/517 tests passed. Rebuilt Staff after adjusting short Product menus and checked first and last menus. The existing Staff product image tracing warning remains. Local Edge at 360 × 800 and 1440 × 900 passed the three new cases and two quote-history cases. Targeted axe checks covered color contrast and keyboard access to scroll regions. Earlier test selectors also matched the Next route announcer or expected a closed menu link to be visible. Scoped the alert and read the attached link before rerunning.
+- Used local apps with shared demo sign-in, reads, PDF preview and logout. Intermittent 503 responses on product/session reads and a navigation timeout occurred during exploration. Direct product edit, design rules, Sales view and Categories checks passed separately. Monitor recurrence. Pipeline edits were intercepted with a simulated 401. No business writes, migrations, n8n, AI, email or deployment.
+- Independent ST-UI-002–004 and ST-REL-001 retests remain open on a build containing the fix. The prior BUG-50 UI release and independent verification are separate.
+
+## 2026-12-22 16:51 +07:00 · Thanh / Codex · dev-thanh-staff-bugs · Staff fixes integration
+
+- Integrated origin/dev at 39637c88 before the PR to dev. Preserved both additions to the shared log. The Staff fixes and regression tests are unchanged from a61d533c. Workspace typecheck, Staff build, 531/531 tests and whitespace checks passed. The existing product image tracing warning remains. No service changes or Production release.
+
+## 2026-12-22 17:04 +07:00 · ak / Claude Code · dev · Related documents synced with spec MFG-11 v1.7 (T11-4)
+
+- Merged `origin/dev` (PR 201) and kept both sets of log entries.
+- At the owner's request, updated the remaining documents for saved Analytics chats, proposed queries and the model receiving no metric values: `S47-analytics.md`, `sequence.md`, `context.md`, `system-configuration.md`, `function-list.md`, `screen-list.md` and one retention sentence in `spec-MFG-12.md`.
+- Added `analytics_conversations` to the ERD and its embedded copy, the logical model, entity dictionary, CRUD matrix, MFG-01 and MFG-11 module models, edge-case register, traceability, review and data README. Seed files and the SQLite schema are unchanged.
+- Checks: 531/531 tests, typecheck and the Staff build passed after the merge. All Mermaid diagrams in the changed files parse, the ERD copy is identical, table columns match and the end-to-end traceability check passes. `check_data_package.py` still fails as before on the 75-table seed (C-19), now reporting 103.
+- Remaining: `quote_requests`, `quote_request_prices` and columns from other migrations after `20261222090000` are not in the data model; this is noted there. The S47 AI image predates Chat history and New chat. No n8n, database or deployment use.
 
 ## 2026-12-22 16:45 +07:00 · ak / Claude Code · dev-ak-design-ai-tools · Design tool batch 1: trims, try-on, print area to the hem
 

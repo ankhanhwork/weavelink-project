@@ -2,8 +2,8 @@
 artifact: Logical Data Model
 step: S4
 generated: 2026-12-22
-synced: spec-sync step 6 (code is the reference)
-sources: supabase/migrations/ (183 files, 20261028045834_identity_session_foundation.sql to 20261222090000_design_flow_gates.sql); docs/prd.md; docs/spec/README.md; docs/spec/specs/spec-MFG-01.md through spec-MFG-12.md; data/01-entity-dictionary.md; data/03-erd.mmd
+synced: spec-sync step 6 (code is the reference); analytics_conversations added 2026-12-22
+sources: supabase/migrations/ (183 files, 20261028045834_identity_session_foundation.sql to 20261222090000_design_flow_gates.sql) and 20261222230000_analytics_conversations.sql; docs/prd.md; docs/spec/README.md; docs/spec/specs/spec-MFG-01.md through spec-MFG-12.md; data/01-entity-dictionary.md; data/03-erd.mmd
 ---
 
 # WeaveLink Logical Data Model
@@ -134,6 +134,7 @@ The model lists every table in schema `app_private` after replaying `supabase/mi
 | Table | Purpose | Attributes (field names; `?` = optional) | Keys and constraints | Citation |
 |---|---|---|---|---|
 | `analytics_checkouts` | Checkout step of a journey for one design. Entity: JourneyIntent (checkout). | `journey_id`; `design_id`; `occurred_at` | PK `journey_id`; FK `journey_id`→`analytics_journeys`; FK `design_id`→`designs` | `20261110130841_mfg11_checkout_attribution.sql`; spec-MFG-11.md §5.3 |
+| `analytics_conversations` | Analytics AI chat of one Sales Admin account; `exchanges` holds each redacted question and final answer. Entity: AnalyticsConversation. | `user_id`; `conversation_id`; `exchanges` [JSON array]; `updated_at` | PK `user_id,conversation_id`; FK `user_id`→`users`; Several chats per account; row-level security limits access to the owner as SalesAdmin; deleted with the user (`on delete cascade`); no expiry (spec-MFG-11 open question 5). | `20261222230000_analytics_conversations.sql`; spec-MFG-11.md §6 AnalyticsConversation; §5.7 |
 | `analytics_design_attribution` | Design created inside a journey. Entity: JourneyIntent (design). | `design_id`; `journey_id`; `first_version_id`; `occurred_at` | PK `design_id`; FK `design_id`→`designs`; FK `journey_id`→`analytics_journeys`; FK `first_version_id`→`design_versions` | `20261110084215_mfg11_journey_attribution.sql`; spec-MFG-11.md §5.3 |
 | `analytics_export_requests` | CSV/XLSX export job pinned to a result. Entity: ExportRequest. | `export_id`; `actor_user_id`; `idempotency_key`; `result_id`; `dataset` {revenue,orders,customers,funnel}; `format` {csv,xlsx}; `request_hash`; `state` {Queued,Running,Succeeded,Failed}; `source_projection?`; `storage_key?`; `row_count?` [0..100000]; `safe_error_code?` {TRANSIENT,ROW_LIMIT,SOURCE_UNAVAILABLE,INVALID_PROJECTION,STORAGE_FAILED}; `attempt` [0..5]; `lease_id?`; `lease_expires_at?`; `created_at`; `started_at?`; `finished_at?`; `file_expires_at?` | PK `export_id`; FK `actor_user_id`→`users`; FK `result_id`→`analytics_results`; unique `(storage_key)`; unique `(actor_user_id,idempotency_key)`; One export per actor and idempotency key; state fields follow Queued → Running → Succeeded/Failed. | `20261109093516_mfg11_analytics_exports.sql`; spec-MFG-11.md §6 ExportRequest; FR-003 |
 | `analytics_journeys` | Explicit design or existing-design checkout journey of a Customer. Entity: JourneyIntent. | `journey_id`; `customer_id`; `product_id`; `template` {self_design,existing_design_checkout}; `product_entry_id?`; `origin_design_id?`; `occurred_at`; `dataset` | PK `journey_id`; FK `customer_id`→`users`; FK `product_id`→`products`; FK `product_entry_id`→`analytics_product_entries`; FK `origin_design_id`→`designs`; `dataset` = synthetic; self_design has no origin design; existing_design_checkout has one and no product entry. | `20261110084215_mfg11_journey_attribution.sql`; spec-MFG-11.md §6; §5.3 |
@@ -146,7 +147,7 @@ The model lists every table in schema `app_private` after replaying `supabase/mi
 
 ## Spec-declared data types
 
-Physical types are now taken from `supabase/migrations/` (PostgreSQL, schema `app_private`); the specification declares the business domain and the migration fixes the storage type. The column-by-column types are in section 3 of each `data-model-MFG-xx.md`. Conventions used across all 102 tables:
+Physical types are now taken from `supabase/migrations/` (PostgreSQL, schema `app_private`); the specification declares the business domain and the migration fixes the storage type. The column-by-column types are in section 3 of each `data-model-MFG-xx.md`. Conventions used across all 103 tables:
 
 | Domain | Physical type in the migrations | Example | Citation |
 |---|---|---|---|
@@ -165,8 +166,8 @@ Physical types are now taken from `supabase/migrations/` (PostgreSQL, schema `ap
 
 ```mermaid
 erDiagram
-    %% WeaveLink ERD, synced with supabase/migrations/ on 2026-12-22 (spec-sync step 6).
-    %% Business tables only: 74 entities. Entity name = table name in schema app_private, upper case.
+    %% WeaveLink ERD, synced with supabase/migrations/ on 2026-12-22 (spec-sync step 6; analytics_conversations added the same day).
+    %% Business tables only: 75 entities. Entity name = table name in schema app_private, upper case.
     %% Line style: -- the foreign key is required; .. it is optional. Who-did-it columns (decided_by, settled_by,
     %% created_by, actor, author and similar) and extra file links are left out; data-model-MFG-xx.md lists every foreign key.
     %% Omitted technical tables (16): catalog_ai_budgets, catalog_ai_leases, catalog_mutations, design_mutations, email_delivery_attempts, login_limits, one_time_tokens, order_idempotency,
@@ -401,6 +402,8 @@ erDiagram
     ANALYTICS_JOURNEYS ||--o| ANALYTICS_CHECKOUTS : "continues to checkout"
     %% analytics_checkouts.design_id -> designs; 20261110130841_mfg11_checkout_attribution.sql; spec-MFG-11.md §5.3
     DESIGNS ||--o{ ANALYTICS_CHECKOUTS : "checks out"
+    %% analytics_conversations.user_id -> users; 20261222230000_analytics_conversations.sql; spec-MFG-11.md §6 AnalyticsConversation
+    USERS ||--o{ ANALYTICS_CONVERSATIONS : "chats with Analytics AI"
     %% analytics_design_attribution.design_id -> designs; 20261110084215_mfg11_journey_attribution.sql; spec-MFG-11.md §5.3
     DESIGNS ||--o| ANALYTICS_DESIGN_ATTRIBUTION : "attributes design"
     %% analytics_design_attribution.journey_id -> analytics_journeys; 20261110084215_mfg11_journey_attribution.sql; spec-MFG-11.md §5.3
@@ -503,7 +506,7 @@ Every table in `app_private` has exactly one owner module. The owner maintains t
 | MFG-08 | `customer_assignments`, `sales_admin_reviews`, `sales_assignment_history`, `sales_case_first_orders`, `sales_consultations`, `sales_interactions`, `sales_lead_designs`, `sales_notes`, `sales_stage_history`; Technical: `sales_commands` |
 | MFG-09 | `contract_signing_challenges`, `contract_template_versions`, `contract_templates`, `order_contracts` |
 | MFG-10 | `batch_registrations`, `batch_settings`, `batches`, `production_capacity_profiles`, `production_holidays`; Legacy: `batch_memberships`, `flexible_preferences`, `individual_production_plans`, `production_batches`, `production_notice_settings`, `production_readiness`, `production_risk_notices`, `production_wait_notices` |
-| MFG-11 | `analytics_checkouts`, `analytics_design_attribution`, `analytics_export_requests`, `analytics_journeys`, `analytics_order_attribution`, `analytics_product_entries`, `analytics_quote_attribution`, `analytics_results` |
+| MFG-11 | `analytics_checkouts`, `analytics_conversations`, `analytics_design_attribution`, `analytics_export_requests`, `analytics_journeys`, `analytics_order_attribution`, `analytics_product_entries`, `analytics_quote_attribution`, `analytics_results` |
 | MFG-12 | `audit_events`, `system_configs` |
 
 `assets` is owned by MFG-05 and referenced by MFG-04, MFG-06, MFG-09 and MFG-10; `outbox_events` and `notifications` are owned by MFG-01 while every module writes events; `order_events` is owned by MFG-06 while MFG-07 adds fulfilment events. These choices do not change the business-rule owner named in the specifications.
@@ -514,16 +517,16 @@ Every attribute in the Tables catalogue is a column created or altered in `supab
 
 | Check | Result on 2026-12-22 | How it is kept aligned |
 |---|---:|---|
-| Tables in `app_private` after replaying `supabase/migrations/` (183 files) | 102 | The `## Tables` catalogue lists every table once. |
-| Business tables | 74 | Shown in the ERD. |
+| Tables in `app_private` after replaying `supabase/migrations/` (183 files) and adding `20261222230000_analytics_conversations.sql` | 103 | The `## Tables` catalogue lists every table once. Not yet catalogued: `quote_requests`, `quote_request_prices` and columns added by the other migrations after `20261222090000_design_flow_gates.sql`. |
+| Business tables | 75 | Shown in the ERD. |
 | Legacy tables kept for older records | 12 | Listed in the ERD header comment and in the catalogue; not drawn. |
 | Technical tables | 16 | Listed in the ERD header comment and in the catalogue; not drawn. |
-| Mermaid ERD entities | 74 | `data/03-erd.mmd` is the canonical diagram; the Mermaid block above is a verbatim copy. |
-| Mermaid ERD relationships | 122 | One line per business-to-business foreign key group, each with a comment naming the column, the migration and the specification section. |
+| Mermaid ERD entities | 75 | `data/03-erd.mmd` is the canonical diagram; the Mermaid block above is a verbatim copy. |
+| Mermaid ERD relationships | 123 | One line per business-to-business foreign key group, each with a comment naming the column, the migration and the specification section. |
 | Seed CSV tables (`data/seed/`) | 75 | Still the 2026-11 logical model; not regenerated in spec sync (`data/seed/` is out of scope). See C-19 in `docs/build/spec-sync.md`. |
 | SQLite validation tables (`data/schema/`) | 75 | Generated from the seed; same status as the seed. |
 
-The ERD was checked with Mermaid 11.17.2 (parse and render in Chromium) on 2026-12-22. `uv run data/tools/check_data_package.py` still compares the catalogue with the 75-table seed and therefore reports a count mismatch until the seed, the SQLite schema and the checker are regenerated (C-19). The migration replay ignores tables that a migration creates and drops inside one file (temporary helper tables) and applies the dynamic `DO` blocks that drop old `product_options` and `individual_production_plans` checks.
+The ERD was checked with Mermaid 11.17.2 (parse and render in Chromium) on 2026-12-22, and parsed again after `analytics_conversations` was added. `uv run data/tools/check_data_package.py` still compares the catalogue with the 75-table seed and therefore reports a count mismatch until the seed, the SQLite schema and the checker are regenerated (C-19). The migration replay ignores tables that a migration creates and drops inside one file (temporary helper tables) and applies the dynamic `DO` blocks that drop old `product_options` and `individual_production_plans` checks.
 
 The live Supabase project and the repository migrations are not identical on 2026-12-22: some migrations exist only remotely and some only in the repository (recorded in `docs/build/spec-sync.md` section 4.7). This data model follows the repository migrations.
 
@@ -539,7 +542,7 @@ The live Supabase project and the repository migrations are not identical on 202
 | Asset ID arrays (`order_design_files.logo_asset_ids`/`extra_asset_ids`, `design_version_mockups.extra_asset_ids`, `design_feedback.attachment_ids`) | Ordered lists of extra files for one record. | No foreign key on array elements; the owning function checks each asset. |
 | `outbox_events.payload_json`, `audit_events.redacted_details_json` | Bounded event and diagnostic payloads. | Size checked in the database; secrets and private CRM data are excluded. |
 | Legacy v4.2 production tables and the retired review loop | Older orders and designs still reference them. | Read-only for new work; listed as Legacy and left out of the ERD. |
-| Session-only try-on and AI chat values | Personal try-on photos and results are not stored; the AI chat keeps only conversation text for signed-in Customers (`catalog_account_conversations`). | Keep try-on data out of every table. |
+| Session-only try-on and AI chat values | Personal try-on photos and results are not stored; Dony AI keeps only conversation text for signed-in Customers (`catalog_account_conversations`); Analytics AI keeps redacted questions and final aggregate answers per Sales Admin (`analytics_conversations`). | Keep try-on data out of every table. |
 
 ## Business-rule enforcement map
 

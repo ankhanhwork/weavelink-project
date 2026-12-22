@@ -267,7 +267,8 @@ Ops apply to persisted logical records. Entity names follow `data/01-entity-dict
 | F-DA-004 Funnel | JourneyIntent | R | `spec-MFG-11.md §5.3/5.4` |
 | F-DA-004 Funnel | Order, Quote | R | `spec-MFG-11.md §5.4`; through the attribution tables |
 | F-DA-004 Funnel | AnalyticsResult | C,R | `spec-MFG-11.md §5 FR-004` |
-| F-DA-006 AI analysis | AnalyticsResult | R | `spec-MFG-11.md §5.5` |
+| F-DA-006 AI analysis | AnalyticsResult | C,R | `spec-MFG-11.md §5.5`; a confirmed plan creates new results |
+| F-DA-006 AI analysis | AnalyticsConversation | C,R,U | `spec-MFG-11.md §5.7`; `analytics_conversations`; no delete action (open question 5) |
 | F-SYS-001 View logs | AuditEvent | R | `spec-MFG-12.md §5 FR-001` |
 | F-SYS-002 Search logs | AuditEvent | R | `spec-MFG-12.md §5 FR-002` |
 | F-SYS-003 Backup console (retired 2026-12-22) | Backup | — | `spec-MFG-12.md §5 FR-003`; no table |
@@ -321,7 +322,8 @@ Ops apply to persisted logical records. Entity names follow `data/01-entity-dict
 | ProductionReadiness/IndividualProductionPlan/ProductionBatch/BatchMembership (legacy) | No longer created | Order detail of older orders | — | — |
 | ProductionCapacityProfile | F-MER-004 | F-MER-001/004/006 | F-MER-004 | Inactivation/versioning only |
 | ProductEntry/JourneyIntent (and attribution rows) | Validated collector/owning events | F-DA-001/004 | Append-only | Retention cleanup only |
-| AnalyticsResult | F-DA-001/002/004 | F-DA-001/002/003/004/006 | — | Seven-day expiry cleanup |
+| AnalyticsConversation | F-DA-006 | F-DA-006 | F-DA-006 | Only with the account |
+| AnalyticsResult | F-DA-001/002/004/006 | F-DA-001/002/003/004/006 | — | Seven-day expiry cleanup |
 | ExportRequest | F-DA-003 | F-DA-003 | F-DA-003 worker | Seven-day expiry cleanup |
 | AuditEvent | Business/system actions | F-SYS-001/002 | Append-only | 365-day retention cleanup |
 | Backup (retired) | — | — | — | — |
@@ -338,7 +340,8 @@ Ops apply to persisted logical records. Entity names follow `data/01-entity-dict
 | Entity with no C/U/D | StaffWorkSummary | Surplus persisted entity | Treat as a derived read projection, not a table or CSV (approved D1). |
 | Entity with no C/U/D | ProductSearchIndex | Surplus mandated table | Treat as a logical derived projection; physical storage is a Plan decision (approved D1). |
 | Entity with no C/U/D | MergeRecommendation, BatchJoinBlock | Surplus persisted entity | Derived; no table. BatchJoinBlock counts Expired registrations (`batch_expired_count`). |
-| Entity with no C/U/D | TryOnSessionJob, AIAnalysisResult | Surplus persisted entity | Keep session-memory only as explicitly required; no table/CSV (approved D1). |
+| Entity with no C/U/D | TryOnSessionJob | Surplus persisted entity | Keep session-memory only as explicitly required; no table/CSV (approved D1). |
+| Declared entity untouched | AIAnalysisResult | Missing persistence decision | Resolved 2026-12-22: a final answer is an entry of `analytics_conversations.exchanges` (spec-MFG-11 D-04). |
 | Function touching no entity | F-USER-007 Recovery form | Missing function | Screen-only function; no persisted interaction required. |
 | Function touching no entity | Static About/Contact screens | Missing function | Static content; intentionally outside business data CRUD. |
 | Multiple creators | Notification | Ownership unclear | Owning modules create OutboxEvent; MFG-01 projection creates the recipient Notification, separating ownership (approved D4). |
