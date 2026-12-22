@@ -8781,6 +8781,17 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: `npm test` 556/556 (two tests added), typecheck and both builds pass; on localhost the test logo as a JPEG now gets 4 colours and red text. No n8n or AI edits used; nothing saved.
 - Remaining: an order with a cropped or erased logo; the AI cut-out on a real photo.
 
+## 2026-12-22 20:15 +07:00 · Quốc Anh / Claude Code · dev-qa-storefront-uat · Storefront UAT
+
+- Task: run UAT for the Storefront by the test plan. Target `dev` `477efc14`; the branch was then fast-forwarded to `379385b2`, which changes documents only.
+- Before the run: `npm ci`, typecheck, both builds (53/53 and 45/45 pages) and `npm test` 554/554 pass.
+- Result: SF-UAT-001, 003, 004, 006 PASS; SF-UAT-005 FAIL (BUG-65); SF-UAT-007 BLOCKED (a member types the citizen ID); SF-UAT-002 NOT RUN (needs a mailbox). Run by an agent in the browser; member acceptance pending. [Report](../testing/test_evidence/storefront/test_report.md#storefront-uat-on-2026-12-22).
+- Defects: BUG-61 to BUG-71 opened (1 High, 3 Medium, 7 Low). BUG-61 needs an owner decision.
+- Changed files: Storefront cases, defect register, report and six run folders under `04_uat`; Staff defect register (BUG-71); `docs/testing/test_report.md`, `qa-tracker.md`; this log and the plan. No application code.
+- Data left, all synthetic: `SO-2026-0132` Completed with owner approval (6.230.000 VND in December revenue), one design, one cancelled design request, two quotes.
+- Service usage: shared Supabase through the local apps. No n8n or AI calls, no email.
+- Remaining: SF-UAT-002, the end of SF-UAT-007, member acceptance, the BUG-61 decision, fixes and retests.
+
 ## 2026-12-22 20:18 +07:00 · Thanh / Codex · dev-thanh-staff-retest-supplement · Independent Staff follow-up
 
 - From dev a693748a. Reviewed the supplemental ZIP from N.A. using Claude Code, dated 19:53–20:13 ICT. GitHub recorded a successful Staff deployment for 91f94c12 at 17:55 ICT. The build identification is indirect. Confirmed that fix a61d533c is in that release.

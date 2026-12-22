@@ -82,7 +82,7 @@ The 47 migrated image and JSON artifacts are grouped provisionally by filename a
 |---|---|---|---|
 | R1 | The release candidate is untested: PRs #126 to #133 change order creation, contract PDFs and the database after the final regression | High | Rerun the final regression on the release commit: the 20 automated cases, 9 integration cases, ST-SEC-001 and both browser journeys. SYS-INT-003 leaves one more Completed order in the class database, so it needs owner approval again |
 | R2 | No independent retest: BUG-17 to BUG-24 were fixed and retested by the same member, which test plan §6 does not allow for Verified | High | Another member repeats the original failing steps on the release commit, or the lead accepts the risk in writing |
-| R3 | No UAT: on hold at the lead's request. R10 asks for a 6-person UAT on a fixed environment | High | Run UAT on the release commit before any real-user release |
+| R3 | UAT not accepted: on 2026-12-22 agents ran Staff and Storefront UAT cases, member acceptance pending. R10 asks for a 6-person UAT on a fixed environment | High | Run UAT on the release commit before any real-user release |
 | R4 | No hosted build: Vercel refuses to deploy both projects for recent commits because their authors have no access to the Vercel projects. Not investigated further (testing is localhost-only) | High for a hosted release | The lead gives the authors access or deploys from an account that has it, then checks Preview once |
 | R5 | Plaintext test-account passwords in the committed `weavelink-guideline.md`, against AGENTS rule 4. The test scripts now read the Customer password there | High for a public repository or real users | Move the passwords out of the repository and rotate them; point the scripts to `.env` |
 | R6 | Legal: the contract now stores and prints an Individual's citizen ID, and the new contract layout has had no legal review. Dony's tax ID and representative print as dotted lines | Medium; blocks real contracts | Legal review and Dony's details before any real contract |
@@ -120,6 +120,8 @@ Decisions needed from the owner: BUG-30 (which contact details and minimum quant
 R9 is now partly closed: 05 and 08 are tested; 09 is partly tested; monitoring (10) is outside the tester's scope.
 
 **Production monitoring outside Cycle 4 · 2026-12-22.** Thanh repeated [SYS-MON-004](test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-004_2026-12-22/result.md) on `main` (deployed SHA unconfirmed). **FAIL** due to one Storefront segmentation 503 ([BUG-49](test_evidence/storefront/bug_report.md#bug-49)). Chat answered, the Staff permission message cleared the loading state and the customer cancellation notice appeared. The exports contained 188 Storefront and 257 Staff requests. Runtime error-level coverage remains open. Cycle totals and the release decision are unchanged.
+
+**Storefront UAT outside Cycle 4 · 2026-12-22.** Seven cases on local apps at `dev` `477efc14`: 4 PASS, 1 FAIL, 1 BLOCKED, 1 NOT RUN ([results](test_evidence/storefront/test_report.md#storefront-uat-on-2026-12-22)). An AI agent ran them, so member acceptance is pending and R3 stays open. A company order reached Completed with matching amounts (SO-2026-0132, 6.230.000 VND, owner approval; it adds to R7). 11 defects opened, BUG-61 to BUG-71: 1 High, 3 Medium, 7 Low. BUG-61 (no way for the Customer to ask for a changed sample) breaks PRD §6 criterion 2 and needs an owner decision before a release or a demo of that step. Cycle totals and the release decision are unchanged.
 
 ### Recommendation
 
