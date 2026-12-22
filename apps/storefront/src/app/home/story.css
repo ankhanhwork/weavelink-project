@@ -90,6 +90,7 @@ html.lenis, html.lenis body { height: auto; }
 /* Belief step dots: only while the scenes share one screen (with JS and motion). */
 .scene-dots { display: none; }
 .scenes.is-pinned + .scene-dots { display: flex; }
+.scene-dots [data-scene-step] { padding: 0; }
 .scene-dot { width: .75rem; height: .75rem; min-height: 0; padding: 0; border: 2px solid #FFFFFF99; border-radius: 999px; background: transparent; cursor: pointer; transition: width .35s cubic-bezier(.16,1,.3,1), background-color .2s, border-color .2s; }
 .scene-dot:hover { border-color: #FFF110; }
 .scene-dot[aria-current="true"] { width: 2rem; border-color: #FFF110; background: #FFF110; box-shadow: 0 0 12px #FFF11088; }

@@ -8362,3 +8362,10 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Restored a visible mobile row for guests with Home, Catalog and Contact. `apps/storefront/src/app/store-navigation.tsx` renders the menu toggle only for signed-in customers. `apps/storefront/src/app/globals.css` gives guest links equal widths and a gold underline on the current page. `apps/storefront/src/app/home/story.css` allows for the extra row above the belief slides. This log records the checks.
 - Storefront typecheck and whitespace checks passed. Local Edge at 390 px verified the underline on Home and Catalog. At 360 px the Vietnamese row and belief heading fit. Simulated expired and unavailable sessions showed only public links, a valid session showed the five-link mobile menu and desktop navigation, and logout restored the public links.
 - Local checks only. No live sign-in, workflow run or deployment. Physical devices remain untested.
+
+## 2026-12-22 12:12 +07:00 · Thanh · dev-thanh-belief-small-arrows
+
+- Reduced both What we believe arrow buttons from 44 to 36 px and their icons from 20 to 16 px in `apps/storefront/src/app/page.tsx`. Kept a 36 px pointer target. This log records the change.
+- Local Edge at 360 and 390 px measured both buttons at 36 × 36 px and verified the previous button still wraps from the first slide to the fourth. `git diff --check` passed. A desktop browser repeat stalled and was stopped.
+- No service operations or deployment. Desktop interaction remains unverified in this pass.
+- Follow-up from Thanh: the shared button padding displaced the smaller icons. `apps/storefront/src/app/home/story.css` removes padding from the belief arrow buttons. Local Edge at 360 and 390 px measured both 16 px icons exactly centred inside their 36 px buttons (0 px horizontal and vertical offset).
