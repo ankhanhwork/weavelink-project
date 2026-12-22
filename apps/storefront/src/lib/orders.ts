@@ -136,7 +136,19 @@ export async function requestOrderQuote(request:Request){try{origin(request);ret
  if(!revisionOrderId){const prof=(d.configuration_json as {color?:string}).color?await batchProfile(client,d.product_version_id,c.material):null;result.batch_eligible=!!prof&&eligibleTargets(n,prof.daily,await loadRules(client)).length>0;}if(revisionOrderId)await event(client,actor,revisionOrderId,"SampleRevisionQuoted",{quote_id:quoteId,revision_cycle:revisionCycle});await remember(client,actor,key,payload,result);return Response.json(result,{status:201,headers});});}catch(e){return error(e);}}
 
 export async function readOrderQuote(request:Request,id:string){try{if(!uuid.test(id))throw new DesignError(404,"NOT_FOUND","Quote not found.");return await owner(request,async(client,actor,account)=>{const q=(await client.query("select quote_id,request_json,merchandise_subtotal_vnd,shipping_vnd,tax_vnd,design_fee_vnd,sample_choice,sample_fee_vnd,total_vnd,expires_at,consumed_at,order_id,quote_purpose,revision_cycle,product_version_id,design_version_id,merge_opt_in,merge_discount_vnd,merge_policy_version,replaces_quote_id,to_jsonb(order_quotes)->>'quote_request_id' as quote_request_id from app_private.order_quotes where quote_id=$1 and customer_id=$2",[id,actor])).rows[0];if(!q)throw new DesignError(404,"NOT_FOUND","Quote not found.");if(q.consumed_at||new Date(q.expires_at).getTime()<=Date.now())throw new DesignError(409,"QUOTE_UNAVAILABLE","Quote expired or already submitted. Request a new quote.");
-const offer=q.quote_purpose==="Initial"&&!q.quote_request_id?await flexibleOffer(client,q):{eligible:false,policy_version:POLICY_VERSION,incentive_vnd:0,quantity:0};q.design_spec=(await client.query("select app_private.order_design_spec($1,$2::jsonb)->'spec' as s",[q.design_version_id,JSON.stringify(q.request_json)])).rows[0]?.s??null;return Response.json({quote:q,batch:await quoteBatch(client,q,new URL(request.url).searchParams.get("needed_by")),account_name:account.full_name},{headers});});}catch(e){return error(e);}}
+const offer=q.quote_purpose==="Initial"&&!q.quote_request_id?await flexibleOffer(client,q):{eligible:false,policy_version:POLICY_VERSION,incentive_vnd:0,quantity:0};
+ const details=(await client.query(`select pv.name, app_private.order_design_spec(v.design_version_id,$2::jsonb)->'spec' spec,
+   v.configuration_json->'sleeve_placements' sleeves, d.source_design_request_id,
+   case when d.source_design_request_id is not null then app_private.order_design_assets(v.design_version_id,null,null) end mockup
+   from app_private.design_versions v join app_private.designs d using(design_id)
+   join app_private.product_versions pv on pv.product_version_id=$3
+   where v.design_version_id=$1 and d.customer_id=$4`,[q.design_version_id,JSON.stringify(q.request_json),q.product_version_id,actor])).rows[0];
+ if(!details)throw new DesignError(404,"NOT_FOUND","Quote not found.");
+ q.product_name=cleanName(details.name);
+ q.design_spec=details.spec;
+ if(details.sleeves?.length)q.design_spec={...details.spec,sides:[...new Set([...(details.spec?.sides??[]),...uniqueSides(details.sleeves)])]};
+ if(details.mockup)q.mockup={front:details.mockup.front,back:details.mockup.back,request_id:details.source_design_request_id};
+ return Response.json({quote:q,batch:await quoteBatch(client,q,new URL(request.url).searchParams.get("needed_by")),account_name:account.full_name},{headers});});}catch(e){return error(e);}}
 
 // MFG-10 v5.0 US-1 (S31): order alone keeps the quote; joining a batch saves a replacement 30-minute quote priced at the
 // batch target tier with the batch choice in request_json. Registration happens when the order is created.

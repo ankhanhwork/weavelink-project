@@ -1,54 +1,101 @@
 "use client";
+
 import { useEffect, useRef } from "react";
-import { Frames, loadMesh, PhotoGarment } from "./photo-garment";
+import { loadModelSpec, prepareModel, renderModel, type ModelLook, type ModelSpec } from "../designs/new/model-view";
 import { SpinController } from "./spin-controller";
 
-// The "Make yours" garment: the real white photos turning on their 3D shape (see photo-garment.ts), dyed to the
-// chosen colour, with the logo printed into the cloth. Drag to turn; it turns slowly on its own until touched.
-export type Spot = { x: number; y: number; s: number };
+type Spot = { x: number; y: number; s: number };
+type FrontFrame = {
+  chest_mm: number;
+  print_top_mm?: number;
+  frames: { top: number; bot: number; cx: number; torso: number }[];
+};
 
-export function Garment3D({ id, hex, logo, spot, stitch = false, label, onReady, onFail }: { id: string; hex: string; logo: HTMLImageElement | null; spot: Spot; stitch?: boolean; label: string; onReady?: () => void; onFail?: (why: "webgl" | "model") => void }) {
-  const canvas = useRef<HTMLCanvasElement>(null), view = useRef<PhotoGarment | null>(null), ctl = useRef<SpinController | null>(null);
-  const cb = useRef({ onReady, onFail }); cb.current = { onReady, onFail };
-  const frames = useRef<Frames | null>(null);
+let demoLogo: Promise<ImageBitmap> | undefined;
 
-  // One WebGL view for the life of the studio, turned by the shared SpinController (same engine as the hero): it draws
-  // only while on screen and only when something moved.
+function frontPrint(frameSet: FrontFrame, spot: Spot, image: ImageBitmap) {
+  const frame = frameSet.frames[0];
+  const mm = frameSet.chest_mm / frame.torso;
+  const scale = spot.s * mm / Math.max(image.width, image.height);
+  const w = image.width * scale, h = image.height * scale;
+  return {
+    image, w, h, side: "front",
+    x: frameSet.chest_mm / 2 + (spot.x - frame.cx) * mm - w / 2,
+    y: (spot.y - frame.top) * mm - (frameSet.print_top_mm ?? 116) - h / 2,
+  };
+}
+
+export function Garment3D({ id, colour, spot, label, onReady, onFail }: {
+  id: string;
+  colour: string;
+  spot: Spot;
+  label: string;
+  onReady: () => void;
+  onFail: () => void;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const spin = useRef<SpinController | null>(null);
+  const displayed = useRef<{ id: string; spec: ModelSpec; look: ModelLook } | null>(null);
+  const current = useRef({ id, colour, spot, onReady, onFail });
+  current.current = { id, colour, spot, onReady, onFail };
+
   useEffect(() => {
-    const c = canvas.current; if (!c) return;
-    const g = PhotoGarment.create(c); if (!g) { cb.current.onFail?.("webgl"); return; }
-    view.current = g;
-    const spin = new SpinController({
-      speed: 16, resume: Infinity, // turns on its own until touched, then stays where the visitor left it
-      draw: d => { g.setAngle(((d % 360) + 360) % 360); return g.render(); },
-      ahead: (d, dir) => frames.current?.ahead(((d % 360) + 360) % 360, dir) ?? false,
-      perPx: w => 300 / Math.max(w, 1),
+    const target = canvas.current;
+    if (!target) return;
+    let active = true, pending = false, firstFrame = true;
+    const controller = new SpinController({
+      speed: 0,
+      resume: Infinity,
+      draw: angle => {
+        const garment = displayed.current;
+        if (!garment) return true;
+        if (pending) return false;
+        pending = true;
+        void renderModel(target, garment.spec, angle % 360, garment.look).then(() => {
+          if (active && firstFrame) {
+            firstFrame = false;
+            controller.setSpeed(16);
+            current.current.onReady();
+          }
+        }).catch(() => { if (active) current.current.onFail(); })
+          .finally(() => { pending = false; });
+        return true;
+      },
     });
-    ctl.current = spin;
-    const detach = spin.attach(c);
-    const ro = new ResizeObserver(() => { g.resize(c.clientWidth, c.clientHeight); spin.invalidate(); }); ro.observe(c);
-    return () => { detach(); ro.disconnect(); g.dispose(); view.current = null; ctl.current = null; };
+    spin.current = controller;
+    const detach = controller.attach(target);
+    return () => { active = false; detach(); spin.current = null; };
   }, []);
 
-  // Garment: its white photos and shape. It arrives facing the visitor, so the logo they picked is the first thing seen.
   useEffect(() => {
-    const g = view.current; if (!g) return;
-    let live = true; const f = new Frames(`${id}-spin-v1/white`);
-    f.onDecoded = () => ctl.current?.invalidate();
-    void loadMesh(id).then(m => {
-      if (!live) return;
-      frames.current?.dispose(); frames.current = f;
-      g.setGarment(f, m, { s: 1, cx: 360, cy: 360 }); g.setPrint(print.current); ctl.current?.set(0); cb.current.onReady?.();
-      void f.fetchAll(0, () => live);
-    }).catch(() => { if (live) cb.current.onFail?.("model"); });
-    return () => { live = false; if (frames.current !== f) f.dispose(); };
+    let active = true;
+    const folder = id + "-spin-v1";
+    demoLogo ??= fetch("/brand/dony-mark.png").then(response => response.blob()).then(blob => createImageBitmap(blob));
+    const frames = fetch("/design-templates/" + folder + "/white/frames.json").then(response => response.json() as Promise<FrontFrame>);
+    const model = loadModelSpec(folder).then(async spec => {
+      if (!spec) throw new Error("Missing garment model");
+      await prepareModel(spec);
+      return spec;
+    });
+    void Promise.all([model, frames, demoLogo]).then(([spec, frameSet, logo]) => {
+      if (!active) return;
+      const frame = frameSet.frames[0];
+      const surface = { front: { w: frameSet.chest_mm, h: (frame.bot - frame.top) * frameSet.chest_mm / frame.torso } };
+      const { colour, spot } = current.current;
+      displayed.current = { id, spec, look: { colour: folder + "/" + colour, assets: [frontPrint(frameSet, spot, logo)], surface } };
+      spin.current?.invalidate();
+      updatePrint.current = (colour, spot) => {
+        if (displayed.current?.id !== id) return;
+        displayed.current.look = { colour: folder + "/" + colour, assets: [frontPrint(frameSet, spot, logo)], surface };
+        spin.current?.invalidate();
+      };
+    }).catch(() => { if (active) current.current.onFail(); });
+    return () => { active = false; };
   }, [id]);
-  useEffect(() => () => { frames.current?.dispose(); frames.current = null; }, []);
 
-  const print = useRef({ logo, x: spot.x, y: spot.y, size: spot.s, stitch }); print.current = { logo, x: spot.x, y: spot.y, size: spot.s, stitch };
-  useEffect(() => { view.current?.setDye(hex.toUpperCase() === "#FFFFFF" ? null : hex); ctl.current?.invalidate(); }, [hex]);
-  useEffect(() => { view.current?.setPrint(print.current); ctl.current?.invalidate(); }, [logo, spot, stitch]);
+  const updatePrint = useRef<(colour: string, spot: Spot) => void>(() => {});
+  useEffect(() => { if (displayed.current?.id === id) updatePrint.current(colour, spot); }, [id, colour, spot]);
 
-  return <canvas ref={canvas} role="img" aria-label={label} tabIndex={0}
+  return <canvas ref={canvas} width={640} height={640} role="img" aria-label={label} tabIndex={0}
     className="size-full cursor-grab touch-pan-y active:cursor-grabbing" />;
 }

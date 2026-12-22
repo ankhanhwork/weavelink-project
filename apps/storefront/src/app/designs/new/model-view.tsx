@@ -19,7 +19,7 @@ import {Info} from "./info";
 type Asset={image:ImageBitmap;x:number;y:number;w:number;h:number;side:string;rot?:number};
 type Surface={front?:{w:number;h:number};back?:{w:number;h:number};sleeve?:{w:number;h:number}};
 type Area={top:number[];u:number[];v:number[];dir:number[];depth:number;landmarks?:Landmarks};
-export type ModelSpec={model:string;mm_per_unit:number;parts:{collar:string[];cuffs:string[]};areas:Partial<Record<"front"|"back"|"leftsleeve"|"rightsleeve",Area>>};
+export type ModelSpec={model:string;mm_per_unit:number;parts:{collar:string[];cuffs:string[]};areas:Partial<Record<"front"|"back"|"leftsleeve"|"rightsleeve",Area>>;reflective_bands?:[number,number][]};
 type Trims={collar?:string;cuffs?:string};
 export type ModelLook={colour:string;material?:string;assets:Asset[];surface:Surface;trims?:Trims;alignment?:FlatAlignment};
 type Rect={x:number;y:number;w:number;h:number};
@@ -40,14 +40,42 @@ function knit(){
   for(let j=0;j<256;j++)for(let i=0;i<256;i++){const v=128+50*Math.sin(i*Math.PI/2)*Math.sin(j*Math.PI/4+(i%8<4?0:Math.PI/2))+((i*7919+j*104729)%97/97-.5)*40,q=(j*256+i)*4;d.data[q]=d.data[q+1]=d.data[q+2]=v;d.data[q+3]=255;}
   x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(60,60);return t;
 }
+let modelRenderer:{renderer:THREE.WebGLRenderer;environment:THREE.Texture}|undefined;
+function renderResources(){
+  if(modelRenderer)return modelRenderer;
+  const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true});
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.setPixelRatio(1);
+  const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment();
+  const environment=pmrem.fromScene(room,0.04).texture;
+  room.dispose();pmrem.dispose();
+  modelRenderer={renderer,environment};
+  return modelRenderer;
+}
 function stage(spec:ModelSpec){
   let p=stages.get(spec.model);
   if(!p){p=new GLTFLoader().loadAsync(spec.model).then(g=>{
-    const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true});renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.setPixelRatio(1);
-    const scene=new THREE.Scene();scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=0.42;
+    const {renderer,environment}=renderResources();
+    const scene=new THREE.Scene();scene.environment=environment;scene.environmentIntensity=0.42;
     const sun=new THREE.DirectionalLight(0xffffff,1.25),fill=new THREE.DirectionalLight(0xffffff,0.3);scene.add(sun,fill);
     const bump=knit(),fabric=()=>new THREE.MeshPhysicalMaterial({roughness:0.92,sheen:0.15,sheenRoughness:0.85,bumpMap:bump,bumpScale:0.8,side:THREE.DoubleSide});
     const parts={body:fabric(),collar:fabric(),cuffs:fabric()},cuffs:THREE.Mesh[]=[];let body:THREE.Mesh|null=null;
+    if(spec.reflective_bands?.length){
+      const bands=spec.reflective_bands.map(([low,high],index)=>{
+        const pocketMask=index===1?" && (!front || abs(vestPoint.x) < 0.11 || abs(vestPoint.x) > 0.28)":"";
+        return `(vestPoint.y >= ${low.toFixed(4)} && vestPoint.y <= ${high.toFixed(4)}${pocketMask})`;
+      }).join(" || ");
+      parts.body.onBeforeCompile=shader=>{
+        shader.vertexShader="varying vec3 vestPoint;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvestPoint = position;");
+        shader.fragmentShader="varying vec3 vestPoint;\n"+shader.fragmentShader.replace("#include <color_fragment>",`
+          #include <color_fragment>
+          bool front = vestPoint.z > 0.0;
+          if ((${bands}) && (!front || abs(vestPoint.x) > 0.023)) {
+            diffuseColor.rgb = vec3(0.56, 0.58, 0.61);
+          }
+        `);
+      };
+      parts.body.customProgramCacheKey=()=>bands;
+    }
     g.scene.traverse(o=>{if(!(o instanceof THREE.Mesh))return;
       // the parted model is saved without shared vertices: merge them so the cloth shades smoothly
       o.geometry.deleteAttribute("normal");o.geometry=mergeVertices(o.geometry,1e-5);o.geometry.computeVertexNormals();
@@ -58,7 +86,7 @@ function stage(spec:ModelSpec){
     if(!body)throw new Error("The 3D model has no body part.");
     scene.add(g.scene);scene.updateMatrixWorld(true);
     const box=new THREE.Box3().setFromObject(g.scene),centre=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
-    const camera=new THREE.PerspectiveCamera(30,1,0.01,100),radius=Math.max(size.x,size.y)/2;
+    const camera=new THREE.PerspectiveCamera(30,1,0.01,100),radius=Math.max(size.x,size.y,size.z)/2;
     const flatCameras={front:camera.clone(),back:camera.clone()};
     aimCamera(flatCameras.front,centre,radius,0,1);
     aimCamera(flatCameras.back,centre,radius,180,1);
@@ -124,7 +152,16 @@ function decals(st:Stage,spec:ModelSpec,look:ModelLook){
     }
     const pieces=targets.flatMap(target=>{
       const piece=new DecalGeometry(target,hit.point,o.rotation,size3d);
-      if(piece.getAttribute("position").count)return [piece];
+      const normals=piece.getAttribute("normal");
+      const indices:number[]=[];
+      // A thin shell can put both sides inside the projection box. Only ink the outward-facing triangles.
+      if(normals){
+        const facing=(i:number)=>normals.getX(i)*zz.x+normals.getY(i)*zz.y+normals.getZ(i)*zz.z;
+        for(let i=0;i<normals.count;i+=3){
+          if(facing(i)+facing(i+1)+facing(i+2)>0.05)indices.push(i,i+1,i+2);
+        }
+      }
+      if(indices.length){piece.setIndex(indices);return [piece];}
       piece.dispose();
       return [];
     });
@@ -160,6 +197,8 @@ function dress(st:Stage,look:ModelLook){
     fabric.sheenColor.set(calibrated);
   }
 }
+export async function prepareModel(spec:ModelSpec){await stage(spec);}
+
 /** Draws the garment at a turn angle onto a 2D canvas (live view, thumbnails and the approval PDF). */
 export async function renderModel(canvas:HTMLCanvasElement,spec:ModelSpec,angle:number,look:ModelLook){
   const st=await stage(spec);dress(st,look);decals(st,spec,look);

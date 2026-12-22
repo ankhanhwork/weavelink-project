@@ -42,7 +42,7 @@ const en = {
   voices: { name: "What customers say", title: "Heard on the factory floor.", outOf: " out of 5", reviews: (n: number) => `${n} reviews`, on: "on Google Maps", original: "Original", stars: "{n} out of 5 stars", field: "Customer reviews" },
   make: {
     name: "Make yours", title: "Your team is next on the thread.",
-    lead: "Try it here: pick a Dony garment, dye the fabric and stitch on a logo. In WeaveLink you add your real logo and colours, approve the digital mockup and a physical sample, and Dony sews the rest, from 30 pieces.",
+    lead: "Try it here: pick a Dony garment, choose a fabric colour and see the DONY logo on the 3D model. In WeaveLink you add your real logo and colours, approve the digital mockup and a physical sample, and Dony sews the rest, from 30 pieces.",
     start: "Start designing in WeaveLink", ask: "Ask Dony to design it",
   },
   end: {
@@ -53,13 +53,11 @@ const en = {
   },
   studio: {
     garments: ["T-shirt", "Polo", "Office shirt", "Work shirt", "Work jacket", "Windbreaker", "Safety vest", "Apron", "Cap"],
-    colours: ["Dony blue", "Navy", "Black", "White", "Red", "Thread yellow", "Forest", "Grey"],
-    spots: { Chest: "Chest", Centre: "Centre", Pocket: "Pocket", Bib: "Bib", Front: "Front" } as Record<string, string>,
+    colours: ["Navy", "White", "Black"],
+    spots: { Chest: "Chest", Centre: "Centre chest", Pocket: "Pocket", Bib: "Bib", Front: "Front" } as Record<string, string>,
     garment: "1 · Garment", colour: "2 · Fabric colour", logo: "3 · Logo",
-    dony: "Dony logo (demo)", upload: "Upload your logo", yours: "Your logo", none: "No logo", position: "Logo position",
-    privacy: "Your logo is only shown in this browser; it is not uploaded.",
-    preview: "Preview", summary: (g: string, c: string, logo: string | null, spot: string) => `${g} in ${c.toLowerCase()}${logo ? `, ${logo} on the ${spot.toLowerCase()}` : ", no logo"}`,
-    donyShort: "Dony logo (demo)", yoursShort: "your logo",
+    dony: "DONY logo (demo)", tryOwn: "Design a uniform with your logo", position: "Logo position",
+    preview: "Preview", summary: (g: string, c: string, spot: string) => g + " in " + c.toLowerCase() + " with the DONY logo · " + spot,
   },
   contact: {
     meta: "WeaveLink | Contact Dony",
@@ -128,7 +126,7 @@ const vi: typeof en = {
   voices: { name: "Khách hàng nói gì", title: "Lời khen từ chính khách hàng.", outOf: " trên 5", reviews: (n: number) => `${n} đánh giá`, on: "trên Google Maps", original: "Nguyên văn", stars: "{n} trên 5 sao", field: "Đánh giá của khách hàng" },
   make: {
     name: "Tự thiết kế", title: "Đến lượt đồng phục của đội bạn.",
-    lead: "Thử ngay tại đây: chọn một sản phẩm của Dony, đổi màu vải và thêu logo. Trên WeaveLink, bạn dùng logo và màu thật của mình, duyệt mockup và mẫu may thực tế, rồi Dony may phần còn lại, từ 30 sản phẩm.",
+    lead: "Thử ngay tại đây: chọn một sản phẩm của Dony, đổi màu vải và xem logo DONY trên mẫu 3D. Trên WeaveLink, bạn dùng logo và màu thật của mình, duyệt mockup và mẫu may thực tế, rồi Dony may phần còn lại, từ 30 sản phẩm.",
     start: "Thiết kế trên WeaveLink", ask: "Nhờ Dony thiết kế",
   },
   end: {
@@ -139,13 +137,11 @@ const vi: typeof en = {
   },
   studio: {
     garments: ["Áo thun", "Áo polo", "Sơ mi", "Sơ mi bảo hộ", "Áo khoác", "Áo gió", "Áo phản quang", "Tạp dề", "Mũ"],
-    colours: ["Xanh Dony", "Xanh navy", "Đen", "Trắng", "Đỏ", "Vàng", "Xanh rêu", "Xám"],
+    colours: ["Xanh navy", "Trắng", "Đen"],
     spots: { Chest: "Ngực trái", Centre: "Giữa ngực", Pocket: "Túi áo", Bib: "Yếm", Front: "Mặt trước" },
     garment: "1 · Sản phẩm", colour: "2 · Màu vải", logo: "3 · Logo",
-    dony: "Logo Dony (demo)", upload: "Tải logo của bạn", yours: "Logo của bạn", none: "Không logo", position: "Vị trí logo",
-    privacy: "Logo của bạn chỉ hiển thị trên trình duyệt này, không được tải lên.",
-    preview: "Xem trước", summary: (g: string, c: string, logo: string | null, spot: string) => `${g} màu ${c.toLowerCase()}${logo ? `, ${logo} ở ${spot.toLowerCase()}` : ", không logo"}`,
-    donyShort: "logo Dony (demo)", yoursShort: "logo của bạn",
+    dony: "Logo DONY (demo)", tryOwn: "Thiết kế đồng phục với logo của bạn", position: "Vị trí logo",
+    preview: "Xem trước", summary: (g: string, c: string, spot: string) => g + " màu " + c.toLowerCase() + " với logo DONY · " + spot,
   },
   contact: {
     meta: "WeaveLink | Liên hệ Dony",

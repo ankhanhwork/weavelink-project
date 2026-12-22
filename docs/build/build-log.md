@@ -8238,3 +8238,86 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: typecheck clean; `npm test` 504/504; batch page seen on localhost.
 
 - Applied to the shared database on 2026-12-22 (owner approved): the hidden-products read policy and the merge status function, including Completed batches as Merged. The repo files carry the final text; the applied versions use their own timestamps.
+
+### 2026-12-22 09:07 +07:00 — Thanh / Codex — dev-thanh-order-ui — Customer checkout and contract review
+
+- Reused the My orders header and seam in Storefront. S30 keeps the six required sections, shows the quantity tier's base price and routes large requests through one action. Quotation and S33 share the server fee breakdown, expiry and total. Summary shows print sides including sleeves, uses stored service mockups where available and respects skipped samples. The PendingContract page retains the two signing steps.
+- Changed files under `apps/storefront/src/app/` include `orders/checkout.tsx` (shared header and prices), `orders/checkout.css` (layout, cards and mobile controls), `orders/new/form.tsx` (form and quote preview), `orders/merge/choice.tsx` (compare batches and refresh date choices), `orders/summary/summary.tsx` (review and next steps), `orders/[id]/detail.tsx` (signing view) and `quote-requests/list.tsx` (sizes and validity). Also changed `apps/storefront/src/lib/orders.ts` (quote product and print metadata), `packages/auth/src/order-parts.tsx` (garment back label), `packages/auth/src/vi-dictionary.ts` and `vi-translate.ts` (Vietnamese labels and batch counts), `docs/build/development-plan.md` (handoff) and this log.
+- Checks passed: workspace typecheck, Storefront production build, npm test 503/503, git diff --check. Edge on localhost at 1440 and 390 px, English and Vietnamese. A demo quote for 35 polos showed 5,105,000 VND alone and 4,979,000 VND for Batch 50. Checked totals, consent gate, sleeve print, blank citizen ID validation, edit prefill, large quantity handling and separated floating buttons. Browser fixtures covered company, nonzero tax, optional sample fee and four large-request states. Captured SO-2026-0065 signing UI outside the repository using Edge because Claude was unavailable.
+- Service usage: Supabase MCP read-only project check, local app demo reads and one expiring synthetic quote on the shared database. Demo sessions logged out. No order, signature, payment, workflow or deployment. No schema changes.
+- Remaining: review on dev. The stored service-design mockup fallback and actual submission were not exercised. The full batch policy text and Staff PDF are unchanged.
+
+### 2026-12-22 09:13 +07:00 — Thanh / Codex — dev-thanh-order-ui — Integrate checkout into dev
+
+- Owner requested the merge into `dev`. Verified the branch base matches `origin/dev` at `093a1e72`. Updated the integration status in `docs/build/development-plan.md` and this log. The checkout files and local checks are listed in the preceding entry.
+- GitHub integration only. No additional Supabase or n8n usage. The outstanding service-design and submission checks above remain open.
+
+### 2026-12-22 08:40 +07:00 — Group B / Codex — dev — Midterm and final submission records
+
+- Pulled dev with fast-forward to 093a1e72 in a separate worktree. The original worktree had an in-progress merge.
+- Added docs/team-sheet.md with the supplied Midterm contribution history, selected Final evidence and Git author aliases. Added docs/ai-usage-log.md with reconstructed prompts, verification outcomes and product AI workflow references.
+- Checked local document links, referenced commits, roster and alias coverage, and whitespace. Service usage: none. Project status and release gates were unchanged.
+
+### 2026-12-22 08:50 +07:00 — Group B / Codex — dev — Final AI usage log
+
+- Updated docs/ai-usage-log.md with three Final phases and 17 reconstructed prompts tied to R0–R10, build evidence and recorded runner or review roles.
+- Verified structure, local source links, pinned checkpoints and whitespace. Service usage: none. Release gates remain tracked in the development plan.
+
+### 2026-12-22 09:00 +07:00 — Group B / Codex — dev — Expanded Final AI usage evidence
+
+- Expanded docs/ai-usage-log.md to 29 prompts. Restored technical plan tasks F01–F04 and added the R1 database, session and outbox checkpoints. Added Long and Hải Minh work with commit and build-log references, and identified An Khánh as project owner where owner decisions are cited.
+- Verified section IDs, pinned checkpoint references, commit ancestry and whitespace. Service usage: none. Development plan and release gates unchanged.
+
+### 2026-12-22 09:46 +07:00 — Group B / Codex — dev — Final AI log organized by roadmap
+
+- Reorganized docs/ai-usage-log.md around the R0–R10 roadmap while retaining the three Final phases. Added the MFG scope to every entry, explicit R9/R10 verification entries, and links to implementation or test commits where available.
+- Verified 31 entries across three sections, record fields, local links, referenced commit ancestry and whitespace. Service usage: none. Development plan and release gates remain unchanged.
+
+### 2026-12-22 10:33 +07:00 — Group B / Codex — dev — Final replay coverage review
+
+- Updated docs/ai-usage-log.md with An Khánh as runner of the early build entries per owner confirmation. Expanded build prompts with inputs, implementation steps and verification instructions. Added a cross-check of S01–S50 and final replay journeys.
+- Verified coverage of all 50 screen IDs, 31 existing entries, local links and whitespace. Evidence remains historical; no rebuild or external service run was performed.
+
+### 2026-12-22 10:43 +07:00 — ak / Codex — dev-ak-final-docs — Final submission documentation PR
+
+- Prepared docs/team-sheet.md as a standalone contribution table and docs/ai-usage-log.md as the Final retrospective. Preserved the local documentation checkpoints after fast-forwarding dev.
+- Verified all 31 prompt entries, the six-member table, source links, commit references and whitespace. Application code and release gates are unaffected. Service usage: GitHub branch and PR only.
+
+### 2026-12-22 00:38 +07:00 — ak / Codex — dev-ak-remaining-3d — Remaining eight spin templates in 3D
+
+- Fast-forwarded dev to b2da9ff5 and branched with owner approval. Added model.glb and model.json pairs to apron, cap-baseball, jacket-single, jacket-windbreaker, polo-band, ppe-top, ppe-vest and shirt-office spin templates. Each mesh is named body, has 100,000 triangles and is about 1.8 MB. Print projection uses the existing turntable dimensions, with front only for the apron and cap.
+- Updated model-view.tsx to fit deep objects such as the cap in the frame and exclude inward-facing triangles from decal projection. Extended tests/design-model-3d.test.mjs for the new assets.
+- Localhost Chromium exercised eight unsigned design drafts with demo Customer sign-in. Checked model loads at front, right and back, then retested apron, cap and vest after tightening the projection. Front art no longer appears on the reverse of the apron. The vest showed separate artwork on the intended faces after moving the front mark onto the vest panel. Full typecheck and 506 tests passed. The Storefront typecheck and targeted model tests were repeated after the final renderer adjustment.
+- No design saved, order, migration or deployment. Both successful browser runs signed out. Remaining: align these eight templates to individual Flat photo landmarks, add reflective colours to the vest model if required, validate the other fabric colours and PDF export, and confirm Hy3D commercial terms.
+
+### 2026-12-22 00:56 +07:00 — ak / Codex — dev-ak-remaining-3d — Reflective vest and eight order colours
+
+- Added two silver bands to the vest’s 3D material in model-view.tsx and ppe-vest-spin-v1/model.json. Inspected front, side and back on localhost.
+- Owner approved five synthetic shades across every fabric. Migration 20261221175232_expand_catalog_colours.sql was verified in a rollback transaction and applied on the linked class project. Readback found 12 Published products, 27 product/material listings and eight colours per listing. Existing product snapshots were kept.
+- calibration.ts and spin-sets.ts render the added colours on the 3D styles. workspace.tsx and photo-preview.tsx label the white Flat fallback. globals.css arranges four swatches per row. orders.ts and design-preview/capture.ts use the selected 3D colour for order stills when the matching Flat photo is missing. design-model-3d.test.mjs covers the colour and reference routing.
+- Typecheck and 507 tests passed. Localhost verified eight swatches, the Orange vest render, a saved Orange design and a successful quote (HTTP 201). The demo design and expiring synthetic quote remain. Test sessions signed out. No order, payment or application deployment. Colour-specific Flat photos and final order submission remain unverified.
+
+### 2026-12-22 01:00 +07:00 — ak / Codex — dev-ak-remaining-3d — Restore original catalog palette
+
+- Owner requested undo of the five extra colours. Verified migration 20261221175944_restore_three_catalog_colours.sql in a rollback transaction, then applied it to the linked class Supabase. Readback confirmed exactly three colours on all 27 published product/material listings across 12 products. Existing snapshots were retained.
+- Restored the original swatches, Flat photo handling and checkout capture by reverting only the palette changes in workspace.tsx, photo-preview.tsx, globals.css, capture.ts, orders.ts, spin-sets.ts and calibration.ts. Removed the temporary extended-palette test from design-model-3d.test.mjs. The vest's reflective bands and all eight models remain.
+- Targeted model suite passed (13/13) and git diff --check passed. No code deployment.
+
+## 2026-12-22 01:15 +07:00 · ak · dev-ak-home-design-3d
+
+- Home studio: use the same GLB viewer as Design for all nine choices. Keep the three catalog fabric colours and DONY demo artwork, with a centre-chest choice on T-shirt and Polo. Send users to Catalog to select a product before designing with their own logo.
+- Changed Home story-ui.tsx for the controls and photo fallback, garment-3d.tsx for GLB rendering with the existing Home spin controller, and copy.ts for the English and Vietnamese text. Design model-view.tsx shares one renderer across models and carries the vest bands, framing and decal corrections from the existing integration. The seven GLB and manifest pairs for office shirt, work shirt, work jacket, windbreaker, safety vest, apron and cap were copied from dev-ak-remaining-3d.
+- Local Chromium at http://localhost:3002/#studio: all nine GLBs drew with the DONY logo. Checked all three colours, centre chest on the T-shirt, auto-spin, drag, arrow keys with reduced motion, a missing model fallback and navigation to Catalog. Typecheck and both production builds passed. The complete 499-test suite passed with test concurrency limited to two after a timing-sensitive Copilot test timed out at default concurrency.
+- Service usage: no deployment, migration or workflow run.
+- Remaining: Safari and phone checks, commercial terms for Miora/Hy3D assets, and coordination of overlapping assets when the two branches are merged.
+
+## 2026-12-22 01:19 +07:00 · ak · dev-ak-home-design-3d
+
+- Home review follow-up. story-ui.tsx retains the outgoing 3D frame and fades it into the new one, tunes logo placement and presents the Catalog link as a primary action. garment-3d.tsx starts the turn after its first render. copy.ts uses action-led English and Vietnamese CTA labels.
+- Local Chromium: delayed the incoming GLB and verified the outgoing frame stayed visible before the 300 ms crossfade. Reviewed captured front frames for all nine styles plus both centre-chest options, checked the immediate swap with reduced motion, and followed the CTA to Catalog. Typecheck and git diff --check passed.
+- Service usage: no deployment, migration or workflow run. Remaining: Safari and physical mobile-device checks.
+
+## 2026-12-22 11:03 +07:00 · ak · dev-ak-home-spin-polish
+
+- model-view.tsx prepares a replacement model before the studio swaps it in. garment-3d.tsx keeps the same canvas and turn controller across products, matching the hero handoff. story-ui.tsx removes the snapshot crossfade and puts Work shirt and Safety vest demo marks in the open left-chest area.
+- Local Chromium with a delayed GLB confirmed the previous garment still responded to rotation and the next model reused the same canvas. Inspected front captures of both chest marks. Typecheck and whitespace checks passed. No deployment or service mutations. Safari and physical devices were not checked.

@@ -6,6 +6,10 @@ const collapse = (s: string) => s.replace(/\s+/g, " ").trim();
 
 // Dynamic wording that cannot be an exact key: counts, dates and sentences that embed values.
 const patterns: [RegExp, (...m: string[]) => string][] = [
+  [/^Join Batch (\d+)$/, n => `Tham gia đợt may ${n}`],
+  [/^Start a new Batch (\d+)$/, n => `Mở đợt may ${n}`],
+  [/^New batch · target (\d+)$/, n => `Đợt mới · mục tiêu ${n}`],
+  [/^(\d+) ready · (\d+) waiting · target (\d+)$/, (a,b,n) => `${a} sẵn sàng · ${b} chờ mẫu · mục tiêu ${n}`],
   [/^Move to (.+)$/, s => `Chuyển sang ${s}`],
   [/^Move (.+) to Design & Spec Alignment$/, n => `Chuyển ${n} sang Design & Spec Alignment`],
   [/^Only a contact logged by the assigned Sales(?: \((.+)\))? counts for this move\. Ask them to log it, or reassign the lead\.$/, n => `Chỉ lần liên hệ do Sales được giao${n ? ` (${n})` : ""} ghi mới được tính cho bước chuyển này. Hãy nhờ họ ghi, hoặc giao lại lead.`],
