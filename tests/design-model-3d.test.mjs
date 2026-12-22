@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync,existsSync} from "node:fs";
+import {gunzipSync} from "node:zlib";
 import {flatAlignment,modelProjection,projectY,unprojectY} from "../apps/storefront/src/lib/design-preview/flat-alignment.ts";
 
 // A style's 3D model spec (public/design-templates/<folder>/model.json) drives where prints land on the model.
@@ -52,4 +53,15 @@ test("polo uses the selected Flat photo frame to align a front print on the 3D g
   assert.ok(Math.abs(projectY(model,placket)-marks[4])<1e-9);
   for(const mm of [y,placket,placket+100])assert.ok(Math.abs(unprojectY(model,projectY(model,mm))-mm)<1e-9);
   assert.deepEqual(flatAlignment({front:{...front,asset_id:"missing"}}),{});
+});
+
+test("homepage tee model file is complete: every triangle points at an existing vertex", () => {
+  const file = gunzipSync(readFileSync(new URL("../apps/storefront/public/garments-3d/tee-model.bin", import.meta.url)));
+  const vertices = file.readUInt32LE(0), indices = file.readUInt32LE(4), start = 20 + vertices * 10;
+  assert.ok(vertices < 65536 && indices % 3 === 0);
+  assert.equal(file.length, start + indices * 2);
+  let top = 0;
+  for (let i = 0; i < indices; i++) top = Math.max(top, file.readUInt16LE(start + i * 2));
+  assert.equal(top, vertices - 1);
+  assert.ok(existsSync(new URL("../apps/storefront/public/garments-3d/tee-model-white.webp", import.meta.url)));
 });
