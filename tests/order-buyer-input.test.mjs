@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buyerInputErrors,citizenIdOk,cleanCitizenId,cleanPhone,fullAddress} from "../packages/domain/orders/buyer-input.ts";
+import {buyerInputErrors,citizenIdOk,cleanCitizenId,cleanPhone,cleanTaxId,fullAddress} from "../packages/domain/orders/buyer-input.ts";
 import {findUnit,provinces,searchUnits,splitAddress,wardsOf} from "../packages/domain/address/units.ts";
 
 const HCM="Thành phố Hồ Chí Minh";
@@ -17,6 +17,11 @@ test("S30: contact and delivery fields are checked one by one",()=>{
   assert.deepEqual(Object.keys(buyerInputErrors({...company,[field]:bad})),[field],`${field}=${bad}`);
  assert.equal(cleanPhone("+84 (90) 000-00.00"),"+84900000000");
  assert.equal(fullAddress(company),`1 Đường Mẫu, Phường Sài Gòn, ${HCM}`);
+});
+test("S30: a company tax ID is 10 digits, or 10-3 for a branch",()=>{
+ for(const ok of ["0101234567","0101234567-001"])assert.deepEqual(buyerInputErrors({...company,buyer_tax_id:ok}),{},ok);
+ for(const bad of ["35etyewrt34","010123456","01012345678","0101234567-01","0101234567001"])assert.deepEqual(Object.keys(buyerInputErrors({...company,buyer_tax_id:bad})),["buyer_tax_id"],bad);
+ assert.equal(cleanTaxId("0101 234.567"),"0101234567");assert.equal(cleanTaxId("0101234567001"),"0101234567-001");
 });
 test("S33: a citizen ID is exactly 12 digits and keeps its leading zero",()=>{
  assert.equal(cleanCitizenId("000 000 000 000"),"000000000000");

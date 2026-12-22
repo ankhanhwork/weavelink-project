@@ -404,13 +404,19 @@ body:has(.order-detail){background:#fff;color:var(--navy)}
 .order-detail-head p{max-width:none;margin:0;color:var(--muted)}.order-detail-head i{margin:0 .45rem;color:#b7c2d2;font-style:normal}
 .order-pill{display:inline-flex;align-items:center;padding:.3rem .7rem;border-radius:999px;background:#e5eefb;color:#163c74;font-size:.78rem;font-style:normal;font-weight:700;letter-spacing:0;white-space:nowrap}
 .order-pill.is-cancelled,.order-pill.is-failed{background:#fde8e8;color:var(--danger)}.order-pill.is-succeeded{background:#e3f4ea;color:#17603a}.order-pill.is-pending{background:#fff4d1;color:#7a5600}
-.order-stepper{display:flex;gap:0;margin:0 0 1.6rem;padding:0 0 .4rem;overflow-x:auto;list-style:none}
-.order-stepper li{position:relative;flex:1 0 6.2rem;display:grid;justify-items:center;gap:.45rem;text-align:center;color:var(--muted);font-size:.78rem}
+.order-stepper{display:flex;gap:0;margin:0 0 1.6rem;padding:0 0 .4rem;overflow-x:auto;list-style:none;scrollbar-width:none}.order-stepper::-webkit-scrollbar{display:none}
+.order-stepper li{position:relative;flex:1 0 5.2rem;display:grid;justify-items:center;gap:.45rem;text-align:center;color:var(--muted);font-size:.78rem}
 .order-stepper li::before{content:"";position:absolute;top:1rem;left:-50%;width:100%;height:2px;background:#d8dfe9;z-index:0}.order-stepper li:first-child::before{display:none}
 .order-stepper b{position:relative;z-index:1;display:grid;place-items:center;width:2rem;height:2rem;border:2px solid var(--border-strong);border-radius:50%;background:#fff;color:var(--muted);font-size:.8rem}
 .order-stepper .is-done b{border-color:var(--navy);background:var(--navy);color:#fff}.order-stepper .is-done::before,.order-stepper .is-current::before{background:var(--navy)}
 .order-stepper .is-current b{border-color:var(--gold);background:var(--navy);color:#fff;box-shadow:0 0 0 3px #f4b40055}.order-stepper .is-current span{color:var(--navy);font-weight:800}
 .order-stepper .is-stopped b{border-color:var(--danger);background:#fff;color:var(--danger)}.order-stepper .is-stopped span{color:var(--danger);font-weight:700}
+.order-stepper .is-skipped b{border:2px dashed var(--border-strong);background:#fff;color:var(--muted)}.order-stepper span small{display:block;color:var(--muted);font-size:.7rem;font-style:italic}
+.order-contract-view{display:block;width:100%;height:34rem;margin:.9rem 0 .7rem;border:1px solid var(--border);border-radius:.6rem;background:#f5f7fb}
+.order-contract-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.2rem;margin:0}.order-contract-actions .order-outline{width:auto;margin:0}
+.order-contract-sample{margin-top:.6rem}.order-contract-sample dd small{display:block;color:var(--muted);font-size:.8rem;font-weight:500}
+.order-contract-tech{margin-top:.8rem;color:var(--muted);font-size:.8rem}.order-contract-tech summary{cursor:pointer;font-weight:600}.order-contract-tech code{display:block;margin:.4rem 0 .2rem;overflow-wrap:anywhere;font-size:.75rem}
+.order-sign h3{margin:0;color:var(--navy);font-size:1.05rem}.order-sign>.order-muted{margin:0}
 .order-detail-layout{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(17rem,1fr);gap:1.25rem;align-items:start}
 .order-detail-main,.order-detail-side{display:grid;gap:1rem;min-width:0}
 .order-banner{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem 1.5rem;padding:1.25rem;border:1px solid #9db8e0;border-radius:.8rem;background:#f1f6fd}
@@ -641,6 +647,7 @@ main.store-auth-page { display: grid; justify-items: center; align-content: star
 .pay-due span { color: var(--gold-ink); font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .pay-due strong { color: var(--navy); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
 .quote-summary .order-money { margin-bottom: 1rem; }
+.quote-summary .order-money .is-total { margin: .3rem 0 0; padding: .8rem 1rem; border-radius: .5rem; }
 .quote-summary .order-money .is-total, .order-money .is-total { font-weight: 800; }
 @media (max-width: 700px) {
   .order-create { padding-bottom: 6.5rem; }
@@ -2078,3 +2085,26 @@ form.profile-card { max-width: 30rem; }
 .dr-gallery-card{gap:.75rem}
 .dr-gallery-card .dr-gallery{gap:.6rem}
 .dr-gallery-card .dr-preview{order:2}.dr-gallery-card .dr-caption{order:1}
+
+/* No divider under each label/value row; only the total keeps its line */
+dl>div:not(.is-total){border-top:0!important;border-bottom:0!important}
+
+/* Owner decision 2026-12-22: files are confirmed, and logos checked, before the order is created. */
+.file-check { width: min(40rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); border: 1px solid var(--border-strong); border-radius: 14px; padding: 1.1rem 1.25rem; font-size: .88rem; }
+.file-check::backdrop { background: rgba(15, 23, 32, .5); }
+.file-check header, .file-check footer { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.file-check footer { justify-content: flex-end; margin-top: 1rem; }
+.file-check h2 { margin: 0; font-size: 1.05rem; }
+.file-check h3 { margin: .9rem 0 .4rem; font-size: .88rem; }
+.file-check ul { list-style: none; margin: 0; padding: 0; }
+.file-check-views { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; text-align: center; }
+.file-check-views img, .file-check-empty { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; border: 1px solid var(--border-strong); border-radius: 8px; }
+.file-check-logos li { display: flex; align-items: center; gap: .75rem; border: 1px solid var(--border-strong); border-radius: 8px; padding: .5rem .65rem; margin-bottom: .45rem; }
+.file-check-logos li[data-state="bad"] { border-color: #b42318; }
+.file-check-logos img { width: 3rem; height: 3rem; object-fit: contain; background: repeating-conic-gradient(#e9ebee 0 25%, #fff 0 50%) 0 0 / 10px 10px; border-radius: 6px; }
+.file-check-logos div { flex: 1; min-width: 0; }
+.file-check-logos p { margin: 0; display: flex; gap: .5rem; flex-wrap: wrap; }
+.file-check-logos small { display: block; }
+.file-check-logos em { font-style: normal; color: #1d7a3e; }
+.design-choices output { display: flex; flex-wrap: wrap; gap: .4rem; min-height: 2.4rem; align-items: center; }
+.file-check header button.order-link { background: none; border: 0; color: inherit; padding: .2rem .3rem; min-height: 0; text-decoration: underline; }

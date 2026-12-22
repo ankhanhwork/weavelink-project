@@ -27,7 +27,6 @@ export async function assessDesignRequest(request:Request){
   if(!id||!uuid.test(id)||!key||!uuid.test(key))throw new ProductError(422,"INVALID_INPUT","Supply request and idempotency UUIDs.");
   // Owner decision 2026-12-22: the lead's Sales owner (the PIC) assesses the request; the Sales Admin may too.
   return await authorized(request,async(client,actor,capability)=>{
-   if(capability==="Sales"&&b.action==="set_due")throw new ProductError(403,"FORBIDDEN","Only the Sales Admin sets the committed due date.");
    await client.query("reset role");await client.query("set local role weavelink_design_admin");await client.query("select set_config('app.design_admin',$1,true)",[actor]);
    await client.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[actor+key]);
    const payload=JSON.stringify({id,b}),prior=(await client.query("select payload=$2::jsonb as same,result from app_private.design_mutations where actor_id=$1 and key=$3",[actor,payload,key])).rows[0];
@@ -36,7 +35,9 @@ export async function assessDesignRequest(request:Request){
    if(!row)throw new ProductError(404,"NOT_FOUND","Request not found.");
    if(row.version!==b.expected_version)throw new ProductError(409,"VERSION_CONFLICT","Reload the current request.");
    if(b.action==="set_due"){
-    // Staff plan 1.4: Sales Admin sets/changes the commitment once the request is assigned; the lead may already be closed.
+    // Staff plan 1.4: the commitment is set once the request is assigned; the lead may already be closed.
+    // Owner decision 2026-12-22: the lead's Sales owner may set it, as well as the Sales Admin.
+    if(capability==="Sales"&&!(await client.query("select 1 from app_private.sales_consultations c join app_private.staff_accounts s on s.staff_account_id=c.owner_staff_id where c.consultation_id=$1 and s.user_id=$2",[row.consultation_id,actor])).rows[0])throw new ProductError(403,"FORBIDDEN","Only the Sales who owns this lead can set the delivery date.");
     if(assessmentBlocked(row.state,"set_due",true))throw new ProductError(409,"REQUEST_CONFLICT","Set the committed due date after the request is assigned to the lead owner.");
     await client.query("update app_private.design_requests set committed_due_at=$2,version=version+1,updated_at=now() where design_request_id=$1",[id,b.committed_due_at]);
    }else{

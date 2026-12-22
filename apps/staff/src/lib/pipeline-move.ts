@@ -20,7 +20,7 @@ export function dropOn(card: MovableCard, to: string, admin: boolean): Drop {
   if (!canDrag(card, admin)) return { ok: false, reason: card.order_id ? "This card follows its order. It moves on its own as the order moves (design approval, sample, contract, deposit), so it cannot be dragged by hand." : "You cannot move this card." };
   if (to === "CLOSED_LOST") return { ok: true, via: "lost" };
   if (to === "CLOSED_WON") return { ok: false, reason: "Closed Won is set by the system when the deposit is confirmed." };
-  if (to === "SAMPLE_CONTRACT") return { ok: false, reason: "Sample & Contract follows the order; it cannot be set by hand." };
+  if (to === "SAMPLE_CONTRACT") return { ok: false, reason: "Closing and Production follow the order; they cannot be set by hand." };
   if (to === "LEAD_IN") return { ok: false, reason: from === "ASSIGNED" ? "" : "A card cannot move back into Lead In." };
   const a = OPEN_PATH.indexOf(from as never), b = OPEN_PATH.indexOf(to as never);
   if (a < 0 || b < 0) return { ok: false, reason: "That move is not allowed." };
