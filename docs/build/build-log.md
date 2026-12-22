@@ -8494,3 +8494,15 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: 524 tests, workspace typecheck and the Staff build passed. Live localhost golden sets: 6/6 for the new `query` mode, compared with the report API, and 3/3 for `funnel`. One comparison in the browser at 610 px wide showed both periods and no new console errors.
 - Service usage: 10 n8n executions with one model call each. Remaining trial allowance and AI credit were not checked.
 - Remaining: Production deployment, phone and wide desktop layouts, Vietnamese page mode, ST-AI-001. Not built: Journey plans, rankings, product or buyer-group comparisons, follow-up questions.
+
+## 2026-12-22 16:24 +07:00 · ak / Claude Code · dev · Analytics chat motion and assistant phase 2 (T11-4)
+
+- Chat: a question appears at once with a typing indicator, the draft clears, focus stays in the box, and the reply fades in and scrolls into view. Enter sends and Shift+Enter adds a line, without interrupting Vietnamese input methods. Errors stay beside their question with Retry. Reduced-motion settings are respected. After the first question the suggestions become one scrolling row.
+- Correction to phase 1: MFG-11 US-4.2 requires an explicit Apply when a question needs another context. Phase 1 ran those queries at once. The assistant now shows the periods and filters and queries only after "Show these figures". That step makes no model call and validates the plan again. A question matching the open report is answered from that saved result without a refresh.
+- New plans: product ranking (created orders, cancellations, revenue, cash, design fees), order conversion for one or two periods and optionally one stage, and current waiting by state. Up to three earlier questions from the same report support follow-ups; they are redacted and not stored. "Best selling" without a metric shows created orders and revenue.
+- `analytics.ts` adds `by_product` to new Overview results. `createFunnel` was extracted from the conversion handler. Order conversion has no buyer or organization filter, so such questions are refused rather than widened.
+- `auto-translate.tsx` now translates textarea placeholders and labels in both apps; typed text is still untouched.
+- n8n workflow `iKXHwHI3XTvhVXVJ` is published as `b2865624`. Only contract v3 changed; v1 and v2 are untouched. JSON and SDK backups match the values sent.
+- Checks: 530 tests, workspace typecheck and both app builds passed. Live localhost golden sets: `query` 9/9 against the report APIs, including product parts summing to the totals, and `funnel` 3/3. Browser checks in Vietnamese covered desktop 1280 px and the phone layout at 375 px.
+- Service usage: 15 n8n executions with one model call each. Remaining trial allowance and AI credit were not checked.
+- Remaining: Production deployment, a physical phone, ST-AI-001. Not built: journey-intent plans, comparisons between products or buyer groups, lowest-ranked products.
