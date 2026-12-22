@@ -23,7 +23,7 @@ test("Placing or reopening a used quote names the order that was created from it
  const calls=mock(t);
  for(const response of [await place(),await readOrderQuote(new Request(`${process.env.STOREFRONT_ORIGIN}/api/orders/quote/${quoteId}`,{headers}),quoteId)]){
   const {error}=await response.json();
-  assert.equal(response.status,409);assert.equal(error.code,"ORDER_ALREADY_PLACED");assert.deepEqual(error.fields??error.field_errors,order);
+  assert.equal(response.status,409);assert.equal(error.code,"ORDER_ALREADY_PLACED");assert.deepEqual(error.field_errors,order);
  }
  const lookup=calls.find(c=>c.sql.includes("join app_private.orders o"));
  assert.deepEqual(lookup.args,[quoteId,actor]);assert.match(lookup.sql,/o\.customer_id=q\.customer_id/);

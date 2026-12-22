@@ -3553,4 +3553,8 @@ export const viMessages: Record<string, string> = {
   "Use a whole number from 1 to 100,000.": "Nhập số nguyên từ 1 đến 100.000.",
   "Describe your requirements in at most 5000 characters.": "Mô tả yêu cầu của bạn, tối đa 5000 ký tự.",
   "Choose a date at least 3 calendar days ahead.": "Chọn ngày cách hôm nay ít nhất 3 ngày theo lịch.",
+  "The connection was lost, so we don't know if this went through. What you entered is still here. Check your connection and try again.": "Mất kết nối nên chưa biết yêu cầu đã được gửi hay chưa. Nội dung bạn nhập vẫn còn. Hãy kiểm tra mạng rồi thử lại.",
+  "Your session has ended. What you entered is still here.": "Phiên đăng nhập đã hết. Nội dung bạn nhập vẫn còn.",
+  "Sign in in a new tab": "Đăng nhập ở tab mới",
+  ", then come back and try again.": ", rồi quay lại đây và thử lại.",
 };

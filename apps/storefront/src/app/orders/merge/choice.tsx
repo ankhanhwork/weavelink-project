@@ -1,4 +1,5 @@
 "use client";
+import {problemText} from "../../../lib/problem";
 import {CheckoutHeader,QuotePrices,vnd} from "../checkout";
 import {useEffect,useState} from "react";
 import {leaveTo} from "@weavelink/auth/unsaved-guard";
@@ -24,7 +25,7 @@ export function ProductionChoice({quoteId}:{quoteId:string}){
   const body=chosen?{choice:"batch",target:chosen.target,batch_id:chosen.batch_id,needed_by:neededBy,policy_version:BATCH_POLICY_VERSION}:{choice:"alone"};
   const r=await fetch(`/api/orders/quote/${quoteId}/production-choice`,{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":crypto.randomUUID()},body:JSON.stringify(body)}),b=await r.json();
   if(!r.ok)throw Error(b.error?.message??"Could not save your choice.");leaveTo(`/orders/summary?quote_id=${b.quote_id}${keep()}`);
- }catch(e){setError(e instanceof Error?e.message:"Could not save your choice.");}finally{setBusy(false);}}
+ }catch(e){setError(problemText(e,"Could not save your choice."));}finally{setBusy(false);}}
  const min=new Date(Date.now()+86400000).toISOString().slice(0,10),alone=q?Number(q.total_vnd):0;
  const select=(k:string)=>{setPick(k);if(k==="alone")setAgreed(false);};
  return <main className="orders-page order-create checkout order-choice">

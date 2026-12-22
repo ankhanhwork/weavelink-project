@@ -1,4 +1,6 @@
 "use client";
+import {problemText} from "../../../lib/problem";
+import {Problem} from "../../problem";
 import type {Lang} from "@weavelink/auth/language";
 import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import {Breadcrumbs} from "../../breadcrumbs";
@@ -31,7 +33,7 @@ export function RequestForm({productId,card,lang}:{productId:string;card:Card|nu
       const payload=JSON.stringify({product_id:productId,buyer_type:buyerType,estimated_quantity:quantity?Number(quantity):null,contact_phone:phone,contact_email:email.trim(),preferred_contact_time:contactTime,company_name:buyerType==="BusinessBuyer"?company||null:null,requirements,requested_deadline:deadline||null,attachment_ids:(staged.current??[]).map(u=>u.id),upload_tickets:(staged.current??[]).map(u=>u.ticket)});
       if(mutation.current?.payload!==payload)mutation.current={payload,key:crypto.randomUUID()};
       const b=await call("/api/design-requests",{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":mutation.current.key},body:payload});setSentTo(b.target_route);
-    }catch(e){const message=e instanceof Error?e.message:"Request could not be submitted.";setError(message);if(message.startsWith("INVALID_UPLOAD:")){staged.current=null;mutation.current=null;}}finally{setBusy(false);}
+    }catch(e){const message=problemText(e,"Request could not be submitted.");setError(message);if(message.startsWith("INVALID_UPLOAD:")){staged.current=null;mutation.current=null;}}finally{setBusy(false);}
   }
   function pick(list:FileList|null){const next=[...files,...Array.from(list??[])];if(next.length>MAX_FILES){setError(`Choose up to ${MAX_FILES} reference images.`);return;}setError("");setFiles(next);staged.current=null;mutation.current=null;}
   function remove(i:number){setFiles(files.filter((_,n)=>n!==i));staged.current=null;mutation.current=null;}
@@ -61,7 +63,7 @@ export function RequestForm({productId,card,lang}:{productId:string;card:Card|nu
           <b>{vi?`Kéo thả tối đa ${MAX_FILES} ảnh vào đây hoặc bấm để tải lên`:`Drag and drop up to ${MAX_FILES} images here or click to upload`}</b><small>{vi?`PNG, JPEG, WebP (tối đa 10 MiB mỗi tệp, tối đa ${MAX_FILES} tệp)`:`PNG, JPEG, WebP (max 10 MiB each, up to ${MAX_FILES} files)`}</small>
           <input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{pick(e.target.files);e.target.value="";}}/></label>
         {files.length>0&&<ul className="dr-files">{files.map((f,i)=><li key={`${i}-${f.name}`}><span>{f.name}</span><small>{(f.size/1048576).toFixed(1)} MB</small><button type="button" aria-label={`Remove ${f.name}`} disabled={busy} onClick={()=>remove(i)}>×</button></li>)}</ul>}</div>
-      {error&&<p role="alert" className="design-alert">{error}</p>}
+      {error&&<Problem className="design-alert" text={error}/>}
       <p className="dr-hint">A design fee, if any, applies only after you confirm it.</p>
       <div className="dr-actions"><a className="dr-btn" href={`/products/${productId}`} onClick={e=>{if(!(requirements||files.length))return;e.preventDefault();const href=e.currentTarget.href;void confirmDialog("Discard this unsubmitted request?").then(ok=>{if(ok)window.location.assign(href);});}}>Cancel</a><button className="dr-btn dr-primary" disabled={busy||!name} type="submit">{busy?"Submitting…":"Submit request"}</button></div>
     </form>

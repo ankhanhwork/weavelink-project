@@ -1,4 +1,6 @@
 "use client";
+import {problemText} from "../../../lib/problem";
+import {Problem} from "../../problem";
 import {CheckoutHeader,QuotePrices} from "../checkout";
 import { DesignFiles, DesignSpec, type DesignSpecData } from "@weavelink/auth/order-parts";
 import {useEffect,useRef,useState} from "react";
@@ -9,8 +11,8 @@ export function QuoteSummary({quoteId}:{quoteId:string}){
   const [q,setQ]=useState<Quote|null>(null),[account,setAccount]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[citizenId,setCitizenId]=useState(""),[idError,setIdError]=useState(""),[placed,setPlaced]=useState<{order_id:string;order_number:string}|null>(null);
   // One key per page: pressing Place order again after a lost answer returns the same order (BUG-42).
   const key=useRef("");
-  function failed(error:{code:string;message:string;fields?:{order_id:string;order_number:string}}){if(error.code==="ORDER_ALREADY_PLACED"&&error.fields?.order_id){setPlaced(error.fields);return Error(error.message);}return Error(`${error.code}: ${error.message}`);}
-  useEffect(()=>{fetch(`/api/orders/quote/${quoteId}`,{cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw failed(b.error);setAccount(b.account_name??"");setQ(b.quote);}).catch(e=>setError(e.message));},[quoteId]);
+  function failed(error:{code:string;message:string;field_errors?:{order_id:string;order_number:string}}){if(error.code==="ORDER_ALREADY_PLACED"&&error.field_errors?.order_id){setPlaced(error.field_errors);return Error(error.message);}return Error(`${error.code}: ${error.message}`);}
+  useEffect(()=>{fetch(`/api/orders/quote/${quoteId}`,{cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw failed(b.error);setAccount(b.account_name??"");setQ(b.quote);}).catch(e=>setError(problemText(e,"Could not load the quote.")));},[quoteId]);
   if(!q)return <main className="order-create"><h1 className="visually-hidden">Order Summary</h1><p role={error?"alert":"status"}>{error||"Loading your server quote…"}</p>{placed&&<p><a href={`/orders/${placed.order_id}`}>Open order {placed.order_number}</a></p>}<a href="/orders">My orders</a></main>;
   const b=q.request_json,revision=q.quote_purpose==="SampleRevision",company=b.buyer_type==="BusinessBuyer",needsId=!revision&&!company;
   const journey=typeof window!=="undefined"?new URLSearchParams(window.location.search).get("journey_id"):null;
@@ -20,7 +22,7 @@ export function QuoteSummary({quoteId}:{quoteId:string}){
     if(needsId&&!citizenIdOk(cleanCitizenId(citizenId))){setIdError("Enter the 12 digits on your citizen ID card.");document.getElementById("buyer_citizen_id")?.focus();return;}
     setBusy(true);setError("");key.current||=crypto.randomUUID();
     try{const r=await fetch("/api/orders",{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":key.current},body:JSON.stringify({quote_id:quoteId,...(needsId?{buyer_citizen_id:cleanCitizenId(citizenId)}:{})})}),x=await r.json();if(!r.ok)throw failed(x.error);location.assign(`/orders/${x.order_id}`);}
-    catch(e){setError(e instanceof Error?e.message:"Could not submit order.");}finally{setBusy(false);}
+    catch(e){setError(problemText(e,"Could not submit order."));}finally{setBusy(false);}
   }
   const quantity=Object.values(b.size_quantities as Record<string,number>).reduce((n,v)=>n+Number(v),0);
   const image=(id?:string,stored?:string|null)=>id?{id,url:`/api/designs/images/${id}`}:stored&&q.mockup?{id:stored,url:`/api/design-requests/${q.mockup.request_id}/versions/${q.design_version_id}/images/${stored}`}:null;
@@ -52,6 +54,6 @@ export function QuoteSummary({quoteId}:{quoteId:string}){
         {q.sample_choice!=="Skipped"&&<li>Receive and approve sample</li>}
         {b.batch?<li>When the batch closes, sign the contract and pay the deposit</li>:<><li>Sign the contract</li><li>Pay the deposit</li></>}
       </ol>
-    {error&&<p role="alert" className="order-quote-error">{error}{error.startsWith("QUOTE_STALE")&&<> <a href={edit}>Refresh quote</a> (open your order details and continue to get a new one).</>}{placed&&<> <a href={`/orders/${placed.order_id}`}>Open order {placed.order_number}</a></>}</p>}
+    {error&&<Problem className="order-quote-error" text={error}>{error.startsWith("QUOTE_STALE")&&<> <a href={edit}>Refresh quote</a> (open your order details and continue to get a new one).</>}{placed&&<> <a href={`/orders/${placed.order_id}`}>Open order {placed.order_number}</a></>}</Problem>}
     <button className="order-primary" disabled={busy} onClick={submit}>{busy?"Submitting…":revision?"Accept revised quote":"Place order"}</button><a className="order-back" href={edit}>Edit order details</a></aside></div></main>;
 }
