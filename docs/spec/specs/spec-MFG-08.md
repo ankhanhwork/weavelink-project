@@ -238,8 +238,9 @@ Sales outcome and order outcome remain separate. Consultation `ClosedWon`/`Close
 | --- | --- | --- | --- |
 | S27 | Sales Pipeline (Sales Admin), `/admin/pipeline` | Canonical Admin pipeline (Board/List), Add lead, classification, assignment, CRM and Admin Review surface | `screens/S27-admin-sales-pipeline.md` |
 | S28 | My Sales Pipeline (Sales), `/consultant/pipeline` | Same pipeline records scoped to current Sales ownership | `screens/S28-sales-pipeline.md` |
-| — | Case page, `/admin/pipeline/case/{id}` and `/consultant/pipeline/case/{id}` | One lead or order with Design, Order and Internal tabs (FR-009) | No screen spec yet (see `docs/build/spec-sync.md` §4.2) |
-| — | CRM customers, `/admin/customers`, `/consultant/customers` and `{id}` | Read-only customer list and profile (FR-010) | No screen spec yet (see `docs/build/spec-sync.md` §4.2) |
+| S54 | Sales Pipeline Case Page, `/admin/pipeline/case/{id}` and `/consultant/pipeline/case/{id}` | One lead or order with CRM Profile, Design, Order and Internal tabs (FR-009) | `screens/S54-sales-case-page.md` |
+| S55 | Customer Directory, `/admin/customers` and `/consultant/customers` | Read-only customer list (FR-010) | `screens/S55-customer-directory.md` |
+| S56 | Customer Profile, `/admin/customers/{id}` and `/consultant/customers/{id}` | Read-only customer profile (FR-010) | `screens/S56-customer-profile.md` |
 | S29 | Design Workspace | MFG-05 integration surface opened from a lead/design; MFG-08 interactions are read-only there | `screens/S29-staff-design-workspace.md` |
 | S13 | Notification Panel | Shared persisted notification inbox/deep links | `screens/S13-notifications.md` |
 
