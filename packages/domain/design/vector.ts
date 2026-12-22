@@ -28,42 +28,54 @@ function flatColours(rgba:Uint8ClampedArray,sample:number[],count:number):{colou
   }
   return {colours,missed:sample.filter(i=>nearest(i).d>1600).length/sample.length};
 }
-/** Squared distance to the closest mix of two of the colours: soft edges lie on such a mix, a colour of its own does not. */
-function offMix(rgba:Uint8ClampedArray,i:number,colours:Rgb[]) {
-  let best=Infinity;
-  for(const a of colours)for(const b of colours){
-    const v=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],p=[rgba[i]-a[0],rgba[i+1]-a[1],rgba[i+2]-a[2]],long=v[0]**2+v[1]**2+v[2]**2;
-    const t=long?Math.min(1,Math.max(0,(p[0]*v[0]+p[1]*v[1]+p[2]*v[2])/long)):0;
-    best=Math.min(best,(p[0]-t*v[0])**2+(p[1]-t*v[1])**2+(p[2]-t*v[2])**2);
-  }
-  return best;
+/** Squared distance to the straight line of mixes between two colours. */
+function offLine(rgba:Uint8ClampedArray,i:number,a:Rgb,b:Rgb) {
+  const v=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],p=[rgba[i]-a[0],rgba[i+1]-a[1],rgba[i+2]-a[2]],long=v[0]**2+v[1]**2+v[2]**2;
+  const t=long?Math.min(1,Math.max(0,(p[0]*v[0]+p[1]*v[1]+p[2]*v[2])/long)):0;
+  return (p[0]-t*v[0])**2+(p[1]-t*v[1])**2+(p[2]-t*v[2])**2;
 }
-/** Colours used only in thin strokes, such as small text, which have no flat area. */
-function thinColours(rgba:Uint8ClampedArray,all:number[],flat:Rgb[]) {
-  const thin:Rgb[]=[];
-  while(flat.length+thin.length<8){
-    const known=[...flat,...thin],buckets=new Map<number,{n:number;d:number;sum:Rgb}>();
-    for(const i of all){
-      const d=offMix(rgba,i,known);if(d<=4900)continue;
-      const k=(rgba[i]>>5)<<6|(rgba[i+1]>>5)<<3|rgba[i+2]>>5,b=buckets.get(k)??{n:0,d:0,sum:[0,0,0]};
-      b.n++;b.d+=d;b.sum=[b.sum[0]+rgba[i],b.sum[1]+rgba[i+1],b.sum[2]+rgba[i+2]];buckets.set(k,b);
+/**
+ * Colours used only in thin strokes, such as small text, which have no flat area. Soft edges are mixes of two known
+ * colours, next to one of them; other pixels belong to a new colour. Compression spreads that colour over many shades, so a candidate
+ * counts every pixel that is a mix of it and a known colour, not only the pixels of its own shade.
+ */
+function thinColours(rgba:Uint8ClampedArray,width:number,all:number[],flat:Rgb[],limit=8,apart=4900) {
+  const known=[...flat];
+  // Which known colours each part of the image shows: a soft edge lies next to at least one of its two colours.
+  const cell=Math.max(4,Math.round(width/60)),columns=Math.ceil(width/cell)+2,seen=new Map<number,number>();
+  const place=(i:number)=>(Math.floor(Math.floor(i/4/width)/cell)+1)*columns+Math.floor(i/4%width/cell)+1;
+  for(const i of all)flat.forEach((c,n)=>{if(distance(rgba,i,c)<1600)seen.set(place(i),(seen.get(place(i))??0)|1<<n);});
+  const nearby=(i:number)=>{let mask=0;const at=place(i);for(const y of [-columns,0,columns])for(const x of [-1,0,1])mask|=seen.get(at+y+x)??0;return mask;};
+  const offEdges=(i:number)=>{const mask=nearby(i);let best=Infinity;flat.forEach((a,n)=>flat.forEach((b,m)=>{if(m>=n&&(!mask||mask&(1<<n|1<<m)))best=Math.min(best,offLine(rgba,i,a,b));}));return best;};
+  let far=all.map(i=>({i,d:offEdges(i)})).filter(p=>p.d>apart);
+  while(known.length<limit){
+    const shades=new Map<number,{n:number;d:number;sum:Rgb}>();
+    for(const {i,d} of far){
+      const k=(rgba[i]>>5)<<6|(rgba[i+1]>>5)<<3|rgba[i+2]>>5,s=shades.get(k)??{n:0,d:0,sum:[0,0,0]};
+      s.n++;s.d+=d;s.sum=[s.sum[0]+rgba[i],s.sum[1]+rgba[i+1],s.sum[2]+rgba[i+2]];shades.set(k,s);
     }
-    const best=[...buckets.values()].sort((a,b)=>b.d-a.d)[0];
+    let best:{colour:Rgb;n:number;d:number}|undefined;
+    for(const s of [...shades.values()].sort((a,b)=>b.d-a.d).slice(0,24)){
+      const colour=s.sum.map(x=>Math.round(x/s.n)) as Rgb,mixes=far.filter(({i})=>known.some(k=>offLine(rgba,i,colour,k)<1600));
+      const d=mixes.reduce((t,p)=>t+p.d,0);if(!best||d>best.d)best={colour,n:mixes.length,d};
+    }
     if(!best||best.n<Math.max(4,all.length*.001))break;
-    thin.push([Math.round(best.sum[0]/best.n),Math.round(best.sum[1]/best.n),Math.round(best.sum[2]/best.n)]);
+    const {colour}=best;known.push(colour);
+    far=far.map(p=>({i:p.i,d:Math.min(p.d,...known.map(k=>offLine(rgba,p.i,colour,k)))})).filter(p=>p.d>apart);
   }
-  return thin;
+  return known.slice(flat.length);
 }
 function analyse(rgba:Uint8ClampedArray,width:number) {
   const {all,main}=samples(rgba,width);let flat:ReturnType<typeof flatColours>={colours:[],missed:1};
-  for(let count=1;count<=8;count++){flat=flatColours(rgba,main,count);if(flat.missed<.004)return {main,flat,thin:thinColours(rgba,all,flat.colours),fits:true};}
-  return {main,flat,thin:[] as Rgb[],fits:false};
+  for(let count=1;count<=8;count++){flat=flatColours(rgba,main,count);if(flat.missed<.004)return {all,main,flat,thin:thinColours(rgba,width,all,flat.colours),fits:true};}
+  return {all,main,flat,thin:[] as Rgb[],fits:false};
 }
 /** Main colours of the artwork: flat areas first, then colours found only in thin strokes. */
 export function mainColours(rgba:Uint8ClampedArray,width:number,count:number):{colours:Rgb[]} {
-  const {main,flat,thin}=analyse(rgba,width);
+  const {all,main,flat,thin,fits}=analyse(rgba,width);
   if(count<=flat.colours.length)return {colours:flatColours(rgba,main,count).colours};
-  const extra=thin.slice(0,count-flat.colours.length);
+  // Asked for more colours than suggested: also accept thin colours that differ less, before splitting a flat one.
+  const wanted=count-flat.colours.length,extra=thin.length<wanted&&fits?thinColours(rgba,width,all,flat.colours,count,600):thin.slice(0,wanted);
   return {colours:[...flatColours(rgba,main,count-extra.length).colours,...extra]};
 }
 /** Fewest colours (1–8) that describe the artwork well; `photo` when even eight do not. */

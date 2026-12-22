@@ -40,3 +40,22 @@ test('a colour used only in small text keeps its own colour',async()=>{
   assert.ok(mainColours(image.data,image.width,4).colours.some(([r,g,b])=>r>180&&g<90&&b<100));
  }
 });
+test('small coloured text survives JPEG compression, and compression adds no colours of its own',async()=>{
+ const strokes=(x,y,colour)=>`<path d="${Array.from({length:24},(_,i)=>`M${x+i*8} ${y} v15`).join(' ')}" stroke="${colour}" stroke-width="2.4"/>`;
+ const logo=text=>`<svg xmlns="http://www.w3.org/2000/svg" width="360" height="240"><rect width="360" height="240" fill="#fff"/><circle cx="180" cy="80" r="58" fill="#0b4a8f"/><path d="M150 95 L180 42 L210 95 Z" fill="#f5b400"/>${text}</svg>`;
+ const count=async(svg,quality)=>{const image=await raw(await sharp(await sharp(Buffer.from(svg)).jpeg({quality}).toBuffer()).resize(1536).png().toBuffer());return suggestColours(image.data,image.width).count;};
+ for(const quality of [90,80]){
+  assert.equal(await count(logo(strokes(85,200,'#d0021b')),quality),4,`red, quality ${quality}`);
+  // Green is also what a soft edge between the blue and the yellow looks like; here neither is next to it.
+  assert.equal(await count(logo(strokes(85,200,'#1a8f3c')),quality),4,`green, quality ${quality}`);
+  assert.equal(await count(logo(strokes(85,200,'#0b4a8f')),quality),3,`a known colour, quality ${quality}`);
+  assert.equal(await count(logo(''),quality),3,`no text, quality ${quality}`);
+ }
+});
+test('asking for one more colour finds a muted thin colour before it splits a flat one',async()=>{
+ const strokes=(y,colour)=>`<path d="${Array.from({length:30},(_,i)=>`M${60+i*9} ${y} v17`).join(' ')}" stroke="${colour}" stroke-width="2.6"/>`;
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#fff"/><rect x="40" y="30" width="320" height="120" fill="#222"/>${strokes(185,'#d00000')}${strokes(235,'#2a7f3f')}</svg>`;
+ const image=await raw(await sharp(await sharp(Buffer.from(svg)).jpeg({quality:80}).toBuffer()).resize(1536).png().toBuffer());
+ const {colours}=mainColours(image.data,image.width,4);
+ assert.ok(colours.some(([r,g,b])=>r-g>80&&r-b>80),'red');assert.ok(colours.some(([r,g,b])=>g-r>15&&g-b>10),'green');
+});
