@@ -2,7 +2,7 @@
 
 [Plan](../../test_plan.md) · [System report](../../test_report.md) · [Cases](test_cases.md) · [Defects](bug_report.md)
 
-**[Independent retest](03_e2e/ST-E2E-004_production-release/run-003_2026-12-22/result.md) · 91f94c12.** N.A. used Claude Code and reported 12 passes with no blocked items. Seven defects are Verified (BUG-34 and BUG-50–55). Five remain Resolved (BUG-35–38 and BUG-40). The extra low-contrast contact is tracked under BUG-57. The independent check covered selected defects only. Full acceptance remains open.
+**[Independent retest](03_e2e/ST-E2E-004_production-release/run-003_2026-12-22/result.md) · 91f94c12.** N.A. used Claude Code and reported 12 passes with no blocked items. The [supplement](03_e2e/ST-E2E-004_production-release/run-004_2026-12-22/result.md) passed 5/5 remaining checks for BUG-35–38 and BUG-40. **All 12 original issues are Verified.** Lead closure remains open. [Additional observations](03_e2e/ST-E2E-004_production-release/run-004_2026-12-22/result.md#additional-observations) concern the loss of unsaved input during session expiry before a save and weaker focus feedback inside the Analytics date picker. The extra low-contrast contact is tracked under BUG-57. The independent check covered selected defects only. Full acceptance remains open.
 
 **Local follow-up · 22 December.** [Staff regression](03_e2e/ST-E2E-003_local-staff-regression/run-004_2026-12-22/result.md) on `65f1fe0e` passed seven browser tests. The final scan covered 29 page and role combinations at two widths, including three exploratory System Admin screens. BUG-56–60 merged into dev through [PR #214](https://github.com/ankhanhwork/weavelink-project/pull/214) and await release and independent retest.
 

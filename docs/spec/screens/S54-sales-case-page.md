@@ -157,7 +157,7 @@ There is no Admin Review section on this page since 2026-12-22 (MFG-08 section 1
 | SR-003 | A Sales sees only cases currently assigned to them; Sales Admin sees all. | MFG-08 FR-009, BR-003 |
 | SR-004 | Internal notes and interactions are staff-only. | MFG-08 BR-003, BR-004 |
 | SR-005 | Fulfilment, sample, contract, refund, cancellation, logo replacement, quote pricing, assignment and classification are Sales Admin only. Design assessment and the committed design date: Sales Admin or the lead's Sales owner. | MFG-05, MFG-06, MFG-07, MFG-08 |
-| SR-006 | Payments are simulated. Customer notices are in-app only. | Project baseline |
+| SR-006 | Payments are simulated. Customer notices are in-app, plus the order-placed and delivery-verified emails (owner decision 2026-12-22). | Project baseline |
 
 ### Acceptance scenarios
 

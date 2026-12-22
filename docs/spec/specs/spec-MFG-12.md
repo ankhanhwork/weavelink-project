@@ -23,7 +23,7 @@ MVP priority: **Won't**; the functions are built on the website but are not part
 
 Audit events are append-only; S50 searches the last 365 days. The website writes audit events for staff account actions (MFG-03) and configuration saves; both are INFO with outcome Succeeded. Sign-in activity, denied actions and job failures are not written to the audit log yet.
 
-Configuration stores secret references, never secret values. Editable settings are: public phone number and public address (S49 says they are shown on the Storefront contact page and footer; empty hides them; today the Storefront footer uses them while the contact page uses fixed content, see `docs/build/spec-sync.md` C-07), suggested Complex design fee `design_service_fee_vnd` (default 200000 VND, integer 1..9999999999; pre-fills the Sales Admin fee for new Complex assessments only), shipping per new quote `shipping_vnd` (integer 0..9999999999 VND) and the SMTP and VNPay environment references. The references are stored only: payments are simulated (MFG-06) and the website sends no business email, so neither reference is used. Batch settings belong to Sales Admin in S46 (MFG-10), not to S49.
+Configuration stores secret references, never secret values. Editable settings are: public phone number and public address (S49 says they are shown on the Storefront contact page and footer; empty hides them; today the Storefront footer uses them while the contact page uses fixed content, see `docs/build/spec-sync.md` C-07), suggested Complex design fee `design_service_fee_vnd` (default 200000 VND, integer 1..9999999999; pre-fills the Sales Admin fee for new Complex assessments only), shipping per new quote `shipping_vnd` (integer 0..9999999999 VND) and the SMTP and VNPay environment references. The references are stored only: payments are simulated (MFG-06) and the order emails read the mailbox from server environment variables, so neither reference is used. Batch settings belong to Sales Admin in S46 (MFG-10), not to S49.
 
 ## 2. Actors (mandatory)
 
@@ -179,7 +179,7 @@ MFG-11 analytics events/results are not the general audit log. Its confirmed rol
 | 1 | Resolved decisions: Group B; course DBIZ 3; approved by Group B; no client approver; course/demo use only; MVP priority Won't. | No | Group B | Resolved |
 | 2 | No remaining open questions. | No | Group B | Resolved |
 | 3 | The read-only fixed policy text on S49 still shows the retired v4.2 flexible-order policy (`docs/build/spec-sync.md` C-14). | No | Group B | Resolved 2026-12-22: the section is hidden (C-14). |
-| 4 | The SMTP and VNPay references are still editable but unused (no business email; simulated payments). Keep or remove them? | No | Group B | Open |
+| 4 | The SMTP and VNPay references are still editable but unused (the order emails read the mailbox from server environment variables; payments are simulated). Keep or remove them? | No | Group B | Open |
 
 ## 11. Traceability to DBIZ2
 

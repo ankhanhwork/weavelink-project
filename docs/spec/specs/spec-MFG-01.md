@@ -21,7 +21,7 @@ This module provides Customer registration, verification, email/password authent
 
 **Out of scope:** profile maintenance is MFG-02; staff provisioning is MFG-03; phone/SMS verification is disabled.
 
-**Depends on:** Supabase Auth (password storage and the verification, recovery, email-change and invitation emails it sends), WeaveLink server-side session storage and authorization. Business events (design, order, contract) produce in-app notifications only; no business email is sent.
+**Depends on:** Supabase Auth (password storage and the verification, recovery, email-change and invitation emails it sends), WeaveLink server-side session storage and authorization. Business events (design, order, contract) produce in-app notifications; only order placed and delivery verified also send an email, owned by MFG-06 and MFG-07 (owner decision 2026-12-22).
 
 ## 2. Actors (mandatory)
 
@@ -76,7 +76,7 @@ This module provides Customer registration, verification, email/password authent
 3. **Given** a notification with a target route, **when** the recipient clicks it, **then** the server re-checks the target, marks the notification read and redirects (303) to the target screen; an inaccessible or obsolete target returns 404 without disclosing data. A staff click without a session goes to `/staff/login` and returns to the notification after sign-in.
 4. **Given** notifications about the reader's own actions or minor steps (for example a payment the Customer just made, or order steps Dony staff perform themselves), **when** the inbox is listed, **then** they stay stored but are not shown ("quieter notifications").
 5. **Given** several updates of the same order for one employee, **when** the staff inbox is listed, **then** they appear as one row titled with the order number and buyer, showing the newest update and how many earlier ones it groups; reading or opening that row marks all its updates read.
-6. Notifications are created by the owning modules' committed events and deduplicated per event/recipient. The in-app inbox is the only channel for business events; no business email is sent.
+6. Notifications are created by the owning modules' committed events and deduplicated per event/recipient. The in-app inbox is the authoritative channel for business events; order placed and delivery verified also send one email each (owner decision 2026-12-22).
 
 ### US-7: Activate an account Dony created
 
@@ -243,7 +243,7 @@ sequenceDiagram
 | SystemCapability | user_id, role, active | System Admin is separate |
 | Session | id, user_id, token_hash, expiries, revoked_at | Raw token not stored/logged |
 | OneTimeToken | user_id, purpose, token_hash, expires_at, consumed_at | Single-use and purpose-bound; stored as `password_recovery_requests` (portal, link_hash) and staff invitations; verification codes live in Supabase Auth |
-| Notification | id, recipient_user_id, source_event_id, type, title, body, target_route?, email_delivery_state, created_at, read_at? | Unique per source event and recipient; created by owning modules' events; `email_delivery_state` is stored but no business email is sent |
+| Notification | id, recipient_user_id, source_event_id, type, title, body, target_route?, email_delivery_state, created_at, read_at? | Unique per source event and recipient; created by owning modules' events; `email_delivery_state` is stored but not used by the two order emails |
 
 ## 7. Screens involved
 
