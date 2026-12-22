@@ -26,7 +26,7 @@ Version 2.0.0 brings the constitution into line with current practice (owner ans
 | I. The spec is the source of truth | New work starts from `docs/spec/`; an authorised spec sync updates the spec to the released website and sends doubts to the owner ([spec-sync](spec-sync.md)). Constitution 2.0.0 describes this. | Yes |
 | II. Business rules are test-first | 498 automated tests (`npm test`, build log 2026-12-21) and rollback-only SQL checks in `supabase/tests/`. Tests rarely cite FR/BR IDs, and no build-log entry records a test seen failing before the code for most slices. | Partly |
 | III. Thin vertical slices, clean clone | Work goes slice by slice; commands live in AGENTS.md §3; priorities are Must/Should/Could/Won't. Constitution 2.0.0 says the same. | Yes |
-| IV. Synthetic data and no secrets | No secrets in code. The shared class database holds owner-approved synthetic demo data (C-16, confirmed 2026-12-22). `weavelink-guideline.md` keeps demo-account passwords for grading, by owner decision. | Partly |
+| IV. Synthetic data and no secrets | No secrets in code. The shared class database holds owner-approved synthetic demo data (C-16, confirmed 2026-12-22). `docs/weavelink-guideline.md` keeps demo-account passwords for grading, by owner decision. | Partly |
 | V. Humans approve every change | Agents work on branches, show changed files, and push or open a PR only when asked. | Yes |
 | Governance | Technology choices are in this file (§0.3). Ratified 2026-10-27 (C-22). Constitution changes need two reviewers. | Yes |
 
