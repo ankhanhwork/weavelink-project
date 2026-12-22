@@ -9027,3 +9027,20 @@ Verification on the integrated branch: workspace typecheck and production builds
 - User guide: five screenshots (two new in `docs/images/guide/`, taken from a local build of `main` with demo data) and the current Sales menu name.
 - Development plan §0.5: rows for MFG-01 FR-014, MFG-08 FR-011 and MFG-10 FR-009. None has an automated test; SYS-E2E-003 and SYS-E2E-004 are not run.
 - Fixed one broken link in the Staff bug report. No application code, spec or data changed.
+
+## 2026-12-22 23:35 +07:00 · Quốc Anh / Claude Code · dev-qa-uat-002-006 · Storefront UAT cases 002 and 006
+
+- [SF-UAT-002 run-001](../testing/test_evidence/storefront/04_uat/SF-UAT-002_sign-up-and-password-reset/run-001_2026-12-22/result.md) PASS at `c8a56c52`: the member signed up with a real mailbox and reset the password. The sign-in meant for the old password succeeded on the first try, most likely because the new one was typed, and was refused on the repeat. Two observations, no defect.
+- [SF-UAT-006 run-002](../testing/test_evidence/storefront/04_uat/SF-UAT-006_company-order-to-completed/run-002_2026-12-22/result.md) PASS at `c8a56c52`: SO-2026-0141 Completed, 3.490.000 + 3.490.000 = 6.980.000 VND, with the member's go-ahead. Opened BUG-73 and BUG-74 (contract text). They were first noted as BUG-72 and BUG-73 and renumbered because `dev` already uses BUG-72.
+- All seven Storefront UAT cases pass on their latest run. Updated both defect and case registers, the Storefront report, the QA tracker and the development plan. No application code changed.
+- Services: shared Supabase through the local apps, read-only MCP queries and logs, and a few Supabase Auth emails to the member. No n8n or AI calls. The new account and SO-2026-0141 stay in the class database.
+- 23:32: Quốc Anh accepted the seven latest results. The system test report lost its Draft label and got a table of the latest result of all 110 case IDs (71 pass, 10 fail, 1 blocked, 27 not run, 1 N/A), counted from both registers, and a status section. The recommendation is unchanged and the decision row is still empty.
+- Checks: counts recomputed from the registers, relative links and whitespace. No tests rerun.
+- Remaining: the release decision by the lead or the owner, owner answers for BUG-73 and BUG-74, reviewer confirmation of BUG-62 to BUG-71, and the P0 cases listed in the system report.
+
+## 2026-12-22 23:39 +07:00 | Group B / Codex | dev-ak-final-evidence | Final assessment evidence refresh
+
+- Fast-forwarded dev to 1c055ba2 (PR #236). Storefront QA accepted 7/7 latest UAT results. CI passed typecheck, both builds and 581/581 automated tests on that SHA.
+- Updated README, docs/testing/test_report.md, docs/ai-usage-log.md, docs/video.md and the development plan. Recorded team-reported exploratory feedback, a labelled reconstructed brief, the two team-attested Constitution v2.0.0 reviewers, approval of completed submission evidence and the direct demo link. Distinguished historical passes from open current-rule runs.
+- Checks: verified GitHub CI, PR review list, edited Markdown links and git diff --check. GitHub and Git reads only. No deployment, database, email, AI workflow or application changes.
+- Remaining: independent Staff acceptance, open P0 regression and release decision. Team-reported video runtime and participant feedback were recorded as supplied.
