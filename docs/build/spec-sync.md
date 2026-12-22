@@ -9,7 +9,7 @@ Nguyên tắc: code hiện tại là chuẩn. Chỗ code có vẻ là lỗi thì
 |---|---|---|---|
 | 0 | Chuẩn bị: tạo nhánh, lập danh sách lệch | Xong | Commit `docs: add spec-sync mismatch list` |
 | 1 | Spec MFG-01 đến MFG-12 | Xong (2026-12-22) | Mỗi module một commit `docs: sync spec MFG-0X with the website` (MFG-05 thêm `docs: keep idempotency keys in spec MFG-05`); FR/BR đổi ghi ở mục 6; câu hỏi mới C-10 đến C-14 |
-| 2 | Screen spec S01–S50, thêm S51+ | Đang làm (dừng 2026-12-22 do hết hạn mức) | Đã sửa S01–S15 (S02 ghi đã bỏ, xem C-01). Còn S16–S50 và tạo S51+. Kế hoạch số: S51 Customer accounts `/system/customers`, S52 Categories `/admin/products/categories`, S53 Sales product list `/consultant/products`, S54 Case page, S55 Customer directory, S56 Customer profile, S57 `/admin/design-requests` (C-05). `/verify-email` gộp vào S04, `/staff/invitation` vào S08, Add employee vào S48, staff profile/notifications vào S11–S13 (theo MFG-01/03). S13 đã nhắc S54. Catalog thực tế là lưới + ô danh mục; `clothes-rack.tsx` không còn dùng (mục 3 MFG-04 ghi "showroom" đã cũ). |
+| 2 | Screen spec S01–S50, thêm S51+ | Xong (2026-12-22) | Commit `17f92dee` (S01–S15), `bacf3eab` (S16–S19, S52–S53), `563793a5` (S20–S26, S29, S57), `41c09730` (S27–S28, S54–S56), `ff09f8b2` (S30–S37), `5d2c3406` (S38–S42), `d60259ac` (S43–S46), `3b8b27cf` (S47–S50, S51), `ce2cd835` (dọn S25, thêm checklist). Kết quả ở mục 4.4; câu hỏi mới C-15 |
 | 3 | Ảnh màn hình | Chưa làm | |
 | 4 | screen-list và function-list | Chưa làm | |
 | 5 | Architecture, README spec, PRD | Chưa làm | |
@@ -163,6 +163,16 @@ Không cần spec: `/auth/callback` (trang kỹ thuật nhận phiên), staff `/
 - S48: Add employee là trang riêng; nhiều vai trò một tài khoản (spec đã có role set).
 - S49: bỏ tham chiếu chính sách merge v4.
 - Ảnh `docs/spec/screens/img/` đều là ảnh cũ (64 file); S02-01 không còn trang để chụp.
+
+### 4.4 Kết quả bước 2 (2026-12-22)
+
+- Màn hình mới: S51 Customer accounts `/system/customers`; S52 Product Categories `/admin/products/categories`; S53 Sales Product List `/consultant/products`; S54 Sales Pipeline Case Page `/admin/pipeline/case/{id}`, `/consultant/pipeline/case/{id}`; S55 Customer Directory `/admin/customers`, `/consultant/customers`; S56 Customer Profile `{…}/customers/{id}`; S57 Design Request Triage `/admin/design-requests` (C-05). Bảng màn hình trong MFG-03, 04, 05, 08 đã trỏ tới các file này.
+- Gộp vào spec cũ thay vì tạo mới: `/verify-email`, `/auth/callback` → S04; `/staff/invitation` → S08; `/system/staff/new` → S48; staff `/profile`, `/profile/change-password`, `/notifications` → S11/S12/S13; `/consultant/contracts`, `/consultant/contracts/templates/{id}` → S43/S45 (Sales chỉ đọc).
+- Route đã kiểm tra: S32 là `/orders/merge/terms` (không phải `/merge-terms`), trang vẫn tồn tại nhưng không còn link tới (C-02). S38 không có trang `/contracts/{id}`; hợp đồng là mục `#contract` trong `/orders/{id}` (S35), PDF ở `/api/orders/{id}/contracts/{contract_id}/pdf`.
+- Không xoá màn hình nào. S02 ghi đã bỏ (C-01); S36/S37 ghi là route chuyển hướng vào Sales Pipeline (C-04); S32 ghi trang sót (C-02). S31 dùng lại làm bước Order alone / Join a batch; S46 đổi thành Production Planning `/admin/production-planning`.
+- Mọi trang trong `apps/storefront/src/app` và `apps/staff/src/app` (trừ `/mockup-3d`, staff `/` chuyển hướng theo vai trò) đều có screen spec.
+- Mục "Owner decision …" cũ đã gộp vào thân spec rồi xoá. Màn hình mới chưa có ảnh (để bước 3).
+- Chưa sửa `docs/spec/docs/screen-list.md` (bước 4).
 
 ## 5. Tài liệu tổng hợp và dữ liệu
 
