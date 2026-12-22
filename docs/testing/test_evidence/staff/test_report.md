@@ -2,7 +2,7 @@
 
 [Plan](../../test_plan.md) · [System report](../../test_report.md) · [Cases](test_cases.md) · [Defects](bug_report.md)
 
-**Developer retest complete.** [Production release findings and 15 screenshots](03_e2e/ST-E2E-004_production-release/run-001_2026-12-22/result.md) · [PR #205](https://github.com/ankhanhwork/weavelink-project/pull/205) merged into main at `91f94c12`. Both Vercel deployments succeeded. The twelve fixes remain Resolved pending independent retesting.
+**Developer retest complete.** [Production release findings and 15 screenshots](03_e2e/ST-E2E-004_production-release/run-001_2026-12-22/result.md) · [PR #205](https://github.com/ankhanhwork/weavelink-project/pull/205) merged into main at `91f94c12`. Both Vercel deployments succeeded. [Self-verification](03_e2e/ST-E2E-004_production-release/run-002_2026-12-22/result.md) passed for all 12 fixes across the two Production runs. Codex performed the checks for Thanh. The formal status remains Resolved pending independent review.
 
 ## Local regression on 2026-12-22
 
