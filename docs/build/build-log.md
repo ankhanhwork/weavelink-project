@@ -8979,3 +8979,9 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Data: design `a1837d0a` saved and request YC-EAF0519D cancelled on the demo Customer. An unfinished Staff integration run, stopped by the member and not recorded as a result, left SO-2026-0135 to SO-2026-0137 Cancelled with two simulated service fees (245,000 and 490,000 VND) in the December figures.
 - Services: shared Supabase through the local app, plus read-only MCP queries. No n8n, AI, email or Vercel.
 - Remaining: SF-UAT-006 (owner approval for a Completed order), SF-UAT-002 (real mailbox), SF-UAT-007 (a member types the invented citizen ID), member acceptance. `tests/integration/SYS-INT-002.mjs` and `lib.mjs` have an uncommitted, unverified update for the new order flow.
+
+## 2026-12-22 22:55 +07:00 · Quốc Anh / Claude Code · dev-qa-uat-007 · SF-UAT-007 finished
+
+- [SF-UAT-007 run-002](../testing/test_evidence/storefront/04_uat/SF-UAT-007_individual-order-and-cancel/run-002_2026-12-22/result.md) PASS at `ae495c86`: the member typed the invented citizen ID, SO-2026-0140 was created and cancelled at once with nothing charged. Member acceptance pending.
+- Updated the Storefront register and report, the QA tracker and the development plan. No application code changed. Services: shared Supabase through the local app and read-only MCP queries.
+- Remaining Storefront UAT: SF-UAT-002 (real mailbox), an optional rerun of SF-UAT-006 (owner approval for a Completed order) and member acceptance.
