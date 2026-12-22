@@ -3,12 +3,11 @@ import {confirmDialog} from "../../../../../../../packages/auth/src/confirm-dial
 import { StatusBadge } from "../../../staff-status-badge";
 import { DesignFiles, DesignSpec, MoneySummary,CustomerChanges} from "@weavelink/auth/order-parts";
 import {useEffect,useState,type ReactNode} from "react";
+import {Properties,type OrderSlots,goTab} from "../../pipeline/case-parts";
 import {autoConfirmAt,balanceOverdue} from "../../../../../../../packages/domain/orders/model";
 
 type Data={order:Record<string,any>;templates?:{template_id:string;name:string;active_version:number;language:"vi"|"en"}[];events:{event_type:string;details:Record<string,unknown>;created_at:string}[];contracts:{contract_id:string;version:number;content?:string;pdf_storage_key?:string|null;status:string;content_sha256:string;signed_at?:string|null}[];payments:{payment_attempt_id:string;purpose:string;amount_vnd:number;status:string;created_at?:string}[];refunds:{refund_id:string;payment_attempt_id:string;amount_vnd:number;status:string;requested_at:string;failure_reason:string|null}[];readiness:null|{readiness_day_1:string;last_waiting_date:string;production_window_first_date:string;earliest_completion_date:string;production_due_date:string};can_operate:boolean;cancellation_request?:null|{request_id:string;status:string;reason:string;fee_vnd:number|null;retained_from_deposit_vnd:number|null;decision_note:string|null;pay_due_at:string|null;created_at:string};cancellation_fee_vnd?:number};
 const cancellable=["AwaitingDigitalApproval","DigitalDesignApproved","SampleInPreparation","SampleShipped","PendingContract","AwaitingDeposit","Confirmed"];
-// S37 stepper includes SampleInPreparation, which the mockup omits (screen spec deviation).
-const steps:[string,string][]=[["AwaitingDigitalApproval","Digital approval"],["DigitalDesignApproved","Design approved"],["SampleInPreparation","Sample preparing"],["SampleShipped","Sample shipped"],["PendingContract","Sample approved"],["AwaitingDeposit","Contract signed"],["Confirmed","Deposit verified"],["InProduction","In production"],["Shipped","Shipped"],["DeliveredAwaitingBalance","Delivered, awaiting balance"],["Completed","Completed"]];
 const vnd=(n:unknown)=>`${Number(n??0).toLocaleString("vi-VN")} ₫`;
 const when=(t:unknown)=>t?new Date(String(t)).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
 // Estimated delivery is a date column; show it as the Asia/Ho_Chi_Minh calendar date, never the raw UTC timestamp.
@@ -18,35 +17,19 @@ const label=(type:string)=>type.replace(/([a-z])([A-Z])/g,"$1 $2");
 // Activity shows the business-relevant evidence of each event instead of its raw JSON.
 const detail=(d:Record<string,unknown>)=>["reason","carrier","tracking_number","evidence","failure_reason","purpose","amount_vnd","version"].filter(k=>d[k]!==undefined&&d[k]!==null&&d[k]!=="").map(k=>k==="amount_vnd"?vnd(d[k]):k==="version"?`v${d[k]}`:String(d[k])).join(" · ");
 
-// Presentation-only grouping of the S37 steps into phases; the lifecycle itself is unchanged. Each label is its own text node so the VI dictionary can translate it.
-const phases:[string,number[]][]=[
- ["Design approval",[0,1]],["Sample review",[2,3]],["Contract & deposit",[4,5]],
- ["Production",[6,7]],["Delivery & balance",[8,9,10]],
-];
-
-function OrderProgress({current,stopped,completed}:{current:number;stopped:boolean;completed:boolean}){
- return <ol className="pipeline-order-progress" aria-label="Order progress">
-  {phases.map(([name,steps],n)=>{
-   const active=!stopped&&!completed&&steps.includes(current);
-   const done=completed||steps.every(i=>i<current);
-   return <li key={name} aria-current={active?"step":undefined} data-done={done}><i aria-hidden="true">{done?"✓":n+1}</i><span>{name}</span></li>;
-  })}
- </ol>;
-}
-
-export function PipelineOrderDetail({id,salesView=false,render}:{id:string;salesView?:boolean;render:(top:ReactNode,details:ReactNode,badge?:ReactNode)=>ReactNode}){
+export function PipelineOrderDetail({id,salesView=false,render}:{id:string;salesView?:boolean;render:(order:OrderSlots,badge?:ReactNode)=>ReactNode}){
  const [data,setData]=useState<Data|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0),[form,setForm]=useState<Record<string,string>>({}),[cancelOpen,setCancelOpen]=useState(false);
  useEffect(()=>{const f=()=>setRefresh(x=>x+1);window.addEventListener("lead:refresh",f);return()=>window.removeEventListener("lead:refresh",f);},[]);
  // Once the order is shown, a failed background refresh keeps it on screen; the next one tries again.
  useEffect(()=>{const c=new AbortController(),first=!data;fetch(`/api/admin/orders/${id}${salesView?"?scope=sales":""}`,{cache:"no-store",signal:c.signal}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(`${b.error?.code??r.status}: ${b.error?.message??"Could not load order."}`);setData(b);if(first)setError("");}).catch(e=>{if(first&&!c.signal.aborted)setError(e.message);});return()=>c.abort();},[id,refresh,salesView]);
  async function act(action:string,extra:Record<string,unknown>={}){if(!data?.can_operate||salesView)return;setBusy(true);setError("");try{const r=await fetch(`/api/admin/orders/${id}/actions`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,expected_version:data.order.version,...form,...extra})}),b=await r.json();if(!r.ok){if(r.status===409)window.dispatchEvent(new Event("lead:refresh"));throw Error(`${b.error.code}: ${b.error.message}`);}setForm({});setCancelOpen(false);window.dispatchEvent(new Event("lead:refresh"));}catch(e){setError(e instanceof Error?e.message:"Action failed.");}finally{setBusy(false);}}
  // Reuses the design workspace upload, which checks and registers a Dony-owned image.
- async function attachDrawing(f:File){setBusy(true);setError("");try{const send=async(body:unknown)=>{const r=await fetch("/api/consultant/design-workspace/uploads",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}),b=await r.json();if(!r.ok)throw Error(b.error?.message??"Upload failed.");return b;};const u=await send({action:"start",files:[{mime:f.type,size:f.size}]});if(!(await fetch(u.url,{method:"PUT",headers:{"Content-Type":f.type,"x-upsert":"false"},body:f})).ok)throw Error("Upload failed.");const registered=await send({action:"finish",ticket:u.ticket});await act("attach-drawing",{asset_id:registered.asset_id});}catch(e){setError(e instanceof Error?e.message:"Upload failed.");setBusy(false);}}
+ async function attachDrawing(f:File,oldLogo?:string){setBusy(true);setError("");try{const send=async(body:unknown)=>{const r=await fetch("/api/consultant/design-workspace/uploads",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}),b=await r.json();if(!r.ok)throw Error(b.error?.message??"Upload failed.");return b;};const u=await send({action:"start",files:[{mime:f.type,size:f.size}]});if(!(await fetch(u.url,{method:"PUT",headers:{"Content-Type":f.type,"x-upsert":"false"},body:f})).ok)throw Error("Upload failed.");const registered=await send({action:"finish",ticket:u.ticket});await act(oldLogo?"replace-logo":"attach-drawing",{asset_id:registered.asset_id,...(oldLogo?{old_asset_id:oldLogo}:{})});}catch(e){setError(e instanceof Error?e.message:"Upload failed.");setBusy(false);}}
  const field=(text:string,key:string,required=false,type="text")=><label><span>{text}{required&&<i aria-hidden="true"> *</i>}</span><input type={type} required={required} value={form[key]??""} onChange={e=>setForm({...form,[key]:e.target.value})}/></label>;
- if(!data)return render(<p role={error?"alert":"status"}>{error||"Loading order…"}</p>,null);
+ if(!data)return render({status:"",action:<p role={error?"alert":"status"}>{error||"Loading order…"}</p>});
  const o=data.order,latest=data.contracts[0],total=Number(o.contract_total_vnd??o.total_vnd),percent=Number(o.deposit_percent??50),deposit=Math.floor(total*percent/100),balance=o.balance_due_vnd===null?total-deposit:Number(o.balance_due_vnd);
  const file=(asset:string|null)=>asset?{id:asset,url:`/api/admin/orders/${id}/images/${asset}${salesView?"?scope=sales":""}`}:null;
- const current=steps.findIndex(([s])=>s===(o.status==="Cancelled"?o.cancelled_from_status:o.status)),sizes=Object.entries(o.size_quantities as Record<string,number>),qty=sizes.reduce((n,[,q])=>n+Number(q),0);
+ const sizes=Object.entries(o.size_quantities as Record<string,number>),qty=sizes.reduce((n,[,q])=>n+Number(q),0);
  const depositAttempt=data.payments.filter(p=>p.purpose==="DEPOSIT").at(-1),balanceAttempt=data.payments.filter(p=>p.purpose==="BALANCE").at(-1);
  const refundRetry=o.status==="Cancelled"&&data.payments.some(p=>p.status==="Succeeded"&&p.purpose!=="SERVICE_FEE"&&!data.refunds.some(r=>r.payment_attempt_id===p.payment_attempt_id&&r.status!=="Failed"));
  const shipFields=<>{field("Carrier","carrier",true)}{field("Tracking number","tracking_number",true)}{field("Estimated delivery from","estimated_delivery_from",false,"date")}{field("Estimated delivery to","estimated_delivery_to",false,"date")}</>;
@@ -65,52 +48,89 @@ const lang=form.contract_language==="en"?"en":"vi",ts=(data?.templates??[]).filt
   case "Shipped":return o.delivery_evidence?{from:o.status,to:"DeliveredAwaitingBalance",body:<><p className="staff-order-muted">Verified delivery evidence: {o.delivery_evidence}</p><button disabled={busy} onClick={()=>act("confirm-receipt")}>Confirm receipt on Customer’s behalf</button></>}:{from:o.status,body:<>{field("Verified delivery evidence reference","evidence",true)}<button disabled={busy||!form.evidence?.trim()} onClick={()=>act("record-delivery-evidence")}>Record delivery evidence</button></>};
   default:return null;}})();
 
- // With nothing for staff to do, the state is one short line by the status and the shipment facts move to the Order tab.
  const actionable=!salesView&&data.can_operate&&!!step;
- const idle=salesView||!data.can_operate?"Read-only: Sales Admin performs fulfillment updates.":["AwaitingDigitalApproval","SampleShipped","PendingContract","AwaitingDeposit","DeliveredAwaitingBalance"].includes(o.status)?null:"No staff action at this step.";
- const shipment=(o.sample_dispatched_at||o.shipped_at)?<dl className="staff-order-facts">{o.sample_dispatched_at&&<div><dt>Sample shipment</dt><dd>{o.sample_carrier} · {o.sample_tracking} · {when(o.sample_dispatched_at)}{o.sample_estimated_delivery_from&&<small>Estimated by Dony: {range(o.sample_estimated_delivery_from,o.sample_estimated_delivery_to)}</small>}</dd></div>}{o.shipped_at&&<div><dt>Goods shipment</dt><dd>{o.carrier} · {o.tracking_number} · {when(o.shipped_at)}{o.estimated_delivery_from&&<small>Estimated by Dony: {range(o.estimated_delivery_from,o.estimated_delivery_to)}</small>}</dd></div>}{o.delivery_evidence&&<div><dt>Delivery evidence</dt><dd>{o.delivery_evidence}<small>Verified {when(o.delivery_evidence_verified_at)}</small></dd></div>}{o.delivery_evidence_verified_at&&o.status==="Shipped"&&!o.received_at&&<div><dt>Auto-confirms receipt</dt><dd>{when(autoConfirmAt(String(o.delivery_evidence_verified_at)))}</dd></div>}{o.received_at&&<div><dt>Received</dt><dd>{when(o.received_at)}</dd></div>}</dl>:null;
- const cancel=<>
-  {data.cancellation_request&&["Pending","Approved"].includes(data.cancellation_request.status)&&o.status!=="Cancelled"&&<section className="staff-order-card" aria-label="Cancellation request"><h2>Cancellation request · {data.cancellation_request.status}</h2>
-   <p>Customer reason: {data.cancellation_request.reason}</p>
-   <p>Fees to charge (design + sample, delivery excluded): {Number(data.cancellation_fee_vnd??data.cancellation_request.fee_vnd??0).toLocaleString("vi-VN")} VND{Number(o.accepted_deposit_vnd??0)>0?" — kept out of the deposit refund.":" — the customer must pay them before the order is cancelled."}</p>
-   {data.cancellation_request.status==="Pending"&&!salesView&&data.can_operate&&<><label><span>Note to the customer (required to reject)</span><textarea maxLength={500} value={form.cancel_note??""} onChange={e=>setForm({...form,cancel_note:e.target.value})}/></label>
-    <button disabled={busy} onClick={()=>act("decide-cancellation",{request_id:data.cancellation_request!.request_id,decision:"approve"})}>Approve cancellation</button>
-    <button className="staff-order-outline" disabled={busy||!(form.cancel_note??"").trim()} onClick={()=>act("decide-cancellation",{request_id:data.cancellation_request!.request_id,decision:"reject",note:form.cancel_note})}>Reject — order continues</button></>}
-   {data.cancellation_request.status==="Approved"&&<p className="staff-order-muted">Approved. Waiting for the customer to pay until {data.cancellation_request.pay_due_at?new Date(data.cancellation_request.pay_due_at).toLocaleString("vi-VN"):"—"}; otherwise the order continues.</p>}
-  </section>}
-  {!salesView&&data.can_operate&&o.status!=="Cancelled"&&<div className="case-cancel">{cancellable.includes(o.status)?<button className="staff-order-outline" aria-expanded={cancelOpen} onClick={()=>setCancelOpen(x=>!x)}>Cancel order</button>:<button className="staff-order-outline" disabled>Cancel order · not available</button>}</div>}
-  {cancelOpen&&cancellable.includes(o.status)&&<section className="staff-order-card staff-order-cancel" aria-label="Cancel order"><h2>Cancel this order?</h2><p className="staff-order-muted">{data.payments.some(p=>p.status==="Succeeded")?"Captured payments will be refunded in full (simulated) without a cancellation fee.":"No payment has been captured; no refund is needed."}</p>{field("Cancellation reason","reason",true)}<div className="staff-order-buttons"><button className="staff-order-danger" disabled={busy||!form.reason?.trim()} onClick={()=>act("cancel-order")}>Confirm cancellation</button><button className="staff-order-outline" onClick={()=>setCancelOpen(false)}>Keep order</button></div></section>}
- </>;
- const top=<>
-  {!actionable&&idle&&<p className="case-order-meta"><span className="case-waiting">{idle}</span></p>}
-  {error&&<p role="alert" className="staff-order-alert">{error}</p>}
+
+ // The order hands its facts and sections to the case page, which lays every case out the same way.
+ const none=(text:string)=><p className="cd-empty">{text}</p>;
+ const block=(title:string,body:ReactNode)=><section className="cd-block"><h3>{title}</h3>{body}</section>;
+ const facts=(rows:[string,ReactNode][])=><Properties rows={rows}/>;
+
+ const shipment=(o.sample_dispatched_at||o.shipped_at)?facts([
+  ...(o.sample_dispatched_at?[["Sample shipment",<>{o.sample_carrier} · {o.sample_tracking} · {when(o.sample_dispatched_at)}{o.sample_estimated_delivery_from&&<small>Estimated by Dony: {range(o.sample_estimated_delivery_from,o.sample_estimated_delivery_to)}</small>}</>]] as [string,ReactNode][]:[]),
+  ...(o.shipped_at?[["Goods shipment",<>{o.carrier} · {o.tracking_number} · {when(o.shipped_at)}{o.estimated_delivery_from&&<small>Estimated by Dony: {range(o.estimated_delivery_from,o.estimated_delivery_to)}</small>}</>]] as [string,ReactNode][]:[]),
+  ...(o.delivery_evidence?[["Delivery evidence",<>{o.delivery_evidence}<small>Verified {when(o.delivery_evidence_verified_at)}</small></>]] as [string,ReactNode][]:[]),
+  ...(o.delivery_evidence_verified_at&&o.status==="Shipped"&&!o.received_at?[["Auto-confirms receipt",when(autoConfirmAt(String(o.delivery_evidence_verified_at)))]] as [string,ReactNode][]:[]),
+  ...(o.received_at?[["Received",when(o.received_at)]] as [string,ReactNode][]:[]),
+ ]):null;
+
+ const pendingCancel=data.cancellation_request&&["Pending","Approved"].includes(data.cancellation_request.status)&&o.status!=="Cancelled";
+ const canCancel=!salesView&&data.can_operate&&o.status!=="Cancelled"&&cancellable.includes(o.status);
+ const alert=<>
+  {(salesView||!data.can_operate)&&<p className="cd-empty">Read-only: Sales Admin performs fulfillment updates.</p>}
   {o.declared_buyer_type&&o.declared_buyer_type!==o.buyer_type&&<div className="staff-order-warning" role="alert"><span aria-hidden="true">!</span><div><strong>Buyer type changed — confirm with the customer</strong><p>{o.declared_buyer_type==="Individual"?"The design request said Individual, but this order is placed as a Company. Check with the customer before preparing the contract.":"The design request said Company, but this order is placed as an Individual. Check with the customer before preparing the contract."}</p></div></div>}
   {o.status==="Cancelled"&&<p className="staff-order-banner" role="status">Cancelled {when(o.cancelled_at)} from {o.cancelled_from_status??"—"} · Reason: {o.cancellation_reason??"Not recorded"}</p>}
-  <OrderProgress current={current} stopped={o.status==="Cancelled"} completed={o.status==="Completed"}/>
-    {actionable&&step&&<section className="staff-order-card case-next"><h4>Next step</h4>
-     <p className="staff-order-muted">Only the next step is allowed. Shipping requires carrier and tracking number.</p><p className="staff-order-transition"><StatusBadge status={step.from}/>{step.to&&<> → <StatusBadge status={step.to}/></>}</p><div className="staff-order-form">{step.body}</div>
-     {shipment}
-    </section>}
  </>;
- const details=<div className="pipeline-order-sections">
-    {!actionable&&shipment&&<section className="staff-order-card"><h4>Shipment</h4>{shipment}</section>}
-    <details className="staff-order-card" open><summary>Design files</summary>
-     <DesignSpec spec={o.design_spec}/><CustomerChanges changed={o.design_files?.customer_changed}/>
-     {o.design_files?<DesignFiles front={file(o.design_files.front_asset_id)} back={file(o.design_files.back_asset_id)} logos={(o.design_files.logo_asset_ids as string[]).map(a=>file(a)!)} drawing={file(o.design_files.drawing_asset_id)} others={((o.design_files.extra_asset_ids??[]) as string[]).map(a=>file(a)!)}/>:<p className="staff-order-muted">This order was placed before design files were saved with orders.</p>}
-     {!salesView&&data.can_operate&&o.status!=="Cancelled"&&<div className="staff-order-form"><label><span>{o.design_files?.drawing_asset_id?"Replace technical drawing":"Upload technical drawing"}</span><input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void attachDrawing(f);}}/></label></div>}
-    </details>
-    <details className="staff-order-card"><summary>Order items</summary><p className="staff-order-muted">Price, design and address are snapshots and can’t be edited.</p>
-     <div className="staff-order-item"><div><strong>{o.product_name_snapshot}</strong> <code>{o.sku_snapshot}</code><p className="staff-order-muted">design {o.design_version_id}</p><p className="staff-order-sizes">{sizes.map(([s,q])=><span key={s}>{s} {q}</span>)}</p></div><b>{vnd(o.merchandise_subtotal_vnd)}</b></div>
-     <MoneySummary className="staff-order-money" totalLabel="Total" total={vnd(total)} rows={[[`Subtotal (merchandise, ${qty} pcs)`,vnd(o.merchandise_subtotal_vnd)],["Design fee",vnd(o.design_fee_vnd)],...(Number(o.sample_fee_vnd)>0?[["Sample fee",vnd(o.sample_fee_vnd)] as const]:[]),[o.merge_opt_in?"Flexible discount":"Discount",o.merge_opt_in?`− ${vnd(o.merge_discount_vnd)}`:vnd(0)],["Shipping",vnd(o.shipping_vnd)],["Tax (demo)",vnd(o.tax_vnd)]]}/></details>
-    <details className="staff-order-card"><summary>Delivery details</summary><strong>{o.buyer_legal_name}</strong><dl className="staff-order-facts"><div><dt>Buyer type</dt><dd>{o.buyer_type}{o.buyer_tax_id?` · tax ID ${o.buyer_tax_id}`:""}{o.buyer_type==="Individual"&&Object.values(o.size_quantities??{}).reduce((n:number,q)=>n+Number(q),0)>99&&<> <span className="pipeline-badge" title="Large individual order: confirm the buyer with the Customer.">Individual over 99 pcs — confirm buyer</span></>}</dd></div>{o.contact_phone&&<div><dt>Contact</dt><dd>{o.contact_phone} · {o.contact_email}</dd></div>}{o.signer_position&&<div><dt>Signer position</dt><dd>{o.signer_position}</dd></div>}{o.citizen_id_last4&&<div><dt>Citizen ID</dt><dd>{`•••• ${o.citizen_id_last4}`}</dd></div>}<div><dt>Recipient</dt><dd>{o.recipient_name} · {o.phone}</dd></div><div><dt>Ship to</dt><dd>{o.address_line}, {o.ward}, {o.province}</dd></div><div><dt>Production plan</dt><dd>{o.merge_opt_in?`Flexible · ${o.merge_policy_version}`:"Standard · 7 calendar days from verified deposit"}{o.merge_opt_in&&(data.readiness?<small>Day 1 {day(data.readiness.readiness_day_1)} · wait ends {day(data.readiness.last_waiting_date)} · max due {day(data.readiness.production_due_date)}</small>:<small>Dates set at verified deposit</small>)}</dd></div></dl></details>
-    <details className="staff-order-card"><summary>Contract {latest&&<StatusBadge status={latest.status}/>}</summary>{latest?<><strong>{`Contract v${latest.version}`}</strong><p className="staff-order-muted">{latest.signed_at?`Signed ${when(latest.signed_at)}`:"Not signed"} · SHA-256 {latest.content_sha256}</p>{latest.pdf_storage_key&&<a className="staff-order-outline" href={`/api/admin/orders/${id}/contracts/${latest.contract_id}/pdf`}>Open contract PDF</a>}{data.contracts.length>1&&<details><summary>Earlier versions</summary>{data.contracts.slice(1).map(c=><p key={c.contract_id} className="staff-order-muted">v{c.version} · {c.status}{c.pdf_storage_key&&<> · <a href={`/api/admin/orders/${id}/contracts/${c.contract_id}/pdf`}>PDF</a></>}</p>)}</details>}</>:<p className="staff-order-muted">No contract yet. It can be generated after the physical sample is approved.</p>}</details>
-    <details className="staff-order-card"><summary>Payment</summary>
-     {!salesView&&data.can_operate&&<p><a href={"/admin/payments?q="+encodeURIComponent(o.order_number)}>Payment transactions</a></p>}
-     <div className="staff-order-ledger"><div><span>Deposit (simulated)</span>{depositAttempt&&<StatusBadge status={depositAttempt.status}/>}<b>{vnd(deposit)}</b></div><div><span>Balance (simulated)</span><StatusBadge status={balanceAttempt?.status??(balanceOverdue(o)?"Overdue":o.status==="DeliveredAwaitingBalance"?"Due":o.status==="Completed"?"Settled":"Locked")}/><b>{vnd(balance)}</b></div><p className="staff-order-muted">{balanceOverdue(o)?`Overdue since ${when(o.balance_due_at)}. No late fee, cancellation or completion; the Customer and Sales Admin were notified.`:o.balance_due_at?`Balance due by ${when(o.balance_due_at)}.`:"Due 7 calendar days from receipt or automatic receipt confirmation."}</p></div>
-     {data.refunds.length>0&&<><h3>Refunds (simulated, no bank contacted)</h3>{data.refunds.map(r=><div key={r.refund_id} className="staff-order-refund"><div className="staff-order-ledger"><div><span>Refund · requested {when(r.requested_at)}{r.failure_reason&&<small>{r.failure_reason}</small>}</span><StatusBadge status={r.status}/><b>{vnd(r.amount_vnd)}</b></div></div>{!salesView&&data.can_operate&&r.status==="Pending"&&<div className="staff-order-form"><button disabled={busy} onClick={()=>act("settle-refund",{refund_id:r.refund_id,outcome:"Succeeded"})}>Record refund success</button>{field("Failure reason","failure_reason")}<button className="staff-order-outline" disabled={busy||!form.failure_reason?.trim()} onClick={()=>act("settle-refund",{refund_id:r.refund_id,outcome:"Failed"})}>Record refund failure</button></div>}</div>)}{!salesView&&data.can_operate&&refundRetry&&<button disabled={busy} onClick={()=>act("request-refunds")}>Retry failed refund</button>}</>}
-    </details>
-    <details className="staff-order-card"><summary>Order activity</summary><ol className="staff-order-activity">{data.events.map((e,i)=><li key={i}><b>{label(e.event_type)}</b><time>{when(e.created_at)}</time>{detail(e.details)&&<small>{detail(e.details)}</small>}</li>)}</ol></details>
-    {cancel}
-  </div>;
- return render(top,details,<StatusBadge status={String(o.status)}/>);
+ const action=<>
+  {error&&<p role="alert" className="staff-order-alert">{error}</p>}
+  {pendingCancel&&data.cancellation_request&&<section className="cd-action is-warning" aria-label="Cancellation request"><h3>Cancellation request · {data.cancellation_request.status}</h3>
+   <p>Customer reason: {data.cancellation_request.reason}</p>
+   <p>Fees to charge (design + sample, delivery excluded): {Number(data.cancellation_fee_vnd??data.cancellation_request.fee_vnd??0).toLocaleString("vi-VN")} VND{Number(o.accepted_deposit_vnd??0)>0?" — kept out of the deposit refund.":" — the customer must pay them before the order is cancelled."}</p>
+   {data.cancellation_request.status==="Pending"&&!salesView&&data.can_operate&&<div className="staff-order-form"><label><span>Note to the customer (required to reject)</span><textarea maxLength={500} value={form.cancel_note??""} onChange={e=>setForm({...form,cancel_note:e.target.value})}/></label>
+    <button disabled={busy} onClick={()=>act("decide-cancellation",{request_id:data.cancellation_request!.request_id,decision:"approve"})}>Approve cancellation</button>
+    <button className="staff-order-outline" disabled={busy||!(form.cancel_note??"").trim()} onClick={()=>act("decide-cancellation",{request_id:data.cancellation_request!.request_id,decision:"reject",note:form.cancel_note})}>Reject — order continues</button></div>}
+   {data.cancellation_request.status==="Approved"&&<p className="staff-order-muted">Approved. Waiting for the customer to pay until {data.cancellation_request.pay_due_at?new Date(data.cancellation_request.pay_due_at).toLocaleString("vi-VN"):"—"}; otherwise the order continues.</p>}
+  </section>}
+  {cancelOpen&&canCancel&&<section className="cd-action is-warning" aria-label="Cancel order"><h3>Cancel this order?</h3><p className="staff-order-muted">{data.payments.some(p=>p.status==="Succeeded")?"Captured payments will be refunded in full (simulated) without a cancellation fee.":"No payment has been captured; no refund is needed."}</p><div className="staff-order-form">{field("Cancellation reason","reason",true)}<button className="staff-order-danger" disabled={busy||!form.reason?.trim()} onClick={()=>act("cancel-order")}>Confirm cancellation</button><button className="staff-order-outline" onClick={()=>setCancelOpen(false)}>Keep order</button></div></section>}
+  {actionable&&step&&<section className="cd-action" aria-label="Order step">{step.to&&<p className="cd-line">→ <StatusBadge status={step.to}/></p>}<div className="staff-order-form">{step.body}</div></section>}
+ </>;
+
+ const files=o.design_files;
+ const summary=block("Order",facts([["Order number",o.order_number],["Quotation",<button type="button" className="cd-more" onClick={()=>goTab("quote")}>Price on this order</button>],["Created",when(o.created_at)],["Status",<StatusBadge status={String(o.status)}/>],["Product",<>{o.product_name_snapshot} <code>{o.sku_snapshot}</code></>],["Sizes",sizes.map(([s,q])=>`${s}: ${q}`).join(" · ")],["Quantity",qty],["Order total",vnd(total)]]));
+ // The physical sample: where it is, and the one thing to do with it now.
+ const sampleDate=(value:unknown)=>value?when(String(value)):null;
+ const sample=block("Sample",o.sample_choice==="Skipped"?none("No physical sample for this order."):<>
+  {facts([["Started",sampleDate(o.sample_started_at)],["Sent",sampleDate(o.sample_dispatched_at)],["Courier",o.sample_carrier],["Tracking number",o.sample_tracking],["Delivered",sampleDate(o.sample_delivered_at)],["Customer answers by",sampleDate(o.sample_response_due_at)],["Approved",sampleDate(o.sample_approved_at)]])}
+  {actionable&&["DigitalDesignApproved","SampleInPreparation","SampleShipped"].includes(o.status)&&<div className="staff-order-form">{step?.body}</div>}
+ </>);
+ const files_=block("Files of this order",<>
+  <DesignSpec spec={o.design_spec}/><CustomerChanges changed={files?.customer_changed}/>
+  {files?<DesignFiles front={file(files.front_asset_id)} back={file(files.back_asset_id)} logos={(files.logo_asset_ids as string[]).map(a=>file(a)!)} drawing={file(files.drawing_asset_id)} others={((files.extra_asset_ids??[]) as string[]).map(a=>file(a)!)}/>:none("This order was placed before design files were saved with orders.")}
+  {!salesView&&data.can_operate&&!["Cancelled","Completed"].includes(o.status)&&((files?.logo_asset_ids??[]) as string[]).map((logo,i,all)=><label key={logo} className="cd-upload"><span>{all.length>1?`Replace logo file ${i+1}`:"Replace logo file"}</span><input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void attachDrawing(f,logo);}}/></label>)}
+  {!salesView&&data.can_operate&&o.status!=="Cancelled"&&<label className="cd-upload"><span>{files?.drawing_asset_id?"Replace technical drawing":"Upload technical drawing"}</span><input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void attachDrawing(f);}}/></label>}
+ </>);
+
+ const quote=block("Price of this order",<>
+  <p className="cd-line"><b>{o.product_name_snapshot}</b> <code>{o.sku_snapshot}</code>{sizes.map(([s,q])=><span className="cd-chip" key={s}>{s}: {q}</span>)}</p>
+  <MoneySummary className="staff-order-money" totalLabel="Total" total={vnd(total)} rows={[[`Subtotal (merchandise, ${qty} pcs)`,vnd(o.merchandise_subtotal_vnd)],["Design fee",vnd(o.design_fee_vnd)],...(Number(o.sample_fee_vnd)>0?[["Sample fee",vnd(o.sample_fee_vnd)] as const]:[]),[o.merge_opt_in?"Flexible discount":"Discount",o.merge_opt_in?`− ${vnd(o.merge_discount_vnd)}`:vnd(0)],["Shipping",vnd(o.shipping_vnd)],["Tax (demo)",vnd(o.tax_vnd)]]}/>
+  <p className="cd-empty">Price, design and address are snapshots and can’t be edited.</p>
+ </>);
+
+ const payment=<>
+  {block("Payments",<>
+   <div className="staff-order-ledger"><div><span>Deposit (simulated)</span>{depositAttempt&&<StatusBadge status={depositAttempt.status}/>}<b>{vnd(deposit)}</b></div><div><span>Balance (simulated)</span><StatusBadge status={balanceAttempt?.status??(balanceOverdue(o)?"Overdue":o.status==="DeliveredAwaitingBalance"?"Due":o.status==="Completed"?"Settled":"Locked")}/><b>{vnd(balance)}</b></div></div>
+   <p className="cd-empty">{balanceOverdue(o)?`Overdue since ${when(o.balance_due_at)}. No late fee, cancellation or completion; the Customer and Sales Admin were notified.`:o.balance_due_at?`Balance due by ${when(o.balance_due_at)}.`:"Due 7 calendar days from receipt or automatic receipt confirmation."}</p>
+   {data.payments.length>0&&<details className="cd-fold"><summary>Payment transactions ({data.payments.length})</summary><ul className="cd-rows">{data.payments.map(p=><li key={p.payment_attempt_id}><b>{p.purpose==="DEPOSIT"?"Deposit":p.purpose==="BALANCE"?"Balance":p.purpose==="SERVICE_FEE"?"Service fee":p.purpose}</b><span>{vnd(p.amount_vnd)}</span><StatusBadge status={p.status}/><time>{when(p.created_at)}</time></li>)}</ul></details>}
+   {data.refunds.length>0&&<><h4>Refunds (simulated, no bank contacted)</h4>{data.refunds.map(r=><div key={r.refund_id} className="staff-order-refund"><div className="staff-order-ledger"><div><span>Refund · requested {when(r.requested_at)}{r.failure_reason&&<small>{r.failure_reason}</small>}</span><StatusBadge status={r.status}/><b>{vnd(r.amount_vnd)}</b></div></div>{!salesView&&data.can_operate&&r.status==="Pending"&&<div className="staff-order-form"><button disabled={busy} onClick={()=>act("settle-refund",{refund_id:r.refund_id,outcome:"Succeeded"})}>Record refund success</button>{field("Failure reason","failure_reason")}<button className="staff-order-outline" disabled={busy||!form.failure_reason?.trim()} onClick={()=>act("settle-refund",{refund_id:r.refund_id,outcome:"Failed"})}>Record refund failure</button></div>}</div>)}{!salesView&&data.can_operate&&refundRetry&&<button disabled={busy} onClick={()=>act("request-refunds")}>Retry failed refund</button>}</>}
+  </>)}
+  {block("Contract",<>{latest?<><p className="cd-line"><b>{`Contract v${latest.version}`}</b><StatusBadge status={latest.status}/><span>{latest.signed_at?`Signed ${when(latest.signed_at)}`:"Not signed"}</span>{latest.pdf_storage_key&&<a href={`/api/admin/orders/${id}/contracts/${latest.contract_id}/pdf`} target="_blank" rel="noreferrer">Open contract PDF</a>}</p>{data.contracts.length>1&&<details><summary>Earlier versions</summary>{data.contracts.slice(1).map(c=><p key={c.contract_id} className="cd-empty">v{c.version} · {c.status}{c.pdf_storage_key&&<> · <a href={`/api/admin/orders/${id}/contracts/${c.contract_id}/pdf`} target="_blank" rel="noreferrer">PDF</a></>}</p>)}</details>}</>:o.status==="PendingContract"&&actionable?null:none("No contract yet. It can be generated after the physical sample is approved.")}{o.status==="PendingContract"&&actionable&&<div className="staff-order-form">{step?.body}</div>}</>)}
+  {block("Buyer",facts([["Legal name",o.buyer_legal_name],["Buyer type",<>{o.buyer_type}{o.buyer_type==="Individual"&&qty>99&&<> <span className="pipeline-badge" title="Large individual order: confirm the buyer with the Customer.">Individual over 99 pcs — confirm buyer</span></>}</>],["Tax ID",o.buyer_tax_id],["Citizen ID",o.citizen_id_last4?`•••• ${o.citizen_id_last4}`:null],["Signer position",o.signer_position],["Contact",o.contact_phone?`${o.contact_phone} · ${o.contact_email}`:null]]))}
+ </>;
+
+ const plan=o.merge_opt_in?`Flexible · ${o.merge_policy_version}`:"Standard · 7 calendar days from verified deposit";
+ const production=<>
+  {block("Production plan",<>{facts([["Production plan",plan],["Production started",o.production_started_at?when(o.production_started_at):null],["Latest due date",data.readiness?day(data.readiness.production_due_date):null],["Batch wait ends",o.merge_opt_in&&data.readiness?day(data.readiness.last_waiting_date):null]])}{o.merge_opt_in&&<p className="cd-empty">This order can be merged with others. <a href="/admin/production-planning">Production planning</a></p>}</>)}
+  {block("Shipments",shipment??none("Nothing has been shipped yet."))}
+  {block("Delivery",facts([["Recipient",`${o.recipient_name} · ${o.phone}`],["Ship to",`${o.address_line}, ${o.ward}, ${o.province}`]]))}
+ </>;
+
+ const due=o.estimated_delivery_from?range(o.estimated_delivery_from,o.estimated_delivery_to):data.readiness?day(data.readiness.production_due_date):null;
+ return render({
+  status:String(o.status),product:o.product_name_snapshot,quantity:qty,number:o.order_number,total:vnd(total),
+  deposit:<>{vnd(deposit)}{depositAttempt&&<> <StatusBadge status={depositAttempt.status}/></>}</>,balance:vnd(balance),delivery:due,
+  buyer:o.buyer_type,buyerName:o.buyer_legal_name,phone:o.contact_phone,actionable:!!(actionable||pendingCancel),taxId:o.buyer_tax_id||null,address:`${o.address_line}, ${o.ward}, ${o.province}`,plan,
+  action,alert,urgent:pendingCancel?`Cancellation request · ${data.cancellation_request!.status}`:undefined,designVersion:o.design_version_id,
+  end:o.status==="Cancelled"?<span className="cd-lost">Lost</span>:canCancel?<button type="button" className="cd-lost-button" aria-expanded={cancelOpen} onClick={()=>setCancelOpen(x=>!x)}>Cancel order</button>:null,
+  order:<>{summary}{sample}{files_}</>,quote,payment,production,
+  history:data.events.filter(e=>!e.details?.auto).map(e=>({at:e.created_at,actor:"Order",text:[label(e.event_type),detail(e.details)].filter(Boolean).join(" · ")})),
+ },<StatusBadge status={String(o.status)}/>);
 }

@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { NotificationPanel } from "./notification-panel.tsx";
 import {notifySessionChange} from './session-change.ts';
 
-export function AccountMenu({ portal }: { portal: "Customer" | "Staff" }) {
+export function AccountMenu({ portal, renderNavigation }: {
+  portal: "Customer" | "Staff";
+  renderNavigation?: (signedIn: boolean) => ReactNode;
+}) {
   const [signedIn, setSignedIn] = useState(false);
   const [sessionChecked, setSessionChecked] = useState(false);
   const [pending, setPending] = useState(false);
@@ -61,13 +64,14 @@ export function AccountMenu({ portal }: { portal: "Customer" | "Staff" }) {
     try {
       const response = await fetch("/api/auth/logout", { method: "POST" });
       const result = await response.json();
-      if (response.ok) {notifySessionChange();window.location.assign(result.return_to);}
+      if (response.ok) {setSignedIn(false);notifySessionChange();window.location.assign(result.return_to);}
       else setMessage("Sign-out did not complete. Please try again.");
     } catch { setMessage("Sign-out did not complete. Please try again."); }
     finally { setPending(false); }
   }
 
-  return (
+  return <>
+    {renderNavigation?.(signedIn)}
     <nav ref={menuRef} aria-label="Account" aria-busy={!sessionChecked} className={customer ? "store-account-menu" : "staff-account-menu"}>
       {!sessionChecked?<span className={`account-menu-placeholder ${portal==="Customer"?"account-menu-placeholder-customer":"account-menu-placeholder-staff"}`} aria-hidden="true"><i/><i/></span>:<span key={signedIn?"signed-in":"signed-out"} className="account-menu-content">
       {signedIn ? <>
@@ -93,5 +97,5 @@ export function AccountMenu({ portal }: { portal: "Customer" | "Staff" }) {
       </span>}
       {message && <span role="alert">{message}</span>}
     </nav>
-  );
+  </>;
 }

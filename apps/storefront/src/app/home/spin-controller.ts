@@ -45,6 +45,8 @@ export class SpinController {
 
   /** Something other than the angle changed (garment, colour, print, size): draw again on the next frame. */
   invalidate() { this.dirty = true; this.wake(); }
+  /** Another auto-turn speed; the turn eases to it. */
+  setSpeed(speed: number) { this.o.speed = speed; this.wake(); }
   /** Jumps without motion, e.g. a new garment that should face the visitor. */
   set(deg: number) { this.angle = deg; this.vel = 0; this.goal = null; this.invalidate(); }
 

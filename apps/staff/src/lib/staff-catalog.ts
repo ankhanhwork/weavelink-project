@@ -56,6 +56,16 @@ async function readStaffCatalog(request: Request, publishedOnly: boolean): Promi
         const {surcharges=[],tiers=[],...rest}=row,price=priceSummary(tiers.map((t:{from:number;to:number|null;unit_price_vnd:string})=>({...t,unit_price_vnd:Number(t.unit_price_vnd)})),surcharges.map(Number),row.min_order_quantity??1);
         return {...rest,base_unit_price_vnd:value,price_from:price?.from??null,price_tier:price?.from_tier??null,price_material:price?.material??null};
       });
+      if(publishedOnly&&products.length){
+        // Sales gets each cover with the list (front white variant photo first, else the first product image) instead of one detail request per row. The read role cannot see images, so a read-only transaction uses the catalog role that can.
+        await client.query("set transaction read only");await client.query("reset role");await client.query("set local role weavelink_catalog_writer");
+        const covers=await client.query<{product_id:string;asset_id:string|null}>(`select p.product_id,coalesce(
+          (select vi.asset_id from app_private.product_variant_images vi join app_private.assets using(asset_id) join app_private.material_profiles mp using(material_profile_id) where vi.product_id=p.product_id order by vi.side<>'Front',vi.color_name<>'White',vi.color_name,mp.material_label limit 1),
+          (select i.asset_id from app_private.product_images i join app_private.assets using(asset_id) join app_private.product_versions v using(product_version_id) where v.product_id=p.product_id and v.version=p.current_version order by i.display_order limit 1)) as asset_id
+          from app_private.products p where p.product_id=any($1::uuid[]) and p.status='Published'`,[products.map(p=>p.product_id)]);
+        const byId=new Map(covers.rows.map(r=>[r.product_id,r.asset_id]));
+        for(const p of products)p.cover_asset_id=byId.get(p.product_id)??null;
+      }
       return Response.json({products,total:Number(count.rows[0].total),page,pageSize,status_counts:statusCounts,categories},{headers});
     });
   } catch { return failure(503,"CATALOG_UNAVAILABLE","Products are temporarily unavailable."); }

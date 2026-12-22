@@ -11,8 +11,10 @@ import { SpinController } from "./spin-controller";
 // The sets were shot at different zooms and the jacket two frames early, so each is fitted to one box:
 // s = scale, cx/cy = centre of its union mask over all 72 frames (720px frame), off = degrees to line up its side views
 // (measured after reading reversed sets backwards).
+// model = the garment's real 3D model (built by model_to_web.py), used instead of the photos: the white tee photos are
+// overexposed, so its folds and edges were lost. poster = the model's front view, shown until the 3D view is ready.
 const items = [
-  { id: "tee-spin-v1", name: "T-shirt", s: 1.13, cx: 356, cy: 364, off: 0 },
+  { id: "tee-spin-v1", name: "T-shirt", s: 1.13, cx: 356, cy: 364, off: 0, model: { file: "tee-model", poster: "/garments-3d/tee-model-white.webp", s: 1.1, cx: 360, cy: 365 } },
   { id: "polo-spin-v1", name: "Polo", s: .94, cx: 358, cy: 362, off: 0 },
   { id: "shirt-office-spin-v1", name: "Office shirt", s: .9, cx: 360, cy: 368, off: 0 },
   { id: "jacket-single-spin-v1", name: "Work jacket", s: .94, cx: 356, cy: 366, off: 10 },
@@ -20,9 +22,9 @@ const items = [
   { id: "cap-baseball-spin-v1", name: "Cap", s: 1, cx: 362, cy: 354, off: 0 },
 ] as const;
 const colours = [
-  { id: "navy", name: "Navy", hex: "#1D2A4A" },
-  { id: "white", name: "White", hex: "#F2F2F2" },
-  { id: "black", name: "Black", hex: "#151515" },
+  { id: "navy", name: "Navy", hex: "#1D2A4A", cloth: "#2A3C50" },
+  { id: "white", name: "White", hex: "#F2F2F2", cloth: "#ffffff" },
+  { id: "black", name: "Black", hex: "#151515", cloth: "#2F2F31" },
 ] as const;
 // Close-ups of embroidery sewn at Dony (garment.dony.vn, used with Dony's permission). x/y in % of the stage, d = depth.
 const chips = [
@@ -31,12 +33,15 @@ const chips = [
   { src: "/images/dony/emb-vietcombank.webp", label: "Vietcombank", x: 84, y: 58, d: 2, s: 24 },
   { src: "/images/dony/emb-chivago.webp", label: "Chivago", x: -8, y: 66, d: 1.2, s: 20 },
 ] as const;
-const N = 72, S = 720, SPEED = 32, KEEP_SETS = 8;
+const N = 72, S = 720, KEEP_SETS = 8;
+// Degrees per second: the photo garments turn as slowly as in "Make yours", the 3D model twice as fast.
+const speed = (s: { f: Frames | null } | null) => !mouse() ? 0 : s?.f ? 16 : 32;
 // Computers turn on their own; phones turn by hand (a running WebGL loop costs battery), as before.
 const mouse = () => typeof matchMedia === "function" && matchMedia("(hover: hover)").matches;
 const norm = (d: number) => ((d % 360) + 360) % 360;
 type Item = (typeof items)[number];
-type Shown = { key: string; it: Item; f: Frames; mesh: Mesh | null | undefined };
+// f = null: drawn from its 3D model, in the colour `cloth`, without photos.
+type Shown = { key: string; it: Item; cloth: string; f: Frames | null; mesh: Mesh | null | undefined };
 
 // Some sets were filmed turning the other way (frames.json "direction": -1, e.g. the jacket and navy/black tee);
 // their photos are read backwards so every garment turns the same way.
@@ -54,12 +59,13 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
   const readout = useRef<HTMLSpanElement>(null), ring = useRef<SVGSVGElement>(null), still = useRef<HTMLSpanElement>(null);
   const [item, setItem] = useState(0), [colour, setColour] = useState(1), [touched, setTouched] = useState(false);
   // "wait": three.js not loaded yet (the 2D canvas shows the first photo); "on": the 3D turn; "off": no WebGL.
+  const [noModel, setNoModel] = useState(false); // the 3D model did not load: use the photos
   const [mode, setMode] = useState<"wait" | "on" | "off">("wait");
   const eng = useRef({
     ctl: null as SpinController | null, g: null as PhotoGarment | null, mod: null as null | typeof import("./photo-garment"),
     sets: new Map<string, Frames>(), cur: null as Shown | null, next: null as Shown | null, shown: false, deg: -1,
     // 2D fallback (no WebGL): cut-out photos of the garment on show.
-    key: `${items[0].id}/${colours[1].id}`, item: 0, cut: new Map<string, HTMLCanvasElement>(), cutting: new Set<string>(),
+    key: `${items[0].id}/${colours[1].id}`, item: 0, cut: new Map<string, HTMLCanvasElement>(), cutting: new Set<string>(), flat: false,
   });
 
   // 2D fallback: one photo cut out with its mask, cached. Only used before three.js arrives and without WebGL.
@@ -67,6 +73,10 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
     const e = eng.current, id = `${key}/${k}`;
     if (e.cut.has(id) || e.cutting.has(id)) return; e.cutting.add(id);
     try {
+      if (k === 0 && !e.flat && key === `${items[0].id}/white`) {
+        const c = document.createElement("canvas"); c.width = c.height = S; c.getContext("2d")!.drawImage(await load(items[0].model.poster), 0, 0, S, S);
+        if (e.key === key) e.cut.set(id, c); return;
+      }
       const n = String((await direction(key)) === -1 ? (N - k) % N : k).padStart(2, "0"), [img, mask] = await Promise.all([load(`/design-templates/${key}/${n}.webp`), load(`/design-templates/${key}/m${n}.png`)]);
       const g = items.find(i => key.startsWith(i.id))!, off = document.createElement("canvas"); off.width = off.height = S;
       const x = off.getContext("2d", { willReadFrequently: true })!;
@@ -85,7 +95,7 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
     if (ring.current) ring.current.style.transform = `rotateX(72deg) rotate(${(-a).toFixed(2)}deg)`;
     if (whole !== e.deg) {
       e.deg = whole;
-      if (readout.current) readout.current.textContent = `${String(whole).padStart(3, "0")}°`;
+      if (readout.current?.firstChild) readout.current.firstChild.nodeValue = `${String(whole).padStart(3, "0")}°`;
       canvas.current?.setAttribute("aria-valuenow", String(whole));
     }
     const g = e.g;
@@ -93,10 +103,11 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
       // A new garment or colour takes over only once its shape and the photos for this angle are ready, so the
       // display never goes blank or shows half a garment; until then the previous one keeps turning.
       const nx = e.next;
-      if (nx && nx.mesh !== undefined && nx.f.ready(norm(a + nx.it.off))) {
-        g.setGarment(nx.f, nx.mesh, { s: nx.it.s, cx: nx.it.cx, cy: nx.it.cy });
-        if (e.cur && e.cur.f !== nx.f) e.cur.f.release();
-        e.cur = nx; e.next = null;
+      if (nx && nx.mesh !== undefined && (!nx.f || nx.f.ready(norm(a + nx.it.off)))) {
+        if (!nx.f && nx.mesh && "model" in nx.it) g.setModel(nx.mesh, nx.cloth, nx.it.model);
+        else g.setGarment(nx.f, nx.mesh, { s: nx.it.s, cx: nx.it.cx, cy: nx.it.cy });
+        if (e.cur && e.cur.f !== nx.f) e.cur.f?.release();
+        e.cur = nx; e.next = null; e.ctl?.setSpeed(speed(nx));
       }
       if (!e.cur) return false;
       g.setAngle(norm(a + e.cur.it.off));
@@ -119,7 +130,7 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
   // The auto-turn never outruns the photos: it eases to a stop until the next ones are decoded.
   const ahead = useCallback((deg: number, dir: number) => {
     const e = eng.current;
-    if (e.g) return !!e.cur && e.cur.f.ahead(norm(deg + e.cur.it.off), dir);
+    if (e.g) return !!e.cur && (!e.cur.f || e.cur.f.ahead(norm(deg + e.cur.it.off), dir));
     if (mode !== "off") return false; // the 2D first photo waits for the 3D turn
     const k = Math.round(norm(deg + items[e.item].off) / 5) % N; let ok = true;
     for (let d = 0; d <= 3; d++) { const j = (k + d * (dir < 0 ? -1 : 1) + N) % N; if (!e.cut.has(`${e.key}/${j}`)) { ok = false; void cut(e.key, j); } }
@@ -130,7 +141,7 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
   const fns = useRef({ draw, ahead }); fns.current = { draw, ahead };
   useEffect(() => {
     const el = canvas.current; if (!el) return;
-    const ctl = new SpinController({ speed: mouse() ? SPEED : 0, draw: d => fns.current.draw(d), ahead: (d, dir) => fns.current.ahead(d, dir), onTouch: () => setTouched(true) });
+    const ctl = new SpinController({ speed: speed(null), draw: d => fns.current.draw(d), ahead: (d, dir) => fns.current.ahead(d, dir), onTouch: () => setTouched(true) });
     eng.current.ctl = ctl; const detach = ctl.attach(el);
     return () => { detach(); eng.current.ctl = null; };
   }, []);
@@ -161,7 +172,7 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
   // of the old set are dropped (72 cut frames are about 150 MB).
   useEffect(() => {
     const e = eng.current, it = items[item], key = `${it.id}/${colours[colour].id}`;
-    e.key = key; e.item = item;
+    e.key = key; e.item = item; e.flat = mode === "off";
     for (const id of e.cut.keys()) if (!id.startsWith(`${key}/`)) e.cut.delete(id);
     const mod = e.mod; if (mode !== "on" || !mod) { e.ctl?.invalidate(); return; }
     let live = true;
@@ -175,26 +186,29 @@ export function OutfitDisplay({ lang }: { lang: Lang }) {
       f.onDecoded = () => e.ctl?.invalidate();
       return f;
     };
-    const mine = frames(key), next: Shown = { key, it, f: mine, mesh: undefined };
-    if (e.cur?.key === key) e.next = null; else { if (e.next && e.next.f !== mine && e.next.f !== e.cur?.f) e.next.f.release(); e.next = next; }
-    void mod.loadMesh(mod.meshName(it.id.replace("-spin-v1", ""), colours[colour].id)).catch(() => null).then(m => { next.mesh = m; e.ctl?.invalidate(); });
+    const model = "model" in it && !noModel ? it.model : null;
+    const mine = model ? null : frames(key), next: Shown = { key, it, cloth: colours[colour].cloth, f: mine, mesh: undefined };
+    if (e.cur?.key === key) e.next = null; else { if (e.next && e.next.f !== mine && e.next.f !== e.cur?.f) e.next.f?.release(); e.next = next; }
+    const shape = (model ? mod.loadMesh(model.file) : mod.loadMesh(mod.meshName(it.id.replace("-spin-v1", ""), colours[colour].id))).catch(() => null)
+      .then(m => { if (model && !m) { if (live) setNoModel(true); return; } next.mesh = m; e.ctl?.invalidate(); });
     e.ctl?.invalidate();
     // Every photo of this set is downloaded (from the current angle on), so turning never waits on the network; on a
     // phone only once it is touched. Then, on computers, the other garments in this colour, so switching is instant.
     if (!mouse() && !touched) return () => { live = false; };
     void (async () => {
-      await mine.fetchAll(Math.round(norm(e.ctl?.angle ?? 0) / 5) % N, () => live);
+      await shape; await mine?.fetchAll(Math.round(norm(e.ctl?.angle ?? 0) / 5) % N, () => live);
       if (!live || !matchMedia("(hover: hover)").matches) return;
       for (const o of items) {
         if (!live) return;
         if (o === it) continue;
+        if ("model" in o && !noModel) { await mod.loadMesh(o.model.file).catch(() => null); continue; }
         await new Promise(r => typeof requestIdleCallback === "function" ? requestIdleCallback(r, { timeout: 3000 }) : setTimeout(r, 300));
         const ok = `${o.id}/${colours[colour].id}`;
         await Promise.all([frames(ok).fetchAll(0, () => live), mod.loadMesh(mod.meshName(o.id.replace("-spin-v1", ""), colours[colour].id)).catch(() => null)]);
       }
     })();
     return () => { live = false; };
-  }, [item, colour, mode, touched]);
+  }, [item, colour, mode, touched, noModel]);
 
   const tilt = (e: PointerEvent<HTMLDivElement>) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 2 - 1).toFixed(3)); e.currentTarget.style.setProperty("--my", ((e.clientY - r.top) / r.height * 2 - 1).toFixed(3)); };
 

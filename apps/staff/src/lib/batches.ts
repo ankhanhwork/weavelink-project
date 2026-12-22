@@ -16,17 +16,23 @@ const admin=(role:string)=>{if(role!=="SalesAdmin")throw new ProductError(403,"F
 type M={quantity:number;batch_subtotal_vnd:number;alone_subtotal_vnd:number};
 type Listed=Awaited<ReturnType<typeof listBatches>>;
 /** What batching is worth (spec MFG-10 §5.4): Dony saves (orders − 1) × (setup + cutting) plus the fabric lot saving, minus one coordination cost per batch. */
+type Item=Listed[number];
+/** One batch's economics, the same formula for the batch page and the programme total. */
+function batchValue(b:Item,r:BatchRules){
+ const n=b.members.length,garments=b.members.reduce((a:number,m:M)=>a+m.quantity,0),fabric=Math.round(r.fabricSavingPct/100*Number(b.unit_cost_vnd??0)*garments),setups=Math.max(0,n-1)*(r.setupCostVnd+r.cuttingCostVnd),coordination=n>1?r.coordinationCostVnd:0;
+ return {orders:n,revenue_vnd:b.members.reduce((a:number,m:M)=>a+m.batch_subtotal_vnd,0),customer_saving_vnd:b.members.reduce((a:number,m:M)=>a+m.alone_subtotal_vnd-m.batch_subtotal_vnd,0),
+  avoided_setups:Math.max(0,n-1),setup_saving_vnd:setups,fabric_saving_vnd:fabric,coordination_cost_vnd:coordination,dony_saving_vnd:setups+fabric-coordination};
+}
 function valueOf(batches:Listed,r:BatchRules){
  const t={revenue_vnd:0,customer_saving_vnd:0,orders:0,avoided_setups:0,dony_saving_vnd:0,fabric_saving_vnd:0};
  for(const b of batches.filter(x=>["Open","Signing","Confirmed"].includes(x.status)&&x.members.length)){
-  const n=b.members.length,garments=b.members.reduce((a:number,m:M)=>a+m.quantity,0),fabric=Math.round(r.fabricSavingPct/100*Number(b.unit_cost_vnd??0)*garments);
-  t.revenue_vnd+=b.members.reduce((a:number,m:M)=>a+m.batch_subtotal_vnd,0);t.customer_saving_vnd+=b.members.reduce((a:number,m:M)=>a+m.alone_subtotal_vnd-m.batch_subtotal_vnd,0);
-  t.orders+=n;t.avoided_setups+=n-1;t.fabric_saving_vnd+=fabric;t.dony_saving_vnd+=(n-1)*(r.setupCostVnd+r.cuttingCostVnd)+fabric-(n>1?r.coordinationCostVnd:0);
+  const v=batchValue(b,r);
+  t.revenue_vnd+=v.revenue_vnd;t.customer_saving_vnd+=v.customer_saving_vnd;t.orders+=v.orders;t.avoided_setups+=v.avoided_setups;t.fabric_saving_vnd+=v.fabric_saving_vnd;t.dony_saving_vnd+=v.dony_saving_vnd;
  }
  return t;
 }
 
-export async function staffBatches(request:Request){try{return await orderAuthorized(request,async(client,_actor,role)=>{admin(role);const batches=await listBatches(client);return Response.json({batches,value:valueOf(batches,await loadRules(client))},{headers});});}catch(e){return fail(e);}}
+export async function staffBatches(request:Request){try{return await orderAuthorized(request,async(client,_actor,role)=>{admin(role);const batches=await listBatches(client),rules=await loadRules(client);return Response.json({batches:batches.map(b=>({...b,value:batchValue(b,rules)})),value:valueOf(batches,rules)},{headers});});}catch(e){return fail(e);}}
 
 export async function staffBatchAction(request:Request,id:string){try{
  if(!sameOrigin(request.headers.get("origin"),originFor("Staff")))throw new ProductError(403,"ORIGIN_DENIED","This request is not allowed.");

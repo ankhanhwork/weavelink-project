@@ -6,7 +6,7 @@ import { AccountMenu } from "@weavelink/auth/account-menu";
 import type { Lang } from "@weavelink/auth/language";
 import { LanguageToggle } from "@weavelink/auth/language-toggle";
 
-import { groupsFor, linksFor, staffLinks, type NavIconName, type StaffRole } from "../lib/staff-menu";
+import { groupsFor, staffLinks, type NavIconName, type StaffRole } from "../lib/staff-menu";
 
 const vi: Record<string, string> = {
   "Sales Pipeline": "Quy trình bán hàng", "My sales pipeline": "Khách hàng của tôi", "Design requests": "Yêu cầu thiết kế",
@@ -83,8 +83,8 @@ export function StaffShell({ children, consultant = false, lang = "en" }: { chil
   // A link also counts as current on pages it opens without a menu entry of their own (Sales Pipeline → payment transactions).
   const under = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
   const isCurrent = (href: string) => under(href) || !!staffLinks.find(l => l.href === href)?.also?.some(under);
-  const renderLink = ({ href, label, icon }: ReturnType<typeof linksFor>[number], showTitle = false) =>
-    <Link key={href} href={href} title={showTitle ? t(label) : undefined} aria-current={isCurrent(href) ? "page" : undefined}>
+  const renderLink = ({ href, label, icon }: (typeof staffLinks)[number], group: string) =>
+    <Link key={href} href={href} title={collapsed ? `${t(label)} · ${group}` : undefined} aria-current={isCurrent(href) ? "page" : undefined}>
       <span aria-hidden="true" className="staff-nav-icon"><NavIcon name={icon} /></span><span className="staff-nav-label">{t(label)}</span>
     </Link>;
   const currentGroup = groups.find(group => group.links.some(({ href }) => isCurrent(href)))?.role ?? role;
@@ -97,19 +97,16 @@ export function StaffShell({ children, consultant = false, lang = "en" }: { chil
           const expanded = overrides[group.role] ?? group.role === currentGroup;
           const groupId = `staff-links-${group.role}`;
           return <div key={group.role} className="staff-nav-group">
-            <button type="button" className="staff-nav-group-toggle" aria-expanded={expanded} aria-controls={groupId}
+            <button type="button" className="staff-nav-group-toggle" aria-expanded={expanded} aria-controls={groupId} aria-label={group.label} title={collapsed ? group.label : undefined}
               onClick={() => setGroupOverrides({ path: pathname, open: { ...overrides, [group.role]: !expanded } })}>
-              {group.label}
+              <span>{collapsed ? <><span className="staff-nav-group-full">{group.label}</span><span className="staff-nav-group-short">{group.short}</span></> : group.label}</span>
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 4 4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
             <div id={groupId} className="staff-nav-group-links" hidden={!expanded}>
-              {group.links.map(link => renderLink(link))}
+              {group.links.map(link => renderLink(link, group.label))}
             </div>
           </div>;
         })}
-      </nav>
-      <nav className="staff-nav-rail" aria-label="Staff navigation" aria-busy={!checked}>
-        {linksFor(roles).map(link => renderLink(link, true))}
       </nav>
     </aside>
     {open && <button type="button" className="staff-menu-backdrop" aria-label={t("Close menu")} onClick={() => setOpen(false)} />}

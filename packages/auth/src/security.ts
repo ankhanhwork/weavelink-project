@@ -57,7 +57,7 @@ export function safeReturnTo(value: unknown, portal: Portal): string {
       (/^\/consultant\/design-workspace\/[a-f0-9-]{36}$/i.test(url.pathname)&&uuid.test(url.pathname.slice("/consultant/design-workspace/".length))&&once(["return"])&&backOk)||
       (url.pathname==="/consultant/design-workspace/new"&&once(["lead","request_id","return"])&&uuid.test(q.get("lead")??"")&&(!q.has("request_id")||uuid.test(q.get("request_id")??""))&&backOk)))return url.pathname+url.search;
   }
-  const paths = portal === "Customer" ? ["/", "/catalog", "/orders", "/designs"] : ["/admin/orders", "/admin/products", "/admin/pipeline", "/consultant/pipeline", "/system/configuration", "/system/staff"];
+  const paths = portal === "Customer" ? ["/", "/catalog", "/orders", "/designs"] : ["/admin/orders", "/admin/products", "/admin/pipeline", "/consultant/pipeline", "/consultant/products", "/system/configuration", "/system/staff"];
   // S05 #5: the order screens send guests to sign in with these exact shapes; each key once, UUID values only.
   if(portal==="Customer"&&typeof value==="string"&&value.length<=2000&&/^\/orders\//.test(value)&&!/[\\\r\n#]/.test(value)){
     const url=new URL(value,"https://return.example.invalid"),id=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i,p=url.searchParams,keys=[...p.keys()];

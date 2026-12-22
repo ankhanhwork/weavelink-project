@@ -7717,6 +7717,18 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Board: horizontal scrollbar hidden, column scrollbars 5 px, scrolling stays inside the hovered column, board height trimmed so the page does not scroll.
 - Checks: typecheck clean; localhost board measured at 1620×830 (page overflow 0).
 
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — lead visibility, Closed Won guard, requests table
+
+- Task: fix a deposit closing a lead that still has pending requests, and an open lead disappearing when all its orders are cancelled; show a lead with many requests in the MyFiin lead-screen style (one lead, a table of its requests).
+- Changed: migration `supabase/migrations/20261222100000_lead_visibility_and_won.sql` (**not applied**), rollback test `supabase/tests/lead_visibility_and_won.sql`; staff `admin/pipeline/{lead-designs,cases,lead-requests}.tsx`, `globals.css`.
+- Behaviour note: S27 links every order placed while the lead is open and closes it Won on deposit. The migration keeps the lead open while another design request on it has no order.
+- Checks: `npm test` 490/490; staff typecheck clean; storefront typecheck fails on `three` not installed locally (`src/app/home/photo-garment.ts`, not touched). Sections 1-2 of the migration and their tests passed, and section 3 returned per-state counts, each inside a rolled-back transaction on project `teuzimpjbapkmovepmlc`. Localhost UI not checked (sign-in required).
+- Remaining: owner approval to apply the migration; check the requests table and card breakdown on localhost.
+
+### Update 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — migration applied
+- Owner approved; `20261222100000_lead_visibility_and_won.sql` applied to the class database (project `teuzimpjbapkmovepmlc`) through the Supabase MCP `apply_migration` (success).
+- After applying: `supabase/tests/lead_visibility_and_won.sql` cases passed (rolled back); the card function returns per-state request counts.
+- Remaining: check the requests table and card breakdown on localhost (sign-in required). Not committed, no PR.
 ### 2026-12-21 11:40 +07:00 — ak / Claude — dev-ak-polo-sleeve-design — Polo sleeve prints, part colours, approval PDF
 
 - Task: owner plan items 1–4, pilot on one polo (`polo`, product `35f37346-…`): artwork and text on both sleeves, collar and cuff colours, a four-view approval PDF, and prints that stay on the shirt when it turns.
@@ -7847,7 +7859,6 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Service usage: none.
 - Remaining: not checked signed in, on phones or in Safari.
 
-
 ## 2026-12-21 +07:00 — Claude (for Tester 2) — feat/designs-orders-3d — Hero 360° turn engine; Contact page Google map back
 
 - Task:
@@ -7895,6 +7906,499 @@ Verification on the integrated branch: workspace typecheck and production builds
   - `npm run typecheck` clean; `npm run build` (staff and storefront) compiled; `npm test` 498/498.
 - Not checked: real phones and Safari; GPU profiling on a low-end laptop (CPU throttling only).
 
+### 2026-12-21 23:50 +07:00 — Thanh / Claude — dev-thanh-home-tee-3d — Homepage hero: clean T-shirt from the real 3D model
+
+- Task: the owner reported that the white T-shirt in the homepage hero looks bad, most of all while turning.
+- Findings (localhost, 1617 px wide, nine angles):
+  - Halo and rough edge: between two photos, 5° apart, the hero laid both over each other, so the garment had two edges. This affected every hero garment, not only the tee.
+  - Flat white with grey patches: the white tee photos themselves are overexposed and compressed, so the folds are not in them.
+  - Frame rate was not measured before the change.
+- Changed:
+  - `prototypes/mockup-3d/builder/model_to_web.py` (new) turns `tee-spin-v1/model.glb` into `public/garments-3d/tee-model.bin` (0.84 MB) with soft shadow per point. `tee-model-white.webp` (22 KB) is its front view, shown until the 3D view is ready. `HUONG-DAN.md` describes it.
+  - `home/photo-garment.ts`: `setModel` draws a real model with studio lights and a cloth colour. For photo garments, the edge now moves between the two photos instead of showing both, and the grey backdrop rim is left out of the colour.
+  - `home/outfit-display.tsx`: the hero T-shirt uses the model in white, navy and black. If the model does not load it uses the photos as before; without WebGL the 2D view is unchanged.
+  - `tests/design-model-3d.test.mjs`: checks that the model file is complete.
+- Checks:
+  - `npm test` 499/499, typecheck and the Storefront production build passed. One earlier test run failed 1 case because it ran while the build was replacing `.next`; the full rerun passed.
+  - Captures: T-shirt white at 9 angles, navy and black at 3 or more; Polo, Office shirt, Work jacket, Safety vest and Cap at 6 angles in one or two colours each. No page errors.
+  - Intel UHD GPU, 1× and 2× pixel density: tee, polo, jacket and vest turn at 60 fps, no frame over 34 ms. Drag and arrow keys work; with reduced motion the tee does not turn by itself.
+  - The T-shirt now downloads 0.86 MB (before about 1.65 MB: shape plus white photos).
+- Service usage: none.
+- Remaining:
+  - The "Make yours" studio further down still uses the tee photos; only its edge got cleaner.
+  - Already in the source photos: a grey patch between arm and body on the navy Work jacket near 48° (photo 60), and a pale opening at the back of the Cap.
+  - The tee model comes from Miora/Hy3D: confirm its commercial terms before release, now also for the homepage.
+  - `tee-navy.bin` and `tee-black.bin` are now used only as the fallback.
+  - Not checked: Safari, phones, the signed-in header. Not committed, no PR.
+
+### 2026-12-22 00:30 +07:00 — Thanh / Claude — dev-thanh-home-tee-3d — Homepage hero: the other garments turn without stutter
+
+- Task: the owner found that only the T-shirt turned smoothly; Polo, Office shirt, Work jacket, Safety vest and Cap still stuttered. The check in the previous entry missed it: it measured frame rate and angle, not whether the picture itself moved evenly, and it only counted frames over 34 ms, so single dropped frames (33 ms) passed.
+- Findings (picture change per 0.47° of hand turning, so speed plays no part):
+  - The whole edge of the garment flashed at every new photo, 6 times a second: the change there was 1.5 to 3 times the normal step, against none on the T-shirt. Part of it came from the backdrop clean-up added in the previous entry.
+  - 4 to 9 frames were dropped in 5.5 s, when a new photo was uploaded and when each decoded photo caused an extra drawing.
+  - On a busy computer the garment could stand on an old picture, because photos already turned past were still decoded first.
+- Changed in `home/photo-garment.ts` (also used by the "Make yours" studio) and `home/outfit-display.tsx`:
+  - each photo is cleaned of its backdrop rim on its own, and the edge moves evenly between photos, also for the Cap's long peak;
+  - the next photo is uploaded early, one texture per frame, and a decoded photo redraws only when the picture was waiting for it;
+  - at most four photos decode at once, always for the current angle; downloads start with every fourth photo around the garment;
+  - parts hidden behind the cloth are no longer drawn, which 2× screens needed.
+- Checks:
+  - Picture change is now within about 20% across the 5° between photos for all five garments (before: a jump of 1.5 to 3 times).
+  - Dropped frames at 2× pixel density on the Intel UHD GPU: 1 in 389 for the T-shirt, none for the other five. A run right after a server start, with the page also open in another window, dropped up to 64.
+  - On a 4 Mbit/s connection, dragging early left the picture still for 83 ms at most.
+  - Reduced motion, missing model and missing WebGL still work. `npm test` 499/499, typecheck and Storefront production build passed.
+- Service usage: none.
+- Remaining: the owner should judge the turn on their own screen. The grey patch on the navy Work jacket (photo 60, near 50°) and the pale opening of the Cap are still in the source photos. Not checked: Safari and phones. Not committed, no PR.
+
+### 2026-12-22 00:50 +07:00 — Thanh / Claude — dev-thanh-home-tee-3d — Homepage hero: garments turn like the "Make yours" ones
+
+- Task: the owner still saw the hero garments (except the T-shirt) turn less smoothly than the same garments in "Make yours", and asked for the same smoothness.
+- Finding: the photos and drawing code are shared, so the difference was the page around them. The hero wrote the angle to a CSS variable on the whole stage in every frame, and the browser restyled everything in it (2.29 ms per frame, against 0.20 ms in "Make yours"). With the processor slowed 4 times, the navy Work jacket showed 91 late frames of 198, "Make yours" none of 300. The earlier checks ran at full speed only and missed this. The hero also turned twice as fast (32° against 16° a second), which makes every hitch easier to see.
+- Changed in `home/outfit-display.tsx`: only the floor ring is turned directly; the degree label changes only when the whole number changes, without replacing its text node; the five photo garments turn by themselves at 16° a second, as in "Make yours" (the T-shirt keeps 32°).
+- Tried and dropped: using the dyed white photos for every colour, as "Make yours" does. It was not needed for the smoothness and changed the approved navy.
+- Checks (processor slowed 4 times, 4 s each, about 240 frames):
+  - Navy 0 to 2 late frames for each garment, white 0 to 5, black 0 to 3 (one single 167 ms pause on the black Office shirt); "Make yours" 0 to 1. Navy runs just after a server start had up to 11.
+  - Auto-turn, drag, arrow keys both ways and reduced motion work, no page errors. Changing garments and colours 20 times did not crash the page.
+  - `npm test` 499/499, typecheck and Storefront production build passed.
+- Service usage: none.
+- Remaining: the owner should judge the turn on their own screen. Not checked: Safari and phones. Not committed, no PR.
+
+### 2026-12-22 +07:00 — Thanh / Claude — dev-thanh-home-tee-3d — Homepage hero: merged with the shared turn engine from PR #175
+
+- Task: the owner approved the turn and asked for a pull request. Meanwhile `dev` had received PR #175, which rebuilt the same hero and studio files, so `dev` was merged into this branch first.
+- Kept from PR #175: `spin-controller.ts` for the hero and the studio, garment changes that never go blank, `Frames.ready/ahead/release`, the download of the other garments on computers, and the Contact changes.
+- Kept from this branch: the real 3D T-shirt with its poster and photo fallback, the steady edge between two photos (it replaces the mask blur from PR #175), four texture slots, at most four photos decoding at once, and 16° a second for the photo garments (the T-shirt keeps 32°, through the new `SpinController.setSpeed`).
+- Checks on the merged version:
+  - Picture change stays within about 20% across the 5° between photos for the T-shirt, Polo, Office shirt, Work jacket and Safety vest, with no jump at a new photo; the Cap ranges from 0.45 to 0.62, also without a jump.
+  - Processor slowed 4 times, approved version and merged version in turn on the same busy computer: 8 to 17 against 8 to 21 late frames of about 225 (Polo, Work jacket).
+  - Auto-turn, drag, arrow keys, reduced motion, missing model, missing WebGL, garment and colour changes and the studio work with no page errors.
+  - `npm test` 499/499, typecheck and the Storefront production build passed.
+- Service usage: none.
+- Remaining: on computers PR #175 downloads all six garments when the page opens (over 1,100 small files when colours are changed early); consider loading a garment only when its button is pointed at. Not checked: Safari and phones. The Miora/Hy3D commercial terms must be confirmed before release.
+
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — board redesign (local only, not pushed)
+
+- Task: owner asked to redesign the whole Sales Pipeline board per the discussed mockup, on the local machine only.
+- Changed: staff `admin/pipeline/cases.tsx` (collapsible columns, Closed Won/Lost collapsed by default, split into sub-columns, next-step line with whose turn and waiting time, quick filters "Without a Sales" and "Dony's turn", dashed card without a Sales; phone/email and the duplicate order status removed from board cards), `lib/pipeline-card.ts` (`nextStep`), `globals.css`, `packages/auth/src/vi-dictionary.ts`, `tests/sales-pipeline.test.mjs`. No database change.
+- Checks: `npm test` 491/491, staff typecheck clean; localhost board and sub-columns inspected with the demo Sales Admin. Drag and drop and the Vietnamese wording were not rechecked on screen.
+- Note: quick-filter counts cover the cards loaded on the board (up to 100).
+- Remaining: owner review; not committed, not pushed (previous commit `ff97fccc` is also local only).
+
+### Update 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — board rebuilt to the drawn mockup (local only)
+- Columns are now Lead, Design, Quotation, Closing, Production and delivery, Completed, Lost, computed from stored stage and order/request status (`pipeline-card.ts` `place`); columns and sub-columns collapse to strips, Completed and Lost start collapsed, Quotation starts split.
+- Cancelled orders sit in Lost on the board even after a deposit (stored stage unchanged). Board defaults to All time and loads every page (up to 500 cards).
+- Not built: quote cards and quote states ("Waiting for Dony to quote", "Quoted", "Quote expired" stay empty), over-limit quote request, order value/quantity and batch progress on cards; the case page still shows the old stage names.
+- Checks: `npm test` 491/491, staff typecheck clean; localhost board, collapse and sub-columns inspected. Drag and drop and the Vietnamese wording not checked on screen. Not committed, not pushed.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — large-order quote requests (local only)
+
+- Owner decisions: an order above product capacity is quoted by the Sales Admin inside the system; the price holds 7 days; automatic web quotes keep 30 minutes; the customer orders at the quoted total (delivery and fees included).
+- Changed: migration `20261222120000_dony_quote_requests.sql` (**not applied**) and rollback test `dony_quote_requests.sql`; storefront `lib/orders.ts`, `api/orders/quote-requests/`, `quote-requests/` page, order form "Request a quote", My orders link; staff `lib/quote-requests.ts`, `api/sales/quote-requests`, `admin/pipeline/{quote-cards,cases}.tsx`; `vi-dictionary.ts`.
+- Checks: migration and test passed inside a rolled-back transaction on project `teuzimpjbapkmovepmlc`; `npm test` 491/491; typecheck clean except the existing storefront `three` install. Customer and Sales Admin screens not exercised end to end (they need the migration). Capacity and production planning were not reviewed for orders above the product limit.
+- Remaining: owner approval to apply the migration, then run the flow on localhost. Spec S30 still says larger orders contact Dony. Not committed, not pushed.
+
+### Update 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — quote request migration applied
+- Owner approved; `20261222120000_dony_quote_requests.sql` applied to the class database (project `teuzimpjbapkmovepmlc`) through the Supabase MCP (success).
+- After applying (rolled back): the customer database role can create a request and a matching server quote and cannot set a price; localhost `/api/sales/quote-requests` returns 200 for the Sales Admin with no requests yet.
+- Remaining: end-to-end run on localhost with a demo Customer (sign-in required). Code is not committed and not pushed.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — cards and toolbar after the owner's reference image (local only)
+- Cards show avatar, customer, contact person, need, phone, email, owner and one badge; tighter spacing; columns have a thin colour line on a neutral ground; toolbar has search (name, phone, email on the board), Filter (now holds Today/All time), Sort, Manage fields; two warning cards replace the quick-filter chips. Sub-columns start closed.
+- Migration `20261222140000_pipeline_card_contact.sql` (**not applied**) adds contact name and position to cards; without it the card shows the reference there.
+- Checks: staff typecheck clean; `npm test` 491/491; localhost board inspected. Not committed, not pushed.
+
+### Update 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — card contact migration applied
+- Owner approved; `20261222140000_pipeline_card_contact.sql` applied to the class database (project `teuzimpjbapkmovepmlc`) through the Supabase MCP (success). It only changes the card-reading function. Code is not committed and not pushed.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Add lead form (local only)
+- Form (after the MyFiin "Thêm lead" layout, fields from S27 3.1): customer account, type, source, company, position, phone, product, quantity, wanted date, need, optional Sales assignment. The customer must still have an account (S27).
+- Migration `20261222150000_add_lead_form.sql` (**not applied**) and test `add_lead_form.sql`; `lib/sales-pipeline.ts` action `add_lead`; `cases.tsx`, `globals.css`, `vi-dictionary.ts`.
+- Checks: staff typecheck clean; `npm test` 491/491; save path passed in a rolled-back transaction on the class database. Saving from the screen needs the migration. Not committed, not pushed.
+
+### Update 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Add lead migration applied
+- Owner approved; `20261222150000_add_lead_form.sql` applied to the class database (project `teuzimpjbapkmovepmlc`) through the Supabase MCP (success).
+- After applying (rolled back): the application database role saves a lead with details and Sales assignment, and the card shows the typed phone. Localhost board loads. Saving from the form itself was not clicked (it would leave a lead in the shared database). Code is not committed and not pushed.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — lead with invited account (local only)
+- Owner decisions: Add lead requires an email; a new email gets a Customer account activated by an emailed link where the customer sets the password (no initial password is sent). This replaces S27's "customer with an account" rule; `docs/spec` is not edited.
+- Changed: migration `20261222160000_lead_account_invite.sql` (**not applied**), test `add_lead_form.sql`; staff Add lead form, "Not activated" mark and Resend link; `lib/sales-pipeline.ts`; storefront `/activate` and `/api/auth/activate`; `packages/auth` (`activateAccount`, invitation returns the identity); `vi-dictionary.ts`.
+- Checks: typecheck clean; `npm test` 491/491; migration and database test passed in a rolled-back transaction. No email was sent.
+- Remaining: owner approval to apply the migration; in the Supabase dashboard allow the `/activate` redirect and review the invitation email text (also used for staff); send one real invitation and activate it. Adding a lead on localhost fails until the migration is applied. Not committed, not pushed.
+
+### Update 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — invited customers on sign-up and reset
+- Owner request: unactivated accounts stay off the Customer screen; signing up or "Forgot password" with such an email sends an activation link (through the password-reset email, to `/activate`) instead of failing.
+- Changed: `recovery-http.ts`, `verification-http.ts`, `vi-dictionary.ts`, the pending migration `20261222160000` and its test.
+- Checks: typecheck clean; `npm test` 491/491; directory rule passed in a rolled-back transaction. No email sent. Migration still **not applied**; sign-up and reset on this machine need it.
+
+### Update 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — lead invitation migration applied
+- Owner approved; `20261222160000_lead_account_invite.sql` applied to the class database (project `teuzimpjbapkmovepmlc`) through the Supabase MCP (success).
+- After applying (rolled back): the application database role adds a lead for a new email, the unactivated account stays off the Customer directory and its card is marked pending. Localhost pipeline and Customer screens load.
+- Remaining: Supabase dashboard — allow the `/activate` redirect, review the invitation email text; one real invitation and activation. Code is not committed and not pushed.
+
+### Update 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Supabase Auth setting for invitations
+- Owner request: added `http://localhost:3000/activate` to the Supabase Auth Redirect URLs (now 9). Remove it after the official release if no longer needed.
+- The "Invite user" email template is worded for staff ("Dony Staff Portal"); it needs a customer version before a real invitation is sent. Not changed yet.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — case pages and white board (local only)
+- Case page after the MyFiin opportunity layout: breadcrumb, customer title, stage bar with the next step, property grid, tabs (Need, Design, Order, Admin Reviews), activity column (history, interactions, internal notes). Quote cards open a page (`/pipeline/quote/[id]`) instead of a popup. White board; cards the system places are no longer draggable and say why.
+- No database change. Checks: staff typecheck clean; `npm test` 491/491; localhost board, one design case and one order case inspected. Quote page not seen with data (no quote requests yet); consultant (Sales) view not inspected. Not committed, not pushed.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — board fixes, case page layout, order-files review (local only)
+- Board: page-coloured ground, larger horizontal scrollbar plus drag-to-pan and edge auto-scroll, compact alert chips, every card draggable with a popup explaining why a move is refused and which steps are in between.
+- Case page: full width, fixed key block, tabs below, activity column down the right side.
+- New draft `docs/build/pipeline-detail-and-order-files.md`: per-stage field changes and review of the order design-files flow. On `origin/dev` (PR #168) sleeve artwork appears not to reach the order files (code reading only, not reproduced). `origin/dev` fetched, not merged.
+- No database change. Checks: typecheck clean, `npm test` 491/491, localhost board and design case page. The reported stuck scrollbar was not reproduced. Not committed, not pushed.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Lead page rebuild (local only)
+- Case page: facts edited in place (no edit form, nothing frozen), Sales in charge picked in its row, the stage bar moves the lead, "Not successful" on the bar line, one composer under the activity feed (contact, internal note, ask Sales Admin). Details and Admin Reviews tabs removed; Lead and Lost cards without an order show a short list of the customer's designs and requests.
+- New migration `20261222170000_edit_lead_contact.sql` (phone, company, position, source). Dry run with rolled-back checks passed. NOT applied: until it is, saving those four fields returns an error.
+- Checks: typecheck clean, `npm test` 491/491, localhost: one design-stage and one lost case viewed; stage message and inline edit open/cancel checked. No value was saved, no stage moved. No card is currently in the Lead column; Sales (consultant) view not viewed. Not committed, not pushed.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — One layout for every case page (local only)
+
+- Task: all case detail pages share the same layout, fields and tabs; order details redesigned inside it.
+- Layout: header, phase bar (Cancel order / Not successful on the same line), next-step box, shared property list, five tabs (Need, Design, Quotation, Contract and payment, Production and delivery), activity column with order history merged in. Unreached information stays blank.
+- Changed: `orders/[id]/detail.tsx` (hands sections to the case page; same actions), `pipeline/{pipeline,cases,case-parts,quote-cards}.tsx`, `globals.css`, `vi-dictionary.ts`. A quote card with a lead now opens that case on the Quotation tab.
+- Checks: staff typecheck clean; `npm test` 491/491; localhost viewed closing, production (merge), quotation-stage and cancelled cases. No order action was submitted.
+- Not verified: sample dispatch/delivery, contract generation, cancellation decision and refunds were not clicked; Sales/consultant view; a case with a real large-order quote request; an order without a lead; Lead column (empty).
+- No migration, push or PR. Service usage: none.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Case page, second pass (local only)
+
+- Owner feedback: fewer tabs and facts, activity column at the right edge with per-tab entry forms, next step in a popup from the stage bar, one compact Design tab, every quote version, payment transactions in place.
+- Changed: `pipeline/{pipeline,case-parts,cases,lead-designs,quote-cards}.tsx`, `orders/[id]/detail.tsx`, `lib/quote-requests.ts` (`?lead=` history), `globals.css`, `vi-dictionary.ts`.
+- New migration `20261222180000_quote_history.sql`: price history of large-order quotes and a staff read of a case's quotes. Rolled-back test passed; NOT applied (waiting for approval). Until then the Quotation tab shows the order price and current quote requests.
+- Checks: staff typecheck clean; `npm test` passing; localhost viewed closing, production and quotation-stage cases. No order action or contact was submitted.
+- Not verified: Sales view; large-order quote request with data; history list with the migration applied; order actions from the popup.
+
+## 2026-12-21 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Design service inside the case page (local only)
+
+- Owner feedback: no separate page for design service, no large request cards, a readable list for a customer with many requests.
+- Changed: `lead-designs.tsx` (one line per request/design; details and the design workspace open underneath; cancelled and rejected hidden behind a toggle), `design-workspace/workspace.tsx` (`embedded` mode: no header, no redirect, no address change), `lead-requests.tsx` (removed the link to the workspace page), `globals.css`, `vi-dictionary.ts`.
+- Checks: staff typecheck clean; `npm test` 491/491; localhost viewed a 72-row case, an in-progress and a delivered request. Nothing was published or saved.
+- Not verified: publishing a final design, importing a customer file, assessment and due-date forms from the new row; Sales view; Vietnamese.
+- The standalone `/consultant/design-workspace` routes still exist. Migration `20261222180000_quote_history.sql` is still not applied.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Case page: order tab, per-order design service, simpler gates (local only)
+
+- Owner feedback: add an Order tab, mark the ordered quote, design service per order, no manual checklist, no customer-file import or design linking, grouped facts, card title "customer - product".
+- Changed: `case-parts.tsx`, `pipeline.tsx`, `lead-designs.tsx`, `quote-cards.tsx`, `cases.tsx`, `orders/[id]/detail.tsx`, `globals.css`, `vi-dictionary.ts`.
+- New, NOT applied: `supabase/migrations/20261222190000_simpler_gates.sql` (drops the checklist gate, no linked design needed for customer-made designs, Add lead source optional). Rolled-back dry run passed.
+- Checks: staff typecheck clean; `npm test` 491/491; localhost viewed an order case, a quotation lead and the board.
+- Not verified: saving an interaction, moving to Quotation, Add lead without a source, Sales view, Vietnamese.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Row dividers, order tab order and links, quotation layout (local only)
+
+- Changed: tab order (design service, quotation, order, payment, production), order number only (internal id hidden), links between order and quotation, narrower quotation card, no divider under field rows (staff and storefront).
+- Checks: staff typecheck clean; `npm test` 491/491; localhost viewed one order case. Storefront and other staff pages not viewed after the CSS change.
+- Found: `edit_contact` (phone, company, position, source) fails until `20261222170000_edit_lead_contact.sql` is applied; migrations 170000, 180000, 190000 are all unapplied.
+- Open: a customer lead case page still lists requests already used by an order (needs a small database addition); staff cannot create a quote without a website quote request.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Need removed, quote column, design service layout (local only)
+
+- Changed: removed the Need field and its client-side Design gate; short dropdown arrow; sideways swipe over board columns; expired quotes shown inside Quoted in red (hidden once the same customer asks again); sub-status badge in the case header; B2B card title uses the company name; customer request fields listed in full; one text size in Design service; "leave out of quotation" only when a design blocks it; technical adjustment hidden in the case page.
+- Checks: staff typecheck clean; `npm test` 491/491; localhost viewed a delivered design request and the board.
+- Not verified: touchpad swipe (board fits the test width), expired quote card, quotation text sizes after this change, assessment and upload forms, Vietnamese, Sales view.
+- Not built (need database changes): staff-entered quote; left/right angle images, logo position and size on the final design; one card per design request from the Design stage (owner decision pending).
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Compact design requests, inline assessment, no Admin questions (local only)
+
+- Owner decisions: the lead's Sales owner may assess and set the design delivery date; remove Questions to Admin; assessment in the request table; final design submitted from a popup.
+- Changed: Complexity column with "Not assessed" highlight; assessment popup; assessment allowed before the lead reaches Design; request detail shows filled fields only; shorter status names; Sales owner allowed to `set_due` (ownership checked server-side); Questions to Admin tab and due-date change request removed from the case page; "No price requested yet" sub-column; small dropdowns.
+- Checks: staff typecheck clean; `npm test` 491/491; localhost viewed the table, a delivered request, the final-design popup and the assessment popup. Nothing was saved.
+- Not verified: saving an assessment, a delivery date or a final design; Sales account view; Vietnamese.
+- Existing Admin Review records stay in the database and are no longer reachable from the case page.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Drop notice redesign, plain delivery-date line (local only)
+
+- Changed: the "cannot go there" dialog (compact, facts box, Open case button); removed the floating border around the delivery-date line; the submit-final-design button is only as wide as its text; stale checklist wording removed from the move dialog.
+- Checks: staff typecheck clean; `npm test` 491/491; localhost viewed the notice and measured the line and button styles.
+- Not verified: a real move by dragging (nothing was saved), Vietnamese.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Finish the next step in the drag popup (local only)
+
+- Changed: the move popup asks for the missing product, quantity, date and design route and marks the design agreed before Quotation; dragging Not contacted → Contacted opens the contact popup; Batch merge sub-column removed (the card keeps "Wait for the batch to fill"); empty-tab messages use the full width.
+- Checks: staff typecheck clean; `npm test` 491/491; localhost measured the empty message and listed Closing sub-columns.
+- Not verified: the new popup fields (every open lead in the current data has a running design request, so none can be dragged); Vietnamese.
+- Moving to Quotation from the popup still needs `20261222190000_simpler_gates.sql` (the database still requires the checklist).
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Contract step visible, customer wording, order files size (local only)
+
+- Changed: the contract form also shows in the Contract and payment tab; the customer order list says Dony is preparing the contract until one is ready; the staff card at Pending contract is Dony's turn; order files section uses page-size text.
+- Checks: typecheck clean; `npm test` 491/491; localhost staff SO-2026-0126 shows Generate contract (not clicked).
+- Not verified: customer order list (needs a customer sign-in); Vietnamese.
+- Open: the board has no contract status, so the card cannot switch to the customer's turn after a contract is generated.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — End-to-end self-customised order, paused at order summary
+
+- Done on localhost as the signed-in test customer: customised a Workwear shirt with text, saved the design, filled 30 pcs with a sample, got a quote.
+- Paused: Place order needs a citizen ID number, which the owner types.
+- Seen so far: "Left chest" quick placement lands on the chest pocket and blocks saving; the order form offers print methods the design tool rejects for that fabric; Print side arrives empty although the design has front artwork.
+- No code changed.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — End-to-end run of SO-2026-0129, blocked at sample dispatch
+
+- Done on localhost: owner placed the order; customer approved the digital design; Sales Admin began the sample.
+- Blocked: Dispatch sample returns 503. `weavelink_orders` has no UPDATE right on `orders.sample_delivered_at` / `sample_response_due_at`.
+- Added `20261222200000_sample_dispatch_grant.sql` (dry run rolled back; NOT applied).
+- Mismatches so far: staff sub-column shows "Design approval" after the customer approved; staff badge "Not Registered" is the batch-merge status and reads as an unregistered account; staff contact person is the account name while the order buyer differs; staff Phone is empty although the order has one.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Sample dispatch fixed, order run to contract signature
+
+- Applied `20261222200000_sample_dispatch_grant.sql` to `teuzimpjbapkmovepmlc` (owner approved).
+- SO-2026-0129 on localhost: sample dispatched, delivery recorded, customer approved the sample, contract v1 generated.
+- Paused: signing needs the customer's password, which the owner types.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — SO-2026-0129 completed end to end (localhost)
+
+- Run: contract signed (owner), simulated deposit, production, shipment, delivery evidence, receipt, simulated balance; order Completed on both sides.
+- New mismatches: customer sees "Confirm delivery received" before delivery evidence exists and gets RECEIPT_NOT_AVAILABLE; staff next-step popup says the step "moves by itself" above an action button; staff Quotation tab still waits for `20261222180000_quote_history.sql`.
+- No code changed in this run; test data left in the shared database (design with "E2E TEST", order SO-2026-0129).
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Fixes from the end-to-end run (local only)
+
+- Changed: customer cannot see Confirm delivery before delivery is verified (detail and list); DigitalDesignApproved sits in Sample; no "Not Registered" badge; order cases show the order phone and name; next-step popup drops the "moves by itself" line when there is an action; Left chest moves off the pocket; the order form offers only print methods valid for the fabric and colour.
+- Correction: "Print side empty despite artwork" was wrong. Design `b5f47cec…` was saved without artwork (the text was most likely removed by a test click), so SO-2026-0129 has a print method and side but no artwork.
+- Checks: typecheck clean; `npm test` 491/491; localhost: Left chest, order form method list, staff case fields.
+- Not verified: Shipped state on the customer side (no order in that state), Vietnamese.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Sample block, contract PDF in a new tab (local only)
+
+- Changed: staff order tab has a Sample block (dates, courier, tracking and the current action); contract PDF links in both apps open in a new tab.
+- Checked against spec: digital approval is required with or without a sample (spec-MFG-06); buyer details prefill from the latest order (S30); the signer is the account name (spec-MFG-06, MFG-09). No rule changed.
+- Checks: typecheck clean; `npm test` 491/491; localhost Sample block on SO-2026-0129.
+- Not verified: the PDF link click, the action form inside the Sample block for an order still sampling.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Digital approval step removed (local only)
+
+- Owner decision: no digital approval for self-designed or design-service orders (recorded in the development plan; spec and PRD unchanged).
+- Changed: new and revised orders start at the sample or the contract; automatic approval event is kept for reporting, hidden from activity lists and sends no notice; Closing has two sub-columns; customer progress, status label and next-step text updated.
+- Checks: typecheck clean; `npm test` 491/491.
+- Not verified: placing a new order after the change (needs the citizen ID typed by the owner), sample revision. `tests/e2e/sys-e2e-001` and `tests/integration/SYS-INT-002` still call `approve-digital` and need updating.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Merged latest dev (local only)
+
+- Merged `origin/dev` (34 commits: 3D mockups, sleeve prints, no-print zones, approval PDF, low-resolution logo warning) into the branch; uncommitted work restored and left uncommitted.
+- Conflicts resolved: `.claude/launch.json`, design workspace (dev's zone check kept, quick-placement clearing re-applied), storefront `orders.ts` (approval-step removal kept, dev's geometry check argument added), build log (both entries).
+- Checks: `npm ci`, typecheck clean, `npm test` 500/500, order form loads on localhost. No new migration. The logo warning and sleeve prints were not tried by hand.
+- A safety stash "sales-pipeline wip before dev merge 2026-12-22" is still in `git stash list`.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — Logo quality check at order time (local only)
+
+- Added: order file pop-up (garment views, logo files, replace file), 150 dpi block in the pop-up and on the server, sleeve surcharge, sleeve logo and sleeve picture saved with the order, Sales "Replace logo file"; removed the Print side choice.
+- Checks: typecheck clean; `npm test` 502/502; localhost: pop-up opens, a 200 px logo is refused in the pop-up and by `POST /api/orders` (LOW_RESOLUTION_LOGO), a sharp one reaches the next validation; order-files SQL dry run rolled back. No migration.
+- Not verified: placing the order end to end (citizen ID is typed by the owner), a design with sleeve print, Sales logo replacement. Sleeve pictures show as "Other file" on order pages. One test quote and two small test images remain in the shared database/storage.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-sales-pipeline — File check moved to "Save & order" (local only)
+
+- Owner decision: the file check opens on "Save & order" (also from My designs "Order"); order images are front and back only, sleeve pictures removed (owner will revisit sleeves). A replaced logo is saved into the design. Summary page places the order directly; the order form shows files read-only. Fixed the quote Total bar overflowing its card.
+- Checks: typecheck clean; `npm test` 502/502; localhost: small logo blocked, sharp replacement saved as version 2 and allowed, form, quote and Total bar checked. A test design and quote remain in the shared database.
+- Not verified: placing the order end to end (citizen ID is typed by the owner).
+
+### 2026-12-22 +07:00 — Dinhthingocanh / Claude — dev-na-tax-id-check — Tax ID format on the order form
+
+- Task: a company tax ID must be 10 digits, or 10 digits, a dash and 3 digits for a branch. Spaces and dots are removed; 13 digits typed together get the dash.
+- Changed: `packages/domain/orders/buyer-input.ts` (`cleanTaxId`, `taxIdOk`, check in `buyerInputErrors`, so the form and the quote API share it), `apps/storefront/src/app/orders/new/form.tsx` (cleans the value, adds a hint), `packages/auth/src/vi-dictionary.ts` (Vietnamese hint and error), `tests/order-buyer-input.test.mjs`.
+- Checks: `tests/order-buyer-input.test.mjs` 6/6; typecheck clean; order, design-request, quote and contract test files 34/37, with the same 3 failures on `dev` before this change (`contract-pdf`, `design-requests`, `staff-order-scope`). Localhost: the prefilled "35etyewrt34" is marked with the new error, "0101 234 567" is accepted, and the quote API returns 422 `INVALID_INPUT` with a `buyer_tax_id` field error.
+- Service usage: shared Supabase reads and one rejected quote request with the demo Customer; no data changed.
+- Remaining: no checksum or tax-registry check; `docs/spec/` S30 still says 1–50 characters.
+
+### 2026-12-22 +07:00 — Dinhthingocanh / Claude — dev-na-contract-sign-ui — Customer contract signing screen (S35/S38)
+
+- Task: fix the review findings on the Customer contract signing section of the order page.
+- Changed:
+  - `apps/storefront/src/app/orders/[id]/detail.tsx`: the contract PDF is shown in the page (with open-in-tab and download links); the SHA-256 code moved into a collapsed "Contract fingerprint" box; design version and sample IDs shown as short `#XXXXXXXX` references (full ID in the tooltip); new "Approved sample" row (short ID, round, approval date) or "Physical sample: None" when digital approval skipped the sample; consent text now "I have read this contract and agree to its terms."; the two signing steps are explained and the buttons read "Step 1 of 2 / Step 2 of 2"; banner says "Your design is approved" when there was no sample; contact row no longer ends in " ·" without an email; Payment schedule moved to the side column; the Activity entry for a skipped sample says "no physical sample".
+  - `packages/auth/src/order-parts.tsx`: `OrderStepper` takes optional `skipped` step keys and shows them as dashed "Skipped" steps.
+  - `apps/storefront/src/app/globals.css`: stepper fits 11 steps without a visible scrollbar (still scrolls on narrow screens); styles for the PDF viewer, sample row, fingerprint box and signing heading.
+  - `packages/auth/src/vi-dictionary.ts`: Vietnamese for the new text.
+- Checks: workspace typecheck clean; `node --test tests/*.test.mjs` gives the same 49 failures before and after the change (none new). Localhost with the demo Customer: SO-2026-0065 (PendingContract, sample skipped) shows skipped sample steps, the inline PDF, the new consent and two-step buttons; SO-2026-0052 (sample approved) shows "#7C73D668 · round 1, approved 11/11/2026".
+- Service usage: shared Supabase reads and contract PDF signed links with the demo Customer; no data changed; nothing was signed.
+- Remaining: the PDF text itself (still prints the full design ID and the "classroom demo" title) is generated by Staff and was not changed; the in-page PDF viewer depends on the browser (phones may show only a link-style preview); the side column still ends before the long main column on wide screens.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-batch-suggest — Suggest lone orders that can share a batch run (local only)
+
+- Owner decision: Production planning shows Sales Admin the paid orders outside any batch with the same product, fabric and colour that fit under the batch maximum, marked in time or too late against their due date. Advice only: nothing is joined, stored or shown to the Customer. Not in spec MFG-10 (spec not edited).
+- Checks: typecheck clean; `npm test` 504/504; lone-order query run read-only on the shared database (1 paid lone order, 1 live batch, no match today).
+- Screen checked on localhost (card and drawer, Vietnamese) with temporary sample rows, removed afterwards; no real order matches today.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-batch-suggest — Batch board like Sales Pipeline, batch page, demo data (local only)
+
+- Production planning uses the Sales Pipeline board/cards/list; a batch opens on `/admin/production-planning/batch/[id]` (drawer removed).
+- Shared database: added 15 synthetic batches and 50 orders `SO-DEMO-001…050` (10 of them paid orders outside any batch). Removal script: `docs/build/demo-batches-cleanup.sql`.
+- Checks: typecheck clean; `npm test` 504/504 (before the last CSS line); board, list, overview, batch page and suggestions seen on localhost; totals match the value formula for the visible batches.
+- Found: batches of hidden products do not appear (read policy on `products`). Migration `20261222210000_batch_hidden_products.sql` written and dry-run (19 batches visible), not applied.
+- Found: fabric saving is 0 because product versions have no unit cost; one lone order can be listed under several batches.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-batch-suggest — Batch page: value, late orders, signing (local only)
+
+- Batch page: Value tab shows Dony's saving (setups avoided, fabric lot, coordination) and the customers' saving per batch; late orders show days late and a reason; Sign by is explained and each order shows contract/deposit status (from the order, not the registration).
+- Found: the Sales Pipeline merge badge (`order_merge_status`) reads only the old flexible-order tables, so batch orders show nothing. Migration `20261222220000_pipeline_batch_merge_status.sql` written and dry-run (18 Merged, 23 Merging, 11 Not Registered among demo orders), not applied. Spec §4.3: Confirmed → Completed has no transition yet, and the system never starts production by itself.
+- Checks: typecheck clean; `npm test` 504/504; batch page seen on localhost.
+
+- Applied to the shared database on 2026-12-22 (owner approved): the hidden-products read policy and the merge status function, including Completed batches as Merged. The repo files carry the final text; the applied versions use their own timestamps.
+
+### 2026-12-22 09:07 +07:00 — Thanh / Codex — dev-thanh-order-ui — Customer checkout and contract review
+
+- Reused the My orders header and seam in Storefront. S30 keeps the six required sections, shows the quantity tier's base price and routes large requests through one action. Quotation and S33 share the server fee breakdown, expiry and total. Summary shows print sides including sleeves, uses stored service mockups where available and respects skipped samples. The PendingContract page retains the two signing steps.
+- Changed files under `apps/storefront/src/app/` include `orders/checkout.tsx` (shared header and prices), `orders/checkout.css` (layout, cards and mobile controls), `orders/new/form.tsx` (form and quote preview), `orders/merge/choice.tsx` (compare batches and refresh date choices), `orders/summary/summary.tsx` (review and next steps), `orders/[id]/detail.tsx` (signing view) and `quote-requests/list.tsx` (sizes and validity). Also changed `apps/storefront/src/lib/orders.ts` (quote product and print metadata), `packages/auth/src/order-parts.tsx` (garment back label), `packages/auth/src/vi-dictionary.ts` and `vi-translate.ts` (Vietnamese labels and batch counts), `docs/build/development-plan.md` (handoff) and this log.
+- Checks passed: workspace typecheck, Storefront production build, npm test 503/503, git diff --check. Edge on localhost at 1440 and 390 px, English and Vietnamese. A demo quote for 35 polos showed 5,105,000 VND alone and 4,979,000 VND for Batch 50. Checked totals, consent gate, sleeve print, blank citizen ID validation, edit prefill, large quantity handling and separated floating buttons. Browser fixtures covered company, nonzero tax, optional sample fee and four large-request states. Captured SO-2026-0065 signing UI outside the repository using Edge because Claude was unavailable.
+- Service usage: Supabase MCP read-only project check, local app demo reads and one expiring synthetic quote on the shared database. Demo sessions logged out. No order, signature, payment, workflow or deployment. No schema changes.
+- Remaining: review on dev. The stored service-design mockup fallback and actual submission were not exercised. The full batch policy text and Staff PDF are unchanged.
+
+### 2026-12-22 09:13 +07:00 — Thanh / Codex — dev-thanh-order-ui — Integrate checkout into dev
+
+- Owner requested the merge into `dev`. Verified the branch base matches `origin/dev` at `093a1e72`. Updated the integration status in `docs/build/development-plan.md` and this log. The checkout files and local checks are listed in the preceding entry.
+- GitHub integration only. No additional Supabase or n8n usage. The outstanding service-design and submission checks above remain open.
+
+### 2026-12-22 08:40 +07:00 — Group B / Codex — dev — Midterm and final submission records
+
+- Pulled dev with fast-forward to 093a1e72 in a separate worktree. The original worktree had an in-progress merge.
+- Added docs/team-sheet.md with the supplied Midterm contribution history, selected Final evidence and Git author aliases. Added docs/ai-usage-log.md with reconstructed prompts, verification outcomes and product AI workflow references.
+- Checked local document links, referenced commits, roster and alias coverage, and whitespace. Service usage: none. Project status and release gates were unchanged.
+
+### 2026-12-22 08:50 +07:00 — Group B / Codex — dev — Final AI usage log
+
+- Updated docs/ai-usage-log.md with three Final phases and 17 reconstructed prompts tied to R0–R10, build evidence and recorded runner or review roles.
+- Verified structure, local source links, pinned checkpoints and whitespace. Service usage: none. Release gates remain tracked in the development plan.
+
+### 2026-12-22 09:00 +07:00 — Group B / Codex — dev — Expanded Final AI usage evidence
+
+- Expanded docs/ai-usage-log.md to 29 prompts. Restored technical plan tasks F01–F04 and added the R1 database, session and outbox checkpoints. Added Long and Hải Minh work with commit and build-log references, and identified An Khánh as project owner where owner decisions are cited.
+- Verified section IDs, pinned checkpoint references, commit ancestry and whitespace. Service usage: none. Development plan and release gates unchanged.
+
+### 2026-12-22 09:46 +07:00 — Group B / Codex — dev — Final AI log organized by roadmap
+
+- Reorganized docs/ai-usage-log.md around the R0–R10 roadmap while retaining the three Final phases. Added the MFG scope to every entry, explicit R9/R10 verification entries, and links to implementation or test commits where available.
+- Verified 31 entries across three sections, record fields, local links, referenced commit ancestry and whitespace. Service usage: none. Development plan and release gates remain unchanged.
+
+### 2026-12-22 10:33 +07:00 — Group B / Codex — dev — Final replay coverage review
+
+- Updated docs/ai-usage-log.md with An Khánh as runner of the early build entries per owner confirmation. Expanded build prompts with inputs, implementation steps and verification instructions. Added a cross-check of S01–S50 and final replay journeys.
+- Verified coverage of all 50 screen IDs, 31 existing entries, local links and whitespace. Evidence remains historical; no rebuild or external service run was performed.
+
+### 2026-12-22 10:43 +07:00 — ak / Codex — dev-ak-final-docs — Final submission documentation PR
+
+- Prepared docs/team-sheet.md as a standalone contribution table and docs/ai-usage-log.md as the Final retrospective. Preserved the local documentation checkpoints after fast-forwarding dev.
+- Verified all 31 prompt entries, the six-member table, source links, commit references and whitespace. Application code and release gates are unaffected. Service usage: GitHub branch and PR only.
+
+### 2026-12-22 00:38 +07:00 — ak / Codex — dev-ak-remaining-3d — Remaining eight spin templates in 3D
+
+- Fast-forwarded dev to b2da9ff5 and branched with owner approval. Added model.glb and model.json pairs to apron, cap-baseball, jacket-single, jacket-windbreaker, polo-band, ppe-top, ppe-vest and shirt-office spin templates. Each mesh is named body, has 100,000 triangles and is about 1.8 MB. Print projection uses the existing turntable dimensions, with front only for the apron and cap.
+- Updated model-view.tsx to fit deep objects such as the cap in the frame and exclude inward-facing triangles from decal projection. Extended tests/design-model-3d.test.mjs for the new assets.
+- Localhost Chromium exercised eight unsigned design drafts with demo Customer sign-in. Checked model loads at front, right and back, then retested apron, cap and vest after tightening the projection. Front art no longer appears on the reverse of the apron. The vest showed separate artwork on the intended faces after moving the front mark onto the vest panel. Full typecheck and 506 tests passed. The Storefront typecheck and targeted model tests were repeated after the final renderer adjustment.
+- No design saved, order, migration or deployment. Both successful browser runs signed out. Remaining: align these eight templates to individual Flat photo landmarks, add reflective colours to the vest model if required, validate the other fabric colours and PDF export, and confirm Hy3D commercial terms.
+
+### 2026-12-22 00:56 +07:00 — ak / Codex — dev-ak-remaining-3d — Reflective vest and eight order colours
+
+- Added two silver bands to the vest’s 3D material in model-view.tsx and ppe-vest-spin-v1/model.json. Inspected front, side and back on localhost.
+- Owner approved five synthetic shades across every fabric. Migration 20261221175232_expand_catalog_colours.sql was verified in a rollback transaction and applied on the linked class project. Readback found 12 Published products, 27 product/material listings and eight colours per listing. Existing product snapshots were kept.
+- calibration.ts and spin-sets.ts render the added colours on the 3D styles. workspace.tsx and photo-preview.tsx label the white Flat fallback. globals.css arranges four swatches per row. orders.ts and design-preview/capture.ts use the selected 3D colour for order stills when the matching Flat photo is missing. design-model-3d.test.mjs covers the colour and reference routing.
+- Typecheck and 507 tests passed. Localhost verified eight swatches, the Orange vest render, a saved Orange design and a successful quote (HTTP 201). The demo design and expiring synthetic quote remain. Test sessions signed out. No order, payment or application deployment. Colour-specific Flat photos and final order submission remain unverified.
+
+### 2026-12-22 01:00 +07:00 — ak / Codex — dev-ak-remaining-3d — Restore original catalog palette
+
+- Owner requested undo of the five extra colours. Verified migration 20261221175944_restore_three_catalog_colours.sql in a rollback transaction, then applied it to the linked class Supabase. Readback confirmed exactly three colours on all 27 published product/material listings across 12 products. Existing snapshots were retained.
+- Restored the original swatches, Flat photo handling and checkout capture by reverting only the palette changes in workspace.tsx, photo-preview.tsx, globals.css, capture.ts, orders.ts, spin-sets.ts and calibration.ts. Removed the temporary extended-palette test from design-model-3d.test.mjs. The vest's reflective bands and all eight models remain.
+- Targeted model suite passed (13/13) and git diff --check passed. No code deployment.
+
+## 2026-12-22 01:15 +07:00 · ak · dev-ak-home-design-3d
+
+- Home studio: use the same GLB viewer as Design for all nine choices. Keep the three catalog fabric colours and DONY demo artwork, with a centre-chest choice on T-shirt and Polo. Send users to Catalog to select a product before designing with their own logo.
+- Changed Home story-ui.tsx for the controls and photo fallback, garment-3d.tsx for GLB rendering with the existing Home spin controller, and copy.ts for the English and Vietnamese text. Design model-view.tsx shares one renderer across models and carries the vest bands, framing and decal corrections from the existing integration. The seven GLB and manifest pairs for office shirt, work shirt, work jacket, windbreaker, safety vest, apron and cap were copied from dev-ak-remaining-3d.
+- Local Chromium at http://localhost:3002/#studio: all nine GLBs drew with the DONY logo. Checked all three colours, centre chest on the T-shirt, auto-spin, drag, arrow keys with reduced motion, a missing model fallback and navigation to Catalog. Typecheck and both production builds passed. The complete 499-test suite passed with test concurrency limited to two after a timing-sensitive Copilot test timed out at default concurrency.
+- Service usage: no deployment, migration or workflow run.
+- Remaining: Safari and phone checks, commercial terms for Miora/Hy3D assets, and coordination of overlapping assets when the two branches are merged.
+
+## 2026-12-22 01:19 +07:00 · ak · dev-ak-home-design-3d
+
+- Home review follow-up. story-ui.tsx retains the outgoing 3D frame and fades it into the new one, tunes logo placement and presents the Catalog link as a primary action. garment-3d.tsx starts the turn after its first render. copy.ts uses action-led English and Vietnamese CTA labels.
+- Local Chromium: delayed the incoming GLB and verified the outgoing frame stayed visible before the 300 ms crossfade. Reviewed captured front frames for all nine styles plus both centre-chest options, checked the immediate swap with reduced motion, and followed the CTA to Catalog. Typecheck and git diff --check passed.
+- Service usage: no deployment, migration or workflow run. Remaining: Safari and physical mobile-device checks.
+
+## 2026-12-22 11:03 +07:00 · ak · dev-ak-home-spin-polish
+
+- model-view.tsx prepares a replacement model before the studio swaps it in. garment-3d.tsx keeps the same canvas and turn controller across products, matching the hero handoff. story-ui.tsx removes the snapshot crossfade and puts Work shirt and Safety vest demo marks in the open left-chest area.
+- Local Chromium with a delayed GLB confirmed the previous garment still responded to rotation and the next model reused the same canvas. Inspected front captures of both chest marks. Typecheck and whitespace checks passed. No deployment or service mutations. Safari and physical devices were not checked.
+
+## 2026-12-22 11:18 +07:00 · ak / Claude Code · dev-ak-sales-product-view
+
+- Task: owner-approved read-only Product list and detail for Sales, matching the Sales Admin layout.
+- Changed: product-list.tsx gains a read-only mode shared by both roles; print-shapes.tsx gains a view-only mode; consultant/products has a new layout, list page and detail page (product-view.tsx); api/consultant/products has list, detail and image routes; product-admin.ts adds salesProduct with an explicit field list, a Published check and a read-only transaction; product-images.ts limits Sales to images of Published products; security.ts allows return to /consultant/products after sign-in; globals.css and vi-dictionary.ts add styles and Vietnamese wording. staff-catalog.ts returns each cover image with the Sales list, so the page no longer loads a full detail per row. Tests extended in staff-catalog, product-admin and product-images.
+- Checks: typecheck and 514 tests passed on the final code. On localhost, signed-out requests to the three new API routes returned 401 and the page redirected to sign-in. The owner signed in with an account holding Sales, Sales Admin and System Admin (active capability SalesAdmin). The Sales list showed 12 Published products with 12 covers even when Draft was requested; detail tabs, no-print zones, Vietnamese wording and 375 px width were reviewed. The detail response held no cost or production fields, unknown IDs returned 404 and POST returned 405. The Sales Admin list kept its tabs, row menus and create action, and the editor kept its six tabs and drawing tools after a retry. No product was changed. The Staff production build passed.
+- Service usage: no migration, workflow run or deployment.
+- Remaining: browser check with a Sales-only account; its access is covered by automated tests only. The development database was intermittently slow, with some 503 responses during connection timeouts.
+
+## 2026-12-22 11:46 +07:00 · ak / Claude Code · dev-ak-sales-product-view
+
+- Task: owner-approved role groups on the collapsed Staff sidebar, labelled S.Ad, Sales and Sys.Ad.
+- Changed: staff-shell.tsx uses the same expandable groups in both sidebar modes and drops the flat icon list that repeated Pipeline, Customer, Contract and Product; staff-menu.ts holds the short labels; globals.css styles the collapsed groups and lets a tall menu scroll; staff-menu.test.mjs covers the labels. Tooltips give the full page and role name. An account with one role sees icons only.
+- Checks: Staff typecheck and 514 tests passed. On localhost with a three-role account, checked the labels, tooltips, opening and closing groups, keeping open groups when switching modes, a 600 px high window and the phone menu.
+- Service usage: no migration, workflow run or deployment.
+- Remaining: the one-role view was not checked in a browser. Staff accounts and Customer accounts still share one icon.
+
+## 2026-12-22 11:31 +07:00 · Thanh · dev-thanh-home-belief-arrows
+
+- Added previous and next arrows beside the dots in Home's “What we believe” section. `apps/storefront/src/app/page.tsx` renders both buttons with Vietnamese and English labels. `apps/storefront/src/app/home/story-motion.tsx` shares navigation with the dots, wraps through four scenes and removes listeners when the layout changes. This log records the check.
+- Storefront typecheck passed. Playwright on localhost in Edge verified both directions across the first and last slides, Enter, dot selection and the visible scene at 360 px (Vietnamese, touch emulation) and 1440 px (English). Desktop also passed autoplay resumption and the stacked layout with reduced motion.
+- Local UI checks only. No direct service operations or deployment. Physical phones and Safari remain untested.
+- 11:35 +07:00 · Thanh approved merging this change into `dev`. The branch base matched GitHub's `dev` at `eacd77aa` and `git diff --check` passed.
+
+## 2026-12-22 11:50 +07:00 · Thanh · dev-thanh-mobile-home
+
+- Mobile Storefront header and Home belief slides. `apps/storefront/src/app/store-navigation.tsx` opens the existing links from a menu button and closes on selection, outside interaction or Escape. `apps/storefront/src/app/globals.css` keeps phone controls on one row. `apps/storefront/src/app/home/story.css` lets highlighted text wrap with its punctuation, hides the blue strokes on phones and leaves room for the header and floating actions. This log records verification.
+- Storefront typecheck passed. Local Edge touch emulation at 360, 375 and 390 px covered English and Vietnamese slides. Checked three and five links with local session fixtures, keyboard focus after Escape, outside dismissal, navigation to Catalog and visible links at 1440 px.
+- Local UI checks only. No live sign-in, workflow runs or deployment. Physical phone and Safari checks remain open.
+
+## 2026-12-22 11:57 +07:00 · Thanh · dev-thanh-mobile-home
+
+- Fixed the Storefront menu showing My designs and My orders alongside Sign in when a stale cookie remained. `apps/storefront/src/app/layout.tsx` no longer infers sign-in from a cookie. `apps/storefront/src/app/store-navigation.tsx` uses the same session result as `packages/auth/src/account-menu.tsx`, which also clears the signed-in state on successful logout. This log records the correction to the earlier five-link preview.
+- Workspace typecheck and whitespace checks passed. On localhost, Edge showed three links for a guest. Playwright simulated pending, 401 and 503 responses with a stale cookie and verified the two personal links stayed hidden. A simulated successful session showed five links at 390 and 1366 px. Simulated sign-out restored three.
+- No live account changes, workflow runs or deployment. Live sign-in and physical phone testing remain open.
+
+## 2026-12-22 12:00 +07:00 · Thanh · dev-thanh-mobile-home
+
+- Restored a visible mobile row for guests with Home, Catalog and Contact. `apps/storefront/src/app/store-navigation.tsx` renders the menu toggle only for signed-in customers. `apps/storefront/src/app/globals.css` gives guest links equal widths and a gold underline on the current page. `apps/storefront/src/app/home/story.css` allows for the extra row above the belief slides. This log records the checks.
+- Storefront typecheck and whitespace checks passed. Local Edge at 390 px verified the underline on Home and Catalog. At 360 px the Vietnamese row and belief heading fit. Simulated expired and unavailable sessions showed only public links, a valid session showed the five-link mobile menu and desktop navigation, and logout restored the public links.
+- Local checks only. No live sign-in, workflow run or deployment. Physical devices remain untested.
+
+## 2026-12-22 12:12 +07:00 · Thanh · dev-thanh-belief-small-arrows
+
+- Reduced both What we believe arrow buttons from 44 to 36 px and their icons from 20 to 16 px in `apps/storefront/src/app/page.tsx`. Kept a 36 px pointer target. This log records the change.
+- Local Edge at 360 and 390 px measured both buttons at 36 × 36 px and verified the previous button still wraps from the first slide to the fourth. `git diff --check` passed. A desktop browser repeat stalled and was stopped.
+- No service operations or deployment. Desktop interaction remains unverified in this pass.
+- Follow-up from Thanh: the shared button padding displaced the smaller icons. `apps/storefront/src/app/home/story.css` removes padding from the belief arrow buttons. Local Edge at 360 and 390 px measured both 16 px icons exactly centred inside their 36 px buttons (0 px horizontal and vertical offset).
+
+## 2026-12-22 12:55 +07:00 · Thanh / Codex · dev-thanh-monitoring-retest
+
+- [SYS-MON-004 run-004](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-004_2026-12-22/result.md) outside the QA cycles. Production `main`, deployed SHAs unknown. The café polo answer, Staff contracts refusal without loading text and the cancellation notice passed. Overall FAIL. Storefront logged one 503 in 188 requests at `POST /api/designs/segment` ([BUG-49](../testing/test_evidence/storefront/bug_report.md#bug-49)). Staff logged no 5xx in 257 requests.
+- Changed the Staff case register, both app reports, Storefront defect register, system test report, development plan, this log and the n8n README. The run folder contains result.md, requests.csv, chat-answer.png, staff-contracts-403.png and staff-cancelled.png. The report transcribes both Functions dashboards. Raw exports and account-bearing screenshots stay outside Git.
+- Checks passed on the supplied evidence. Matched the selected fields of all 445 distinct requests to both originals, recomputed HTTP counts, median, P95, P99 and memory peaks, verified screenshot hashes, Markdown links and table columns, and ran `git diff --check`. No app code changed or app tests rerun.
+- Service usage. Thanh exercised the hosted apps and cancelled the synthetic Windbreaker request with zero fee. A read-only Supabase check confirmed the cancellation at 12:47:11 +07:00, after both exports ended. The report update used local files. No agent-initiated deployment, workflow run or configuration change. Provider usage by the tester is unknown.
+- Remaining. Investigate segmentation availability and five Staff product image 404s. Repeat with deployed SHAs, runtime log severity and exports covering the final action. Keep Cycle 4 counts and ST-E2E-001/002 unchanged.
+- 2026-12-22 12:57 +07:00 · Thanh approved merging this documentation and evidence into `dev`. The branch matched GitHub's dev at ca16d1b3 before the report commit. BUG-49 remains open for a separate fix.
+
+## 2026-12-22 13:09 +07:00 · Thanh / Codex · dev-thanh-bug49
+
+- Investigated the segmentation 503 from SYS-MON-004 run-004. Added [An Khánh’s checklist](../../integrations/n8n/bug-49-segmentation.vi.md), moved BUG-49 to In Progress in the Storefront defect register, and updated the development plan and this log. No change to application code, credentials, workflows or deployments.
+- Read-only n8n checks confirmed the published five-node segmentation workflow on group-b-final, its production path and the shared Header Auth binding. Execution data is not retained. Supabase showed one reservation for this endpoint across the shared database without a timestamp. Neither source ties the failed request to an execution. The owner supplied a screenshot showing USD 1.44 Gateway credit. Trial time and remaining executions were unknown. No live workflow test or AI spend by Codex.
+- Four segmentation tests passed. The local Storefront returned 401 to a guest. The actual POST handler on loopback with a simulated Customer, database and provider returned 503 for missing URL or secret, 429 for zero budget, 503 for an upstream 502 and 200 image/png for valid input and a matching response. No leases remained in the simulation.
+- Vercel CLI was signed out. Only An Khánh has project access. The absence of hosted segmentation settings recorded on 20 December remains a hypothesis for this incident. Check Production scope, verify allowance and credit before one synthetic retest, and retain the deployment SHA and sanitized response. Leave SYS-MON-004 run-004 unchanged.
+
+## 2026-12-22 13:33 +07:00 · Thanh / Codex · dev-thanh-staff-image-404
+
+- Traced all five Staff product image 404s in SYS-MON-004 run-004 to the first seed images of WL-WORK-005 (Draft, three requests) and DEMO-PANTS-006 (Archived, two). Read-only Supabase checks found pending metadata and no matching Storage objects. The detail query returned those references even though asset row security excluded them from the image endpoint. Reproduced both 404s on localhost before the fix.
+- Updated `apps/staff/src/lib/product-admin.ts` and `apps/staff/src/lib/staff-catalog.ts` to join variant photos and ordered product images to readable assets before choosing a cover. Only readable selections carry into a newly saved version. Existing versions and access rules are unchanged. Added regression coverage in `tests/product-admin.test.mjs` and `tests/staff-catalog.test.mjs`. Updated `docs/build/development-plan.md` and this log.
+- Two regression checks failed before the fix. Afterwards 13 targeted checks and all 516 repository tests passed, as did Staff typecheck and build. Turbopack warned about the existing broad demo image file pattern in product-images.ts. The dev page kept reloading, so the browser check used the built Staff app on localhost:3001.
+- Edge with a synthetic Sales Admin showed placeholders and sent zero image requests for both affected products and WL-JACKET-004 (Hidden) in list and editor. WL-POLO-002 rendered with HTTP 200 in both views and its Sales catalog cover returned 200. Direct requests for both pending IDs still returned 404 as intended. Local Vercel analytics scripts were unavailable. Session and notification requests briefly returned 503 during a database connection failure and both returned 200 on recheck.
+- Signed out after each synthetic session. No product, asset, schema, Storage, n8n or Vercel changes. Release and verify with fresh Staff logs before closing this observation. Preserve run-004 and track Storefront BUG-49 separately.
+
+## 2026-12-22 13:49 +07:00 · Thanh · dev-thanh-mobile-contact-buttons
+
+- Updated `apps/storefront/src/app/globals.css` to shrink the vertical AI, hotline and Zalo circles to 60% of their previous diameter at widths up to 700 px. Removed the shared button padding and minimum height from the mobile AI button so the star centres in both layouts. This log records the checks.
+- Edge on localhost measured 32.6 px circles on Home and 42.4 px circles in the horizontal checkout layout at 360, 390 and 700 px. Both layouts kept 54.4 px circles at 701 and 1280 px. At 360 and 390 px the star was within 1 CSS pixel of centre on both axes. Tapping AI opened the dialog. `git diff --check` passed.
+- Tested the checkout layout by applying its stylesheet and main class on Home. Signed-in checkout and physical phones remain untested. No order, AI request, workflow run or deployment.
 
 ## 2026-12-22 +07:00 — Claude (coordinator, for Long) — dev-long-spec-sync — Spec sync with the current website (runner steps 0–8)
 

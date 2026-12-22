@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
-import { staffCatalog } from "../apps/staff/src/lib/staff-catalog.ts";
+import { staffCatalog, publishedStaffCatalog } from "../apps/staff/src/lib/staff-catalog.ts";
 const require = createRequire(new URL("../packages/auth/package.json", import.meta.url));
 const { Pool } = require("pg");
 process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
@@ -45,4 +45,16 @@ test("S16: invalid filters and backend errors do not expose data",async t=>{
   assert.equal((await staffCatalog(request("?page=0"))).status,400);
   assert.equal((await staffCatalog(request("?role=SalesAdmin"))).status,400);
   assert.equal((await staffCatalog(request("?sort=unknown"))).status,400);
+});
+test("Sales product list is always limited to Published products, whatever status is requested",async t=>{
+  const calls=database(t,"Sales");
+  assert.equal((await publishedStaffCatalog(request("?status=Draft&q=shirt"))).status,200);
+  const page=calls.find(call=>call.sql.includes("select p.product_id"));
+  const cover=calls.findIndex(call=>call.sql.includes("product_variant_images")),readOnly=calls.findIndex(call=>call.sql==="set transaction read only");
+  assert.ok(readOnly>=0&&readOnly<cover); assert.match(calls[cover].sql,/p\.status='Published'/);
+  assert.match(calls[cover].sql,/product_variant_images vi join app_private\.assets using\(asset_id\)/);
+  assert.match(calls[cover].sql,/product_images i join app_private\.assets using\(asset_id\)/);
+  assert.match(page.sql,/p\.status='Published'/); assert.equal(page.values[0],"Published");
+  database(t,"SystemAdmin"); assert.equal((await publishedStaffCatalog(request())).status,403);
+  assert.equal((await publishedStaffCatalog(request("",null))).status,401);
 });
