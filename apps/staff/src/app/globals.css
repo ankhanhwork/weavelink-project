@@ -2831,3 +2831,20 @@ p.cd-block.cd-empty{margin:0;padding:1rem}
 .pe-tag { display:inline-flex; align-items:center; gap:.45rem; padding:.4rem .85rem; border:1px solid var(--border-strong); border-radius:.55rem; background:#fff; font-weight:600; }
 .products-v2 #product-panel, .products-v2 #product-panel + .pe-side { min-width:0; } .products-v2 #product-panel .admin-table-wrap { min-height:0; border-radius:.6rem; } .products-v2 #product-panel .pe-tile { margin:0; font-size:.8rem; }
 .products-v2 #product-panel .admin-table { min-width:0; } @media (max-width: 600px) { .products-v2 #product-panel .admin-table :is(th,td) { padding:.6rem .5rem; } }
+
+/* Production planning: Sales Pipeline shell around the batch board. */
+main.batch-main { max-width: none !important; padding: 0 clamp(1rem,3vw,2.5rem) 4rem !important; }
+.sales-pipeline.pp-shell { padding: 1.25rem 0 0 !important; }
+.pp-shell .pb-bar { margin-bottom: .8rem; }
+.pp-shell .pp-sort { width: auto; min-height: 2.5rem; border-radius: .65rem; }
+.pb-board > .pb-col.col-closed { --stage: #64748b; }
+.sales-pipeline .pp-btn { min-height: 2rem; padding: 0 .7rem; border: 1px solid var(--border-strong); background: #fff; color: var(--navy); }
+.sales-pipeline .pp-btn.is-primary { border-color: var(--navy); background: var(--navy); color: #fff; }
+.sales-pipeline .pp-btn.is-quiet { border-color: transparent; color: var(--danger); }
+.sales-pipeline .pp-link { min-height: 0; padding: 0; border: 0; background: none; color: var(--navy); font-weight: 400; }
+.pipeline-case-page .cd-stage .pp-meter { margin-top: .75rem; }
+.pp-bignum { margin: 0; color: var(--navy); font-size: 1.5rem; font-weight: 800; }
+.pp-lines { display: grid; gap: .1rem; margin: 0; } .pp-lines div { display: flex; justify-content: space-between; gap: 1rem; padding: .15rem 0; font-size: .82rem; } .pp-lines dt { color: var(--muted); } .pp-lines dd { margin: 0; color: var(--navy); font-weight: 700; }
+.pp-value .pp-pair strong { color: var(--gold); font-size: 1.5rem; }
+.pipeline-table tr.is-late td { color: var(--muted); }
+.pp-pair-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; } @media (max-width: 700px) { .pp-pair-cards { grid-template-columns: 1fr; } }
