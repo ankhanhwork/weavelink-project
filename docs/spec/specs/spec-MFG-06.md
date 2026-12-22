@@ -340,7 +340,7 @@ The repository DBIZ2 baseline is [`docs/spec/docs/function-list.md`](../docs/fun
 | Scenarios | UC-C05, UC-C12 | Order finalization and payment, now expressed as three payment purposes. |
 | Flow | SD-07 and SD-09 | Sections 4.1–4.3; companion architecture sequences require the same lifecycle. |
 | Requirements/entities | `F-PAY-001`–`F-PAY-006`; `F-PAY-007`, `F-PAY-008` (DBIZ3 extension) | Sections 5–6 preserve all six historical function IDs; FR-007 and FR-008 are F-PAY-007 and F-PAY-008. |
-| Screens | S30, S31, S32, S33, S34, S35, S36, S37, S39, S38, S40, S41, S42, S13 | Section 7. |
+| Screens | S30, S31, S33, S34, S35, S36, S37, S39, S38, S40, S41, S42, S13 | Section 7. |
 
 ## Completion checklist
 

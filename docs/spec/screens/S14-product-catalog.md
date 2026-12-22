@@ -8,7 +8,7 @@
 | Priority | Must (MVP); keyword search, Product Finder and Dony AI are Should |
 | Belongs to module | [MFG-04](../specs/spec-MFG-04.md) |
 | Route | `/catalog?q=&cat=&sub=&industry=&audience=&material=&min_price=&max_price=&sort=&page=` |
-| Mockup image | img/S14-01-product-catalog.png |
+| Mockup image | img/S14-01-product-catalog.png; img/S14-02-compare-selection.png (compare selection); img/S14-03-ai-comparison-guest.png (Dony AI sign-in prompt for a guest); img/S14-04-ai-advisory.png (Dony AI advisory); img/S14-05-product-finder.png (Product Finder) |
 | Status | Resolved implementation specification; synced with the website 2026-12-22 (owner decisions 2026-11-23 merged into the body) |
 
 

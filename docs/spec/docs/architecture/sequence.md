@@ -293,7 +293,7 @@ sequenceDiagram
 
 The design is agreed outside the website; there is no shared-version review, approval or reply (MFG-05 FR-017, FR-018, FR-021 retired). S25 is the gallery; S26 owns request status, fee acceptance and cancellation.
 
-# UC-C03: View saved design — SD-06: View Saved Design
+# UC-C03: View designs and design requests — SD-06: View Saved Design
 
 ```mermaid
 sequenceDiagram

@@ -6,7 +6,7 @@
 | Screen name | Payment Transaction List |
 | Actor | Sales Admin |
 | Priority | Should |
-| Belongs to module | [MFG-07](../specs/spec-MFG-07.md) |
+| Belongs to module | [MFG-06](../specs/spec-MFG-06.md) |
 | Route | `/admin/payments?purpose=&status=&refund_status=&date_from=&date_to=&q=&sort=&page=&page_size=` (breadcrumb "Sales / Payment transactions"; not a staff-menu item, it belongs to the Sales Pipeline area) |
 | Mockup image | img/S41-01-payment-transactions.png |
 | Status | Synced with the website 2026-12-22 (spec-sync step 2). |
@@ -54,7 +54,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 |---|---|---|
 | SR-001 | Check access and ownership on the server; never trust submitted customer, role, price, stage or status values. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
-| SR-003 | Sales Admin only. | MFG-07 |
+| SR-003 | Sales Admin only. | MFG-06 |
 
 ### Acceptance scenarios
 
@@ -64,7 +64,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-07 | Payment list and filters. |
+| MFG-06 FR-005 | Payment list and filters for reconciliation and refunds. |
 
 ## 8. Responsive and accessibility notes
 

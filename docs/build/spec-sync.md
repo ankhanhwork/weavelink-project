@@ -15,7 +15,7 @@ Nguyên tắc: code hiện tại là chuẩn. Chỗ code có vẻ là lỗi thì
 | 5 | Architecture, README spec, PRD | Xong (2026-12-22) | Commit `docs: sync architecture, spec README and PRD (spec-sync step 5)`. Kết quả ở mục 4.6; câu hỏi mới C-18 |
 | 6 | ERD và data model | Xong (2026-12-22) | Commit `docs: sync ERD and data model with migrations (spec-sync step 6)`. Kết quả ở mục 4.7; câu hỏi mới C-19, C-20, C-21 |
 | 7 | Development plan | Xong (2026-12-22) | Commit `docs: rebuild development plan tasks and traceability (spec-sync step 7)`. Kết quả ở mục 4.8; câu hỏi mới C-22 đến C-25 |
-| 8 | Kiểm tra chéo | Chưa làm | |
+| 8 | Kiểm tra chéo | Xong (2026-12-22) | Commit `docs: cross-check spec, data and plan (spec-sync step 8)`. Kết quả ở mục 4.9; câu hỏi mới C-26 |
 
 ## 2. Ghi chú chung cho các bước sau
 
@@ -220,6 +220,35 @@ Việc cho bước sau (chưa sửa ở bước 5):
 - Bằng chứng test mới: chạy `node --conditions=react-server --test` trên 92 file `tests/*.test.mjs` (trừ `scaffold`, cần build mới) tại `23d0da84`: 496/496 pass. Lần chạy đủ gần nhất trong build log: `npm test` 498/498 (2026-12-21). Không chạy build, không gọi dịch vụ ngoài.
 - Không sửa constitution (sửa phải qua PR có hai người duyệt); chỗ lệch ghi ở C-22, C-23. Không sửa `docs/build/build-log.md` (phiên điều phối ghi sau bước 8), `tools/aut_cases.mjs`, `docs/testing/`, AGENTS.md.
 
+### 4.9 Kết quả bước 8 (2026-12-22)
+
+Kiểm tra bằng script (không sửa code ứng dụng) trên `docs/spec/`, `docs/prd.md`, `data/*.md`, `data/03-erd.mmd`, `docs/build/development-plan.md`, `README.md`, `weavelink-guideline.md`:
+
+- Link và ảnh: mọi link tương đối, anchor và ảnh trong 102 file đều mở được; 71 ảnh trong `docs/spec/screens/img/` đều được dùng, đều là PNG hợp lệ. Chỉ `S02-01` và `S31-01` không phải 1440 × 900 (ảnh cũ, xem mục 7).
+- ID: không trùng screen, function, use case, FR/BR, SD; mọi `F-…`, `S..`, `UC-…`, `SD-…`, `MFG-xx FR/BR/SC-…` được nhắc tới đều tồn tại (F-DA-005 cố ý không cấp). Mỗi mã chức năng nằm đúng use case của dòng function-list; mỗi FR của 12 module có trong `data/07-end-to-end-traceability.md` và bảng §0.5 của development plan; mỗi FR trong mục "Linked requirements" của screen spec có trong module tương ứng.
+- Số liệu khớp ở PRD, README spec, screen-list, use-case, function-list, data và development plan: 12 module, 53 use case (52 đang dùng), 120 mã chức năng (114 đang dùng), 57 màn hình (54 có trên web; Must 22, Should 16, Could 17, Won't 2, đếm lại từ trường Priority), 102 bảng (74 trong ERD, 122 quan hệ, 183 migration). Nhãn FR trong spec khớp mục M/SH/C/Won't của PRD; nhãn màn hình trong PRD khớp screen spec.
+- Route: mọi route trong screen-list, screen spec, spec MFG, architecture, function-list và PRD đều có trang hoặc API trong `apps/*/src/app`; route cũ (`/merge-terms`, `/admin/merge-batches`, `/contracts/{id}`) chỉ còn trong câu ghi "không dùng".
+
+Đã sửa:
+
+- S40, S41, S42: module là MFG-06 (trước ghi MFG-07); mục Linked requirements trỏ MFG-06 FR-004, FR-005, FR-007. S42: quy tắc hoàn tiền theo code (tiền hoàn của DEPOSIT trừ phí giữ lại khi duyệt huỷ, MFG-06 BR-013), chữ "No partial refunds" trên trang ghi là chỗ lệch (C-26).
+- MFG-04 bảng màn hình: S03 là Should (khớp screen spec, screen-list, PRD SH-10); S02 ghi "Should — removed 2026-12-20" như screen-list.
+- MFG-05: "Design product" dùng `UC-C01` (mục 2, tiêu đề SD-05A, mục 11); `UC-C03` đổi tên theo use-case.md ("View designs and design requests") ở MFG-05 và `sequence.md`.
+- MFG-03 FR-004: bỏ "outbox event"; ghi Supabase Auth gửi email lời mời (FR-003), khớp function-list.
+- `use-case.md`: `F-CONTR-005` chỉ thuộc UC-C10 (bỏ khỏi UC-C14 và UC-C13), sửa câu ghi chú cuối.
+- Dòng truy vết "Screens": MFG-03 thêm S51; MFG-06 bỏ S32 (đã bỏ khỏi bảng màn hình ở bước 1); MFG-08 thêm S54, S55, S56.
+- S14: trường Mockup image liệt kê đủ 5 ảnh đã nhúng.
+- `data/07-end-to-end-traceability.md`: dòng MFG-10 theo FR thật (FR-004–005, FR-007–008 → S46; FR-006 → batch panel S35, không gửi thông báo); trước đó FR-008 không có dòng nào và FR-006/FR-007 bị đảo. Checker không bắt được vì MFG-10 không có cột mã chức năng. `check_end_to_end_traceability.py` PASS.
+- `data/README.md`: mô tả ERD (74 bảng nghiệp vụ, 122 quan hệ), data model (102 bảng theo migration) và seed (vẫn 75 bảng, C-19).
+- `docs/build/development-plan.md`: sửa anchor hỏng tới `integrations/n8n/README.md` (mục đã đổi tên "Source account restored on 6 December 2026"); §0.5 thêm dòng T10-5 (MFG-10 BR-012) để mọi task theo module có dòng truy vết.
+
+Còn lại (không sửa, đã có trong "Cần hỏi" hoặc là lịch sử):
+
+- Screen spec nhắc module khác ở trường "Belongs to module" để chỉ dữ liệu nhúng (S27/S28 ↔ MFG-06, S35 ↔ MFG-09, S36/S37 ↔ MFG-08, S54 ↔ MFG-05/06/07) mà bảng màn hình của module đó không có dòng riêng; đây là mô tả nhúng, không phải chủ sở hữu.
+- Số cũ chỉ còn trong phần lịch sử: `data/05-review.md` (74/75 bảng của 2026-11), development plan mục 1 và R5 ("50 screen specs"), PRD 1.2 (VNPay trong baseline đã duyệt), `function-list.md` ("trước là 111").
+- `node tools/aut_cases.mjs --check` vẫn lỗi 6 file test chưa gán case (C-24); `check_data_package.py` vẫn lỗi số bảng (C-19).
+- Ảnh S02-01, S31-01 vẫn là ảnh cũ (mục 7).
+
 ## 5. Tài liệu tổng hợp và dữ liệu
 
 - `docs/spec/docs/screen-list.md`: route S32, S36, S37, S38, S46 sai; S02 còn Should; S31/S32 ghi Could theo v4; thiếu các trang ở 4.2.
@@ -351,3 +380,4 @@ Giới hạn của ảnh đã chụp:
 | C-23 | Constitution lệch cách nhóm làm hiện tại: (1) nguyên tắc III đòi chạy từ clean clone theo `quickstart.md` nhưng repo không có file này (lệnh ở AGENTS.md §3, README); ưu tiên P1/P2/P3 trong khi nhóm dùng Must/Should/Could/Won't; (2) nguyên tắc IV "chỉ dùng seed trong data/" trong khi web chạy trên cơ sở dữ liệu lớp với dữ liệu demo chủ dự án duyệt (2026-12-16) và có dữ liệu trông như thật (C-16); (3) nguyên tắc V "never pushes" trong khi AGENTS.md rule 5 cho push nhánh được yêu cầu; (4) nguyên tắc I chưa nói tới việc đồng bộ spec theo website như đợt này; (5) "plan.md" nay là `docs/build/development-plan.md`. Sửa constitution (bump version) hay giữ nguyên và ghi ngoại lệ trong development plan §0.2? | `.specify/memory/constitution.md`; `docs/build/development-plan.md` §0.2; AGENTS.md §3, rule 5 | Mở |
 | C-24 | Bộ ánh xạ test chưa theo kịp code: `node tools/aut_cases.mjs --check` báo lỗi vì 6 file test chưa thuộc case nào (`batch-policy`, `cancellation-refund`, `design-model-3d`, `design-sleeve-pilot`, `sequential-queries`, `showroom-assets`); ST-AUT-005 chỉ kiểm quy tắc ghép đơn v4.2 đã thay bằng Batch v5 (`production-planning.test.mjs`); SYS-E2E-002 kiểm vòng duyệt/sửa thiết kế đã retired (MFG-05 FR-017/018/021) thay vì đăng thiết kế cuối; chưa có test tự động cho MFG-03 FR-009 (Customer accounts), MFG-04 FR-028 (Sales product list, chỉ có test menu), MFG-09 FR-007 (thay hợp đồng chưa ký) và MFG-10 FR-006 (batch panel). Người kiểm thử cập nhật `tools/aut_cases.mjs`, case register và thêm test? | `tools/aut_cases.mjs`; `tests/production-planning.test.mjs`; `tests/e2e/sys-e2e-002.e2e.mjs`; `docs/build/development-plan.md` §0.5 | Mở |
 | C-25 | AGENTS.md §1 "Current step: R4 … R3 acceptance gates and R5–R8 remain open" đã cũ (R5–R8 đã có code, xem development plan §0.4); §4 rule 1 và §5 ghi `docs/spec/`, `docs/prd.md`, `data/` là read-only cho agent, trong khi đợt đồng bộ này sửa các file đó theo lời cho phép riêng. AGENTS.md thuộc Group B nên bước 7 không sửa. Cập nhật AGENTS.md sau khi merge đợt đồng bộ? | `AGENTS.md` §1, §4, §5 | Mở |
+| C-26 | Trang chi tiết giao dịch S42 (`/admin/payments/{id}`) ghi "Refunds use the full captured amount. No partial refunds.", nhưng khi huỷ đơn có giữ phí, số tiền hoàn của DEPOSIT đã trừ phần phí giữ lại (`retained_from_deposit_vnd`), nên có thể hoàn một phần. Có vẻ là chữ trên trang chưa sửa theo luồng huỷ mới. Spec S42 ghi theo code. | `apps/staff/src/app/admin/payments/[id]/payment.tsx:43`, `apps/staff/src/lib/payments.ts:45`, `packages/domain/orders/payments.ts:27-29`, migration `20261218150000_partial_refund_retained_fees.sql` | Mở |

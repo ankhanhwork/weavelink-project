@@ -6,7 +6,7 @@
 | Screen name | Order Payment |
 | Actor | Customer (signed in, order owner) |
 | Priority | Must (MVP) |
-| Belongs to module | [MFG-07](../specs/spec-MFG-07.md) |
+| Belongs to module | [MFG-06](../specs/spec-MFG-06.md) |
 | Route | `/orders/{order_id}/payment?purpose=DEPOSIT\|BALANCE\|SERVICE_FEE`; another purpose or an invalid id returns 404; without a session the page redirects to `/login?return_to=…` |
 | Mockup image | `img/S40-01-order-payment.png` |
 | Status | Synced with the website 2026-12-22 (spec-sync step 2). |
@@ -61,9 +61,9 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 |---|---|---|
 | SR-001 | Check access and ownership on the server; never trust submitted customer, role, price, stage or status values. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
-| SR-003 | The amount comes from the server; the client never sends it. | MFG-07 |
-| SR-004 | All payments are simulated; pending attempts are not revenue. | MFG-07 |
-| SR-005 | The deposit is allowed only after the contract is signed; the balance only after delivery. | MFG-07 |
+| SR-003 | The amount comes from the server; the client never sends it. | MFG-06 |
+| SR-004 | All payments are simulated; pending attempts are not revenue. | MFG-06 |
+| SR-005 | The deposit is allowed only after the contract is signed; the balance only after delivery. | MFG-06 |
 
 ### Acceptance scenarios
 
@@ -74,7 +74,8 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-07 | Simulated deposit, balance and service-fee payment. |
+| MFG-06 FR-004 | Start and settle a simulated DEPOSIT, BALANCE or SERVICE_FEE attempt. |
+| MFG-06 FR-007 | Pay the service fee owed on an approved cancellation request. |
 
 ## 8. Responsive and accessibility notes
 

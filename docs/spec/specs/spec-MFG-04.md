@@ -477,8 +477,8 @@ For the Should analytics extension, S15 contributes a validated `product_viewed`
 | Screen ID | Screen name | Priority | Screen Spec file |
 | --- | --- | --- | --- |
 | S01 | Home storytelling page and catalog entry | Must | `screens/S01-home-page.md` |
-| S02 | About Dony (removed 2026-12-20; `/about` redirects to `/`) | — | `screens/S02-about-dony.md` |
-| S03 | Contact | Must | `screens/S03-contact.md` |
+| S02 | About Dony (removed 2026-12-20; `/about` redirects to `/`) | Should — removed 2026-12-20 | `screens/S02-about-dony.md` |
+| S03 | Contact | Should | `screens/S03-contact.md` |
 | S14 | Product catalog, Product Finder, AI Compare and advisory | Must (search/Finder/AI: Should) | `screens/S14-product-catalog.md` |
 | S15 | Product detail, design entry and pinned AI Compare | Must (AI: Should) | `screens/S15-product-detail.md` |
 | S16 | Product management | Should | `screens/S16-admin-products.md` |

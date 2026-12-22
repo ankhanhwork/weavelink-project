@@ -29,7 +29,7 @@ Customers configure, preview and save versioned made-to-order garment designs an
 
 | Actor | Role in this module | Where it comes from |
 | --- | --- | --- |
-| Customer | Creates own designs/requests and views own results | MFG-05 resolved contract; UC-C02/UC-C03/UC-C04 |
+| Customer | Creates own designs/requests and views own results | MFG-05 resolved contract; UC-C01/UC-C03/UC-C04 |
 | Sales | As the lead's owner: assesses the request (from Design & Spec Alignment), agrees the design with the Customer outside the website and publishes the final design | MFG-05 role boundary |
 | Sales Admin | Assesses complexity, proposes fees/rejects, assigns leads, sets committed due date, may publish the final design | MFG-05 role boundary |
 | System | Creates in-app notifications for request and delivery events | MFG-05 function contract |
@@ -134,7 +134,7 @@ flowchart LR
 
 ### 4.2 Sequence for the main flow
 
-# UC-C02: Design product — SD-05A: Self Design Product
+# UC-C01: Design product — SD-05A: Self Design Product
 
 ```mermaid
 sequenceDiagram
@@ -204,7 +204,7 @@ sequenceDiagram
     DesignModule->>Database: Record agreed version, set design and request Delivered, customer notification
 ```
 
-# UC-C03: View saved design — SD-06: View Saved Design
+# UC-C03: View designs and design requests — SD-06: View Saved Design
 
 ```mermaid
 sequenceDiagram
@@ -388,10 +388,10 @@ The repository DBIZ2 baseline is [`docs/spec/docs/function-list.md`](../docs/fun
 | Spec section | DBIZ2 source | Location |
 | --- | --- | --- |
 | Scope and actors | Function List MFG-05 | Function entries; IDs appear in FR table |
-| Design/customize | UC-C02; F-DES-001..003 | S20; sections 3 and 5 |
+| Design/customize | UC-C01; F-DES-001..003 | S20; sections 3 and 5 |
 | Saved designs | UC-C03; F-DES-004 | S25; sections 3 and 5 |
 | Service request/delivery | UC-C04, UC-S03; F-DES-005..013 | S24, S27, S28, S29, S26; SD-05B/05C; sections 3 and 5 |
-| Design add-ons | User-approved 2026-09-27 extension of UC-C02; F-DES-014..016 (new, not historical DBIZ2 IDs) | S20, S21, S22, S23; US-6..8; FR-014..016 |
+| Design add-ons | User-approved 2026-09-27 extension of UC-C01; F-DES-014..016 (new, not historical DBIZ2 IDs) | S20, S21, S22, S23; US-6..8; FR-014..016 |
 | Website collaboration | User-confirmed 2026-09-27 extension; F-DES-017..021 (F-DES-017, 018, 021 retired 2026-12-20) | S25 gallery, S27/S28 pipeline, S29 staff workspace, S26 customer request; section 5.4 |
 | No-print zones | DBIZ3 extension; F-DES-022 (FR-022) | S19, S20, S30 |
 

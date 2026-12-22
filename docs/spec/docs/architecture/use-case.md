@@ -32,9 +32,9 @@ Use cases synced with the module specs, the [function list](../function-list.md)
 | UC-S02 | Update customer consultation | Sales | Sales Admin | — | MFG-08/F-SALES-007, MFG-08/F-SALES-008, MFG-08/F-SALES-009 |
 | UC-S03 | Prepare and publish final design (formerly Prepare/share design and reply to feedback) | Sales | Sales Admin; Customer (unchanged-import confirmation) | — | MFG-05/F-DES-009, MFG-05/F-DES-010, MFG-05/F-DES-011, MFG-05/F-DES-019; retired: MFG-05/F-DES-021 |
 | UC-S04 | Update order status | Sales Admin | Sales (assigned-customer orders, read-only); System (order timer) | — | MFG-07/F-ORD-005, MFG-07/F-ORD-006, MFG-07/F-ORD-007, MFG-06/F-PAY-008 |
-| UC-C14 | Generate contracts | Sales Admin | None | — | MFG-09/F-CONTR-001, MFG-09/F-CONTR-002, MFG-09/F-CONTR-003, MFG-09/F-CONTR-004, MFG-09/F-CONTR-005 |
+| UC-C14 | Generate contracts | Sales Admin | None | — | MFG-09/F-CONTR-001, MFG-09/F-CONTR-002, MFG-09/F-CONTR-003, MFG-09/F-CONTR-004 |
 | UC-C15 | Manage contract templates and unsigned revisions | Sales Admin | Sales (read-only templates) | — | MFG-09/F-CONTR-006, MFG-09/F-CONTR-007 |
-| UC-C13 | Manage company contracts | Sales Admin | None | UC-C14, UC-C15 | MFG-09/F-CONTR-001, MFG-09/F-CONTR-002, MFG-09/F-CONTR-003, MFG-09/F-CONTR-004, MFG-09/F-CONTR-005, MFG-09/F-CONTR-006, MFG-09/F-CONTR-007 |
+| UC-C13 | Manage company contracts | Sales Admin | None | UC-C14, UC-C15 | MFG-09/F-CONTR-001, MFG-09/F-CONTR-002, MFG-09/F-CONTR-003, MFG-09/F-CONTR-004, MFG-09/F-CONTR-006, MFG-09/F-CONTR-007 |
 | UC-C17 | View production planning and batches (formerly View merge-eligible orders) | Sales Admin | System | — | MFG-10/F-MER-004, MFG-10/F-MER-005 |
 | UC-C18 | Confirm batch (formerly Confirm merge batch) | Sales Admin | Customer (batch status and Order alone switch); System | — | MFG-10/F-MER-006, MFG-10/F-MER-007 |
 | UC-C16 | Optimize order through batch production (formerly Optimize order) | Sales Admin | None | UC-C17, UC-C18 | MFG-10/F-MER-004, MFG-10/F-MER-005, MFG-10/F-MER-006, MFG-10/F-MER-007 |
@@ -76,4 +76,4 @@ Use cases synced with the module specs, the [function list](../function-list.md)
 | MFG-12 System Operations | 3 | 2 | UC-S09, UC-S10 (retired), UC-S11 |
 | **Total** | **53** | **52** | |
 
-Each of the 120 function IDs appears in the use case named in its function-list row. Composite use cases repeat the functions of the use cases they include; F-PROD-016 (categories) and F-DA-006 (prompt analysis) belong to the composite use cases UC-C23 and UC-C20 themselves, and F-CONTR-005 also appears in UC-C14.
+Each of the 120 function IDs appears in the use case named in its function-list row. Composite use cases repeat the functions of the use cases they include; F-PROD-016 (categories) and F-DA-006 (prompt analysis) belong to the composite use cases UC-C23 and UC-C20 themselves. F-CONTR-005 (Ready contract notice) belongs only to UC-C10.

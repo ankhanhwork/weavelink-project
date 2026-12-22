@@ -120,7 +120,7 @@ sequenceDiagram
 | FR-001 | F-ACC-001 | List Dony staff accounts with pagination and allowlisted role, status and text filters. | System Admin | Could |
 | FR-002 | F-ACC-002 | Render the Dony employee creation form with identity and allowed internal-role fields. | System Admin | Could |
 | FR-003 | F-ACC-003 | Generate and deliver a hashed, single-use 24-hour employee invitation (link and 6-digit code) without exposing its raw token. | System | Could |
-| FR-004 | F-ACC-004 | Atomically create one inactive Dony staff account, invitation and outbox event with idempotency. | System Admin / System | Could |
+| FR-004 | F-ACC-004 | Atomically create one Invited Dony staff account with its role grants and invitation, with idempotency; Supabase Auth sends the invitation email (FR-003). | System Admin / System | Could |
 | FR-005 | F-ACC-005 | Return authorized staff detail with role, status and open-work counts. | System Admin | Could |
 | FR-006 | F-ACC-006 | Update allowlisted staff fields, role or status with expected-version checks, last-admin protection and audit. | System Admin | Could |
 | FR-007 | F-ACC-007 | Show identity, role and operational consequences before staff deactivation or deletion. | System Admin | Could |
@@ -204,7 +204,7 @@ The repository DBIZ2 baseline is [`docs/spec/docs/function-list.md`](../docs/fun
 | Scope and actors | Function List MFG-03 | Function entries; reinterpreted as Dony employee accounts using the confirmed business model. |
 | Scenarios | UC-S06, UC-S07, UC-S08 | Add, update and delete Dony staff accounts. |
 | Requirements and entities | F-ACC-001..008; F-ACC-009 (DBIZ3 extension, use case UC-S12 View customer accounts) | Sections 5–6 preserve the eight historical function IDs; F-ACC-009 is FR-009. |
-| Screens | S08, S48 | Invitation acceptance and Dony staff administration. |
+| Screens | S08, S48, S51 | Invitation acceptance, Dony staff administration and the read-only Customer account list. |
 
 ## Completion checklist
 

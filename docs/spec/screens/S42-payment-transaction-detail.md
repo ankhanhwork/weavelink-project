@@ -6,7 +6,7 @@
 | Screen name | Payment Transaction Detail |
 | Actor | Sales Admin |
 | Priority | Should |
-| Belongs to module | [MFG-07](../specs/spec-MFG-07.md) |
+| Belongs to module | [MFG-06](../specs/spec-MFG-06.md) |
 | Route | `/admin/payments/{payment_attempt_id}` (breadcrumb "Sales / Payments / {first 8 characters}") |
 | Mockup image | img/S42-01-payment-transaction-detail.png |
 | Status | Synced with the website 2026-12-22 (spec-sync step 2). |
@@ -30,7 +30,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 |---|---|---|---|---|---|
 | 1 | Summary | Facts | Transaction ID, Order, Purpose, Amount requested ("Immutable amount"), Amount received ("Not received yet — pending attempts are not revenue"), Status (Pending, Succeeded, Failed, Cancelled), Created, Settled ("Simulated payment · {time}" / "No money moved · {time}"), Provider reference | Yes | — |
 | 2 | Manual reconciliation | Form | For a Pending attempt: Verified result (Succeeded / Failed), "Failure reason (if failed)", "How it was verified", "Reconciliation note"; "Record verified result" with confirm "Record this {purpose} as {outcome}? This cannot be changed later." | Conditional | "It settles through the same rules as checkout; a successful deposit confirms the order." |
-| 3 | Refund | Section | Refund amount (full captured amount; "No partial refunds."), Outstanding refund, "Request full refund" (confirm), "Record refund succeeded", "Record refund failed", "Retry full refund", "Last attempt failed" | Conditional | "Cancellation keeps the order Cancelled. A later payment cannot reactivate it." |
+| 3 | Refund | Section | Refund amount (the captured amount minus any fee an approved cancellation retained from the deposit, MFG-06 BR-013; the page text still reads "Refunds use the full captured amount. No partial refunds.", spec-sync C-26), Outstanding refund, "Request full refund" (confirm), "Record refund succeeded", "Record refund failed", "Retry full refund", "Last attempt failed" | Conditional | "Cancellation keeps the order Cancelled. A later payment cannot reactivate it." |
 | 4 | Timeline | List | Events; "No events yet." | Yes | — |
 
 ## 4. States
@@ -55,8 +55,8 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 |---|---|---|
 | SR-001 | Check access and ownership on the server; never trust submitted customer, role, price, stage or status values. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
-| SR-003 | Reconciliation results and refund outcomes are final and audited. | MFG-07 |
-| SR-004 | Refunds are full only and simulated. | MFG-07 |
+| SR-003 | Reconciliation results and refund outcomes are final and audited. | MFG-06 |
+| SR-004 | Refunds are simulated. Each refund returns the outstanding captured amount; for a DEPOSIT, fees retained by an approved cancellation are deducted first (MFG-06 BR-013). | MFG-06 |
 
 ### Acceptance scenarios
 
@@ -67,7 +67,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-07 | Reconciliation and refunds. |
+| MFG-06 FR-005 | Reconcile a Pending attempt and record refund outcomes. |
 
 ## 8. Responsive and accessibility notes
 
@@ -77,7 +77,7 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | None. | No | Resolved |
+| 1 | The Refund section says "No partial refunds" although the outstanding refund already deducts fees retained from the deposit; see C-26 in `docs/build/spec-sync.md`. | No | Open |
 
 ## Completion checklist
 

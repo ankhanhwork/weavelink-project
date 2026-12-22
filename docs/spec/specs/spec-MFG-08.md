@@ -287,7 +287,7 @@ The repository DBIZ2 baseline is [`docs/spec/docs/function-list.md`](../docs/fun
 | 3 Scenarios | UC-S01, UC-S02, UC-C19 | Updated Sales Pipeline presentation while retaining the eight DBIZ2 function slots |
 | 4 Flow | Assignment and consultation lifecycle | S27/S28 canonical pipeline; linked MFG-05/MFG-06 events |
 | 5–6 FRs and entities | `F-SALES-001`–`F-SALES-008`; `F-SALES-009`, `F-SALES-010` (DBIZ3 extension) | Function List MFG-08; always use the module-qualified ID; FR-009 and FR-010 are F-SALES-009 and F-SALES-010 |
-| 7 Screens | S27, S28, S29, S13 | S27/S28 active CRM including design-service assessment; S29 MFG-05 integration |
+| 7 Screens | S27, S28, S29, S54, S55, S56, S13 | S27/S28 active CRM including design-service assessment; S54 case page; S55/S56 read-only CRM customer pages; S29 MFG-05 integration |
 
 ## Completion checklist
 
