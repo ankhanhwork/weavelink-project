@@ -8971,3 +8971,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Browser journey SYS-E2E-002: run-005 stopped at step 2 (the script expected a retired 20-character rule); run-006 passed steps 1 to 4 and stopped at step 5 on the 503 above. Not rerun after the fix.
 - Not run, on the owner's instruction: SYS-E2E-002 after the fix, SYS-INT-002, SYS-INT-003. The fix has not been checked in a browser.
 - Left in the shared database, synthetic: design request `d18323f4` Submitted (from an interrupted run) and `d5f5e36b` Cancelled, both on the demo Customer.
+
+## 2026-12-22 22:40 +07:00 · Quốc Anh / Claude Code · dev-qa-noprint-drag · Storefront UAT on the current build
+
+- Scope set by the member: only the Storefront UAT cases of the test plan. [SF-UAT-001](../testing/test_evidence/storefront/04_uat/SF-UAT-001_customer-sign-in/run-002_2026-12-22/result.md), [003](../testing/test_evidence/storefront/04_uat/SF-UAT-003_find-product-and-price/run-002_2026-12-22/result.md), [004](../testing/test_evidence/storefront/04_uat/SF-UAT-004_design-with-logo/run-002_2026-12-22/result.md) and [005](../testing/test_evidence/storefront/04_uat/SF-UAT-005_ask-dony-to-design/run-003_2026-12-22/result.md) PASS at `c3ad2778`; no new defect. Run by an AI agent, member acceptance pending.
+- Updated the Storefront register and report and the QA tracker. No application code changed.
+- Data: design `a1837d0a` saved and request YC-EAF0519D cancelled on the demo Customer. An unfinished Staff integration run, stopped by the member and not recorded as a result, left SO-2026-0135 to SO-2026-0137 Cancelled with two simulated service fees (245,000 and 490,000 VND) in the December figures.
+- Services: shared Supabase through the local app, plus read-only MCP queries. No n8n, AI, email or Vercel.
+- Remaining: SF-UAT-006 (owner approval for a Completed order), SF-UAT-002 (real mailbox), SF-UAT-007 (a member types the invented citizen ID), member acceptance. `tests/integration/SYS-INT-002.mjs` and `lib.mjs` have an uncommitted, unverified update for the new order flow.
