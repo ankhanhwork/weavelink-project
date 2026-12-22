@@ -15,7 +15,7 @@ const regularFonts=fontFiles("400-normal"),boldFonts=fontFiles("700-normal"),ita
 export type ContractLanguage="vi"|"en";
 export type ContractSnapshot={orderNumber:string;buyerName:string;buyerType:string;taxId:string;billingAddress:string;recipient:string;phone:string;contactPhone?:string;email?:string;signerPosition?:string;citizenId?:string;deliveryAddress:string;product:string;sku:string;designVersion:string;sampleCycle:number;quantities:Record<string,number>;merchandiseVnd:number;designFeeVnd:number;sampleFeeVnd?:number;shippingVnd:number;discountVnd:number;taxVnd:number;totalVnd:number;depositPercent:number;generatedAt:string;
  // MFG-09: render the accepted standard/flexible production terms from the order snapshot (MFG-10 BR-001/002).
- productionTerms?:{kind:"Standard"}|{kind:"Flexible";policyVersion:string};
+ productionTerms?:{kind:"Standard"}|{kind:"Flexible";policyVersion:string}|{kind:"Batch";officialDate:string};
  // MFG-09 FR-006: plain-text clauses from the selected template version, already filled from this snapshot.
  templateTerms?:{name:string;version:number;text:string};
  // Owner request 2026-12-17: the whole PDF follows the template's language. Older snapshots have none and stay Vietnamese.
@@ -112,6 +112,7 @@ export async function renderContractPdf(data:ContractSnapshot){
   tableRow([[t.total],[num(data.totalVnd)]],bold,[CW-96,96],["c","r"]);
   y-=16;paragraph(`${t.words}: ${vndInWords(data.totalVnd,lang)}.`,italic);
   // Standard contracts need no extra block; only accepted flexible terms add this one.
+  if(data.productionTerms?.kind==="Batch"){room(LEAD*3);y-=2;draw(lang==="en"?"Batch production terms":"Điều khoản sản xuất theo đợt",M,y,SIZE,bold);y-=LEAD+1;const d=data.productionTerms.officialDate.split("-").reverse().join("/");paragraph(lang==="en"?`- Official delivery date: ${d}.`:`- Ngày giao hàng chính thức: ${d}.`);}
   if(data.productionTerms?.kind==="Flexible"){room(LEAD*3);y-=2;draw(t.flexible,M,y,SIZE,bold);y-=LEAD+1;for(const r of t.flexibleRows(data.productionTerms.policyVersion,vnd(data.discountVnd)))paragraph(`- ${r}`);}
  };
  // The goods table closes the first article. Text without a second article still gets the table, at its end.

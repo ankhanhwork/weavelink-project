@@ -8345,6 +8345,24 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Local UI checks only. No direct service operations or deployment. Physical phones and Safari remain untested.
 - 11:35 +07:00 · Thanh approved merging this change into `dev`. The branch base matched GitHub's `dev` at `eacd77aa` and `git diff --check` passed.
 
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-silent-merge — Staff silent merge (local only)
+
+- Sales Admin can add a paid order that still fits to a batch's run, and remove it before production starts. The Customer does not join the batch: price, contract and due date are unchanged and nothing is shown to them.
+- Added orders take run capacity and Dony's saving, not the Customer target, floor, revenue or customer saving. Their production waits for the batch to be confirmed; cancelling the batch releases them.
+- Migration `20261222232000_batch_ship_together.sql` (staff-only table, pipeline merge badge) dry-run only, not applied. Production planning fails on this branch until it is applied.
+- Checks: typecheck clean, `npm test` 515/515, `npm run build`. Screen not yet checked in the browser.
+
+- 2026-12-22 later: silent merge migration applied to the shared database (owner approved). Localhost as Sales Admin: added SO-DEMO-046 to a Signing batch (pipeline showed Merging, Dony saving rose by one setup), then removed it; one inactive test row remains. Supersedes the "not applied / not checked" line above.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-silent-merge — Spec-sync answers implemented (local only)
+
+- Code for C-02, C-06, C-10, C-11, C-12, C-13, C-14, C-15, C-17, C-26; silent merge now never adds a sewing day to a closed batch.
+- Migrations 20261222240000 (cancel: pay then confirm), 241000 (batch notices), 242000 (foreign keys): dry-run only, not applied. The cancel and notice screens are not checked in the browser until they are.
+- Checks: typecheck clean, `npm test` 516/516, `npm run build`.
+- Open: a design-service cancellation fee is not a payment record, so Analytics cash does not include it; the sample T-5/T-1 deadlines in the policy are still not enforced.
+
+- 2026-12-22 later: migrations 240000, 241000 and 242000 applied to the shared database (owner approved). Localhost as Sales Admin: the confirmation banner shows on the case page (moved out of the next-step popup), SERVICE_FEE filter present; storefront says 10 pieces. One synthetic test request on SO-DEMO-046 left as Withdrawn. Confirm button and the Customer side of cancellation not exercised (no Customer session). Supersedes "dry-run only" above.
+
 ## 2026-12-22 11:50 +07:00 · Thanh · dev-thanh-mobile-home
 
 - Mobile Storefront header and Home belief slides. `apps/storefront/src/app/store-navigation.tsx` opens the existing links from a menu button and closes on selection, outside interaction or Escape. `apps/storefront/src/app/globals.css` keeps phone controls on one row. `apps/storefront/src/app/home/story.css` lets highlighted text wrap with its punctuation, hides the blue strokes on phones and leaves room for the header and floating actions. This log records verification.

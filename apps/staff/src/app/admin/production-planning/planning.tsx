@@ -21,7 +21,7 @@ export function ProductionPlanning(){
  const loading=<p className="pp-empty">Loading…</p>;
  return <>
   <div className="sales-pipeline pp-shell">
-   <header className="sales-pipeline-header"><div><h1>Production planning</h1><p>Batches customers joined, and paid orders that can be sewn in the same run.</p></div></header>
+   <header className="sales-pipeline-header"><div><h1>Production planning</h1><p>Batches customers joined, and paid orders that can be added to them.</p></div></header>
    <div className="pb-bar"><nav className="pb-tabs" aria-label="Sections">{TABS.map(([k,t])=><button key={k} type="button" aria-pressed={tab===k} onClick={()=>{setTab(k);remember("tab",k);}}><b>{t}</b>{k==="batches"&&todo>0&&<span>{todo}</span>}</button>)}</nav></div>
    {error&&<p role="alert" className="pp-alert">{error}</p>}
    {tab==="batches"&&(rows?<Batches rows={rows} open={open} view={view} setView={v=>{setView(v);remember("view",v);}}/>:loading)}

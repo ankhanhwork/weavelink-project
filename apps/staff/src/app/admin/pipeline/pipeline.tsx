@@ -168,7 +168,7 @@ function LeadPanel({id,requestId,salesView,admin,converted,header,order,facts,co
   step("Contacted",1,contactNeed,()=>void onMove(l,"CONTACTED")),
   step("Design",2,designNeed,()=>{if(reopen)void onMove(l,"DESIGN_CONSULTATION");else setRoute(true);}),
   step("Quotation",3,quoteNeed,()=>void toQuote()),
-  step("Closing",4,follows,()=>{}),step("Production and delivery",5,follows,()=>{}),step("Completed",6,follows,()=>{})];
+  step("Contract & deposit",4,follows,()=>{}),step("Production and delivery",5,follows,()=>{}),step("Completed",6,follows,()=>{})];
  steps[0]!.run=undefined;for(const s of steps.slice(4))s.run=undefined;
 
  const owner=admin&&!shut&&l.customer_model
