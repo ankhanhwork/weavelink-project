@@ -7,7 +7,7 @@ import type {OrderState} from "../../../../../../packages/domain/orders/model";
 import {DateRangeChip,RowMenu,TableFooter} from "../../table-kit";
 import {StatusBadge} from "../../staff-status-badge";
 import {PipelineOrderDetail} from "../orders/[id]/detail";
-import {AssignDialog,LostDialog,SalesCaseCrm,useLeadCommand,type Lead,type Sales} from "./pipeline";
+import {AssignDialog,LostDialog,SalesCaseCrm,signInAfterExpiry,useLeadCommand,type Lead,type Sales} from "./pipeline";
 import {age,avatarColour,designBadge,initials,nextStep,noSalesYet,BOARD,place} from "../../../lib/pipeline-card";
 import {OPEN_PATH,canDrag,dropOn} from "../../../lib/pipeline-move";
 import {ORDER_OPTIONS} from "./related-orders";
@@ -77,7 +77,7 @@ function boardParams(params:URLSearchParams){
 async function read(url:string,signal:AbortSignal){
   const r=await fetch(url,{cache:"no-store",signal});
   if(r.status===401){
-    location.assign(`/staff/login?return_to=${encodeURIComponent(location.pathname+location.search)}`);
+    signInAfterExpiry();
     throw new Error("Please sign in.");
   }
   const data=await r.json();
@@ -324,7 +324,7 @@ export function SalesPipeline({salesView=false}:{salesView?:boolean}){
           return <button key={key} type="button" title={hint} className={`is-${key}`} aria-pressed={quick===key} disabled={!n&&quick!==key} onClick={()=>setQuick(quick===key?"":key)}><b>{n}</b><span>{label}</span></button>;})}
         {data.total>data.cases.length&&<small>Counts cover the {data.cases.length} newest of {data.total} cards.</small>}
       </div>
-      <div className="pb-board" ref={boardRef}
+      <div className="pb-board" role="region" aria-label="Sales pipeline" tabIndex={0} ref={boardRef}
         onDragOver={e=>{const b=e.currentTarget,r=b.getBoundingClientRect();if(e.clientX>r.right-70)b.scrollLeft+=24;else if(e.clientX<r.left+70)b.scrollLeft-=24;}}
         onPointerDown={e=>{
           // Dragging the empty board pans it sideways, as well as the scrollbar.
@@ -366,7 +366,7 @@ export function SalesPipeline({salesView=false}:{salesView?:boolean}){
         <span className="pb-legend-sep">Dashed red card: no Sales yet</span></footer>
     </>:<>
       {data.can_assign&&selected.size>0&&<div className="pipeline-bulk" role="status"><b>{selected.size} leads selected</b><button type="button" onClick={()=>setAssignFor(data.cases.filter(r=>selected.has(r.case_id)).flatMap(r=>asLead(r)??[]))}>Assign to Sales</button><button type="button" className="is-secondary" onClick={()=>setSelected(new Set())}>Clear</button></div>}
-      <div className="pipeline-table-wrap"><table className="pipeline-table">
+      <div className="pipeline-table-wrap" role="region" aria-label="Sales pipeline" tabIndex={0}><table className="pipeline-table">
       <thead><tr>{data.can_assign&&<th scope="col"><span className="visually-hidden">Select</span></th>}{["Reference","Customer","Product","Stage","Status","Assignee","Requested deadline","Last activity"].map(label=><th key={label} scope="col">{label}</th>)}<th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
       <tbody>{data.cases.map(record=>{
         const l=asLead(record),pickable=!!data.can_assign&&!!l&&record.stage==="LEAD_IN"&&!!record.customer_model;
