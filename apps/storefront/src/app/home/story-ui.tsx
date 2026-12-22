@@ -15,10 +15,10 @@ const products: { id: string; name: string; spots: Spot[] }[] = [
   { id: "sport-top", name: "T-shirt", spots: [{ name: "Chest", x: 421, y: 254, s: 59 }, { name: "Centre", x: 360, y: 300, s: 109 }] },
   { id: "polo", name: "Polo", spots: [{ name: "Chest", x: 425, y: 265, s: 60 }, { name: "Centre", x: 360, y: 345, s: 102 }] },
   { id: "shirt-office", name: "Office shirt", spots: [{ name: "Chest", x: 425, y: 254, s: 51 }] },
-  { id: "ppe-top", name: "Work shirt", spots: [{ name: "Pocket", x: 444, y: 305, s: 43 }] },
+  { id: "ppe-top", name: "Work shirt", spots: [{ name: "Chest", x: 445, y: 216, s: 42 }] },
   { id: "jacket-single", name: "Work jacket", spots: [{ name: "Chest", x: 427, y: 268, s: 52 }] },
   { id: "jacket-windbreaker", name: "Windbreaker", spots: [{ name: "Chest", x: 427, y: 268, s: 52 }] },
-  { id: "ppe-vest", name: "Safety vest", spots: [{ name: "Pocket", x: 437, y: 285, s: 44 }] },
+  { id: "ppe-vest", name: "Safety vest", spots: [{ name: "Chest", x: 434, y: 234, s: 39 }] },
   { id: "apron", name: "Apron", spots: [{ name: "Bib", x: 356, y: 268, s: 86 }] },
   { id: "cap-baseball", name: "Cap", spots: [{ name: "Front", x: 360, y: 285, s: 82 }] },
 ];
@@ -71,8 +71,6 @@ function stitch(target: HTMLCanvasElement, logo: HTMLImageElement | null, spot: 
 export function UniformStudio({ lang }: { lang: Lang }) {
   const t = copy(lang).studio;
   const live = useRef<HTMLCanvasElement>(null), next = useRef<HTMLCanvasElement>(null), mark = useRef<HTMLCanvasElement>(null), seam = useRef<HTMLSpanElement>(null), stage = useRef<HTMLDivElement>(null), ring = useRef<SVGCircleElement>(null);
-  const outgoing = useRef<HTMLCanvasElement>(null);
-  const [holdingFrame, setHoldingFrame] = useState(false);
   const [three, setThree] = useState<"loading" | "ready" | "fallback">("loading");
   const [near, setNear] = useState(false), [prod, setProd] = useState(0), [col, setCol] = useState(0), [spot, setSpot] = useState(0);
   const st = useRef({ bases: new Map<string, Base>(), logos: new Map<string, HTMLImageElement>(), shown: { prod: -1, col: -1 }, origin: { x: 50, y: 50 }, busy: Promise.resolve() });
@@ -136,22 +134,9 @@ export function UniformStudio({ lang }: { lang: Lang }) {
   };
   const pickProduct = (i: number) => {
     if (i === prod) return;
-    const current = stage.current?.querySelector<HTMLCanvasElement>("canvas[tabindex]");
-    const snapshot = outgoing.current;
-    if (three === "ready" && current && snapshot) {
-      const ctx = snapshot.getContext("2d")!;
-      ctx.clearRect(0, 0, snapshot.width, snapshot.height);
-      ctx.drawImage(current, 0, 0, snapshot.width, snapshot.height);
-      setHoldingFrame(true);
-    }
     setProd(i);
     setSpot(0);
-    setThree("loading");
-  };
-
-  const finishProduct = (mode: "ready" | "fallback") => {
-    setThree(mode);
-    setHoldingFrame(false);
+    if (three === "fallback") setThree("loading");
   };
 
   const tilt = (e: PointerEvent<HTMLDivElement>) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--rx", (((e.clientY - r.top) / r.height - .5) * -8).toFixed(2) + "deg"); e.currentTarget.style.setProperty("--ry", (((e.clientX - r.left) / r.width - .5) * 10).toFixed(2) + "deg"); };
@@ -162,7 +147,7 @@ export function UniformStudio({ lang }: { lang: Lang }) {
   const pName = t.garments[prod], cName = t.colours[col], spName = t.spots[sp.name] ?? sp.name;
   const summary = t.summary(pName, cName, spName);
 
-  const hidePoster = three === "ready" || holdingFrame;
+  const hidePoster = three === "ready";
 
   return <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_1fr]">
     <div ref={stage} onPointerMove={three === "ready" ? undefined : tilt} onPointerLeave={flat} className="studio relative mx-auto aspect-square w-full max-w-[34rem] [perspective:900px]">
@@ -176,10 +161,8 @@ export function UniformStudio({ lang }: { lang: Lang }) {
         <span ref={seam} aria-hidden="true" className="pointer-events-none absolute inset-x-[8%] bottom-0 h-[3px] rounded-full bg-thread opacity-0 shadow-[0_0_18px_#FFF110,0_0_40px_#FFF110]" />
       </div>
       {near && three !== "fallback" && <div inert={three !== "ready"} className={`absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none ${three === "ready" ? "opacity-100" : "pointer-events-none opacity-0"}`}>
-        <Garment3D key={products[prod].id} id={products[prod].id} colour={colours[col].name.toLowerCase()} spot={sp} label={summary} onReady={() => finishProduct("ready")} onFail={() => finishProduct("fallback")} />
+        <Garment3D id={products[prod].id} colour={colours[col].name.toLowerCase()} spot={sp} label={summary} onReady={() => setThree("ready")} onFail={() => setThree("fallback")} />
       </div>}
-      <canvas ref={outgoing} width={S} height={S} aria-hidden="true"
-        className={"pointer-events-none absolute inset-0 size-full " + (holdingFrame ? "opacity-100" : "opacity-0 transition-opacity duration-300 motion-reduce:transition-none")} />
       <p aria-hidden="true" className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full border border-paper/20 bg-abyss/70 px-4 py-1.5 font-mono text-xs whitespace-nowrap text-thread backdrop-blur">{pName} · {cName} · {spName}</p>
     </div>
 

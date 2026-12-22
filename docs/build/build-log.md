@@ -8294,3 +8294,8 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Home review follow-up. story-ui.tsx retains the outgoing 3D frame and fades it into the new one, tunes logo placement and presents the Catalog link as a primary action. garment-3d.tsx starts the turn after its first render. copy.ts uses action-led English and Vietnamese CTA labels.
 - Local Chromium: delayed the incoming GLB and verified the outgoing frame stayed visible before the 300 ms crossfade. Reviewed captured front frames for all nine styles plus both centre-chest options, checked the immediate swap with reduced motion, and followed the CTA to Catalog. Typecheck and git diff --check passed.
 - Service usage: no deployment, migration or workflow run. Remaining: Safari and physical mobile-device checks.
+
+## 2026-12-22 11:03 +07:00 · ak · dev-ak-home-spin-polish
+
+- model-view.tsx prepares a replacement model before the studio swaps it in. garment-3d.tsx keeps the same canvas and turn controller across products, matching the hero handoff. story-ui.tsx removes the snapshot crossfade and puts Work shirt and Safety vest demo marks in the open left-chest area.
+- Local Chromium with a delayed GLB confirmed the previous garment still responded to rotation and the next model reused the same canvas. Inspected front captures of both chest marks. Typecheck and whitespace checks passed. No deployment or service mutations. Safari and physical devices were not checked.
