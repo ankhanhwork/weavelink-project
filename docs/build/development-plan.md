@@ -123,10 +123,10 @@ The [22 December developer run](../testing/test_evidence/staff/01_automated/SYS-
 | T09-4 | MFG-09 · FR-008 | Sign with password and 10-minute single-use code | Done | `apps/storefront/src/app/orders/[id]/detail.tsx` · R6-4 (§10), SYS-INT-002 | — |
 | T09-5 | MFG-09 · FR-005, FR-009 | Contract ready and signed notices | Done | in-app notifications · R6 (§10) | — |
 | T10-1 | MFG-10 · FR-001 | S31 Order alone / Join a batch with Batch policy consent | Done, open items | `apps/storefront/src/app/orders/merge/choice.tsx`, `packages/domain/production/batch-policy.ts` · 2026-12-20 `dev-nhm-batch-policy` | S31 image not captured; C-02 (S32 leftover page) |
-| T10-2 | MFG-10 · FR-002–005, FR-007 | Batch lifecycle and Production Planning S46 (confirm, extend, cancel, settings) | Done, open items | `packages/domain/production/batch-store.ts`, `apps/staff/src/app/admin/production-planning` · 2026-12-18 to 2026-12-20 `dev-nhm-batch-merge` | C-20 missing foreign keys; ST-AUT-005 covers batch policy and legacy planning, full v5 integration pending (C-24) |
+| T10-2 | MFG-10 · FR-002–005, FR-007 | Batch lifecycle and Production Planning S46 (confirm, extend, cancel, settings) | Done, open items | `packages/domain/production/batch-store.ts`, `apps/staff/src/app/admin/production-planning` · 2026-12-18 to 2026-12-20 `dev-nhm-batch-merge` | C-20 missing foreign keys; ST-AUT-005 covers batch policy and legacy planning, `batch-lifecycle` walks one v5 batch through every state on a stand-in database; a run on the real database is pending (C-24) |
 | T10-3 | MFG-10 · FR-006 | Batch panel and "Order alone instead" on the order page | Done, open items | `apps/storefront/src/app/orders/[id]/batch-panel.tsx` · 2026-12-18 "Batch panel on customer order detail" | C-17 no batch notifications; test `batch-panel` added 2026-12-22 |
 | T10-4 | MFG-10 · FR-008 | Batch economics estimate | Done | `planning.tsx`, `api/admin/batch-settings` · 2026-12-19 "Business value shown as two figures"; 2026-12-20 editable costs | — |
-| T10-5 | MFG-10 · BR-012 (policy text) | Sample validity 30 days, official delivery date in the contract | Not started | Spec MFG-10 lists them as not built; the sample deadlines were dropped from the policy (C-27) | C-11, C-12 |
+| T10-5 | MFG-10 · US-3.3, §5.3 | Official delivery date on the order page and in the contract after the batch closes | Done | `officialDelivery` in `packages/domain/production/batch-store.ts`, `apps/staff/src/lib/contract-pdf.ts` · test `order-owner-answers`, 2026-12-22 (C-11, C-29) | The 30-day sample validity is not a rule any more: Batch policy `batch-2026-12-22.2` no longer mentions it (C-12, C-27, C-42) |
 | T11-1 | MFG-11 · FR-001–002 | Overview KPIs, charts, filters, saved results | Done, open items | `apps/staff/src/app/admin/analytics`, `apps/staff/src/lib/analytics.ts` · 2026-11-10, 2026-11-25 (§10 DEV2) | ST-UI-004 developer PASS; C-13 cash without SERVICE_FEE |
 | T11-2 | MFG-11 · FR-003 | CSV/XLSX exports with worker | Done, open items | `analytics-export*.ts` · §10 DEV2 | Production scheduling of the worker not installed |
 | T11-3 | MFG-11 · FR-004 | Journey and conversion, intents, waiting | Done, open items | `analytics/journey`, `analytics/intents`, `packages/domain/analytics` · §10 DEV2 | C-13 skipped samples; event collection off unless enabled |
@@ -135,9 +135,9 @@ The [22 December developer run](../testing/test_evidence/staff/01_automated/SYS-
 | T12-2 | MFG-12 · FR-006–008 | Configuration S49 with re-authentication and notices | Done, open items | `apps/staff/src/app/system/configuration` · 2026-11-11 | C-14 closed 2026-12-22; run migration `20261222252000` before deploying the public email field |
 | — | MFG-12 · FR-003–005 | Backup and restore | Retired | Spec MFG-12 v1.4 | — |
 | TX-1 | Cross-cutting | Health routes, request IDs, logs, local monitoring, hosted read-only watch | Done, open items | `apps/*/src/app/api/health`, `monitoring/` · 2026-12-21 `dev-thanh-monitoring-tests` | [SYS-MON-003 run-002](../testing/test_evidence/staff/10_monitoring/SYS-MON-003_hosted-sites/run-002_2026-12-22/result.md) PASS on live sites (active SHA unconfirmed), [SYS-MON-004 run-005](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-005_2026-12-22/result.md) PASS on `91f94c12`. All 8 monitoring cases pass. ST-E2E-001 PASS (demo login), ST-E2E-002 PASS (demo login) |
-| TX-2 | Cross-cutting | Fix accessibility defects BUG-25 to BUG-38 | Partial | [Staff BUG-34–38](../testing/test_evidence/staff/bug_report.md) merged in #201. BUG-54–55 deployed in `91f94c12`. | BUG-35–38 verified. The inner date fields passed independent local keyboard checks at 360 and 1440 px. Retest after release. Storefront BUG-25–33 remain separate. |
-| TX-3 | Cross-cutting | Fix reliability defects BUG-39 to BUG-44 | Partial | [Staff BUG-40](../testing/test_evidence/staff/bug_report.md) merged in #201. BUG-51–53 deployed in `91f94c12`. | BUG-40 verified. The pre-save logout warning passed independent local checks for changed and reverted edits. Retest after release. BUG-39 and BUG-41–44 remain separate. BUG-44 needs C-06 / C-10 decision. |
-| TX-4 | Cross-cutting | Fix AI defects BUG-45 to BUG-48 | Not started | Defect registers | — |
+| TX-2 | Cross-cutting | Fix accessibility defects BUG-25 to BUG-38 | Partial | [Staff BUG-34–38](../testing/test_evidence/staff/bug_report.md) merged in #201. BUG-54–55 deployed in `91f94c12`. | BUG-35–38 verified. The inner date fields passed independent local keyboard checks at 360 and 1440 px. Retest after release. Storefront BUG-25, 26, 27, 31 and 32 fixed on `dev-long-quality-fixes`, retest pending. BUG-28, 29, 30 and 33: see the Storefront register. |
+| TX-3 | Cross-cutting | Fix reliability defects BUG-39 to BUG-44 | Partial | [Staff BUG-40](../testing/test_evidence/staff/bug_report.md) merged in #201. BUG-51–53 deployed in `91f94c12`. | BUG-40 verified. The pre-save logout warning passed independent local checks for changed and reverted edits. Retest after release. BUG-39, 41 and 42 fixed on `dev-long-quality-fixes`, retest pending. BUG-43 and BUG-44 remain separate. BUG-44 needs C-06 / C-10 decision. |
+| TX-4 | Cross-cutting | Fix AI defects BUG-45 to BUG-48 | Fixed, retest pending | `apps/storefront/src/lib/copilot.ts`, `copilot-contract.ts`, `copilot-budget.ts`, `app/catalog/copilot.tsx` · `dev-long-quality-fixes` 2026-12-22 | SF-AI-001 and SF-AI-002 must be rerun with real AI calls |
 | TX-5 | Cross-cutting | Bring repo migrations and the live database into line | Done | 2026-12-22: 89 live rows renumbered to the repo numbers, 2 added, 5 superseded rows removed; `20261107013300` brought into the repo; two repo files renumbered to `20261216041910` and `20261218131000`; `20261222252000` and `20261222253000` applied. | Tables and columns unchanged. If `dev-ak-tech-drawing` is merged, its migration needs a new number and must accept functions that already exist. |
 | TX-6 | Cross-cutting | Regenerate seed, schema and data checker for 107 tables | Done | `check_data_package.py` PASS; loaded into a temporary Postgres, 2026-12-22 | C-19 closed |
 | TX-7 | Cross-cutting | Update `tools/aut_cases.mjs` and the case registers to current tests | Done | `node tools/aut_cases.mjs --check` passed at `65f1fe0e`. Updated both registers. | Remaining functional gaps in C-24 are separate. Test plan revision 2 (2026-12-22) adds manual cases for the new features, maps `order-emails`, and lists four outdated scripts (test plan §10). Cycle 5 Staff checks started at `c29e8ba1`. Baseline passed (562/562, 98 files). |
@@ -153,7 +153,7 @@ Automated cases group `tests/*.test.mjs` files as mapped in [`tools/aut_cases.mj
 | MFG-01 | FR-004–006 | T01-2 | SYS-AUT-002 → auth, auth-http, auth-session-change, database; SYS-AUT-003 → scaffold, telemetry | SF-INT-001 PASS; SF-SEC-001 PASS; ST-SEC-002 PASS; ST-UI-006 PASS; ST-UI-001 PASS; SF-UAT-001 PASS (local, acceptance pending), ST-UAT-001–004 PASS (hosted, SHA unconfirmed); SF-REL-001 FAIL, ST-REL-001 developer PASS; SQL `identity_session`, `login_limits` |
 | MFG-01 | FR-007–011 | T01-3 | SYS-AUT-002 → auth-recovery-http | SF-UI-003 FAIL; ST-UI-006 PASS |
 | MFG-01 | FR-012–013 | T01-4 | SYS-AUT-002 → notifications | SF-UI-006 FAIL; SQL `design_notification_inbox` |
-| MFG-01 | FR-014 | — (no own task; `apps/storefront/src/app/activate`) | — (no test) | SYS-E2E-004 NOT RUN; SQL `add_lead_form` (creates the unactivated account) |
+| MFG-01 | FR-014 | — (no own task; `apps/storefront/src/app/activate`) | SYS-AUT-002 → account-activation | SYS-E2E-004 NOT RUN; SQL `add_lead_form` (creates the unactivated account) |
 | MFG-02 | FR-001–003 | T02-1 | ST-AUT-007 → staff-profile | SF-UI-006 FAIL; SF-E2E-002 PASS |
 | MFG-02 | FR-004–005 | T02-2 | ST-AUT-007 → staff-profile | SF-UI-006 FAIL |
 | MFG-03 | FR-001, FR-005 | T03-1 | ST-AUT-007 → staff-accounts, staff-menu | System Admin UI audit excluded from Cycle 5; SQL `staff_accounts`, `staff_role_sets` |
@@ -190,18 +190,18 @@ Automated cases group `tests/*.test.mjs` files as mapped in [`tools/aut_cases.mj
 | MFG-08 | FR-006–008 | T08-3 | ST-AUT-003 → sales-pipeline | ST-INT-003 PASS; SQL `sales_pipeline_stage_rules` |
 | MFG-08 | FR-009 | T08-4 | ST-AUT-003 → sales-pipeline | ST-UI-002 developer PASS |
 | MFG-08 | FR-010 | T08-5 | ST-AUT-009 → customer-summary | ST-SEC-001 PASS |
-| MFG-08 | FR-011 | — (no own task; `apps/staff/src/lib/quote-requests.ts`) | — (no test) | SYS-E2E-003 NOT RUN; SQL `dony_quote_requests` |
+| MFG-08 | FR-011 | — (no own task; `apps/staff/src/lib/quote-requests.ts`) | ST-AUT-003 → quote-requests | SYS-E2E-003 NOT RUN; SQL `dony_quote_requests` |
 | MFG-09 | FR-001, FR-003, FR-004 | T09-1 | ST-AUT-004 → contract-pdf; SYS-AUT-002 → storage | SYS-INT-002 historical PASS; current-rule run open; SQL `contract_design_fee` |
 | MFG-09 | FR-002, FR-006 | T09-2 | SYS-AUT-005 → contract-template | ST-UI-003 developer PASS; SQL `contract_templates` |
 | MFG-09 | FR-007 | T09-3 | ST-AUT-004 → contract-regeneration | SQL `contract_templates` |
 | MFG-09 | FR-008 | T09-4 | SYS-AUT-005 → contract-signing | SYS-INT-002 historical PASS; current-rule run open; SQL `contract_signing_challenges` |
 | MFG-09 | FR-005, FR-009 | T09-5 | SYS-AUT-002 → notifications | SYS-INT-003 PASS |
 | MFG-10 | FR-001 | T10-1 | ST-AUT-005 → batch-policy | SF-UI-005 FAIL |
-| MFG-10 | FR-002–005, FR-007 | T10-2 | ST-AUT-005 → batch-policy; ST-AUT-005 → production-planning (v4.2 merge rules, kept for old orders) | ST-UI-004 developer PASS; SQL `individual_plan_capacity`, `production_risk_notices`, `production_wait_notices` (v4.2) |
+| MFG-10 | FR-002–005, FR-007 | T10-2 | ST-AUT-005 → batch-policy, batch-lifecycle; ST-AUT-005 → production-planning (v4.2 merge rules, kept for old orders) | ST-UI-004 developer PASS; SQL `individual_plan_capacity`, `production_risk_notices`, `production_wait_notices` (v4.2) |
 | MFG-10 | FR-006 | T10-3 | ST-AUT-005 → batch-panel | — |
 | MFG-10 | FR-008 | T10-4 | ST-AUT-005 → batch-policy | — |
-| MFG-10 | FR-009 | — (no own task; `packages/domain/production/batch-store.ts`) | — (no test) | — |
-| MFG-10 | BR-012 (policy text, not built; no FR) | T10-5 | — (not built) | — |
+| MFG-10 | FR-009 | — (no own task; `packages/domain/production/batch-store.ts`) | ST-AUT-005 → batch-run-orders | — |
+| MFG-10 | Official delivery date (US-3.3, §5.3; no FR) | T10-5 | SYS-AUT-005 → order-owner-answers | — |
 | MFG-11 | FR-001–002 | T11-1 | ST-AUT-006 → analytics-http, analytics-overview, analytics-reporting-window, analytics-records | ST-INT-001 PASS; SYS-INT-003 PASS; ST-UI-004 developer PASS; SQL `analytics_results` |
 | MFG-11 | FR-003 | T11-2 | ST-AUT-006 → analytics-export, analytics-export-http, analytics-export-request, analytics-funnel-export, analytics-worker, analytics-maintenance, analytics-xlsx | — |
 | MFG-11 | FR-004 | T11-3 | ST-AUT-006 → analytics-funnel, analytics-funnel-http, analytics-journey-funnel, analytics-intents-http, analytics-order-approval, analytics-waiting, analytics-waiting-http; SF-AUT-005 → analytics-entry, analytics-journey, analytics-attribution, analytics-checkout-attribution, storefront-web-analytics | SQL `analytics_journeys`, `analytics_product_entries`, `analytics_checkout`, `analytics_service_journeys`, `analytics_journey_retention` |
@@ -211,7 +211,34 @@ Automated cases group `tests/*.test.mjs` files as mapped in [`tools/aut_cases.mj
 | MFG-12 | FR-003–005 | Retired | system-ops ("backup as unavailable") | — |
 | Cross-cutting | NFR, test plan §8 | TX-1 | SYS-AUT-003 → sequential-queries, telemetry | SF-MON-001, SF-MON-002, ST-MON-001, ST-MON-002, SYS-MON-001–004 PASS (8/8) |
 
-Remaining functional coverage gaps (C-24) include full Batch v5 integration. SYS-E2E-002 was rewritten for final-design publication on 2026-12-22 and still has to be run. MFG-03 FR-009, MFG-04 FR-028, MFG-09 FR-007 and MFG-10 FR-006 have automated tests since 2026-12-22.
+Remaining functional coverage gaps (C-24) include a Batch v5 run on the real database (`batch-lifecycle` uses a stand-in). SYS-E2E-002 was rewritten for final-design publication on 2026-12-22 and still has to be run. MFG-03 FR-009, MFG-04 FR-028, MFG-09 FR-007 and MFG-10 FR-006 have automated tests since 2026-12-22.
+
+### 0.5.1 Must stories: acceptance criterion → automated test (2026-12-22)
+
+The number before a file is the acceptance criterion in that story's list in the module spec. Files are `tests/*.test.mjs` unless marked SQL. The last column names criteria that no automated test checks; the case in brackets is the manual or integration case that covers them, whatever its latest result. MFG-05 US-2 has no numbered criteria.
+
+| Must story | Criterion → test files | No automated test |
+|---|---|---|
+| MFG-01 US-1 Register | 1 registration-http; 2 registration-http; 3 registration-http; 4 registration-http, auth-http; 5 auth-http; 6 registration-http | — |
+| MFG-01 US-2 Log in | 1 auth-http; 2 auth-http; 3 auth-http; 4 auth, design-model; 5 auth-http, scaffold; 6 auth-http, staff-proxy; 7 staff-accounts, verification | — |
+| MFG-01 US-3 Forgot password | 1 auth-recovery-http; 2 auth-recovery-http | — |
+| MFG-01 US-4 Reset password | 1 auth-recovery-http | 2 (two uses at the same moment) |
+| MFG-01 US-5 Log out | 1 auth-http, scaffold; 2 auth-http | — |
+| MFG-01 US-6 Notifications | 1–5 notifications; 6 order-emails (the two emails) | 6 (one notice per event) |
+| MFG-04 US-1 Catalog | 1 catalog-query; 2 catalog-query, catalog-structure | 3 and 4 (page behaviour; SF-UI-007) |
+| MFG-05 US-1 Design | 2 design-shapes (server rule); 4 print-quality; 5 design-http (the save itself) | 1, 3, 6 (editor behaviour; SF-UI-004) |
+| MFG-05 US-3 Saved designs | 1 design-http (list and ownership) | 2 and 3 (labels and reordering; SF-UI-004) |
+| MFG-06 US-1 Create order | 1 order-options; 2 order-options; 3 order-buyer-input, sample-terms, catalog-structure; 5 print-quality, order-already-placed | 4, 6, 7, 8 (5, 6: SYS-INT-002) |
+| MFG-06 US-2 Sample | 1 sample-terms; 4 batch-policy (the deadline), SQL `order_timers`; 5 order-domain; 6 order-owner-answers | 2, 3, 7 (2, 3: SYS-INT-002) |
+| MFG-06 US-3 Contract and deposit | 1 contract-regeneration, contract-pdf; 2 contract-signing; 3 order-domain; 6 order-owner-answers | 4 and 5 (SYS-INT-003) |
+| MFG-06 US-4 Deliver and complete | 1 order-domain; 2 order-domain; 3 order-domain, SQL `order_timers`; 4 order-domain; 5 order-domain; 6 order-domain, SQL `order_timers` | — |
+| MFG-06 US-5 Cancel | 4 cancellation-refund (the refund amount); 7 order-domain | 1, 2, 3, 5, 6, 8, 9, 10 (SYS-E2E-001, script outdated) |
+| MFG-06 US-6 Refund | 2 order-domain, cancellation-refund; 3 order-domain, SQL `order_refunds`; 5 SQL `payment_reconciliation` | 1 and 4 (SYS-INT-003) |
+| MFG-07 US-1 Track orders | 2 order-format (plain labels) | 1, 3, 4, 5 (SF-E2E-002) |
+| MFG-07 US-2 Cancel order | 7 order-domain | 1–6, 8, 9 (same rules as MFG-06 US-5) |
+| MFG-07 US-3 Update status | 1 order-domain; 3 order-domain; 4 order-domain; 6 order-domain (skipped transitions) | 2, 5, 7, 8 (ST-INT-004 covers access and stale versions) |
+| MFG-09 US-1 Generate contract | 1 contract-regeneration; 2 contract-regeneration; 3 contract-regeneration; 4 contract-template; 5 contract-pdf, contract-template | — |
+| MFG-09 US-2 Sign contract | 1 contract-signing; 2 contract-signing (name and code); 4 storage (expiring link) | 3 (voided and kept) |
 
 ## 0.6 Open questions from this plan
 
