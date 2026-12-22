@@ -338,7 +338,11 @@ function Launcher({onOpen}:{onOpen:()=>void}){
     setPos({right:Math.min(window.innerWidth-70,Math.max(8,d.r-dx)),bottom:Math.min(window.innerHeight-200,Math.max(8,d.b-dy))});};
   const up=()=>{const d=drag.current;drag.current=null;if(d?.moved){try{localStorage.setItem("copilot-launcher",JSON.stringify(pos));}catch{}}return d?.moved;};
   return <div className="copilot-launcher" style={{right:pos.right,bottom:pos.bottom}}>
-    <button type="button" className="copilot-launcher-ai" aria-label="Open AI Copilot" title="Open AI Copilot · Drag to move" onPointerDown={down} onPointerMove={move} onPointerUp={e=>{if(!up())onOpen();e.preventDefault();}} onClick={e=>{if(e.detail===0)onOpen();}}><span aria-hidden="true">✦</span></button>
+    <button type="button" className="copilot-launcher-ai" aria-label="Open AI Copilot" title="Open AI Copilot · Drag to move" onPointerDown={down} onPointerMove={move} onPointerUp={e=>{if(!up())onOpen();e.preventDefault();}} onClick={e=>{if(e.detail===0)onOpen();}}>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width=".8em" height=".8em" fill="currentColor">
+        <path d="M12 0Q14 10 24 12Q14 14 12 24Q10 14 0 12Q10 10 12 0Z"/>
+      </svg>
+    </button>
     <a className="copilot-launcher-call" href="tel:0901893234" aria-label="Hotline 090 189 3234" title="Hotline 090 189 3234"><span aria-hidden="true">✆</span></a>
     <a className="copilot-launcher-zalo" href="https://zalo.me/0901893234" target="_blank" rel="noopener noreferrer" aria-label="Chat on Zalo" title="Chat on Zalo">Zalo</a>
   </div>;
