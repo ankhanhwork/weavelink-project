@@ -15,11 +15,13 @@ WeaveLink is a made-to-order garment platform for Dony. Businesses and individua
 
 ## Run locally
 
-Prerequisites are **Node.js 24 LTS** and **npm 11**. Run these commands from the repository root.
+Prerequisites are **Node.js 24 LTS** and **npm 11**. Run these commands from the repository root. On Windows, clone with `git clone -c core.longpaths=true` because some test evidence paths are long.
 
 ```sh
 npm ci
 ```
+
+Install, type check, build and tests run without a database. Without one, only the static public pages open: the catalogue list, sign-in and orders need it. To grade those flows, use the Production links and grading accounts above.
 
 For database-backed flows, copy `.env.example` to a root `.env` and populate the variables for the authorized classroom or development environment. Use the restricted `weavelink_web` runtime database login. Configure Supabase Auth, the runtime database and the exact local origins.
 
@@ -64,6 +66,10 @@ Run the build before the test suite. The HTTP smoke tests start both built apps.
 | `tests`, `docs/testing` | Automated tests, case registers and verification evidence |
 
 Storefront and Staff deploy as separate Vercel projects. Automatic deployments run from `main`. Refer to the [current architecture and task list](docs/build/development-plan.md) for the release configuration and boundaries.
+
+## How the spec and the code relate
+
+The specification came first (`docs/spec/`, 24 September 2026) and the first application code followed (28 October 2026). On 22 December 2026 the specs were synced to the released website with the lecturer's and the owner's permission. Differences, questions and owner answers are recorded in [spec-sync](docs/build/spec-sync.md).
 
 ## Final submission
 

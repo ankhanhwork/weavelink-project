@@ -8980,6 +8980,20 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Services: shared Supabase through the local app, plus read-only MCP queries. No n8n, AI, email or Vercel.
 - Remaining: SF-UAT-006 (owner approval for a Completed order), SF-UAT-002 (real mailbox), SF-UAT-007 (a member types the invented citizen ID), member acceptance. `tests/integration/SYS-INT-002.mjs` and `lib.mjs` have an uncommitted, unverified update for the new order flow.
 
+## 2026-12-22 22:37 +07:00 · Thanh / Codex · dev-thanh-staff-uat-cycle5 · Staff UAT
+
+- [Cycle 5](../testing/test_report.md#cycle-5-staff-local-checks) frozen at c29e8ba1. Mapping 98 files / 17 cases, workspace typecheck and builds, 562/562 tests after build. Chrome localhost 5/5 Staff UAT developer checks passed after the login limit expired. Independent acceptance remains open.
+- ST-INT-006 passed with four matched customer totals. ST-UI-007 found BUG-72 at 360 and 1440 px. ST-SEC-003 partial, closed fixture unavailable. No changes to app code, business records or schema. Supabase MCP checked project, aggregate payment balances and remaining login window only. No n8n, paid AI, invitation or order actions. Demo sessions signed out.
+- Updated both case registers, Staff defect and app reports, system report, QA tracker, development plan and log. Added 11 result records, masked captures and scanner measurements. Next work is BUG-72, outstanding access and shared checks, member acceptance and release regression.
+
+## 2026-12-22 22:46 +07:00 · Thanh / Codex · dev-thanh-fix-bug72 · Staff request targets
+
+- Integrated e37ae726 over dev 64c7a47b, preserving both UAT histories. Fixed globals.css in 4f210f54 and added the populated-case regression in staff-accessibility.e2e.mjs at a9e8177e.
+- [ST-UI-007 run-002](../testing/test_evidence/staff/05_ui_accessibility/ST-UI-007_staff-new-screens/run-002_2026-12-22/result.md) includes measurements and two masked captures. All 22 checks passed. The eighth button measured 104 × 28 px at both widths. All 36 expanded buttons met the minimum. Chrome keyboard and pointer checks passed. Staff build 53/53 and npm test 562/562 passed. Updated the Staff registers, Staff and system reports, QA tracker and plan.
+- Localhost demo sessions only. No business changes, n8n or paid AI. BUG-72 Resolved pending independent retest. ST-SEC-003 remains partial.
+
+- Integration check at 22:54 +07:00 on 0f17f669 after PR #228. Localhost Playwright BUG-72 passed at both widths (one demo login and logout). Preserved PR #230 guide relocation and submission notes during sync.
+
 ## 2026-12-22 22:27 +07:00 — Group B / Codex — dev — English Final submission refresh
 
 - Updated docs/team-sheet.md with the latest work for all six members and commit evidence. Translated docs/ai-usage-log.md into English and added seven entries for the spec sync, feature updates, UAT and monitoring through dev c29e8ba1.
@@ -9000,3 +9014,16 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Resolved README and development plan conflicts after PR #228 reached dev. Kept its updated constitution, screen inventory and migration-backed seed status, and retained the submission README and moved guide link.
 - Updated the English AI usage log to distinguish its historical snapshot from the current screen catalogue and seed. Verified the merge diff and checked for unresolved markers.
+
+## 2026-12-22 22:55 +07:00 · Quốc Anh / Claude Code · dev-qa-uat-007 · SF-UAT-007 finished
+
+- [SF-UAT-007 run-002](../testing/test_evidence/storefront/04_uat/SF-UAT-007_individual-order-and-cancel/run-002_2026-12-22/result.md) PASS at `ae495c86`: the member typed the invented citizen ID, SO-2026-0140 was created and cancelled at once with nothing charged. Member acceptance pending.
+- Updated the Storefront register and report, the QA tracker and the development plan. No application code changed. Services: shared Supabase through the local app and read-only MCP queries.
+- Remaining Storefront UAT: SF-UAT-002 (real mailbox), an optional rerun of SF-UAT-006 (owner approval for a Completed order) and member acceptance.
+
+## 2026-12-22 23:17 +07:00 · Vũ Bảo Long / Claude Code · dev-long-final-docs · Submission documents
+
+- README: what runs without a database, the long-path clone option on Windows, and how the September spec, the October code and the 22 December spec sync relate.
+- User guide: five screenshots (two new in `docs/images/guide/`, taken from a local build of `main` with demo data) and the current Sales menu name.
+- Development plan §0.5: rows for MFG-01 FR-014, MFG-08 FR-011 and MFG-10 FR-009. None has an automated test; SYS-E2E-003 and SYS-E2E-004 are not run.
+- Fixed one broken link in the Staff bug report. No application code, spec or data changed.

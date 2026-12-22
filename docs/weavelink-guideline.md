@@ -28,13 +28,33 @@ Dùng các tài khoản dưới đây để chấm bài. Mỗi vai trò nên m�
 5. **Xử lý bước chờ.** Trong [My orders](https://weavelink-storefront.vercel.app/orders), mở đúng mã đơn và làm theo hành động đang hiện. Khi đơn cần mẫu, theo dõi thông báo giao mẫu và xác nhận khi phù hợp. Nếu mẫu chưa đạt, liên hệ Dony để trao đổi. Khi hợp đồng sẵn sàng, dùng nút xem hoặc tải PDF, kiểm tra thông tin rồi ký theo các bước trên màn hình. Dùng nút mô phỏng để thử cọc hoặc thanh toán số dư. Sau khi nhận hàng, cập nhật xác nhận theo luồng hiển thị.
 6. **Theo dõi và đặt lại.** Xem tiến độ, thông báo và giao dịch gắn với đơn. Nếu chọn hủy, đọc phí và các bước xác nhận đang hiển thị. Từ đơn đã hoàn tất hoặc My designs, dùng chức năng đặt lại khi thiết kế còn đủ điều kiện.
 
+**Catalog: lọc và chọn mẫu áo**
+
+![Trang Catalog với bộ lọc và danh sách mẫu áo](spec/screens/img/S14-01-product-catalog.png)
+
+**Công cụ thiết kế: đặt logo, đo vị trí, vùng cấm in màu đỏ**
+
+![Công cụ thiết kế với logo mẫu trên áo polo](spec/screens/img/S20-01-design-tool.png)
+
+**Chi tiết đơn: tiến độ, giao hàng và lịch thanh toán**
+
+![Trang chi tiết đơn hàng demo đã hoàn tất](images/guide/order-detail.jpg)
+
 ## Staff CRM
 
 | Vai trò | Thao tác đề xuất |
 | --- | --- |
-| **Sales** | Mở **My Sales Pipeline** và chọn hồ sơ đã được phân công. Xem thông tin khách, yêu cầu thiết kế, báo giá, đơn và lịch sử hoạt động trong trang hồ sơ. Cập nhật những mục vai trò được phép. Dùng **Design Workspace** để chuẩn bị file và bàn giao thiết kế đã thống nhất. |
+| **Sales** | Mở **Sales Pipeline** và chọn hồ sơ đã được phân công. Xem thông tin khách, yêu cầu thiết kế, báo giá, đơn và lịch sử hoạt động trong trang hồ sơ. Cập nhật những mục vai trò được phép. Dùng **Design Workspace** để chuẩn bị file và bàn giao thiết kế đã thống nhất. |
 | **Sales Admin** | Mở **Sales Pipeline** ở dạng Board hoặc List. Phân công lead, mở trang hồ sơ và kiểm tra các tab Design service, Quotation, Order, Contract and payment và Production and delivery. Tạo báo giá, xử lý mẫu và hợp đồng, kiểm tra thanh toán và cập nhật tiến độ theo quyền. Xem **Production Planning** để theo dõi đợt sản xuất, **Products** để quản lý danh mục và **Analytics** để xem Overview, Journey, xuất báo cáo hoặc mở trợ lý phân tích. |
 | **System Admin** | Dùng **Staff Accounts** để quản lý tài khoản nhân viên, **Customer Accounts** để tra cứu tài khoản khách, **Configuration** để xem cấu hình được triển khai và **System Logs** để lọc nhật ký theo quyền. |
+
+**Production Planning: các đợt sản xuất theo trạng thái**
+
+![Bảng đợt sản xuất của Sales Admin](images/guide/production-planning.png)
+
+**Analytics: doanh thu, tiền thu và đơn trong kỳ**
+
+![Trang Analytics Overview của Sales Admin](spec/screens/img/S47-01-analytics.png)
 
 ## Kịch bản chấm nhanh
 
