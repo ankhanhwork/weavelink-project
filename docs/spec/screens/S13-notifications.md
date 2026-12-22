@@ -22,12 +22,7 @@
 
 ![Screen mockup](img/S13-01-notifications.png)
 
-The mockup illustrates the defined workflow. Fictional sample values do not replace the field, lifecycle and release-scope rules below.
-
-### Mockup deviations
-
-- The panel has All/Unread filters and page controls not shown in the mockup.
-- There is no per-row "Mark read" control and no email-delivery indicator.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

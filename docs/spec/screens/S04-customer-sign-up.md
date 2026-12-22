@@ -24,12 +24,7 @@ The same screen covers email verification (MFG-01 FR-003): after a successful si
 
 ![S04 screen mockup](img/S04-01-customer-sign-up.png)
 
-The mockup illustrates the defined workflow. Fictional sample values do not replace the field, lifecycle and release-scope rules below.
-
-### Mockup deviations
-
-- The page has no "Request design service" header action and no social sign-up.
-- The mockup does not show the inline verification step or `/verify-email`; implement them as described below.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

@@ -8,7 +8,7 @@
 | Priority | Could |
 | Belongs to module | [MFG-03](../specs/spec-MFG-03.md) |
 | Route | `/system/customers?q=&status=&page=` (menu "Customer accounts") |
-| Mockup image | None yet (spec-sync step 3) |
+| Mockup image | img/S51-01-customer-accounts.png |
 | Status | New in spec-sync step 2 (2026-12-22), written from the current website. |
 
 
@@ -20,7 +20,9 @@
 
 ## 2. Mockup
 
-No mockup yet (spec-sync step 3).
+![S51 Customer accounts](img/S51-01-customer-accounts.png)
+
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

@@ -24,18 +24,13 @@
 
 ![S14 compare selection mode](img/S14-02-compare-selection.png)
 
-![S14 guest comparison panel](img/S14-03-ai-comparison-guest.png)
+![S14 Dony AI panel for a guest (sign-in prompt)](img/S14-03-ai-comparison-guest.png)
 
 ![S14 authenticated advisory panel](img/S14-04-ai-advisory.png)
 
 ![S14 existing catalogue with a populated search and matching suggestions (Should)](img/S14-05-product-finder.png)
 
-Images are historical; written requirements take precedence. Product names, counts and prices in the images are sample content.
-
-### Mockup deviations
-
-- The live page has a deep-blue hero with the search and three figures, round category tiles, a foldable filter panel and cards with "From" prices.
-- Guests cannot compare or chat (S14-03 is retired): Dony AI asks guests to sign in (MFG-04 BR-019).
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence. S14-03 shows what a guest now sees when opening Dony AI: the sign-in prompt.
 
 ## 3. Element inventory
 

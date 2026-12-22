@@ -22,7 +22,7 @@
 
 ![S30 create-order mockup](img/S30-01-create-order.png)
 
-The image is historical. Mockup deviations: there is no country field and no Reseller Shop buyer type; batch choice happens on S31.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

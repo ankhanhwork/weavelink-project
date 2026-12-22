@@ -26,7 +26,7 @@
 
 ![S22 screen mockup](img/S22-01-product-mockups.png)
 
-The image is historical (six 2D angles); the live page uses the 3D model or photos described above.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

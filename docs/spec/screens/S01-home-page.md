@@ -24,11 +24,7 @@ The shared storefront header (brand, Home / Catalog / Contact, plus My designs a
 
 ![Dony made-to-order customer storefront](img/S01-01-home-page.png)
 
-The image is the historical home page. The live page is the storytelling page described below; the image is replaced in spec-sync step 3.
-
-### Mockup deviations
-
-- No product grid, no About link, no "Design service" footer entry and no flexible-order (5% / 250,000 VND) promotion.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

@@ -22,7 +22,7 @@
 
 ![S20 screen mockup](img/S20-01-design-tool.png)
 
-The image is historical; written requirements take precedence.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

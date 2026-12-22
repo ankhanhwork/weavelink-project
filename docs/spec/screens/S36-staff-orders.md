@@ -20,7 +20,9 @@
 
 ## 2. Mockup
 
-The image in the header is historical and no longer matches any page.
+![S36 redirect destination: Sales Pipeline List view](img/S36-01-staff-orders.png)
+
+The screenshot shows where `/admin/orders` lands: the Sales Pipeline List view. Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

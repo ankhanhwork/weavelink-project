@@ -24,7 +24,7 @@ The staff portal has no home page: `/` redirects a signed-in employee to the rol
 
 ![Dony staff CRM login](img/S08-01-staff-login.png)
 
-The mockup shows the sign-in card only. The live page adds a left hero panel ("DONY · STAFF PORTAL · Made-to-order operations in one place") and the separate invitation page described below.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

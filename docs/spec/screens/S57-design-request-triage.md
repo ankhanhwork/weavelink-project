@@ -8,7 +8,7 @@
 | Priority | Could (DBIZ3) |
 | Belongs to module | [MFG-05](../specs/spec-MFG-05.md) |
 | Route | `/admin/design-requests?request_id=&page=` |
-| Mockup image | None yet (spec-sync step 3) |
+| Mockup image | img/S57-01-design-request-triage.png |
 | Status | New screen spec 2026-12-22 (spec-sync step 2), written from the current website; whether this page stays official is open (spec-sync C-05) |
 
 
@@ -20,7 +20,9 @@
 
 ## 2. Mockup
 
-No image yet (spec-sync step 3).
+![S57 Design request triage](img/S57-01-design-request-triage.png)
+
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

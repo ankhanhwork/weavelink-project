@@ -20,13 +20,9 @@
 
 ## 2. Mockup
 
-![S05 historical reference](img/S05-01-customer-login.png)
+![S05 customer login](img/S05-01-customer-login.png)
 
-### Mockup deviations
-
-- The storefront header has no "Request design service" action; S24 opens from a product page.
-- The mockup omits the resend-verification action and the verified notice; implement them below.
-- Omit Google/Facebook sign-in controls; social sign-in is not available.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

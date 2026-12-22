@@ -22,7 +22,7 @@
 
 ![S46 screen mockup](img/S46-01-production-planning.png)
 
-The image is historical (v4 merge console).
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

@@ -7,8 +7,8 @@
 | Actor | Sales Admin |
 | Priority | Could (MVP) |
 | Belongs to module | [MFG-08](../specs/spec-MFG-08.md) (Sales pipeline, CRM); MFG-05 design data and MFG-06 order status are projected read-only. |
-| Route | `/admin/pipeline?model=&view=board\|table&q=&order_status=&product=&from=&to=&stage=&period=&owner=&awaiting=&due_missing=&page=`. `/admin/orders` and `/admin/orders/{id}` redirect here (List view, or `?order={id}`). Opening a card goes to the case page S54. |
-| Mockup image | img/S27-01-admin-sales-pipeline.png (Board); img/S27-02-pipeline-list.png (List); img/S27-03-assign-lead.png (Assign popup); img/S27-04-lead-admin-review.png (Detail panel, Admin Reviews); img/S27-05-design-assessment.png (Detail panel, design request assessment) |
+| Route | `/admin/pipeline?model=&view=board\|list&q=&order_status=&product=&from=&to=&stage=&period=&owner=&awaiting=&due_missing=&page=`. `/admin/orders` and `/admin/orders/{id}` redirect here (List view, or `?order={id}`). Opening a card goes to the case page S54. |
+| Mockup image | img/S27-01-admin-sales-pipeline.png (Board); img/S27-02-pipeline-list.png (List); img/S27-03-assign-lead.png (Assign popup); img/S27-04-lead-admin-review.png (lead case page S54, Admin Reviews); img/S27-05-design-assessment.png (case page S54, design request assessment) |
 | Status | Synced with the website 2026-12-22 (spec-sync step 2). Replaces the earlier detail-panel design: lead and order details now open on the case page S54. |
 
 
@@ -22,7 +22,15 @@
 
 ![S27 screen mockup](img/S27-01-admin-sales-pipeline.png)
 
-The images are historical. Mockup deviations: the detail panel, the B2B2C – Reseller Shop tab and the Qualified stage are gone; Assigned cards sit inside Lead In; details open on S54.
+![S27 List view](img/S27-02-pipeline-list.png)
+
+![S27 Assign popup](img/S27-03-assign-lead.png)
+
+![S27 lead case page (S54), Internal / Admin Reviews tab](img/S27-04-lead-admin-review.png)
+
+![S27 design request assessment on the case page (S54)](img/S27-05-design-assessment.png)
+
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 
@@ -46,7 +54,7 @@ There is no Qualified stage. The board has no separate Assigned column.
 |---|---|---|---|---|---|
 | 1 | Header | Heading + text | "Sales Pipeline"; Sales Admin: "Every new lead lands in Lead In. Press Assign to hand it to a Sales."; Sales: "Your assigned leads and orders." | Yes | — |
 | 2 | Customer-type tabs | Tabs with counts | All customers, B2B – Business Buyer, B2C – Individual Buyer, Unclassified (`model` = "", BusinessBuyer, Individual, Unclassified) | Yes | Allowlisted. |
-| 3 | View switch | Toggle | Board / List (`view=board\|table`) | Yes | Board loads up to 100 cards; List pages 20 rows. |
+| 3 | View switch | Toggle | Board / List (`view=board\|list`) | Yes | Board loads up to 100 cards; List pages 20 rows. |
 | 4 | Search | Search input | "Search name or reference", max 100 characters (`q`) | No | Trimmed. |
 | 5 | Time range | Toggle | Today / All time (`period`); a custom From–To range in the filter menu | No | Valid dates. |
 | 6 | Filter menu | Popover | Status (order statuses grouped by stage; "All statuses"), Owner ("All owners", Unassigned, each Sales; Sales Admin only), toggles "Awaiting assessment" and "Due date missing"; "Clear filters" | No | Allowlisted keys: q, order_status, product, from, to, stage, period, owner, awaiting, due_missing. |

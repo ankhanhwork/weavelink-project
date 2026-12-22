@@ -22,12 +22,7 @@
 
 ![Screen mockup](img/S07-01-customer-reset-password.png)
 
-The mockup illustrates the defined workflow. Fictional sample values do not replace the field, lifecycle and release-scope rules below.
-
-### Mockup deviations
-
-- The footer has no "Design service" link.
-- The mockup does not show the Email + 6-digit code fallback; implement it as element 3.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

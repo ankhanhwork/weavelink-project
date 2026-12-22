@@ -24,7 +24,7 @@
 
 ![S25 Requested tab mockup](img/S25-02-requested-designs.png)
 
-The image is historical; the live page adds a header band, filters and the card/table layout switch.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

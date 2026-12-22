@@ -22,7 +22,7 @@
 
 ![S19 screen mockup](img/S19-01-product-design-rules.png)
 
-The image is historical: there is no editable "bounded 2D print area" any more; the surface comes from the calibrated template.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

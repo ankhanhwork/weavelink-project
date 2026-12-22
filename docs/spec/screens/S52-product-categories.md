@@ -8,7 +8,7 @@
 | Priority | Should (DBIZ3 extension) |
 | Belongs to module | [MFG-04](../specs/spec-MFG-04.md) |
 | Route | `/admin/products/categories` |
-| Mockup image | None yet (spec-sync step 3) |
+| Mockup image | img/S52-01-product-categories.png |
 | Status | New screen spec 2026-12-22 (spec-sync step 2), written from the current website |
 
 
@@ -20,7 +20,9 @@
 
 ## 2. Mockup
 
-No image yet (spec-sync step 3).
+![S52 Product categories](img/S52-01-product-categories.png)
+
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

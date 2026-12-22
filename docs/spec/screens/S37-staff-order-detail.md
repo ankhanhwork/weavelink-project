@@ -20,7 +20,9 @@
 
 ## 2. Mockup
 
-The image in the header is historical and no longer matches any page.
+![S37 redirect destination: order case page](img/S37-01-staff-order-detail.png)
+
+The screenshot shows where `/admin/orders/{order_id}` lands: the order's case page (S54). Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

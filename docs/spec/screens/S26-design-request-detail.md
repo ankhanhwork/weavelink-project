@@ -24,7 +24,7 @@
 
 ![S26 screen mockup](img/S26-01-design-request-detail.png)
 
-The image is historical (feedback thread); the live page is described below.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

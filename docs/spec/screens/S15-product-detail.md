@@ -8,7 +8,7 @@
 | Priority | Must (MVP) |
 | Belongs to module | [MFG-04](../specs/spec-MFG-04.md) |
 | Route | `/products/{product_id}` (catalogue query parameters are kept for the breadcrumb) |
-| Mockup image | img/S15-01-product-detail.png |
+| Mockup image | img/S15-01-product-detail.png; img/S15-02-ai-comparison-pinned.png (Dony AI panel) |
 | Status | Resolved implementation specification; synced with the website 2026-12-22 (owner decisions 2026-11-23 merged into the body) |
 
 
@@ -22,12 +22,9 @@
 
 ![S15 screen mockup](img/S15-01-product-detail.png)
 
-The image is historical; written requirements take precedence.
+![S15 Dony AI panel opened on a product page](img/S15-02-ai-comparison-pinned.png)
 
-### Mockup deviations
-
-- The live page adds the 360° turntable, the material → colour → quantity price block, the detail sections, model photos and the sticky summary bar.
-- No lead time is displayed.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

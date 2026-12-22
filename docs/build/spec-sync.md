@@ -10,7 +10,7 @@ Nguyên tắc: code hiện tại là chuẩn. Chỗ code có vẻ là lỗi thì
 | 0 | Chuẩn bị: tạo nhánh, lập danh sách lệch | Xong | Commit `docs: add spec-sync mismatch list` |
 | 1 | Spec MFG-01 đến MFG-12 | Xong (2026-12-22) | Mỗi module một commit `docs: sync spec MFG-0X with the website` (MFG-05 thêm `docs: keep idempotency keys in spec MFG-05`); FR/BR đổi ghi ở mục 6; câu hỏi mới C-10 đến C-14 |
 | 2 | Screen spec S01–S50, thêm S51+ | Xong (2026-12-22) | Commit `17f92dee` (S01–S15), `bacf3eab` (S16–S19, S52–S53), `563793a5` (S20–S26, S29, S57), `41c09730` (S27–S28, S54–S56), `ff09f8b2` (S30–S37), `5d2c3406` (S38–S42), `d60259ac` (S43–S46), `3b8b27cf` (S47–S50, S51), `ce2cd835` (dọn S25, thêm checklist). Kết quả ở mục 4.4; câu hỏi mới C-15 |
-| 3 | Ảnh màn hình | Chưa làm | |
+| 3 | Ảnh màn hình | Xong (2026-12-22) | Commit `docs: recapture screen images for spec-sync step 3`; danh sách ảnh chưa chụp ở mục 7; câu hỏi mới C-16 |
 | 4 | screen-list và function-list | Chưa làm | |
 | 5 | Architecture, README spec, PRD | Chưa làm | |
 | 6 | ERD và data model | Chưa làm | |
@@ -255,7 +255,26 @@ Không cần spec: `/auth/callback` (trang kỹ thuật nhận phiên), staff `/
 
 ## 7. Ảnh chưa chụp được
 
-(Điền ở bước 3.)
+Bước 3 (2026-12-22) chụp lại 69 ảnh ở 1440 × 900 bằng Playwright trên hai app chạy localhost, dữ liệu demo giả: 62 ảnh thay ảnh cũ cùng tên, 7 ảnh mới (S51-01 đến S57-01). Mục "Mockup" của 55 screen spec đã trỏ tới ảnh mới.
+
+Chưa chụp được (giữ ảnh cũ):
+
+| Ảnh | Lý do |
+|---|---|
+| `S02-01-about-dony.png` | Trang đã bỏ: `/about` chuyển về `/` (C-01). |
+| `S31-01-production-option.png` | Không tài khoản demo nào có báo giá đang mở đủ điều kiện vào batch; trang chuyển về tóm tắt đơn. Tạo báo giá mới là tạo dữ liệu nên không làm. |
+
+Giới hạn của ảnh đã chụp:
+
+- Ảnh chỉ để xem; không gửi email, không gọi AI (địa chỉ AI trỏ tới địa chỉ chết), mọi request ghi dữ liệu bị chặn trừ đăng nhập và "preview" mẫu hợp đồng (chỉ render).
+- Tên, email và số điện thoại trông như thật trong cơ sở dữ liệu dùng chung được che trên màn hình trước khi chụp (thay bằng "Staff Member A", `member@example.invalid`, `0900000000`); dữ liệu không đổi. Xem C-16.
+- S25-02 dùng List view dạng bảng và S34 lọc "In production" để tránh ảnh người thật do người kiểm thử tải lên; S26 dùng một yêu cầu thiết kế giả.
+- S45-01: khung xem trước PDF trống vì Chromium headless không hiện PDF trong iframe.
+- S33-01 chụp từ một báo giá đã hết hạn ngay sau đó; S21-01 dùng thiết kế theo quy tắc sản phẩm cũ (thấy banner phía sau hộp thoại).
+- S36-01, S37-01 là trang đích sau chuyển hướng (Sales Pipeline List view và case page S54); S38-01 là mục `#contract` của S35.
+- S14-03 là lời mời đăng nhập khi khách mở Dony AI; S15-02 là Dony AI trên trang sản phẩm.
+- S47-01: mở trang Analytics (GET) tạo bản chụp báo cáo phía server, như mọi lần xem.
+- Route `view=table` của Sales Pipeline thật ra là `view=list`; S27, S28 đã sửa.
 
 ## 8. Cần hỏi
 
@@ -276,3 +295,4 @@ Không cần spec: `/auth/callback` (trang kỹ thuật nhận phiên), staff `/
 | C-13 | Phễu đơn hàng của Analytics (S47) bỏ qua trường hợp đơn không làm mẫu (sample Skipped): chuỗi mốc yêu cầu sự kiện `SampleApproved`, nên đơn bỏ qua mẫu không bao giờ tới "Physical sample approved" và các bước sau bị tính là thiếu dữ liệu (coverage gap). Ngoài ra tiền thu (cash) chưa tính `SERVICE_FEE`. Spec MFG-11 ghi hai điểm này là câu hỏi mở. | `packages/domain/analytics/order-approval.ts:16-24`, `apps/staff/src/lib/analytics.ts` | Mở |
 | C-14 | S49 (System configuration) mục "Fixed policies (read-only)" vẫn hiện chính sách flexible-order v4.2 đã bỏ: ưu đãi 5% tối đa 250.000 VND và "7 ngày chờ + 8–14 ngày sản xuất". Batch v5 (MFG-10) không còn các giá trị này. Ngoài ra S49 vẫn cho sửa SMTP/VNPay reference dù không gửi email nghiệp vụ và thanh toán là mô phỏng. Spec MFG-12 ghi đúng hiện trạng và để câu hỏi mở. | `apps/staff/src/lib/system-ops.ts:12-19`, `packages/domain/production/planning.ts` (`POLICY_VERSION`) | Mở |
 | C-15 | Bộ lọc Purpose ở `/admin/payments` (S41) chỉ có DEPOSIT và BALANCE, trong khi API nhận cả SERVICE_FEE và khách trả phí dịch vụ qua S40. Có vẻ là thiếu lựa chọn trong menu. | `apps/staff/src/app/admin/payments/payments.tsx:26`, `apps/staff/src/lib/payments.ts:22` | Mở |
+| C-16 | Cơ sở dữ liệu dùng chung có tài khoản mang tên, email, số điện thoại trông như thật và ảnh người thật do người kiểm thử tải lên (yêu cầu thiết kế, ảnh thử đồ). Ảnh bước 3 đã che trên màn hình. Có cần dọn hoặc thay bằng dữ liệu giả không? | Bảng `users`, `design_requests` và ảnh trong storage (Supabase) | Mở |

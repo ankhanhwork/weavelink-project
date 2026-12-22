@@ -22,7 +22,7 @@
 
 ![S34 screen mockup](img/S34-01-customer-orders.png)
 
-The image is historical.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

@@ -8,7 +8,7 @@
 | Priority | Could (MVP) |
 | Belongs to module | [MFG-08](../specs/spec-MFG-08.md) (FR-010) |
 | Route | `/admin/customers?q=` (Sales Admin, menu "Customer") and `/consultant/customers?q=` (Sales, menu "Customers") |
-| Mockup image | None yet (spec-sync step 3) |
+| Mockup image | img/S55-01-customer-directory.png |
 | Status | New in spec-sync step 2 (2026-12-22), written from the current website. |
 
 
@@ -20,7 +20,9 @@
 
 ## 2. Mockup
 
-No mockup yet (spec-sync step 3).
+![S55 Customer directory](img/S55-01-customer-directory.png)
+
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

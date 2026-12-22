@@ -8,7 +8,7 @@
 | Priority | Could (MVP) |
 | Belongs to module | [MFG-08](../specs/spec-MFG-08.md) (FR-009); MFG-05 design and MFG-06/MFG-07 order and payment actions are embedded |
 | Route | `/admin/pipeline/case/{id}` (Sales Admin) and `/consultant/pipeline/case/{id}` (Sales); `{id}` is a lead, design request or order id (`?by=order` for an order). Board filters are kept in the query for "Back to Sales Pipeline". |
-| Mockup image | None yet (spec-sync step 3) |
+| Mockup image | img/S54-01-sales-case-page.png |
 | Status | New in spec-sync step 2 (2026-12-22), written from the current website. |
 
 
@@ -20,7 +20,9 @@
 
 ## 2. Mockup
 
-No mockup yet (spec-sync step 3).
+![S54 case page for a lead](img/S54-01-sales-case-page.png)
+
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

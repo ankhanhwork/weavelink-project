@@ -25,7 +25,7 @@
 
 ![S11 screen mockup](img/S11-01-profile.png)
 
-The mockup illustrates the storefront page. The staff page uses the same fields in the staff layout with an extra "Email and password" card.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 

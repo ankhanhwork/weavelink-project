@@ -22,12 +22,7 @@
 
 ![Contact Dony screen mockup](img/S03-01-contact.png)
 
-The image is historical; the live page is described below and the image is replaced in spec-sync step 3.
-
-### Mockup deviations
-
-- The live page adds Zalo, email addresses, social profiles, opening hours, the "What helps us quote faster" steps and an embedded Google map pinned to Dony's own Google Maps listing.
-- The header has no About link.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 
