@@ -9014,3 +9014,9 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Resolved README and development plan conflicts after PR #228 reached dev. Kept its updated constitution, screen inventory and migration-backed seed status, and retained the submission README and moved guide link.
 - Updated the English AI usage log to distinguish its historical snapshot from the current screen catalogue and seed. Verified the merge diff and checked for unresolved markers.
+
+## 2026-12-22 22:55 +07:00 · Quốc Anh / Claude Code · dev-qa-uat-007 · SF-UAT-007 finished
+
+- [SF-UAT-007 run-002](../testing/test_evidence/storefront/04_uat/SF-UAT-007_individual-order-and-cancel/run-002_2026-12-22/result.md) PASS at `ae495c86`: the member typed the invented citizen ID, SO-2026-0140 was created and cancelled at once with nothing charged. Member acceptance pending.
+- Updated the Storefront register and report, the QA tracker and the development plan. No application code changed. Services: shared Supabase through the local app and read-only MCP queries.
+- Remaining Storefront UAT: SF-UAT-002 (real mailbox), an optional rerun of SF-UAT-006 (owner approval for a Completed order) and member acceptance.
