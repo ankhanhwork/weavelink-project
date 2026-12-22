@@ -10,7 +10,7 @@ Nguyên tắc: code hiện tại là chuẩn. Chỗ code có vẻ là lỗi thì
 | 0 | Chuẩn bị: tạo nhánh, lập danh sách lệch | Xong | Commit `docs: add spec-sync mismatch list` |
 | 1 | Spec MFG-01 đến MFG-12 | Xong (2026-12-22) | Mỗi module một commit `docs: sync spec MFG-0X with the website` (MFG-05 thêm `docs: keep idempotency keys in spec MFG-05`); FR/BR đổi ghi ở mục 6; câu hỏi mới C-10 đến C-14 |
 | 2 | Screen spec S01–S50, thêm S51+ | Xong (2026-12-22) | Commit `17f92dee` (S01–S15), `bacf3eab` (S16–S19, S52–S53), `563793a5` (S20–S26, S29, S57), `41c09730` (S27–S28, S54–S56), `ff09f8b2` (S30–S37), `5d2c3406` (S38–S42), `d60259ac` (S43–S46), `3b8b27cf` (S47–S50, S51), `ce2cd835` (dọn S25, thêm checklist). Kết quả ở mục 4.4; câu hỏi mới C-15 |
-| 3 | Ảnh màn hình | Xong (2026-12-22) | Commit `docs: recapture screen images for spec-sync step 3`; danh sách ảnh chưa chụp ở mục 7; câu hỏi mới C-16 |
+| 3 | Ảnh màn hình | Xong (2026-12-22) | Commit `a1ccdc8f`; danh sách ảnh chưa chụp ở mục 7; câu hỏi mới C-16 |
 | 4 | screen-list và function-list | Chưa làm | |
 | 5 | Architecture, README spec, PRD | Chưa làm | |
 | 6 | ERD và data model | Chưa làm | |
