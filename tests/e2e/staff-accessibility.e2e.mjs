@@ -194,6 +194,34 @@ for (const role of ["Sales", "Sales Admin"]) {
   });
 }
 
+// BUG-72: the last request used to sit too close to Show all.
+test("Sales Admin can open design requests with full-size targets", async ({ page }) => {
+  await withSession(page, "Sales Admin", async () => {
+    const response = await page.request.get(origin + "/api/sales/pipeline?cases=1&page_size=100");
+    expect(response.ok()).toBe(true);
+    const { cases } = await response.json();
+    const lead = cases.find(item => item.kind === "consultation" && item.request_count > 8);
+    expect(lead, "Requires a demo lead with more than eight design requests").toBeTruthy();
+    await page.goto(origin + "/admin/pipeline/case/" + lead.case_id);
+    await page.getByRole("tab", { name: /Design service/ }).click();
+    const requests = page.locator(".cd-drow .cd-open");
+    await expect(requests).toHaveCount(8);
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      const sizes = await requests.evaluateAll(buttons => buttons.map(button => {
+        const { width, height } = button.getBoundingClientRect();
+        return Math.min(width, height);
+      }));
+      expect(Math.min(...sizes)).toBeGreaterThanOrEqual(24);
+      const last = requests.last();
+      await last.click();
+      await expect(last).toHaveAttribute("aria-expanded", "true");
+      await last.press("Enter");
+      await expect(last).toHaveAttribute("aria-expanded", "false");
+    }
+  });
+});
+
 // ST-REL-001. The browser supplies the order state and refuses the action. Never submit a real production command.
 test("Sales Admin sees the unsaved warning if the session ends during an order action", async ({ page }) => {
   await withSession(page, "Sales Admin", async () => {
