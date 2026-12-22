@@ -242,7 +242,7 @@ function LeadPanel({id,requestId,salesView,admin,converted,header,order,facts,co
   <aside className="case-side">
    <section className="case-card cd-activity"><h3>Activity</h3>
     <div className="cd-side-tabs" role="group" aria-label="Activity">{kinds.map(([k,v])=><button key={k} type="button" aria-pressed={side===k} onClick={()=>setSide(k)}>{v}</button>)}</div>
-    <div className="cd-stream">
+    <div className="cd-stream" role="region" aria-label="Activity history" tabIndex={0}>
      {side==="all"&&lines(feed)}
      {side==="talk"&&(detail.interactions.length?<ul className="cd-feed">{detail.interactions.map(x=><li key={x.interaction_id}><time>{when(x.occurred_at)}</time><b>{x.author_name??"—"} · {x.channel}</b><p>{x.summary}</p></li>)}</ul>:<p className="cd-empty">No contact logged yet.</p>)}
      {side==="notes"&&(detail.notes.length?<ul className="cd-feed">{detail.notes.map(n=><li key={n.note_id}><time>{when(n.created_at)}</time><b>{n.author_name}{n.pinned?" · Pinned":""}</b><p>{n.body}</p></li>)}</ul>:<p className="cd-empty">No internal note yet.</p>)}
