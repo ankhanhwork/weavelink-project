@@ -2,7 +2,7 @@
 
 ## 1. Scope
 
-This module index assigns data ownership for MFG-10 Batch, synced with `supabase/migrations/` on 2026-12-22 (spec-sync step 6). The full catalogue is `data/04-data-model.md`; this file lists the tables MFG-10 owns, their column types, the migrations that create and change them, and the foreign keys that cross the module boundary.
+This module index assigns data ownership for MFG-10 Batch, synced with `supabase/migrations/` on 2026-12-22 (spec-sync step 6; spec sync 2 the same day, migrations up to `20261222242000_batch_foreign_keys.sql`). The full catalogue is `data/04-data-model.md`; this file lists the tables MFG-10 owns, their column types, the migrations that create and change them, and the foreign keys that cross the module boundary.
 
 ## 2. Owned entities
 
@@ -10,6 +10,7 @@ This module index assigns data ownership for MFG-10 Batch, synced with `supabase
 |---|---|---|---|
 | `batch_registrations` | Business | BatchRegistration | [`data/04-data-model.md`](04-data-model.md) |
 | `batch_settings` | Business | BatchSettings | [`data/04-data-model.md`](04-data-model.md) |
+| `batch_ship_together` | Business | BatchShipTogether | [`data/04-data-model.md`](04-data-model.md) |
 | `batches` | Business | Batch | [`data/04-data-model.md`](04-data-model.md) |
 | `production_capacity_profiles` | Business | ProductionCapacityProfile | [`data/04-data-model.md`](04-data-model.md) |
 | `production_holidays` | Business | — | [`data/04-data-model.md`](04-data-model.md) |
@@ -27,8 +28,9 @@ This module index assigns data ownership for MFG-10 Batch, synced with `supabase
 | Table | Persisted attributes (column type) | Trace source |
 |---|---|---|
 | `batch_registrations` | `order_id uuid`, `batch_id uuid`, `customer_id uuid`, `quantity integer`, `needed_by date`, `state text`, `batch_subtotal_vnd bigint`, `alone_subtotal_vnd bigint`, `registered_at timestamptz`, `ready_at timestamptz`, `updated_at timestamptz` | `20261218090000_batch_production.sql`; spec-MFG-10.md §6 BatchRegistration |
-| `batch_settings` | `singleton boolean`, `targets integer[]`, `floor_percent integer`, `open_days integer`, `extension_workdays integer`, `signing_workdays integer`, `sample_response_workdays integer`, `max_sewing_days integer`, `version integer`, `updated_by_user_id uuid`, `updated_at timestamptz`, `min_orders integer`, `customer_share_pct integer`, `setup_cost_vnd bigint`, `cutting_cost_vnd bigint`, `coordination_cost_vnd bigint`, `fabric_saving_pct numeric(4, 1)` | `20261219100000_batch_settings.sql`; `20261219110000_batch_economics.sql`; spec-MFG-10.md §6 BatchSettings |
-| `batches` | `batch_id uuid`, `product_id uuid`, `material_profile_id uuid`, `fabric_color text`, `capacity_profile_id uuid`, `target integer`, `status text`, `opened_at timestamptz`, `closes_on date`, `extended boolean`, `closed_on date`, `signing_deadline date`, `confirmed_by_user_id uuid`, `confirmed_at timestamptz`, `version integer` | `20261218090000_batch_production.sql`; spec-MFG-10.md §6 Batch |
+| `batch_settings` | `singleton boolean`, `targets integer[]`, `floor_percent integer`, `open_days integer`, `extension_workdays integer`, `signing_workdays integer`, `sample_response_workdays integer`, `max_sewing_days integer`, `version integer`, `updated_by_user_id uuid`, `updated_at timestamptz`, `min_orders integer`, `customer_share_pct integer`, `setup_cost_vnd bigint`, `cutting_cost_vnd bigint`, `coordination_cost_vnd bigint`, `fabric_saving_pct numeric(4, 1)` | `20261219100000_batch_settings.sql`; `20261219110000_batch_economics.sql`; `20261222242000_batch_foreign_keys.sql`; spec-MFG-10.md §6 BatchSettings |
+| `batch_ship_together` | `shared_id uuid`, `batch_id uuid`, `order_id uuid`, `added_by_user_id uuid`, `added_at timestamptz`, `removed_at timestamptz` | `20261222232000_batch_ship_together.sql`; spec-MFG-10.md §6 BatchShipTogether; FR-009 |
+| `batches` | `batch_id uuid`, `product_id uuid`, `material_profile_id uuid`, `fabric_color text`, `capacity_profile_id uuid`, `target integer`, `status text`, `opened_at timestamptz`, `closes_on date`, `extended boolean`, `closed_on date`, `signing_deadline date`, `confirmed_by_user_id uuid`, `confirmed_at timestamptz`, `version integer` | `20261218090000_batch_production.sql`; `20261222242000_batch_foreign_keys.sql`; `20261222241000_batch_customer_notices.sql` (Shortfall/Cancelled notice trigger); spec-MFG-10.md §6 Batch |
 | `production_capacity_profiles` | `capacity_profile_id uuid`, `production_type_key text`, `material_profile_id uuid`, `daily_output_capacity integer`, `active boolean`, `version integer`, `updated_by_staff_id uuid`, `updated_at timestamptz`, `finishing_workdays integer` | `20261110132735_mfg10_r7_flexibility_capacity.sql`; `20261130092818_mfg10_profile_finishing_days.sql`; spec-MFG-10.md §6 ProductionCapacityProfile |
 | `production_holidays` | `holiday_on date`, `label text` | `20261219100000_batch_settings.sql`; spec-MFG-10.md §5.2 |
 | `batch_memberships` | `batch_membership_id uuid`, `batch_id uuid`, `order_id uuid`, `assigned_at timestamptz`, `released_at timestamptz`, `started_at timestamptz`, `active boolean`, `lock_start_version integer` | `20261110145411_mfg10_r7_production_planning.sql`; spec-MFG-10.md v4.2 |
@@ -48,8 +50,14 @@ This module index assigns data ownership for MFG-10 Batch, synced with `supabase
 | `batch_memberships.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261110145411_mfg10_r7_production_planning.sql`. |
 | `batch_registrations.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261218090000_batch_production.sql`. |
 | `batch_registrations.batch_id` | `batches.batch_id` | Foreign key in `supabase/migrations/20261218090000_batch_production.sql`. |
+| `batch_settings.updated_by_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261222242000_batch_foreign_keys.sql`. |
+| `batch_ship_together.batch_id` | `batches.batch_id` | Foreign key in `supabase/migrations/20261222232000_batch_ship_together.sql`. |
+| `batch_ship_together.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261222232000_batch_ship_together.sql`. |
+| `batch_ship_together.added_by_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261222232000_batch_ship_together.sql`. |
 | `batches.product_id` | `products.product_id` | Foreign key in `supabase/migrations/20261218090000_batch_production.sql`. |
 | `batches.capacity_profile_id` | `production_capacity_profiles.capacity_profile_id` | Foreign key in `supabase/migrations/20261218090000_batch_production.sql`. |
+| `batches.material_profile_id` | `material_profiles.material_profile_id` | Foreign key in `supabase/migrations/20261222242000_batch_foreign_keys.sql`. |
+| `batches.confirmed_by_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261222242000_batch_foreign_keys.sql`. |
 | `flexible_preferences.quote_id` | `order_quotes.quote_id` | Foreign key in `supabase/migrations/20261110135703_mfg10_r7_flexible_terms.sql`. |
 | `individual_production_plans.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261110145411_mfg10_r7_production_planning.sql`. |
 | `individual_production_plans.approved_by_staff_id` | `staff_accounts.staff_account_id` | Foreign key in `supabase/migrations/20261110145411_mfg10_r7_production_planning.sql`. |
@@ -68,7 +76,7 @@ This module index assigns data ownership for MFG-10 Batch, synced with `supabase
 
 ## 5. Diagram check
 
-The canonical Mermaid ERD is `data/03-erd.mmd`; `data/04-data-model.md` embeds a verbatim copy. This module's business tables appear as entities: `BATCH_REGISTRATIONS`, `BATCH_SETTINGS`, `BATCHES`, `PRODUCTION_CAPACITY_PROFILES`, `PRODUCTION_HOLIDAYS`. Left out of the ERD as legacy or technical tables: `batch_memberships`, `flexible_preferences`, `individual_production_plans`, `production_batches`, `production_notice_settings`, `production_readiness`, `production_risk_notices`, `production_wait_notices`. Who-did-it foreign keys and extra file links are listed in section 4 but not drawn. The ERD was checked with Mermaid 11.17.2 on 2026-12-22.
+The canonical Mermaid ERD is `data/03-erd.mmd`; `data/04-data-model.md` embeds a verbatim copy. This module's business tables appear as entities: `BATCH_REGISTRATIONS`, `BATCH_SETTINGS`, `BATCH_SHIP_TOGETHER`, `BATCHES`, `PRODUCTION_CAPACITY_PROFILES`, `PRODUCTION_HOLIDAYS`. Left out of the ERD as legacy or technical tables: `batch_memberships`, `flexible_preferences`, `individual_production_plans`, `production_batches`, `production_notice_settings`, `production_readiness`, `production_risk_notices`, `production_wait_notices`. Who-did-it foreign keys and extra file links are listed in section 4 but not drawn. The ERD was checked with Mermaid 11.17.2 on 2026-12-22.
 
 ## 6. Normalization and rule enforcement
 
@@ -82,6 +90,7 @@ The authoritative schema is `supabase/migrations/` (schema `app_private`). The s
 |---|---|
 | `batch_registrations` | None yet (C-19). |
 | `batch_settings` | None yet (C-19). |
+| `batch_ship_together` | None yet (C-19). |
 | `batches` | None yet (C-19). |
 | `production_capacity_profiles` | `31_production_capacity_profiles.csv` |
 | `production_holidays` | None yet (C-19). |

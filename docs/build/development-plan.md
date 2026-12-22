@@ -9,8 +9,8 @@ The team uses this development plan instead of the Spec Kit `spec.md` / `plan.md
 | Spec Kit artefact | WeaveLink location | Content and current figures |
 |---|---|---|
 | Constitution | [`.specify/memory/constitution.md`](../../.specify/memory/constitution.md) | Five principles, v1.0.0. Checked against current practice in §0.2. |
-| Spec | [`docs/spec/`](../spec/README.md) and [`docs/prd.md`](../prd.md) | 12 module specs `specs/spec-MFG-01..12.md` (FR, BR, user stories, acceptance criteria); 57 screen specs `screens/S01..S57` (54 on the website); [function list](../spec/docs/function-list.md) 120 function IDs (114 active, 6 retired); [screen list](../spec/docs/screen-list.md); [use cases](../spec/docs/architecture/use-case.md) 53 (52 active). PRD holds the MVP labels. |
-| Data model | [`data/`](../../data/README.md) | ERD and data model from 183 migrations: 102 tables (74 business, 12 legacy, 16 technical). Seed `data/seed/` still follows the 2026-11 model (C-19 in [spec-sync](spec-sync.md#8-cần-hỏi)). |
+| Spec | [`docs/spec/`](../spec/README.md) and [`docs/prd.md`](../prd.md) | 12 module specs `specs/spec-MFG-01..12.md` (FR, BR, user stories, acceptance criteria); 59 screen specs `screens/S01..S59` (55 on the website); [function list](../spec/docs/function-list.md) 123 function IDs (117 active, 6 retired); [screen list](../spec/docs/screen-list.md); [use cases](../spec/docs/architecture/use-case.md) 54 (53 active). PRD holds the MVP labels. |
+| Data model | [`data/`](../../data/README.md) | ERD and data model from 203 migrations: 107 tables (79 business, 12 legacy, 16 technical). Seed `data/seed/` still follows the 2026-11 model (C-19 in [spec-sync](spec-sync.md#8-cần-hỏi)). |
 | Plan | This file, §0.3 (current architecture); stack history in §2–§4, §8 | |
 | Tasks | This file, §0.4 (task list) and §0.5 (traceability module → FR → task → test case) | |
 | Research, quickstart | `README.md`, AGENTS.md §3 (safe commands) | No `quickstart.md` exists (see §0.2). |
@@ -39,7 +39,7 @@ Browser ──► Storefront (Next.js, apps/storefront, Vercel)      Staff CRM (
                │  route handlers: session, ownership, input        │  route handlers: session, role checks
                └──────────────► packages/auth, packages/domain ◄───┘
                                    │
-         Supabase PostgreSQL (schema app_private, 102 tables, RLS, pg_cron every 5 min)
+         Supabase PostgreSQL (schema app_private, 107 tables, RLS, pg_cron every 5 min)
          Supabase Auth (passwords, sessions, the only sender of email)
          Supabase Storage (private artwork, design files, contract PDFs, exports)
                                    │
@@ -52,7 +52,7 @@ Browser ──► Storefront (Next.js, apps/storefront, Vercel)      Staff CRM (
 | Runtime | Node.js 24.x (`engines`), npm 11.12.1 workspaces | root `package.json` |
 | Web and server | Next.js App Router 16.4.6, React 19.3.1, TypeScript 5.9.3; three.js 0.187.0 for 3D mockups; pdf-lib, exceljs, pg | `apps/*/package.json` |
 | Shared code | `packages/auth` (sign-in, sessions, recovery, notifications, telemetry); `packages/domain` (`address`, `analytics`, `catalog`, `design`, `orders`, `production`). Sales, contract, staff-account and system logic sits in `apps/staff/src/lib/`; storefront order, design and catalog logic in `apps/storefront/src/lib/`. | folders |
-| Database | Supabase PostgreSQL, 183 migration files in `supabase/migrations/`; 42 rollback-only SQL checks in `supabase/tests/` (run by hand, results in the build log). The live database and the repo migrations differ (C-21). | `supabase/` |
+| Database | Supabase PostgreSQL, 203 migration files in `supabase/migrations/`; 42 rollback-only SQL checks in `supabase/tests/` (run by hand, results in the build log). The live database and the repo migrations differ (C-21). | `supabase/` |
 | Pages | 72 `page.tsx` and 105 API `route.ts` across both apps; staff `/` redirects by role; `/mockup-3d` is a prototype | `apps/*/src/app` |
 | Payment | Simulated inside the app (`Simulate success / failure`); no VNPay or bank call | MFG-06 |
 | Email | Supabase Auth only (verification, recovery, email change, staff invitation). Business events are in-app notifications | MFG-01, MFG-12 |
@@ -139,7 +139,7 @@ Last full automated run in the build log: `npm test` 498/498, typecheck and both
 | TX-3 | Cross-cutting | Fix reliability defects BUG-39 to BUG-44 | Partial | [Staff BUG-40](../testing/test_evidence/staff/bug_report.md) merged in #201. Related BUG-51–53 fixed locally in `493814dc`. | Repeat ST-REL-001 independently. BUG-39 and BUG-41–44 remain separate. BUG-44 needs C-06 / C-10 decision. |
 | TX-4 | Cross-cutting | Fix AI defects BUG-45 to BUG-48 | Not started | Defect registers | — |
 | TX-5 | Cross-cutting | Bring repo migrations and the live database into line | Not started | spec-sync §4.7 | C-21 |
-| TX-6 | Cross-cutting | Regenerate seed, SQLite schema and data checker for 102 tables, or keep the 2026-11 package | Not started | `check_data_package.py` FAIL | C-19 |
+| TX-6 | Cross-cutting | Regenerate seed, SQLite schema and data checker for 107 tables, or keep the 2026-11 package | Not started | `check_data_package.py` FAIL | C-19 |
 | TX-7 | Cross-cutting | Update `tools/aut_cases.mjs` and the case registers to current tests | Not started | `node tools/aut_cases.mjs --check` fails (6 files unmapped) | C-24 |
 | TX-8 | Cross-cutting | UAT and final regression on the release commit (R10) | Partial | [Staff UAT](../testing/test_evidence/staff/test_report.md#staff-uat-on-2026-12-22). ST-UAT-001–004 PASS. ST-UAT-005 hosted reads restored. [ST-E2E-003 local regression](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md) PASS. | Add screenshots and independently verify the Staff fixes on a build containing them. BUG-50 UI deployment, SF-UAT-001, independent acceptance and C3-13 rerun on the release SHA remain open. |
 

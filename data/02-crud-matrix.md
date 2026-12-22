@@ -2,7 +2,7 @@
 artifact: CRUD Matrix
 step: S2
 generated: 2026-09-28
-synced: 2026-12-22 (spec-sync step 6, checked against supabase/migrations/ and the application code)
+synced: 2026-12-22 (spec-sync step 6, checked against supabase/migrations/ and the application code); spec sync 2 on 2026-12-22 (Claude, for Long): migrations up to 20261222242000_batch_foreign_keys.sql
 sources: supabase/migrations/; docs/spec/docs/function-list.md; docs/spec/specs/spec-MFG-01.md through spec-MFG-12.md; docs/spec/screens/S01 through S50
 ---
 
@@ -106,6 +106,8 @@ Ops apply to persisted logical records. Entity names follow `data/01-entity-dict
 | F-PROD-017 Sales product list | Product | R | `spec-MFG-04.md §5 FR-028` |
 | F-PROD-006/008 Save product | PrintShape, ProductVariantImage | C,U,D (per version) | `spec-MFG-04.md §5 FR-006/008`; `S19-product-design-rules.md §3` |
 | F-PROD-001/002 View catalogue | ProductVariantImage, SubcategoryModelImage | R | `spec-MFG-04.md §5.6.1/5.6.3` |
+| F-PROD-001/002 View catalogue | ProductEnglishCopy, MaterialProfile (English copy) | R | `spec-MFG-04.md §5.2 BR-021`; English storefront; `product_english_copy`, `material_profiles.english` (`20261222055118_catalog_english_content.sql`) |
+| F-PROD-006/008 Save product | ProductEnglishCopy | C (per version) | `spec-MFG-04.md §5 FR-006`; BR-021; saved with each new product version; `20261222055118_catalog_english_content.sql` |
 | F-DES-001 Design workspace | Product | R | `spec-MFG-05.md §5 FR-001` |
 | F-DES-001 Design workspace | PrintArea | R | `S20-design-tool.md §3` |
 | F-DES-002 Preview design | Asset | R | `spec-MFG-05.md §5 FR-002` |
@@ -145,13 +147,14 @@ Ops apply to persisted logical records. Entity names follow `data/01-entity-dict
 | F-DES-022 No-print zone check | PrintShape | R | `spec-MFG-05.md §5 FR-022` |
 | F-DES-022 No-print zone check | DesignPlacement | R | `spec-MFG-05.md §5 FR-022` |
 | F-DES-010 Publish final design | FinalDesignFile | C,U | `spec-MFG-05.md §6 FinalDesignFile`; `design_version_mockups` |
-| F-DES-013 Cancel request | DesignServiceCancellation | C,U | `spec-MFG-05.md §6 DesignServiceCancellation`; cancellation after assignment |
+| F-DES-013 Cancel request | DesignServiceCancellation | C,U | `spec-MFG-05.md §6 DesignServiceCancellation`; cancellation after assignment or after a design fee was accepted; with a fee the Customer pays (Paid) and Sales Admin confirms (Approved), with no fee it is Approved at once (`20261222240000_cancel_pay_then_confirm.sql`) |
 | F-DES-013 Cancel request | PaymentTransaction | C | `spec-MFG-05.md §6 DesignServiceCancellation`; simulated SERVICE_FEE payment |
 | F-PAY-001 Order workflow model | Design | R | `spec-MFG-06.md §5 FR-001` |
 | F-PAY-001 Order workflow model | Product | R | `spec-MFG-06.md §5 FR-001` |
 | F-PAY-002 Create quote | Quote | C | `spec-MFG-06.md §5 FR-002` |
 | F-PAY-002 Create quote | ProductVersion | R | `spec-MFG-06.md §5 FR-002` |
 | F-PAY-002 Create quote | DesignVersion | R | `spec-MFG-06.md §5 FR-002` |
+| F-PAY-002 Create quote | QuoteRequest | C,R | `spec-MFG-06.md §5 FR-002`; above the product's capacity the Customer asks Dony for a price (`20261222120000_dony_quote_requests.sql`); the quote built from a Dony price sets `order_quotes.quote_request_id` |
 | F-PAY-003 Create/advance order | Order | C,U | `spec-MFG-06.md §5 FR-003` |
 | F-PAY-003 Create/advance order | OrderBuyerId | C | `spec-MFG-06.md` Owner decisions 2026-12-18; `S33-order-summary.md` Owner decisions 2026-12-18 |
 | F-PAY-003 Create/advance order | Quote | C,U | `spec-MFG-06.md §5.2 BR-015`; sample-revision quote (`order_quotes.revision_cycle`, `replaces_quote_id`) |
@@ -159,6 +162,7 @@ Ops apply to persisted logical records. Entity names follow `data/01-entity-dict
 | F-PAY-003 Create/advance order | FinalDesignFile | R | `spec-MFG-05.md §6 FinalDesignFile` |
 | F-PAY-003 Create/advance order | ProductionSample | C,U | `spec-MFG-06.md §5 FR-003` |
 | F-PAY-003 Create/advance order | OrderTimelineEvent | C | `spec-MFG-06.md §5.2 BR-010` |
+| F-PAY-003 Create/advance order | QuoteRequest | R | Order at exactly the Dony price while it is valid; the request then shows Ordered |
 | F-PAY-004 Start payment | PaymentTransaction | C | `spec-MFG-06.md §5 FR-004` |
 | F-PAY-004 Start payment | Order | R | `spec-MFG-06.md §5 FR-004` |
 | F-PAY-005 Reconcile/refund | PaymentTransaction | R,U | `spec-MFG-06.md §5 FR-005` |
@@ -173,6 +177,7 @@ Ops apply to persisted logical records. Entity names follow `data/01-entity-dict
 | F-PAY-007 Cancellation and cancellation request | PaymentTransaction | C | `spec-MFG-06.md §5 FR-007`; SERVICE_FEE payment |
 | F-PAY-007 Cancellation and cancellation request | RefundRecord | C | `spec-MFG-06.md §6 OrderRefund` |
 | F-PAY-007 Cancellation and cancellation request | OrderTimelineEvent | C | `spec-MFG-06.md §5 FR-007` |
+| F-PAY-007 Cancellation and cancellation request | DesignServiceCancellation | C,U | Order with a Dony design or a sample (`cancellation_required`): pay the fee, then Sales Admin confirms; no fee cancels the order at once (`20261222240000_cancel_pay_then_confirm.sql`) |
 | F-PAY-008 Order timer | Order | R,U | `spec-MFG-06.md §5 FR-008`; `run_order_timers` |
 | F-PAY-008 Order timer | OrderTimelineEvent | C | `spec-MFG-06.md §5 FR-008` |
 | F-PAY-008 Order timer | CancellationRequest | U | `spec-MFG-06.md §5 FR-008`; unpaid approved requests expire |
@@ -220,6 +225,13 @@ Ops apply to persisted logical records. Entity names follow `data/01-entity-dict
 | F-SALES-009 Case page | SalesCaseFirstOrder | C,R | `spec-MFG-08.md §5 FR-009`; `sales_case_first_orders` |
 | F-SALES-010 CRM customer directory | User | R | `spec-MFG-08.md §5 FR-010`; `S55`/`S56` |
 | F-SALES-010 CRM customer directory | CustomerAssignment | R | `spec-MFG-08.md §5 FR-010` |
+| F-SALES-003 Assign/reassign (`add_lead`) | User | C | `spec-MFG-08.md §5 FR-003`; BR-014; S27; a new email creates an unactivated Customer account (`users.invited_at`) and the link can be resent to a corrected email (`20261222160000_lead_account_invite.sql`) |
+| F-SALES-003 Assign/reassign (`add_lead`) | Consultation | C,U | `spec-MFG-08.md §5 FR-003`; S27; need, product, quantity, date, organization, contact title and phone, optional source (`20261222150000_add_lead_form.sql`, `20261222190000_simpler_gates.sql`) |
+| F-SALES-011 Quote requests | QuoteRequest | R,U | `spec-MFG-08.md §5 FR-011`; quote cards on S27/S28 and S54; only Sales Admin writes the price (`staff_price_quote`) |
+| F-SALES-011 Quote requests | QuoteRequestPrice | C,R | `spec-MFG-08.md §5 FR-011`; written by trigger each time the Sales Admin prices a request (`20261222180000_quote_history.sql`) |
+| F-SALES-001 Admin pipeline | BatchRegistration, BatchShipTogether | R | Merge badge on order cards (`order_merge_status`, `20261222232000_batch_ship_together.sql`) |
+| F-SALES-008 Pipeline actions (`edit_contact`) | Consultation | U | `spec-MFG-08.md §5 FR-008`; contact phone, organization, contact title and source while the lead is open (`sales_update_contact`, `20261222170000_edit_lead_contact.sql`) |
+| F-SALES-011 Quote requests | Quote | R | `spec-MFG-08.md §5 FR-011`; price history of the lead on S54 (`sales_quote_history`) |
 | F-CONTR-001 Find templates | ContractTemplate | R | `spec-MFG-09.md §5 FR-001` |
 | F-CONTR-001 Find templates | Order | R | `spec-MFG-09.md §5 FR-001` |
 | F-CONTR-002 Preview template | ContractTemplate | R | `spec-MFG-09.md §5 FR-002` |
@@ -249,6 +261,8 @@ Ops apply to persisted logical records. Entity names follow `data/01-entity-dict
 | F-MER-004 Production planning console | BatchSettings | R,U | `spec-MFG-10.md §6 BatchSettings`; Settings tab |
 | F-MER-004 Production planning console | ProductionHoliday | C,R,D | `spec-MFG-10.md §6 BatchSettings`; holiday list |
 | F-MER-004 Production planning console | ProductionCapacityProfile | C,R,U | `spec-MFG-10.md §6 ProductionCapacityProfile` |
+| F-MER-008 Add paid order to a batch run | BatchShipTogether | C,R,U | `spec-MFG-10.md §5 FR-009`; "Extra orders" tab: Sales Admin adds or removes a paid order in the batch run; the order keeps its price and date (`20261222232000_batch_ship_together.sql`) |
+| F-MER-004 Production planning console | Order | R | Paid orders that fit the batch's product, material and colour |
 | F-MER-005 Batch economics estimate | Batch | R | `spec-MFG-10.md §5 FR-005` |
 | F-MER-005 Batch economics estimate | BatchSettings | R | `spec-MFG-10.md §5 FR-005` |
 | F-MER-006 Batch close and confirmation | Batch | U | `spec-MFG-10.md §5 FR-006` |
@@ -258,6 +272,7 @@ Ops apply to persisted logical records. Entity names follow `data/01-entity-dict
 | F-MER-007 Batch status notice and order-alone switch | BatchRegistration | R,U | `spec-MFG-10.md §5 FR-007` |
 | F-MER-007 Batch status notice and order-alone switch | Order | U | `spec-MFG-10.md §6 Order alone switch` |
 | F-MER-007 Batch status notice and order-alone switch | OrderTimelineEvent | C | `spec-MFG-10.md §6 Order alone switch`; `BatchLeftOrderAlone` |
+| F-MER-007 Batch status notice and order-alone switch | OutboxEvent, Notification | C | One notice per Customer when a batch becomes Shortfall or Cancelled (trigger `batch_customer_notice`, `20261222241000_batch_customer_notices.sql`) |
 | F-DA-001 Dashboard | AnalyticsResult | C,R | `spec-MFG-11.md §5 FR-001`; `spec-MFG-11.md §6` |
 | F-DA-001 Dashboard | Order, OrderTimelineEvent, PaymentTransaction | R | `spec-MFG-11.md §5.4`; AnalyticsEvent has no table |
 | F-DA-002 Metric detail | AnalyticsResult | C,R | `spec-MFG-11.md §5 FR-002` |
@@ -283,14 +298,14 @@ Ops apply to persisted logical records. Entity names follow `data/01-entity-dict
 
 | Entity | Created by | Read by | Updated by | Deleted by |
 |---|---|---|---|---|
-| User | F-USER-002, F-ACC-004 | F-USER-001/004/005/008, F-PROF-001/002/004, F-ACC-009, F-SALES-010 | F-USER-011, F-PROF-003/005 | — |
+| User | F-USER-002, F-ACC-004, F-SALES-003 (`add_lead`) | F-USER-001/004/005/008, F-PROF-001/002/004, F-ACC-009, F-SALES-010 | F-USER-011, F-PROF-003/005 | — |
 | StaffAccount | F-ACC-004 | F-USER-004/005, F-ACC-001/002/005/007 | F-ACC-006/008 | Soft-delete through F-ACC-008 |
 | Session | F-USER-005 (Supabase Auth) | — | F-USER-006/011, F-PROF-005, F-ACC-006/008 | — |
 | OneTimeToken | F-USER-003/009, F-PROF-003 | F-USER-010 | F-USER-003/009/011 | — |
 | Notification | Owning outbox projection | F-USER-012 | F-USER-013 | — |
 | OutboxEvent | Notification-producing functions | Worker projection | Delivery worker | — |
 | StaffInvitation | F-ACC-003/004 | — | F-ACC-003 | — |
-| Product and normalized children | F-PROD-006 | F-PROD-001..014, F-DES-001/002, F-PAY-001/002 | F-PROD-008/011 | Draft hard-delete only; otherwise archive |
+| Product and normalized children (incl. ProductEnglishCopy) | F-PROD-006 | F-PROD-001..014, F-DES-001/002, F-PAY-001/002 | F-PROD-008/011 | Draft hard-delete only; otherwise archive |
 | Asset/ProductImage | Upload/save/generate functions | Product, design, contract and evidence functions | Scan/lifecycle processing | No unsupported deletion rule |
 | SearchSynonymSet | Repository file (no table) | F-PROD-012 | Code change | — |
 | CatalogCategory/CompareGroup | Seed; F-PROD-016 | F-PROD-001/003/013/016 | F-PROD-016 | Never deleted |
@@ -299,11 +314,12 @@ Ops apply to persisted logical records. Entity names follow `data/01-entity-dict
 | PrintMethod/MaterialProfile | Seed/reference source | F-PROD-013/014 | Administration not specified | — |
 | Design/DesignVersion/Placement | F-DES-003/010/019 | F-DES-004/015/016/022, F-PAY-001/002 | F-DES-010/020 | — |
 | FinalDesignFile | F-DES-010 | F-DES-004, F-PAY-003 | F-DES-010 | — |
-| DesignServiceCancellation | F-DES-013 | Design request views, Sales Admin | F-DES-013 | — |
+| DesignServiceCancellation | F-DES-013, F-PAY-007 | Design request and order views, Sales Admin | F-DES-013, F-PAY-007 (Sales Admin confirms a paid fee) | — |
 | DesignRequest | F-DES-006 | F-DES-004/009, F-ACC-007, F-SALES-009 | F-DES-007/012/013, F-SALES-003 | — |
 | DesignFeedback/StaffReply/CustomerApproval (legacy) | No longer created (F-DES-017/018/021 retired) | Design detail views | — | — |
 | CustomerProvidedConfirmation | F-DES-020 | Design detail views | Append-only | — |
 | Quote (sizes in `request_json`) | F-PAY-002, F-PAY-003 (sample revision) | F-PAY-003, F-MER-001/003 | F-PAY-003 | — |
+| QuoteRequest/QuoteRequestPrice | F-PAY-002; price rows by trigger (F-SALES-011) | F-PAY-002/003, F-SALES-011 | F-SALES-011 (Sales Admin price) | Price rows go with the request |
 | Order (sizes in `size_quantities`) | F-PAY-003 | F-PAY-004/006/008, F-ORD-001/002/005, F-SALES-009, contract and batch functions | Payment, cancellation, timer, fulfilment, contract and batch functions | — |
 | OrderDesignFiles | F-PAY-003 | F-ORD-002, staff order pages | F-PAY-003 | — |
 | CancellationRequest | F-PAY-007 | F-ORD-002, Sales Admin order pages | F-PAY-007/008 | — |
@@ -311,12 +327,13 @@ Ops apply to persisted logical records. Entity names follow `data/01-entity-dict
 | ProductionSample | F-PAY-003 | Order detail/contract generation | F-PAY-003 | — |
 | PaymentTransaction/RefundRecord | F-PAY-004/005/007, F-DES-013 | F-PAY-005/006, F-ORD-002, F-DA-001 | F-PAY-005 | — |
 | OrderTimelineEvent | Order/payment/fulfilment transitions | F-ORD-002, analytics projection | Append-only | — |
-| Consultation and CRM children | F-SALES-003/008 or approved S27 lead action | F-SALES-001/002/005/006/007 | F-SALES-003/008 | — |
+| Consultation and CRM children | F-SALES-003/008 or approved S27 lead action | F-SALES-001/002/005/006/007 | F-SALES-003/008/009 | — |
 | ContractTemplate | F-CONTR-006 | F-CONTR-001/002 | F-CONTR-006 | Archive only |
 | Contract/SignatureEvidence | F-CONTR-003/004/007/008, F-MER-006 | F-ORD-002 and contract views | F-CONTR-004/007/008 | Void/supersede only |
 | SigningChallenge | F-CONTR-008 | F-CONTR-008 | F-CONTR-008 (used once) | Expires after 10 minutes |
 | SalesCaseFirstOrder | F-SALES-009 | F-SALES-009 | — | — |
 | Batch/BatchRegistration | F-MER-003 | F-MER-001/004/005/007, F-PAY-008 | F-MER-003/006/007, F-PAY-008 | — |
+| BatchShipTogether | F-MER-004 | F-MER-004, F-SALES-001 | F-MER-004 (removal sets `removed_at`) | — |
 | BatchSettings/ProductionHoliday | Seed; F-MER-004 | F-MER-001/002/004/005 | F-MER-004 | Holidays can be removed |
 | FlexiblePreference (legacy) | No longer created | Order detail of older orders | — | — |
 | ProductionReadiness/IndividualProductionPlan/ProductionBatch/BatchMembership (legacy) | No longer created | Order detail of older orders | — | — |
@@ -352,3 +369,5 @@ Ops apply to persisted logical records. Entity names follow `data/01-entity-dict
 | Retired function | F-SYS-003..005 | Surplus entities | Backup and RestoreJournal have no table (retired 2026-12-22). |
 | Entity with no function | Legacy v4.2 production tables | Surplus entities | `flexible_preferences`, `production_readiness`, `individual_production_plans`, `production_batches`, `batch_memberships` and the three notice tables stay for older orders only (`20261218090000_batch_production.sql`). |
 | Entity with no C/U/D | AnalyticsEvent | Surplus entity | No table; analytics reads `orders`, `order_events`, `payment_attempts` and the attribution tables directly. |
+| New function | F-SALES-011 Quote requests | Function list | Declared in `spec-MFG-08.md §5 FR-011` (spec sync 2); Added to `docs/spec/docs/function-list.md` in spec sync 2. |
+| Function without its own ID | BatchShipTogether ("Extra orders" tab, MFG-10 FR-009) | Missing function | Added as F-MER-008 in spec sync 2. |

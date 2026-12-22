@@ -10,7 +10,7 @@
 | Belongs to module | [MFG-10](../specs/spec-MFG-10.md) (Batch v5.1), [MFG-06](../specs/spec-MFG-06.md) |
 | Route | `/orders/merge?quote_id={id}[&design_id={id}]`; `quote_id` is required (404 otherwise); without a session the page redirects to `/login?return_to=…` |
 | Mockup image | `img/S31-01-production-option.png` |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2). The page is active again: it is the batch choice step of MFG-10 v5.1. |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). The page is active again: it is the batch choice step of MFG-10 v5.1. Updated 2026-12-22 by Claude (spec sync 2, for Long): checkout header and price summary, new wording, availability check, policy `batch-2026-12-22`. |
 
 
 ## 1. Purpose
@@ -23,25 +23,27 @@
 
 ![S31 screen mockup](img/S31-01-production-option.png)
 
-The image shows the retired v4 merge choice; written requirements take precedence.
+The image shows the retired v4 merge choice and is out of date; written requirements take precedence.
 
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Breadcrumb and heading | Heading | "My orders / Choose production option"; "Order alone or join a batch" | Yes | — |
-| 2 | Explanation | Text | "A batch sews several small orders of the same garment, fabric and colour together, so you pay less per garment. Your print stays your own. Joining is free: you sign and pay the deposit only after the batch closes. Until then the delivery date is an estimate." | Yes | — |
-| 3 | When do you need the garments? | Date | "Enter your date to see which batches can deliver in time." | For joining | From tomorrow. Batches whose estimated delivery is later are not offered. |
-| 4 | Order alone | Radio card | Total; "Production starts right after your deposit." | Default | — |
-| 5 | Batch options | Radio cards | "Join Batch {target}" ("{ready} ready · {reserved} waiting · target {target}") or "Start a new Batch {target}" ("New batch · target {target}"); price; "Save {amount}"; "Closes {date} · delivery ~{date}" | No | Only batches whose target is above the order quantity (Batch 50: 10–49, Batch 100: 10–99, Batch 300: 10–299). "No batch can deliver by this date. Order alone, or choose a later date." |
-| 6 | Batch policy | Scroll panel + checkbox | Policy `batch-2026-12-20`; "I have read and agree to the Batch policy." | When joining | "Tick “I have read and agree” to join." |
-| 7 | Your choice | Side panel | Chosen option, total ("Includes shipping, tax and fees."), "Continue" / "Join batch and continue" | Yes | Disabled while saving or until the policy is accepted. |
+| 1 | Checkout header | Heading | Shared checkout header: breadcrumb "My orders / Quotation", kicker "My account", heading "Quotation", subtitle "Order alone or join a batch" | Yes | — |
+| 2 | Explanation | Text | "Save by sharing a production run with orders using the same garment, fabric and colour. Your print stays unique. Joining is free. You sign and pay the deposit after the batch closes. Until then, delivery dates are estimates." | Yes | — |
+| 3 | When do you need the garments? | Date | "Enter your date to see which batches can deliver in time." Changing the date clears the listed batches, selects Order alone and shows "Checking availability…" until the new options load. | For joining | From tomorrow. Batches whose estimated delivery is later are not offered. |
+| 4 | Order alone | Radio card | Quote total; "Production starts right after your deposit." | Default | — |
+| 5 | Batch options | Radio cards | "Join Batch {target}" ("{ready} ready · {reserved} waiting · target {target}") or "Start a new Batch {target}" ("New batch · target {target}"); price (batch merchandise subtotal + shipping, tax, design fee and sample fee); "You save {amount}" when the batch subtotal is below the order-alone subtotal; "Closing date · {date}"; "Estimated delivery · {date}" | No | Only batches whose target is above the order quantity (Batch 50: 10–49, Batch 100: 10–99, Batch 300: 10–299). "No batch can deliver by this date. Order alone, or choose a later date." |
+| 6 | Batch policy | Scroll panel + checkbox | "Batch policy"; "Please read the full policy before you join. Version batch-2026-12-22."; nine sections from `batchPolicySections` with figures from the live batch settings; "I have read and agree to the Batch policy." | When joining | "Tick “I have read and agree” to join." |
+| 7 | Your quote | Side panel | Shared checkout price summary: "Your quote", product name, Total quantity, Price per garment (when it divides evenly), Merchandise subtotal, Flexible discount, Shipping, Tax, Design service fee, Sample fee (when a sample applies), Total, "Quote expires {date time}". With a batch picked, the subtotal and total are the batch figures. Below: the chosen option name and "Continue" / "Join batch and continue" | Yes | Disabled while saving, while availability is being checked, or until the policy is accepted. |
 
 ## 4. States
 
 | State | What the user sees | Trigger |
 |---|---|---|
 | Loading | "Loading…" | Quote and batch options load |
+| Checking availability | "Checking availability…"; no batch listed; continue disabled | Needed-by date changed, options reloading |
+| No batch fits | "No batch can deliver by this date. Order alone, or choose a later date." | Options loaded with none fitting the date |
 | Save failed | "Could not save your choice." | Server error |
 | Quote missing | "Could not load the quote." | Invalid or expired quote |
 
@@ -59,7 +61,7 @@ The image shows the retired v4 merge choice; written requirements take precedenc
 | SR-001 | Check access and ownership on the server; never trust submitted customer, role, price, stage or status values. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
 | SR-003 | Joining a batch is a free registration; the contract and the 50% deposit follow after the batch closes. | MFG-10 |
-| SR-004 | Joining requires the accepted policy version and a needed-by date. | MFG-10 |
+| SR-004 | Joining requires the accepted policy version (`batch-2026-12-22`) and a needed-by date. | MFG-10 US-1.5 |
 
 ### Acceptance scenarios
 

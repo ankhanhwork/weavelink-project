@@ -7,9 +7,9 @@
 | Actor | Guest with single-use token |
 | Priority | Must (MVP) |
 | Belongs to module | [MFG-01](../specs/spec-MFG-01.md) |
-| Route | `/reset-password` (Customer storefront only; opened from the reset link or with the emailed 6-digit code) |
+| Route | `/reset-password` (Customer storefront only; opened from the reset link or with the emailed 6-digit code); `/activate` (§3.2, account Dony created) |
 | Mockup image | img/S07-01-customer-reset-password.png |
-| Status | Resolved implementation specification |
+| Status | Resolved implementation specification; spec sync 2 (2026-12-22, Claude for Long): §3.2 Activate your account (`/activate`) |
 
 
 ## 1. Purpose
@@ -26,6 +26,8 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 ## 3. Element inventory
 
+### 3.1 Reset password (`/reset-password`)
+
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
 | 1 | Screen heading | Heading | Breadcrumb "Sign in › Set a new password"; heading "Set a new password"; text "Create a new password for your Dony account to continue accessing your orders and designs." | Yes | Static route title. |
@@ -39,6 +41,18 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | 9 | Request a new link | Link | Shown until success | Yes | Destination: S06. |
 | 10 | Help note | Static text | "This reset link or 6-digit code is valid for 30 minutes and can only be used once." | Yes | Static. |
 | 11 | API errors | Red alert | Standard error envelope | Conditional | 422 invalid input or weak password; 409 `INVALID_TOKEN` "This link or code is invalid or expired. Request a new reset email."; 503 temporarily unavailable. All secret fields and the code are cleared after each attempt. |
+
+### 3.2 Activate your account (`/activate`)
+
+Opened from the email Dony sends when a Sales Admin adds a lead with a new email, or again when that person tries to sign up or recover the password before activating (MFG-01 US-7, FR-014). Its screen is [S59](S59-activate-account.md) (function F-USER-014).
+
+| # | Element | Type | Content / data source | Required | Validation |
+|---|---|---|---|---|---|
+| 12 | Heading | Heading | "Activate your account"; "Dony created this account after you contacted us. Choose your own password to follow quotes, designs and orders. If you did not contact Dony, ignore the email." | Yes | Static. |
+| 13 | Email + 6-digit code | Email input, numeric input | Shown only when the page was opened without the link session (the link's access token is read from the address and removed) | Conditional | Valid email (≤254); exactly 6 digits. |
+| 14 | New password / Repeat the password | Secret inputs | "New password (at least 12 characters)" | Yes | 12–128 characters; must match ("The two passwords do not match."). |
+| 15 | Activate account | Primary action | "Saving…" while pending | Yes | On success the account is verified and the browser opens S05 `/login?verified=1`. |
+| 16 | Errors | Red alert | Server message | Conditional | 409 `INVALID_TOKEN` "This link or code is invalid or expired. Ask Dony to send a new one."; 422 invalid input; 429 rate limited; "Activation is temporarily unavailable. Try again later." |
 
 ## 4. States
 

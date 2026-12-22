@@ -9,14 +9,14 @@
 | Belongs to module | [MFG-05](../specs/spec-MFG-05.md) |
 | Route | `/designs/new?product_id={id}[&design_id={id}][&mode=design\|mockups\|try-on][&return_to=…]` |
 | Mockup image | img/S20-01-design-tool.png |
-| Status | Resolved implementation specification; synced with the website 2026-12-22 |
+| Status | Resolved implementation specification; synced with the website 2026-12-22; spec sync 2 (2026-12-22, Claude for Long): print boundary, Quick placement avoids zones, file check before ordering |
 
 
 ## 1. Purpose
 
 **Shown when:** A signed-in Customer chooses "Customize this product" on S15, reopens a saved design from S25, or edits a design from the order form ("Save and return to order"). Guests are sent to S05 with `return_to`. The workspace places artwork on the real print surface of a Published product and saves immutable design versions. Three modes share one draft: **Design** (this screen), **Mockups** (S22) and **Try on** (S23).
 
-**The user leaves this screen when:** They Save (stay in the editor with the new version), choose "Save & order" (S30), "Save and return to order" (back to S30), or "Back to product" (S15). Leaving with unsaved changes asks for confirmation.
+**The user leaves this screen when:** They Save (stay in the editor with the new version), choose "Save & order" (file check, then S30), "Save and return to order" (back to S30), or "Back to product" (S15). Leaving with unsaved changes asks for confirmation.
 
 ## 2. Mockup
 
@@ -32,15 +32,16 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | 2 | Product options | Selectors | Fabric ("Choose fabric"), Colour, Print method (with "Logo colours", "Unlimited colours", "Gradients"), side tabs (Front, Back; for polo also Left sleeve / Right sleeve), polo Collar colour and Sleeve cuff colour ("Same as body" or a fabric colour) | Yes | Current Published rules; stale rules → `STALE_PRODUCT`, "Reload current rules". "Sizes and quantities are chosen when you order." |
 | 3 | Tools panel | Panel (close/resize) | Upload ("Drop or choose files", "Use PNG/JPEG/WebP up to 10 MiB each.", Uploaded list with "Delete from Uploads"), Text (S20 text tool), Layers, Versions | Yes | Artwork MIME checked; at most 16 million pixels; "Place at most five artworks." |
 | 4 | Text tool | Form | Type your text, Font (Arial, Georgia, Impact, …), Size (pt), Text colour, Bold/Italic/Underline, Alignment; "Add text" | No | Text is saved as an image, counts toward the five-artwork limit and cannot be edited as text after reopening. |
-| 5 | Canvas | Print surface | Calibrated garment side with ruler, zoom in/out, centre target; click or drag an upload onto the garment to place it | Yes | "The artwork must stay on the garment." Placing over a no-print zone (S19) is rejected. "This side has no printable area." when none. |
-| 6 | Quick placement | Buttons | Left chest, Centre chest, Right chest, Centre; "Keep current size" | No | Keeps the artwork size unless changed. |
+| 5 | Canvas | Print surface | Calibrated garment side with ruler, zoom in/out, centre target; click or drag an upload onto the garment to place it. Since 2026-12-22 the print area reaches close to the hem (MFG-04 BR-007) | Yes | "The artwork must stay on the garment.": artwork must stay inside the side's stored "Print boundary" outline, which is enforced but not drawn. Placing over a no-print zone (S19) is rejected. "This side has no printable area." when none. A design saved on an earlier product version keeps each artwork's distance from the centre line when reopened. |
+| 6 | Quick placement | Buttons | Left chest, Centre chest, Right chest, Centre; "Keep current size" | No | Keeps the artwork size unless changed. If the preset lands on a no-print zone (pocket, placket), the artwork moves to the nearest free height in the same column. |
 | 7 | Properties panel | Panel (close/resize) | Selected artwork: Position & size (mm), Logo size (larger/smaller), "Keep proportions", rotation (±15°), Lock artwork / Unlock, Remove background (S21), Restore original, "Remove from garment (Delete key)" | When an artwork is selected | Mockups' artworks are locked by default; a locked artwork cannot move. |
 | 8 | Polo sleeves (pilot) | Side tabs and warning | Left/Right sleeve placements and collar/cuff colours; warning under 150 dpi | Polo only | Pilot: stored in the design configuration, not in order pricing or order checks (spec-sync C-08). |
 | 9 | Download PNG | Action | "Download PNG of this side" | No | Browser only. |
 | 10 | Save | Action | Save a new immutable design version | Yes | Idempotency key; `expected_version`; stays in the editor. "Unable to save. Your draft is retained." on failure. |
-| 11 | Save & order | Action | Save, then open S30 with the new design | Yes | Same checks as Save plus no-print zones. |
+| 11 | Save & order | Action | Save, then open the file check dialog "Check your files before ordering" (element 14); "Continue to order" opens S30 with the new design | Yes | Same checks as Save plus no-print zones. |
 | 12 | Save and return to order | Action | Shown when opened from S30 (`return_to`) | Conditional | Returns to S30 with the saved design. |
 | 13 | Versions | List | Saved versions with time; "Discard unsaved changes and load this version?"; "Reopen latest version" | No | — |
+| 14 | File check (dialog) | Modal | Opened by "Save & order", "Save and return to order" and S25 "Order" (`check=1`): Garment front and back views; "Logo files" with each logo's sides, pixel size and dpi at its largest print size, "Passed", or "This image is too small for its print size. Pixels needed across: {n}"; "Upload another file"; "Continue to order"; "Close" | Yes | Owner decision 2026-12-22: a logo the Customer uploaded with under 150 dpi blocks "Continue to order" ("A logo file does not meet the print standard yet."). The replacement must have the same shape (within 5 %, "The new logo must have the same shape as the one in your design."), takes the old logo's place and size and is saved as a new version. Dony-made artwork is not checked and cannot be replaced here. "This design has no logo file." when none. |
 
 ## 4. States
 
@@ -61,7 +62,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | 2 | Remove background | Activate | Open the dialog. | S21 |
 | 3 | Mockups / Try on | Activate | Switch mode with the same draft. | S22 / S23 |
 | 4 | Save | Activate | Save a version; stay. | S20 |
-| 5 | Save & order | Activate | Save and open the order form. | S30 |
+| 5 | Save & order | Activate | Save and open the file check; "Continue to order" opens the order form. | S20 → S30 |
 | 6 | Back to product | Activate | Navigate (guard if dirty). | S15 |
 
 ## 6. Screen-level rules
@@ -73,6 +74,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | SR-003 | At most five artworks per design; text counts as artwork. | MFG-05 US-1 |
 | SR-004 | No-print zones are checked in the editor, on Save and on order creation. | MFG-05 FR-022, BR-013 |
 | SR-005 | A self-design saved on an older product version must be saved again before ordering. | MFG-05 BR-015 |
+| SR-006 | An uploaded logo under 150 dpi at its print size may be saved but cannot be ordered until replaced in the file check. | MFG-05 US-1 (owner decision 2026-12-22) |
 
 ### Acceptance scenarios
 
