@@ -8871,6 +8871,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Extended tests/e2e/staff-accessibility.e2e.mjs and updated development-plan.md TX-2/TX-3. Chrome on the built localhost:3001 app passed all 7 Staff accessibility cases. Tab reached From and Through at 360 and 1440 px. Real demo logout followed by the normal timer showed the unsaved notice. Reverting before refresh showed only expiry. The browser blocked edit requests and neither new logout case attempted one. Staff build and typecheck passed. npm test passed 560/560. Existing Turbopack product image tracing warning remains.
 - Demo session login/logout and read-only business data via the local app. No schema, workflow, email or Production changes. Release and independent retest of these follow-ups remain pending.
 
+## 2026-12-22 21:32 +07:00 · Thanh / Codex · dev-thanh-grafana-retest
+
+- Recorded [SYS-MON-003 run-002](../testing/test_evidence/staff/10_monitoring/SYS-MON-003_hosted-sites/run-002_2026-12-22/result.md) on the public Production domains. All 120 site checks passed in 30 rounds. The six expected rehearsal 404s triggered HostedDown after about 49 s. It cleared on recovery. No site alert fired.
+- Saved result.md, dashboard.jpg, samples.csv and alerts.csv. Updated the Staff test_cases.md, both app test_report.md files, the system test_report.md, development-plan.md TX-1 and this log. Kept run-001 and SYS-MON-004 unchanged.
+- Compared live Grafana panels with raw Prometheus samples and k6 logs. The probe exited normally after 150 requests. Two additional public login reads checked deployment metadata. No sign-in, business writes, n8n, AI or deployments.
+- Both Vercel checks completed for 91f94c12. Deployment attempts for 3fd1fe08 were rate limited. The serving SHA remains unconfirmed. Repeat after the next successful release for release-specific evidence. SYS-MON-004 still needs the signed-in segmentation retest and Vercel logs.
+
 ## 2026-12-22 · ak / Claude Code · dev-ak-test-plan-update · Test plan revision 2
 
 - Updated the test plan, both case registers, the app and system test reports, the QA tracker and the development plan to `dev` `4a17a2ec`: screens S51–S59, removed S02 and S32, new features and changed cancellation, ordering and design-publication rules.
