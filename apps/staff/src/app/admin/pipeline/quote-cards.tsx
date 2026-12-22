@@ -47,20 +47,35 @@ const STATUS:Record<string,string>={Ordered:"Ordered",Valid:"Still valid",Expire
 
 /** Every price this case has had, newest first, each one folded. `orderPrice` is the price the order was placed at. */
 export function QuoteHistory({leadId,quotes,canPrice,onDone,orderPrice,orderNumber}:{leadId:string|null;quotes:QuoteRequest[];canPrice:boolean;onDone:()=>void;orderPrice?:ReactNode;orderNumber?:string}){
-  const [history,setHistory]=useState<Version[]|null>(null),[missing,setMissing]=useState(false),[tick,setTick]=useState(0);
-  useEffect(()=>{if(!leadId)return;void fetch(`/api/sales/quote-requests?lead=${leadId}`,{cache:"no-store"}).then(async r=>{if(r.ok)setHistory((await r.json()).versions);else setMissing(true);}).catch(()=>setMissing(true));},[leadId,tick]);
+  const [history,setHistory]=useState<Version[]|"loading"|"error">("loading"),[tick,setTick]=useState(0);
+  useEffect(()=>{
+    if(!leadId)return;
+    const controller=new AbortController();
+    setHistory("loading");
+    void fetch(`/api/sales/quote-requests?lead=${leadId}`,{cache:"no-store",signal:controller.signal})
+      .then(async r=>{
+        const versions=r.ok?(await r.json()).versions:null;
+        if(!controller.signal.aborted)setHistory(Array.isArray(versions)?versions:"error");
+      })
+      .catch(()=>{if(!controller.signal.aborted)setHistory("error");});
+    return ()=>controller.abort();
+  },[leadId,tick]);
   const fallback:Version[]=quotes.map(q=>({key:q.quote_request_id,kind:"dony",at:q.created_at,product:q.product,quantity:q.quantity,subtotal_vnd:null,shipping_vnd:null,total_vnd:q.total_vnd,valid_until:q.valid_until,status:q.status==="Requested"?"Waiting":q.status==="Quoted"?"Valid":"Expired",order_number:null}));
   // The order's own price is shown first, so the same quote is not listed twice.
-  const versions=(history??fallback).filter(v=>!orderNumber||v.order_number!==orderNumber),total=versions.length+(orderPrice?1:0);
-  if(!total&&!quotes.length)return <p className="cd-block cd-empty">The customer has not asked for a price yet. A price appears here after they request it on the website.</p>;
+  const versions=(leadId&&Array.isArray(history)?history:fallback).filter(v=>!orderNumber||v.order_number!==orderNumber),total=versions.length+(orderPrice?1:0);
+  if(leadId&&Array.isArray(history)&&!total&&!quotes.length)return <p className="cd-block cd-empty">The customer has not asked for a price yet. A price appears here after they request it on the website.</p>;
   return <>
+    {leadId&&history==="loading"&&<p className="cd-block cd-empty" role="status">Loading quote history…</p>}
+    {leadId&&history==="error"&&<div className="cd-block" role="alert">
+      <span>Could not load quote history.</span>{" "}
+      <button type="button" className="cd-more" onClick={()=>setTick(n=>n+1)}>Retry</button>
+    </div>}
     {quotes.filter(()=>canPrice).map(q=><section className="cd-block" key={q.quote_request_id}><h3><span>Quote request</span> {q.reference}</h3><p className="cd-line"><span>{q.quantity} pcs · {q.product}</span></p><PriceForm quote={q} onDone={()=>{setTick(n=>n+1);onDone();}}/></section>)}
     {orderPrice&&<details className="cd-block cd-fold" open><summary><b>Version {total}</b><span>Price on the order</span><span>{orderNumber}</span><span className="cd-final">Final — ordered</span></summary>{orderPrice}<button type="button" className="cd-more" onClick={()=>goTab("order")}>Open order {orderNumber}</button></details>}
     {versions.map((v,i)=><details className="cd-block cd-fold" key={v.key} open={!orderPrice&&i===0}>
       <summary><b>Version {versions.length-i}</b><time>{day(v.at)}</time><span>{v.total_vnd?vnd(v.total_vnd):"—"}</span><span className="pipeline-badge">{STATUS[v.status]??v.status}</span></summary>
       <Properties rows={[["Quoted by",v.kind==="dony"?"Dony (large order)":"Website (automatic)"],["Product interest",v.product],["Quantity",v.quantity],["Subtotal",v.subtotal_vnd?vnd(v.subtotal_vnd):null],["Shipping",v.shipping_vnd?vnd(v.shipping_vnd):null],["Quoted price",v.total_vnd?vnd(v.total_vnd):null],["Valid until",v.valid_until?day(v.valid_until):null],["Order",v.order_number]]}/>
     </details>)}
-    {missing&&<p className="cd-empty">Earlier quote versions will appear after the database update.</p>}
   </>;
 }
 /** A quote request with no lead behind it keeps its own address. */

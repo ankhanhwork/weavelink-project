@@ -26,7 +26,7 @@ async function load(set:string){
 function framesFor(set:string){let p=cache.get(set);if(!p){p=load(set);p.catch(()=>cache.delete(set));cache.set(set,p);}return p;}
 
 // The cut-out shows at once; the turning photos are downloaded only when the shopper asks to turn the garment.
-export function Turntable({style,colour,alt}:{style:string;colour:string;alt:string}){
+export function Turntable({style,colour,alt,lang}:{style:string;colour:string;alt:string;lang:"en"|"vi"}){
   const set=spinFor(style,colour)!,canvas=useRef<HTMLCanvasElement>(null),drag=useRef<{x:number;step:number}|null>(null);
   const [wanted,setWanted]=useState(false),[frames,setFrames]=useState<{set:string;list:Frames}|null>(null),[failed,setFailed]=useState(false);
   const [step,setStep]=useState(0),[playing,setPlaying]=useState(false);
@@ -43,9 +43,9 @@ export function Turntable({style,colour,alt}:{style:string;colour:string;alt:str
       <canvas ref={canvas} role="img" aria-label={alt} hidden={!ready}/>
     </div>
     <div className="pd-turn">
-      <button type="button" aria-pressed={playing} onClick={()=>{setWanted(true);setPlaying(v=>!v);}}>{playing?"Stop":"Turn 360°"}</button>
-      <input type="range" min="0" max={STEPS-1} value={step} aria-label="Turn the garment" aria-valuetext={`${step*360/STEPS}°`} onChange={e=>turnTo(Number(e.target.value))}/>
-      <span role="status">{failed?"Could not load the 360° photos. Try again.":wanted&&!ready?"Loading 360° photos…":"Drag to turn"}</span>
+      <button type="button" aria-pressed={playing} onClick={()=>{setWanted(true);setPlaying(v=>!v);}}>{playing?(lang==="vi"?"Dừng":"Stop"):(lang==="vi"?"Xoay 360°":"Turn 360°")}</button>
+      <input type="range" min="0" max={STEPS-1} value={step} aria-label={lang==="vi"?"Xoay sản phẩm":"Turn the garment"} aria-valuetext={`${step*360/STEPS}°`} onChange={e=>turnTo(Number(e.target.value))}/>
+      <span role="status">{failed?(lang==="vi"?"Không tải được ảnh 360°. Vui lòng thử lại.":"Could not load the 360° photos. Try again."):wanted&&!ready?(lang==="vi"?"Đang tải ảnh 360°…":"Loading 360° photos…"):(lang==="vi"?"Kéo để xoay":"Drag to turn")}</span>
     </div>
   </>;
 }

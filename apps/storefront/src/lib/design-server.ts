@@ -111,7 +111,8 @@ export async function readDesign(request:Request,id:string) {
     const raw=new URL(request.url).searchParams.get("version"),version=raw===null?null:Number(raw);
     if(version!==null&&(!Number.isSafeInteger(version)||version<1))throw new DesignError(422,"INVALID_VERSION","Choose a positive design version.");
     return await designOwner(request,async(client,actor)=>{
-      const d=(await client.query(`select d.design_id,d.product_id,d.current_version,d.status,d.source_design_request_id,v.design_version_id,v.product_version_id,v.configuration_json,v.version,v.source,v.review_state,v.change_note
+      const d=(await client.query(`select d.design_id,d.product_id,d.current_version,d.status,d.source_design_request_id,v.design_version_id,v.product_version_id,v.configuration_json,v.version,v.source,v.review_state,v.change_note,
+        coalesce((select jsonb_agg(jsonb_build_object('side',pa.side,'width_mm',pa.width_mm)) from app_private.print_areas pa where pa.product_version_id=v.product_version_id),'[]') as areas
         from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id and v.version=coalesce($3,d.current_version)
         where d.design_id=$1 and d.customer_id=$2 and ((v.source in ('CustomerUploaded','CustomerProvidedImport') and v.review_state='Approved') or (v.source='DonyTechnicalAdjustment' and v.review_state in ('SharedForReview','Approved','Superseded')))` ,[id,actor,version])).rows[0];
       if(!d)throw new DesignError(404,"NOT_FOUND","Design not found.");

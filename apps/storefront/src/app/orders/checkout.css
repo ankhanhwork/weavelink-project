@@ -60,9 +60,9 @@ main.checkout { --navy: #0b1030; --gold: #fff110; --muted: #525d7b; --surface: #
 }
 @media(max-width: 700px) {
   body:has(main.checkout) .copilot-launcher { grid-auto-flow: column; gap: .35rem; }
-  body:has(main.checkout) .copilot-launcher > * { width: 2.65rem; height: 2.65rem; }
+  body:has(main.checkout) .copilot-launcher > * { width: 3.18rem; height: 3.18rem; }
   main.checkout { padding-bottom: 6.5rem; }
-  main.checkout .order-quote .order-primary { right: 10.75rem; bottom: calc(1.3rem + env(safe-area-inset-bottom)); }
+  main.checkout .order-quote .order-primary { right: 12.35rem; bottom: calc(1.3rem + env(safe-area-inset-bottom)); }
 }
 @media(max-width: 540px) {
   .checkout .order-steppers { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; }

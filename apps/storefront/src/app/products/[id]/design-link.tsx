@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
-export function DesignEntryLink({href,productId,trackingEnabled}:{href:string;productId:string;trackingEnabled:boolean}){
+export function DesignEntryLink({href,productId,trackingEnabled,lang}:{lang:"en"|"vi";href:string;productId:string;trackingEnabled:boolean}){
  const [target,setTarget]=useState(href);
  useEffect(()=>{
   const update=()=>{
@@ -11,5 +11,5 @@ export function DesignEntryLink({href,productId,trackingEnabled}:{href:string;pr
   update();window.addEventListener('weavelink-product-entry',update);
   return()=>window.removeEventListener('weavelink-product-entry',update);
  },[href,productId,trackingEnabled]);
- return <a className="design-link-button" href={target}>Customize this product</a>;
+ return <a className="design-link-button" href={target}>{lang==="vi"?'Tùy chỉnh sản phẩm này':'Customize this product'}</a>;
 }

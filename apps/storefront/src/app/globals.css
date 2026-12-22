@@ -412,8 +412,7 @@ body:has(.order-detail){background:#fff;color:var(--navy)}
 .order-stepper .is-current b{border-color:var(--gold);background:var(--navy);color:#fff;box-shadow:0 0 0 3px #f4b40055}.order-stepper .is-current span{color:var(--navy);font-weight:800}
 .order-stepper .is-stopped b{border-color:var(--danger);background:#fff;color:var(--danger)}.order-stepper .is-stopped span{color:var(--danger);font-weight:700}
 .order-stepper .is-skipped b{border:2px dashed var(--border-strong);background:#fff;color:var(--muted)}.order-stepper span small{display:block;color:var(--muted);font-size:.7rem;font-style:italic}
-.order-contract-view{display:block;width:100%;height:34rem;margin:.9rem 0 .7rem;border:1px solid var(--border);border-radius:.6rem;background:#f5f7fb}
-.order-contract-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.2rem;margin:0}.order-contract-actions .order-outline{width:auto;margin:0}
+.order-contract-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.2rem;margin:.9rem 0 .2rem}.order-contract-actions .order-outline{width:auto;margin:0}
 .order-contract-sample{margin-top:.6rem}.order-contract-sample dd small{display:block;color:var(--muted);font-size:.8rem;font-weight:500}
 .order-contract-tech{margin-top:.8rem;color:var(--muted);font-size:.8rem}.order-contract-tech summary{cursor:pointer;font-weight:600}.order-contract-tech code{display:block;margin:.4rem 0 .2rem;overflow-wrap:anywhere;font-size:.75rem}
 .order-sign h3{margin:0;color:var(--navy);font-size:1.05rem}.order-sign>.order-muted{margin:0}
@@ -940,6 +939,12 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
 .copilot-launcher-ai { border: 0; background: #f5b400; color: var(--navy); font-size: 1.3rem; cursor: grab; }
 .copilot-launcher-call { background: #f5b400; color: var(--navy); font-size: 1.3rem; }
 .copilot-launcher-zalo { background: var(--navy); color: #fff; font-size: .8rem; }
+@media (max-width: 700px) {
+  .copilot-launcher-ai { min-height: 0; padding: 0; }
+  .copilot-launcher-ai svg { width: .95em; height: .95em; }
+  body:not(:has(main.checkout)) .copilot-launcher > * { width: 2.448rem; height: 2.448rem; font-size: 1rem; }
+  body:not(:has(main.checkout)) .copilot-launcher > .copilot-launcher-zalo { font-size: .6rem; }
+}
 .copilot-past { display: flex; flex-direction: column; gap: .6rem; }
 .detail-compare-link a { display: inline-flex; gap: .4rem; align-items: center; padding: .6rem 1rem; border: 1px solid #c9d2df; border-radius: .6rem; color: var(--navy); font-weight: 700; text-decoration: none; }
 
@@ -1551,7 +1556,9 @@ form.profile-card { max-width: 30rem; }
 .copilot-error p { margin: 0; }
 .copilot-error button { margin-top: .5rem; }
 
-/* Signed-in header has six links: compact on small desktops, own row on tablets, 3 x 2 on phones. */
+/* Customer navigation uses a separate row on tablets and a menu on phones. */
+.store-nav-toggle { display: none; }
+.store-links { display: contents; }
 @media (min-width: 701px) and (max-width: 1180px) {
   .store-header .store-nav:has([href="/orders"]) { gap: 1.1rem; }
   .store-header .store-nav:has([href="/orders"]) a { font-size: .85rem; }
@@ -1560,7 +1567,23 @@ form.profile-card { max-width: 30rem; }
   .store-header:has(.store-nav [href="/orders"]) { flex-wrap: wrap; row-gap: 0; }
   .store-header .store-nav:has([href="/orders"]) { order: 3; flex-basis: 100%; justify-content: center; }
 }
-@media (max-width: 700px) { .store-header .store-nav:has([href="/orders"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .store-header { min-height: 0; padding: .5rem .75rem; gap: .4rem; }
+  .store-header .store-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; }
+  .store-header .store-nav a { font-size: .85rem; padding: .6rem 0; }
+  .store-header:has(.store-nav-toggle) { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+  .store-header .store-nav:has(.store-nav-toggle) { display: block; width: auto; grid-area: 1 / 4; }
+  .store-nav-toggle { display: grid; place-items: center; width: 2.5rem; min-height: 2.5rem; padding: 0; background: transparent; border: 0; color: var(--navy); }
+  .store-nav-toggle[aria-expanded="true"] { background: var(--surface); }
+  .store-nav-toggle + .store-links { display: none; position: absolute; top: 100%; right: .75rem; width: min(19rem, 100% - 1.5rem); max-height: 75svh; overflow-y: auto; padding: .5rem; border: 1px solid var(--border); border-radius: .85rem; background: white; box-shadow: 0 12px 32px #10234a29; }
+  .store-nav-toggle[aria-expanded="true"] + .store-links { display: grid; }
+  .store-nav-toggle + .store-links a { padding: .8rem 1rem; font-size: .95rem; text-align: left; border-radius: .5rem; }
+  .store-nav-toggle + .store-links a::after { display: none; }
+  .store-nav-toggle + .store-links a:is(:hover, :focus-visible) { background: var(--surface); }
+  .store-nav-toggle + .store-links a[aria-current="page"] { background: #fff5cf; box-shadow: inset 4px 0 var(--gold); }
+}
+@media (max-width: 500px) { .store-header .store-brand small { display: none; } }
+@media (max-width: 420px) { .store-header:has(.store-nav-toggle) .store-brand span { display: none; } }
 
 .dr-dialog{width:min(26rem,calc(100vw - 2rem));padding:1.25rem;border:0;border-radius:.9rem;color:#10234a;box-shadow:0 12px 32px #10234a33}
 .dr-dialog::backdrop{background:#10234a66}

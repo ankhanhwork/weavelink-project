@@ -6,13 +6,13 @@ The 20 December 2026 [migration inventory](account-migration.vi.md#2-bản-đồ
 
 ## Destination drafts — 20 December 2026
 
-The five webhook workflows in the `group-b-final` Personal project are published. All five returned 200 with authenticated synthetic inputs and 403 with missing or incorrect authentication. Local Storefront uses Dony AI v2, segmentation and Personal-photo Try-on. Storefront Preview on `dev` uses Dony AI v2. Storefront Production uses Copilot v1 and Personal-photo Try-on. Copilot v1 cannot classify chat questions (`mode: route`), so most typed questions fail there with 503 until the owner approves Dony AI v2 for Production ([SYS-MON-004](../../docs/testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-003_2026-12-21/result.md)). Staff uses Analytics Explainer on localhost, Preview on `dev` and Production. All listed environments use `group-b-final`. Synthetic Try-on remains inactive.
+The five webhook workflows in the `group-b-final` Personal project are published. All five returned 200 with authenticated synthetic inputs and 403 with missing or incorrect authentication. Local Storefront uses Dony AI v2, segmentation and Personal-photo Try-on. Storefront Preview on `dev` uses Dony AI v2. The owner reported switching Storefront Production from Copilot v1 to Dony AI v2. [Production retest on 22 December](../../docs/testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-004_2026-12-22/result.md) confirmed a typed chat answer and 10 successful Copilot POSTs. The logs do not show which webhook ran. Personal-photo Try-on returned 200. Subject segmentation returned 503 once on Production ([BUG-49](../../docs/testing/test_evidence/storefront/bug_report.md#bug-49)), with the cause still open. Staff uses Analytics Explainer on localhost, Preview on `dev` and Production. All listed environments use `group-b-final`. Synthetic Try-on remains inactive.
 
 | Workflow | Nodes | Webhook path |
 |---|---:|---|
 | [Dony AI](https://group-b-final.app.n8n.cloud/workflow/tsqdiy9xLrW2JTmU) | 29 | `weavelink-mfg04-copilot-local-v2` |
 | [Catalogue Copilot v1](https://group-b-final.app.n8n.cloud/workflow/jCfX1yOlIO9yEkGY) | 6 | `weavelink-mfg04-copilot-v1` |
-| [Analytics Explainer](https://group-b-final.app.n8n.cloud/workflow/iKXHwHI3XTvhVXVJ) | 6 | `weavelink-mfg11-analytics-v1` |
+| [Analytics Explainer](https://group-b-final.app.n8n.cloud/workflow/iKXHwHI3XTvhVXVJ) | 8 | `weavelink-mfg11-analytics-v1` |
 | [Personal-photo Try-on](https://group-b-final.app.n8n.cloud/workflow/wWc4JMsrYgvUntdu) | 5 | `weavelink-mfg05-tryon-v1` |
 | [Subject segmentation](https://group-b-final.app.n8n.cloud/workflow/C5NtkjNSMha0XE8W) | 5 | `weavelink-mfg05-segmentation-v1` |
 | [Synthetic Try-on](https://group-b-final.app.n8n.cloud/workflow/jzNHJmsbFw18yWvu) | 4 | None |
@@ -72,6 +72,8 @@ Images are fully decoded and checked for actual PNG/JPEG/WebP format, corruption
 ## MFG-11 Analytics Explainer
 
 Workflow `0WgO2tEmzW6Iy6CI` (`WeaveLink · MFG-11 Analytics Explainer`), created and published on 10 November 2026 in project `group-b-1`. Webhook `POST /webhook/weavelink-mfg11-analytics-v1`, Header Auth `X-WeaveLink-Secret` using the existing `WeaveLink backend header` credential; model `gpt-5.4-mini` on Gateway credits; execution data is not saved (success, error, manual, progress) and timeout is 25 s.
+
+Contract v3 (22 December 2026) serves Overview and order conversion. `Is query request` routes it to `Plan analytics query`, which returns either offered answer IDs or a typed plan (report, metrics, one or two periods, buyer group, product, stage, waiting state). Up to three earlier questions, redacted, let it complete a follow-up. The app checks the plan, asks the Sales Admin to confirm a context other than the open report, runs the existing query and computes every figure. Journey-intent reports still use v2; v1 and v2 keep their original path.
 
 `weavelink-mfg11-analytics-explainer.json` is the portable inactive backup without credential bindings; `weavelink-mfg11-analytics-explainer.sdk.ts` is the validated SDK source. Backend variables: `MFG11_AI_URL` (production webhook) and `MFG11_AI_SECRET` (same value as the Header Auth credential). The Staff app sends only aggregate facts of one saved result with opaque `fN` ids; the model may cite numbers only as `{{fN}}` placeholders and the app drops any finding with free digits or unknown citations. On account migration, reattach the header credential and a model credential, then update both variables.
 

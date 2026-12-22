@@ -5,18 +5,18 @@
 | Screen ID | `S14` |
 | Screen name | Product Catalog |
 | Actor | Guest/Member |
-| Priority | Must (MVP); keyword search, Product Finder, AI Compare and advisory are Should |
+| Priority | Must (MVP); keyword search, Product Finder and Dony AI are Should |
 | Belongs to module | [MFG-04](../specs/spec-MFG-04.md) |
-| Route | `/catalog` |
-| Mockup image | img/S14-01-product-catalog.png |
-| Status | Resolved implementation specification |
+| Route | `/catalog?q=&cat=&sub=&industry=&audience=&material=&min_price=&max_price=&sort=&page=` |
+| Mockup image | img/S14-01-product-catalog.png; img/S14-02-compare-selection.png (compare selection); img/S14-03-ai-comparison-guest.png (Dony AI sign-in prompt for a guest); img/S14-04-ai-advisory.png (Dony AI advisory); img/S14-05-product-finder.png (Product Finder) |
+| Status | Resolved implementation specification; synced with the website 2026-12-22 (owner decisions 2026-11-23 merged into the body) |
 
 
 ## 1. Purpose
 
-**Shown when:** The public catalog returns Published products only, with allowlisted search, category, size, color and sort filters. All identifiers and permissions come from the server session; list filters are allowlisted and recoverable failures preserve entered values.
+**Shown when:** Anyone opens Catalog from the storefront header or a Home call to action. The page lists Dony's Published garment styles (configurable garment bases made to order, not stock) with category tiles, search with a suggestion panel (Product Finder), filters, sort and pages. One language per page (header toggle); product data (names, materials, sub-categories) comes from the catalogue. Every filter is a query parameter, so a filtered list can be bookmarked and the browser Back button restores it.
 
-**The user leaves this screen when:** An authorized action in section 5 succeeds, the user follows a role-allowed global route, or they return to the validated originating route.
+**The user leaves this screen when:** They open a product (S15), use Dony AI from the floating chat, or follow another storefront route.
 
 ## 2. Mockup
 
@@ -24,115 +24,106 @@
 
 ![S14 compare selection mode](img/S14-02-compare-selection.png)
 
-![S14 guest comparison panel](img/S14-03-ai-comparison-guest.png)
+![S14 Dony AI panel for a guest (sign-in prompt)](img/S14-03-ai-comparison-guest.png)
 
 ![S14 authenticated advisory panel](img/S14-04-ai-advisory.png)
 
 ![S14 existing catalogue with a populated search and matching suggestions (Should)](img/S14-05-product-finder.png)
 
-Written requirements take precedence over illustrative mockup content. Product names, counts, prices, material ratings and lead times in these images are sample content, not approved catalogue facts or delivery promises. The design-service action remains subject to MFG-05 release scope.
-
-### Mockup deviations
-
-- Hide the header and “Need help choosing?” Request design service actions in MVP; S24 is post-MVP.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence. S14-03 shows what a guest now sees when opening Dony AI: the sign-in prompt.
 
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Screen heading | Heading | Product Catalog | Yes | Static route title. |
-| 2 | Route | Navigation target | /catalog | Yes | Access checked on server. |
-| 3 | q | Field / control | optional trimmed search string, at most 100 characters; longer input returns 422 and is preserved. | As specified | q: optional trimmed search string, at most 100 characters; longer input returns 422 and is preserved. |
-| 4 | category,size,color | Field / control | optional allowlisted filters supported by product. | As specified | category,size,color: optional allowlisted filters supported by product. |
-| 5 | sort | Field / control | allowlisted (name, unit_price_vnd, created_at) | As specified | sort: allowlisted (name, unit_price_vnd, created_at); page>=1, page_size 1..100 default20. |
-| 6 | Results | Field / control | Published products only | As specified | Results: Published products only; unit_price_vnd integer. |
-| 7 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 422 invalid fields; 409 stale/duplicate; 429 rate limit; 503 dependency failure |
-| 8 | Search/filter/sort | Action | Query published products using allowlisted filters and pagination. | Available when authorized | Destination: S14 |
-| 9 | Open product | Action | Load public detail after published-state check. | Available when authorized | Destination: S15 |
-| 10 | Compare with AI | Action | Open the in-chat picker for 2–3 Published products of the same garment type; do not show Draft/Hidden/Archived products. | Available when authorized | Destination: AI Copilot compare panel |
-| 11 | AI Copilot compare panel | Component | Pop-up or side drawer that renders the grounded comparison table and verdict. | Available when authorized | Search is limited to the selected garment type |
+| 1 | Screen heading | Heading | Breadcrumb "Catalog"; kicker heading "Product Catalog"; display line "Pick a base. We sew the rest."; lead text | Yes | Static. |
+| 2 | Hero figures | Facts | Number of garment styles, lowest minimum order ("pieces minimum"), lowest price per garment | Yes | Computed from Published styles. |
+| 3 | Search (Product Finder) | Combobox | `q`, placeholder "Try somi trang or polo den"; clear button | No | Trimmed, at most 100 characters ("Use at most 100 characters."). Suggestions after 250 ms. |
+| 4 | Category tiles | Links | "All styles" + the level-1 categories (`cat`), each with a picture; the open category shows its "Types" (`sub`) | Yes | Allowlisted codes; unknown code 422. Tiles show no counts. |
+| 5 | Filters panel | Form, foldable groups | Industry (`industry`, chips with counts, "Show all n industries"), Gender (`audience`: All, Men, Women, Unisex), Material (`material`), Price per garment ₫ (`min_price`, `max_price`) | No | Each choice applies at once; price applies on blur or Enter. "Clear all" returns to `/catalog`. The panel scrolls inside itself; a folded group shows its chosen value. |
+| 6 | Hide/Show filters | Toggle | Hides the panel and widens the grid | No | — |
+| 7 | Sort | Select | Best match (only while searching), Default (A–Z), Newest, Price: low to high, Price: high to low | Yes | Allowlisted; price sorts use the "From" price. |
+| 8 | Shop with Dony AI | Button | Opens the Dony AI chat in compare mode | No | Signed-in Customers only (BR-019). |
+| 9 | Active filters | Chips | One chip per active filter with "Remove filter {label}" | Conditional | Removing a chip reloads without that filter. |
+| 10 | Ignored words | Status | "Ignored: {words} — no product mentions this word." | Conditional | From the search result. |
+| 11 | Result count | Status | "Showing {n} of {total} garment styles" | Yes | — |
+| 12 | Product card | Card link | Image, sub-category label, "Min. {n} pcs", style name, SKU, materials, sizes, colour swatches, "From {price} ₫ / garment" and, when cheaper, "{price} ₫ from {qty} pieces · excluding printing" | Yes | Published products only; "From" = lowest tier at MOQ + cheapest material surcharge. |
+| 13 | Pagination | Links | "← Previous", "Page n of m", "Next →" | Conditional | `page` ≥ 1. |
 
-### Product Finder extension on the existing catalogue (Should)
+### Product Finder (Should)
 
-Product Finder is the populated/focused search state of this same S14 catalogue, not a separate screen, route, heading or page layout. Retain the existing Product Catalog title, grid, filters and navigation; matching suggestions open directly below the filled search field. The Must catalogue grid and search remain available independently. When F-PROD-012 is enabled, apply [MFG-04 US-8 and sections 5.3–5.4](../specs/spec-MFG-04.md#53-keyword-matching-model-f-prod-012) to the existing search field, using the same current category/size/colour/material/price filters as the grid. Show the selected category scope; reject unknown values without resetting to all categories. Both suggestions and the full grid use the same matching rules; the full grid keeps normal pagination and the existing explicit sort options.
+Product Finder is the focused/populated state of the search field on this page, not a separate screen. Suggestions use the same matching rules as the grid (MFG-04 FR-012..FR-016: diacritic-insensitive, partial, joined, single-edit typos, synonyms) and the current category.
 
 | Panel state | Content and behavior |
 |---|---|
-| Empty query, focused | Up to four eligible featured products without panel scrolling, Published product count for the active constraints, popular keywords and current-session recent searches. Fewer than four eligible products shows only those products. |
-| Matching query | Query, total eligible match count before the suggestion cap, recognised attribute chips and up to ten matching products; four rows visible with a visible scrollbar/list-edge fade. Footer runs the full query on S14, preserving filters. |
-| No match | Explicit no-match message; valid spelling suggestion or popular keywords are labelled alternatives, never product matches. Activating a keyword submits that keyword under the same active filters. Show the design-service route only if enabled by MFG-05 release scope. |
-| Loading/error/rejected input | Labelled progress or recoverable error, preserving query and filters. Do not present old-query results as current matches; late responses for previous queries/filters cannot overwrite the current panel. |
+| Empty query, focused | Recent searches (this browser session, up to 5), Popular keywords, Recently viewed (up to 3 products opened from the finder in this session) and Featured products (at most four). |
+| Matching query | Match count, recognised attribute chips ("colour: …", "material: …"), up to ten suggestions with image, highlighted name, SKU, colours, material, price and minimum; "View all results" runs the full search. |
+| No match | "No matching products." with "Did you mean:" corrections or popular keywords as buttons. |
+| Loading / error | "Finding products…" or the error message; late responses for an older query are discarded. |
 
-Each product row follows the same catalogue content as [S15](S15-product-detail.md): safe image, stored name with matching text highlighted, existing secondary name if available, supported colour swatches with names, material, SKU, catalogue price and MOQ. Emphasise a matched colour first. Price remains catalogue information under MFG-04 tier/surcharge rules, not a confirmed quote. Attribute labels come from stored catalogue values; matching uses all-token AND, normalisation, synonyms and typo limits in MFG-04, with no generated product claims.
+Arrow keys move the active suggestion; Enter opens it on S15, or runs the full search when none is active; Escape closes the panel. No search query is tracked on the server.
 
-Debounce requests by 250 ms; use MFG-04 performance targets and load profile. Arrow keys move the active row and bring it into view; Enter opens the active product on S15, or runs full search on S14 when no row is active. Escape closes the panel; clear empties the input. Use a labelled combobox with announced expanded/loading/count/error state and active option, visible focus and a distinct active-row background. The four-row list must fit the 360px layout without horizontal overflow. Selecting a product rechecks its current Published status; hidden/archived products are never exposed by stale suggestions.
+### Dony AI (Should)
 
-The optional service action references [S24](S24-design-service-request.md), preserving its login and availability rules. Product discovery stays public. Recent searches exist only for the current browser session; this extension adds no MFG-11 query tracking.
+A floating "Open AI Copilot · Drag to move" launcher sits at the bottom right of every storefront page with hotline and Zalo; its position is kept in the browser. The chat ("Shopping assistant") combines three uses: compare products, ask about products, ask about shopping policies (MFG-04 US-9/US-10).
 
-### AI shopping assistant (Should)
-
-Open the right-hand chat to compare products, ask about products, or ask about shopping policies. Select products with the chat search. The first Published product sets the displayed garment type and limits later search to that type. Select 2–3 products, clear the selection to change type, and see product facts side by side above the grounded verdict. The catalogue search and filters stay in place.
-
-Guests can compare and read results. Sign in at S05 before sending free text and return to the same chat selection. Product advisory works without preselection. Policy answers cite approved public Dony sources when available. Existing mockups illustrate the prior UI.
-
-Follow-ups on the five technical criteria use the active comparison set's Product/MaterialProfile/PrintMethod data. Keep only the latest five Q&A exchanges as context. Missing evidence shows "Chưa đủ dữ liệu, Dony sẽ liên hệ trực tiếp." Apply [MFG-04 section 5.5](../specs/spec-MFG-04.md#55-ai-compare-and-advisory-f-prod-013--f-prod-014), including current visibility checks and MVP colour-invariant prices. A suggested product opens its current Published detail on S15.
+- **Sign-in required**: a guest sees "Sign in to use Dony AI." and a Sign in link with `return_to` to the current page; the API returns 401 `AUTHENTICATION_REQUIRED` (FR-020, BR-019).
+- **Compare**: "Find products to compare" searches Published products; the first product sets the garment type and later choices are limited to it (FR-019). 2–3 products; "Compare these" shows the comparison table (prices by tier, material attributes, the criteria Breathability / sweat, Machine-wash durability, Wrinkle resistance, Abrasion resistance, Shape retention, Stretch as 1–5 dots) above the verdict.
+- **Advisory and policy**: free text ("Ask about fabric, fit or printing…", "Ask about shopping policies…"); candidate cards show image, name, material, reason, "From" price, "Compare these" and "View product".
+- **History** (FR-026): conversations are stored per account; "Chat history" lists saved conversations, "New chat" starts one; the last five exchanges are sent as context; suggested follow-up questions are offered.
+- **Insufficient data**: the answer says that Dony will contact the customer directly (MFG-04 FR-025 fallback).
 
 ## 4. States
 
-**Loading, access, errors and retry:** Show a labelled Loading state while reads resolve. A missing or inaccessible route returns a safe 401/403/404 without disclosing protected records. Error states show the API code, message, field_errors and request_id while preserving safe input. Retry transient reads; retry a mutation only with the original idempotency key and identical payload. Preserve safe user input after recoverable failures.
-
 | State | What the user sees | Trigger |
 |---|---|---|
-| Empty | Show “No matching products” with a clear-filters action; preserve search and filter values. | Screen has no eligible or matching record |
-| Success | Refresh the committed Product Catalog data and show the next action permitted by its lifecycle and actor. | Valid action commits |
-| Conflict | The Product Catalog data or lifecycle changed concurrently; reload authoritative state and do not replay a stale mutation. | Stale version, duplicate or invalid lifecycle transition |
-| AI loading | Show labelled comparison/advisory progress without presenting an older response as current. | AI request pending |
-| AI unavailable/error | Preserve safe query/selection state, show a recoverable error and keep ordinary catalogue/detail usable. | Webhook unconfigured or request fails |
-| AI insufficient data | Show "Chưa đủ dữ liệu, Dony sẽ liên hệ trực tiếp." for unsupported conclusions. | Required grounding evidence missing |
+| Loading | Six card placeholders labelled "Loading products…" | List request pending |
+| Empty | "No matching products." "Try another category or clear the filters." with "Clear all". | No match |
+| Error | Red alert with the message and "Clear filters and retry". | Request failed or 422 invalid filter |
+| AI loading / unavailable | "Loading your chat…"; "AI Copilot is unavailable right now." / "Chat is temporarily unavailable." with "Edit and retry". | Chat request pending or failed |
+| AI guest | Sign-in prompt. | No Customer session |
 
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Search/filter/sort | Activate | Query published products using allowlisted filters and pagination. | S14 |
-| 2 | Open product | Activate | Load public detail after published-state check. | S15 |
-| 3 | Compare with AI | Activate | Open the chat picker and filter by the first product’s garment type. | AI Copilot compare panel |
-| 4 | AI Copilot compare panel | Activate | Show grounded comparison facts and verdict; guests may view, but free-text chat requires login with a safe `return_to` back to this screen. | S14 or login flow |
+| 1 | Category, filter, sort, page | Activate | Update the query string and reload the list. | S14 |
+| 2 | Search | Type / Enter | Suggestions; Enter or "View all results" runs the full search. | S14 or S15 |
+| 3 | Product card | Activate | Open the product, keeping the catalogue query for Back. | S15 |
+| 4 | Shop with Dony AI | Activate | Open the chat in compare mode (or the sign-in prompt). | Dony AI chat |
+| 5 | View product (chat) | Activate | Open the current Published product. | S15 |
 
-Portal: Guest/Member. Route: /catalog. Back preserves the originating route and filters. 
+Portal: Guest/Member. Route: `/catalog`.
 
 ## 6. Screen-level rules
 
 | Rule ID | Rule | Source |
 |---|---|---|
-| SR-001 | Check access and ownership on the server; never trust submitted customer, company, role, price, stage or provider status. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
-| SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
-| SR-003 | Apply the owning module's lifecycle and validation rules; preserve immutable submitted snapshots and design versions. | Project baseline |
-| SR-004 | Use documented project assumptions; do not invent factual company, author, client-approval or course identifiers. | Project baseline |
+| SR-001 | Only Published products appear in the grid, suggestions and chat; unknown filter values return 422 without broadening the query. | MFG-04 FR-001, FR-016 |
+| SR-002 | Prices are integers in VND; "From" uses the lowest quantity tier at the product minimum plus the cheapest material surcharge; prices exclude printing and are reference prices. | MFG-04 BR-002, §5.6.2 |
+| SR-003 | Every Dony AI action needs a Customer session. | MFG-04 BR-019 |
+| SR-004 | Do not invent product claims; AI answers are grounded in catalogue data. | MFG-04 FR-025 |
 
 ### Acceptance scenarios
 
-1. Search and filter return only Published products and preserve page/filter state.
-2. Draft/Hidden/Archived products never appear, including exact SKU matches and stale index entries.
-3. When Product Finder is enabled, compare unaccented/partial/joined/typo and category-plus-colour queries with the MFG-04 keyword test set; suggestions and full search share eligible matches.
-4. Four featured products at most; ten suggestions at most with four visible rows; the total count is calculated after all active constraints and before the cap.
-5. Unknown filters or a query longer than 100 characters are rejected without broadening; late responses cannot overwrite newer query/filter state.
-6. Keyboard navigation, Enter/Escape/clear, full-results navigation and optional S24 navigation preserve the specified route and release boundaries.
-
-7. The chat preserves catalogue filters, compares 2–3 products, excludes other garment types, and rechecks current product eligibility.
-8. Guest sees the grounded comparison but cannot send questions until login restores the comparison context; authenticated advisory works without preselection and observes the 4-default/8-maximum candidate cap.
-9. Technical follow-ups use the selected products and latest five exchanges; missing evidence returns the fixed fallback, and colour selection does not change a product's MVP price table.
+1. Category, industry, gender, material, price and sort return only Published products and the query string keeps the state.
+2. Draft, Hidden and Archived products never appear, including exact SKU matches.
+3. Unaccented, partial, joined and single-typo queries find the expected products; suggestions and the full search agree.
+4. Empty-query panel shows at most four featured products; a query shows at most ten suggestions with the total count.
+5. A query longer than 100 characters or an unknown filter is rejected without broadening.
+6. A guest opening Dony AI sees the sign-in prompt; after sign-in the same page opens the chat.
+7. Compare accepts 2–3 products of one garment type only and shows the table above the verdict.
+8. Reopening the chat lists earlier conversations of the account; a new chat starts empty.
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-04/F-PROD-001 | **View Catalog** — Return Dony's paginated catalogue of Published configurable garment bases using allowlisted category and sort values; these are not ready-made inventory. |
-| MFG-04/F-PROD-002 | **View Catalog** — Return a product detail and options for a canonical product UUID; nonpublic products return 404. |
-| MFG-04/F-PROD-003 | Must paginated keyword search with validated filters and preserved query state. |
-| MFG-04/F-PROD-012 (FR-012..017) | Should Product Finder: keyword matching, featured/results/no-match panel, attribute reasons, scope and current Published-only search eligibility. |
-| MFG-04/F-PROD-013 (FR-018..020, FR-022..025) | Same-branch comparison, guest view/login-gated follow-up and grounded technical answers. |
-| MFG-04/F-PROD-014 (FR-020..025) | Login-gated advisory without preselection, bounded candidate suggestions and catalogue-grounded answers. |
+| MFG-04/FR-001 | Paginated grid of Published styles with allowlisted category, filters and sort. |
+| MFG-04/FR-003 | Keyword search with validated filters and preserved query state. |
+| MFG-04/FR-012..FR-017 | Product Finder suggestions, match reasons, scope and Published-only search. |
+| MFG-04/FR-018..FR-025 | Dony AI compare, advisory and grounded answers, sign-in required. |
+| MFG-04/FR-026 | Dony AI conversation history per account. |
 
 ## 8. Responsive and accessibility notes
 
@@ -142,32 +133,8 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | AI workflow contract and conversation storage | No | Resolved in MFG-04 section 5.5; provider/model and endpoint configuration remain Plan choices. |
+| 1 | AI workflow contract and conversation storage | No | Resolved in MFG-04 section 5.5 and FR-026 (conversations stored per Customer account). |
 
-
-## Owner decision 2026-11-23 — catalogue restructure
-
-Applies MFG-04 section 5.6; where this differs from text above, this section applies.
-
-- Category tree: six level-1 categories with sub-categories and counts (MFG-04 5.6.1); industry, material, colour group, style, audience and print-method filters. Filters apply automatically (typing after 0.4 s, selections at once); only "Clear filters" remains.
-- Cards show "From X ₫" = lowest tier base + cheapest material surcharge; the reference-price note appears on S15.
-- Search reports ignored words ("Ignored: nữ") and searches sub-category, industry, audience, style and size (MFG-04 5.6.6). Keyword chips stay on one line; the close control is an icon button in the panel header.
-- Compare uses the garment type of the first selection. Search and selection are inside the chat.
-- AI Copilot compare panel: the comparison table is visible above the verdict; scores show as 1–5 dots with the better cell highlighted; labels follow the selected language; internal notes and placeholder data are never shown; chips have remove and "+ Add product (n left)"; follow-up suggestions and the grounding line follow S14-03.
-- Advisory follows S14-04: intent line ("Intent: … · Searched N → M candidates"), candidate cards with image, name, material and reason, "From X ₫", "Compare these" (one group only) and "View product"; product names never show the "· Demo n" suffix.
-
-## Owner decision 2026-11-23 — catalogue review 2
-
-Where this differs from the text above, including the restructure section, this section applies.
-
-- Category list starts with "All", followed by the six level-1 categories. Trousers and sets are out of scope and are not shown.
-- Filters are reduced to Industry, Gender (Men, Women, Unisex; products default to Unisex), Material and price. Size, colour and print-method filters are removed.
-- Sort sits in the results toolbar, top right: Best match (only while searching), Default (A–Z), Newest, Price: low to high, Price: high to low. Price sorts use the "From" price shown on the card.
-- One language per page: the English page shows English only and the Vietnamese page shows Vietnamese only. The "Demo illustration" tag, the "· Demo n" name suffix and the synthetic-data disclaimer are not shown.
-- AI Copilot is a floating launcher at the bottom right of every Storefront screen, together with hotline and Zalo. It can be dragged, and its position is kept for this browser.
-- Copilot restores the customer's previous conversation when reopened and shows each exchange once. Only the question and the answer are shown: the intent line and the grounding footnote are not displayed.
-- When data is insufficient, every Copilot answer uses one sentence: "Not enough data yet. You can contact Dony directly via hotline 090 189 3234 or Zalo."
-- The maximum-candidates selector is removed.
 
 ## Completion checklist
 

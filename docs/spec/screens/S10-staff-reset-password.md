@@ -7,7 +7,7 @@
 | Actor | Dony employee with single-use staff token |
 | Priority | Must (MVP) |
 | Belongs to module | [MFG-01](../specs/spec-MFG-01.md) |
-| Route | `/staff/reset-password?token={token}` |
+| Route | `/staff/reset-password` (opened from the reset link or with the emailed 6-digit code) |
 | Mockup image | img/S10-01-staff-reset-password.png |
 | Status | Resolved implementation specification |
 
@@ -22,15 +22,19 @@
 
 ![Dony staff CRM reset password](img/S10-01-staff-reset-password.png)
 
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
+
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | New password | Secret field | Password | Yes | 12–128 characters. |
-| 2 | Confirm password | Secret field | Matching password | Yes | Must match new password. |
-| 3 | Reset password | Action | Consume token, replace hash, revoke sessions atomically | Yes | Staff-bound valid token (link or 6-digit code), single use, 30 minutes. |
-| 4 | Request a new link | Link | Employee recovery | If expired/used | Destination: S09. |
-| 5 | Staff identity | Shell | Dony CRM staff portal branding | Yes | No store or customer navigation. |
+| 1 | Staff heading | Heading | "Set a new password"; text "Choose a strong password to secure your staff account." | Yes | Dony staff portal branding; no store navigation. |
+| 2 | Work email + 6-digit code | Email input, numeric input | Shown only when the page was opened without a valid link | Conditional | Valid email; exactly 6 digits. |
+| 3 | New password | Secret field | Placeholder "Enter new password"; hint "12–128 characters. Spaces allowed." | Yes | 12–128 characters. |
+| 4 | Confirm new password | Secret field | Matching password | Yes | Must match; checked in the browser first. |
+| 5 | Update password | Action | Consume the link or code, replace the password, revoke sessions | Yes | Staff-bound valid link (`?state=…#access_token=…&type=recovery`) or 6-digit code; single use; 30 minutes. |
+| 6 | Return to sign in | Link | Shown after success | Conditional | Destination: S08. |
+| 7 | Request a new link | Link | Shown until success | Yes | Destination: S09. |
 
 ## 4. States
 
@@ -38,15 +42,16 @@
 
 | State | What the user sees | Trigger |
 |---|---|---|
-| Empty | With a valid employee reset token, render new-password and confirmation fields; do not show a blank state. | Valid token route opens |
-| Success | Consume the employee token once, save the new password, revoke existing sessions, and return to S08 employee sign-in. | Password update commits |
+| Link mode | New password and confirmation fields. | Valid staff recovery link |
+| Code mode | Work email, 6-digit code, new password and confirmation. | No valid link in the address |
+| Success | Server message, disabled form and "Return to sign in". | Password update commits |
 | Conflict | Keep credentials unchanged, mark the token unusable after concurrent/repeated consumption, and direct the employee to request a fresh reset link. | Concurrent or repeated token use |
 
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Reset password | Submit matching compliant passwords | Atomically consume employee token, store new hash and revoke all sessions | S08 |
+| 1 | Update password | Submit matching compliant passwords | Consume the link or code, store the new password and revoke all sessions | Stay; then "Return to sign in" → S08 |
 | 2 | Request a new link | Activate link | Open employee-only recovery | S09 |
 
 ## 6. Screen-level rules

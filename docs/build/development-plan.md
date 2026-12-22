@@ -1,5 +1,221 @@
 # WeaveLink — Kế hoạch phát triển toàn hệ thống
 
+Sections 0.1–0.6 were rebuilt on 2026-12-22 (spec-sync step 7, branch `dev-long-spec-sync`, commit base `23d0da84`) from the code, `docs/build/build-log.md` and the test registers in `docs/testing/`. They hold the current plan and tasks. The dated handoff notes below them and sections 1–10 are kept as history; where they differ from sections 0.1–0.6, sections 0.1–0.6 apply.
+
+## 0.1 Document map (Spec Kit equivalents)
+
+The team uses this development plan instead of the Spec Kit `spec.md` / `plan.md` / `tasks.md` files. Spec Kit generators are retired (AGENTS.md §5.1); do not create a root `specs/` folder.
+
+| Spec Kit artefact | WeaveLink location | Content and current figures |
+|---|---|---|
+| Constitution | [`.specify/memory/constitution.md`](../../.specify/memory/constitution.md) | Five principles, v1.0.0. Checked against current practice in §0.2. |
+| Spec | [`docs/spec/`](../spec/README.md) and [`docs/prd.md`](../prd.md) | 12 module specs `specs/spec-MFG-01..12.md` (FR, BR, user stories, acceptance criteria); 57 screen specs `screens/S01..S57` (54 on the website); [function list](../spec/docs/function-list.md) 120 function IDs (114 active, 6 retired); [screen list](../spec/docs/screen-list.md); [use cases](../spec/docs/architecture/use-case.md) 53 (52 active). PRD holds the MVP labels. |
+| Data model | [`data/`](../../data/README.md) | ERD and data model from 183 migrations: 102 tables (74 business, 12 legacy, 16 technical). Seed `data/seed/` still follows the 2026-11 model (C-19 in [spec-sync](spec-sync.md#8-cần-hỏi)). |
+| Plan | This file, §0.3 (current architecture); stack history in §2–§4, §8 | |
+| Tasks | This file, §0.4 (task list) and §0.5 (traceability module → FR → task → test case) | |
+| Research, quickstart | `README.md`, AGENTS.md §3 (safe commands) | No `quickstart.md` exists (see §0.2). |
+| Checklists and test cases | [`docs/testing/`](../testing/test_plan.md): test plan, [Storefront](../testing/test_evidence/storefront/test_cases.md) and [Staff](../testing/test_evidence/staff/test_cases.md) case registers, defect registers; code in `tests/`, `supabase/tests/` | 77 registered cases (SF, ST, SYS). |
+| Implementation evidence | [`build-log.md`](build-log.md) | One shared log, newest entries last. |
+
+## 0.2 Constitution check (2026-12-22)
+
+The constitution was not changed: it may be amended only by a pull request reviewed by two members. Mismatches are listed for a decision (C-22, C-23 in [spec-sync](spec-sync.md#8-cần-hỏi)).
+
+| Principle | How the team works now | Match |
+|---|---|---|
+| I. The spec is the source of truth | Requirements come from `docs/spec/`. From 2026-12-22 the spec is being synced to the website (code is the reference), with the owner's and lecturer's approval, on branch `dev-long-spec-sync`. Humans authorised that change, so principle I still holds, but the direction (spec follows code) is not described in the constitution. | Partly |
+| II. Business rules are test-first | 498 automated tests (`npm test`, build log 2026-12-21) and rollback-only SQL checks in `supabase/tests/`. Tests rarely cite FR/BR IDs, and no build-log entry records a test seen failing before the code for most slices. | Partly |
+| III. Thin vertical slices, clean clone with `quickstart.md` | Work goes slice by slice (R0–R10, then feature branches). There is no `quickstart.md`; the commands live in AGENTS.md §3 and `README.md`. Priorities are Must/Should/Could/Won't (PRD), not P1/P2/P3. | Partly |
+| IV. Synthetic data and no secrets | No secrets in code. The shared class database uses owner-approved demo data (2026-12-16, names that look real) instead of the `data/seed` package, and holds real-looking test uploads (C-16). `weavelink-guideline.md` keeps demo-account passwords for grading, by owner decision. | No |
+| V. Humans approve every change | Agents work on branches and show changed files. AGENTS.md rule 5 lets agents push the branch the user asked for (the constitution says never push); AGENTS.md §6 asks one reviewer per PR, the constitution's governance asks two for constitution changes only. | Partly |
+| Governance | "Technology choices belong in plan.md": they are in this file (§0.3). Ratification date is still `TODO(RATIFICATION_DATE)` (C-22). | Partly |
+
+## 0.3 Current architecture (2026-12-22)
+
+Checked against `package.json` files, `apps/`, `packages/`, `supabase/` and [architecture](../spec/docs/architecture/system-configuration.md) (spec-sync step 5).
+
+```text
+Browser ──► Storefront (Next.js, apps/storefront, Vercel)      Staff CRM (Next.js, apps/staff, Vercel) ◄── Browser
+               │  route handlers: session, ownership, input        │  route handlers: session, role checks
+               └──────────────► packages/auth, packages/domain ◄───┘
+                                   │
+         Supabase PostgreSQL (schema app_private, 102 tables, RLS, pg_cron every 5 min)
+         Supabase Auth (passwords, sessions, the only sender of email)
+         Supabase Storage (private artwork, design files, contract PDFs, exports)
+                                   │
+         n8n Cloud `group-b-final` (AI only, no database access): Dony AI, background removal,
+         personal try-on (off by default), Analytics Explainer ──► OpenAI models, Pinecone policy index
+```
+
+| Part | Current choice | Source |
+|---|---|---|
+| Runtime | Node.js 24.x (`engines`), npm 11.12.1 workspaces | root `package.json` |
+| Web and server | Next.js App Router 16.4.6, React 19.3.1, TypeScript 5.9.3; three.js 0.187.0 for 3D mockups; pdf-lib, exceljs, pg | `apps/*/package.json` |
+| Shared code | `packages/auth` (sign-in, sessions, recovery, notifications, telemetry); `packages/domain` (`address`, `analytics`, `catalog`, `design`, `orders`, `production`). Sales, contract, staff-account and system logic sits in `apps/staff/src/lib/`; storefront order, design and catalog logic in `apps/storefront/src/lib/`. | folders |
+| Database | Supabase PostgreSQL, 183 migration files in `supabase/migrations/`; 42 rollback-only SQL checks in `supabase/tests/` (run by hand, results in the build log). The live database and the repo migrations differ (C-21). | `supabase/` |
+| Pages | 72 `page.tsx` and 105 API `route.ts` across both apps; staff `/` redirects by role; `/mockup-3d` is a prototype | `apps/*/src/app` |
+| Payment | Simulated inside the app (`Simulate success / failure`); no VNPay or bank call | MFG-06 |
+| Email | Supabase Auth only (verification, recovery, email change, staff invitation). Business events are in-app notifications | MFG-01, MFG-12 |
+| Scheduled work | pg_cron order timer (receipt auto-confirmation, sample-response and overdue notices, expiry of unpaid approved cancellations). Batches open, count, close and roll over when read; no scheduler | MFG-06, MFG-10 |
+| Backup and restore | Not offered (no point-in-time recovery on the current plan); MFG-12 FR-003..005 retired | MFG-12 |
+| Hosting | Two Vercel projects (root `apps/storefront`, `apps/staff`); Preview from `dev`, Production from `main` | §8 |
+| Tests | Node test runner (`npm test`), Playwright 1.65.2 (`tests/e2e`, `tests/ui`), integration scripts (`tests/integration`), reliability and AI scripts, monitoring rehearsals (`monitoring/`) | `docs/testing/test_plan.md` |
+
+Differences from the target in §3–§4 (kept as history): no VNPay IPN or payment journal; no durable email outbox sending SMTP (outbox events exist, but only in-app notifications are delivered); `packages/domain/identity`, `sales`, `contracts`, `operations` and `packages/infrastructure` were not created; no `docs/runbooks/` folder.
+
+## 0.4 Task list
+
+Status is written only from evidence: code on this branch plus a passing test or a build-log entry.
+
+- **Done**: built; automated or integration test passes, or the build log records a working check.
+- **Done, open items**: built and checked, but a registered test case fails, is not run, or an owner decision or defect is open (listed).
+- **Partial**: part of the spec behaviour is built; the rest is listed as not built.
+- **Not started**: no code yet.
+- **Retired**: the FR was withdrawn in the spec; nothing to build.
+
+Last full automated run in the build log: `npm test` 498/498, typecheck and both builds (2026-12-21, entry "Merge with dev for PR #168" and later). Rerun for this plan on 2026-12-22 at `23d0da84`: 92 test files (all except `scaffold.test.mjs`, which needs fresh builds) 496/496 pass. Registered test cases: see §0.5. Open defects BUG-25 to BUG-48 (QA Cycle 4, 2026-12-21) are all open.
+
+| Task | Module · FR | Work | Status | Evidence (code · build log) | Open items |
+|---|---|---|---|---|---|
+| T01-1 | MFG-01 · FR-001–003 | Customer sign-up and email verification (link or 6-digit code) | Done | `apps/storefront/src/app/sign-up`, `verify-email`, `auth/callback`, `packages/auth/src/verification*.ts` · 2026-11-13 Supabase Auth; 2026-11-29 `dev-na-signup-verified-flow` | SF-UI-003 FAIL (BUG-25) |
+| T01-2 | MFG-01 · FR-004–006 | Sign-in and sign-out on both portals, staff invitation acceptance, role landing | Done, open items | `apps/storefront/src/app/login`, `apps/staff/src/app/staff/login`, `staff/invitation`, `packages/auth/src/security.ts` · 2026-11-25 `dev-ak-staff-acceptance` | ST-UAT-001 PASS on hosted Staff, SF-UAT-001 not run; SF-REL-001, ST-REL-001 FAIL (BUG-39, BUG-40) |
+| T01-3 | MFG-01 · FR-007–011 | Password recovery for both portals | Done | `forgot-password`, `reset-password` (both apps), `packages/auth/src/recovery-http.ts` · 2026-11-13 | — |
+| T01-4 | MFG-01 · FR-012–013 | In-app notifications S13 on both portals | Done, open items | `apps/*/src/app/notifications`, `packages/auth/src/notifications.ts` · 2026-12-20 "Quieter notifications" | SF-UI-006 FAIL |
+| T02-1 | MFG-02 · FR-001–003 | Profile view and edit (staff email change; customer email read-only) | Done, open items | `apps/*/src/app/profile`, `packages/auth/src/profile.ts` · 2026-11-25 `dev-ak-staff-acceptance` | C-09 customer email change |
+| T02-2 | MFG-02 · FR-004–005 | Change password with re-authentication | Done | `profile/change-password` (both apps) · 2026-11-25 | — |
+| T03-1 | MFG-03 · FR-001, FR-005 | Staff account list and detail S48 | Done | `apps/staff/src/app/system/staff`, `apps/staff/src/lib/staff-accounts.ts` · 2026-11-11, 2026-11-25 | ST-UI-005 not run |
+| T03-2 | MFG-03 · FR-002–004 | Add employee page, invitation through Supabase Auth, multi-role grants | Done, open items | `system/staff/new`, `staff/invitation` · 2026-11-25 "System Admin account management" | A person accepting a real multi-role invitation (build log 2026-11-25) |
+| T03-3 | MFG-03 · FR-006–008 | Edit, suspend, reactivate, soft delete with guards | Done | `apps/staff/src/lib/staff-accounts.ts` · 2026-11-25 "Staff directory follow-up" | — |
+| T03-4 | MFG-03 · FR-009 | Customer accounts `/system/customers` (read-only) | Done, open items | `apps/staff/src/app/system/customers`, `apps/staff/src/lib/customer-accounts.ts` · 2026-11-25 | No automated test (C-24) |
+| T04-1 | MFG-04 · FR-001–003, FR-012–017 | Home, Contact, catalog showroom, search, Product Finder, product detail | Done, open items | `apps/storefront/src/app/page.tsx`, `contact`, `catalog`, `products/[id]`, `apps/storefront/src/lib/catalog-*.ts`, `product-search.ts` · 2026-12-19 showroom; 2026-12-21 catalog filters | SF-UI-007 FAIL (BUG-25–BUG-29); SF-PERF-001 not run; C-01, C-07 |
+| T04-2 | MFG-04 · FR-004–011 | Product admin S16–S18: create, edit, images, price tiers and unit cost, publish, archive | Done, open items | `apps/staff/src/app/admin/products`, `apps/staff/src/lib/product-*.ts` · 2026-12-16 MOQ 10 / tiers; 2026-12-16 23:59 margin guard | ST-UI-004 FAIL (BUG-38) |
+| T04-3 | MFG-04 · FR-008 (S19), BR-007 | S19 calibrated print surfaces and no-print zones | Done, open items | `admin/products/[id]/design-rules`, `print-shapes.tsx`, migration `20261219234000_catalog_print_zones.sql` · 2026-12-19 "Catalog print zones" | Migration `20261222231000_print_area_to_hem.sql` (print areas to the hem, enforced "Print boundary", 12 products) applied to the shared database on 2026-12-22; the matching code is on `dev-ak-design-ai-tools`, not released yet; Dony must confirm printing near the hem for every size |
+| T04-4 | MFG-04 · FR-018–025 | Dony AI: compare, ask about products, policy lane, advisory (sign-in required) | Done, open items | `apps/storefront/src/app/catalog/copilot.tsx`, `api/catalog/copilot`, `integrations/n8n/weavelink-mfg04-copilot.json` · 2026-12-16 `dev-ak-storefront-ai` | SF-AI-001, SF-AI-002 FAIL (BUG-45–BUG-48); Production still on Copilot v1 (owner approval) |
+| T04-5 | MFG-04 · FR-026 | Dony AI conversations per account, suggested questions | Done | migrations `20261216090127`, `20261216091907` · 2026-12-16 16:03–16:24 | — |
+| T04-6 | MFG-04 · FR-027 | Category management `/admin/products/categories` | Done | `apps/staff/src/lib/category-admin.ts` · 2026-12-09 "Staff Categories page" | — |
+| T04-7 | MFG-04 · FR-028 | Sales read-only product list `/consultant/products` | Done, open items | `apps/staff/src/app/consultant/products/page.tsx` · 2026-12-12 Staff CRM | Only the menu is tested (C-24) |
+| T05-1 | MFG-05 · FR-001–003 | Design tool S20: placement, rulers, locks, text tool, save as immutable version | Done, open items | `apps/storefront/src/app/designs/new`, `apps/storefront/src/lib/design-server.ts` · 2026-12-19 `dev-ak-design-tool-ux` rounds 1–3 | SF-UI-004 FAIL (BUG-31); SF-REL-003 FAIL (BUG-41); saving a design with text not run (build log 2026-12-19) |
+| T05-2 | MFG-05 · FR-004 | My designs S25: filters, list and grid, product-updated notes | Done | `apps/storefront/src/app/designs/gallery.tsx` · 2026-12-21 `dev-thanh-design-filter`, `dev-thanh-dony-card-note` | — |
+| T05-3 | MFG-05 · FR-005, FR-006, FR-008, FR-012, FR-013 | Design service request, contact email, fee acceptance, cancellation | Done, open items | `apps/storefront/src/app/design-requests`, migrations `20261219090000`, `20261221150000` · 2026-12-19/20 `dev-na-design-service-offline` | BUG-43; C-10 |
+| T05-4 | MFG-05 · FR-007, FR-009 | Assessment by the lead's Sales or Sales Admin; triage page | Done, open items | `apps/staff/src/app/admin/pipeline/lead-requests.tsx`, `admin/design-requests`, migrations `20261221190000`, `20261222090000` · 2026-12-21 (13)–(14) | C-05 triage page; C-03 wording |
+| T05-5 | MFG-05 · FR-010, FR-011, FR-019, FR-020 | Final design publication, imports, order design files | Done, open items | `apps/staff/src/app/consultant/design-workspace`, `apps/staff/src/lib/design-workspace.ts` · 2026-12-19/20 `dev-na-design-service-offline` | SYS-E2E-002 still covers the retired review loop (C-24) |
+| T05-6 | MFG-05 · FR-014 | Remove background S21 through n8n | Done, open items | `apps/storefront/src/lib/design-segmentation.ts` · 2026-11-11 | SF-AI-004 not run |
+| T05-7 | MFG-05 · FR-015 | Mockups S22: photo views, real 3D for four styles, approval PDF; polo sleeve pilot | Done, open items | `designs/new/model-view.tsx`, `spin-view.tsx`, `apps/storefront/src/lib/approval-pdf.ts` · 2026-12-21 `dev-ak-polo-sleeve-design` | C-08 (sleeves, trim colours, Miora/Hy3D terms); no garment-edge outline for shirt and sport top; collar and cuff masks redrawn per photo, model photos included (2026-12-22 `dev-ak-design-ai-tools`); the garment edge is enforced but not drawn; the limits match the photos since the migration in T04-3 |
+| T05-8 | MFG-05 · FR-016 | Personal try-on S23 | Done, open items | `apps/storefront/src/lib/design-tryon.ts`, `designs/new/personal-tryon.tsx` · 2026-11-11; 2026-12-19 camera | Off unless `MFG05_TRYON_ENABLED=true`; legal conditions for real customers (§10 DEV2); SF-AI-003 not run; collar/cuff wording live in n8n since 2026-12-22, not yet run with a photo |
+| T05-9 | MFG-05 · FR-022 | No-print zone check at Design, Save and order | Done | `packages/domain/design/no-print.ts` · 2026-12-21 20:32 | — |
+| — | MFG-05 · FR-017, FR-018, FR-021 | Revision, approval, staff reply in the web app | Retired | Owner decision 2026-12-19 (design agreed by phone or Zalo) | — |
+| T06-1 | MFG-06 · FR-001–003 | Order form, quote, summary, order creation, sample rules, buyer data, prefill, reorder | Done, open items | `apps/storefront/src/app/orders/new`, `orders/summary`, `apps/storefront/src/lib/orders.ts` · 2026-12-17 prefill and entry points; 2026-12-18 22:30 order form | SF-UI-005 FAIL (BUG-32); SF-REL-002 FAIL (BUG-41, BUG-42) |
+| T06-2 | MFG-06 · FR-004, FR-006 | Simulated payment (deposit, balance, service fee) and receipt | Done | `orders/[id]/payment/payment.tsx` · R4/R6 (§10), SYS-INT-003 2026-12-18 | — |
+| T06-3 | MFG-06 · FR-005 | Reconciliation and refunds S41/S42 | Done, open items | `apps/staff/src/app/admin/payments`, `apps/staff/src/lib/payments.ts` · R6-5 (§10) | C-15 purpose filter |
+| T06-4 | MFG-06 · FR-007 | Cancellation, cancellation requests, retained fees, Pay and cancel | Done, open items | `apps/storefront/src/app/cancel-request.tsx`, `api/cancellations`, migrations `20261218140000`, `20261219090100`, `20261220090000` · 2026-12-18 `dev-nhm-batch-merge` | C-10 / BUG-44; C-06 |
+| T06-5 | MFG-06 · FR-008 | Order timer (pg_cron, 5 minutes) | Done | migration `20261111152730` and later · R6-2 (§10) | — |
+| T07-1 | MFG-07 · FR-001–002 | My orders cards and order detail S34/S35 | Done | `apps/storefront/src/app/orders/orders.tsx`, `orders/[id]` · 2026-12-21 `feat/designs-orders-3d` | SF-UI-005 FAIL (BUG-33) |
+| T07-2 | MFG-07 · FR-003–004 | Cancel an eligible order and notify | Done, open items | `apps/storefront/src/lib/orders.ts` · R6-1 (§10), SYS-E2E-001 | C-10 |
+| T07-3 | MFG-07 · FR-005–007 | Staff order work in Sales Pipeline (S36/S37 redirect) | Done, open items | `apps/staff/src/lib/order-operations.ts`, `admin/orders` redirects · 2026-12-12 `dev-ak-staff-pipeline` | ST-UI-003 FAIL (BUG-34, BUG-35, BUG-37); C-04 |
+| T08-1 | MFG-08 · FR-001, FR-005 | Pipeline board and list, tabs, filters, one card per lead and order, auto-refresh | Done, open items | `apps/staff/src/app/admin/pipeline`, `consultant/pipeline`, `apps/staff/src/lib/pipeline-card.ts` · 2026-12-21 `dev-na-pipeline-cards`; 2026-12-18 23:32 auto-refresh | ST-UI-002 FAIL (BUG-34–BUG-36) |
+| T08-2 | MFG-08 · FR-002–004 | Lead detail, Assign popup, Add lead, notices | Done | `apps/staff/src/lib/sales-pipeline.ts`, migrations `20261221180000`, `20261221151000` · 2026-12-21 (5), (7) | — |
+| T08-3 | MFG-08 · FR-006–008 | Stage moves with gate dialogs, consultation, lost and reopen | Done | `apps/staff/src/lib/pipeline-move.ts` · 2026-12-21 (10), (14) | — |
+| T08-4 | MFG-08 · FR-009 | Case page `/admin/pipeline/case/{id}`, `/consultant/pipeline/case/{id}` | Done | `apps/staff/src/app/admin/pipeline/case` · 2026-12-21 (12) | — |
+| T08-5 | MFG-08 · FR-010 | Customer CRM directory and profile | Done, open items | `apps/staff/src/app/customer-directory.tsx`, `customer-profile.tsx` · 2026-12-16 `dev-ak-customer-crm` | Check with a separate Sales session (build log 2026-12-16) |
+| T09-1 | MFG-09 · FR-001, FR-003, FR-004 | Choose template by language, fill contract, render PDF | Done, open items | `apps/staff/src/lib/contract-pdf.ts`, `contract-terms.ts` · 2026-12-17 `dev-staff-ui`; 2026-12-18 formal layout | Dony tax ID, representative; legal review (MFG-09 open question #2) |
+| T09-2 | MFG-09 · FR-002, FR-006 | Template list, edit, versions, restore, publish, archive; Sales read-only | Done | `apps/staff/src/app/admin/contracts/templates`, `consultant/contracts` · 2026-12-17 `dev-staff-ui` | — |
+| T09-3 | MFG-09 · FR-007 | Replace an unsigned contract (Superseded) | Done, open items | `apps/staff/src/lib/contract-templates.ts` · R6-3 (§10) | No automated test (C-24); SQL check `supabase/tests/contract_templates.sql` |
+| T09-4 | MFG-09 · FR-008 | Sign with password and 10-minute single-use code | Done | `apps/storefront/src/app/orders/[id]/detail.tsx` · R6-4 (§10), SYS-INT-002 | — |
+| T09-5 | MFG-09 · FR-005, FR-009 | Contract ready and signed notices | Done | in-app notifications · R6 (§10) | — |
+| T10-1 | MFG-10 · FR-001 | S31 Order alone / Join a batch with Batch policy consent | Done, open items | `apps/storefront/src/app/orders/merge/choice.tsx`, `packages/domain/production/batch-policy.ts` · 2026-12-20 `dev-nhm-batch-policy` | S31 image not captured; C-02 (S32 leftover page) |
+| T10-2 | MFG-10 · FR-002–005, FR-007 | Batch lifecycle and Production Planning S46 (confirm, extend, cancel, settings) | Done, open items | `packages/domain/production/batch-store.ts`, `apps/staff/src/app/admin/production-planning` · 2026-12-18 to 2026-12-20 `dev-nhm-batch-merge` | C-20 missing foreign keys; ST-AUT-005 tests v4.2 logic (C-24) |
+| T10-3 | MFG-10 · FR-006 | Batch panel and "Order alone instead" on the order page | Done, open items | `apps/storefront/src/app/orders/[id]/batch-panel.tsx` · 2026-12-18 "Batch panel on customer order detail" | C-17 no batch notifications; no automated test (C-24) |
+| T10-4 | MFG-10 · FR-008 | Batch economics estimate | Done | `planning.tsx`, `api/admin/batch-settings` · 2026-12-19 "Business value shown as two figures"; 2026-12-20 editable costs | — |
+| T10-5 | MFG-10 · BR-012 (policy text) | Sample deadline T − 5 / T − 1, sample validity 30 days, official delivery date in the contract | Not started | Spec MFG-10 lists them as not built | C-11, C-12 |
+| T11-1 | MFG-11 · FR-001–002 | Overview KPIs, charts, filters, saved results | Done, open items | `apps/staff/src/app/admin/analytics`, `apps/staff/src/lib/analytics.ts` · 2026-11-10, 2026-11-25 (§10 DEV2) | ST-UI-004 FAIL; C-13 cash without SERVICE_FEE |
+| T11-2 | MFG-11 · FR-003 | CSV/XLSX exports with worker | Done, open items | `analytics-export*.ts` · §10 DEV2 | Production scheduling of the worker not installed |
+| T11-3 | MFG-11 · FR-004 | Journey and conversion, intents, waiting | Done, open items | `analytics/journey`, `analytics/intents`, `packages/domain/analytics` · §10 DEV2 | C-13 skipped samples; event collection off unless enabled |
+| T11-4 | MFG-11 · FR-005 | AI explanation through n8n Analytics Explainer; questions on other periods, products, buyer groups, product rankings, order conversion and waiting, with follow-ups, through a checked and confirmed query plan; chat history per account with New chat (owner decision 2026-12-22, recorded in spec-MFG-11 v1.7 §5.7 and D-04) | Done, open items | `apps/staff/src/lib/analytics-explain.ts`, `packages/domain/analytics/explain-query.ts` · 2026-11-11, 2026-12-22 | ST-AI-001 not run; planner and chat history not deployed to Production; journey-intent plans and comparisons between products or buyer groups not built |
+| T12-1 | MFG-12 · FR-001–002 | Logs S50 | Done | `apps/staff/src/app/system/logs`, `apps/staff/src/lib/system-ops.ts` · 2026-11-11 | ST-UI-005 not run |
+| T12-2 | MFG-12 · FR-006–008 | Configuration S49 with re-authentication and notices | Done, open items | `apps/staff/src/app/system/configuration` · 2026-11-11 | C-14 v4.2 text and unused references |
+| — | MFG-12 · FR-003–005 | Backup and restore | Retired | Spec MFG-12 v1.4 | — |
+| TX-1 | Cross-cutting | Health routes, request IDs, logs, local monitoring, hosted read-only watch | Done, open items | `apps/*/src/app/api/health`, `monitoring/` · 2026-12-21 `dev-thanh-monitoring-tests` | SYS-MON-004 FAIL; ST-E2E-001 FAIL, ST-E2E-002 not run |
+| TX-2 | Cross-cutting | Fix accessibility defects BUG-25 to BUG-38 | Partial | [Staff BUG-34–38](../testing/test_evidence/staff/bug_report.md) merged in #201. Related BUG-54–55 fixed locally in `493814dc`. | Repeat ST-UI-002–004 independently. Storefront BUG-25–33 remain separate. |
+| TX-3 | Cross-cutting | Fix reliability defects BUG-39 to BUG-44 | Partial | [Staff BUG-40](../testing/test_evidence/staff/bug_report.md) merged in #201. Related BUG-51–53 fixed locally in `493814dc`. | Repeat ST-REL-001 independently. BUG-39 and BUG-41–44 remain separate. BUG-44 needs C-06 / C-10 decision. |
+| TX-4 | Cross-cutting | Fix AI defects BUG-45 to BUG-48 | Not started | Defect registers | — |
+| TX-5 | Cross-cutting | Bring repo migrations and the live database into line | Not started | spec-sync §4.7 | C-21 |
+| TX-6 | Cross-cutting | Regenerate seed, SQLite schema and data checker for 102 tables, or keep the 2026-11 package | Not started | `check_data_package.py` FAIL | C-19 |
+| TX-7 | Cross-cutting | Update `tools/aut_cases.mjs` and the case registers to current tests | Not started | `node tools/aut_cases.mjs --check` fails (6 files unmapped) | C-24 |
+| TX-8 | Cross-cutting | UAT and final regression on the release commit (R10) | Partial | [Staff UAT](../testing/test_evidence/staff/test_report.md#staff-uat-on-2026-12-22). ST-UAT-001–004 PASS. ST-UAT-005 hosted reads restored. [ST-E2E-003 local regression](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md) PASS. | Add screenshots and independently verify the Staff fixes on a build containing them. BUG-50 UI deployment, SF-UAT-001, independent acceptance and C3-13 rerun on the release SHA remain open. |
+
+## 0.5 Traceability: module → FR → task → test case
+
+Automated cases group `tests/*.test.mjs` files as mapped in [`tools/aut_cases.mjs`](../../tools/aut_cases.mjs); file names are given without `.test.mjs`. Other cases come from the [Storefront](../testing/test_evidence/storefront/test_cases.md) and [Staff](../testing/test_evidence/staff/test_cases.md) registers, with their current result. Test files rarely name an FR, so the FR column follows the subject of each test file and case. Rollback-only SQL checks in `supabase/tests/` are listed where they cover the FR.
+
+| Module | FR | Task | Automated case → test files | Other test cases (current result) |
+|---|---|---|---|---|
+| MFG-01 | FR-001–003 | T01-1 | SYS-AUT-002 → registration-http, verification, auth-http | SF-UI-003 FAIL; SQL `registration_limits`, `customer_verification`, `verification_delivery` |
+| MFG-01 | FR-004–006 | T01-2 | SYS-AUT-002 → auth, auth-http, auth-session-change, database; SYS-AUT-003 → scaffold, telemetry | SF-INT-001 PASS; SF-SEC-001 PASS; ST-SEC-002 PASS; ST-UI-006 PASS; ST-UI-001 PASS; SF-UAT-001 NOT RUN, ST-UAT-001–004 PASS (hosted, SHA unconfirmed); SF-REL-001, ST-REL-001 FAIL; SQL `identity_session`, `login_limits` |
+| MFG-01 | FR-007–011 | T01-3 | SYS-AUT-002 → auth-recovery-http | SF-UI-003 FAIL; ST-UI-006 PASS |
+| MFG-01 | FR-012–013 | T01-4 | SYS-AUT-002 → notifications | SF-UI-006 FAIL; SQL `design_notification_inbox` |
+| MFG-02 | FR-001–003 | T02-1 | ST-AUT-007 → staff-profile | SF-UI-006 FAIL; SF-E2E-002 PASS |
+| MFG-02 | FR-004–005 | T02-2 | ST-AUT-007 → staff-profile | SF-UI-006 FAIL |
+| MFG-03 | FR-001, FR-005 | T03-1 | ST-AUT-007 → staff-accounts, staff-menu | ST-UI-005 NOT RUN; SQL `staff_accounts`, `staff_role_sets` |
+| MFG-03 | FR-002–004 | T03-2 | ST-AUT-007 → staff-accounts; SYS-AUT-002 → verification | ST-UI-005 NOT RUN |
+| MFG-03 | FR-006–008 | T03-3 | ST-AUT-007 → staff-accounts | ST-UI-005 NOT RUN |
+| MFG-03 | FR-009 | T03-4 | — (no test) | — |
+| MFG-04 | FR-001–003 | T04-1 | SF-AUT-002 → catalog-http, catalog-input, catalog-query, catalog-pricing, catalog-structure; unmapped → showroom-assets | SF-INT-002 PASS; SF-E2E-001 PASS; SF-UI-007 FAIL; SF-UI-002 PASS; SF-PERF-002, SF-PERF-003 PASS; SF-PERF-001 NOT RUN |
+| MFG-04 | FR-004–011 | T04-2, T04-3 | ST-AUT-002 → product-admin, product-input, product-images, staff-catalog, design-shapes | ST-UI-004 FAIL; ST-E2E-001 FAIL; SQL `catalog_management`, `catalog_admin_read`, `catalog_geometry` |
+| MFG-04 | FR-012–017 | T04-1 | SF-AUT-002 → product-search, catalog-query, product-entry-client, finder-staging | SF-INT-002 PASS |
+| MFG-04 | FR-018–025 | T04-4 | SF-AUT-003 → copilot-budget, copilot-contract, copilot-http, copilot-response, copilot-workflow | SF-AI-001 FAIL; SF-AI-002 FAIL; SYS-REL-001 PASS; SQL `catalog_ai_budget`, `catalog_copilot_storage` |
+| MFG-04 | FR-026 | T04-5 | SF-AUT-003 → copilot-http | SF-AI-002 FAIL |
+| MFG-04 | FR-027 | T04-6 | ST-AUT-002 → category-input; SF-AUT-002 → catalog-structure | — |
+| MFG-04 | FR-028 | T04-7 | ST-AUT-007 → staff-menu (menu only) | — |
+| MFG-05 | FR-001–003 | T05-1 | SF-AUT-004 → design-http, design-model, design-geometry, design-images, design-template-loading, design-journey-client | SF-UI-004 FAIL; SF-REL-003 FAIL; SQL `design_self_save` |
+| MFG-05 | FR-004 | T05-2 | SF-AUT-004 → design-http | SF-UI-004 FAIL; SF-E2E-002 PASS |
+| MFG-05 | FR-005, FR-006, FR-008, FR-012, FR-013 | T05-3 | SYS-AUT-004 → design-requests; ST-AUT-003 → design-workspace | SYS-INT-001 PASS; SF-REL-002 FAIL; SQL `design_request_submission`, `design_fee_allocation` |
+| MFG-05 | FR-007, FR-009 | T05-4 | SYS-AUT-004 → design-assessment, design-requests | SYS-INT-001 PASS; SQL `design_request_committed_due`, `design_request_lead_link` |
+| MFG-05 | FR-010, FR-011, FR-019, FR-020 | T05-5 | ST-AUT-003 → design-workspace | SYS-E2E-002 PASS on the retired review loop; SQL `lead_design_readiness` |
+| MFG-05 | FR-014 | T05-6 | SF-AUT-004 → design-segmentation, design-segmentation-http, design-model | SF-AI-004 NOT RUN; SYS-REL-001 PASS |
+| MFG-05 | FR-015 | T05-7 | SF-AUT-004 → design-calibration, design-print-surface, design-spin-section; unmapped → design-model-3d, design-sleeve-pilot | SF-UI-004 FAIL |
+| MFG-05 | FR-016 | T05-8 | SF-AUT-004 → design-tryon-http | SF-AI-003 NOT RUN |
+| MFG-05 | FR-017, FR-018, FR-021 | Retired | design-requests ("S26 no longer accepts revision requests") | — |
+| MFG-05 | FR-022 | T05-9 | SF-AUT-004 → design-print-surface; ST-AUT-002 → design-shapes | — |
+| MFG-06 | FR-001–003 | T06-1 | SYS-AUT-005 → order-options, order-buyer-input, order-domain, sample-terms; SF-AUT-005 → analytics-checkout | SYS-INT-002 PASS; SF-UI-005 FAIL; SF-REL-002 FAIL |
+| MFG-06 | FR-004, FR-006 | T06-2 | SYS-AUT-005 → order-domain | SYS-INT-003 PASS; SYS-E2E-001 PASS |
+| MFG-06 | FR-005 | T06-3 | SYS-AUT-005 → payment-reconciliation; unmapped → cancellation-refund | ST-UI-003 FAIL; SQL `payment_reconciliation`, `order_refunds` |
+| MFG-06 | FR-007 | T06-4 | SYS-AUT-005 → order-domain; ST-AUT-003 → design-workspace; unmapped → cancellation-refund | SYS-E2E-001 PASS; SF-REL-002 FAIL (BUG-44) |
+| MFG-06 | FR-008 | T06-5 | SYS-AUT-005 → order-domain | SQL `order_timers` |
+| MFG-07 | FR-001–002 | T07-1 | SF-AUT-006 → order-format; SYS-AUT-005 → order-options | SF-E2E-002 PASS; SF-UI-005 FAIL |
+| MFG-07 | FR-003–004 | T07-2 | SYS-AUT-005 → order-domain | SYS-E2E-001 PASS |
+| MFG-07 | FR-005–007 | T07-3 | ST-AUT-004 → staff-order-scope | ST-INT-004 PASS; ST-SEC-001 PASS; ST-UI-003 FAIL; ST-REL-001 FAIL |
+| MFG-08 | FR-001, FR-005 | T08-1 | ST-AUT-003 → sales-pipeline; ST-AUT-007 → staff-menu | ST-INT-002 PASS; ST-SEC-001 PASS; ST-REL-002 PASS; ST-UI-002 FAIL; ST-E2E-002 NOT RUN; SQL `sales_pipeline` |
+| MFG-08 | FR-002–004 | T08-2 | ST-AUT-003 → sales-pipeline | ST-INT-002 PASS |
+| MFG-08 | FR-006–008 | T08-3 | ST-AUT-003 → sales-pipeline | ST-INT-003 PASS; SQL `sales_pipeline_stage_rules` |
+| MFG-08 | FR-009 | T08-4 | ST-AUT-003 → sales-pipeline | ST-UI-002 FAIL |
+| MFG-08 | FR-010 | T08-5 | ST-AUT-009 → customer-summary | ST-SEC-001 PASS |
+| MFG-09 | FR-001, FR-003, FR-004 | T09-1 | ST-AUT-004 → contract-pdf; SYS-AUT-002 → storage | SYS-INT-002 PASS; SQL `contract_design_fee` |
+| MFG-09 | FR-002, FR-006 | T09-2 | SYS-AUT-005 → contract-template | ST-UI-003 FAIL; SQL `contract_templates` |
+| MFG-09 | FR-007 | T09-3 | — (no test) | SQL `contract_templates` |
+| MFG-09 | FR-008 | T09-4 | SYS-AUT-005 → contract-signing | SYS-INT-002 PASS; SQL `contract_signing_challenges` |
+| MFG-09 | FR-005, FR-009 | T09-5 | SYS-AUT-002 → notifications | SYS-INT-003 PASS |
+| MFG-10 | FR-001 | T10-1 | unmapped → batch-policy | SF-UI-005 FAIL |
+| MFG-10 | FR-002–005, FR-007 | T10-2 | unmapped → batch-policy; ST-AUT-005 → production-planning (v4.2 merge rules, kept for old orders) | ST-UI-004 FAIL; SQL `individual_plan_capacity`, `production_risk_notices`, `production_wait_notices` (v4.2) |
+| MFG-10 | FR-006 | T10-3 | — (no test) | — |
+| MFG-10 | FR-008 | T10-4 | unmapped → batch-policy | — |
+| MFG-10 | BR-012 (policy text, not built; no FR) | T10-5 | — (not built) | — |
+| MFG-11 | FR-001–002 | T11-1 | ST-AUT-006 → analytics-http, analytics-overview, analytics-reporting-window, analytics-records | ST-INT-001 PASS; SYS-INT-003 PASS; ST-UI-004 FAIL; SQL `analytics_results` |
+| MFG-11 | FR-003 | T11-2 | ST-AUT-006 → analytics-export, analytics-export-http, analytics-export-request, analytics-funnel-export, analytics-worker, analytics-maintenance, analytics-xlsx | — |
+| MFG-11 | FR-004 | T11-3 | ST-AUT-006 → analytics-funnel, analytics-funnel-http, analytics-journey-funnel, analytics-intents-http, analytics-order-approval, analytics-waiting, analytics-waiting-http; SF-AUT-005 → analytics-entry, analytics-journey, analytics-attribution, analytics-checkout-attribution, storefront-web-analytics | SQL `analytics_journeys`, `analytics_product_entries`, `analytics_checkout`, `analytics_service_journeys`, `analytics_journey_retention` |
+| MFG-11 | FR-005 | T11-4 | ST-AUT-006 → analytics-explain, analytics-explain-query | ST-AI-001 NOT RUN; SYS-REL-001 PASS |
+| MFG-12 | FR-001–002 | T12-1 | ST-AUT-008 → system-ops | ST-UI-005 NOT RUN |
+| MFG-12 | FR-006–008 | T12-2 | ST-AUT-008 → system-ops | ST-UI-005 NOT RUN; SQL `system_configuration` |
+| MFG-12 | FR-003–005 | Retired | system-ops ("backup as unavailable") | — |
+| Cross-cutting | NFR, test plan §8 | TX-1 | unmapped → sequential-queries; SYS-AUT-003 → telemetry | SF-MON-001, SF-MON-002, ST-MON-001, ST-MON-002, SYS-MON-001–003 PASS; SYS-MON-004 FAIL |
+
+Coverage gaps found while building this table (C-24): `node tools/aut_cases.mjs --check` fails because six test files are not mapped to a case (`batch-policy`, `cancellation-refund`, `design-model-3d`, `design-sleeve-pilot`, `sequential-queries`, `showroom-assets`); ST-AUT-005 checks the retired v4.2 merge rules, not Batch v5; SYS-E2E-002 exercises the retired review loop instead of final-design publication; MFG-03 FR-009, MFG-04 FR-028, MFG-09 FR-007 and MFG-10 FR-006 have no automated test.
+
+## 0.6 Open questions from this plan
+
+Recorded in [spec-sync §8 "Cần hỏi"](spec-sync.md#8-cần-hỏi): C-22 (constitution ratification date), C-23 (constitution versus current practice), C-24 (test mapping and coverage gaps), C-25 (AGENTS.md current step and read-only rules out of date). Earlier questions C-01 to C-21 still apply.
+
+**Bilingual catalog · 2026-12-22.** On branch `dev-ak-catalog-bilingual`, Sales Admin can edit Vietnamese and English copy for the same product. Storefront Catalog, Finder and product details use the selected language. The shared class database has English copy for 12 Published products and four shared fabric profiles in migration `20261222055118`. The backfill retains existing product version numbers and commercial snapshots. Local Staff save and reopen and Storefront EN/VN checks passed. Products without English copy use their Vietnamese content. Sol fixed the follow-up locale audit findings in Finder, S24 design requests, S15 product details and Staff Product. The Luna reviewers rechecked EN/VN on localhost, including all 12 product details. S15 labels and controls now use the selected language on the first render. Luna verified all 12 details in EN and VN with JavaScript disabled and rechecked hydrated controls in both languages. Owner approved merging into dev. Application deployment remains pending.
+
 **Sales Product view · 2026-12-22.** On branch `dev-ak-sales-product-view`, the owner approved a read-only Product area for Sales that follows the Sales Admin layout: list with photos, search, category filter and sorting, plus a detail page at `/consultant/products/{id}`. Sales sees Published products only. Unit cost, production settings, version data and every edit action stay with Sales Admin, enforced on the server. No migration. Localhost passed on both areas with a multi-role account, in English and Vietnamese, on desktop and phone width. Open: a browser check with a Sales-only account.
 
 **Storefront checkout · 2026-12-22.** S30, the batch quotation, large-order quote requests, S33 and the PendingContract view use the My orders header and cards. The form shows the base price for the selected quantity. Quotation and summary share the fee breakdown from the server. Summary includes sleeve print sides and skips sample instructions when the order skips a sample. Approved for integration into `dev`. Pricing, signing and payment rules are unchanged.
@@ -52,7 +268,11 @@
 
 **E2E tooling · 2026-12-16.** Branch `dev-qa-tracker` (with the QA tracker) adds `@playwright/test` 1.65.2 (exact, released 2026-12-01; the newer 1.66.0 was under two weeks old) as a dev dependency with Chromium only. Config in `tests/e2e/playwright.config.mjs` refuses non-local origins and writes output to the git-ignored `.local/e2e/`. Run `npm run test:e2e` with both dev servers running. A two-test smoke check passes; journey cases (`SYS-E2E-002+`) come next.
 
-**Monitoring cases · 2026-12-21.** Branch `dev-thanh-monitoring-tests` adds health routes, request IDs in API errors and JSON logs, local metrics, three alerts and failure rehearsals for Storefront and Staff on the isolated target. All six 10_monitoring cases pass ([Storefront](../testing/test_evidence/storefront/test_cases.md), [Staff and shared](../testing/test_evidence/staff/test_cases.md)); procedure in [monitoring/](../../monitoring/README.md). Request logs and metrics stay off on hosted sites. Merged in pull request 154 and rerun on merged `dev` `f74f522b` with the same result. Branch `dev-thanh-hosted-readonly` adds a read-only watch of both hosted sites with two alerts ([SYS-MON-003](../testing/test_evidence/staff/10_monitoring/SYS-MON-003_hosted-sites/run-001_2026-12-21/result.md)) and the first read-only checks of hosted Production. Branch `dev-thanh-sequential-queries` records the logs, CPU and memory seen inside Vercel ([SYS-MON-004](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-001_2026-12-21/result.md), FAIL) and removes the parallel database queries behind the warning found there. Branch `dev-thanh-hosted-503` turns the Staff contracts 503 into a proper refusal and logs why an AI chat call fails. Pull request 160 released both fixes: the warning and the contracts 503 are gone and SF-UI-002 passes. Open: the AI chat on the hosted Storefront fails on most typed questions because Production calls Copilot v1, which cannot classify questions; the owner needs to approve pointing `MFG04_AI_URL` to v2 ([steps](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-003_2026-12-21/result.md)), then repeat SYS-MON-004 with exported logs, the release of the cancellation view fix for Sales Admin on `dev-thanh-release-retest`, an approved SLO, longer log retention, continuous hosted monitoring, and the signed-in Staff checks ST-E2E-001 and ST-E2E-002.
+**Monitoring cases · 2026-12-21.** Branch `dev-thanh-monitoring-tests` adds health routes, request IDs in API errors and JSON logs, local metrics, three alerts and failure rehearsals for Storefront and Staff on the isolated target. All six 10_monitoring cases pass ([Storefront](../testing/test_evidence/storefront/test_cases.md), [Staff and shared](../testing/test_evidence/staff/test_cases.md)); procedure in [monitoring/](../../monitoring/README.md). Request logs and metrics stay off on hosted sites. Merged in pull request 154 and rerun on merged `dev` `f74f522b` with the same result. Branch `dev-thanh-hosted-readonly` adds a read-only watch of both hosted sites with two alerts ([SYS-MON-003](../testing/test_evidence/staff/10_monitoring/SYS-MON-003_hosted-sites/run-001_2026-12-21/result.md)) and the first read-only checks of hosted Production. Branch `dev-thanh-sequential-queries` records the logs, CPU and memory seen inside Vercel ([SYS-MON-004](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-001_2026-12-21/result.md), FAIL) and removes the parallel database queries behind the warning found there. Branch `dev-thanh-hosted-503` turns the Staff contracts 503 into a proper refusal and logs why an AI chat call fails. Pull request 160 released both fixes: the warning and the contracts 503 are gone and SF-UI-002 passes.
+
+**Production monitoring · 2026-12-22.** [SYS-MON-004 run-004](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-004_2026-12-22/result.md) remains **FAIL**. The owner reported the switch to Dony AI v2. The typed café polo question passed, as did the Staff cancellation notice and the contracts refusal after PRs #161 and #164 reached `main`. For [BUG-49](../testing/test_evidence/storefront/bug_report.md#bug-49), An Khánh needs to [verify the Storefront Production variables](../../integrations/n8n/bug-49-segmentation.vi.md) and redeploy the same commit if settings change. The workflow is published. Production configuration and the live retest remain unverified.
+
+The five Staff image 404s came from two pending seed covers. Branch `dev-thanh-staff-image-404` filters image references through the same asset policy as the image endpoint. After release, check the list and editor for `WL-WORK-005` and `DEMO-PANTS-006` as Sales Admin. Verify no requests for pending images and a working published cover. Repeat monitoring with deployment SHAs, runtime error logs and exports covering the last action. An approved SLO, longer log retention, continuous hosted monitoring and signed-in Staff checks ST-E2E-001 and ST-E2E-002 remain open.
 
 **Monitoring · 2026-12-15.** Branch `dev-thanh-grafana-monitoring` adds the local Grafana/Prometheus/k6 dashboard in [monitoring/](../../monitoring/README.md). The stack runs locally and all panels were checked with a small k6 run against Prometheus itself. Branch `dev-thanh-isolated-load` adds an isolated Storefront target and the [first local load run](../testing/test_evidence/storefront/07_performance/load/SF-PERF-002_storefront-local-load/run-001_2026-12-15/result.md) up to 20 users. The [local stress run](../testing/test_evidence/storefront/07_performance/stress/SF-PERF-003_storefront-local-stress/run-001_2026-12-15/result.md) first suggested 35 users; [repeated runs](../testing/test_evidence/storefront/07_performance/stress/SF-PERF-003_storefront-local-stress/run-002_2026-12-15/result.md) place degradation between 40 and 50. Duplicate footer reads were removed without a measurable latency gain, so the bottleneck is still unidentified. Staff, spike, endurance and SC-006 remain open. Load runs still follow test plan §7.
 
@@ -91,7 +311,7 @@ Storefront và Staff CRM là hai website có domain, application root và Vercel
 
 **S47 · Tích hợp giao diện và số liệu, 25/11/2026.** Overview có biểu đồ theo chiều rộng và bảng đối chiếu theo ngày. Journey hiển thị thời gian theo vòng mẫu và số lần thử thanh toán theo kết quả trên nhóm đơn của báo cáo. Báo cáo cũ giữ nguyên dữ liệu đã lưu. Để xem các chỉ số mới trên dữ liệu lịch sử, chọn lại kỳ và bấm Apply tạo báo cáo mới.
 
-**n8n · 06/12/2026.** Chủ dự án báo `group-b-2` đã hết hạn. MCP xác nhận `group-b-3` và đã khôi phục năm workflow từ repo. Bốn webhook đã publish với Header Auth và cặp biến local đã chuyển sang đích. Synthetic Try-on tiếp tục inactive. Trên Vercel, đã chuyển cặp Copilot ở Storefront Preview/Production và cặp Analytics ở Staff Production. Xem build log để biết trạng thái redeploy. Nghiệm thu AI còn mở. Xem [bảng workflow đích](../../integrations/n8n/README.md#current-account--6-december-2026).
+**n8n · 06/12/2026.** Chủ dự án báo `group-b-2` đã hết hạn. MCP xác nhận `group-b-3` và đã khôi phục năm workflow từ repo. Bốn webhook đã publish với Header Auth và cặp biến local đã chuyển sang đích. Synthetic Try-on tiếp tục inactive. Trên Vercel, đã chuyển cặp Copilot ở Storefront Preview/Production và cặp Analytics ở Staff Production. Xem build log để biết trạng thái redeploy. Nghiệm thu AI còn mở. Xem [bảng workflow đích](../../integrations/n8n/README.md#source-account-restored-on-6-december-2026).
 
 **Staff CRM · 12/12/2026.** Chủ dự án duyệt một Sales Pipeline cho cả hồ sơ khách và tiến độ đơn. Kanban bỏ Qualified, thêm Sample & Contract sau Proposal / Quotation và tự chuyển Closed Won khi xác nhận cọc. Chi tiết đơn mở trong khung Pipeline. Đơn chưa liên kết tìm được bằng mã đơn và bộ lọc của dạng bảng. Sales Admin vào Production Planning trực tiếp. Sales xem đơn hiện được phân công, danh sách khách từng phụ trách, mẫu hợp đồng Active và sản phẩm Published theo quyền tương ứng. Migration đã áp dụng trên cơ sở dữ liệu lớp. Hai chế độ Sales Admin và Sales đã được kiểm tra Anh–Việt trên localhost qua cùng tài khoản đa vai trò. Tài khoản này không có đơn được phân công trong chế độ Sales, nên kiểm tra mở đơn được phép bằng Sales vẫn còn mở.
 
@@ -126,7 +346,7 @@ Phát triển toàn bộ hành vi đã định nghĩa của MFG-01 đến MFG-11
 
 Căn cứ đã rà soát: AGENTS.md; quy tắc workspace; constitution; PRD; chỉ mục chức năng/màn hình; phạm vi và bảng yêu cầu các MFG; cấu trúc 50 screen specs; kiến trúc; README/review/edge cases/traceability của data; plan cũ; helper Spec Kit và cấu hình repo. Chưa thực hiện kiểm chứng từng trường dữ liệu hoặc xem toàn bộ ảnh mockup. Việc đó thuộc bước chuẩn bị từng lát cắt, trước khi viết code.
 
-Repo hiện chứa 12 MFG, 111 chức năng theo chỉ mục, 50 màn hình và seed cho 66 bảng logic. Đây là phạm vi để lập bảng bao phủ, không phải bằng chứng ứng dụng đã chạy. SQLite trong data/schema chỉ là công cụ kiểm chứng bộ dữ liệu.
+Cập nhật 2026-12-22 (spec-sync bước 7): repo hiện chứa 12 MFG, 53 use case (52 đang dùng), 120 mã chức năng theo chỉ mục (114 đang dùng, 6 retired), 57 màn hình (54 có trên web) và data model 102 bảng theo migration; seed `data/seed/` vẫn theo mô hình 75 bảng 2026-11 (C-19). Đây là phạm vi để lập bảng bao phủ, không phải bằng chứng ứng dụng đã chạy. SQLite trong data/schema chỉ là công cụ kiểm chứng bộ dữ liệu.
 
 Nguồn chuẩn:
 
@@ -149,6 +369,8 @@ Khi docs và data mâu thuẫn: ghi rõ hai vị trí, nêu tác động, đề 
 Không sửa constitution để bỏ test-first hoặc human review. Một agent triển khai được toàn hệ thống theo nhiều lát cắt; việc dùng một agent không thay thế kiểm thử tích hợp và kiểm tra của con người.
 
 ## 3. Kiến trúc đề xuất
+
+Kiến trúc đang chạy (2026-12-22) ở §0.3; phần dưới là đề xuất ban đầu, giữ làm lịch sử (VNPay IPN, email outbox qua n8n/SMTP không được làm).
 
 Kiến trúc đã duyệt: monorepo chứa hai ứng dụng Next.js + TypeScript triển khai riêng trên Vercel, dùng chung Supabase PostgreSQL và Storage theo từng môi trường; n8n chạy riêng để điều phối tác vụ. Phiên bản scaffold: Node.js 24 LTS (đã kiểm tra 24.15.0), npm 11.12.1, Next.js 16.4.3, React/React DOM 19.3.1 và TypeScript 5.9.3. Khóa dependency trực tiếp và commit package-lock.json. Không thêm Supabase SDK trước lát cắt sử dụng nó. Next.js được Vercel hỗ trợ trực tiếp: https://vercel.com/docs/frameworks/full-stack/nextjs.
 
@@ -285,6 +507,8 @@ Mỗi màn hình hoặc chức năng chỉ được đánh dấu **hoàn thành*
 - Ưu tiên hiện tại: hoàn thiện S16–S19 (tạo/sửa, quản lý quy tắc và vòng đời sản phẩm với kiểm tra quyền, trạng thái, an toàn ảnh, idempotency và dữ liệu lịch sử), sau đó MFG-01/02/03 và các luồng tiếp theo trong roadmap. S08 còn thiếu khôi phục mật khẩu; S14 còn thiếu Product Finder và AI.
 
 ## 6. Roadmap theo phụ thuộc và bằng chứng hoàn tất
+
+Bảng mốc dưới đây là khung lịch sử (R4 còn ghi VNPay sandbox, R7 còn ghi ghép đơn v4.2). Trạng thái task hiện hành nằm ở §0.4 và bảng truy vết ở §0.5.
 
 | Mốc | Phạm vi | Bằng chứng để chuyển mốc |
 |---|---|---|

@@ -5,95 +5,71 @@
 | Screen ID | `S49` |
 | Screen name | System Configuration and Backup/Restore |
 | Actor | System Admin |
-| Priority | Won't (MVP) |
+| Priority | Won't (MVP); released on the website |
 | Belongs to module | [MFG-12](../specs/spec-MFG-12.md) |
-| Route | `/system/configuration` |
+| Route | `/system/configuration` (menu "Configuration") |
 | Mockup image | img/S49-01-system-configuration.png |
-| Status | Resolved implementation specification |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). |
 
 
 ## 1. Purpose
 
-**Shown when:** The System Admin edits typed allowlisted Dony settings and backup/restore operations. Secrets show status only. MFG-10 v4 final demo flexibility/scheduling policy is read-only; review and validation are required before activation. Restore requires reauthentication, exact backup ID, verified log chain, pre-restore backup and maintenance mode. Provider events for absent orders must not create ghost orders; log ERROR, alert System Admin and manually refund via VNPay dashboard.
+**Shown when:** The System Admin opens Configuration to change settings that affect how Dony works. "Each save creates a new version; earlier versions stay in the log." Batch settings are not here; they are on [S46](S46-production-planning.md) Settings.
 
-**The user leaves this screen when:** An authorized action in section 5 succeeds, the user follows a role-allowed global route, or they return to the validated originating route.
+**The user leaves this screen when:** They choose "View logs" ([S50](S50-system-logs.md)) or a staff-menu link.
 
 ## 2. Mockup
 
-![Screen mockup](img/S49-01-system-configuration.png)
+![S49 screen mockup](img/S49-01-system-configuration.png)
 
-The mockup illustrates the defined workflow. Fictional sample values do not replace the field, lifecycle and release-scope rules below.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Screen heading | Heading | System Configuration and Backup/Restore | Yes | Static route title. |
-| 2 | Route | Navigation target | /system/configuration | Yes | Access checked on server. |
-| 3 | settings_version / expected_version | Field / control | integer, required on save | As specified | Complete allowlisted configuration validates and activates atomically. |
-| 4 | public_company_contacts | Field / control | typed nullable values | As specified | Omit unset phone/social links; never invent business identifiers. |
-| 5 | SMTP/VNPay secret references | Field / control | write-only secret-reference strings | As specified | Show configured/not configured only; never reveal secret values. |
-| 6 | design_service_fee_vnd | Field / control | integer | As specified | Suggested Complex assessment fee: range 1..9999999999 VND; default 200000. Changes affect future assessments only; Simple uses 0 and existing proposals/accepted fees remain unchanged. |
-| 7 | shipping_vnd | Field / control | integer | As specified | Configurable nonnegative VND; default 30000. |
-| 8 | merge_discount_policy | Read-only policy summary | MFG-10 version/status | Yes | Final demo flexible incentive=min(floor(subtotal*5/100),250000); standard internal batching adds no incentive. Display final demo / Could-post-MVP status and preserve signed policy snapshots. |
-| 9 | waiting / production durations and calendar | Read-only policy | MFG-10 version | Yes | Show 7 Monday–Friday waiting days followed by 8–14 separate production working days (15–21 at full wait); readiness working date is day 1, weekend readiness rolls forward. Display maximum accepted due date separately from quantity-based estimate. No automatic conversion/start at expiry; preserve MVP/prior signed terms. |
-| 10 | daily_backup_time | Field / control | HH:mm, editable | As specified | Asia/Ho_Chi_Minh; default 02:00. |
-| 11 | daily_retention_count / weekly_retention_count | Field / control | integers, editable | As specified | Daily 1..30 default 7; weekly 1..12 default 4; retain required transaction logs/assets for all retained bases. |
-| 12 | backup_id | Field / control | UUID, required for restore | As specified | Require reauth and exact confirmation; checksum/schema validation and pre-restore backup. |
-| 13 | maintenance_mode / restore_lock | Field / control | server state | As specified | One restore at a time; payment callbacks queue durably and replay idempotently. |
-| 14 | production_notification_email | Field / control | optional validated email | As specified | Allowlisted Dony-wide notification address; absent value falls back to active Sales Admin recipients. |
-| 15 | post-restore orphan payment | Field / control | provider event/resource reference | As specified | Never recreate an order missing from restored database; ERROR audit + System Admin alert + manual VNPay refund. |
-| 16 | Save settings | Action | Validate allowlist and complete config version atomically; secrets are reference-only; audit and notify after commit. | Available when authorized | Destination: S49 |
-| 17 | Run backup | Action | Queue backup; show state until checksums/schema manifest verified. | Available when authorized | Destination: S49 |
-| 18 | Restore backup | Action | Reauthenticate, confirm exact ID, prebackup and enter maintenance; replay callbacks idempotently after validation. | Available when authorized | Destination: S49 |
-| 19 | View logs | Action | Open redacted audit viewer. | Available when authorized | Destination: S50 |
+| 1 | Heading | Heading | "System / Configuration"; "System Configuration"; "Active version {n}"; "View logs" | Yes | — |
+| 2 | Editable settings | Form | Suggested Complex design fee (VND) (pre-fills the Sales Admin fee prompt for new Complex assessments; Simple stays 0 VND); Public phone number and Public address (shown on the Storefront contact page and footer; empty hides it); Shipping per new quote (VND) | Yes | Integers ≥ 0; text limits per MFG-12. |
+| 3 | Provider references | Fieldsets | SMTP and VNPay: status, "Replacement environment reference" (placeholder `WEAVELINK_SMTP_REF_PRIMARY` / `WEAVELINK_VNPAY_REF_PRIMARY`), "Remove this reference" | No | Neither provider is used by the website (C-14). |
+| 4 | Your current password | Input | Required to save | Yes | 401 `AUTHENTICATION_FAILED` when wrong. |
+| 5 | Save settings | Submit | "Saved as version {n}. Sales Admins and System Admins were notified." | — | "No changes to save."; 409 `VERSION_CONFLICT`. |
+| 6 | Fixed policies (read-only) | Facts | Production policy, Flexible production incentive, Waiting and production time | Yes | Shows the retired v4.2 flexible policy (C-14). |
+| 7 | Backup and restore | Text | "Backups and restore are not available: the current Supabase plan has no point-in-time recovery (MFG-12 FR-003–005)." | Yes | — |
 
 ## 4. States
 
-**Loading, access, errors and retry:** Show a labelled Loading state while reads resolve. A missing or inaccessible route returns a safe 401/403/404 without disclosing protected records. Error states show the API code, message, field_errors and request_id while preserving safe input. Retry transient reads; retry a mutation only with the original idempotency key and identical payload. Preserve safe user input after recoverable failures.
-
 | State | What the user sees | Trigger |
 |---|---|---|
-| Empty | No System Configuration and Backup/Restore records match the current route/filter; preserve inputs and show only the screen’s authorized next action. | Screen has no eligible or matching record |
-| Success | Refresh the committed System Configuration and Backup/Restore data and show the next action permitted by its lifecycle and actor. | Valid action commits |
-| Conflict | The System Configuration and Backup/Restore data or lifecycle changed concurrently; reload authoritative state and do not replay a stale mutation. | Stale version, duplicate or invalid lifecycle transition |
+| Loading | "Loading configuration…" | Read pending |
+| Unavailable | "Configuration is unavailable." with "Retry" | Read error |
+| Save failed | "Saving failed. Try again." | Server error |
+
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Save settings | Activate | Validate allowlist and complete config version atomically; secrets are reference-only; audit and notify after commit. | S49 |
-| 2 | Run backup | Activate | Queue backup; show state until checksums/schema manifest verified. | S49 |
-| 3 | Restore backup | Activate | Reauthenticate, confirm exact ID, prebackup and enter maintenance; replay callbacks idempotently after validation. | S49 |
-| 4 | View logs | Activate | Open redacted audit viewer. | S50 |
-
-Portal: System Admin. Route: /system/configuration. Back preserves the originating route and filters. 
+| 1 | Save settings | Submit with password | New active version; in-app notice to Sales Admins and System Admins; audit event | S49 |
+| 2 | View logs | Activate | Navigate | S50 |
 
 ## 6. Screen-level rules
 
 | Rule ID | Rule | Source |
 |---|---|---|
-| SR-001 | Check access and ownership on the server; never trust submitted customer, company, role, price, stage or provider status. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
+| SR-001 | Check access and ownership on the server; never trust submitted customer, role, price, stage or status values. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
-| SR-003 | Apply the owning module's lifecycle and validation rules; preserve immutable submitted snapshots and design versions. | Project baseline |
-| SR-004 | Use documented project assumptions; do not invent factual company, author, client-approval or course identifiers. | Project baseline |
+| SR-003 | System Admin only; saving needs the current password. | MFG-12 FR-007 |
+| SR-004 | New values apply to new quotes and assessments only; existing ones never change. | MFG-12 |
 
 ### Acceptance scenarios
 
-1. Allowlisted settings version activates atomically only after validation and emits audit/notification.
-2. Restore requires reauth/confirmation/prebackup; failure keeps maintenance enabled and does not report success.
-3. Orphaned provider replay after restore creates no order/payment record and yields ERROR audit, System Admin alert and manual-refund instruction.
+1. Saving with a wrong password is refused and nothing changes.
+2. Clearing the public phone hides it on the Storefront footer.
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-12/F-SYS-003 | **Backup Data** — Show backup schedule/retention, base/log watermarks, recent jobs, operation lock and available controls. |
-| MFG-12/F-SYS-004 | **Backup Data** — Queue verified encrypted snapshot and return backup job state/manifest reference. |
-| MFG-12/F-SYS-005 | **Restore Data** — Restore selected verified base plus continuous transaction logs through pre-maintenance watermark under one restore lock. |
-| MFG-12/F-SYS-006 | **Config System** — Show typed allowlisted settings, masked write-only secret references, active version and validation guidance; canonical MFG-10 v4 final demo policy merge policy values are read-only; design_service_fee_vnd is the suggested Complex assessment fee, not a submission charge. |
-| MFG-12/F-SYS-007 | **Config System** — Validate entire typed config patch, atomically activate new version and audit; reject fixed policy edits; design_service_fee_vnd changes affect future assessments only, never existing proposals or accepted fees. |
-| MFG-12/F-SYS-008 | **Config System** — Notify active admins of committed configuration key names/version/time, excluding secret values. |
-
+| MFG-12 | Versioned configuration, fixed policies, backup status. |
 
 ## 8. Responsive and accessibility notes
 
@@ -103,13 +79,12 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | No unresolved screen behavior questions remain; routes, fields, permissions, and defaults are resolved in this specification and its linked module requirements. | No | Resolved |
+| 1 | Fixed policies still show the retired v4.2 flexible policy, and SMTP/VNPay references are editable though unused; see C-14 in `docs/build/spec-sync.md`. | No | Open |
 
 ## Completion checklist
 
 - [x] Route, actor, module, priority, and mockup status are identified.
 - [x] Element fields, actions, validation, and data ownership are documented.
-- [x] Loading, empty, forbidden, error, retry, success, and conflict states are documented.
+- [x] Loading, empty, error, success and conflict states are documented.
 - [x] Navigation and acceptance scenarios are explicit.
 - [x] Responsive and accessibility requirements are documented in this screen.
-- [x] No unresolved screen-level decisions remain.
