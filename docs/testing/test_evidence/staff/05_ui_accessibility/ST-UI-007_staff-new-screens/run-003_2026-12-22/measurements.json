@@ -1,0 +1,314 @@
+[
+  {
+    "at": "2026-12-22T16:21:38.540Z",
+    "role": "Sales Admin",
+    "screen": "S46-board 1440",
+    "viewportAndPage": [
+      1440,
+      1440
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 17,
+    "visible": 17
+  },
+  {
+    "at": "2026-12-22T16:21:43.955Z",
+    "role": "Sales Admin",
+    "screen": "S46-board 360",
+    "viewportAndPage": [
+      360,
+      360
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 17,
+    "visible": 17
+  },
+  {
+    "at": "2026-12-22T16:21:52.121Z",
+    "role": "Sales Admin",
+    "screen": "S46-batch 1440",
+    "viewportAndPage": [
+      1440,
+      1440
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 9,
+    "visible": 9
+  },
+  {
+    "at": "2026-12-22T16:21:54.902Z",
+    "role": "Sales Admin",
+    "screen": "S46-batch 360",
+    "viewportAndPage": [
+      360,
+      360
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 9,
+    "visible": 9
+  },
+  {
+    "at": "2026-12-22T16:21:59.678Z",
+    "role": "Sales Admin",
+    "screen": "S52 1440",
+    "viewportAndPage": [
+      1440,
+      1440
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 17,
+    "visible": 17
+  },
+  {
+    "at": "2026-12-22T16:22:02.704Z",
+    "role": "Sales Admin",
+    "screen": "S52 360",
+    "viewportAndPage": [
+      360,
+      360
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 17,
+    "visible": 17
+  },
+  {
+    "at": "2026-12-22T16:22:20.976Z",
+    "role": "Sales Admin",
+    "screen": "S55 1440",
+    "viewportAndPage": [
+      1440,
+      1440
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 17,
+    "visible": 17
+  },
+  {
+    "at": "2026-12-22T16:22:23.851Z",
+    "role": "Sales Admin",
+    "screen": "S55 360",
+    "viewportAndPage": [
+      360,
+      360
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 17,
+    "visible": 17
+  },
+  {
+    "at": "2026-12-22T16:22:29.231Z",
+    "role": "Sales Admin",
+    "screen": "S56 1440",
+    "viewportAndPage": [
+      1440,
+      1440
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 3,
+    "visible": 3
+  },
+  {
+    "at": "2026-12-22T16:22:31.861Z",
+    "role": "Sales Admin",
+    "screen": "S56 360",
+    "viewportAndPage": [
+      360,
+      360
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 3,
+    "visible": 3
+  },
+  {
+    "at": "2026-12-22T16:22:38.813Z",
+    "role": "Sales Admin",
+    "screen": "S54 1440",
+    "viewportAndPage": [
+      1440,
+      1440
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 17,
+    "visible": 17
+  },
+  {
+    "at": "2026-12-22T16:22:42.137Z",
+    "role": "Sales Admin",
+    "screen": "S54 360",
+    "viewportAndPage": [
+      360,
+      360
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 17,
+    "visible": 17
+  },
+  {
+    "at": "2026-12-22T16:23:22.120Z",
+    "role": "Sales",
+    "screen": "S53 1440",
+    "viewportAndPage": [
+      1440,
+      1440
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 19,
+    "visible": 19
+  },
+  {
+    "at": "2026-12-22T16:23:24.889Z",
+    "role": "Sales",
+    "screen": "S53 360",
+    "viewportAndPage": [
+      360,
+      360
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 19,
+    "visible": 19
+  },
+  {
+    "at": "2026-12-22T16:23:28.863Z",
+    "role": "Sales",
+    "screen": "S55 1440",
+    "viewportAndPage": [
+      1440,
+      1440
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 10,
+    "visible": 10
+  },
+  {
+    "at": "2026-12-22T16:23:31.575Z",
+    "role": "Sales",
+    "screen": "S55 360",
+    "viewportAndPage": [
+      360,
+      360
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 10,
+    "visible": 10
+  },
+  {
+    "at": "2026-12-22T16:23:36.613Z",
+    "role": "Sales",
+    "screen": "S56 1440",
+    "viewportAndPage": [
+      1440,
+      1440
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 4,
+    "visible": 4
+  },
+  {
+    "at": "2026-12-22T16:23:39.495Z",
+    "role": "Sales",
+    "screen": "S56 360",
+    "viewportAndPage": [
+      360,
+      360
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 4,
+    "visible": 4
+  },
+  {
+    "at": "2026-12-22T16:23:46.118Z",
+    "role": "Sales",
+    "screen": "S54 1440",
+    "viewportAndPage": [
+      1440,
+      1440
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 19,
+    "visible": 19
+  },
+  {
+    "at": "2026-12-22T16:23:49.430Z",
+    "role": "Sales",
+    "screen": "S54 360",
+    "viewportAndPage": [
+      360,
+      360
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 19,
+    "visible": 19
+  },
+  {
+    "at": "2026-12-22T16:24:46.543Z",
+    "role": "Sales Admin",
+    "screen": "S57-board 1440",
+    "viewportAndPage": [
+      1440,
+      1440
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 17,
+    "visible": 17
+  },
+  {
+    "at": "2026-12-22T16:24:49.942Z",
+    "role": "Sales Admin",
+    "screen": "S57-board 360",
+    "viewportAndPage": [
+      360,
+      360
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 17,
+    "visible": 17
+  },
+  {
+    "at": "2026-12-22T16:24:58.395Z",
+    "role": "Sales Admin",
+    "screen": "S57-design 1440",
+    "viewportAndPage": [
+      1440,
+      1440
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 17,
+    "visible": 17
+  },
+  {
+    "at": "2026-12-22T16:25:02.135Z",
+    "role": "Sales Admin",
+    "screen": "S57-design 360",
+    "viewportAndPage": [
+      360,
+      360
+    ],
+    "axe": "4.14.1",
+    "violations": [],
+    "focusSamples": 17,
+    "visible": 17
+  }
+]
