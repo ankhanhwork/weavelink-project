@@ -61,7 +61,7 @@ The rows below cover business rules that create, constrain or prohibit persisted
 | MFG-08 BR-001–BR-011 | `13_customer_assignments.csv`; `12_consultations.csv`; `22_admin_reviews.csv` through `54_interaction_logs.csv` | Active assignment uniqueness, stage history, scoped design, interaction/note/review fixtures are present. |
 | MFG-09 BR-001–BR-005 | `03_contract_templates.csv`; `40_contracts.csv`; `41_signature_evidence.csv` | Template/contract state variants, immutable signed evidence and sample-bound contract fixtures are present. |
 | MFG-10 BR-001–BR-010 | `56_flexible_preferences.csv`; `65_production_readiness.csv`; batch/plan tables | Flexible policy/incentive, readiness, capacity, batch, membership and individual-plan fixtures are present. |
-| MFG-11 BR-001–BR-011 | `01_analytics_results.csv`; `17_product_entries.csv`; `24_journey_intents.csv`; `38_analytics_events.csv`; `14_export_requests.csv` | Result metadata, linked evidence and export lifecycle are available; no fabricated persistent AI conversation exists. |
+| MFG-11 BR-001–BR-011 | `01_analytics_results.csv`; `17_product_entries.csv`; `24_journey_intents.csv`; `38_analytics_events.csv`; `14_export_requests.csv` | Result metadata, linked evidence and export lifecycle are available; AI chats (`analytics_conversations`) have no seed. |
 | MFG-12 BR-001–BR-006 | `10_audit_events.csv`; `11_backups.csv`; `21_system_configs.csv`; `33_restore_journals.csv`; `05_outbox_events.csv` | Redacted audit states, backup/restore outcomes, secret references and ConfigChanged notice fixture are present. |
 
 ## Database-constraint coverage (`supabase/migrations/`)
@@ -99,7 +99,7 @@ The seed in `data/seed/` was not regenerated in spec sync (`data/seed/` is out o
 | `payment_transactions` (`payment_attempts`) | Status `Expired`; no `SERVICE_FEE` purpose | Status `{Pending,Succeeded,Failed}`; purpose adds `SERVICE_FEE`. |
 | `consultations` (`sales_consultations`) | Model `B2B`/`B2B2C`/`Unclassified`; stages `LeadIn`, `Qualified` and similar | Model `{BusinessBuyer,ResellerShop,Individual}` or empty; stages `LEAD_IN` … `CLOSED_LOST`. |
 | `backups`, `restore_journals`, `analytics_events`, `search_synonym_sets`, `signature_evidence`, size-quantity and quote-cycle files | Rows present | No table; retired or stored in another table. |
-| — | No rows | New tables without seed: `batches`, `batch_registrations`, `batch_settings`, `production_holidays`, `cancellation_requests`, `design_service_cancellations`, `order_design_files`, `design_version_mockups`, `contract_template_versions`, `contract_signing_challenges`, `sales_case_first_orders`, `print_shapes`, `product_variant_images`, `subcategory_model_images`, `catalog_account_conversations` and the analytics attribution tables. |
+| — | No rows | New tables without seed: `batches`, `batch_registrations`, `batch_settings`, `production_holidays`, `cancellation_requests`, `design_service_cancellations`, `order_design_files`, `design_version_mockups`, `contract_template_versions`, `contract_signing_challenges`, `sales_case_first_orders`, `print_shapes`, `product_variant_images`, `subcategory_model_images`, `catalog_account_conversations`, `analytics_conversations` and the analytics attribution tables. |
 
 ## Regeneration proof
 
@@ -109,4 +109,4 @@ The seed in `data/seed/` was not regenerated in spec sync (`data/seed/` is out o
 - Expected output: 75 CSV files and 744 rows; validation runs before write and reports every assertion as `PASS`.
 - Load command: `uv run data/schema/load_seed.py --database data/schema/weavelink-midterm.db`
 - Cross-artifact command: `uv run data/tools/check_data_package.py` and `uv run data/tools/check_end_to_end_traceability.py`
-- Status on 2026-12-22: the data model now follows `supabase/migrations/` (102 tables); `check_data_package.py` reports a count mismatch against the 75-table seed until the seed, `data/schema/` and the checker are regenerated (C-19).
+- Status on 2026-12-22: the data model now follows `supabase/migrations/` (103 tables); `check_data_package.py` reports a count mismatch against the 75-table seed until the seed, `data/schema/` and the checker are regenerated (C-19).

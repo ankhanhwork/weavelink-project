@@ -79,7 +79,7 @@ Coverage means that the CSV package contains the persistent data prerequisites a
 | MFG-11 US-1 Business overview | validated events and Overview results | Yes (Should) |
 | MFG-11 US-2 Export result | Queued/Running/Succeeded/Failed export jobs | Yes (Could) |
 | MFG-11 US-3 Funnel/waiting states | ProductEntry, JourneyIntent, milestone events and Funnel results | Yes (Could) |
-| MFG-11 US-4 Prompt analysis | protected AnalyticsResult facts exist | Yes for data prerequisites (Could); page-memory conversation is intentionally not persisted |
+| MFG-11 US-4 Prompt analysis | protected AnalyticsResult facts exist | Yes for data prerequisites (Could); since 2026-12-22 AI chats are saved in `analytics_conversations`, which has no seed |
 | MFG-12 US-1 Monitor logs | INFO/WARN/ERROR redacted audit rows | Yes (Won't) |
 | MFG-12 US-2 Backup/restore | successful/failed/running backups and restore journals | Yes (Won't), with row-count exception below |
 | MFG-12 US-3 Configure system | immutable configuration versions plus ConfigChanged outbox/notification evidence | Yes (Won't), with row-count exception below |

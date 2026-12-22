@@ -38,6 +38,7 @@ This module index assigns data ownership for MFG-01 Identity & Access, synced wi
 
 | Referencing table and field | Referenced table and field | Check |
 |---|---|---|
+| `analytics_conversations.user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261222230000_analytics_conversations.sql`. |
 | `analytics_export_requests.actor_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261109093516_mfg11_analytics_exports.sql`. |
 | `analytics_journeys.customer_id` | `users.user_id` | Foreign key in `supabase/migrations/20261110084215_mfg11_journey_attribution.sql`. |
 | `analytics_product_entries.customer_id` | `users.user_id` | Foreign key in `supabase/migrations/20261110011320_mfg11_product_entries.sql`. |

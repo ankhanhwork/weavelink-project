@@ -8572,3 +8572,11 @@ Verification on the integrated branch: workspace typecheck and production builds
 ## 2026-12-22 16:51 +07:00 · Thanh / Codex · dev-thanh-staff-bugs · Staff fixes integration
 
 - Integrated origin/dev at 39637c88 before the PR to dev. Preserved both additions to the shared log. The Staff fixes and regression tests are unchanged from a61d533c. Workspace typecheck, Staff build, 531/531 tests and whitespace checks passed. The existing product image tracing warning remains. No service changes or Production release.
+
+## 2026-12-22 17:04 +07:00 · ak / Claude Code · dev · Related documents synced with spec MFG-11 v1.7 (T11-4)
+
+- Merged `origin/dev` (PR 201) and kept both sets of log entries.
+- At the owner's request, updated the remaining documents for saved Analytics chats, proposed queries and the model receiving no metric values: `S47-analytics.md`, `sequence.md`, `context.md`, `system-configuration.md`, `function-list.md`, `screen-list.md` and one retention sentence in `spec-MFG-12.md`.
+- Added `analytics_conversations` to the ERD and its embedded copy, the logical model, entity dictionary, CRUD matrix, MFG-01 and MFG-11 module models, edge-case register, traceability, review and data README. Seed files and the SQLite schema are unchanged.
+- Checks: 531/531 tests, typecheck and the Staff build passed after the merge. All Mermaid diagrams in the changed files parse, the ERD copy is identical, table columns match and the end-to-end traceability check passes. `check_data_package.py` still fails as before on the 75-table seed (C-19), now reporting 103.
+- Remaining: `quote_requests`, `quote_request_prices` and columns from other migrations after `20261222090000` are not in the data model; this is noted there. The S47 AI image predates Chat history and New chat. No n8n, database or deployment use.
