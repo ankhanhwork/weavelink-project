@@ -1,6 +1,6 @@
 # WeaveLink system test report
 
-**Draft · 2026-12-13 · Release recommendation written 2026-12-19 (C3-14) and updated with Cycle 4 on 2026-12-21 (C4-18); no release decision yet.** Documentation base 2d4ebd7d. No application tests executed in this migration. Historical observations below do not establish results on the current build.
+**Updated 22 December 2026, 23:35 (+07:00), by QA (Quốc Anh). Results are current to this date. The release decision is still open and belongs to the lead or the owner ([Release review](#release-review)).** Started on 2026-12-13 from documentation base 2d4ebd7d. Release recommendation written on 2026-12-19 (C3-14), updated on 2026-12-21 (C4-18) and reviewed on 2026-12-22. Historical observations below do not establish results on the current build.
 
 [Execution plan](test_plan.md) · [Storefront report](test_evidence/storefront/test_report.md) · [Staff report](test_evidence/staff/test_report.md) · [Project history](../build/build-log.md)
 
@@ -16,6 +16,24 @@
 
 ## Current results
 
+**Latest result of every case, 22 December 2026.** Counted from both case registers, 110 case IDs. The cases ran on different commits, so this table shows the state of the test work. It is not a regression of one build.
+
+| Scope | Applicable | Pass | Fail | Blocked | Not run | N/A | Pass rate | Execution coverage |
+|---|---|---|---|---|---|---|---|---|
+| Storefront | 44 | 24 | 10 | 0 | 10 | 1 | 24/34 = 71% | 34/44 = 77% |
+| Staff | 41 | 36 | 0 | 1 | 4 | 0 | 36/36 = 100% | 36/41 = 88% |
+| Shared SYS | 24 | 11 | 0 | 0 | 13 | 0 | 11/11 = 100% | 11/24 = 46% |
+| **Total** | **109** | **71** | **10** | **1** | **27** | **1** | **71/81 = 88%** | **81/109 = 74%** |
+
+- **Automated suite:** 562/562 tests in 98 files, typecheck and both builds pass at `c29e8ba1` ([run-007](test_evidence/staff/01_automated/SYS-AUT-001_repository-test-suite/run-007_2026-12-22/result.md)).
+- **Storefront UAT:** 7/7 pass on their latest run and are accepted by Quốc Anh (QA). **Staff UAT:** 5/5 pass in the developer run, independent acceptance pending.
+- **The 10 failures** are Cycle 4 results at `8e1c2d7` for the interface (5), reliability (3) and AI (2) of the Storefront. They have not been rerun.
+- **P0 cases without a pass:** SF-REL-002 fails, ST-SEC-003 is blocked, and nine are not run: SF-INT-003, SF-SEC-002, SYS-INT-002 to 005 and SYS-E2E-001 to 003.
+
+### Cycle 3 and Cycle 4 tables
+
+Cycle 3 at `b68bc51`, 18 December:
+
 | Scope | Applicable | Pass | Fail | Blocked | Not run | Attempts | Pass rate | Execution coverage |
 |---|---|---|---|---|---|---|---|---|
 | Storefront | 8 | 8 | 0 | 0 | 0 | 17 | 8/8 = 100% | 8/8 = 100% |
@@ -24,7 +42,7 @@
 
 **Final regression (C3-13), 2026-12-18, `dev` `b68bc51` (after PR 125): all 32 cases pass on that one commit.** That is 20 automated cases (457/457 tests), 9 integration cases, ST-SEC-001 and the two browser journeys. Every Cycle 3 defect, BUG-17 to BUG-24, is verified. The run wrote synthetic data to the shared class database: `SO-2026-0097` to `SO-2026-0103`, of which `SO-2026-0101` stays Completed (6,530,000 VND, owner approval), and the rest are Cancelled with every captured deposit refunded. Attempts include the earlier runs listed below.
 
-**Cycle 4 in progress (interface and accessibility, reliability, AI), target `8e1c2d7`.** Counted separately from the Cycle 3 table above, which stays at `b68bc51`. 2026-12-21: SF-UI-007 (public pages and catalogue) and SF-UI-003 (sign-up, sign-in, password pages) FAIL on six new defects, [BUG-25 to BUG-30](test_evidence/storefront/bug_report.md): four accessibility findings (brand link name, product ratings not announced, hidden sticky bar in the Tab order, AI panel not taking focus), floating buttons over the product action at 360 px, and contact details and a 30-piece minimum on Contact and Home that differ from the configured details and the 10-piece rule (owner decision needed). No page scrolls sideways, contrast and target sizes pass, and every control has a visible focus. SF-UI-001 is N/A pending lead review: the owner removed S02 on 2026-12-20. Later the same night SF-UI-004 to 006 (design tool and requests, order path, profile) FAIL on BUG-31 to BUG-33 (design tool resize handles, a small link on S33, order steps not keyboard-scrollable) and BUG-25; the order form's error handling passes. Staff: ST-UI-006 (sign-in pages) PASS; ST-UI-002 (pipeline, cases, design workspace) and ST-UI-003 (orders, contracts, payments, templates) FAIL on [BUG-34 to BUG-37](test_evidence/staff/bug_report.md): low contrast, pages that scroll sideways at 360 px, a Sales board without keyboard scrolling, and faint focus on two controls. ST-UI-004 (products, design rules, production planning, analytics) FAIL on BUG-38 (product editor side panel without keyboard scrolling) and the same contrast, overflow and focus faults; the S47 charts have a data table. Folder 05 is done except ST-UI-005, which waits for the lead. Reliability (08): when a session ends mid-form, both apps refuse the submit with 401 and write nothing, but neither shows a clear way back: SF-REL-001 and ST-REL-001 FAIL on BUG-39 and BUG-40 (Low). Later, SF-REL-002 and SF-REL-003 (connection drops, server errors, retries, double clicks, bad uploads) FAIL on BUG-41 to BUG-44: no duplicate order or request was ever created, but a lost order answer leads to a misleading retry message (BUG-42, Medium) and the Customer cannot cancel a free order made from a design request (BUG-44, Medium). ST-REL-002 PASS: on the Staff case page, failed refreshes keep unsaved input and a colleague's change gives a version conflict instead of an overwrite. SYS-REL-001 PASS: with every AI service unreachable, each AI entry point gives a safe message and the Must path keeps working. Folder 08 is complete. AI (09): n8n `group-b-final` had 14 trial days and 982 executions left; AI credit is not shown. SF-AI-001 (Copilot P0 replay) FAIL: 17 of 24 automated checks pass, including fallbacks, injection and sensitive-data refusals; a price-tier question goes to the policy lane (BUG-45), internal field names appear in answers (BUG-46) and some questions get 503 (BUG-47). SF-AI-002 (comparison and policy in the browser) FAIL: gating, one-type selection, the comparison and cited policy answers work, but the product pinned on S15 is lost after sign-in (BUG-48). The app caps Copilot calls per webhook address at 100 in the shared database; 58 are used, so about 42 remain for the team. Of 22 Cycle 4 cases: 3 PASS, 14 FAIL, 1 N/A, 4 not run.
+**Cycle 4 (interface and accessibility, reliability, AI), run on 2026-12-21, target `8e1c2d7`.** Counted separately from the Cycle 3 table above, which stays at `b68bc51`. 2026-12-21: SF-UI-007 (public pages and catalogue) and SF-UI-003 (sign-up, sign-in, password pages) FAIL on six new defects, [BUG-25 to BUG-30](test_evidence/storefront/bug_report.md): four accessibility findings (brand link name, product ratings not announced, hidden sticky bar in the Tab order, AI panel not taking focus), floating buttons over the product action at 360 px, and contact details and a 30-piece minimum on Contact and Home that differ from the configured details and the 10-piece rule (owner decision needed). No page scrolls sideways, contrast and target sizes pass, and every control has a visible focus. SF-UI-001 is N/A pending lead review: the owner removed S02 on 2026-12-20. Later the same night SF-UI-004 to 006 (design tool and requests, order path, profile) FAIL on BUG-31 to BUG-33 (design tool resize handles, a small link on S33, order steps not keyboard-scrollable) and BUG-25; the order form's error handling passes. Staff: ST-UI-006 (sign-in pages) PASS; ST-UI-002 (pipeline, cases, design workspace) and ST-UI-003 (orders, contracts, payments, templates) FAIL on [BUG-34 to BUG-37](test_evidence/staff/bug_report.md): low contrast, pages that scroll sideways at 360 px, a Sales board without keyboard scrolling, and faint focus on two controls. ST-UI-004 (products, design rules, production planning, analytics) FAIL on BUG-38 (product editor side panel without keyboard scrolling) and the same contrast, overflow and focus faults; the S47 charts have a data table. Folder 05 is done except ST-UI-005, which waits for the lead. Reliability (08): when a session ends mid-form, both apps refuse the submit with 401 and write nothing, but neither shows a clear way back: SF-REL-001 and ST-REL-001 FAIL on BUG-39 and BUG-40 (Low). Later, SF-REL-002 and SF-REL-003 (connection drops, server errors, retries, double clicks, bad uploads) FAIL on BUG-41 to BUG-44: no duplicate order or request was ever created, but a lost order answer leads to a misleading retry message (BUG-42, Medium) and the Customer cannot cancel a free order made from a design request (BUG-44, Medium). ST-REL-002 PASS: on the Staff case page, failed refreshes keep unsaved input and a colleague's change gives a version conflict instead of an overwrite. SYS-REL-001 PASS: with every AI service unreachable, each AI entry point gives a safe message and the Must path keeps working. Folder 08 is complete. AI (09): n8n `group-b-final` had 14 trial days and 982 executions left; AI credit is not shown. SF-AI-001 (Copilot P0 replay) FAIL: 17 of 24 automated checks pass, including fallbacks, injection and sensitive-data refusals; a price-tier question goes to the policy lane (BUG-45), internal field names appear in answers (BUG-46) and some questions get 503 (BUG-47). SF-AI-002 (comparison and policy in the browser) FAIL: gating, one-type selection, the comparison and cited policy answers work, but the product pinned on S15 is lost after sign-in (BUG-48). The app caps Copilot calls per webhook address at 100 in the shared database; 58 are used, so about 42 remain for the team. Of 22 Cycle 4 cases: 3 PASS, 14 FAIL, 1 N/A, 4 not run.
 
 **Cycle 4 counts at `8e1c2d7` (2026-12-21).** Counted apart from Cycle 3. N/A cases are left out of Applicable.
 
@@ -104,7 +122,7 @@ The 47 migrated image and JSON artifacts are grouped provisionally by filename a
 |---|---|---|---|
 | R1 | The release candidate is untested: PRs #126 to #133 change order creation, contract PDFs and the database after the final regression | High | Rerun the final regression on the release commit: the 20 automated cases, 9 integration cases, ST-SEC-001 and both browser journeys. SYS-INT-003 leaves one more Completed order in the class database, so it needs owner approval again |
 | R2 | No independent retest: BUG-17 to BUG-24 were fixed and retested by the same member, which test plan §6 does not allow for Verified | High | Another member repeats the original failing steps on the release commit, or the lead accepts the risk in writing |
-| R3 | UAT not accepted: on 2026-12-22 agents ran Staff and Storefront UAT cases, member acceptance pending. R10 asks for a 6-person UAT on a fixed environment | High | Run UAT on the release commit before any real-user release |
+| R3 | UAT partly accepted: on 2026-12-22 Quốc Anh (QA) accepted the seven Storefront results; Staff acceptance is pending. R10 asks for a 6-person UAT on a fixed environment | High | Run UAT on the release commit before any real-user release |
 | R4 | No hosted build: Vercel refuses to deploy both projects for recent commits because their authors have no access to the Vercel projects. Not investigated further (testing is localhost-only) | High for a hosted release | The lead gives the authors access or deploys from an account that has it, then checks Preview once |
 | R5 | Plaintext test-account passwords in the committed `weavelink-guideline.md`, against AGENTS rule 4. The test scripts now read the Customer password there | High for a public repository or real users | Move the passwords out of the repository and rotate them; point the scripts to `.env` |
 | R6 | Legal: the contract now stores and prints an Individual's citizen ID, and the new contract layout has had no legal review. Dony's tax ID and representative print as dotted lines | Medium; blocks real contracts | Legal review and Dony's details before any real contract |
@@ -151,10 +169,23 @@ R9 is now partly closed: 05 and 08 are tested; 09 is partly tested; monitoring (
 
 **Staff independent retest outside Cycle 4 · 2026-12-22.** N.A. used Claude Code and Playwright on localhost at `4a17a2ec`. [ST-E2E-003 run-005](test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-005_2026-12-22/result.md) passed all seven form items. BUG-56–60 are Verified. The two follow-ups for BUG-37 and BUG-40 passed. Lead closure, member acceptance and release regression remain separate. Cycle totals are unchanged.
 
+**Storefront UAT finished · 2026-12-22, 23:32.** All seven cases pass on their latest run, on local apps at `c3ad2778`, `ae495c86` and `c8a56c52`, and Quốc Anh (QA) accepted them ([results](test_evidence/storefront/test_report.md#storefront-uat-on-2026-12-22)). Quốc Anh also typed the private data in SF-UAT-002 and 007, so this is not an independent acceptance. The fixes for BUG-62 to BUG-71 are merged (PR 222) and wait for the reviewer. Two Medium defects opened in the contract text: [BUG-73 and BUG-74](test_evidence/staff/bug_report.md). SO-2026-0141 (6.980.000 VND) is one more Completed order in December revenue (R7).
+
+### Status on 22 December 2026
+
+- **R1 stays open.** The release is now `main` `5f20dfd6` (PR 235). The full regression last ran on `b68bc51`, and seven P0 integration and browser cases for the current rules have not run.
+- **Open defects in the registers:** 20, none Critical or High. 18 are from Cycle 4 (BUG-25 to BUG-33, BUG-39, BUG-41 to BUG-48) and two are new (BUG-73, BUG-74). The owner's answers of 22 December changed the behaviour behind BUG-30 and BUG-44; neither has been retested.
+- **Fixed, waiting for an independent check:** BUG-49, BUG-62 to BUG-72.
+- **Owner answers needed:** the refund clause (BUG-73) and the address and phone in the contract and emails (BUG-74).
+
 ### Recommendation
+
+Reviewed on 2026-12-22: both recommendations stand.
 
 - **Classroom demonstration with synthetic data: GO, on conditions.** (1) The final regression passes on the commit that will be shown (R1). (2) The lead accepts R2 or arranges the independent retest. (3) The presenters know about the test orders in December revenue (R7). (4) Added 2026-12-21: enough Copilot allowance is left for the demo (R12), and the presenters avoid or explain BUG-30, BUG-42 and BUG-44.
 - **Release to real users: NO-GO.** Blocked by R1 to R6, the deferred features in R8, and since Cycle 4 also R11 to R14. A high pass rate on the scoped cases does not change this.
+
+Only the lead or the owner fills in this table.
 
 | Reviewer | Decision | Date | Residual risk accepted |
 |---|---|---|---|

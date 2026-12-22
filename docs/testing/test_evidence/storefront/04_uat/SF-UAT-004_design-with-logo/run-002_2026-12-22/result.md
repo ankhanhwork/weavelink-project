@@ -1,6 +1,6 @@
 # SF-UAT-004 · run-002 · A Customer puts a logo on the shirt and saves it
 
-- Regression on the current build after [run-001](../run-001_2026-12-22/result.md), 04_uat, test plan §2.1 step 7. 22:33–22:35 on 2026-12-22 (+07:00). Claude Code, at the request of Quốc Anh (QA). **A member still has to review the evidence and accept or reject the result.** The same agent wrote the fixes for BUG-62 to BUG-71, so this run does not confirm them independently.
+- Regression on the current build after [run-001](../run-001_2026-12-22/result.md), 04_uat, test plan §2.1 step 7. 22:33–22:35 on 2026-12-22 (+07:00). Claude Code, at the request of Quốc Anh (QA). **Accepted by Quốc Anh (QA) on 2026-12-22, 23:32 (+07:00).** The same agent wrote the fixes for BUG-62 to BUG-71, so this run does not confirm them independently.
 - Local Storefront (:3000) on the shared class database, application code of `c3ad2778` (`dev` `aa93efa7` plus the logo drag fix of branch `dev-qa-noprint-drag`, not merged). macOS, Playwright Chromium, 1440 × 900, English. The steps were clicked and typed by a temporary script that is not kept; the agent read every screen.
 - Demo Customer. Synthetic "MAUCO" logo. Case revision 1. PRD M-4, M-5; S20, S25.
 - **PASS.**
