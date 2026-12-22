@@ -8878,6 +8878,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Compared live Grafana panels with raw Prometheus samples and k6 logs. The probe exited normally after 150 requests. Two additional public login reads checked deployment metadata. No sign-in, business writes, n8n, AI or deployments.
 - Both Vercel checks completed for 91f94c12. Deployment attempts for 3fd1fe08 were rate limited. The serving SHA remains unconfirmed. Repeat after the next successful release for release-specific evidence. SYS-MON-004 still needs the signed-in segmentation retest and Vercel logs.
 
+## 2026-12-22 · ak / Claude Code · dev-ak-test-plan-update · Test plan revision 2
+
+- Updated the test plan, both case registers, the app and system test reports, the QA tracker and the development plan to `dev` `4a17a2ec`: screens S51–S59, removed S02 and S32, new features and changed cancellation, ordering and design-publication rules.
+- 21 new cases; SYS-INT-002, SYS-INT-003, SYS-E2E-001, SYS-E2E-002 and ST-UI-005 rewritten (NOT RUN). `order-emails` mapped to SYS-AUT-005 in `tools/aut_cases.mjs`.
+- Checks on the unchanged application code: typecheck, both builds, `npm test` 562/562, `node tools/aut_cases.mjs --check` valid (98 files, 17 cases). No functional case, integration script, database, AI, n8n or deployment use.
+- Remaining: assign a tester for Cycle 5 (test plan §2.1); rewrite the four outdated scripts listed in test plan §10 before running them.
+
 ## 2026-12-22 21:45 +07:00 · Thanh / Codex · dev-thanh-bug49-retest
 
 - [SYS-MON-004 run-005](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-005_2026-12-22/result.md) started with BUG-49. A signed-in Production AI preview returned 200 in 17.013 s. Verified transparent background and intact artwork, cancelled without saving and signed out. The preflight and test sessions both ended with logout 200 and session 401.

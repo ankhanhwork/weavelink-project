@@ -4,7 +4,21 @@ Owner: Quốc Anh (QA, sole tester). Follows the [test plan](test_plan.md); resu
 
 Legend: ✅ done · 🔄 in progress · ⬜ not started · ⏸ waiting on someone else
 
-## Now · Cycle 4 plan (2026-12-21): interface and accessibility, reliability, AI
+## Now · Cycle 5 preparation (2026-12-22)
+
+Plan revision 2 is written; the run is not started and has no assigned tester. Order of work and prerequisites: [test plan §2.1](test_plan.md#21-cycle-5-the-next-run).
+
+| # | Step | Status |
+|---|---|---|
+| C5-1 | Revise the test plan and registers for `dev` `4a17a2ec`; map `order-emails` to SYS-AUT-005 | ✅ 2026-12-22 on `dev-ak-test-plan-update` |
+| C5-2 | Assign the tester; freeze the target SHA in the [system report](test_report.md) | ⬜ |
+| C5-3 | Update the outdated scripts ([plan §10](test_plan.md#10-known-gaps-and-outdated-scripts)) | ⬜ |
+| C5-4 | Run the baseline, then the P0 money and access cases | ⬜ |
+| C5-5 | Run the remaining new and rewritten cases; retest BUG-56 to BUG-60 and BUG-62 to BUG-71 | ⬜ |
+| C5-6 | Retest BUG-30 and BUG-44 against the owner's answers (spec-sync C-06); BUG-30 still has "30 pieces" text on Home (C-34) | ⬜ |
+| C5-7 | UAT by members, final regression and release review | ⬜ |
+
+## Cycle 4 plan (2026-12-21): interface and accessibility, reliability, AI
 
 Assigned by the lead on 2026-12-21: evidence folders 05_ui_accessibility, 08_reliability and 09_ai. Target: `dev` `8e1c2d7` (after PR #148), branch `dev-qa-ui-reliability-ai`, local apps only. The Cycle 3 final regression on the current `dev` (risk R1 in the [release review](test_report.md#release-review)) is a separate task and is not part of this plan.
 
@@ -49,7 +63,7 @@ Branch `dev-qa-storefront-uat`, target `dev` `477efc14`, local apps. Results in 
 | UAT-5 | A member reviews the evidence and accepts or rejects each result | ⏸ needs a member |
 | UAT-6 | Decision on BUG-61 (sample revision) | ✅ 2026-12-22: the Customer talks to Dony outside the website; closed, not a defect |
 | UAT-7 | Fix and retest BUG-62 to BUG-71 | ✅ 2026-12-22 on `dev-qa-uat-fixes`: [fix check](test_evidence/storefront/04_uat/UAT-fix-check_2026-12-22/result.md), SF-UAT-005 run-002 PASS |
-| UAT-8 | Merge the fixes; the reviewer confirms BUG-62 to BUG-71 | ⬜ |
+| UAT-8 | Merge the fixes; the reviewer confirms BUG-62 to BUG-71 | 🔄 merged into `dev` by PR #222 (2026-12-22); reviewer confirmation pending |
 
 ## Cycle 3 plan (2026-12-17, done)
 

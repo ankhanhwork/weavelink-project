@@ -1,14 +1,14 @@
 # WeaveLink system test plan
 
-Group B · DBIZ3 · Draft for execution · 13 December 2026
+Group B · DBIZ3 · Revision 2 for execution · 22 December 2026 (first draft 13 December)
 
 ## 1. Start here
 
-The [system report](test_report.md) is the release summary. Use the [Storefront](test_evidence/storefront/test_report.md) and [Staff](test_evidence/staff/test_report.md) registers for execution. This handoff creates documentation only. No new run has occurred. English is the working language for new records. Preserve original evidence in its original language.
+The [system report](test_report.md) is the release summary. Use the [Storefront](test_evidence/storefront/test_cases.md) and [Staff](test_evidence/staff/test_cases.md) case registers for execution. Revision 2 brings the plan and registers up to `dev` `4a17a2ec`: new screens, new features and changed rules. It is documentation and test mapping only; no functional case was run for it. English is the working language for new records. Preserve original evidence in its original language.
 
 Read [repository rules](../../AGENTS.md), [current handoff](../build/development-plan.md), then the latest and relevant [build log](../build/build-log.md) entries. Read [PRD](../prd.md), the applicable [module rules](../spec/specs/) and [screen contracts](../spec/screens/) before deriving expectations. Cite the exact rule, acceptance criterion and screen revision in each case. Match data to the approved synthetic seed. Escalate conflicting business expectations and block only affected cases. Separate MVP, full-system, deferred and excluded scope. Do not edit specs or seed files.
 
-**Next agent.** The case sheets, R6-1 results, Tester 1 findings and integration matrix have been imported into the registers and system report. Start with the remaining evidence audit in A. If the scaffold is still unmerged, inspect this branch and preserve its changes. Start dependent implementation only after integration through dev and follow the repository branch workflow. Check the current worktree before switching. Read the repository Ponytail skill before code changes. Record the actual application SHA independently of the documentation branch. Never infer that a plan grants permission to deploy, call providers or change shared data.
+**Next tester.** Start with [§2.1](#21-cycle-5-the-next-run). Read the repository Ponytail skill before code changes. Record the actual application SHA independently of the documentation branch. Never infer that a plan grants permission to deploy, call providers or change shared data.
 
 ## 2. Work queue and ownership
 
@@ -29,23 +29,51 @@ The lead assigns one editor per shared file and records initials, target SHA, en
 
 At the end of each session record completed items, changed files, exact checks, service usage, unresolved decisions, next owner and next action. Check off a row only after linking its deliverable. Keep one shared build log. The report tracks QA outcomes, the build log tracks project work.
 
+### 2.1 Cycle 5: the next run
+
+Revision 2 adds or rewrites cases for everything changed since the last runs. All of them are NOT RUN. Since the Cycle 3 final regression (`b68bc51`) there have been more than 300 commits and 50 migrations, so no older PASS describes the current build.
+
+**Before starting.** Freeze the target SHA and write the Cycle 5 row in the [system report](test_report.md). Most cases below write synthetic data to the shared class database. Get these first:
+
+| Needed | For |
+|---|---|
+| Project owner approval for orders left Completed (they count in revenue) | SYS-INT-003, SYS-E2E-005, SYS-E2E-007 if completed |
+| A person with a real mailbox | SF-UAT-002, SYS-E2E-004, SYS-E2E-006 |
+| A person who types the invented citizen ID | SF-UAT-007 |
+| n8n allowance check and AI credit approval | SF-AI-003 to 005, ST-AI-001, ST-AI-002 |
+| Lead decision that System Admin screens are in scope | ST-UI-005 |
+
+**Order of work.** Money and permissions first.
+
+| Step | Cases | Note |
+|---|---|---|
+| 1 Baseline | SF-AUT-001, ST-AUT-001, SYS-AUT-001, `node tools/aut_cases.mjs` | No data |
+| 2 Update outdated scripts | SYS-INT-002, SYS-INT-003, SYS-E2E-001, SYS-E2E-002; check SYS-INT-001 | They follow rules that no longer apply (§10) |
+| 3 Money and access | SYS-INT-004, SYS-INT-005, SYS-E2E-003, SF-SEC-002, ST-SEC-001, ST-SEC-003, SF-INT-003 | P0 |
+| 4 Order flows | SYS-INT-002, SYS-INT-003, SYS-E2E-001, SYS-E2E-002, SYS-E2E-004 to 007, SYS-INT-006 | Cancel synthetic orders at the end where the case allows |
+| 5 Retest of fixes | BUG-56 to BUG-60 and BUG-62 to BUG-71 | By someone other than the fixer (§6) |
+| 6 Interface, reliability, AI | SF-UI-003 to 009, ST-UI-005, ST-UI-007, SF-REL-001 to 003, SF-AI, ST-AI, SF-E2E-003, SF-E2E-004, SYS-INT-007, ST-INT-005, ST-INT-006 | Open defects may still fail; record it |
+| 7 Acceptance | UAT on a fixed environment, then the release review (§9) | By members, not the agent that built the change |
+
 ## 3. Scope and test design
 
 Use the following as a discovery map. Confirm app, role and actual route before execution. Each row needs a positive path, relevant boundaries and a negative or recovery path. Assign P0 to business-critical flows, data integrity and permissions, P1 to important alternatives, P2 to lower-impact refinements. Confirm priorities against the PRD.
 
 | Screens | Owner and checks | Evidence to collect |
 |---|---|---|
-| S01–S07 | Storefront, public navigation, sign-up, verification, login and reset with synthetic accounts. Check invalid and expired states using local fixtures | Redirects, validation, session state |
+| S01, S03–S07, S59 | Storefront, public navigation, sign-up, verification, login, reset and activation of an account Dony created. Check invalid and expired links and codes | Redirects, validation, session state |
 | S08–S13 | Both owners, Staff login and recovery, shared profile, password and notifications by supported role | Before and after session state, recipient isolation |
-| S14–S19 | Storefront discovery and Staff product management. Check filters, empty results, product visibility, images and design rules | Catalog count, SKU visibility, Finder timing, Staff edits on disposable data |
-| S20–S26, S29 | Design owners, save and reload a draft, mockup, try-on, request, gallery, review, cancellation and failure recovery | Draft state and paired customer/reviewer views |
-| S27–S28 | Staff, pipeline assignment, sales scope, merge status and competing claims | Two authorized synthetic sessions, final owner and conflict result |
-| S30–S37 | Both owners, order creation, terms, quote, consent, status transitions, cancellation and stale changes | Order ID alias, timeline and monetary reconciliation |
-| S38–S45 | Both owners, contracts, templates, simulated payment, late deposit, refund and repeat action | Contract version, transaction count, totals and state before/after |
-| S46–S47 | Staff, planning within implemented scope, report filters, Apply, snapshot, export and AI analysis | Independent expected rows, report period, export comparison and fallback |
-| S48–S50 | Authorized Staff scope only, account roles, configuration and log filtering | Permission matrix and redacted outcomes. Restore rehearsal requires an isolated target and separate scope |
+| S14–S19, S52, S53 | Storefront discovery, Staff product management, categories, the read-only Sales product list and Vietnamese / English product content | Catalog count, SKU visibility, language fallback, role refusals |
+| S20–S26, S29, S57 | Design owners, save and reload, vector logo, crop and erase, background removal, 3D mockups, try-on, design request, gallery, final design publication, triage | Draft state and paired customer / reviewer views |
+| S27, S28, S54–S56, S58 | Staff pipeline, case page, Add lead, customer directory and profile, large-order quote requests and their Customer page | Two authorized sessions, final owner, conflict result, price equality |
+| S30, S31, S33–S35, S38, S40 | Both owners, order creation, logo print check, batch choice, quote, consent, sample, contract, payment, cancellation (approval and pay-then-confirm) and stale changes. S36 and S37 now redirect into S27 / S28 / S54 | Order ID alias, timeline and monetary reconciliation |
+| S39, S41–S45 | Contracts, templates, transactions, late deposit, refund and repeat action | Contract version, transaction count, totals and state before / after |
+| S46, S47 | Batch board and batch page, paid orders added to a run, report filters, export, analytics assistant and saved chats | Independent expected rows, period, export comparison and fallback |
+| S48–S51 | System Admin scope, account roles, configuration, logs and customer accounts | Permission matrix and redacted outcomes. Restore is not offered |
 
-Preserve open R3 gates and distinguish historical R4 evidence from current acceptance. Reconcile later R5–R8 work by module. The Lead In choice versus S31 consent remains undecided. Do not assume replacement consent. Keep deferred Production Planning changes, real email delivery and excluded administration out of execution until scope changes. Payment is simulated. Check the retired Staff Orders URL against current redirect behavior before reusing old tests.
+S02 and S32 are removed from the website. Keep their history, add no new cases.
+
+Preserve open R3 gates and distinguish historical R4 evidence from current acceptance. S31 is now the batch choice with Batch policy consent. Order-placed and delivery-verified emails are in scope (owner decision 2026-12-22); no other business email exists. Payment is simulated. Backup and restore (MFG-12 FR-003 to 005) are retired. Polo sleeve prints, collar and cuff colours and the 3D sleeve images are a pilot (spec-sync C-08): test that they are stored and shown, not their commercial correctness.
 
 ### Method and evidence matrix
 
@@ -69,7 +97,7 @@ Preserve open R3 gates and distinguish historical R4 evidence from current accep
 3. From the repository root run npm run typecheck, npm test and npm run build separately. Capture failures and blocked dependencies. Count test cases by mapped ID, never by file count.
 4. For functional work start npm run dev:storefront and npm run dev:staff in separate terminals. Confirm actual ports, normally 3000 and 3001. Verify the relevant page and role in a browser. For timing stop dev servers and use the built apps with verified workspace start commands.
 5. Record setup, initial state, cleanup strategy and fixture ownership before mutations. Use a unique synthetic order per independent run. Check final state and isolate leftovers. Never reset a shared project.
-6. No Vercel or Preview visits without explicit request. Before authorized Supabase or n8n operations discover tools and verify the target read-only. Confirm remaining trial time, executions and applicable AI credit before workflow tests. If unavailable, pause external work and proceed locally. Record usage or unknown. Avoid real mail, payments and paid AI calls.
+6. CI runs typecheck, build and `npm test` only. Integration and browser scripts, the SQL checks in `supabase/tests/`, scanners and rehearsals are run by hand. No Vercel or Preview visits without explicit request. Before authorized Supabase or n8n operations discover tools and verify the target read-only. Confirm remaining trial time, executions and applicable AI credit before workflow tests. If unavailable, pause external work and proceed locally. Record usage or unknown. Avoid real mail, payments and paid AI calls.
 
 ## 5. Registers, paths and execution procedure
 
@@ -180,3 +208,18 @@ Maintain one current row per case and append execution history. Freeze each cycl
 - Count unique IDs once across both apps. Count attempts separately. Show newly opened, awaiting retest, reopened, verified and closed defects. Calculate verified resolution share from unique currently verified or closed defects divided by all confirmed defects. Preserve each cycle snapshot and note scope changes.
 - Future tooling should read run records, validate links and regenerate only marked summary tables. First test duplicate IDs, repeated imports, missing evidence, invalid closure, new SHA with no run, blocked retest, reopening and cross-app deduplication. Running twice must leave manual notes and prior results intact. Until then update Markdown by hand.
 - Proposed exit review requires all applicable P0 paths passed on the target, no open critical issues, explicit disposition of high risks, cross-app reconciliation, applicable performance checks, evidence audit and documented gaps. Separate classroom readiness from real-user release. Record reviewer, date, decision and residual risk. Do not infer approval from a high pass rate.
+
+## 10. Known gaps and outdated scripts
+
+Checked 2026-12-22 against `4a17a2ec` by reading code, specs and scripts. None of this was executed.
+
+| Item | Problem | Action before use |
+|---|---|---|
+| [SYS-INT-002.mjs](../../tests/integration/SYS-INT-002.mjs) | Expects a new order in `AwaitingDigitalApproval` and calls `approve-digital`; new orders now start at `DigitalDesignApproved` or `PendingContract`. Orders with a sample record now cancel by pay-then-confirm | Rewrite to revision 2 of the case |
+| [SYS-INT-003.mjs](../../tests/integration/SYS-INT-003.mjs) | Calls `approve-digital` before the sample | Remove that step |
+| [sys-e2e-001.e2e.mjs](../../tests/e2e/sys-e2e-001.e2e.mjs) | Calls `approve-digital` and cancels a Confirmed order directly; a paid order now needs a cancellation request | Rewrite to revision 2 |
+| [sys-e2e-002.e2e.mjs](../../tests/e2e/sys-e2e-002.e2e.mjs) | Follows the share / revise / approve loop retired on 2026-12-20 (MFG-05 FR-017, 018, 021) | Rewrite to revision 2 |
+| [SYS-INT-001.mjs](../../tests/integration/SYS-INT-001.mjs) | Cancels a request while `FeeProposed`. Free cancellation is now refused when a staff member is assigned | Run once and compare with MFG-06 BR-013 |
+| [staff-accessibility](../../tests/e2e/staff-accessibility.e2e.mjs) and [quote-history](../../tests/e2e/quote-history.e2e.mjs) browser tests | Not mapped to a case ID of their own | Record their runs under ST-UI and ST-UAT-005 |
+| No automated test | MFG-03 FR-009, MFG-04 FR-028 (menu only), MFG-09 FR-007, MFG-10 FR-006 | Covered manually by ST-INT-006, ST-SEC-003, SYS-E2E-005 |
+| Open decisions | BUG-30 and BUG-44 wording, spec-sync C-05 (S57), C-07 (contact details), C-21 (database and repository migrations differ) | Block only the affected checks and record BLOCKED |
