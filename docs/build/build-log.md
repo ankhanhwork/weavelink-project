@@ -8506,3 +8506,33 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: 530 tests, workspace typecheck and both app builds passed. Live localhost golden sets: `query` 9/9 against the report APIs, including product parts summing to the totals, and `funnel` 3/3. Browser checks in Vietnamese covered desktop 1280 px and the phone layout at 375 px.
 - Service usage: 15 n8n executions with one model call each. Remaining trial allowance and AI credit were not checked.
 - Remaining: Production deployment, a physical phone, ST-AI-001. Not built: journey-intent plans, comparisons between products or buyer groups, lowest-ranked products.
+
+## 2026-12-22 — na — dev-na-contract-no-preview — contract section: buttons instead of an embedded preview
+
+- Task: at the owner's request, the customer order page no longer shows the contract PDF inline; it shows "View contract" (opens the PDF in a new tab) and "Download contract PDF".
+- Changed files:
+  - `apps/storefront/src/app/orders/[id]/detail.tsx`: removed the PDF iframe; renamed "Open in a new tab" to "View contract".
+  - `apps/storefront/src/app/globals.css`: removed the iframe style; gave the button row its own top spacing.
+  - `packages/auth/src/vi-dictionary.ts`: "View contract" → "Xem hợp đồng" (replaces the unused "Open in a new tab" entry).
+- Checks: `npm run typecheck` clean. Localhost SO-2026-0065: no iframe, both links return 200, signing panel unchanged.
+- Service usage: none. Remaining work: none.
+
+## 2026-12-22 15:57 +07:00 · Codex · dev · Hosted Staff UAT
+
+- User-requested [Staff Production check](../testing/test_evidence/staff/test_report.md#staff-uat-on-2026-12-22), deployed SHA unknown. Local documentation base `713608cf`. Edge 159, desktop English, guest and three demo roles. ST-UAT-001–004 passed. Exploratory ST-UAT-005 failed in both Sales roles, tracked once as BUG-50. The history request returned 503 and Quotation showed an empty result.
+- Updated Staff `test_cases.md`, `test_report.md`, `bug_report.md`, five `04_uat` result files and 34 privacy-limited screenshots, this log and the development plan. No application change, deployment or business submission.
+- Service usage was Staff browser access only, with login and logout. No direct Supabase or n8n operation, AI, email or payment. All three roles signed out with session 401 in completed runs. One extra Sales diagnostic stalled on response completion. Its browser was closed and that server logout was unconfirmed.
+- Evidence validation passed for all 5 result files, 34 PNGs and 59 local link references. The case register matched four passes and one failure. `git diff --check` passed.
+- Next, investigate quote history availability and the UI message, repeat both roles after a fix and obtain independent acceptance on the release SHA. No write scenarios or final regression in this check.
+
+## 2026-12-22 16:12 +07:00 · Thanh / Codex · dev-thanh-fix-quote-history · BUG-50
+
+- Pulled dev to `5c1a8a66` and preserved both appended entries in this log. Supabase MCP confirmed the shared class project, missing history function and corresponding PostgreSQL errors. The approved existing `20261222180000_quote_history.sql` passed a rollback rehearsal, then applied as `20261222090315_quote_history`. No existing priced requests required backfill. Verified the function, grants, trigger and RLS. The advisor reports no RLS policies on the private price table, consistent with denying direct reads and using the scoped function.
+- Staff `admin/pipeline/quote-cards.tsx` separates loading, unavailable and empty results and offers Retry. `packages/auth/src/vi-dictionary.ts` translates both states. Added `tests/e2e/quote-history.e2e.mjs` for both roles. Updated the plan, this log, Staff case, defect and report registers and [ST-UAT-005 run-002](../testing/test_evidence/staff/04_uat/ST-UAT-005_quote-history/run-002_2026-12-22/result.md) with eight cropped screenshots.
+- Production reads returned 200 for Sales (0 versions) and Sales Admin (210 panels for 210 versions). Local dev reloads interrupted two attempts. On the local production build, the alert assertion failed before the UI patch and both roles passed afterward. Workspace typecheck, both builds, 15/15 pipeline tests, 517/517 suite tests and whitespace checks passed. Existing Staff product image file-tracing warning remains.
+- No Vercel deployment, n8n, email, AI or business submission. One timed-out local test did not confirm logout. UI deployment and independent verification remain open. Keep the hosted failure and retest in the register.
+
+## 2026-12-22 16:16 +07:00 · Thanh / Codex · dev-thanh-fix-quote-history · BUG-50 integration
+
+- Committed the Staff UI, translation and Playwright regression as `23781c89` on top of `dev` at `5c1a8a66`. Linked the fix in the Staff defect register. The accompanying documentation includes the initial UAT, the failed history check and the retest across six run records and 42 screenshots.
+- GitHub target is `dev`. The Production UI release and independent verification remain separate. No further database or workflow operation.
