@@ -8645,6 +8645,14 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Integrated origin/dev at c70de048 for the Staff regression PR. Preserved both log additions. The 11 catalog and order scope tests and whitespace checks passed. No service changes or release. Screenshots and independent verification remain pending.
 
+- 2026-12-22 (Hai Minh, dev-nhm-silent-merge): owner approved; applied migrations 20261222170000 (contact edit) and 20261222190000 (simpler gates) to the shared project. Verified function, grant and patched definitions; 180000 was already applied. Screens not exercised.
+
+- 2026-12-22 (Hai Minh, dev-nhm-sample-wording): owner decision - removed the sample registration (T-5/T-6) and revision (T-1) deadlines from the Customer Batch policy because the website does not enforce them; policy version batch-2026-12-22.1. Checks: typecheck and npm test.
+
+- 2026-12-22 (Hai Minh, dev-nhm-sleeve-order-images): owner asked for sleeve images on orders. A polo design with a sleeve print now captures left and right sleeve images from the 3D model, saves them on order_design_files and shows them on the order form, summary and both order pages. Migration 20261222250000 written, NOT yet applied (rolled-back dry run). Checks: typecheck, npm test 537/537, build, sleeve images viewed on localhost with synthetic artwork. Not exercised: a real order end to end.
+- 2026-12-22 later: migration 20261222250000 applied to the shared project (owner approved). Verified columns, function and grants; Staff order detail loads on localhost.
+- 2026-12-22 (Hai Minh): Design and Mockup views now drop the artwork selection (blue outline) on a press outside a logo; panels and buttons keep it. Typecheck and npm test 537/537; not yet tried in the browser (Customer sign-in needed).
+
 ## 2026-12-22 18:12 +07:00 · Long / Claude Code · dev-long-spec-sync-2 · Incremental spec sync to 1ae5be3d
 
 - Read only `b2da9ff5..1ae5be3d` (PR #176–#204, 20 new migrations) and the owner's answers to C-02, C-04, C-06, C-10–C-15, C-17, C-18, C-20, C-26. Updated module specs MFG-01, 04–12, 42 screen specs, new S58 (My quote requests) and S59 (Account activation), function list (123 IDs), screen list (59), use cases (54), PRD labels (C-18 accepted), data model (107 tables, ERD 79 business tables, 133 relationships) and development plan counts.
