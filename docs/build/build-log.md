@@ -8229,3 +8229,34 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Owner requested the merge into `dev`. Verified the branch base matches `origin/dev` at `093a1e72`. Updated the integration status in `docs/build/development-plan.md` and this log. The checkout files and local checks are listed in the preceding entry.
 - GitHub integration only. No additional Supabase or n8n usage. The outstanding service-design and submission checks above remain open.
+
+### 2026-12-22 08:40 +07:00 — Group B / Codex — dev — Midterm and final submission records
+
+- Pulled dev with fast-forward to 093a1e72 in a separate worktree. The original worktree had an in-progress merge.
+- Added docs/team-sheet.md with the supplied Midterm contribution history, selected Final evidence and Git author aliases. Added docs/ai-usage-log.md with reconstructed prompts, verification outcomes and product AI workflow references.
+- Checked local document links, referenced commits, roster and alias coverage, and whitespace. Service usage: none. Project status and release gates were unchanged.
+
+### 2026-12-22 08:50 +07:00 — Group B / Codex — dev — Final AI usage log
+
+- Updated docs/ai-usage-log.md with three Final phases and 17 reconstructed prompts tied to R0–R10, build evidence and recorded runner or review roles.
+- Verified structure, local source links, pinned checkpoints and whitespace. Service usage: none. Release gates remain tracked in the development plan.
+
+### 2026-12-22 09:00 +07:00 — Group B / Codex — dev — Expanded Final AI usage evidence
+
+- Expanded docs/ai-usage-log.md to 29 prompts. Restored technical plan tasks F01–F04 and added the R1 database, session and outbox checkpoints. Added Long and Hải Minh work with commit and build-log references, and identified An Khánh as project owner where owner decisions are cited.
+- Verified section IDs, pinned checkpoint references, commit ancestry and whitespace. Service usage: none. Development plan and release gates unchanged.
+
+### 2026-12-22 09:46 +07:00 — Group B / Codex — dev — Final AI log organized by roadmap
+
+- Reorganized docs/ai-usage-log.md around the R0–R10 roadmap while retaining the three Final phases. Added the MFG scope to every entry, explicit R9/R10 verification entries, and links to implementation or test commits where available.
+- Verified 31 entries across three sections, record fields, local links, referenced commit ancestry and whitespace. Service usage: none. Development plan and release gates remain unchanged.
+
+### 2026-12-22 10:33 +07:00 — Group B / Codex — dev — Final replay coverage review
+
+- Updated docs/ai-usage-log.md with An Khánh as runner of the early build entries per owner confirmation. Expanded build prompts with inputs, implementation steps and verification instructions. Added a cross-check of S01–S50 and final replay journeys.
+- Verified coverage of all 50 screen IDs, 31 existing entries, local links and whitespace. Evidence remains historical; no rebuild or external service run was performed.
+
+### 2026-12-22 10:43 +07:00 — ak / Codex — dev-ak-final-docs — Final submission documentation PR
+
+- Prepared docs/team-sheet.md as a standalone contribution table and docs/ai-usage-log.md as the Final retrospective. Preserved the local documentation checkpoints after fast-forwarding dev.
+- Verified all 31 prompt entries, the six-member table, source links, commit references and whitespace. Application code and release gates are unaffected. Service usage: GitHub branch and PR only.
