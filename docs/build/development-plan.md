@@ -130,7 +130,7 @@ Last full automated run in the build log: `npm test` 498/498, typecheck and both
 | T11-1 | MFG-11 · FR-001–002 | Overview KPIs, charts, filters, saved results | Done, open items | `apps/staff/src/app/admin/analytics`, `apps/staff/src/lib/analytics.ts` · 2026-11-10, 2026-11-25 (§10 DEV2) | ST-UI-004 FAIL; C-13 cash without SERVICE_FEE |
 | T11-2 | MFG-11 · FR-003 | CSV/XLSX exports with worker | Done, open items | `analytics-export*.ts` · §10 DEV2 | Production scheduling of the worker not installed |
 | T11-3 | MFG-11 · FR-004 | Journey and conversion, intents, waiting | Done, open items | `analytics/journey`, `analytics/intents`, `packages/domain/analytics` · §10 DEV2 | C-13 skipped samples; event collection off unless enabled |
-| T11-4 | MFG-11 · FR-005 | AI explanation through n8n Analytics Explainer | Done, open items | `apps/staff/src/lib/analytics-explain.ts` · 2026-11-11 | ST-AI-001 not run |
+| T11-4 | MFG-11 · FR-005 | AI explanation through n8n Analytics Explainer; questions on other periods, products, buyer groups, product rankings, order conversion and waiting, with follow-ups, through a checked and confirmed query plan; chat history per account with New chat (owner decision 2026-12-22, replaces the page-memory-only rule in spec-MFG-11 §5.7) | Done, open items | `apps/staff/src/lib/analytics-explain.ts`, `packages/domain/analytics/explain-query.ts` · 2026-11-11, 2026-12-22 | ST-AI-001 not run; planner and chat history not deployed to Production; journey-intent plans and comparisons between products or buyer groups not built |
 | T12-1 | MFG-12 · FR-001–002 | Logs S50 | Done | `apps/staff/src/app/system/logs`, `apps/staff/src/lib/system-ops.ts` · 2026-11-11 | ST-UI-005 not run |
 | T12-2 | MFG-12 · FR-006–008 | Configuration S49 with re-authentication and notices | Done, open items | `apps/staff/src/app/system/configuration` · 2026-11-11 | C-14 v4.2 text and unused references |
 | — | MFG-12 · FR-003–005 | Backup and restore | Retired | Spec MFG-12 v1.4 | — |
@@ -202,7 +202,7 @@ Automated cases group `tests/*.test.mjs` files as mapped in [`tools/aut_cases.mj
 | MFG-11 | FR-001–002 | T11-1 | ST-AUT-006 → analytics-http, analytics-overview, analytics-reporting-window, analytics-records | ST-INT-001 PASS; SYS-INT-003 PASS; ST-UI-004 FAIL; SQL `analytics_results` |
 | MFG-11 | FR-003 | T11-2 | ST-AUT-006 → analytics-export, analytics-export-http, analytics-export-request, analytics-funnel-export, analytics-worker, analytics-maintenance, analytics-xlsx | — |
 | MFG-11 | FR-004 | T11-3 | ST-AUT-006 → analytics-funnel, analytics-funnel-http, analytics-journey-funnel, analytics-intents-http, analytics-order-approval, analytics-waiting, analytics-waiting-http; SF-AUT-005 → analytics-entry, analytics-journey, analytics-attribution, analytics-checkout-attribution, storefront-web-analytics | SQL `analytics_journeys`, `analytics_product_entries`, `analytics_checkout`, `analytics_service_journeys`, `analytics_journey_retention` |
-| MFG-11 | FR-005 | T11-4 | ST-AUT-006 → analytics-explain | ST-AI-001 NOT RUN; SYS-REL-001 PASS |
+| MFG-11 | FR-005 | T11-4 | ST-AUT-006 → analytics-explain, analytics-explain-query | ST-AI-001 NOT RUN; SYS-REL-001 PASS |
 | MFG-12 | FR-001–002 | T12-1 | ST-AUT-008 → system-ops | ST-UI-005 NOT RUN |
 | MFG-12 | FR-006–008 | T12-2 | ST-AUT-008 → system-ops | ST-UI-005 NOT RUN; SQL `system_configuration` |
 | MFG-12 | FR-003–005 | Retired | system-ops ("backup as unavailable") | — |
