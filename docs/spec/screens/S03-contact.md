@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-04](../specs/spec-MFG-04.md) |
 | Route | `/contact` |
 | Mockup image | img/S03-01-contact.png |
-| Status | Approved final demo specification; synced with the website 2026-12-22; spec sync 2 (2026-12-22, Claude for Long): minimum 10 (C-06) |
+| Status | Approved final demo specification; synced with the website 2026-12-22; spec sync 2 (2026-12-22, Claude for Long): minimum 10 (C-06); owner answers 2026-12-22 (C-07) |
 
 
 ## 1. Purpose
@@ -30,16 +30,16 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 |---|---|---|---|---|---|
 | 1 | Storefront header | Navigation | Home, Catalog, Contact (+ My designs, My orders when signed in) | Yes | Shared storefront layout (S01). |
 | 2 | Contact card | Section | Kicker "Contact Dony", heading "Have a uniform question? We have answers.", lead text; photo background | Yes | Fixed content. |
-| 3 | Call the uniform team | Button link | `tel:` first hotline | Yes | Tap-to-call. |
+| 3 | Call the uniform team | Button link | `tel:` public phone number (S49) | Yes | Tap-to-call. |
 | 4 | Message us on Zalo | Button link | Dony's Zalo link, new tab | Yes | Accessible name notes "opens in a new tab". |
-| 5 | Workshop | Text | Address and opening hours (in the selected language) | Yes | Fixed content from `home/content.ts`. |
-| 6 | Phone | Link list | Hotlines with their labels | Yes | `tel:` links. |
-| 7 | Email | Link list | Email addresses with their labels | Yes | `mailto:` links. |
+| 5 | Workshop | Text | Address (public address, S49) and opening hours (in the selected language) | Yes | Opening hours are fixed content. |
+| 6 | Phone | Link list | Public phone number (S49) and the additional overseas phone with its label | Yes | `tel:` links; the additional phone is fixed content. |
+| 7 | Email | Link list | Public email (S49) and the secondary email addresses with their labels | Yes | `mailto:` links; an empty public email is hidden; secondary emails are fixed content. |
 | 8 | Website and Follow Dony | Links | Dony website and social profiles, new tab | Yes | External links. |
 | 9 | What helps us quote faster | Numbered steps | Product, Quantity, Logo & colours | Yes | Fixed content. The Quantity step says "Orders start from 10 pieces" (VI "Dony nhận đơn từ 10 sản phẩm"), matching the system minimum (MFG-04 BR-002; owner answer to C-06, BUG-30). |
 | 10 | Visit the workshop | Map | Google Maps embed pinned by Dony's own place ID (owner decision 2026-12-21), loaded lazily | Yes | No API key; `referrerpolicy` set. |
-| 11 | Address card | Card over the map | Place name, address, opening hours, first hotline and "Call us" | Yes | `tel:` link. |
-| 12 | Footer | Navigation | Shared storefront footer (configured company address and phone, Product catalog, Contact us) | Yes | S01 pattern. |
+| 11 | Address card | Card over the map | Place name, address and public phone number (S49), opening hours and "Call us" | Yes | `tel:` link. |
+| 12 | Footer | Navigation | Shared storefront footer (configured company address, phone and public email, Product catalog, Contact us) | Yes | S01 pattern. |
 
 ## 4. States
 
@@ -49,7 +49,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | Map loading | The map area stays empty until the embed loads. | Map not yet loaded |
 | Reduced motion | Entrances without animation. | `prefers-reduced-motion` |
 
-The page has no data request that can fail (contacts are fixed content).
+If the configuration cannot be read, built-in fallback phone, address and email are shown.
 
 ## 5. Interactions and navigation
 
@@ -69,10 +69,10 @@ Portal: Guest and authenticated users. Route: `/contact`.
 |---|---|---|
 | SR-001 | The page shows no account, order or staff data. | Project baseline |
 | SR-004 | Use only Dony's own public contacts; do not invent company facts. | Project baseline |
-| S03-001 | This is a public read-only information page; do not add a contact form, submission, inbox, or response-time promise. | MFG-04/FR-001; S03 confirmed behavior |
-| S03-002 | Contacts on this page are fixed content in `home/content.ts`; the footer uses the configured company contacts (MFG-12). Whether the page should read the configured contacts is open (spec-sync C-07). | Implementation |
+| S03-001 | This is a public read-only information page; do not add a contact form, submission, inbox, or response-time promise (the unused form component was deleted). | MFG-04/FR-001; S03 confirmed behavior |
+| S03-002 | The phone, address and email on this page and in the footer come from System configuration (S49); an empty value hides it, and built-in fallback values are shown when the configuration cannot be read. Opening hours, social links, Zalo, map, website, the additional overseas phone and secondary emails with their labels are fixed page content. | MFG-12; owner answers 2026-12-22 (C-07) |
 | S03-003 | The map is pinned to Dony's own Google Maps listing (owner decision 2026-12-21). | Owner decision |
-| S03-004 | Contact details were reported in the 21 May 2025 source; the owner keeps them current in `home/content.ts`. | S03 source note |
+| S03-004 | Contact details were reported in the 21 May 2025 source; the owner keeps the phone, address and public email current in System configuration (S49) and the other contacts in the fixed page content. | S03 source note |
 
 ### Acceptance scenarios
 
@@ -94,7 +94,7 @@ Support 360px through desktop. Keep headings semantic, contact links keyboard-op
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | Should the page read the configured company contacts instead of fixed content? (spec-sync C-07) | No | Open |
+| 1 | Should the page read the configured company contacts instead of fixed content? Owner answers 2026-12-22 (C-07): yes for phone, address and email; other content stays fixed. | No | Resolved |
 
 ## 10. Sources
 

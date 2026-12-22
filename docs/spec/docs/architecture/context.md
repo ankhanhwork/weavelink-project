@@ -1,6 +1,6 @@
 # Context Diagram
 
-Synced with the website as of 2026-12-22 (spec-sync step 5; spec sync 2 with the code at `1ae5be3d`, 2026-12-22, Claude (spec sync 2, for Long)).
+Synced with the website as of 2026-12-22 (spec-sync step 5; spec sync 2 with the code at `1ae5be3d`, 2026-12-22, Claude (spec sync 2, for Long)). Updated with owner answers 2026-12-22 (C-03).
 
 ```mermaid
 flowchart LR
@@ -30,7 +30,7 @@ flowchart LR
 
 WeaveLink is two websites in one repository: the customer Storefront and the internal Staff CRM. Both use the same Supabase database, Auth and Storage. The diagram shows only the people and outside services the system exchanges data with.
 
-- **Customers.** New requests, orders and lead classifications use two buyer types: Business Buyer (B2B) and Individual buyer (B2C). Reseller Shop is retired for new records since 2026-12-17; older records keep the label.
+- **Customers.** New requests, orders and lead classifications use two buyer types: Business Buyer (B2B) and Individual buyer (B2C).
 - **Payment is simulated.** There is no payment gateway. The Customer chooses "Simulate success" or "Simulate failure" on S40, and Sales Admin records reconciliation and refund outcomes on S41/S42 (MFG-06).
 - **Email.** Supabase Auth sends the account emails: sign-up verification (link or 6-digit code), resend, password reset, staff email change, staff invitations and the activation link for a Customer account that a Sales Admin created with "+ Add lead" (S59). Business events (orders, designs, contracts, batches, configuration) create in-app notifications (MFG-01 S13). Two order events also send an email from the project mailbox to the order's contact email: order placed and delivery verified (owner decision 2026-12-22). No other business email is sent.
 - **AI.** Every AI call goes from the application server to an n8n workflow over HTTPS with a shared header secret; each feature has its own call budget or concurrency limit; AI artwork edits are also limited to ten per Customer and day (MFG-05 BR-017). The workflows use OpenAI models; the Dony AI policy answers also retrieve excerpts from a Pinecone index. No workflow has database access or can change business records. Dony AI requires sign-in for every chat action, including comparison (MFG-04 BR-019). Personal-photo try-on runs only after explicit consent and only where the deployment turns it on; synthetic model photos are always available (MFG-05). The Analytics Explainer receives the redacted question, up to three earlier questions, the report context and lists of allowed topics; it receives no metric values, and the server computes and words every answer (MFG-11).

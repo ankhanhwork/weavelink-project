@@ -12,22 +12,19 @@ import {age,avatarColour,designBadge,initials,nextStep,noSalesYet,BOARD,place} f
 import {OPEN_PATH,canDrag,dropOn} from "../../../lib/pipeline-move";
 import {ORDER_OPTIONS} from "./related-orders";
 import {stateLabel} from "./lead-requests";
+import {CustomerCancelled} from "../../customer-cancelled";
 import {QuoteCard,quoteColumn,useQuoteRequests,type QuoteRequest} from "./quote-cards";
 import {CaseTabs,CopyLink,initialTab,Properties,StageBar,type OrderSlots} from "./case-parts";
 
-const stages=[
-  ["LEAD_IN","Lead In"],["ASSIGNED","Assigned"],["CONTACTED","Contacted"],
-  ["DESIGN_CONSULTATION","Design & Spec Alignment"],["PROPOSAL_QUOTATION","Proposal / Quotation"],
-  ["SAMPLE_CONTRACT","Sample & Contract"],["CLOSED_WON","Closed Won"],["CLOSED_LOST","Closed Lost"],
-] as const;
-const stageLabel:Record<string,string>=Object.fromEntries(stages);
+// Targets of the Move dialog, with the names the board shows.
+const stageLabel:Record<string,string>={LEAD_IN:"Not contacted",ASSIGNED:"Not contacted",CONTACTED:"Contacted",DESIGN_CONSULTATION:"Design",PROPOSAL_QUOTATION:"Quotation",CLOSED_LOST:"Lost"};
 // Reseller Shop was retired on 2026-12-17: its old cases keep their label and stay under All customers, without a tab.
 const models=[["","All customers"],["BusinessBuyer","B2B – Business Buyer"],["Individual","B2C – Individual Buyer"],["Unclassified","Unclassified"]] as const;
 const orderStatusGroups:readonly [string,readonly OrderState[]][]=[
-  ["PROPOSAL_QUOTATION",["AwaitingDigitalApproval","DigitalDesignApproved"]],
-  ["SAMPLE_CONTRACT",["SampleInPreparation","SampleShipped","PendingContract","AwaitingDeposit"]],
-  ["CLOSED_WON",["Confirmed","InProduction","Shipped","DeliveredAwaitingBalance","Completed"]],
-  ["CLOSED_LOST",["Cancelled"]],
+  ["Contract & deposit",["AwaitingDigitalApproval","DigitalDesignApproved","SampleInPreparation","SampleShipped","PendingContract","AwaitingDeposit"]],
+  ["Production and delivery",["Confirmed","InProduction","Shipped","DeliveredAwaitingBalance"]],
+  ["Completed",["Completed"]],
+  ["Lost",["Cancelled"]],
 ];
 const filterKeys=["q","order_status","product","from","to","stage","period","owner","awaiting","due_missing"] as const;
 type Filters=Partial<Record<typeof filterKeys[number],string>>;
@@ -293,7 +290,7 @@ export function SalesPipeline({salesView=false}:{salesView?:boolean}){
               <button type="button" aria-pressed={period==="all"} onClick={()=>setPeriod("all")}>All time</button>
             </div>
             <label>Status<select value={selectedStatuses.length===1?selectedStatuses[0]:""} onChange={e=>change("order_status",e.target.value)}>
-              <option value="">All statuses</option>{orderStatusGroups.map(([stage,statuses])=><optgroup key={stage} label={stageLabel[stage]}>{statuses.map(status=><option key={status} value={status}>{ORDER_OPTIONS[status]}</option>)}</optgroup>)}
+              <option value="">All statuses</option>{orderStatusGroups.map(([stage,statuses])=><optgroup key={stage} label={stage}>{statuses.map(status=><option key={status} value={status}>{ORDER_OPTIONS[status]}</option>)}</optgroup>)}
             </select></label>
                         {data?.can_assign&&people&&<label>Owner<select value={filters.owner} onChange={e=>change("owner",e.target.value)}>
               <option value="">All owners</option>{people.sales.map(p=><option key={p.user_id} value={p.user_id}>{p.full_name}</option>)}
@@ -539,7 +536,7 @@ function MoveDialog({lead,to,salesView,error,command,onOpenCase,onClose}:{lead:L
         <label>What was discussed<textarea rows={2} maxLength={5000} value={summary} onChange={e=>setSummary(e.target.value)}/></label></fieldset>}
       {(ask.length>0||askRoute)&&<fieldset><legend>Still needed *</legend>
         {ask.map(([k,label,type])=><label key={k}>{label}<input type={type} min={type==="number"?1:undefined} value={info[k]??""} onChange={e=>setInfo(v=>({...v,[k]:e.target.value}))}/></label>)}
-        {askRoute&&<label>Design route<select value={info.design_source??""} onChange={e=>setInfo(v=>({...v,design_source:e.target.value}))}><option value="">—</option><option value="CustomerProvided">The customer has a design</option>{l.customer_model!=="ResellerShop"&&<option value="DonySupportRequired">Dony designs it</option>}</select></label>}</fieldset>}
+        {askRoute&&<label>Design route<select value={info.design_source??""} onChange={e=>setInfo(v=>({...v,design_source:e.target.value}))}><option value="">—</option><option value="CustomerProvided">The customer has a design</option><option value="DonySupportRequired">Dony designs it</option></select></label>}</fieldset>}
     </>}
     {error&&<p role="alert" className="pipeline-error">{error}</p>}
     {needContact&&/interaction/i.test(error)&&<p className="pipeline-hint">Only a contact logged by the assigned Sales{l?.owner_name?` (${l.owner_name})`:""} counts for this move. Ask them to log it, or reassign the lead.</p>}
@@ -575,7 +572,7 @@ export function SalesCasePage({id,salesView}:{id:string;salesView:boolean}){
           :<div className="case-main">{header}<StageBar col={place(record).col} sub="" next={nextStep(record)}/>{order?.alert}{order?.action}
             <Properties rows={[["Contact person",record.contact_name],["Sales in charge",record.owner_name],["Phone / Zalo",record.phone],["Email",record.email],["Order",order?.number],["Order total",order?.total],["Deposit",order?.deposit],["Balance",order?.balance]]}/>
             <CaseTabs initial={initialTab(place(record).col)} content={{design:order?.design,quote:order?.quote,payment:order?.payment,production:order?.production}}/>
-            {record.request_id&&!salesView&&record.can_assign&&<Link href="/admin/design-requests">Review design request</Link>}</div>;
+            {record.request_id&&<CustomerCancelled requestId={record.request_id} canConfirm={record.can_assign===true}/>}</div>;
         return record.order_id?<PipelineOrderDetail id={record.order_id} salesView={salesView} render={(order,badge)=>body(head(badge),order)}/>:body(head(null),null);
       })()}
     </>:<p role="status">Loading case…</p>}

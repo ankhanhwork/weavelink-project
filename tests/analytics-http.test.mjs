@@ -31,16 +31,16 @@ test('analytics rejects missing, expired and non-commercial sessions before read
 });
 test('unsupported, duplicate and partial filters never broaden the query',async t=>{
  const calls=database(t);
- for(const query of ['?product_id=unknown','?buyer_type=Unknown','?buyer_type=BusinessBuyer&buyer_type=ResellerShop','?start_date=2026-01-01','?start_date=a&start_date=b&end_date=c'])
+ for(const query of ['?product_id=unknown','?buyer_type=Unknown','?buyer_type=ResellerShop','?buyer_type=BusinessBuyer&buyer_type=Individual','?start_date=2026-01-01','?start_date=a&start_date=b&end_date=c'])
   assert.equal((await analyticsOverview(request(query))).status,422);
  assert.ok(!calls.some(c=>c.sql.includes('with first_orders')));
 });
 test('buyer filter is bound to immutable order type after finding global first orders',async t=>{
- const calls=database(t),response=await analyticsOverview(request('?buyer_type=ResellerShop'));
+ const calls=database(t),response=await analyticsOverview(request('?buyer_type=Individual'));
  assert.equal(response.status,200);
- assert.equal((await response.json()).filters.buyer_type,'ResellerShop');
+ assert.equal((await response.json()).filters.buyer_type,'Individual');
  const read=calls.find(c=>c.sql.includes('with first_orders'));
- assert.equal(read.args[2],'ResellerShop');
+ assert.equal(read.args[2],'Individual');
  assert.match(read.sql,/distinct on \(customer_id\)/);
  assert.match(read.sql,/order by customer_id,created_at,order_id/);
  assert.ok(!read.sql.split('), cohort')[0].includes('$3'));

@@ -1,0 +1,5 @@
+code,name_vi,name_en,criteria,sort_order
+jacket,Áo khoác,Jackets,"{price_tiers,abrasion_resistance,moq}",2
+ppe_top,Áo và gile bảo hộ,Protective tops and vests,"{price_tiers,reflective}",3
+ppe_trousers,Quần bảo hộ,Protective trousers,"{price_tiers,stretch}",4
+uniform_top,Áo đồng phục,Uniform tops,"{price_tiers,breathability,print_methods,moq}",1

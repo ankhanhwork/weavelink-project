@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-06](../specs/spec-MFG-06.md) |
 | Route | `/admin/payments?purpose=&status=&refund_status=&date_from=&date_to=&q=&sort=&page=&page_size=` (breadcrumb "Sales / Payment transactions"; not a staff-menu item, it belongs to the Sales Pipeline area) |
 | Mockup image | img/S41-01-payment-transactions.png |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2). Updated 2026-12-22 by Claude (spec sync 2, for Long): SERVICE_FEE in the Purpose filter (owner answer C-15). |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). Updated 2026-12-22 by Claude (spec sync 2, for Long): SERVICE_FEE in the Purpose filter (owner answer C-15). Owner answers 2026-12-22 applied (C-30). |
 
 
 ## 1. Purpose
@@ -75,7 +75,7 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
 | 1 | The Purpose filter lacks SERVICE_FEE although the API accepts it; see C-15 in `docs/build/spec-sync.md`. | No | Resolved 2026-12-22 (owner answer C-15): SERVICE_FEE added to the filter. |
-| 2 | A pay-then-confirm cancellation fee (MFG-06 BR-013) is not a payment transaction, so it is not listed here. Should it be? | No | Open (spec sync 2) |
+| 2 | A pay-then-confirm cancellation fee (MFG-06 BR-013) was not a payment transaction, so it was not listed here. Should it be? | No | Resolved 2026-12-22 (owner answer C-30): an order's fee is listed as a Succeeded SERVICE_FEE. A fee for a design request without an order is not listed. |
 
 ## Completion checklist
 

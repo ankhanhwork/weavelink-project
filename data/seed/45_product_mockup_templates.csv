@@ -1,0 +1,7 @@
+mockup_template_id,product_version_id,view_id,base_asset_id,surface_grid_json,masks_json,material_color_support_json
+096abc42-8a99-55b0-bf22-ba8db8b614c9,e76dfcaf-a753-5422-85e4-b542208bb11f,Front,ca22b1f9-ae04-5c04-93a9-ebdf8093e4f1,"{""height_mm"":400,""width_mm"":300}",[],[]
+0ba06cab-3f56-5dc1-95c1-6809c541086d,43f4d619-a3f7-593c-b4a6-44ab4449e96a,Front,94a78599-b772-5b16-93d1-f53de2c75f7c,"{""height_mm"":400,""width_mm"":300}",[],[]
+2c5e5de0-52b3-5c14-bf6c-2471f833eb47,a5cbec99-25ab-5937-80f0-3046727cd765,Front,0541bf62-6d82-5a44-afa7-b5a30b241285,"{""height_mm"":400,""width_mm"":300}",[],[]
+b96d00c0-5037-5881-aebd-e9d27816e9ea,43f4d619-a3f7-593c-b4a6-44ab4449e96a,Back,8f3f52b4-2b7d-58d5-971d-254bea638c92,"{""height_mm"":400,""width_mm"":300}",[],[]
+ea3919bc-dd85-5870-8490-83d6dd2cf15d,e76dfcaf-a753-5422-85e4-b542208bb11f,Back,b58b311c-c886-5086-b5da-ba2083b8151a,"{""height_mm"":400,""width_mm"":300}",[],[]
+edaa3faa-a088-56ed-9f24-cc7c9ded5e81,a5cbec99-25ab-5937-80f0-3046727cd765,Back,4174b6be-7a59-550d-a0fe-98da7513266e,"{""height_mm"":400,""width_mm"":300}",[],[]

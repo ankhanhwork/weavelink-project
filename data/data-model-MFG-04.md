@@ -133,38 +133,38 @@ Deliberate snapshots, JSON columns and asset-ID arrays are recorded in `data/04-
 
 ## 7. Schema and seed evidence
 
-The authoritative schema is `supabase/migrations/` (schema `app_private`). The seed in `data/seed/` and the SQLite validation schema in `data/schema/` still follow the 2026-11 logical model and were not regenerated in spec sync (C-19 in `docs/build/spec-sync.md`).
+The authoritative schema is `supabase/migrations/` (schema `app_private`). The synthetic seed in `data/seed/` and the generated script `data/schema/current-schema.sql` use the same table and column names; regenerated on 2026-12-22 (C-19).
 
 | Table | Seed CSV in `data/seed/` |
 |---|---|
-| `catalog_account_conversations` | None yet (C-19). |
-| `catalog_categories` | `14_catalog_categories.csv` |
-| `compare_groups` | `03_compare_groups.csv` |
-| `fabric_colors` | `18_fabric_colors.csv` |
-| `industries` | `05_industries.csv` |
-| `material_print_overrides` | `19_material_print_overrides.csv` |
-| `material_profiles` | `06_material_profiles.csv` |
-| `print_areas` | `35_print_areas.csv` |
-| `print_methods` | `08_print_methods.csv` |
-| `print_shapes` | None yet (C-19). |
-| `product_colors` | `36_product_colors.csv` |
-| `product_english_copy` | None yet (C-19). |
-| `product_images` | `37_product_images.csv` |
+| `catalog_account_conversations` | `17_catalog_account_conversations.csv` |
+| `catalog_categories` | `18_catalog_categories.csv` |
+| `compare_groups` | `02_compare_groups.csv` |
+| `fabric_colors` | `37_fabric_colors.csv` |
+| `industries` | `03_industries.csv` |
+| `material_print_overrides` | `38_material_print_overrides.csv` |
+| `material_profiles` | `28_material_profiles.csv` |
+| `print_areas` | `39_print_areas.csv` |
+| `print_methods` | `05_print_methods.csv` |
+| `print_shapes` | `40_print_shapes.csv` |
+| `product_colors` | `41_product_colors.csv` |
+| `product_english_copy` | `42_product_english_copy.csv` |
+| `product_images` | `43_product_images.csv` |
 | `product_industries` | `23_product_industries.csv` |
-| `product_material_colors` | `38_product_material_colors.csv` |
-| `product_materials` | `39_product_materials.csv` |
-| `product_options` | `41_product_options.csv` |
-| `product_sizes` | `42_product_sizes.csv` |
-| `product_variant_images` | None yet (C-19). |
-| `product_versions` | `30_product_versions.csv` |
-| `products` | `09_products.csv` |
-| `size_charts` | `44_size_charts.csv` |
-| `subcategory_model_images` | None yet (C-19). |
-| `volume_pricing_tiers` | `45_volume_pricing_tiers.csv` |
-| `catalog_conversations` | None yet (C-19). |
-| `catalog_ai_budgets` | Not seeded (technical table). |
-| `catalog_ai_leases` | Not seeded (technical table). |
-| `catalog_mutations` | Not seeded (technical table). |
+| `product_material_colors` | `55_product_material_colors.csv` |
+| `product_materials` | `44_product_materials.csv` |
+| `product_options` | `46_product_options.csv` |
+| `product_sizes` | `47_product_sizes.csv` |
+| `product_variant_images` | `48_product_variant_images.csv` |
+| `product_versions` | `29_product_versions.csv` |
+| `products` | `07_products.csv` |
+| `size_charts` | `50_size_charts.csv` |
+| `subcategory_model_images` | `35_subcategory_model_images.csv` |
+| `volume_pricing_tiers` | `51_volume_pricing_tiers.csv` |
+| `catalog_conversations` | No CSV (legacy session-bound AI chat). |
+| `catalog_ai_budgets` | No CSV (technical). |
+| `catalog_ai_leases` | No CSV (technical). |
+| `catalog_mutations` | No CSV (technical). |
 
 ## 8. End-to-end traceability
 
@@ -172,7 +172,7 @@ The authoritative schema is `supabase/migrations/` (schema `app_private`). The s
 
 ## 9. Validation record
 
-On 2026-12-22 the migrations were replayed in filename order and the tables, columns, constraints and foreign keys above were read from the result; the ERD was parsed and rendered with Mermaid 11.17.2. `uv run data/tools/check_data_package.py` reports a count mismatch against the 75-table seed until C-19 is resolved; after the seed is regenerated, `uv run data/seed/generate_seed.py` and `uv run data/schema/load_seed.py --database data/schema/weavelink-midterm.db` must both pass.
+On 2026-12-22 the migrations were replayed in filename order and the tables, columns, constraints and foreign keys above were read from the result; the ERD was parsed and rendered with Mermaid 11.17.2. After the seed regeneration (C-19) `uv run data/seed/generate_seed.py`, `uv run data/tools/check_data_package.py` and `uv run data/tools/check_end_to_end_traceability.py` pass; no load into a PostgreSQL server has been run.
 
 ## 10. Source and scope control
 

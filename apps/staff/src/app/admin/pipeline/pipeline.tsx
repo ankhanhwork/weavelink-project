@@ -240,7 +240,7 @@ function LeadPanel({id,requestId,salesView,admin,converted,header,order,facts,co
       :picked.why&&!(picked.why===follows&&order?.actionable)&&<p className="cd-empty"><span>{picked.label}</span>: <span>{picked.why}</span></p>)}
     {route&&<div className="cd-route"><b>Who makes the design?</b>
      <button type="button" disabled={busy} onClick={()=>{setRoute(false);setPopup(null);void onMove(l,"DESIGN_CONSULTATION",{design_source:"CustomerProvided"});}}>The customer</button>
-     {l.customer_model!=="ResellerShop"&&<button type="button" disabled={busy} onClick={()=>{setRoute(false);setPopup(null);void onMove(l,"DESIGN_CONSULTATION",{design_source:"DonySupportRequired"});}}>Dony</button>}</div>}
+     <button type="button" disabled={busy} onClick={()=>{setRoute(false);setPopup(null);void onMove(l,"DESIGN_CONSULTATION",{design_source:"DonySupportRequired"});}}>Dony</button></div>}
     {!order&&l.pipeline_stage==="DESIGN_CONSULTATION"&&gaps.map(g=><p key={g} className="cd-warn" role="alert">{g}</p>)}
     {l.technical_adjustment_required&&editable&&<p className="cd-line"><button type="button" className="is-secondary" disabled={busy} onClick={()=>void act({...base,action:"set_technical",required:false,reason:""})}>Mark as not required</button></p>}
     {order?.action}

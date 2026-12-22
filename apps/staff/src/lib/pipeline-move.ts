@@ -17,7 +17,7 @@ export function canDrag(card: MovableCard, admin: boolean): boolean {
 export function dropOn(card: MovableCard, to: string, admin: boolean): Drop {
   const from = card.stage;
   if (to === from) return { ok: false, reason: "" };
-  if (!canDrag(card, admin)) return { ok: false, reason: card.order_id ? "This card follows its order. It moves on its own as the order moves (design approval, sample, contract, deposit), so it cannot be dragged by hand." : "You cannot move this card." };
+  if (!canDrag(card, admin)) return { ok: false, reason: card.order_id ? "This card follows its order. It moves on its own as the order moves (sample, contract, deposit), so it cannot be dragged by hand." : "You cannot move this card." };
   if (to === "CLOSED_LOST") return { ok: true, via: "lost" };
   if (to === "CLOSED_WON") return { ok: false, reason: "Closed Won is set by the system when the deposit is confirmed." };
   if (to === "SAMPLE_CONTRACT") return { ok: false, reason: "Contract & deposit and Production follow the order; they cannot be set by hand." };

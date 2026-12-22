@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { UnsavedGuard } from "@weavelink/auth/unsaved-guard";
 
-type Values = { shipping_vnd:number; design_service_fee_vnd: number; company_phone: string | null; company_address: string | null };
-type Config = { version: number; values: Values; activated_at: string; activated_by: string | null; providers: { key: string; label: string; status: string }[];
+type Values = { shipping_vnd:number; design_service_fee_vnd: number; company_phone: string | null; company_email?: string | null; company_address: string | null };
+type Config = { version: number; values: Values; activated_at: string; activated_by: string | null;
   policies: { policy_version: string; flexible_incentive: string; waiting: string }; backup: { available: boolean; reason: string } };
 type ApiError = { code: string; message: string; field_errors: Record<string, string>; request_id: string };
 const when = (v: string) => new Date(v).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
@@ -29,10 +29,7 @@ export function Configuration() {
     try {
       const r = await fetch("/api/system/configuration", { method: "PUT", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expected_version: config.version, current_password: data.current_password,
         values: { shipping_vnd:Number(data.shipping_vnd),
-          ...Object.fromEntries(["smtp","vnpay"].flatMap<[string,string|null]>(provider=>{
-            const key=provider+"_secret_reference";
-            return data["clear_"+key]?[[key,null]]:data[key]?.trim()?[[key,data[key].trim()]]:[];
-          })), design_service_fee_vnd: Number(data.design_service_fee_vnd), company_phone: data.company_phone, company_address: data.company_address } }) });
+          design_service_fee_vnd: Number(data.design_service_fee_vnd), company_phone: data.company_phone, company_email: data.company_email, company_address: data.company_address } }) });
       const b = await r.json();
       if (!r.ok) { setError(b.error); if (b.error?.code === "VERSION_CONFLICT") await load(); return; }
       (form.elements.namedItem("current_password") as HTMLInputElement).value = ""; setDirty(false);
@@ -50,17 +47,12 @@ export function Configuration() {
       <label>Suggested Complex design fee (VND)<input name="design_service_fee_vnd" type="number" min={1} max={9999999999} step={1} required defaultValue={v.design_service_fee_vnd} aria-describedby="help-fee err-design_service_fee_vnd" />
         <small id="help-fee">Pre-fills the Sales Admin fee prompt for new Complex assessments. Simple requests stay 0 VND; existing proposals and accepted fees never change.</small>{fieldError("design_service_fee_vnd")}</label>
       <label>Public phone number<input name="company_phone" inputMode="tel" maxLength={20} defaultValue={v.company_phone ?? ""} aria-describedby="help-phone err-company_phone" />
-        <small id="help-phone">Shown on the Storefront contact page and footer. Leave empty to hide it.</small>{fieldError("company_phone")}</label>
+        <small id="help-phone">Shown on the Storefront home page, contact page and footer. Leave empty to hide it.</small>{fieldError("company_phone")}</label>
+      <label>Public email<input name="company_email" type="email" maxLength={254} defaultValue={v.company_email ?? ""} aria-describedby="help-email err-company_email" />
+        <small id="help-email">Shown on the Storefront home page, contact page and footer. Leave empty to hide it.</small>{fieldError("company_email")}</label>
       <label>Public address<input name="company_address" maxLength={250} defaultValue={v.company_address ?? ""} aria-describedby="help-address err-company_address" />
-        <small id="help-address">Shown on the Storefront contact page and footer. Leave empty to hide it.</small>{fieldError("company_address")}</label>
+        <small id="help-address">Shown on the Storefront home page, contact page and footer. Leave empty to hide it.</small>{fieldError("company_address")}</label>
       <label>Shipping per new quote (VND)<input name="shipping_vnd" type="number" min="0" max="9999999999" step="1" required defaultValue={v.shipping_vnd} aria-invalid={!!error?.field_errors?.shipping_vnd} aria-describedby={error?.field_errors?.shipping_vnd?"err-shipping_vnd":undefined}/>{fieldError("shipping_vnd")}</label>
-      {config.providers.map(provider=>{
-        const key=provider.key+"_secret_reference";
-        return <fieldset className="provider-reference" key={key}><legend>{provider.label}</legend><p>{provider.status}</p>
-          <label>Replacement environment reference<input name={key} aria-invalid={!!error?.field_errors?.[key]} aria-describedby={error?.field_errors?.[key]?`err-${key}`:undefined} autoComplete="off" placeholder={`WEAVELINK_${provider.key.toUpperCase()}_REF_PRIMARY`}/></label>
-          <label className="provider-remove"><input type="checkbox" name={"clear_"+key}/> Remove this reference</label>{fieldError(key)}
-        </fieldset>;
-      })}
       <label>Your current password<input name="current_password" type="password" autoComplete="current-password" required maxLength={128} aria-describedby="err-current_password" />{fieldError("current_password")}</label>
       <div aria-live="polite">{notice && <p className="staff-accounts-notice" role="status">{notice}</p>}
         {error && <p className="staff-accounts-error" role="alert">{error.message} <small>{error.code}{error.request_id ? ` · ${error.request_id}` : ""}</small></p>}</div>
