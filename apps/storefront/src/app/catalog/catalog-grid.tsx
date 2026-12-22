@@ -5,11 +5,12 @@ import type { CSSProperties, FormEvent, KeyboardEvent, MouseEvent } from "react"
 import { Breadcrumbs } from "../breadcrumbs";
 import { Seam } from "../home/seam";
 import { ProductFinder } from "./product-finder";
+import { catalogLabel } from "../../../../../packages/domain/catalog/labels";
 import { catalogCopy, type Lang } from "./copy";
 
-type Product = {subcategory?:string|null;style_name?:string;variant_count?:number;price_from?:number;price_best?:number;best_qty?:number;style_materials?:string[];product_id:string; name:string; sku:string; category:string; category_code?:string; branch:string; base_unit_price_vnd:number; min_order_quantity:number; sizes:string[]; materials:string[]; colors?:string[]; image_id:string|null;image_is_demo:boolean;catalog_image_url?:string};
+type Product = {name_en?:string;subcategory_en?:string;subcategory?:string|null;style_name?:string;variant_count?:number;price_from?:number;price_best?:number;best_qty?:number;style_materials?:string[];product_id:string; name:string; sku:string; category:string; category_code?:string; branch:string; base_unit_price_vnd:number; min_order_quantity:number; sizes:string[]; materials:string[]; colors?:string[]; image_id:string|null;image_is_demo:boolean;catalog_image_url?:string};
 type TreeNode = {code:string;parent_code:string|null;name_vi:string;name_en?:string;count:number};
-type Results = {products:Product[]; total:number; page:number; pageSize:number; categories:string[]; sizes:string[]; colors:string[];materials:string[];facets:Record<"categories"|"sizes"|"colors"|"materials"|"prints",Record<string,number>>;tree:TreeNode[];industries:{code:string;name_vi:string;name_en?:string;count:number}[];ignored_terms:string[]};
+type Results = {materialNames?:Record<string,string>;products:Product[]; total:number; page:number; pageSize:number; categories:string[]; sizes:string[]; colors:string[];materials:string[];facets:Record<"categories"|"sizes"|"colors"|"materials"|"prints",Record<string,number>>;tree:TreeNode[];industries:{code:string;name_vi:string;name_en?:string;count:number}[];ignored_terms:string[]};
 const printNames:Record<string,string>={dtg:"DTG",screen_print:"Screen print",vinyl:"Heat-transfer vinyl",sublimation:"Sublimation",embroidery:"Embroidery"};
 const swatch:Record<string,string>={White:"#fff",Navy:"#263442",Black:"#1c1c1c",Grey:"#a3a8af",Burgundy:"#7a1f2b","Royal blue":"#2453a6",Yellow:"#f2c230",Orange:"#eb6e1f",Green:"#2e8b57","Khaki grey":"#6e7378"};
 const KEYS=["category","cat","sub","industry","audience","print","sort","q","size","color","material","min_price","max_price"] as const;
@@ -20,6 +21,7 @@ const plain=(e:MouseEvent)=>!(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.butt
 
 export function CatalogGrid({lang}:{lang:Lang}) {
   const t=catalogCopy(lang);
+  const materialName=(label:string)=>lang==="en"?data?.materialNames?.[label]??label:label;
   const name=(n?:{name_vi:string;name_en?:string})=>n?(lang==="en"?n.name_en??n.name_vi:n.name_vi):"";
   const [data,setData]=useState<Results|null>(null);
   const [base,setBase]=useState<Results|null>(null);
@@ -66,7 +68,7 @@ export function CatalogGrid({lang}:{lang:Lang}) {
   const isOpen=(id:string)=>folds[id]??(id==="material"?!!v.material:true);
   const toggle=(id:string)=>setFolds(f=>({...f,[id]:!isOpen(id)}));
   const active=[...new URLSearchParams(query).entries()].filter(([k,val])=>t.chip[k]&&val&&k!=="sort");
-  const label=(k:string,val:string)=>k==="cat"||k==="sub"?name(data?.tree.find(c=>c.code===val))||val:k==="industry"?name(data?.industries.find(i=>i.code===val))||val:k==="print"?printNames[val]??val:k==="audience"?t.genders[val]??val:val;
+  const label=(k:string,val:string)=>k==="cat"||k==="sub"?name(data?.tree.find(c=>c.code===val))||val:k==="industry"?name(data?.industries.find(i=>i.code===val))||val:k==="print"?printNames[val]??val:k==="audience"?t.genders[val]??val:k==="material"?materialName(val):val;
   const href=(over:Record<string,string>)=>{const p=new URLSearchParams(query);p.delete("page");p.delete("scope");for(const [k,val] of Object.entries(over)){if(val)p.set(k,val);else p.delete(k);}return `/catalog${p.size?`?${p}`:""}`;};
   const pick=(over:Record<string,string>)=>(e:MouseEvent)=>{if(!plain(e))return;e.preventDefault();go(over);};
   const priceKey=(e:KeyboardEvent<HTMLInputElement>)=>{if(e.key==="Enter"){e.preventDefault();go();}};
@@ -76,7 +78,7 @@ export function CatalogGrid({lang}:{lang:Lang}) {
   const tree=(base??data)?.tree??[], tops=tree.filter(c=>!c.parent_code);
   const all=base?.products??[], picture=(code:string)=>{const p=all.find(x=>x.category_code===code&&imageOf(x));return p&&imageOf(p);};
   const current=tree.find(c=>c.code===(v.sub||v.cat)), openTop=tops.find(top=>top.code===v.cat||tree.some(c=>c.code===v.sub&&c.parent_code===top.code));
-  const heading=current?name(current):v.category||t.all;
+  const heading=current?name(current):catalogLabel(v.category??"",lang)||t.all;
   const lowest=all.length?Math.min(...all.map(p=>p.price_from??p.base_unit_price_vnd)):null, moq=all.length?Math.min(...all.map(p=>p.min_order_quantity)):null;
   const products=data?.products??[];
   const pages=data?Math.max(1,Math.ceil(data.total/data.pageSize)):1;
@@ -99,7 +101,7 @@ export function CatalogGrid({lang}:{lang:Lang}) {
           <div className="flex flex-col gap-5">
             <form className="catalog-search cat-search" role="search" onSubmit={apply}>
               <p aria-hidden="true" className="mb-3 font-mono text-xs tracking-[.2em] text-paper/70 uppercase">{t.searchLabel}</p>
-              <ProductFinder value={search} applied={new URLSearchParams(query).get("q")??""} onSubmit={runSearch} onChange={setSearch} filters={new URLSearchParams(Object.fromEntries(Object.entries({category:v.category??""}).filter(([,x])=>x))).toString()}/>
+              <ProductFinder lang={lang} categoryLabel={v.category?catalogLabel(v.category,lang):""} value={search} applied={new URLSearchParams(query).get("q")??""} onSubmit={runSearch} onChange={setSearch} filters={new URLSearchParams(Object.fromEntries(Object.entries({category:v.category??""}).filter(([,x])=>x))).toString()}/>
             </form>
             <dl className="grid grid-cols-3 gap-5 border-t border-paper/15 pt-4">
               <div className="flex flex-col gap-1"><dt className="order-2 text-xs text-paper/70">{t.stats.styles}</dt><dd className="m-0 flex items-center gap-3 text-2xl font-extrabold">{base?base.total:"—"}
@@ -172,11 +174,11 @@ export function CatalogGrid({lang}:{lang:Lang}) {
               className={`inline-flex min-h-8 items-center rounded-full px-3 text-[13px] font-semibold transition-colors ${(v.audience??"")===g?"bg-dony text-paper":"bg-mist text-ink hover:bg-[#dfe3f5]"}`}>{t.genders[g]}</button>)}
           </div>
         </FilterGroup>
-        {data&&data.materials.length>0&&<FilterGroup id="material" title={t.material} value={v.material||undefined} open={isOpen("material")} onToggle={()=>toggle("material")}>
+        {data&&data.materials.length>0&&<FilterGroup id="material" title={t.material} value={v.material?materialName(v.material):undefined} open={isOpen("material")} onToggle={()=>toggle("material")}>
           <div className="flex flex-col">
             {["",...data.materials].map(m=><button key={m||"all"} type="button" aria-pressed={(v.material??"")===m} onClick={()=>go({material:m})}
               className="group flex min-h-8 items-center gap-2.5 rounded-lg px-1.5 py-1 text-left text-[13.5px] font-semibold text-ink hover:bg-mist">
-              <span aria-hidden="true" className={`grid size-4 shrink-0 place-items-center rounded-full border-2 ${(v.material??"")===m?"border-dony":"border-ink/30"}`}>{(v.material??"")===m&&<span className="size-2 rounded-full bg-dony" />}</span>{m||t.allMaterials}</button>)}
+              <span aria-hidden="true" className={`grid size-4 shrink-0 place-items-center rounded-full border-2 ${(v.material??"")===m?"border-dony":"border-ink/30"}`}>{(v.material??"")===m&&<span className="size-2 rounded-full bg-dony" />}</span>{m?materialName(m):t.allMaterials}</button>)}
           </div>
         </FilterGroup>}
         <FilterGroup id="price" title={t.price} value={v.min_price||v.max_price?`${v.min_price||"0"}–${v.max_price||"…"}`:undefined} open={isOpen("price")} onToggle={()=>toggle("price")}>
@@ -237,21 +239,22 @@ export function CatalogGrid({lang}:{lang:Lang}) {
 
   // Plain render functions, not components: a component declared in here would remount every card on each keystroke.
   function card(p:Product,i:number,href:string) {
+    const title=(lang==="en"?p.name_en:undefined)||p.style_name||p.name;
     const img=imageOf(p), price=p.price_from??p.base_unit_price_vnd, colours=p.colors??[];
     return <li className="cat-card group relative flex flex-col overflow-hidden rounded-[1.75rem] bg-paper ring-1 ring-ink/5 shadow-[0_18px_40px_-30px_#0B103066] transition-[translate,box-shadow] duration-500 ease-[cubic-bezier(.16,1,.3,1)] hover:-translate-y-1.5 hover:shadow-[0_34px_60px_-30px_#0000FE66]" style={delay(i)}>
       <div className="relative m-2 mb-0 aspect-[1/1.02] overflow-hidden rounded-[1.4rem] bg-[radial-gradient(80%_70%_at_50%_38%,#FFFFFF,#E4E8F6)]">
-        {img?<img src={img} alt={p.style_name??p.name} loading={i<3?"eager":"lazy"} className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.07] group-hover:-rotate-2" />
+        {img?<img src={img} alt={title} loading={i<3?"eager":"lazy"} className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.07] group-hover:-rotate-2" />
           :<span className="absolute inset-0 grid place-items-center text-sm text-ink-muted">{t.noImage}</span>}
-        <span className="absolute top-3 left-3 max-w-[58%] truncate rounded-full bg-paper/90 px-3 py-1 text-[11px] font-bold tracking-wide text-ink uppercase backdrop-blur">{p.subcategory??p.category}</span>
+        <span className="absolute top-3 left-3 max-w-[58%] truncate rounded-full bg-paper/90 px-3 py-1 text-[11px] font-bold tracking-wide text-ink uppercase backdrop-blur">{(lang==="en"?p.subcategory_en:undefined)||p.subcategory||p.category}</span>
         <span className="absolute top-3 right-3 rounded-full bg-thread px-3 py-1 text-[11px] font-extrabold whitespace-nowrap text-ink">{t.moq(p.min_order_quantity)}</span>
         <span aria-hidden="true" className="absolute inset-x-3 bottom-3 flex translate-y-[140%] items-center justify-between rounded-full bg-dony px-5 py-2.5 text-sm font-bold text-paper transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-focus-within:translate-y-0 group-hover:translate-y-0">{t.view}<span className="text-thread">→</span></span>
       </div>
       <div className="flex flex-1 flex-col gap-2.5 p-5 pt-4">
         <div className="flex flex-col gap-1">
-          <h3 className="text-lg leading-snug font-extrabold tracking-[-.02em]"><a href={href} className="text-ink no-underline after:absolute after:inset-0 after:z-[2] after:content-[''] focus-visible:outline-none">{p.style_name??p.name}</a></h3>
+          <h3 className="text-lg leading-snug font-extrabold tracking-[-.02em]"><a href={href} className="text-ink no-underline after:absolute after:inset-0 after:z-[2] after:content-[''] focus-visible:outline-none">{title}</a></h3>
           <span className="font-mono text-[10px] tracking-wide text-ink-muted">{p.sku}</span>
         </div>
-        <p className="text-sm leading-relaxed text-ink-muted">{(p.style_materials??p.materials).join(" · ")||"—"}</p>
+        <p className="text-sm leading-relaxed text-ink-muted">{(p.style_materials??p.materials).map(materialName).join(" · ")||"—"}</p>
         <div className="flex items-center justify-between gap-3 text-xs text-ink-muted">
           <span><span className="sr-only">{t.sizes}: </span><span className="font-mono">{p.sizes.join(" · ")||"—"}</span></span>
           {colours.length>0&&<ul aria-label={t.colours} className="flex -space-x-1">{colours.map(c=><li key={c} title={c} className="size-4 rounded-full border border-ink/25 ring-2 ring-paper" style={{background:swatch[c]??"#ddd"}}><span className="sr-only">{c}</span></li>)}</ul>}

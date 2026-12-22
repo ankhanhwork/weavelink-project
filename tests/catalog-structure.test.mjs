@@ -17,6 +17,9 @@ test("MFG-04 5.6.4: the four print conditions — fabric rules, overrides, light
   assert.match(printProblem(dtg,{label:"Kate",cotton_pct:null,polyester_pct:null},true),/no confirmed composition/);
   assert.equal(printProblem(sub,poly,true),null);
   assert.match(printProblem(sub,poly,false),/light colours/);
+  assert.match(printProblem(sub,poly,false,undefined,undefined,{lang:"vi"}),/chỉ dùng được trên vải màu sáng/);
+  assert.match(printProblem(dtg,poly,true,undefined,undefined,{lang:"vi"}),/80% cotton.*Polyester chống nhăn có 0% cotton/);
+  assert.match(printProblem(dtg,poly,true,[{material:poly.label,method_id:dtg.id,allowed:false,reason:"Sample rule"}],undefined,{fabricLabel:"Wrinkle-resistant polyester"}),/Wrinkle-resistant polyester: Sample rule/);
   assert.match(printProblem(screen,cotton,true,[],{colors:6}),/at most 4 colours/);
   assert.match(printProblem(screen,cotton,true,[],{gradient:true}),/gradients/);
   assert.match(printProblem(dtg,cotton,true,[{material:"100% cotton",method_id:"dtg",allowed:false,reason:"Vải quá dày"}]),/Vải quá dày/);
