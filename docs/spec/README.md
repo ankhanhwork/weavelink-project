@@ -57,7 +57,7 @@ This folder contains the software design documentation for the DBIZ 3 Group B cl
 - `System`: runs the 5-minute order timer, closes batches when they are read, writes timeline events and in-app notifications (including batch Shortfall and Cancelled notices), and asks Supabase Auth to send account email.
 - `AI workflow service`: n8n workflows (Dony AI, background removal and logo redraw, try-on, Analytics Explainer) called by the application server; they return answers or images and never change business records.
 
-Payment is a classroom simulation on S40 ("Simulate success" / "Simulate failure"); there is no payment gateway. Only Supabase Auth sends email; business events are in-app notifications.
+Payment is a classroom simulation on S40 ("Simulate success" / "Simulate failure"); there is no payment gateway. Supabase Auth sends the account emails; business events are in-app notifications, and order placed and delivery verified also send an email from the project mailbox (owner decision 2026-12-22).
 
 ## MFG modules
 

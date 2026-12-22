@@ -8741,6 +8741,39 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checked: all 20 files of existing orders are still readable, the SVG fields are back and the grants are unchanged. No existing order has a vector logo yet.
 - Remaining: a full order with a vector logo and Staff "Download SVG" in a browser. Service usage: Supabase only.
 
+## 2026-12-22 16:41 +07:00 — na / Claude Code — dev-na-activate-link — keep the activation link across a reload
+
+- Bug: on `/activate`, switching EN/VN or reloading dropped the emailed link, because the token was removed from the address bar and kept only in memory. The page then asked for the email and 6-digit code instead.
+- Changed files: `apps/storefront/src/app/activate/form.tsx` keeps the token in `sessionStorage` (this tab only) and removes it once the account is activated or the server rejects the link (409).
+- Checks on localhost with an invalid test token: the two-field link form stayed after a language switch and after a reload; after the rejected link, a reload showed the email and code form. Typecheck and both builds passed. The full test run passed 514 of 517; the three failures were in `tests/copilot-workflow.test.mjs` (one confirmed as its 300 ms script timeout, with a dev server running alongside), and that file passed 7 of 7 when run again.
+- Service usage: three rejected activation attempts sent to Supabase Auth (two before the fix, one after); no email, account or lead created. Remaining: activation with a real invitation email (see the next entry).
+
+## 2026-12-22 18:10 +07:00 — na / Claude Code — dev-na-activate-link — first real customer invitation, end to end
+
+- Localhost, with the owner's own mailbox and approval: a Sales Admin session used "+ Add lead" with a new email (`invited: true`); the lead CRM-324EFF84 "Khách thử kích hoạt" appeared in Lead as "Not activated". The owner opened the emailed link, set the password and signed in (`POST /api/auth/activate` 200, `POST /api/auth/login` 200). After a reload the pipeline no longer showed "Not activated" or "Resend link".
+- Changed files: this log only.
+- Not covered: the 6-digit code from a real email, and a language switch with a real link (checked with an invalid token only; the server log shows no reload of the page during this run).
+- Service usage: one Supabase invitation email. Remaining: the test lead and its Customer account are still in the class database; the "Invite user" email template still needs a customer version.
+
+## 2026-12-22 18:22 +07:00 — na / Claude Code — dev-na-customer-emails — three Dony customer emails
+
+- Branch: `dev-na-activate-link` was renamed to this one and moved to the latest `dev`; it also carries the activation-link fix above.
+- Owner decision (chat, 2026-12-22): order placed and delivery verified now also send an email, from the project Gmail. This changes the earlier "no business email" rule; the owner asked for the matching `docs/spec` edits. `docs/prd.md` M-11 still says "no business email" (not edited, no request for that file).
+- Code: `packages/domain/orders/emails.ts` (both bilingual emails, data read after commit, one attempt, failure only logged); `packages/auth/src/mailer.ts` (SMTP through the new dependency `nodemailer`, off without `SMTP_USER`/`SMTP_PASSWORD`, skips reserved demo domains); hooks in Storefront `lib/orders.ts` (new order only, not a sample revision or a replay) and Staff `lib/order-operations.ts` (`record-delivery-evidence`); images in `apps/storefront/public/email/`; `.env.example`; `tests/order-emails.test.mjs`.
+- Activation email: `supabase/templates/customer-activation.html` with install steps in `README.vi.md`. Supabase shares one invitation template between staff and customers, so the file tells them apart by the `/activate` redirect. It is NOT installed yet.
+- The approved design was adapted to the current flow: no digital approval step (owner decision 2026-12-22), the next step follows sample/no sample/batch, and the delivery email asks to confirm receipt first because the balance opens at receipt.
+- Docs: spec MFG-01, 06, 07, 12; screens S13, S35, S54; function list; context and sequence; development plan §0.3.
+- Checks: typecheck, both builds and 541 tests passed. With a local fake mailbox: emails rendered from real class orders (read only) for sample, no-sample, batch and delivered cases, at 660 and 375 px; the after-response send worked inside a running Staff server through a temporary route (removed). Not checked: placing an order or recording delivery through the screens with email on, a real inbox, and the Supabase template in a real invitation.
+- Service usage: read-only database queries; no email left the computer. Remaining: set the two SMTP variables in both apps (local and Vercel), install the Supabase template, deploy the Storefront so the images load.
+
+## 2026-12-22 18:45 +07:00 — na / Claude Code — dev-na-customer-emails — merge dev and open the email PR
+
+- Merged `origin/dev` (`cb1185bc`). Conflicts: this log keeps both sides; `architecture/context.md` keeps the new Email text and the AI text from `dev`. The email images reached `dev` through PR #210.
+- Four spec sentences that still said "no business email" now match the owner decision: `README.md`, `architecture/system-configuration.md`, S13 SR-004, MFG-12 §1.
+- Checks: `npm ci`, typecheck, both builds and 558/558 tests passed on the merged branch.
+- Supabase: the "Invite user" template was filled in the dashboard but NOT saved. Nothing changed there and no email was sent.
+- Remaining: `SMTP_USER` and `SMTP_PASSWORD` in both Vercel projects; the images on Production; save the Supabase templates; a test in a real inbox; `docs/prd.md` M-11.
+
 ## 2026-12-22 19:34 +07:00 · Thanh / Codex · dev-thanh-staff-qa · Staff developer regression
 
 - Started from dev cb1185bc. Commit 65f1fe0e corrected visible and accessible labels in cases.tsx and account-menu.tsx, colours in globals.css and batches.tsx, Activity keyboard scrolling in pipeline.tsx, design context in workspace.tsx and the order 401 path in orders/[id]/detail.tsx. Extended staff-accessibility.e2e.mjs. The new label assertion failed before the fix. An intercepted order 401 initially left the dialog without an unsaved warning. [BUG-56–60](../testing/test_evidence/staff/bug_report.md) are Resolved locally.
@@ -8791,6 +8824,27 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Data left, all synthetic: `SO-2026-0132` Completed with owner approval (6.230.000 VND in December revenue), one design, one cancelled design request, two quotes.
 - Service usage: shared Supabase through the local apps. No n8n or AI calls, no email.
 - Remaining: SF-UAT-002, the end of SF-UAT-007, member acceptance, the BUG-61 decision, fixes and retests.
+
+## 2026-12-22 20:01 +07:00 — ak / Claude Code — dev-ak-order-email-prd — PRD matches the order email decision
+
+- Owner confirmed in chat that order placed and delivery verified also send email (PR #213). `docs/prd.md` M-11 updated to match; the module and screen specs were already updated in PR #213.
+- Changed files: `docs/prd.md`, this log. Branch starts from the PR #213 head.
+- Then, on the owner's explicit request: `data/01-entity-dictionary.md` and `data/04-data-model.md` (same sentence updated). Empty `SMTP_USER`/`SMTP_PASSWORD` added to the ignored `.env` for localhost testing.
+- Checks: `npm ci`; `tests/order-emails.test.mjs` 4/4. Read-only: the owner added `SMTP_USER`/`SMTP_PASSWORD` to Vercel Production of both apps (names confirmed); PR #213 `verify` check passes, Vercel Preview blocked because the author is not in the Vercel team. No email sent, no cloud change.
+- Remaining: owner fills `.env` for the localhost test; merge PR #213 and release; optional Supabase activation template; real-inbox test.
+
+## 2026-12-22 — ak / Claude Code — dev-ak-order-email-prd — Localhost order email test
+
+- Gmail SMTP login with `.env` succeeded. Storefront run on port 3020 (3000 held by another copy of the project); temporary launch entry removed afterwards.
+- Demo Customer placed test order SO-2026-0133 (10 pcs, order alone) through the screens with the project mailbox as contact email: `POST /api/orders` 201, no `order_email_failed` log.
+- One `[TEST]` delivery email rendered from that order with made-up carrier/payment values was accepted by SMTP; no delivery was recorded in the database.
+- Not verified: inbox arrival and appearance (owner to check); delivery recording by Staff with email on. Email images are not on `main` yet.
+- Data left: SO-2026-0133 (`PendingContract`) in the class database.
+
+## 2026-12-22 — ak / Claude Code — dev-ak-order-email-prd — Release of the order emails
+
+- Owner checked both test emails in the mailbox; images were broken because `main` has no `public/email` files (Production 404) and the first email pointed at localhost.
+- Owner approved: push this update to PR #213, merge it into `dev`, then merge `dev` into `main`.
 
 ## 2026-12-22 20:18 +07:00 · Thanh / Codex · dev-thanh-staff-retest-supplement · Independent Staff follow-up
 
