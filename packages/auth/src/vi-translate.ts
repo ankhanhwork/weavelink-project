@@ -6,6 +6,8 @@ const collapse = (s: string) => s.replace(/\s+/g, " ").trim();
 
 // Dynamic wording that cannot be an exact key: counts, dates and sentences that embed values.
 const patterns: [RegExp, (...m: string[]) => string][] = [
+  [/^Low resolution for this print size: about (\d+) dpi\. The edges may look blurry when printed\. .+$/, n => `Độ phân giải thấp so với cỡ in này: khoảng ${n} dpi. Viền có thể bị mờ khi in. Hãy dùng ảnh lớn hơn hoặc logo vector (từ 150 dpi, tốt nhất là 300 dpi), hoặc thu nhỏ hình.`],
+  [/^You have used today's (\d+) AI edits, or one is still running\. .+$/, n => `Bạn đã dùng hết ${n} lượt AI hôm nay, hoặc một lượt đang chạy. Hãy thử lại sau; các công cụ chạy trong trình duyệt vẫn dùng được.`],
   [/^Join Batch (\d+)$/, n => `Tham gia đợt may ${n}`],
   [/^Start a new Batch (\d+)$/, n => `Mở đợt may ${n}`],
   [/^New batch · target (\d+)$/, n => `Đợt mới · mục tiêu ${n}`],

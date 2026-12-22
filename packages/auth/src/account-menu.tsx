@@ -17,6 +17,7 @@ export function AccountMenu({ portal, renderNavigation }: {
   const [accountOpen, setAccountOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const menuRef = useRef<HTMLElement>(null);
+  const unreadLabel = unread > 99 ? "99+" : unread;
   const avatarRef = useRef<HTMLButtonElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
   const customer = portal === "Customer";
@@ -76,9 +77,9 @@ export function AccountMenu({ portal, renderNavigation }: {
       {!sessionChecked?<span className={`account-menu-placeholder ${portal==="Customer"?"account-menu-placeholder-customer":"account-menu-placeholder-staff"}`} aria-hidden="true"><i/><i/></span>:<span key={signedIn?"signed-in":"signed-out"} className="account-menu-content">
       {signedIn ? <>
         <span className="account-notification-wrap">
-          <button ref={bellRef} type="button" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} aria-expanded={notificationsOpen} aria-controls={notificationsOpen ? "account-notifications-panel" : undefined} className="account-notifications" onClick={() => { setAccountOpen(false); setNotificationsOpen(open => !open); }}>
+          <button ref={bellRef} type="button" aria-label={unread ? `Notifications, ${unreadLabel} unread` : "Notifications"} aria-description={unread > 99 ? `${unread} unread notifications` : undefined} aria-expanded={notificationsOpen} aria-controls={notificationsOpen ? "account-notifications-panel" : undefined} className="account-notifications" onClick={() => { setAccountOpen(false); setNotificationsOpen(open => !open); }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
-            {unread > 0 && <span className="account-unread-badge" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
+            {unread > 0 && <span className="account-unread-badge" aria-hidden="true">{unreadLabel}</span>}
           </button>
           {notificationsOpen && <NotificationPanel id="account-notifications-panel" inline onClose={() => { setNotificationsOpen(false); bellRef.current?.focus(); }} portal={portal} />}
         </span>

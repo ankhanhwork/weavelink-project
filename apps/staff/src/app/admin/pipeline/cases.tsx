@@ -279,7 +279,7 @@ export function SalesPipeline({salesView=false}:{salesView?:boolean}){
           </button>;})}
       </nav>
       <div className="pb-views" role="group" aria-label="Layout">
-        {([["board","Board"],["table","List"]] as const).map(([key,label])=><button key={key} type="button" aria-label={key==="board"?"Board view":"Table view"} aria-pressed={view===key} onClick={()=>{setView(key);setPage(1);}}>{label}</button>)}
+        {([["board","Board"],["table","List"]] as const).map(([key,label])=><button key={key} type="button" aria-pressed={view===key} onClick={()=>{setView(key);setPage(1);}}>{label}</button>)}
       </div>
       <div className="pb-tools">
         <label className="pb-search"><span className="visually-hidden">Search</span>
@@ -347,7 +347,7 @@ export function SalesPipeline({salesView=false}:{salesView?:boolean}){
               {!items.length&&!priced.length&&<p className="pb-empty">No cases</p>}
               {items.length>boardLimit&&<button type="button" className="pb-more" onClick={()=>flip(setExpanded,id)}>{open_?"Show less":`+${items.length-boardLimit} more`}</button>}
             </div>;};
-          const strip=(name:string,count:number,id:string)=><button type="button" className="pb-strip" aria-expanded="false" aria-label={`Open column ${name}`} onClick={()=>flip(setFolded,id)}><span>{count}</span><b>{name}</b></button>;
+          const strip=(name:string,count:number,id:string)=><button type="button" className="pb-strip" aria-expanded="false" aria-description="Open column" onClick={()=>flip(setFolded,id)}><span>{count}</span><b>{name}</b></button>;
           return <section className={`pb-col col-${key}${isFolded?" is-folded":""}${isSplit?" is-split":""}${overStage===key&&dragging?(dropOn(dragging,drop,!!data.can_assign).ok?" is-over":" is-denied"):""}`} style={isSplit&&!isFolded?{flexGrow:openSubs||1,flexBasis:`${openSubs*13+(subs.length-openSubs)*2.6}rem`}:undefined} key={key} aria-label={label}
             onDragOver={e=>{if(dragging){e.preventDefault();if(overStage!==key)setOverStage(key);}}} onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))setOverStage("");}}
             onDrop={e=>{e.preventDefault();const card=dragging;setDragging(null);setOverStage("");if(card)void moveCard(card,key,(e.target as HTMLElement).closest<HTMLElement>("[data-sub]")?.dataset.sub);}}>
@@ -407,7 +407,7 @@ function LeadCard({record,hidden,admin,onOpen,onAssign,onResend,dragging,onDragS
     ?{consultation_id:record.consultation_id,customer_id:"",full_name:record.customer_name,customer_model:record.customer_model??null,pipeline_stage:"LEAD_IN",owner_staff_id:null,version:record.version}:null;
   return <article className={`pb-card${late?" is-overdue":""}${noOwner(record)?" is-unassigned":""}${dragging?" is-dragging":""}`} draggable onDragStart={e=>{e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",record.case_id);onDragStart();}} onDragEnd={onDragEnd} onClick={e=>{if(!(e.target as HTMLElement).closest("button,a"))onOpen(record);}}>
     <div className="pb-card-head"><span className="pb-avatar" style={{background:avatarColour(record.customer_name)}} aria-hidden="true">{initials(record.customer_name)}</span>
-      <div><h3><button type="button" aria-label={`${record.reference} ${record.customer_name}`} onClick={()=>onOpen(record)}>{[caseName(record),record.product].filter(Boolean).join(" - ")}</button></h3>
+      <div><h3><button type="button" aria-description={`${record.reference} ${record.customer_name}`} onClick={()=>onOpen(record)}>{[caseName(record),record.product].filter(Boolean).join(" - ")}</button></h3>
         {shows("contact")&&<small>{contact}</small>}</div></div>
     {shows("summary")&&summary&&<p className="pb-summary"><Icon d={<path d="M5 5h10M5 9h10M5 13h6"/>}/><span>{summary}</span></p>}
     {shows("phone")&&record.phone&&<p className="pb-meta"><Icon d={<path d="M5 3h3l1.5 3.5-2 1.2a9 9 0 0 0 4.8 4.8l1.2-2L17 12v3a2 2 0 0 1-2 2A12 12 0 0 1 3 5a2 2 0 0 1 2-2"/>}/><span>{record.phone}</span></p>}

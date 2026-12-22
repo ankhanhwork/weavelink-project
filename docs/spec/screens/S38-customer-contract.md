@@ -9,14 +9,16 @@
 | Belongs to module | [MFG-09](../specs/spec-MFG-09.md) (contract), [MFG-06](../specs/spec-MFG-06.md) |
 | Route | No page of its own: the contract is the section `/orders/{order_id}#contract` of [S35](S35-customer-order-detail.md). The PDF is served from `/api/orders/{order_id}/contracts/{contract_id}/pdf`. (The spec previously said `/contracts/{contract_id}`; that route does not exist.) |
 | Mockup image | `img/S38-01-customer-contract.png` |
-| Status | Route checked 2026-12-22 (spec-sync step 2): kept as its own screen ID for the contract section of S35. |
+| Status | Route checked 2026-12-22 (spec-sync step 2): kept as its own screen ID for the contract section of S35. Updated 2026-12-22 by Claude (spec sync 2, for Long): "Review the contract" header, View/Download buttons, sample row, fingerprint fold, two-step signing labels, batch official delivery date in the PDF. |
 
 
 ## 1. Purpose
 
 **Shown when:** The Customer's sample is approved (or the order needs no sample) and Dony has generated the contract. The Customer reads it, confirms their identity and signs it on the order page. Signing unlocks the deposit.
 
-**The user leaves this screen when:** They sign (the order page then offers "Pay deposit", [S40](S40-order-payment.md)), download the PDF, or leave the order page.
+While the order is `PendingContract`, the whole order page is headed "Review the contract" ([S35](S35-customer-order-detail.md) element 1).
+
+**The user leaves this screen when:** They sign (the order page then offers "Pay deposit", [S40](S40-order-payment.md)), view or download the PDF, or leave the order page.
 
 ## 2. Mockup
 
@@ -28,13 +30,17 @@ The screenshot shows the contract section of S35 (`/orders/{order_id}#contract`)
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Contract heading | Heading | "Contract {number}", version, status; "Dony is preparing your contract" before it exists | Yes | — |
-| 2 | Download contract PDF | Link | The generated PDF of this version | Yes | Owner only. |
-| 3 | Next action text | Text | "Your sample is approved. Read the contract below, then sign it to unlock the deposit." / "Your sample is approved. You will be notified when the contract is ready to sign." | Yes | — |
-| 4 | Confirm identity | Step 1 | Current password; "Confirming your password issues a one-time signing code for this contract version, valid for 10 minutes." | Yes | "Identity check failed." |
+| 1 | Contract heading | Heading | "Contract" with status; "Version {n} · prepared by Dony for order #{number}"; "Dony is preparing your contract" before it exists | Yes | — |
+| 1a | Sample | Fact | "Approved sample: #{short reference} · round {n}" with "Approved on {date}", or "Physical sample: None. This order went to contract without a sample." | Yes | — |
+| 2 | View contract / Download contract PDF | Button / link | "View contract" opens the generated PDF of this version in a new tab; "Download contract PDF" downloads it. No inline preview. | Yes | Owner only. |
+| 2a | Contract fingerprint (SHA-256) | Collapsed section | The PDF hash; "Dony records this code with your signature, so the signed text can be checked later." | Yes | — |
+| 3 | Next action text | Text | "Your sample is approved. Read the contract below, then sign it to unlock the deposit." / "Your sample is approved. You will be notified when the contract is ready to sign."; without a sample "Your design is approved. …" | Yes | — |
+| 3a | Sign the contract | Heading | "Sign the contract"; "Confirm your identity first. You can then sign this contract within 10 minutes." | Ready contract | — |
+| 4 | Confirm identity | Step 1 | Current password; "Confirming your password issues a one-time signing code for this contract version, valid for 10 minutes."; "Step 1 of 2: Confirm identity"; then "✓ Identity confirmed. Your one-time signing code is valid until {time}." | Yes | "Identity check failed." |
 | 5 | Signature name | Input | "Your full name (as in your profile)"; "Type your full name, not your email address." | Yes | Must match the profile name. |
-| 6 | Consent | Checkbox | "I consent to this classroom demo contract" | Yes | — |
-| 7 | Sign contract | Submit | Uses the signing code | Yes | Expired code: "Your signing code expired after 10 minutes. Confirm your password again." with "Start again"; "Signing failed." |
+| 6 | Consent | Checkbox | "I have read this contract and agree to its terms." | Yes | — |
+| 7 | Sign contract | Submit | "Step 2 of 2: Sign contract"; uses the signing code; "Start again" | Yes | Expired code: "Your signing code expired after 10 minutes. Confirm your password again." with "Start again"; "Signing failed." |
+| 8 | Batch terms in the PDF | PDF content | For an order whose batch has closed: "Batch production terms" with "Official delivery date: {dd/mm/yyyy}" (owner answer C-11, MFG-09) | Batch orders | — |
 
 ## 4. States
 
@@ -52,7 +58,7 @@ The screenshot shows the contract section of S35 (`/orders/{order_id}#contract`)
 |---|---|---|---|---|
 | 1 | Confirm identity | Submit password | One-time signing code for 10 minutes | S38 |
 | 2 | Sign contract | Submit | Contract Signed; order moves to AwaitingDeposit | S35 / S40 |
-| 3 | Download contract PDF | Activate | Opens the PDF | — |
+| 3 | View contract / Download contract PDF | Activate | Opens the PDF in a new tab / downloads it | — |
 
 ## 6. Screen-level rules
 

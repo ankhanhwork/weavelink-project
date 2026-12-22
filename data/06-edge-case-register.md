@@ -66,7 +66,7 @@ The rows below cover business rules that create, constrain or prohibit persisted
 
 ## Database-constraint coverage (`supabase/migrations/`)
 
-Added on 2026-12-22 (spec-sync step 6). The running database enforces the edge cases below whatever the seed contains; each is a `CHECK`, unique index or foreign key in `supabase/migrations/` and is listed per table in `data/04-data-model.md`.
+Added on 2026-12-22 (spec-sync step 6; rows for `quote_requests`, `batch_ship_together`, lead contact fields and the three batch foreign keys added in spec sync 2 the same day). The running database enforces the edge cases below whatever the seed contains; each is a `CHECK`, unique index or foreign key in `supabase/migrations/` and is listed per table in `data/04-data-model.md`.
 
 | Edge case | Table and constraint | Expected outcome |
 |---|---|---|
@@ -78,7 +78,11 @@ Added on 2026-12-22 (spec-sync step 6). The running database enforces the edge c
 | Second Pending or Approved cancellation request for one order | `cancellation_requests` | Rejected (BR-013). |
 | Second open design-service cancellation (Requested, AwaitingPayment, Paid) for one order or request; both or neither of `order_id` and `design_request_id` | `design_service_cancellations` | Rejected. |
 | Citizen ID not exactly 12 digits | `order_buyer_ids.citizen_id` check | Rejected; leading zeros kept. |
-| Quote expiry other than 30 minutes; non-zero tax | `order_quotes` checks | Rejected. |
+| Non-zero tax | `order_quotes` check | Rejected. The 30-minute expiry is a column default, not a check; a quote built from a Dony price expires no later than that price's `valid_until`. |
+| Dony price outside 100,000..9,999,999,999 VND; quote request quantity 0 or less | `quote_requests` checks | Rejected; only the Sales Admin role can write a price. |
+| Second live batch run for one order | `batch_ship_together` partial unique index on `order_id` where `removed_at IS NULL` | Rejected. |
+| Batch with a material or confirming user that does not exist; batch settings saved by an unknown user | `batches` and `batch_settings` foreign keys (`20261222242000_batch_foreign_keys.sql`) | Rejected. |
+| Lead source outside Hotline, Zalo, Facebook, Referral, WalkIn, Other; organization over 200 or contact title over 100 characters; contact phone not 8–20 of digits, spaces and `+().-` | `sales_consultations` checks | Rejected. |
 | Contract deposit other than 50%; design fee above contract total | `order_contracts` checks | Rejected. |
 | Signing challenge older than 10 minutes or created more than 5 minutes after password re-entry | `contract_signing_challenges` checks | Rejected. |
 | Batch target outside 11..300; registration quantity outside 10..299; alone subtotal below batch subtotal | `batches`, `batch_registrations`, `batch_settings` checks | Rejected. |
@@ -99,7 +103,7 @@ The seed in `data/seed/` was not regenerated in spec sync (`data/seed/` is out o
 | `payment_transactions` (`payment_attempts`) | Status `Expired`; no `SERVICE_FEE` purpose | Status `{Pending,Succeeded,Failed}`; purpose adds `SERVICE_FEE`. |
 | `consultations` (`sales_consultations`) | Model `B2B`/`B2B2C`/`Unclassified`; stages `LeadIn`, `Qualified` and similar | Model `{BusinessBuyer,ResellerShop,Individual}` or empty; stages `LEAD_IN` … `CLOSED_LOST`. |
 | `backups`, `restore_journals`, `analytics_events`, `search_synonym_sets`, `signature_evidence`, size-quantity and quote-cycle files | Rows present | No table; retired or stored in another table. |
-| — | No rows | New tables without seed: `batches`, `batch_registrations`, `batch_settings`, `production_holidays`, `cancellation_requests`, `design_service_cancellations`, `order_design_files`, `design_version_mockups`, `contract_template_versions`, `contract_signing_challenges`, `sales_case_first_orders`, `print_shapes`, `product_variant_images`, `subcategory_model_images`, `catalog_account_conversations`, `analytics_conversations` and the analytics attribution tables. |
+| — | No rows | New tables without seed: `batches`, `batch_registrations`, `batch_settings`, `production_holidays`, `cancellation_requests`, `design_service_cancellations`, `order_design_files`, `design_version_mockups`, `contract_template_versions`, `contract_signing_challenges`, `sales_case_first_orders`, `print_shapes`, `product_variant_images`, `subcategory_model_images`, `catalog_account_conversations`, `analytics_conversations`, `product_english_copy`, `quote_requests`, `quote_request_prices`, `batch_ship_together` and the analytics attribution tables. |
 
 ## Regeneration proof
 
@@ -109,4 +113,4 @@ The seed in `data/seed/` was not regenerated in spec sync (`data/seed/` is out o
 - Expected output: 75 CSV files and 744 rows; validation runs before write and reports every assertion as `PASS`.
 - Load command: `uv run data/schema/load_seed.py --database data/schema/weavelink-midterm.db`
 - Cross-artifact command: `uv run data/tools/check_data_package.py` and `uv run data/tools/check_end_to_end_traceability.py`
-- Status on 2026-12-22: the data model now follows `supabase/migrations/` (103 tables); `check_data_package.py` reports a count mismatch against the 75-table seed until the seed, `data/schema/` and the checker are regenerated (C-19).
+- Status on 2026-12-22 (spec sync 2): the data model now follows `supabase/migrations/` (107 tables); `check_data_package.py` reports a count mismatch against the 75-table seed until the seed, `data/schema/` and the checker are regenerated (C-19).

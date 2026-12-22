@@ -8644,3 +8644,204 @@ Verification on the integrated branch: workspace typecheck and production builds
 ## 2026-12-22 17:17 +07:00 · Thanh / Codex · dev-thanh-staff-regression · Integration into dev
 
 - Integrated origin/dev at c70de048 for the Staff regression PR. Preserved both log additions. The 11 catalog and order scope tests and whitespace checks passed. No service changes or release. Screenshots and independent verification remain pending.
+
+- 2026-12-22 (Hai Minh, dev-nhm-silent-merge): owner approved; applied migrations 20261222170000 (contact edit) and 20261222190000 (simpler gates) to the shared project. Verified function, grant and patched definitions; 180000 was already applied. Screens not exercised.
+
+- 2026-12-22 (Hai Minh, dev-nhm-sample-wording): owner decision - removed the sample registration (T-5/T-6) and revision (T-1) deadlines from the Customer Batch policy because the website does not enforce them; policy version batch-2026-12-22.1. Checks: typecheck and npm test.
+
+- 2026-12-22 (Hai Minh, dev-nhm-sleeve-order-images): owner asked for sleeve images on orders. A polo design with a sleeve print now captures left and right sleeve images from the 3D model, saves them on order_design_files and shows them on the order form, summary and both order pages. Migration 20261222250000 written, NOT yet applied (rolled-back dry run). Checks: typecheck, npm test 537/537, build, sleeve images viewed on localhost with synthetic artwork. Not exercised: a real order end to end.
+- 2026-12-22 later: migration 20261222250000 applied to the shared project (owner approved). Verified columns, function and grants; Staff order detail loads on localhost.
+- 2026-12-22 (Hai Minh): Design and Mockup views now drop the artwork selection (blue outline) on a press outside a logo; panels and buttons keep it. Typecheck and npm test 537/537; not yet tried in the browser (Customer sign-in needed).
+
+## 2026-12-22 17:50 +07:00 · Thanh / Codex · dev-thanh-release-qa · Release candidate checks
+
+- Opened [PR #205](https://github.com/ankhanhwork/weavelink-project/pull/205) for review from dev `1ae5be3d` to main `24f9fac3`. Both local branches matched their remotes at sync. The PR includes #204. Review and Production deployment were pending at the last GitHub check. Both GitHub verify checks passed. Vercel reported missing author access for both Preview deployments.
+- [ST-E2E-003 run-003](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-003_2026-12-22/result.md) records 537/537 tests, typecheck, both builds and 6/6 Edge cases on localhost. The existing product image tracing warning remains. Captured 14 local images for 12 fixes with identifying fields masked. Reviewed and copied the original images alongside the report, verifying each copy. The PDF crop documents the frame outline only.
+- Read-only Supabase migration history inspection found all seven names in the release diff. Five version numbers differ. No migrations, business submissions, n8n or AI runs. Demo sessions closed with logout 200. Updated Staff test cases and report, the release step and this log. No issue advanced to Verified. Independent checks and release evidence are pending.
+
+## 2026-12-22 18:02 +07:00 · Thanh / Codex · dev-thanh-release-qa · Production release 91f94c12
+
+- GitHub recorded the merge of [PR #205](https://github.com/ankhanhwork/weavelink-project/pull/205) by the repository owner at 17:52 ICT. Updated local main by fast-forward and verified its tree is identical to the tested dev head `1ae5be3d`. The Vercel checks for main completed successfully for both apps. Production Staff checks began after the Staff deployment completed.
+- [ST-E2E-004](../testing/test_evidence/staff/03_e2e/ST-E2E-004_production-release/run-001_2026-12-22/result.md) and [ST-UAT-005 run-003](../testing/test_evidence/staff/04_uat/ST-UAT-005_quote-history/run-003_2026-12-22/result.md) passed the targeted developer checks. Filed 15 reviewed Production images separately from the local captures. Two incorrect selectors and an early focus assertion in an additional walkthrough were corrected and retested. No app edits.
+- Demo read checks, sign-in and logout, sample PDF preview and simulated 401/503 responses. All six hosted sessions ended with logout 200 and session 401. Real history reads returned 0 and 210 versions. No business mutations, migrations, n8n or AI use.
+- Updated Staff test_cases.md, test_report.md, bug_report.md and TX-2/3/8. All twelve issues remain Resolved at the requester's direction. No independent results have been supplied. Record individual retests before Verified and preserve the prior failures.
+
+## 2026-12-22 18:10 +07:00 · Thanh / Codex · dev-thanh-release-qa · Staff self-verification
+
+- At Thanh's request, Codex completed [ST-E2E-004 run-002](../testing/test_evidence/staff/03_e2e/ST-E2E-004_production-release/run-002_2026-12-22/result.md) against Production `91f94c12`. Checked BUG-34–38 and BUG-40 again and reviewed the evidence for BUG-50–55. Updated Staff test_cases.md, test_report.md and bug_report.md. All twelve developer checks passed. The formal status and independent review gate remain unchanged.
+- The two additional demo sessions ended with logout 200 and session 401. A real session logout preceded an intercepted edit. No business write, deployment, database change, workflow or AI call. No app code changed.
+
+## 2026-12-22 17:32 +07:00 · ak / Claude Code · dev-ak-design-vector-cutout · Design tool batch 2: vector logo, cut-out by words or brush
+
+- Task (owner approved the plan, the shared database change, the n8n change and 10 AI edits per customer and day): turn a blurry logo into a vector, offer it in the low-resolution notice, and let customers describe or paint the part to keep. The owner dropped batch 3 (photo styles).
+- Changed files:
+  - `packages/domain/design/vector.ts`, `apps/storefront/src/lib/logo-vector.ts`, `src/types/imagetracerjs.d.ts`: colour detection, tracing (ImageTracerJS 1.2.6, Unlicense, new dependency in `apps/storefront/package.json` and the lockfile) and a strict check that accepts only the SVG shape this tool writes. AI redraws get the original brand colours back.
+  - `designs/new/vector-dialog.tsx`, `background-dialog.tsx`, `paint-canvas.tsx`, `artwork-ai.ts`, `workspace.tsx`, `globals.css`: the two dialogs, brushes and the button in the notice.
+  - `design-segmentation.ts`: optional task, description and paint mark; daily allowance shared by cut-outs and redraws. `design-upload.ts`, `design-images.ts`: an SVG is accepted only with the PNG made from it.
+  - Staff `customer-profile.ts`, `order-operations.ts`, `customer-designs.tsx`, order `detail.tsx`, and `packages/auth` `storage.ts`, `order-parts.tsx`: "Download SVG", always a sandboxed download. `vi-dictionary.ts`, `vi-translate.ts`: Vietnamese text.
+  - `packages/domain/design/model.ts`: processing method `VectorLogo`. `supabase/migrations/20261222233000_vector_logo.sql`. `integrations/n8n/weavelink-mfg05-segmentation.json` and `.sdk.ts`.
+  - Tests: `design-vector` (new), `design-images`, `design-segmentation-http`.
+- Design choice: the garment, orders and previews keep using a PNG (3,000 px on the long side); the SVG is linked from that PNG through `assets.vector_asset_id`. The existing segmentation workflow gained a redraw task instead of a second workflow, so no new environment variable is needed.
+- Database `teuzimpjbapkmovepmlc`: rehearsed with rollback, then applied as `20261222102034 vector_logo`. Additive; 503 assets and 86 placements unchanged. A rolled-back check confirmed that an order can read its vector and another customer cannot.
+- n8n `group-b-final`, workflow `C5NtkjNSMha0XE8W`: published version `cf610290`. Requests without the new fields get exactly the previous prompt, so the hosted sites are unaffected.
+- Localhost checks with a synthetic logo: notice button, tracing in about 1 s, AI redraw (22 s) with exact original colours, Vietnamese description, paint, erase, bring back, undo, photo warning, 375 px layout. The upload with the SVG was registered for real; the design save itself was stopped on purpose, so no design was created. Three synthetic test files (PNG, JPEG, SVG) remain in Storage and `assets`.
+- Service usage: 4 n8n executions with 4 image edits; remaining trial executions and credit unknown.
+- Not checked: Staff "Download SVG" in a browser (Staff was signed out; access rules were checked in SQL), a full save and order with a vector logo, AI on a real photo.
+- To undo: republish n8n version `089adb37`; the database change can stay, because older code ignores it.
+- Remaining: review and release; update the S21 spec if the owner wants it to describe the new modes.
+
+## 2026-12-22 18:03 +07:00 · ak / Claude Code · dev-ak-design-vector-cutout · Cut-out position fix, Crop & erase
+
+- Task (owner report): "Describe it" and "Paint over it" returned broken letters on the VJCBI logo; also add crop, erase and a restore brush.
+- Cause: when only a part is kept, the provider re-centres or rescales it, and it can move single text lines. The reply's transparency was applied at its new position.
+- Changed files:
+  - `packages/domain/design/background.ts`: finds where the kept part really is. On a plain background the reply only decides which pieces to keep; their shape comes from the original, without a light rim. A reply that does not match gives a message instead of a broken picture. `applySubjectMask` was replaced by `cutOut`.
+  - `designs/new/artwork-ai.ts`, `background-dialog.tsx`, `vector-dialog.tsx`: use it; "Bring back" no longer brings back the white background; removal starts from the cropped artwork after a crop.
+  - `designs/new/edit-dialog.tsx` (new), `paint-canvas.tsx`, `workspace.tsx`, `globals.css`: "Crop & erase" with crop, erase an area, erase brush, restore brush and undo, in the browser without AI. A cropped logo keeps its place and scale on the garment. Hand edits are stored under the existing `SolidBackgroundRemoval` or `SubjectSegmentation` label, so no database change is needed.
+  - `vi-dictionary.ts`: Vietnamese text. Tests: `design-cutout` (new), `design-segmentation`.
+- Localhost checks with the owner's logo and wording: describe, paint and automatic all correct (1.4 to 2.2 s of matching in the browser); every new tool, restore after reopening, restore original after a crop, 375 px layout.
+- Service usage: 3 n8n executions with 3 image edits; no workflow or database change.
+- Not checked: AI cut-out on a real photo (the matching was tested on a photo without AI), saving a cropped design.
+- Known limit: when the part to keep and the part to remove touch each other, or appear twice, the result may need the brushes.
+
+## 2026-12-22 18:18 +07:00 · ak / Claude Code · dev-ak-design-vector-cutout · Spec sync for the design tool
+
+- Task (owner allowed editing the spec): describe design tool batches 1 and 2 and Crop & erase in `docs/spec/`.
+- Changed files:
+  - `specs/spec-MFG-05.md` v1.7: US-6 and FR-014 extended (automatic, describe, paint, solid, touch-up); new US-9/FR-023/F-DES-023 (vector logo), US-10/FR-024/F-DES-024 (crop and erase), BR-016 (print to the hem, garment outline), BR-017 (ten AI edits a day), BR-018 (AI never supplies cut-out pixels), SC-009, SC-010. `specs/spec-MFG-04.md` BR-007: garment outline.
+  - `screens/`: S20 (both dialogs, low-resolution notice), S21 (modes, touch-up, errors), S19, S22, S54, S56.
+  - `docs/function-list.md` (122 IDs, 116 active), `docs/screen-list.md`, `docs/architecture/` context, system configuration and use cases, `README.md`. No new screen IDs.
+  - `docs/build/development-plan.md`: task and trace rows, totals.
+- Checks: relative links, table columns, unique IDs, function totals and use-case coverage of the changed spec files, with no problem found; facts compared with the code. Documents only, so the application tests were not repeated.
+- Service usage: none.
+- Remaining: `docs/prd.md` (SH-4) and `data/` (02-crud-matrix, 04-data-model, 05-review, 07-traceability, data-model-MFG-05, schema) do not list the new functions, `VectorLogo` or `assets.vector_asset_id`; they need the owner's permission. The S20 and S21 screenshots predate the new buttons and say so.
+
+## 2026-12-22 18:19 +07:00 · ak / Claude Code · dev-ak-design-vector-cutout · PRD and data model follow the design tool spec
+
+- Task: the owner allowed editing `docs/prd.md` and `data/` to match spec-MFG-05 v1.7.
+- Changed files: `docs/prd.md` (SH-4, M-4, totals, label table); `data/01-entity-dictionary.md`, `02-crud-matrix.md`, `04-data-model.md`, `05-review.md`, `07-end-to-end-traceability.md`, `data-model-MFG-05.md` (`assets.vector_asset_id`, SVG, `VectorLogo`, garment outline, FR-023, FR-024); `development-plan.md` T05-6.
+- Not changed: the ERD, because its own rule leaves out extra file links; the seed and `data/schema/`, which are still the older 75-table model (C-19).
+- Checks: `check_end_to_end_traceability.py` failed on the missing FR-023 and FR-024 before the edit and passes now; links and table columns have no problem. `check_data_package.py` still stops at 103 tables against the 75-table seed (C-19, known before). Service usage: none.
+- Remaining: new S20 and S21 screenshots.
+
+## 2026-12-22 18:32 +07:00 · ak / Claude Code · dev-ak-design-vector-cutout · Screenshots, colour fix and integration with dev
+
+- Task: the owner asked for new S20 and S21 screenshots and a merge into `dev`.
+- Merged `origin/dev` (`e036d22a`). Conflicts in Staff order `detail.tsx` and `order-operations.ts` keep both the sleeve images and the logo SVG; both sets of log entries are kept.
+- Found: `20261222250000_order_sleeve_images.sql`, applied after the vector migration, replaced `order_design_asset` without the SVG fields. New `20261222251000_order_vector_files.sql` holds both. Rehearsed with rollback on 20 order files: nothing else changes. NOT applied yet. The vector migration file was renumbered to `20261222233000`, because `20261222232000` was also used by `batch_ship_together`; it is already applied as `20261222102034`.
+- Found while taking the screenshots and fixed: a colour used only in small text was replaced by another colour (`packages/domain/design/vector.ts`, one test added); the note beside the vector dialog title was cut off (`vector-dialog.tsx`).
+- Screenshots: `S20-01` to `S20-03`, `S21-01`, `S21-02`, taken on localhost with the demo Customer and a made-up logo. Nothing was saved.
+- Checks: `npm test` 554/554, typecheck and both builds pass. Service usage: no n8n or AI calls.
+- Known limit: in a very small, heavily compressed image a thin coloured text can still lose its colour; the customer can raise the number of colours or redraw with AI.
+- Remaining: apply `20261222251000`; check Staff "Download SVG" and a full order with a vector logo.
+
+## 2026-12-22 18:36 +07:00 · ak / Claude Code · dev-ak-order-vector-applied · Order vector files applied
+
+- The owner approved applying `20261222251000_order_vector_files.sql` to `teuzimpjbapkmovepmlc`; recorded as `20261222113634 order_vector_files`. [PR #209](https://github.com/ankhanhwork/weavelink-project/pull/209) was merged into `dev` as `c86acc64` before that.
+- Checked: all 20 files of existing orders are still readable, the SVG fields are back and the grants are unchanged. No existing order has a vector logo yet.
+- Remaining: a full order with a vector logo and Staff "Download SVG" in a browser. Service usage: Supabase only.
+
+## 2026-12-22 16:41 +07:00 — na / Claude Code — dev-na-activate-link — keep the activation link across a reload
+
+- Bug: on `/activate`, switching EN/VN or reloading dropped the emailed link, because the token was removed from the address bar and kept only in memory. The page then asked for the email and 6-digit code instead.
+- Changed files: `apps/storefront/src/app/activate/form.tsx` keeps the token in `sessionStorage` (this tab only) and removes it once the account is activated or the server rejects the link (409).
+- Checks on localhost with an invalid test token: the two-field link form stayed after a language switch and after a reload; after the rejected link, a reload showed the email and code form. Typecheck and both builds passed. The full test run passed 514 of 517; the three failures were in `tests/copilot-workflow.test.mjs` (one confirmed as its 300 ms script timeout, with a dev server running alongside), and that file passed 7 of 7 when run again.
+- Service usage: three rejected activation attempts sent to Supabase Auth (two before the fix, one after); no email, account or lead created. Remaining: activation with a real invitation email (see the next entry).
+
+## 2026-12-22 18:10 +07:00 — na / Claude Code — dev-na-activate-link — first real customer invitation, end to end
+
+- Localhost, with the owner's own mailbox and approval: a Sales Admin session used "+ Add lead" with a new email (`invited: true`); the lead CRM-324EFF84 "Khách thử kích hoạt" appeared in Lead as "Not activated". The owner opened the emailed link, set the password and signed in (`POST /api/auth/activate` 200, `POST /api/auth/login` 200). After a reload the pipeline no longer showed "Not activated" or "Resend link".
+- Changed files: this log only.
+- Not covered: the 6-digit code from a real email, and a language switch with a real link (checked with an invalid token only; the server log shows no reload of the page during this run).
+- Service usage: one Supabase invitation email. Remaining: the test lead and its Customer account are still in the class database; the "Invite user" email template still needs a customer version.
+
+## 2026-12-22 18:22 +07:00 — na / Claude Code — dev-na-customer-emails — three Dony customer emails
+
+- Branch: `dev-na-activate-link` was renamed to this one and moved to the latest `dev`; it also carries the activation-link fix above.
+- Owner decision (chat, 2026-12-22): order placed and delivery verified now also send an email, from the project Gmail. This changes the earlier "no business email" rule; the owner asked for the matching `docs/spec` edits. `docs/prd.md` M-11 still says "no business email" (not edited, no request for that file).
+- Code: `packages/domain/orders/emails.ts` (both bilingual emails, data read after commit, one attempt, failure only logged); `packages/auth/src/mailer.ts` (SMTP through the new dependency `nodemailer`, off without `SMTP_USER`/`SMTP_PASSWORD`, skips reserved demo domains); hooks in Storefront `lib/orders.ts` (new order only, not a sample revision or a replay) and Staff `lib/order-operations.ts` (`record-delivery-evidence`); images in `apps/storefront/public/email/`; `.env.example`; `tests/order-emails.test.mjs`.
+- Activation email: `supabase/templates/customer-activation.html` with install steps in `README.vi.md`. Supabase shares one invitation template between staff and customers, so the file tells them apart by the `/activate` redirect. It is NOT installed yet.
+- The approved design was adapted to the current flow: no digital approval step (owner decision 2026-12-22), the next step follows sample/no sample/batch, and the delivery email asks to confirm receipt first because the balance opens at receipt.
+- Docs: spec MFG-01, 06, 07, 12; screens S13, S35, S54; function list; context and sequence; development plan §0.3.
+- Checks: typecheck, both builds and 541 tests passed. With a local fake mailbox: emails rendered from real class orders (read only) for sample, no-sample, batch and delivered cases, at 660 and 375 px; the after-response send worked inside a running Staff server through a temporary route (removed). Not checked: placing an order or recording delivery through the screens with email on, a real inbox, and the Supabase template in a real invitation.
+- Service usage: read-only database queries; no email left the computer. Remaining: set the two SMTP variables in both apps (local and Vercel), install the Supabase template, deploy the Storefront so the images load.
+
+## 2026-12-22 18:45 +07:00 — na / Claude Code — dev-na-customer-emails — merge dev and open the email PR
+
+- Merged `origin/dev` (`cb1185bc`). Conflicts: this log keeps both sides; `architecture/context.md` keeps the new Email text and the AI text from `dev`. The email images reached `dev` through PR #210.
+- Four spec sentences that still said "no business email" now match the owner decision: `README.md`, `architecture/system-configuration.md`, S13 SR-004, MFG-12 §1.
+- Checks: `npm ci`, typecheck, both builds and 558/558 tests passed on the merged branch.
+- Supabase: the "Invite user" template was filled in the dashboard but NOT saved. Nothing changed there and no email was sent.
+- Remaining: `SMTP_USER` and `SMTP_PASSWORD` in both Vercel projects; the images on Production; save the Supabase templates; a test in a real inbox; `docs/prd.md` M-11.
+
+## 2026-12-22 19:34 +07:00 · Thanh / Codex · dev-thanh-staff-qa · Staff developer regression
+
+- Started from dev cb1185bc. Commit 65f1fe0e corrected visible and accessible labels in cases.tsx and account-menu.tsx, colours in globals.css and batches.tsx, Activity keyboard scrolling in pipeline.tsx, design context in workspace.tsx and the order 401 path in orders/[id]/detail.tsx. Extended staff-accessibility.e2e.mjs. The new label assertion failed before the fix. An intercepted order 401 initially left the dialog without an unsaved warning. [BUG-56–60](../testing/test_evidence/staff/bug_report.md) are Resolved locally.
+- Updated tools/aut_cases.mjs and both case registers. The first mapping check failed on 10 missing files. The final mapping covered 97 files exactly once across 17 groups. Both builds, workspace typecheck, 554/554 tests and all seven [Staff browser checks](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-004_2026-12-22/result.md) passed. The Staff build still warns about tracing demo images. An initial image 503 under a custom server at repo root did not recur under next start from apps/staff. There were no serious or critical axe findings or page overflow across 58 final viewport checks. Six are exploratory only.
+- [Sales Admin](../testing/test_evidence/staff/03_e2e/ST-E2E-001_sales-admin-screens-hosted/run-002_2026-12-22/result.md) 12/12 and [Sales](../testing/test_evidence/staff/03_e2e/ST-E2E-002_sales-screens-hosted/run-001_2026-12-22/result.md) 6/6 passed on Production 91f94c12 using automated demo sessions. Both ended with logout 200 then session 401. Updated Staff report, defect history, 31 result records and plan TX-1/7/8.
+- Local and hosted app reads, demo authentication and sample PDF preview only. Lead and order saves intercepted after real logout. No business writes, migration, workflow, AI, emails or deployment. Native SVG delivery with a stored order, manual sign-in and visual review, System Admin scope decision, AI budget, full release regression, release of the new fixes and independent verification remain open. No defect advanced to Verified.
+
+## 2026-12-22 19:46 +07:00 · Thanh / Codex · dev-thanh-staff-retest-evidence · Independent evidence review
+
+- From dev 477efc14 after #214. Reviewed the private ZIP from N.A. (Claude Code) for Production 91f94c12. The reported test time was 19:16 without an offset. All 26 entries passed CRC checks. Matched 24 JPGs to 12 TXT entries and compared the completed form. Verified commit ancestry for a61d533c, 23781c89 and 493814dc. The later 65f1fe0e fix is outside this release.
+- Added [ST-E2E-004 run-003](../testing/test_evidence/staff/03_e2e/ST-E2E-004_production-release/run-003_2026-12-22/result.md) with SHA-256 references and eight unchanged screenshots free of contact or transaction details. Kept the other originals private. Updated the Staff case history, defect register, report and development plan. Twelve form items passed. BUG-34 and BUG-50–55 are Verified. BUG-35–38 and BUG-40 remain Resolved for missing steps. The extra contrast observation maps to BUG-57.
+- Offline evidence review only. No live app, provider, database, workflow, deployment or AI service test. No business writes. Release and independently check BUG-56–60 separately. Lead closure and full acceptance remain open.
+
+## 2026-12-22 18:12 +07:00 · Long / Claude Code · dev-long-spec-sync-2 · Incremental spec sync to 1ae5be3d
+
+- Read only `b2da9ff5..1ae5be3d` (PR #176–#204, 20 new migrations) and the owner's answers to C-02, C-04, C-06, C-10–C-15, C-17, C-18, C-20, C-26. Updated module specs MFG-01, 04–12, 42 screen specs, new S58 (My quote requests) and S59 (Account activation), function list (123 IDs), screen list (59), use cases (54), PRD labels (C-18 accepted), data model (107 tables, ERD 79 business tables, 133 relationships) and development plan counts.
+- Answers that the code does not match yet, and other gaps, are open questions C-27 to C-41 in [spec-sync](spec-sync.md#8-cần-hỏi). Screenshots were not recaptured; the out-of-date list is in spec-sync §9.
+- Checks: relative links in changed Markdown 0 broken; `check_end_to_end_traceability.py` PASS; Mermaid blocks render; `check_data_package.py` still FAIL (expects 75 tables, C-19). No code, tests, `data/seed/` or secrets touched.
+
+## 2026-12-22 18:46 +07:00 · ak / Claude Code · dev-ak-svg-order-check · Vector logo order checked end to end
+
+- Task: the owner asked for a test order with a vector logo and a check of Staff "Download SVG".
+- On localhost, the demo Customer turned a made-up 360 × 240 px logo into a vector logo, saved the design, passed the file check (1089 dpi) and placed SO-2026-0130: 10 polo shirts, no sample, ordered alone, made-up buyer details. It stays at PendingContract in the shared database.
+- The demo Staff account opened the order and downloaded `weavelink-logo.svg` (29,401 bytes, the size stored for that logo). It opens correctly with the four colours of the logo. The same link returns 401 when signed out and with a Customer session.
+- The SVG has thin red edges on two letters. They come from the test image itself, a browser screenshot with coloured text smoothing: the same logo without that smoothing gives none.
+- Found, not fixed: the same logo as a 360 px JPEG at quality 80 is suggested 3 colours instead of 4, so its small red text loses its colour. The limit noted earlier for heavily compressed images also affects ordinary small JPEGs. The customer can raise the number of colours.
+- The order images on the Staff page took about 4 seconds to appear on localhost.
+- Files changed: this log and the development plan. No code changes; no n8n or AI edits used.
+- Remaining: an order with a cropped or erased logo; the AI cut-out on a real photo.
+
+## 2026-12-22 20:00 +07:00 · ak / Claude Code · dev-ak-jpeg-logo-colours · Small coloured text kept in JPEG logos
+
+- Task: the owner asked to fix small text losing its colour in the vector logo tool.
+- Cause: JPEG spreads a thin colour over many shades and each shade was counted alone, so none reached the minimum. Green text in a blue and yellow logo was also taken for a soft edge between those two.
+- Fix (`packages/domain/design/vector.ts`): shades that are mixes of one new colour count together, and a mix of two known colours is only a soft edge next to one of them. Choosing a higher number of colours by hand now also finds muted thin colours.
+- Measured on made-up logos, wrong number of colours: 14 of 90 before, 0 of 90 after on the set used for tuning; 8 of 63 before, 7 of 63 after on a second set. All 7 are one logo with muted green text and black; there the customer must add one colour by hand.
+- Known limits: the kept colour can be somewhat darker or duller than the original in small JPEGs, and thin edges can take that colour.
+- Checks: `npm test` 556/556 (two tests added), typecheck and both builds pass; on localhost the test logo as a JPEG now gets 4 colours and red text. No n8n or AI edits used; nothing saved.
+- Remaining: an order with a cropped or erased logo; the AI cut-out on a real photo.
+
+## 2026-12-22 20:15 +07:00 · Quốc Anh / Claude Code · dev-qa-storefront-uat · Storefront UAT
+
+- Task: run UAT for the Storefront by the test plan. Target `dev` `477efc14`; the branch was then fast-forwarded to `379385b2`, which changes documents only.
+- Before the run: `npm ci`, typecheck, both builds (53/53 and 45/45 pages) and `npm test` 554/554 pass.
+- Result: SF-UAT-001, 003, 004, 006 PASS; SF-UAT-005 FAIL (BUG-65); SF-UAT-007 BLOCKED (a member types the citizen ID); SF-UAT-002 NOT RUN (needs a mailbox). Run by an agent in the browser; member acceptance pending. [Report](../testing/test_evidence/storefront/test_report.md#storefront-uat-on-2026-12-22).
+- Defects: BUG-61 to BUG-71 opened (1 High, 3 Medium, 7 Low). BUG-61 needs an owner decision.
+- Changed files: Storefront cases, defect register, report and six run folders under `04_uat`; Staff defect register (BUG-71); `docs/testing/test_report.md`, `qa-tracker.md`; this log and the plan. No application code.
+- Data left, all synthetic: `SO-2026-0132` Completed with owner approval (6.230.000 VND in December revenue), one design, one cancelled design request, two quotes.
+- Service usage: shared Supabase through the local apps. No n8n or AI calls, no email.
+- Remaining: SF-UAT-002, the end of SF-UAT-007, member acceptance, the BUG-61 decision, fixes and retests.
+
+## 2026-12-22 20:01 +07:00 — ak / Claude Code — dev-ak-order-email-prd — PRD matches the order email decision
+
+- Owner confirmed in chat that order placed and delivery verified also send email (PR #213). `docs/prd.md` M-11 updated to match; the module and screen specs were already updated in PR #213.
+- Changed files: `docs/prd.md`, this log. Branch starts from the PR #213 head.
+- Then, on the owner's explicit request: `data/01-entity-dictionary.md` and `data/04-data-model.md` (same sentence updated). Empty `SMTP_USER`/`SMTP_PASSWORD` added to the ignored `.env` for localhost testing.
+- Checks: `npm ci`; `tests/order-emails.test.mjs` 4/4. Read-only: the owner added `SMTP_USER`/`SMTP_PASSWORD` to Vercel Production of both apps (names confirmed); PR #213 `verify` check passes, Vercel Preview blocked because the author is not in the Vercel team. No email sent, no cloud change.
+- Remaining: owner fills `.env` for the localhost test; merge PR #213 and release; optional Supabase activation template; real-inbox test.
+
+## 2026-12-22 — ak / Claude Code — dev-ak-order-email-prd — Localhost order email test
+
+- Gmail SMTP login with `.env` succeeded. Storefront run on port 3020 (3000 held by another copy of the project); temporary launch entry removed afterwards.
+- Demo Customer placed test order SO-2026-0133 (10 pcs, order alone) through the screens with the project mailbox as contact email: `POST /api/orders` 201, no `order_email_failed` log.
+- One `[TEST]` delivery email rendered from that order with made-up carrier/payment values was accepted by SMTP; no delivery was recorded in the database.
+- Not verified: inbox arrival and appearance (owner to check); delivery recording by Staff with email on. Email images are not on `main` yet.
+- Data left: SO-2026-0133 (`PendingContract`) in the class database.
+
+## 2026-12-22 — ak / Claude Code — dev-ak-order-email-prd — Release of the order emails
+
+- Owner checked both test emails in the mailbox; images were broken because `main` has no `public/email` files (Production 404) and the first email pointed at localhost.
+- Owner approved: push this update to PR #213, merge it into `dev`, then merge `dev` into `main`.

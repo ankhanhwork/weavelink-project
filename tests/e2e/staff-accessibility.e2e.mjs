@@ -101,8 +101,12 @@ for (const role of ["Sales", "Sales Admin"]) {
       await page.route("**/api/sales/pipeline**", route => route.request().method() === "GET"
         ? route.continue() : route.fulfill({ status: 401, body: "" }));
       await checkLayout(page, await visit(page, base, ".pb-board"), "x");
+      const card = page.locator(".pb-card-head h3 button").first();
+      await expect(card).toBeVisible();
+      await expect(card).toHaveAccessibleName((await card.textContent()).trim());
       const list = await visit(page, base + "?view=list", ".pipeline-table-wrap");
       await checkLayout(page, list, "x");
+      await expect(page.locator(".pb-views button[aria-pressed=true]")).toHaveAccessibleName(/List/);
       const rows = list.locator(".pipeline-link");
       const count = await rows.count();
       const listUrl = page.url();
@@ -112,6 +116,9 @@ for (const role of ["Sales", "Sales Admin"]) {
       await expect(page).toHaveURL(listUrl);
       await expect(rows).toHaveCount(count, { timeout: 20000 });
       await list.locator(".pipeline-link").first().click();
+      const activity = page.getByRole("region", { name: "Activity history" });
+      await expect(activity).toHaveAttribute("tabindex", "0");
+      await checkLayout(page, activity, "y");
       const field = page.getByTitle("Edit phone", { exact: true });
       await expect(field).toBeVisible({ timeout: 15000 });
       const before = new URL(page.url());
@@ -128,3 +135,34 @@ for (const role of ["Sales", "Sales Admin"]) {
     });
   });
 }
+
+// ST-REL-001. The browser supplies the order state and refuses the action. Never submit a real production command.
+test("Sales Admin sees the unsaved warning if the session ends during an order action", async ({ page }) => {
+  await withSession(page, "Sales Admin", async () => {
+    const response = await page.request.get(origin + "/api/admin/orders?status=Cancelled&page_size=1");
+    expect(response.ok()).toBe(true);
+    const [order] = (await response.json()).orders;
+    expect(order, "Requires one demo order with an existing pipeline case").toBeTruthy();
+    const path = "/admin/orders/" + order.order_id;
+    let refused = 0;
+    await page.route("**/api/admin/orders/**", async route => {
+      const request = route.request();
+      if (request.method() !== "GET") {
+        if (new URL(request.url()).pathname === "/api" + path + "/actions") refused++;
+        return route.fulfill({ status: 401, body: "" });
+      }
+      if (new URL(request.url()).pathname !== "/api" + path) return route.continue();
+      const original = await route.fetch();
+      const json = await original.json();
+      Object.assign(json.order, { status: "Confirmed", merge_opt_in: false });
+      await route.fulfill({ response: original, json });
+    });
+    await visit(page, path, ".cd-bar button");
+    await page.locator(".cd-bar button").first().click();
+    const before = new URL(page.url());
+    await page.getByRole("button", { name: "Start production", exact: true }).click();
+    await expect(page.locator('.staff-login [role="alert"]')).toContainText("Your session has ended. Your changes were not saved.");
+    expect(refused).toBe(1);
+    expect(new URL(page.url()).searchParams.get("return_to")).toBe(before.pathname + before.search);
+  });
+});

@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-04](../specs/spec-MFG-04.md) |
 | Route | `/contact` |
 | Mockup image | img/S03-01-contact.png |
-| Status | Approved final demo specification; synced with the website 2026-12-22 |
+| Status | Approved final demo specification; synced with the website 2026-12-22; spec sync 2 (2026-12-22, Claude for Long): minimum 10 (C-06) |
 
 
 ## 1. Purpose
@@ -36,7 +36,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | 6 | Phone | Link list | Hotlines with their labels | Yes | `tel:` links. |
 | 7 | Email | Link list | Email addresses with their labels | Yes | `mailto:` links. |
 | 8 | Website and Follow Dony | Links | Dony website and social profiles, new tab | Yes | External links. |
-| 9 | What helps us quote faster | Numbered steps | Product, Quantity, Logo & colours | Yes | Fixed content. The Quantity step says "Orders start from 30 pieces", which differs from the system minimum of 10 (spec-sync C-06). |
+| 9 | What helps us quote faster | Numbered steps | Product, Quantity, Logo & colours | Yes | Fixed content. The Quantity step says "Orders start from 10 pieces" (VI "Dony nhận đơn từ 10 sản phẩm"), matching the system minimum (MFG-04 BR-002; owner answer to C-06, BUG-30). |
 | 10 | Visit the workshop | Map | Google Maps embed pinned by Dony's own place ID (owner decision 2026-12-21), loaded lazily | Yes | No API key; `referrerpolicy` set. |
 | 11 | Address card | Card over the map | Place name, address, opening hours, first hotline and "Call us" | Yes | `tel:` link. |
 | 12 | Footer | Navigation | Shared storefront footer (configured company address and phone, Product catalog, Contact us) | Yes | S01 pattern. |

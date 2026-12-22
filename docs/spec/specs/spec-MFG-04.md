@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-04` |
 | Module name | Product Catalog |
-| Spec version | v1.5 (synced with website 2026-12-22) |
+| Spec version | v1.6 (synced with website 2026-12-22; spec sync 2, 2026-12-22, Claude for Long: bilingual product content, Sales product detail, print area to the hem, Home minimum 10) |
 | Author (team member) | Group B |
 | Date | 2026-09-27 |
 | Status | Final Group B demo specification; client operating approval not claimed |
@@ -101,7 +101,8 @@ Policy answers use approved Dony sources retrieved by the AI workflow (narrative
 
 ### US-12 (Should): View products as Sales
 
-1. **Given** a Sales user, **when** `/consultant/products` opens, **then** it lists Published products sorted by name with name, SKU, category, minimum order and "Price from", with Previous/Next pages and no edit action.
+1. **Given** a Sales user (or a Sales Admin), **when** `/consultant/products` opens, **then** it shows the S16 list layout limited to Published products: search by name or SKU, category filter, sort, page size and pages, with the cover image, category and "From" price, and no status tabs, row menu or edit action.
+2. **Given** that list, **when** the Sales user opens a product, **then** `/consultant/products/{id}` shows the product read-only in the S18 sections Basics, Pricing, Sizes colours fabrics, Printing (options, garment surface by size, no-print zones) and Images, without unit cost, production settings or any save, publish, hide or archive action. A product that is not Published returns not found; product images are served only when they belong to a Published product.
 
 ### Edge cases
 
@@ -255,7 +256,7 @@ sequenceDiagram
 | FR-025 | F-PROD-013 / F-PROD-014 | Ground every AI conclusion (price, material, durability, printing, etc.) in `MaterialProfile`, `PrintMethod`, and `Product` data; if required data is missing, return the fixed fallback: "Chưa đủ dữ liệu, Dony sẽ liên hệ trực tiếp." | System | Should |
 | FR-026 | F-PROD-015 (DBIZ3 extension) | Store Dony AI conversations per Customer account, list them, start a new conversation and reopen an earlier one; return suggested follow-up questions. | Member | Should |
 | FR-027 | F-PROD-016 (DBIZ3 extension) | Let a Sales Admin create and edit catalogue categories and sub-categories (names, sort order, compare group, price key) without deleting them. | Sales Admin | Should |
-| FR-028 | F-PROD-017 (DBIZ3 extension) | Show Sales a read-only paginated list of Published products. | Sales | Should |
+| FR-028 | F-PROD-017 (DBIZ3 extension) | Show Sales a read-only paginated list of Published products and a read-only detail of each Published product (no unit cost, production settings or edit actions). | Sales | Should |
 
 ### 5.1.1 Field-level input / output contract
 
@@ -268,7 +269,7 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | FR-003 | keyword, filters, price range, page | String / allowlisted values | Optional | search results | Paginated object | Keyword <=100; invalid values rejected |
 | FR-004 | authenticated Dony Sales Admin session | Session | Yes | S16 management list/actions | View model | Non-Dony-admin access prohibited |
 | FR-005 | authorized session | Session | Yes | S17 creation model | View model | Includes upload constraints |
-| FR-006 | name, SKU, base unit price, volume tiers, per-garment option surcharges, MOQ, attributes, capacity, image UUIDs, key | Fields / integer / arrays / key | Yes | Draft UUID/version and normalized price model | Object | VND values are nonnegative integers; 1..10 tiers; first tier starts at the product MOQ; subsequent lower bounds strictly increase; capacity 1..10000; MOQ is explicit and <= capacity; invalid fields 422; duplicate SKU 409 |
+| FR-006 | name, SKU, base unit price, volume tiers, per-garment option surcharges, MOQ, attributes, capacity, image UUIDs, optional `english` copy (name ≤120, description ≤10000, keywords ≤2000, sub_type ≤120, collar_style ≤60, sleeve_style ≤60 characters), key | Fields / integer / arrays / object / key | Yes (`english` optional) | Draft UUID/version and normalized price model | Object | Unknown `english` keys or over-long values 422 (`english.{field}`); VND values are nonnegative integers; 1..10 tiers; first tier starts at the product MOQ; subsequent lower bounds strictly increase; capacity 1..10000; MOQ is explicit and <= capacity; invalid fields 422; duplicate SKU 409 |
 | FR-007 | Dony product UUID / Sales Admin session | UUID / session | Yes | S18 edit model/version | View model | Foreign product inaccessible |
 | FR-008 | allowlisted changes, expected version | Values / integer | Yes | updated product/version | Object | Atomic; stale 409; relevant quote invalidation |
 | FR-009 | Dony product UUID/version | UUID / integer | Yes | confirmation/impact model | View model | Explicit confirmation |
@@ -290,7 +291,7 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | FR-025 | compare_data, product_data, material_data, print_data | Object / arrays | Yes | AI verdict / response | Object | Must ground in Product + MaterialProfile + PrintMethod; if data incomplete use fallback text |
 | FR-026 | mode (`new_conversation`, `suggest`), conversation_id | Enum / UUID | Optional | conversation_id, exchanges, conversations, suggestions | Object | Customer session only; history uses the latest five exchanges as context |
 | FR-027 | code, parent_code, name_vi, name_en, sort_order, compare_group, price_key | Strings / integer | Yes | saved category | Object | Sales Admin only; 409 `DUPLICATE_CATEGORY`; 422 `INVALID_CATEGORY`; no delete |
-| FR-028 | page | Integer | Optional | products (name, sku, category, min_order_quantity, price_from), total | Paginated object | Sales or Sales Admin; Published only; sorted by name |
+| FR-028 | list: q, category, sort, page, page_size; detail: product UUID | String / string / enum / integers / UUID | Optional (UUID for detail) | list: products (name, sku, category, min_order_quantity, max_units_per_order, price_from with tier and material parts, cover_asset_id), total, categories; detail: status, product (content in the selected language, tiers, sizes, colours per fabric, print options, print areas, no-print shapes, images), photos | Paginated object / object | Sales or Sales Admin; Published only (other status 404); q at most 100 characters; sort ∈ name, unit_price_vnd, created_at; page_size 1–100 (default 20); unknown query keys 400; images readable only when they belong to a Published product |
 
 ### 5.2 Business rules
 
@@ -302,7 +303,7 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | BR-004 | Images are PNG/JPEG/WebP, actual MIME checked/scanned, <=10 MiB each and <=5/request. | Protect users and storage. |
 | BR-005 | Lifecycle is Draft → Published ↔ Hidden → Archived; archive is terminal. Drafts can be hard deleted. | Make visibility transitions explicit and allow cleanup of mistakes. |
 | BR-006 | Rule/product changes increase product version, lazily invalidating unsubmitted quotes at checkout; submitted orders retain immutable snapshots. | Preserve current quotes and historical order values securely without cross-module side effects. |
-| BR-007 | The product editor owns sizes, colors, materials, print methods, surcharges and capacity; S19 (Printing tab) owns the calibrated garment surface per size and side and the no-print zones (buttons, zips, pockets) drawn on the calibrated photo. Printable zones come from the calibrated photos and frames and are versioned with the product. 3D model preview is an MFG-05 pilot for selected styles. | Define supported customization scope. |
+| BR-007 | The product editor owns sizes, colors, materials, print methods, surcharges and capacity; S19 (Printing tab) owns the calibrated garment surface per size and side and the no-print zones (buttons, zips, pockets) drawn on the calibrated photo. Printable zones come from the calibrated photos and frames and are versioned with the product. Since 2026-12-22 (owner request; migration `20261222231000_print_area_to_hem`) the print area of each of the 12 Published products reaches close to the hem, and each side has a stored "Print boundary" outline traced on the photos and kept inside the smallest size: artwork must stay inside it (on the garment body; MFG-05 BR-016). The outline is saved with the product version but is not shown or edited in S19; earlier product versions keep their own areas and shapes. 3D model preview is an MFG-05 feature for the styles with a model. | Define supported customization scope. |
 | BR-008 | An order's aggregate garment quantity is the sum across all sizes. Select exactly one volume tier using that aggregate; its unit price applies to every garment in the order (not marginal/progressive pricing). Each selected `option_surcharge_vnd` is per garment and is multiplied by that garment quantity. Merchandise subtotal sums all size/option combinations; shipping, tax and design fee are separate lines. MOQ validation is against aggregate quantity, not each size. | Make mixed-size quotes deterministic and prevent tier/surcharge ambiguity. |
 | BR-009 | Only current `Published` products are eligible for search; a visibility change removes or restores eligibility immediately. Stale physical index entries are suppressed before serving, even if index maintenance is asynchronous. | Keep non-public catalogue data out of discovery (aligned with BR-005). |
 | BR-010 | Relevance never overrides a hard constraint: category scope, allowlisted filters and price bounds constrain eligible matches server-side before counts and result limits are calculated. MOQ and per-order capacity remain order validation rules; discovery does not assume an order quantity. | Ranking is a presentation order, not an authorisation or validation rule. |
@@ -316,6 +317,7 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | BR-018 | When a product has an optional unit cost, every tier price must keep at least a 30% margin on price (floor rounded up to 1,000 VND) (owner decision 2026-12-16). | Prevent loss-making price tiers. |
 | BR-019 | Dony AI is available only to signed-in Customers; guests can browse and search but cannot chat or compare with AI. | Tie AI use and history to an account and bound AI cost. |
 | BR-020 | Catalogue category codes are fixed and categories are not deleted; a sub-category always has one compare group. | Products, photos, print rules and comparison depend on them. |
+| BR-021 | Product content is bilingual (2026-12-22). The stored product fields are the Vietnamese content; an optional English copy of name, description, keywords, garment subtype, collar style and sleeve style is saved with each product version (S17/S18 "Product content language"), and each material may hold an English label, weave, pros and cons. When English is selected, S14, S15, S24, Product Finder and the Sales product detail show the English copy and the English category, sub-category, industry and material names, falling back to the Vietnamese value when no English text exists; print-method names and print-rule messages follow the selected language. Search also indexes the English name and keywords. | One catalogue serves both storefront languages without separate products. |
 
 ### 5.3 Keyword matching model (F-PROD-012)
 
@@ -326,9 +328,9 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | Field | Weight | Content |
 | --- | --- | --- |
 | `sku` | 12 | SKU with and without separators |
-| `name` | 9 | Stored product name and existing translations, if present |
+| `name` | 9 | Stored product name and its English copy (BR-021), if present |
 | `category` | 7 | Stored category label and existing translations, if present |
-| `keywords` | 6 | Curated trade terms and use cases for the product |
+| `keywords` | 6 | Curated trade terms and use cases for the product, and the English keywords copy (BR-021), if present |
 | `colour` | 6 | Supported colour names |
 | `material` | 5 | Fabric and composition |
 | `subcategory` | 7 | Sub-category label (section 5.6.1) |
@@ -414,6 +416,7 @@ This section records the owner-approved restructure of the Dony catalogue. Where
 - The material library follows Dony's fabric pages (about 35 fabrics). Each material stores code, name, family, composition percentages, weave, GSM, price grade, scores 1–5 (breathability, wash durability, wrinkle resistance, abrasion resistance, stretch, shape retention), pros, cons, suited industries and seasons, swatch image and status (active / needs_confirmation / inactive). Values not yet confirmed by Dony are marked needs_confirmation.
 - Reflective tape is a product option of protective wear, not a body fabric.
 - Each material has its own colour library: name, internal code, supplier code, preview HEX (not a production standard), colour group, light/dark background flag, status. A product offers only the colours mapped to it for each material.
+- Colour assortment (2026-12-21/22): the eight-colour expansion (migration `20261221175232`) was withdrawn by the owner and migration `20261221175944` restored White, Black and Navy on every Published product, each change as a new product version with earlier snapshots kept. The fabric colour library keeps Grey, Burgundy, Royal blue, Green and Orange for every material with status needs_confirmation; Sales Admin may map them to a product.
 - Selection order on S15, S20 and S30: material → colour → print method → logo position → sizes and quantities. Changing the material clears a colour that the new material does not offer, with a message. Colour never changes the price.
 
 #### 5.6.4 Print methods by material
@@ -486,7 +489,7 @@ For the Should analytics extension, S15 contributes a validated `product_viewed`
 | S18 | Product edit/archive | Should | `screens/S18-product-edit.md` |
 | S19 | Design rules: garment surfaces and no-print zones | Could | `screens/S19-product-design-rules.md` |
 | S52 | Category management (`/admin/products/categories`) | Should | `screens/S52-product-categories.md` |
-| S53 | Sales product list (`/consultant/products`) | Should | `screens/S53-sales-products.md` |
+| S53 | Sales product list and read-only product detail (`/consultant/products`, `/consultant/products/{id}`) | Should | `screens/S53-sales-products.md` |
 
 ## 8. Success criteria (mandatory)
 

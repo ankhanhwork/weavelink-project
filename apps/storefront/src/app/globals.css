@@ -1798,6 +1798,18 @@ form.profile-card { max-width: 30rem; }
 }
 .design-page .design-tryon .design-actions { position: static; justify-content: flex-end; margin-top: .6rem; padding: 0; border: 0; background: none; box-shadow: none; }
 .design-page .design-removal-dialog .design-actions { position: static; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; padding: 0; border: 0; background: none; }
+.design-removal-images canvas { display: block; margin: auto; max-width: 100%; max-height: 18rem; }
+.design-removal-images.design-edit-image { display: block; }
+.design-edit-image canvas { max-height: min(26rem, 55vh); }
+.design-removal-images canvas.is-paintable { cursor: crosshair; touch-action: none; }
+.design-brushes { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .75rem 0; font-size: .85rem; }
+.design-brush { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; }
+.design-page .design-brush select { width: auto; margin: 0; padding: .4rem .6rem; }
+.design-brushes .dt-btn[aria-pressed="true"] { background: var(--navy) !important; color: #fff !important; }
+.design-page .design-removal-dialog .dt-chips button[aria-pressed="true"] { background: var(--navy) !important; border-color: var(--navy) !important; color: #fff !important; }
+.design-removal-dialog .dt-check { margin-top: .75rem; }
+.design-removal-dialog textarea { display: block; width: 100%; margin: .4rem 0 .75rem; padding: .6rem; font: inherit; border: 1px solid var(--border-strong); border-radius: .4rem; }
+.dt-warn .dt-btn { display: block; margin-top: .5rem; }
 /* Closed tips take no space, so they never widen the page on phones. */
 .dt-info-tip { display: none; }
 .dt-info:hover .dt-info-tip, .dt-info:focus .dt-info-tip { display: block; }

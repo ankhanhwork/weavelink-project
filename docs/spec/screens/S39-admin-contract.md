@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-09](../specs/spec-MFG-09.md) |
 | Route | `/admin/contracts/{contract_id}` (breadcrumb "Sales / Contracts / Contract details"; opened from the Contracts tab of S43) |
 | Mockup image | img/S39-01-admin-contract.png |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2). |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). Updated 2026-12-22 by Claude (spec sync 2, for Long): keyboard-reachable Versions region; batch official delivery date in the PDF. |
 
 
 ## 1. Purpose
@@ -29,10 +29,10 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
 | 1 | Contract status | Facts | Status (Ready, Signed, Superseded, Voided), Version, Template (or "Original fixed template"), language (English / Tiếng Việt), Ready at, Signed at, Voided at, SHA-256 of the PDF | Yes | — |
-| 2 | Download PDF | Link | Stored PDF | Yes | — |
+| 2 | Download PDF | Link | Stored PDF. A batch order's contract generated after its batch closed includes "Batch production terms" with the official delivery date (owner answer C-11, MFG-09) | Yes | — |
 | 3 | Contract details | Facts | Order (with "Open"), Customer approval, Design version, Approved sample ("No sample record is linked to this contract.") | Yes | — |
 | 4 | Commercial details (VND) | Totals | Merchandise, Merge discount (legacy), Design fee, Sample fee, Shipping, Total, Deposit, "Balance (after delivery receipt)" | Yes | "Amounts come from the order snapshot; there is no manual override." |
-| 5 | Versions | List | Every version with status; "Viewing" marks this one | Yes | — |
+| 5 | Versions | Table | Every version with status; "Viewing" marks this one. The table is a labelled region ("Versions") that can take keyboard focus and scrolls sideways on narrow screens | Yes | — |
 | 6 | Contract action | Button | "Replace unsigned contract" with template and language; confirm "Replace the unsigned contract? The current version becomes Superseded and the Customer must sign the new one." | Conditional | Only for the current unsigned contract of a PendingContract order; "Signed contracts cannot be edited or replaced."; "No active template. Publish one before replacing." |
 
 ## 4. States

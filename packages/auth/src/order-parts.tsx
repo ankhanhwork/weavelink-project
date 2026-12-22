@@ -35,7 +35,7 @@ export function NextActionCard({ title, text, actions, tone }: { title: string; 
   );
 }
 
-export type OrderImage = { id?: string; url: string };
+export type OrderImage = { id?: string; url: string; vectorUrl?: string };
 /** The image code shown to Customer and Staff, derived from the stored file. */
 export const imageCode = (id: string) => `IMG-${id.slice(0, 8).toUpperCase()}`;
 export type DesignSpecData = { material?: string | null; color?: string | null; print_method?: string | null; sides?: readonly string[] };
@@ -51,8 +51,8 @@ export function DesignSpec({ spec }: { spec?: DesignSpecData | null }) {
   return <dl className="design-spec">{rows.map(([name, value]) => value && <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>;
 }
 /** The files of one order: garment front, garment back and logo(s), plus the technical drawing on the Staff side. */
-export function DesignFiles({ front, back, logos, drawing, others = [] }: { front?: OrderImage | null; back?: OrderImage | null; logos: readonly OrderImage[]; drawing?: OrderImage | null; others?: readonly OrderImage[] }) {
-  const files: [string, OrderImage | null | undefined][] = [["Front", front], ["Back view", back], ...logos.map((logo): [string, OrderImage] => ["Logo file", logo]), ["Technical drawing", drawing], ...others.map((other): [string, OrderImage] => ["Other file", other])];
+export function DesignFiles({ front, back, left, right, logos, drawing, others = [] }: { front?: OrderImage | null; back?: OrderImage | null; left?: OrderImage | null; right?: OrderImage | null; logos: readonly OrderImage[]; drawing?: OrderImage | null; others?: readonly OrderImage[] }) {
+  const files: [string, OrderImage | null | undefined][] = [["Front", front], ["Back view", back], ["Left sleeve", left], ["Right sleeve", right], ...logos.map((logo): [string, OrderImage] => ["Logo file", logo]), ["Technical drawing", drawing], ...others.map((other): [string, OrderImage] => ["Other file", other])];
   return (
     <ul className="design-files">
       {files.map(([name, file], i) => file && (
@@ -60,6 +60,7 @@ export function DesignFiles({ front, back, logos, drawing, others = [] }: { fron
           <a href={file.url} target="_blank" rel="noreferrer"><img src={file.url} alt={name} loading="lazy" onError={e=>e.currentTarget.parentElement!.classList.add("is-file")} /></a>
           <span>{name}</span>
           {file.id && <code>{imageCode(file.id)}</code>}
+          {file.vectorUrl && <a href={file.vectorUrl} download>Download SVG</a>}
         </li>
       ))}
     </ul>

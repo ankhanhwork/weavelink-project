@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-07` |
 | Module name | Order Management |
-| Spec version | v2.2 (synced with website 2026-12-22) |
+| Spec version | v2.3 (spec sync 2 with the code at `1ae5be3d`, 2026-12-22, Claude (spec sync 2, for Long): five-step order cards, pay-then-confirm cancellation, logo replacement, S36/S37 merged) |
 | Author (team member) | Group B |
 | Date | 2026-09-26 |
 | Status | Final Group B demo specification; client operating approval not claimed |
@@ -15,18 +15,18 @@
 
 ## 1. Purpose and scope (mandatory)
 
-Customers can view their made-to-order orders and follow every commitment from digital-design approval through sample, deposit, production, receipt and final settlement. Sales Admin performs every Dony operational transition; assigned Sales has read-only access to the orders of assigned customers. An owning Customer (directly or through a cancellation request) or Sales Admin can cancel only when the lifecycle permits. This module consumes design/sample, contract, payment, refund and batch events; it does not price orders, settle payments, or generate contracts.
+Customers can view their made-to-order orders and follow every commitment from ordering (which records the digital-design approval, MFG-06) through sample, contract, deposit, production, receipt and final settlement. Sales Admin performs every Dony operational transition; assigned Sales has read-only access to the orders of assigned customers. An owning Customer (directly or through a cancellation request) or Sales Admin can cancel only when the lifecycle permits. This module consumes design/sample, contract, payment, refund and batch events; it does not price orders, settle payments, or generate contracts.
 
 Priority: **Must** (see [MVP scope](../../prd.md)). The website includes order tracking (S34/S35), cancellation up to `Confirmed` with cancellation requests and simulated refunds (MFG-06 BR-013), Customer sample and delivery receipt, the 3-day receipt auto-confirmation and overdue notice (MFG-06 BR-007/BR-014), and Sales Admin transitions through InProduction and Shipped. The MVP simplifications of MFG-06 BR-019 are retired.
 
-**Where staff work on orders.** There is no separate staff order menu. `/admin/orders` (S36) opens the Sales Pipeline List view with the order filters, and `/admin/orders/{id}` (S37) opens the order's case page (Order tab) in the Sales Pipeline. Sales uses `/consultant/pipeline` with the same views limited to assigned customers. Order creation/payment belongs to MFG-06; contract generation/signature to MFG-09; production batches to MFG-10. Always include the module prefix when referring to a function ID.
+**Where staff work on orders.** There is no separate staff order menu. S36 and S37 have no page of their own and are recorded as merged into the Sales Pipeline screens S27/S28 (owner answer C-04): `/admin/orders` opens the Sales Pipeline List view with the order filters, and `/admin/orders/{id}` opens the order's case page (Order tab) in the Sales Pipeline. Sales uses `/consultant/pipeline` with the same views limited to assigned customers. Order creation/payment belongs to MFG-06; contract generation/signature to MFG-09; production batches to MFG-10. Always include the module prefix when referring to a function ID.
 
 ## 2. Actors (mandatory)
 
 | Actor | Role in this module | Where it comes from |
 | --- | --- | --- |
-| Customer | Views own orders/details, cancels or requests cancellation of an eligible order, withdraws a request | MFG-07 resolved contract; UC-C07/UC-C08 |
-| Sales Admin | Views all Dony orders, runs sample and fulfilment steps, decides cancellation requests, cancels with reason, records refund outcomes, attaches a technical drawing | MFG-07 resolved contract; UC-S04 |
+| Customer | Views own orders/details, cancels or requests cancellation of an eligible order, withdraws a request, pays the fee of a pay-then-confirm cancellation | MFG-07 resolved contract; UC-C07/UC-C08 |
+| Sales Admin | Views all Dony orders, runs sample and fulfilment steps, decides cancellation requests, confirms a paid customer cancellation, cancels with reason, records refund outcomes, attaches a technical drawing, replaces a logo file | MFG-07 resolved contract; UC-S04 |
 | Sales | Reads the orders of assigned customers in the Sales Pipeline; no order actions. Cannot cancel. | MFG-07 resolved contract |
 | System / MFG-06 / MFG-09 / MFG-10 | Supplies simulated payment/refund, contract and batch events and runs the 5-minute order timer; not an interactive actor | Inter-module contracts |
 
@@ -37,14 +37,14 @@ Priority: **Must** (see [MVP scope](../../prd.md)). The website includes order t
 As a Customer, I can list and inspect my own orders, status timeline, immutable price/address snapshot, payment/refund summary and shipment details. Dony staff views are restricted by internal role and active customer assignment.
 
 1. **Given** the customer has no orders, **when** My orders is loaded, **then** "No orders yet" is shown with a link to start an order; with filters and no match, "No orders match your filters" and "Clear filters".
-2. **Given** orders exist, **when** My orders is loaded, **then** each order is a card with order number, product, quantity, total, a six-step progress bar (Design, Sample, Contract, Deposit, Production, Delivery) and the next step: "Your turn" with the Customer's action (for example "Approve the digital design", "Pay the deposit", "Confirm you received it") or what Dony is doing ("Dony is making your sample"). 20 cards per page, newest first.
+2. **Given** orders exist, **when** My orders is loaded, **then** each order is a card with order number, product, quantity, total, a five-step progress bar (Sample, Contract, Deposit, Production, Delivery) and the next step: "Your turn" with the Customer's action (for example "Review the contract", "Pay the deposit", "Confirm you received it"; "Approve the digital design" only for older orders and sample revisions) or what Dony is doing ("Dony is making your sample"). "Review the contract" appears only once Dony has generated it, otherwise "Dony is preparing your contract"; "Confirm you received it" only after Dony verified delivery, otherwise "Your order is on the way". The page links to "My quote requests". 20 cards per page, newest first.
 3. **Given** a search text (order number or product name, up to 100 characters) or a status, **when** applied, **then** only matching own orders are listed; an unsupported filter returns 422 `INVALID_FILTER`.
 4. **Given** an order ID is not accessible to the actor, **when** its detail is requested, **then** the response is 404 and discloses no object data.
 5. **Given** catalog prices or address data later change, **when** an old order is viewed, **then** the stored snapshot is shown without recalculation.
 
 ### US-2: Cancel order (Must)
 
-An owning Customer or Sales Admin can cancel in an allowed state; amounts and fees follow MFG-06 BR-013. Sales employees cannot cancel.
+An owning Customer or Sales Admin can cancel in an allowed state; amounts and fees follow MFG-06 BR-013. Sales employees cannot cancel. Criteria 1–5 apply to normal orders; an order from a design-service request or with a physical sample record uses pay-then-confirm (criterion 9, owner answer C-10).
 
 1. **Given** no captured payment, no design or sample fee, and the order in `AwaitingDigitalApproval`, `DigitalDesignApproved`, or `PendingContract` with the sample skipped, **when** the Customer gives a reason (1–500 characters) and confirms, **then** the order becomes `Cancelled` at once; the page says nothing is charged. Sample revision itself is not cancellation.
 2. **Given** any other state from `AwaitingDigitalApproval` to `Confirmed`, **when** the Customer sends a cancellation request with a reason, **then** a Pending request is shown on the order ("Waiting for Dony to approve") and the order does not move. A second request returns 409 `CANCEL_REQUEST_OPEN`.
@@ -54,18 +54,20 @@ An owning Customer or Sales Admin can cancel in an allowed state; amounts and fe
 6. **Given** a cancelled order, **then** contracts are voided, the order leaves any batch or production run (the plan needs revalidation), and a refund is requested for each captured payment; the order and its evidence are retained.
 7. **Given** an order is `InProduction`, `Shipped`, `DeliveredAwaitingBalance` or `Completed`, **when** cancellation is attempted, **then** reject with 409 `CANCEL_NOT_ALLOWED`; the page shows "Cancel order · not available".
 8. **Given** cancellation races with production or batch assignment, **when** both mutations contend, **then** one commits and the other returns 409.
+9. **Given** a pay-then-confirm order from `AwaitingDigitalApproval` to `Confirmed`, **when** the Customer sends "Cancel request" with a reason and pays the shown fee (design fee plus the sample fee when a sample record exists; simulated), **then** the cancellation is Paid, the order is held (no status change commits) and Sales Admins are notified; the case page shows "Cancellation waiting for your confirmation" with the fee and reason, and **when** a Sales Admin chooses "Confirm payment and cancel" (confirm "Confirm that the fee was received? The cancellation cannot be undone."), **then** the order is cancelled as in criterion 6 with captured payments refunded in full. With no fee the order is cancelled at once and the case page shows "Cancelled by the customer". The Sales member assigned to the linked design request sees the banner without the button.
 
 ### US-3: Update order status (Must)
 
 Only Sales Admin advances fulfilment, from the order's case page in the Sales Pipeline (Order tab). The page shows a "Next step" card for the current state.
 
-1. **Given** a verified deposit and a `Confirmed` order, **when** Sales Admin chooses "Start production" and then "Mark as shipped", **then** only `Confirmed→InProduction→Shipped` is accepted as a staff fulfillment transition. A batch order starts through MFG-10. Sales receives 403.
+1. **Given** a verified deposit and a `Confirmed` order, **when** Sales Admin chooses "Start production" and then "Mark as shipped", **then** only `Confirmed→InProduction→Shipped` is accepted as a staff fulfillment transition. A batch order starts through MFG-10; an order in a batch, or added to a batch's run, cannot start production until that batch is Confirmed (409 `BATCH_NOT_CONFIRMED`). Sales receives 403.
 2. **Given** the target is Shipped, **when** carrier and tracking number are valid, **then** the server records shipped_at and makes the tracking information available.
 3. **Given** Sales Admin has chosen "Record delivery evidence", **when** the Customer confirms receipt, Sales Admin chooses "Confirm receipt on Customer's behalf", or the three-calendar-day auto-confirmation expires, **then** the order advances `Shipped→DeliveredAwaitingBalance`; recording evidence alone starts the timer (shown as "Auto-confirms receipt") and does not enable final payment. There is no dispute action.
 4. **Given** MFG-06 verifies the full remaining balance, **when** settlement commits, **then** the order advances `DeliveredAwaitingBalance→Completed` and staff cannot perform this transition manually.
-5. **Given** a status event commits, **when** notification delivery fails, **then** the committed status remains visible on the order; notifications are in-app only (no email).
+5. **Given** a status event commits, **when** notification delivery fails, **then** the committed status remains visible on the order; a failed delivery email is logged and changes nothing.
 7. **Given** an order's design files, **when** Sales Admin attaches a technical drawing (an own upload, PDF or image), **then** it is added to the order's design files without changing the order status.
 6. Duplicate commands are idempotent; stale versions and skipped transitions return 409.
+8. **Given** an order that is not Cancelled or Completed, **when** Sales Admin chooses "Replace logo file" (one per logo) and uploads a PNG, JPEG or WebP file, **then** that logo is swapped in the order's design files without changing the order status (owner decision 2026-12-22: a poor logo is replaced after agreeing with the Customer outside the system). An invalid file returns 422 `INVALID_LOGO`; a logo no longer on the order returns 409 `LOGO_NOT_ON_ORDER`.
 
 ### Edge cases
 
@@ -89,6 +91,8 @@ flowchart LR
   Scope -->|Yes| Snapshot[Show immutable order snapshot and timeline]
   Snapshot --> Cancel{Cancel eligible?}
   Cancel -->|Nothing chargeable or Sales Admin| Cancelled[Commit Cancelled]
+  Cancel -->|Design-service order or sample made| PayFee[Customer pays fee, order held]
+  PayFee -->|Sales Admin confirms payment| Cancelled
   Cancel -->|Otherwise| Request[Cancellation request]
   Request -->|Approved, fee paid or retained| Cancelled
   Cancelled --> Refund{Captured deposit?}
@@ -144,11 +148,11 @@ FR identifiers are local to MFG-07. Access is server-checked: customers require 
 | --- | --- | --- | --- | --- |
 | FR-001 | F-ORD-001 | List own orders as cards with progress and next step, with pagination, status filter and order-number/product search; default newest first; empty results are valid. | Customer | Must |
 | FR-002 | F-ORD-002 | Return an authorized order snapshot, timeline, contract/payment/refund summaries and tracking details without recalculating historical prices. | Customer / authorized Dony staff | Must |
-| FR-003 | F-ORD-003 | Cancel eligible pre-production orders with a trimmed 1–500 character reason, expected_version and Idempotency-Key, either directly or through a cancellation request that Sales Admin approves or rejects (MFG-06 BR-013); retain evidence and request refunds through MFG-06 for captured funds. | Owning Customer / Sales Admin | Must |
+| FR-003 | F-ORD-003 | Cancel eligible pre-production orders with a trimmed 1–500 character reason, expected_version and Idempotency-Key, either directly, through a cancellation request that Sales Admin approves or rejects, or by pay-then-confirm, where Sales Admin confirms the Customer's paid fee (MFG-06 BR-013); retain evidence and request refunds through MFG-06 for captured funds. | Owning Customer / Sales Admin | Must |
 | FR-004 | F-ORD-004 | Notify the Customer and Dony Sales Admins in-app after a cancellation, cancellation request or decision commits; deduplicate recipients/events and include refund status when relevant. | System | Must |
 | FR-005 | F-ORD-005 | Provide staff order views inside the Sales Pipeline: the List view with order filters (S36) and the case page Order tab (S37). Sales Admin has Dony-wide rows/counts; Sales has only current assigned-customer orders, read-only, with server-enforced assignment scope. `/admin/orders` and `/admin/orders/{id}` redirect there. | Sales Admin / assigned Sales (read-only) | Must |
-| FR-006 | F-ORD-006 | Enforce lifecycle transitions: only Sales Admin may begin/dispatch a sample, record sample delivery, advance `Confirmed→InProduction→Shipped`, record delivery evidence and attach a technical drawing. `Shipped→DeliveredAwaitingBalance` requires Customer confirmation, Sales Admin confirmation on the Customer's behalf, or the MFG-06 order timer after verified delivery evidence plus 3 calendar days; only MFG-06 balance settlement or its zero-balance path advances to `Completed`. | Sales Admin / Customer / System | Must |
-| FR-007 | F-ORD-007 | Notify the order owner in-app after a committed status change with timestamp and safe tracking link; suppress duplicates. No email is sent. | System | Must |
+| FR-006 | F-ORD-006 | Enforce lifecycle transitions: only Sales Admin may begin/dispatch a sample, record sample delivery, advance `Confirmed→InProduction→Shipped`, record delivery evidence, attach a technical drawing and replace a logo file. `Shipped→DeliveredAwaitingBalance` requires Customer confirmation, Sales Admin confirmation on the Customer's behalf, or the MFG-06 order timer after verified delivery evidence plus 3 calendar days; only MFG-06 balance settlement or its zero-balance path advances to `Completed`. | Sales Admin / Customer / System | Must |
+| FR-007 | F-ORD-007 | Notify the order owner in-app after a committed status change with timestamp and safe tracking link; suppress duplicates. When Sales Admin records verified delivery evidence, also send one email to the order's `contact_email` with the delivery details, the balance and a link to confirm receipt (owner decision 2026-12-22); no other status sends an email. | System | Must |
 
 ### 5.1 Input / Output contract
 
@@ -156,7 +160,8 @@ FR identifiers are local to MFG-07. Access is server-checked: customers require 
 | --- | --- | --- | --- | --- | --- | --- |
 | FR-001 | page, page_size, status, q | Integer / allowlisted values / text | Optional | order summaries including order_number, product, quantities, status, total, next step, reorder availability, page, page_size, total | Paginated object | page 1–1000; page_size 1–100 (default 20); status is one of the 12 order states; q (≤100 characters) matches part of `order_number` or product name, case-insensitive, within the owner's orders; other keys return 422 `INVALID_FILTER` |
 | FR-002 | order_id, session | UUID / session | Yes | authorized order snapshot and timeline | Object | Own customer or authorized Dony staff; inaccessible ID 404 |
-| FR-003 | order_id, action (cancel, withdraw-cancellation; staff: cancel-order with charge_service_fee, decide-cancellation with request_id, decision and note, request-refunds, settle-refund), reason, expected_version, Idempotency-Key | UUID, enum, string, integer, key | By action | status, cancellation request, refund requests | Object | Valid transitions only; duplicate key replays; errors as MFG-06 FR-007 |
+| FR-003 | order_id, action (cancel, withdraw-cancellation; staff: cancel-order with charge_service_fee, decide-cancellation with request_id, decision and note, request-refunds, settle-refund), reason, expected_version, Idempotency-Key; pay-then-confirm: Customer order_id, reason, due_vnd; Sales Admin cancellation_id | UUID, enum, string, integer, key | By action | status, cancellation request, refund requests | Object | Valid transitions only; duplicate key replays; errors as MFG-06 FR-007; confirming a cancellation that is not Paid returns 409 `CANCELLATION_CONFLICT` |
+| FR-006 (replace-logo) | order_id, action replace-logo, asset_id (new upload), old_asset_id | UUID, enum, UUIDs | Yes | order status and version | Object | Sales Admin; not for Cancelled or Completed orders; 422 `INVALID_LOGO`, 409 `LOGO_NOT_ON_ORDER` |
 | FR-004 | committed cancellation event | Internal event | Yes | notification IDs | UUIDs | Same transaction; deduplicated |
 | FR-005 | view=list, q, order_status, from, to, product, page; or order (case page) | Allowlisted values / integers / UUID | Optional | role-scoped order list, counts and case page | Paginated object | Sales Admin: Dony-wide; Sales: current assigned customers only; scope also applies to counts and detail reads; search never widens that scope |
 | FR-006 | order_id, lifecycle_event, carrier, tracking_number, estimated_delivery_from?, estimated_delivery_to?, delivery_evidence?, expected_version, Idempotency-Key | UUID, enum, conditional strings/evidence, integer, key | By transition | updated order and timeline | Object | Carrier/tracking required only for Shipped; the estimated delivery range is optional, informational and validated under MFG-06 BR-018; staff-verified delivery evidence is required before any receipt confirmation and starts the 3-day timer (MFG-06 BR-007); payment events come only from the MFG-06 settlement path |
@@ -182,7 +187,7 @@ MFG-11 consumes the append-only order timeline and committed cancellation/fulfil
 | --- | --- | --- |
 | Order | UUID, order_number (MFG-06 BR-017), customer_id, originating_journey_id? (MFG-11 validated attribution), buyer_type, buyer_organization_snapshot, buyer contact (MFG-06 BR-021), design_id/version, order design files (MFG-06 BR-022), quote_id, approved_sample_id?, policy_version, status, merge_opt_in, contract_id, batch_id?, cancelled_at?, cancellation_reason?, immutable address/quantity/price snapshots, tracking_number?, carrier?, shipped_at?, estimated_delivery_from?, estimated_delivery_to? (MFG-06 BR-018), delivery_evidence_verified_at?, auto_confirm_at?, received_at?, completed_at?, version, timestamps | Belongs to its Customer and one required Business Buyer or Individual order snapshot (legacy Reseller Shop kept); linked to quote, approved physical sample, contract and optional batch; emits payment/refund/status events. Buyer details are commercial data, never tenant authority. |
 | Order timeline event | Event ID, Order ID, prior/target status, actor/source, bound entity version/sample cycle where applicable, timestamp, request/idempotency reference | Belongs to one order; append-only. |
-| Notification | Order ID, event type, recipients, read state | Created in the same transaction as the order mutation; in-app only. |
+| Notification | Order ID, event type, recipients, read state | Created in the same transaction as the order mutation; in-app. The delivery email is sent separately after commit. |
 | Cancellation request / refund | See MFG-06 entities CancellationRequest and OrderRefund | Shown on S35 and the S37 case page. |
 
 ## 7. Screens involved
@@ -191,8 +196,8 @@ MFG-11 consumes the append-only order timeline and committed cancellation/fulfil
 | --- | --- | --- | --- |
 | S34 | My orders (cards, progress, next step) | Must | `screens/S34-customer-orders.md` |
 | S35 | Customer order detail, cancellation request and refund status | Must | `screens/S35-customer-order-detail.md` |
-| S36 | Staff order list: Sales Pipeline List view with order filters (`/admin/orders` redirects; see C-04) | Must | `screens/S36-staff-orders.md` |
-| S37 | Staff order detail: Sales Pipeline case page, Order tab (`/admin/orders/{id}` redirects; see C-04) | Must | `screens/S37-staff-order-detail.md` |
+| S36 | Staff order list: no page of its own, merged into S27/S28 (Sales Pipeline List view with order filters; `/admin/orders` redirects; owner answer C-04) | Must | `screens/S36-staff-orders.md` |
+| S37 | Staff order detail: no page of its own, merged into S27/S28 (case page, Order tab; `/admin/orders/{id}` redirects; owner answer C-04) | Must | `screens/S37-staff-order-detail.md` |
 | S43 | Contract tab | Could | MFG-09 contract boundary |
 | S13 | Notifications | Must | Shared notification screen |
 
@@ -218,8 +223,8 @@ MFG-11 consumes the append-only order timeline and committed cancellation/fulfil
 | # | Question | Blocking? | Owner | Status |
 | --- | --- | --- | --- | --- |
 | 1 | Resolved decisions: Group B author; course DBIZ 3; approved by Group B; no client approver; demo/course use only; priority Must. | No | Group B | Resolved |
-| 2 | Should S36/S37 stay as separate screen IDs now that they open the Sales Pipeline (`docs/build/spec-sync.md` C-04)? | No | Group B | Open |
-| 3 | Customer cancellation of orders from a design-service request or with a started sample (`docs/build/spec-sync.md` C-10). | No | Group B | Open |
+| 2 | Should S36/S37 stay as separate screen IDs now that they open the Sales Pipeline (`docs/build/spec-sync.md` C-04)? | No | Group B | Resolved 2026-12-22 (owner answer C-04): no own page; recorded as merged into S27/S28. |
+| 3 | Customer cancellation of orders from a design-service request or with a started sample (`docs/build/spec-sync.md` C-10). | No | Group B | Resolved 2026-12-22 (owner answer C-10): pay-then-confirm, US-2 criterion 9. |
 
 ## 11. Traceability to DBIZ2
 

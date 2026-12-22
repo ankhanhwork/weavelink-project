@@ -12,6 +12,9 @@ import {PhotoPreview} from "./photo-preview";
 import {spinFor} from "./spin-view";
 import {sleeveBackground} from "./model-view";
 import {BackgroundDialog} from "./background-dialog";
+import {VectorDialog} from "./vector-dialog";
+import {EditDialog} from "./edit-dialog";
+import {keepShape} from "./artwork-ai";
 import {DesignJourney,currentDesignJourney} from './journey';
 import {UnsavedGuard,leaveTo} from "@weavelink/auth/unsaved-guard";
 import {OrderCheck} from "./order-check";
@@ -22,7 +25,7 @@ import {useTryOnSession} from "./personal-tryon";
 import {downloadApprovalPdf} from "../../../lib/approval-pdf";
 const sideLabel=(s:string)=>({Front:"Front",Back:"Back",LeftSleeve:"Left sleeve",RightSleeve:"Right sleeve"} as Record<string,string>)[s]??s;
 
-type Artwork={id:string;copyOf?:string;url:string;file?:Blob;mime:string;name:string;original?:{url:string;file?:Blob;mime:string;uploaded?:string;ticket?:string};uploaded?:string;ticket?:string;text?:TextSpec;textWidth?:number};
+type Artwork={id:string;copyOf?:string;url:string;file?:Blob;mime:string;name:string;original?:{url:string;file?:Blob;mime:string;uploaded?:string;ticket?:string};uploaded?:string;ticket?:string;vector?:{file:Blob;ticket?:string};text?:TextSpec;textWidth?:number};
 type Saved={design_id:string;design_version_id:string;version:number;product_version_id:string};
 type Version={version:number;created_at:string;product_version_id:string};
 async function api(url:string,init?:RequestInit){
@@ -56,7 +59,7 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
   const key=useRef<{payload:string;key:string}|null>(null),urls=useRef(new Set<string>()),canvas=useRef<SVGSVGElement>(null);
   const draftDirty=useRef(false);
   const drag=useRef<{id:string;x:number;y:number;p:Placement;resize:boolean}|null>(null);
-  const [lockRatio,setLockRatio]=useState(true);
+  const [lockRatio,setLockRatio]=useState(true),[vectoring,setVectoring]=useState(false),[editing,setEditing]=useState(false);
   const [looks,setLooks]=useState<Record<string,string>>({}),stage=useRef<HTMLDivElement>(null),pan=useRef<{x:number;y:number;left:number;top:number}|null>(null);
   const [view,setView]=useState<"design"|"mockups"|"try-on">(initialMode);
   const [removing,setRemoving]=useState(false);
@@ -111,6 +114,31 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
     setView(mode);const url=new URL(window.location.href);
     if(mode==="design")url.searchParams.delete("mode");else url.searchParams.set("mode",mode);
     window.history.replaceState(window.history.state,"",url);
+  }
+  /** Puts processed artwork in place of the selected one; the first upload stays as its original. */
+  function applyArtwork(blob:Blob,method:Placement["processing_method"],svg?:Blob,at:Placement|undefined=placement){
+    if(!artwork||!at)return;
+    const url=remember(blob);
+    if(artwork.original)release(artwork.url);
+    setArtworks(artworks.map(a=>a.id===artwork.id?{...a,original:a.original??{url:a.url,file:a.file,mime:a.mime,uploaded:a.uploaded,ticket:a.ticket},file:blob,mime:"image/png",url,uploaded:undefined,ticket:undefined,vector:svg?{file:svg}:undefined}:a));
+    replace({...at,processing_method:method});
+  }
+  /** Hand edits: after a crop, the part that is left keeps its place and size on the garment. */
+  function applyEdit(blob:Blob,left:{x:number;y:number;width:number;height:number}){
+    if(!placement)return;
+    const {width_mm:w,height_mm:h}=placement,turn=(placement.rotation_deg??0)*Math.PI/180,dx=(left.x+left.width/2-.5)*w,dy=(left.y+left.height/2-.5)*h,width_mm=w*left.width,height_mm=h*left.height;
+    // Stored as a browser edit: only the AI cut-out keeps its own label.
+    applyArtwork(blob,placement.processing_method==="SubjectSegmentation"?"SubjectSegmentation":"SolidBackgroundRemoval",undefined,{...placement,width_mm,height_mm,
+      x_mm:placement.x_mm+w/2+dx*Math.cos(turn)-dy*Math.sin(turn)-width_mm/2,y_mm:placement.y_mm+h/2+dx*Math.sin(turn)+dy*Math.cos(turn)-height_mm/2});
+    setEditing(false);
+  }
+  /** After a crop the original has another shape, so its print size is worked out again. */
+  async function restoreOriginal(){
+    if(!artwork?.original||!placement||!area)return;
+    const original=artwork.original,size=await keepShape(original.url,artwork.url).catch(()=>null);
+    setArtworks(list=>list.map(a=>a.id===artwork.id?{id:a.id,name:a.name,...original}:a));release(artwork.url);
+    const at=size?scaled({...placement,height_mm:placement.width_mm*size.height/size.width},placement.width_mm,area):placement;
+    replace({...at,processing_method:"Original",original_asset_id:undefined});
   }
   function closeRemoval(){
     setRemoving(false);
@@ -280,7 +308,7 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
     try{
       if(draft.placements.length>=5)throw new Error("Place at most five artworks.");
       let item=a;
-      if(draft.placements.some(p=>p.asset_id===a.id)){const blob=a.file??await (await fetch(a.url)).blob();item={id:crypto.randomUUID(),copyOf:a.copyOf??a.id,url:remember(blob),file:blob,mime:blob.type||a.mime,name:a.name};}
+      if(draft.placements.some(p=>p.asset_id===a.id)){const blob=a.file??await (await fetch(a.url)).blob();item={id:crypto.randomUUID(),copyOf:a.copyOf??a.id,url:remember(blob),file:blob,mime:blob.type||a.mime,name:a.name,...(a.vector?{vector:{file:a.vector.file}}:{})};}
       const image=await createImageBitmap(item.file??await (await fetch(item.url)).blob());
       const width=Math.min(70,area.width_mm,area.height_mm*image.width/image.height),height=width*image.height/image.width;image.close();
       const x=Math.max(0,Math.min(area.width_mm-width,(at?.x??area.width_mm/2)-width/2)),y=Math.max(0,Math.min(area.height_mm-height,(at?.y??height/2)-height/2));
@@ -326,10 +354,10 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
     if(!rules||busy||invalid||needsReview)return;setBusy(true);setError("");
     try{
       let stagedArtworks=artworks;
-      async function stage(files:{file?:Blob;mime:string}[]):Promise<{uploaded:string;ticket:string}[]>{
+      async function stage(files:{file?:Blob;mime:string;vector_for?:number}[]):Promise<{uploaded:string;ticket:string}[]>{
         if(!files.length)return [];
         if(files.some(f=>!f.file))throw new Error("Original artwork is unavailable. Reopen the saved version or choose the image again.");
-        const started=await api("/api/designs/images",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"start",files:files.map(a=>({mime:a.mime,size:a.file!.size}))})});
+        const started=await api("/api/designs/images",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"start",files:files.map(a=>({mime:a.mime,size:a.file!.size,vector_for:a.vector_for}))})});
         for(let i=0;i<files.length;i++){
           const response=await fetch(started.uploads[i].url,{method:"PUT",headers:{"Content-Type":files[i].mime},body:files[i].file,redirect:"error"});
           if(!response.ok)throw new Error("Artwork upload failed. Your draft is retained.");
@@ -344,15 +372,17 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
       }
       const placed=new Set(draft.placements.map(p=>p.asset_id)),pending=stagedArtworks.filter(a=>!a.uploaded&&placed.has(a.id));
       if(pending.length){
-        const staged=await stage(pending);
-        stagedArtworks=stagedArtworks.map(a=>{const i=pending.findIndex(p=>p.id===a.id);return i<0?a:{...a,...staged[i]};});
+        // Vector files follow the artworks in one request, each naming the PNG it belongs to.
+        const vectors=pending.flatMap((a,i)=>a.vector?[{file:a.vector.file,mime:"image/svg+xml",vector_for:i}]:[]);
+        const staged=await stage([...pending.map(a=>({file:a.file,mime:a.mime})),...vectors]);
+        stagedArtworks=stagedArtworks.map(a=>{const i=pending.findIndex(p=>p.id===a.id);return i<0?a:{...a,...staged[i],...(a.vector?{vector:{...a.vector,ticket:staged[pending.length+vectors.findIndex(v=>v.vector_for===i)].ticket}}:{})};});
         setArtworks(stagedArtworks);
       }
       const config={...draft,placements:draft.placements.map(({original_asset_id,...p})=>{
         const a=stagedArtworks.find(a=>a.id===p.asset_id);
         return {...p,asset_id:a?.uploaded??p.asset_id,...(p.processing_method!=="Original"?{original_asset_id:a?.original?.uploaded??original_asset_id}:{})};
       })};
-      const body={product_id:productId,product_version_id:rules.product_version_id,...(saved?{design_id:saved.design_id}:{}),expected_version:saved?.version??0,configuration:config,upload_tickets:stagedArtworks.filter(a=>draft.placements.some(p=>p.asset_id===a.id)).flatMap(a=>[a.ticket,a.original?.ticket].filter((t):t is string=>!!t))};
+      const body={product_id:productId,product_version_id:rules.product_version_id,...(saved?{design_id:saved.design_id}:{}),expected_version:saved?.version??0,configuration:config,upload_tickets:stagedArtworks.filter(a=>draft.placements.some(p=>p.asset_id===a.id)).flatMap(a=>[a.ticket,a.original?.ticket,a.ticket&&a.vector?.ticket].filter((t):t is string=>!!t))};
       const payload=JSON.stringify(body);
       if(!key.current||key.current.payload!==payload)key.current={payload,key:crypto.randomUUID()};
       const journey=trackingEnabled?currentDesignJourney(productId):null;
@@ -413,10 +443,10 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
           <button type="button" aria-label="Rotate 15° anticlockwise" onClick={()=>rotate(placement,(placement.rotation_deg??0)-15)}>⟲</button>
           <input type="range" aria-label="Rotation in degrees" min={-180} max={180} step={1} value={Math.round(placement.rotation_deg??0)} onChange={e=>rotate(placement,e.target.valueAsNumber)}/>
           <button type="button" aria-label="Rotate 15° clockwise" onClick={()=>rotate(placement,(placement.rotation_deg??0)+15)}>⟳</button></div></div>}
-        {lowRes&&<p className="design-note dt-warn" role="status">Low resolution for this print size: about {lowRes} dpi. The edges may look blurry when printed. Use a larger image or a vector logo (150 dpi or more, 300 dpi is best), or make it smaller.</p>}
+        {lowRes&&<p className="design-note dt-warn" role="status">{`Low resolution for this print size: about ${lowRes} dpi. The edges may look blurry when printed. Use a larger image or a vector logo (150 dpi or more, 300 dpi is best), or make it smaller.`}<button type="button" className="dt-btn" onClick={()=>setVectoring(true)}>Turn into a vector logo</button></p>}
         <div className="dt-field"><span>Position &amp; size (mm)</span><div className="design-numbers">{(["x_mm","y_mm","width_mm","height_mm"] as const).map(field=><label key={field}>{({x_mm:"X",y_mm:"Y",width_mm:"W",height_mm:"H"} as const)[field]}<input type="number" min={field==="x_mm"||field==="y_mm"?0:0.1} step="0.1" value={Number.isFinite(placement[field])?Math.round(placement[field]*1000)/1000:""} onChange={e=>{const v=e.target.valueAsNumber,ratio=placement.height_mm/placement.width_mm;replace(lockRatio&&Number.isFinite(v)&&field==="width_mm"?{...placement,width_mm:v,height_mm:v*ratio}:lockRatio&&Number.isFinite(v)&&field==="height_mm"?{...placement,height_mm:v,width_mm:v/ratio}:{...placement,[field]:v});}}/></label>)}</div></div>
-        <div className="dt-stack">{!artwork.text&&<button onClick={()=>setRemoving(true)}>Remove background</button>}
-          {artwork.original&&<button onClick={()=>{const original=artwork.original!;setArtworks(artworks.map(a=>a.id===artwork.id?{id:a.id,name:a.name,...original}:a));release(artwork.url);replace({...placement,processing_method:"Original",original_asset_id:undefined});}}>Restore original</button>}
+        <div className="dt-stack">{!artwork.text&&<><button onClick={()=>setRemoving(true)}>Remove background</button><button onClick={()=>setEditing(true)}>Crop &amp; erase</button><button onClick={()=>setVectoring(true)}>Turn into a vector logo</button></>}
+          {artwork.original&&<button onClick={()=>void restoreOriginal()}>Restore original</button>}
           <button className="dt-danger" onClick={()=>{change({...draft,placements:draft.placements.filter(p=>p.asset_id!==selected)});setSelected(null);}}>Delete from garment</button></div></fieldset></>
         :<><h2>Summary</h2><dl className="dt-summary"><div><dt>Fabric</dt><dd>{draft.material||"—"}</dd></div><div><dt>Colour</dt><dd>{draft.color||"—"}</dd></div><div><dt>Print</dt><dd>{methodName?printMethodLabel({code:methodName.code??null,name:methodName.name}):"—"}</dd></div>{draft.trims?.collar&&<div><dt>Collar</dt><dd>{draft.trims.collar}</dd></div>}{draft.trims?.cuffs&&<div><dt>Sleeve cuffs</dt><dd>{draft.trims.cuffs}</dd></div>}<div><dt>Artwork</dt><dd>{draft.placements.length} placed</dd></div></dl><p className="design-note">{draft.placements.length?"Select an artwork on the garment to move, resize or edit it.":"Start with Upload or Text on the left."}</p></>}
       {view==="mockups"&&spinFor(rules.style,draft.color)&&!previewReason&&!invalid&&<div className="dt-pdf-bar"><button type="button" className="dt-btn" disabled={busy} onClick={()=>void approvalPdf()}>{railIcons.download}Download approval PDF</button><Info align="end">Four views (front, back, left and right side) with every artwork and text, where and how big it is printed, part colours and the print method.</Info></div>}</aside>):null;
@@ -433,7 +463,7 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
       {error.startsWith("STALE_DESIGN:")&&designId&&<button disabled={busy} onClick={async ()=>{if(await confirmDialog("Discard unsaved changes and reopen the latest saved version?"))void load();}}>Reopen latest version</button>}</div>}
     {message&&!busy&&<p className="dt-message" role="status">{message}</p>}
     {needsReview&&<div className="design-alert dt-alert">This version uses older product rules. Your saved content is intact. <button disabled={busy} onClick={()=>void reloadRules()}>Reload current rules</button></div>}
-    {!rules?<div className="dt-loading">{busy&&<Spinner label="Loading product rules"/>}</div>:view!=="design"?<div className={`dt-mockup-edit${view==="try-on"?" is-tryon":""}${rightOpen?"":" is-right-closed"}`} style={paneStyle(320)}><section className="dt-preview">{view==="mockups"&&rightOpen&&resizer("right")}{previewReason||invalid?<div className="dt-empty"><h2>Preview unavailable</h2><p>{previewReason||invalid}</p><p>Your draft is kept. Go back to Design to review it.</p></div>:previewError?<div className="dt-empty" role="alert"><p>{previewError}</p><button onClick={()=>setPreviewAttempt(n=>n+1)}>Retry</button></div>:preview&&(preview.key===previewKey||preview.mode===view)?<PhotoPreview models={(rules.models??[]).filter(m=>m.color===draft.color)} spin={spinFor(rules.style,draft.color)} method={methodName?.code} configuration={draft} artworks={artworks} colour={support.colour!} photos={support.photos} surface={surfaceFor(rules.areas)} person={view==="try-on"} tryOnEnabled={tryOnEnabled} tryOn={tryOn} revision={revision} previewId={preview.id} validating={preview.mode!==view} selected={selected} locked={draft.placements.filter(p=>isLocked(p.asset_id)).map(p=>p.asset_id)} onEdit={view==="mockups"?(id,r,resize,shift)=>{if(isLocked(id)){setSelected(id);return;}const p=draft.placements.find(x=>x.asset_id===id),a=rules.areas.filter(x=>x.side===p?.side).sort((m,n)=>n.width_mm*n.height_mm-m.width_mm*m.height_mm)[0];if(!p||!a)return;setSelected(id);setSide(p.side as Side);
+    {!rules?<div className="dt-loading">{busy&&<Spinner label="Loading product rules"/>}</div>:view!=="design"?<div className={`dt-mockup-edit${view==="try-on"?" is-tryon":""}${rightOpen?"":" is-right-closed"}`} style={paneStyle(320)}><section className="dt-preview" onPointerDownCapture={e=>{if(!(e.target as Element).closest("button,input,label,a"))setSelected(null);}}>{view==="mockups"&&rightOpen&&resizer("right")}{previewReason||invalid?<div className="dt-empty"><h2>Preview unavailable</h2><p>{previewReason||invalid}</p><p>Your draft is kept. Go back to Design to review it.</p></div>:previewError?<div className="dt-empty" role="alert"><p>{previewError}</p><button onClick={()=>setPreviewAttempt(n=>n+1)}>Retry</button></div>:preview&&(preview.key===previewKey||preview.mode===view)?<PhotoPreview models={(rules.models??[]).filter(m=>m.color===draft.color)} spin={spinFor(rules.style,draft.color)} method={methodName?.code} configuration={draft} artworks={artworks} colour={support.colour!} photos={support.photos} surface={surfaceFor(rules.areas)} person={view==="try-on"} tryOnEnabled={tryOnEnabled} tryOn={tryOn} revision={revision} previewId={preview.id} validating={preview.mode!==view} selected={selected} locked={draft.placements.filter(p=>isLocked(p.asset_id)).map(p=>p.asset_id)} onEdit={view==="mockups"?(id,r,resize,shift)=>{if(isLocked(id)){setSelected(id);return;}const p=draft.placements.find(x=>x.asset_id===id),a=rules.areas.filter(x=>x.side===p?.side).sort((m,n)=>n.width_mm*n.height_mm-m.width_mm*m.height_mm)[0];if(!p||!a)return;setSelected(id);setSide(p.side as Side);
       const keep=lockRatio!==shift,ratio=p.height_mm/p.width_mm,w=Math.max(1,Math.min(a.width_mm-p.x_mm,resize&&keep?Math.max(r.w,r.h/ratio):r.w)),h=resize&&keep?Math.min(w*ratio,a.height_mm-p.y_mm):Math.min(r.h,a.height_mm-p.y_mm);
       if(r.x===p.x_mm&&r.y===p.y_mm&&r.w===p.width_mm&&r.h===p.height_mm)return;
       replace(resize?{...p,width_mm:resize&&keep?h/ratio:w,height_mm:h}:{...p,x_mm:Math.max(0,Math.min(a.width_mm-p.width_mm,r.x)),y_mm:Math.max(0,Math.min(a.height_mm-p.height_mm,r.y))});}:undefined}/>:<div className="dt-loading"><Spinner label="Checking current product rules"/></div>}</section>{view==="mockups"&&props}</div>:
@@ -467,12 +497,12 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
           <button type="button" className="dt-icon-btn" aria-label="Download PNG" title="Download PNG of this side" onClick={()=>{void saveDesignPng(canvas.current,`design-${side.toLowerCase()}.png`).catch(()=>setError("Could not save the PNG. Try again."));}}>{railIcons.download}</button></div>}</div>
         {area?<><div ref={stage} className={`design-canvas-scroll dt-stage${zoom>100?" is-zoomed":""}`} role="region" aria-label="Scrollable physical print area" tabIndex={0} onKeyDown={nudge}
             onDragOver={e=>{if(e.dataTransfer.types.includes("text/weavelink-artwork"))e.preventDefault();}} onDrop={e=>{const a=artworks.find(x=>x.id===e.dataTransfer.getData("text/weavelink-artwork"));if(a){e.preventDefault();void placeFromLibrary(a,dropPoint(e));}}}
-            onPointerDown={e=>{const t=e.target as Element;if(zoom<=100||!stage.current||t.closest("g"))return;pan.current={x:e.clientX,y:e.clientY,left:stage.current.scrollLeft,top:stage.current.scrollTop};}}
+            onPointerDown={e=>{const t=e.target as Element;if(!t.closest("[data-art]"))setSelected(null);if(zoom<=100||!stage.current||t.closest("g"))return;pan.current={x:e.clientX,y:e.clientY,left:stage.current.scrollLeft,top:stage.current.scrollTop};}}
             onPointerMove={e=>{const p=pan.current;if(p&&stage.current){stage.current.scrollLeft=p.left-(e.clientX-p.x);stage.current.scrollTop=p.top-(e.clientY-p.y);}}}
             onPointerUp={()=>{pan.current=null;}} onPointerLeave={()=>{pan.current=null;}}><svg ref={canvas} className="design-physical-canvas" viewBox={`${viewBox!.x} ${viewBox!.y} ${viewBox!.width} ${viewBox!.height}`} style={{width:`${zoom}%`,aspectRatio:`${viewBox!.width}/${viewBox!.height}`}} onPointerMove={e=>{pointerMove(e);setHover(dropPoint(e)??null);}} onPointerLeave={()=>setHover(null)} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}} role="img" aria-label={`${side} print area, ${area.width_mm} by ${area.height_mm} millimetres`}>
             {background&&<image href={background.url} x={background.x} y={background.y} width={background.width} height={background.height}/>}
             {zones.block.map((z,i)=><g key={i} pointerEvents="none"><polygon points={z.points.map(q=>q.join(",")).join(" ")} fill="rgba(214,40,40,.18)" stroke="#d62828" strokeWidth="1" strokeDasharray="4 2"/><title>{z.label}: no printing</title></g>)}
-            {draft.placements.filter(p=>p.side===side&&(!invalid||onZone||isSleeve(p.side))).map(p=>{const a=artworks.find(a=>a.id===p.asset_id);return <g key={p.asset_id} transform={p.rotation_deg?`rotate(${p.rotation_deg} ${p.x_mm+p.width_mm/2} ${p.y_mm+p.height_mm/2})`:undefined}><image href={(a&&looks[a.url+"|"+lookCode+"|"+lookMm(a.id)])??a?.url} x={p.x_mm} y={p.y_mm} width={p.width_mm} height={p.height_mm} preserveAspectRatio="none" onPointerDown={e=>pointerStart(e,p)}/>{selected===p.asset_id&&(isLocked(p.asset_id)?<rect x={p.x_mm} y={p.y_mm} width={p.width_mm} height={p.height_mm} fill="none" stroke="#5b6f8f" strokeWidth="1" strokeDasharray="3 2" pointerEvents="none"/>:<><rect x={p.x_mm} y={p.y_mm} width={p.width_mm} height={p.height_mm} fill="none" stroke="#125ac1" strokeWidth="1" pointerEvents="none"/><rect x={p.x_mm+p.width_mm-6*u} y={p.y_mm+p.height_mm-6*u} width={12*u} height={12*u} rx={2*u} fill="#125ac1" stroke="#fff" strokeWidth={1.5*u} onPointerDown={e=>pointerStart(e,p,true)} style={{cursor:"nwse-resize"}}/><g role="button" aria-label="Remove from garment" style={{cursor:"pointer"}} onPointerDown={e=>{e.stopPropagation();e.preventDefault();removePlacement(p.asset_id);}}><title>Remove from garment (Delete key)</title><circle cx={p.x_mm+p.width_mm} cy={p.y_mm} r={8*u} fill="#c0392b" stroke="#fff" strokeWidth={1.5*u}/><path d={`M${p.x_mm+p.width_mm-3*u} ${p.y_mm-3*u}l${6*u} ${6*u}m0 ${-6*u}l${-6*u} ${6*u}`} stroke="#fff" strokeWidth={1.8*u} strokeLinecap="round"/></g></>)}
+            {draft.placements.filter(p=>p.side===side&&(!invalid||onZone||isSleeve(p.side))).map(p=>{const a=artworks.find(a=>a.id===p.asset_id);return <g key={p.asset_id} data-art transform={p.rotation_deg?`rotate(${p.rotation_deg} ${p.x_mm+p.width_mm/2} ${p.y_mm+p.height_mm/2})`:undefined}><image href={(a&&looks[a.url+"|"+lookCode+"|"+lookMm(a.id)])??a?.url} x={p.x_mm} y={p.y_mm} width={p.width_mm} height={p.height_mm} preserveAspectRatio="none" onPointerDown={e=>pointerStart(e,p)}/>{selected===p.asset_id&&(isLocked(p.asset_id)?<rect x={p.x_mm} y={p.y_mm} width={p.width_mm} height={p.height_mm} fill="none" stroke="#5b6f8f" strokeWidth="1" strokeDasharray="3 2" pointerEvents="none"/>:<><rect x={p.x_mm} y={p.y_mm} width={p.width_mm} height={p.height_mm} fill="none" stroke="#125ac1" strokeWidth="1" pointerEvents="none"/><rect x={p.x_mm+p.width_mm-6*u} y={p.y_mm+p.height_mm-6*u} width={12*u} height={12*u} rx={2*u} fill="#125ac1" stroke="#fff" strokeWidth={1.5*u} onPointerDown={e=>pointerStart(e,p,true)} style={{cursor:"nwse-resize"}}/><g role="button" aria-label="Remove from garment" style={{cursor:"pointer"}} onPointerDown={e=>{e.stopPropagation();e.preventDefault();removePlacement(p.asset_id);}}><title>Remove from garment (Delete key)</title><circle cx={p.x_mm+p.width_mm} cy={p.y_mm} r={8*u} fill="#c0392b" stroke="#fff" strokeWidth={1.5*u}/><path d={`M${p.x_mm+p.width_mm-3*u} ${p.y_mm-3*u}l${6*u} ${6*u}m0 ${-6*u}l${-6*u} ${6*u}`} stroke="#fff" strokeWidth={1.8*u} strokeLinecap="round"/></g></>)}
               {selected===p.asset_id&&<g className="dt-canvas-ui" role="button" aria-label={isLocked(p.asset_id)?"Unlock artwork":"Lock artwork"} style={{cursor:"pointer"}} onPointerDown={e=>{e.stopPropagation();e.preventDefault();toggleLock(p.asset_id);}}><title>{isLocked(p.asset_id)?"Locked · click to unlock":"Lock position and size"}</title><circle cx={p.x_mm} cy={p.y_mm} r={8*u} fill={isLocked(p.asset_id)?"#19334f":"#fff"} stroke={isLocked(p.asset_id)?"#fff":"#19334f"} strokeWidth={1.5*u}/><svg x={p.x_mm-5*u} y={p.y_mm-5*u} width={10*u} height={10*u} viewBox="0 0 24 24" color={isLocked(p.asset_id)?"#fff":"#19334f"} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">{lockIcon(isLocked(p.asset_id)).props.children}</svg></g>}</g>;})}
             {(()=>{const W=area.width_mm,H=area.height_mm,fs=rulerFont,R=ruler,T=viewBox!.y+R*.4,L=viewBox!.x+R*.4,ticks=(n:number)=>Array.from({length:Math.floor(n/10)+1},(_,i)=>i*10);
               const corner=placement&&placement.side===side?{x:placement.x_mm,y:placement.y_mm}:null,g=(drag.current?corner:hover)??corner,show=g&&g.x>=0&&g.x<=W&&g.y>=0&&g.y<=H;
@@ -491,13 +521,9 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
       {props}
     </div>}
     {invalid&&view==="design"&&<p role="alert" className="design-alert dt-alert">{invalid}</p>}
-    {removing&&artwork&&placement&&<BackgroundDialog url={artwork.original?.url??artwork.url} onClose={closeRemoval} onApply={(blob,method)=>{
-      const url=remember(blob);
-      if(artwork.original)release(artwork.url);
-      setArtworks(artworks.map(a=>a.id===artwork.id?{...a,original:a.original??{url:a.url,file:a.file,mime:a.mime,uploaded:a.uploaded,ticket:a.ticket},file:blob,mime:"image/png",url,uploaded:undefined,ticket:undefined}:a));
-      replace({...placement,processing_method:method});
-      closeRemoval();
-    }}/>}
+    {removing&&artwork&&placement&&<BackgroundDialog url={artwork.url} originalUrl={artwork.original?.url} onClose={closeRemoval} onApply={(blob,method)=>{applyArtwork(blob,method);closeRemoval();}}/>}
+    {editing&&artwork&&placement&&<EditDialog url={artwork.url} originalUrl={artwork.original?.url} onClose={()=>setEditing(false)} onApply={applyEdit}/>}
+    {vectoring&&artwork&&placement&&<VectorDialog url={artwork.url} onClose={()=>setVectoring(false)} onApply={(png,svg)=>{applyArtwork(png,"VectorLogo",svg);setVectoring(false);}}/>}
     <UnsavedGuard dirty={dirty} canSave={!disabledSave} onSave={to=>save(false,to)}/>
   </main>;
 }
