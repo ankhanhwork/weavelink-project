@@ -1,4 +1,5 @@
 import {useState} from "react";
+import {avatarColour} from "../../../lib/pipeline-card";
 import {Meter} from "./overview";
 import {LABEL,attention,live,tone,when,type Act,type Batch} from "./shared";
 
@@ -8,8 +9,6 @@ const sharing=(b:Batch)=>b.sew_together.filter(o=>o.fits).length;
 const QUICK={attention:attention,share:(b:Batch)=>sharing(b)>0} as const;
 const SORTS={closing:"Closing soonest",fill:"Most filled",size:"Largest"} as const;
 type Sort=keyof typeof SORTS;
-const COLOURS=["#2563eb","#7c3aed","#0891b2","#d97706","#16a34a","#db2777"];
-const avatar=(name:string)=>({background:COLOURS[[...name].reduce((n,c)=>n+c.charCodeAt(0),0)%COLOURS.length]});
 const initials=(name:string)=>name.split(/\s+/).slice(0,2).map(w=>w[0]??"").join("").toUpperCase();
 
 export function Actions({b,act,busy}:{b:Batch;act:Act;busy:string}){
@@ -23,7 +22,7 @@ export function Actions({b,act,busy}:{b:Batch;act:Act;busy:string}){
 
 function Card({b,open}:{b:Batch;open:(id:string)=>void}){
  return <article className={`pb-card${b.status==="Shortfall"?" is-overdue":""}`} onClick={()=>open(b.batch_id)}>
-  <div className="pb-card-head"><span className="pb-avatar" style={avatar(b.name)} aria-hidden="true">{initials(b.name)}</span>
+  <div className="pb-card-head"><span className="pb-avatar" style={{background:avatarColour(b.name)}} aria-hidden="true">{initials(b.name)}</span>
    <div><h3><button type="button" onClick={e=>{e.stopPropagation();open(b.batch_id);}}>{b.name}</button></h3><small>{b.fabric_color}{b.material?` · ${b.material}`:""}</small></div></div>
   <Meter b={b}/>
   <p className="pp-fig"><strong>{b.ready}</strong> / {b.target}{b.reserved?<>{" · "}<span>{`+${b.reserved} waiting`}</span></>:null} · <span>{`${b.members.length} orders`}</span></p>
