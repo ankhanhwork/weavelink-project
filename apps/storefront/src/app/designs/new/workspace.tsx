@@ -2,7 +2,7 @@
 import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import {useEffect,useRef,useState,useMemo} from "react";
 import type {CSSProperties,PointerEvent} from "react";
-import {configuration,checkPlacement,isSleeve,pilotStyles,printRegion,rotatedBox,shortcut,trimColours,validateConfiguration} from "../../../../../../packages/domain/design/model";
+import {configuration,checkPlacement,isSleeve,pilotStyles,printRegion,recentre,rotatedBox,shortcut,trimColours,validateConfiguration} from "../../../../../../packages/domain/design/model";
 import type {Configuration,Placement,PrintSide,Rules,Side,Trims} from "../../../../../../packages/domain/design/model";
 import {artworkMime} from "../../../../../../packages/domain/design/image-type";
 import {calibratedRules,previewSupport,previewTrimColours,surfaceFor} from "../../../../../../packages/domain/design/calibration";
@@ -145,6 +145,7 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
         const data=await api(`/api/designs/${id}${version?`?version=${version}`:""}`),d=data.design;
         if(d.product_id!==productId)throw new Error("The saved design belongs to a different product.");
         const config=configuration(d.configuration);
+        if(d.product_version_id!==model.rules.product_version_id)config.placements=recentre(config.placements,d.areas,model.rules.areas);
         setDraft(config);setSaved({design_id:id,design_version_id:d.design_version_id,version:d.current_version,product_version_id:d.product_version_id});setVersions(data.versions);
         setArtworks(config.placements.map(p=>({id:p.asset_id,url:`/api/designs/images/${p.asset_id}`,mime:"image/png",name:"Saved artwork",uploaded:p.asset_id,
           ...(p.original_asset_id?{original:{url:`/api/designs/images/${p.original_asset_id}`,mime:"image/png",uploaded:p.original_asset_id}}:{})})));
