@@ -96,3 +96,10 @@ S26 is a separate detail screen; S25 contains both Saved / Requested list states
 |---|---|---|---|
 | 1 | None. | No | Resolved |
 
+## Completion checklist
+
+- [x] Route, actor, module, priority, and mockup status are identified.
+- [x] Element fields, actions, validation, and data ownership are documented.
+- [x] Loading, empty, error and success states are documented.
+- [x] Navigation and acceptance scenarios are explicit.
+- [x] Responsive and accessibility requirements are documented in this screen.

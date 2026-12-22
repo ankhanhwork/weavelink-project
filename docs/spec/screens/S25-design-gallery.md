@@ -8,6 +8,7 @@
 | Priority | Must (MVP) for Saved; Could for Requested |
 | Belongs to module | [MFG-05](../specs/spec-MFG-05.md) |
 | Route | `/designs?tab=saved\|requested&product_id=&status=&page=&page_size=` (`/designs` defaults to Saved) |
+| Mockup image | img/S25-01-saved-designs.png (Saved); img/S25-02-requested-designs.png (Requested) |
 | Status | Resolved implementation specification; synced with the website 2026-12-22 |
 
 
@@ -19,7 +20,9 @@
 
 ## 2. Mockup
 
-![S25 screen mockup](img/S25-01-design-gallery.png)
+![S25 Saved tab mockup](img/S25-01-saved-designs.png)
+
+![S25 Requested tab mockup](img/S25-02-requested-designs.png)
 
 The image is historical; the live page adds a header band, filters and the card/table layout switch.
 
@@ -81,23 +84,16 @@ The image is historical; the live page adds a header band, filters and the card/
 
 Support 360px through desktop with labelled tabs, keyboard-operable cards/actions, visible focus, image alternatives, 4.5:1 contrast, 24px targets and aria-live states. Announce disabled Requested availability and distinguish lifecycle badges with text. Preserve tab/filters after recoverable errors.
 
-## 9. Confirmed decisions
-
-S25 holds both list states (Saved / Requested); S26 is the separate detail screen.
-
-
-## Owner decision 2026-11-23 — My designs review
-
-Where this differs from the text above, this section applies.
-
-- One record per design; its saved versions live inside the design (S20 Versions tab), not as separate rows.
-- Saved and Requested tabs offer the same two views, cards and table, with the choice kept for this browser.
-- Clicking a card or row opens the design's detail screen: the editor (S20) for the customer's own designs, the request detail (S26) for requests. There are no separate View, Edit, Versions or ••• actions.
-- The only button on a saved design is **Order**, which opens S30 (/orders/new?design_id=…). When the design was saved on an older product version, Order is replaced by "Product updated · open to re-save".
-- Lists use the shared table footer: rows per page where supported, "x–y of N" and numbered pages with the current page highlighted.
 ## 9. Open questions
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | None. | No | Resolved |
+| 1 | S25 holds both list states (Saved / Requested); S26 is the separate request detail screen. | No | Resolved |
 
+## Completion checklist
+
+- [x] Route, actor, module, priority, and mockup status are identified.
+- [x] Element fields, actions, validation, and data ownership are documented.
+- [x] Loading, empty, error and success states are documented.
+- [x] Navigation and acceptance scenarios are explicit.
+- [x] Responsive and accessibility requirements are documented in this screen.

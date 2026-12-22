@@ -99,3 +99,11 @@ Support 360px through desktop. Keep headings semantic, links keyboard-operable w
 - [Thanh Niên — Đồng phục DONY - Xưởng may đồng phục chuyên nghiệp, giá tốt](https://thanhnien.vn/dong-phuc-dony-xuong-may-dong-phuc-chuyen-nghiep-gia-tot-185250521140043262.htm)
 - [Dony LinkedIn overview](https://www.linkedin.com/company/dony-international-corporation/?originalSubdomain=vn) (provided by the user; not independently verified in this task)
 - [Dony Garment — products and services](https://donygarment.webflow.io/)
+
+## Completion checklist
+
+- [x] Route, actor, module, priority, and mockup status are identified.
+- [x] Element fields, actions, validation, and data ownership are documented.
+- [x] Loading, empty, error and success states are documented.
+- [x] Navigation and acceptance scenarios are explicit.
+- [x] Responsive and accessibility requirements are documented in this screen.

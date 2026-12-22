@@ -105,3 +105,11 @@ Support 360px through desktop. Keep headings semantic, contact links keyboard-op
 
 - [Thanh Niên — Đồng phục DONY - Xưởng may đồng phục chuyên nghiệp, giá tốt](https://thanhnien.vn/dong-phuc-dony-xuong-may-dong-phuc-chuyen-nghiep-gia-tot-185250521140043262.htm)
 - [Dony Yellow Pages listing](https://www.yellowpages.com.vn/listings/1187834433/cong-ty-tnhh-may-mac-dony.html)
+
+## Completion checklist
+
+- [x] Route, actor, module, priority, and mockup status are identified.
+- [x] Element fields, actions, validation, and data ownership are documented.
+- [x] Loading, empty, error and success states are documented.
+- [x] Navigation and acceptance scenarios are explicit.
+- [x] Responsive and accessibility requirements are documented in this screen.
