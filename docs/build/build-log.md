@@ -8328,3 +8328,21 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Storefront typecheck passed. Playwright on localhost in Edge verified both directions across the first and last slides, Enter, dot selection and the visible scene at 360 px (Vietnamese, touch emulation) and 1440 px (English). Desktop also passed autoplay resumption and the stacked layout with reduced motion.
 - Local UI checks only. No direct service operations or deployment. Physical phones and Safari remain untested.
 - 11:35 +07:00 · Thanh approved merging this change into `dev`. The branch base matched GitHub's `dev` at `eacd77aa` and `git diff --check` passed.
+
+## 2026-12-22 11:50 +07:00 · Thanh · dev-thanh-mobile-home
+
+- Mobile Storefront header and Home belief slides. `apps/storefront/src/app/store-navigation.tsx` opens the existing links from a menu button and closes on selection, outside interaction or Escape. `apps/storefront/src/app/globals.css` keeps phone controls on one row. `apps/storefront/src/app/home/story.css` lets highlighted text wrap with its punctuation, hides the blue strokes on phones and leaves room for the header and floating actions. This log records verification.
+- Storefront typecheck passed. Local Edge touch emulation at 360, 375 and 390 px covered English and Vietnamese slides. Checked three and five links with local session fixtures, keyboard focus after Escape, outside dismissal, navigation to Catalog and visible links at 1440 px.
+- Local UI checks only. No live sign-in, workflow runs or deployment. Physical phone and Safari checks remain open.
+
+## 2026-12-22 11:57 +07:00 · Thanh · dev-thanh-mobile-home
+
+- Fixed the Storefront menu showing My designs and My orders alongside Sign in when a stale cookie remained. `apps/storefront/src/app/layout.tsx` no longer infers sign-in from a cookie. `apps/storefront/src/app/store-navigation.tsx` uses the same session result as `packages/auth/src/account-menu.tsx`, which also clears the signed-in state on successful logout. This log records the correction to the earlier five-link preview.
+- Workspace typecheck and whitespace checks passed. On localhost, Edge showed three links for a guest. Playwright simulated pending, 401 and 503 responses with a stale cookie and verified the two personal links stayed hidden. A simulated successful session showed five links at 390 and 1366 px. Simulated sign-out restored three.
+- No live account changes, workflow runs or deployment. Live sign-in and physical phone testing remain open.
+
+## 2026-12-22 12:00 +07:00 · Thanh · dev-thanh-mobile-home
+
+- Restored a visible mobile row for guests with Home, Catalog and Contact. `apps/storefront/src/app/store-navigation.tsx` renders the menu toggle only for signed-in customers. `apps/storefront/src/app/globals.css` gives guest links equal widths and a gold underline on the current page. `apps/storefront/src/app/home/story.css` allows for the extra row above the belief slides. This log records the checks.
+- Storefront typecheck and whitespace checks passed. Local Edge at 390 px verified the underline on Home and Catalog. At 360 px the Vietnamese row and belief heading fit. Simulated expired and unavailable sessions showed only public links, a valid session showed the five-link mobile menu and desktop navigation, and logout restored the public links.
+- Local checks only. No live sign-in, workflow run or deployment. Physical devices remain untested.
