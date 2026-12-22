@@ -78,7 +78,7 @@ Last full automated run in the build log: `npm test` 498/498, typecheck and both
 | Task | Module · FR | Work | Status | Evidence (code · build log) | Open items |
 |---|---|---|---|---|---|
 | T01-1 | MFG-01 · FR-001–003 | Customer sign-up and email verification (link or 6-digit code) | Done | `apps/storefront/src/app/sign-up`, `verify-email`, `auth/callback`, `packages/auth/src/verification*.ts` · 2026-11-13 Supabase Auth; 2026-11-29 `dev-na-signup-verified-flow` | SF-UI-003 FAIL (BUG-25) |
-| T01-2 | MFG-01 · FR-004–006 | Sign-in and sign-out on both portals, staff invitation acceptance, role landing | Done, open items | `apps/storefront/src/app/login`, `apps/staff/src/app/staff/login`, `staff/invitation`, `packages/auth/src/security.ts` · 2026-11-25 `dev-ak-staff-acceptance` | SF-UAT-001, ST-UAT-001 not run; SF-REL-001, ST-REL-001 FAIL (BUG-39, BUG-40) |
+| T01-2 | MFG-01 · FR-004–006 | Sign-in and sign-out on both portals, staff invitation acceptance, role landing | Done, open items | `apps/storefront/src/app/login`, `apps/staff/src/app/staff/login`, `staff/invitation`, `packages/auth/src/security.ts` · 2026-11-25 `dev-ak-staff-acceptance` | ST-UAT-001 PASS on hosted Staff, SF-UAT-001 not run; SF-REL-001, ST-REL-001 FAIL (BUG-39, BUG-40) |
 | T01-3 | MFG-01 · FR-007–011 | Password recovery for both portals | Done | `forgot-password`, `reset-password` (both apps), `packages/auth/src/recovery-http.ts` · 2026-11-13 | — |
 | T01-4 | MFG-01 · FR-012–013 | In-app notifications S13 on both portals | Done, open items | `apps/*/src/app/notifications`, `packages/auth/src/notifications.ts` · 2026-12-20 "Quieter notifications" | SF-UI-006 FAIL |
 | T02-1 | MFG-02 · FR-001–003 | Profile view and edit (staff email change; customer email read-only) | Done, open items | `apps/*/src/app/profile`, `packages/auth/src/profile.ts` · 2026-11-25 `dev-ak-staff-acceptance` | C-09 customer email change |
@@ -141,7 +141,7 @@ Last full automated run in the build log: `npm test` 498/498, typecheck and both
 | TX-5 | Cross-cutting | Bring repo migrations and the live database into line | Not started | spec-sync §4.7 | C-21 |
 | TX-6 | Cross-cutting | Regenerate seed, SQLite schema and data checker for 102 tables, or keep the 2026-11 package | Not started | `check_data_package.py` FAIL | C-19 |
 | TX-7 | Cross-cutting | Update `tools/aut_cases.mjs` and the case registers to current tests | Not started | `node tools/aut_cases.mjs --check` fails (6 files unmapped) | C-24 |
-| TX-8 | Cross-cutting | UAT and final regression on the release commit (R10) | Not started | SF-UAT-001, ST-UAT-001 not run; C3-13 needs a rerun (QA Cycle 3) | — |
+| TX-8 | Cross-cutting | UAT and final regression on the release commit (R10) | Partial | [Staff UAT](../testing/test_evidence/staff/test_report.md#staff-uat-on-2026-12-22). ST-UAT-001–004 PASS. ST-UAT-005 hosted reads restored, local 503 recovery PASS. | Deploy and independently verify the BUG-50 UI fix. SF-UAT-001, independent acceptance and C3-13 rerun on the release SHA remain open. |
 
 ## 0.5 Traceability: module → FR → task → test case
 
@@ -150,7 +150,7 @@ Automated cases group `tests/*.test.mjs` files as mapped in [`tools/aut_cases.mj
 | Module | FR | Task | Automated case → test files | Other test cases (current result) |
 |---|---|---|---|---|
 | MFG-01 | FR-001–003 | T01-1 | SYS-AUT-002 → registration-http, verification, auth-http | SF-UI-003 FAIL; SQL `registration_limits`, `customer_verification`, `verification_delivery` |
-| MFG-01 | FR-004–006 | T01-2 | SYS-AUT-002 → auth, auth-http, auth-session-change, database; SYS-AUT-003 → scaffold, telemetry | SF-INT-001 PASS; SF-SEC-001 PASS; ST-SEC-002 PASS; ST-UI-006 PASS; ST-UI-001 PASS; SF-UAT-001, ST-UAT-001 NOT RUN; SF-REL-001, ST-REL-001 FAIL; SQL `identity_session`, `login_limits` |
+| MFG-01 | FR-004–006 | T01-2 | SYS-AUT-002 → auth, auth-http, auth-session-change, database; SYS-AUT-003 → scaffold, telemetry | SF-INT-001 PASS; SF-SEC-001 PASS; ST-SEC-002 PASS; ST-UI-006 PASS; ST-UI-001 PASS; SF-UAT-001 NOT RUN, ST-UAT-001–004 PASS (hosted, SHA unconfirmed); SF-REL-001, ST-REL-001 FAIL; SQL `identity_session`, `login_limits` |
 | MFG-01 | FR-007–011 | T01-3 | SYS-AUT-002 → auth-recovery-http | SF-UI-003 FAIL; ST-UI-006 PASS |
 | MFG-01 | FR-012–013 | T01-4 | SYS-AUT-002 → notifications | SF-UI-006 FAIL; SQL `design_notification_inbox` |
 | MFG-02 | FR-001–003 | T02-1 | ST-AUT-007 → staff-profile | SF-UI-006 FAIL; SF-E2E-002 PASS |
