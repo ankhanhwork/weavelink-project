@@ -4,7 +4,7 @@
 |---|---|
 | Status | Approved by Client, 2026-09-30; synced with the website 2026-12-22 (spec-sync step 5) |
 | Role | Single source for MVP release priority. Module specs, `docs/spec/docs/screen-list.md` and screen Priority fields use the same labels. |
-| Size | 12 modules, 53 use cases (52 active), 120 function IDs (114 active), 57 screens (54 on the website) |
+| Size | 12 modules, 53 use cases (52 active), 122 function IDs (116 active), 57 screens (54 on the website) |
 
 ## 1. Priority labels
 
@@ -57,7 +57,7 @@ After the initial scope baseline, Group B refined the MVP during detailed specif
 | M-1 | Customer sign-up, email verification, login, logout, password recovery | MFG-01 | S04–S07 | F-USER-001 → 011 | Email/password only; Supabase Auth sends the verification email (link or 6-digit code at `/verify-email`) and the reset email |
 | M-2 | Staff login and password recovery | MFG-01 | S08–S10 | F-USER-004, 005, 007 → 011 | Login routes each role to its workspace; invitation acceptance on `/staff/invitation` is Could (C-5) |
 | M-3 | Home, catalog, product detail | MFG-04 | S01, S14, S15 | F-PROD-001, 002 | Bilingual storytelling Home; catalog with filters, sort and pagination; detail with 360° view, tier prices and options |
-| M-4 | Self-design tool | MFG-05 | S20 | F-DES-001 → 003, F-DES-022 | Front/back, up to 5 artworks including text saved as images, mm placement, no-print zones checked in the editor, on Save and at ordering, immutable saved versions |
+| M-4 | Self-design tool | MFG-05 | S20 | F-DES-001 → 003, F-DES-022 | Front/back, up to 5 artworks including text saved as images, mm placement, printing down to the hem inside the garment outline, no-print zones checked in the editor, on Save and at ordering, immutable saved versions |
 | M-5 | Saved-design gallery | MFG-05 | S25 (Saved tab) | F-DES-004 (Saved) | Product and Status filters, grid or table; the Requested tab is Could (C-2) |
 | M-6 | Create order, quote, order summary | MFG-06 | S30, S33 | F-PAY-001 → 003 | Order alone; form prefilled from the latest order; 30-minute server quote; order keeps its own design files; the batch choice S31 is Should (SH-12) |
 | M-7 | Customer orders | MFG-06, MFG-07 | S34, S35 | F-ORD-001 → 004; F-PAY-007, F-PAY-008 | Order cards with progress and next step; digital-design and sample approval or revision; receipt confirmation; cancellation and cancellation requests (MFG-06 BR-013); 5-minute order timer for receipt auto-confirmation and overdue notices |
@@ -93,7 +93,7 @@ BR-019 allowed a shortened MVP: cancellation only before a deposit, no in-system
 | SH-1 | AI Compare | MFG-04 | S14, S15 | F-PROD-013 | 2–3 Published products of one garment type in the Dony AI chat; signed-in Customers only |
 | SH-2 | AI shopping assistance | MFG-04 | S14, S15 | F-PROD-014, F-PROD-015 | Signed-in questions about Published products and verified Dony shopping policies in the same chat; account conversation history and suggested questions |
 | SH-3 | AI virtual try-on | MFG-05 | S23 | F-DES-016 | Synthetic model photos for everyone; personal or camera photo only after explicit consent and where turned on; kept only while the page is open; can be downloaded; never a design asset or order attachment |
-| SH-4 | Background removal | MFG-05 | S21 | F-DES-014 | Review/apply/cancel; placement unchanged |
+| SH-4 | Artwork tools: background removal, vector logo, crop and erase | MFG-05 | S20, S21 | F-DES-014, F-DES-023, F-DES-024 | Remove a background automatically, by description, by painting or by solid colour; turn a logo into a vector (SVG) that staff can download; crop and erase by hand; review/apply/cancel; placement unchanged; ten AI edits per Customer and day |
 | SH-5 | Mockups | MFG-05 | S22 | F-DES-015 | 3D model with 360° turn and shaped views for modelled garment styles, calibrated photos for the others; approval PDF |
 | SH-6 | Keyword search and Product Finder | MFG-04 | S14 | F-PROD-003, 012 | |
 | SH-7 | Profile and change password | MFG-02 | S11, S12 | F-PROF-001 → 005 | Both portals; email change for staff only |
@@ -145,6 +145,7 @@ These labels differ from the scope approved on 2026-09-30. They follow the modul
 | S31 Batch choice (F-MER-001 → 003) | Could (C-8 Order merge) | Should (SH-12) | Screen spec S31 relabelled when S31 became the Order alone / Join a batch step of Batch v5 (2026-12-22) |
 | Cancellation requests, refunds, receipt timer, Overdue notice (MFG-06 FR-007, FR-008) | Could (C-6) | Must (M-7) | MFG-06 BR-019 retired: the website runs only the full rules on the order path |
 | No-print zone check (F-DES-022) | — (new) | Must (M-4) | DBIZ3 extension added with MFG-05 FR-022 |
+| Vector logo (F-DES-023), crop and erase (F-DES-024) | — (new) | Should (SH-4) | DBIZ3 extensions added with MFG-05 FR-023, FR-024 (2026-12-22) |
 | Dony AI history (F-PROD-015), categories S52 (F-PROD-016), Sales product list S53 (F-PROD-017) | — (new) | Should | DBIZ3 extensions in MFG-04 |
 | Customer accounts S51 (F-ACC-009), case page S54 (F-SALES-009), customer directory and profile S55/S56 (F-SALES-010), design-request triage S57 | — (new) | Could | DBIZ3 extensions in MFG-03, MFG-08 and MFG-05 |
 | S02 About Dony | Should | Should — removed 2026-12-20 | Owner removed the page (spec-sync C-01) |

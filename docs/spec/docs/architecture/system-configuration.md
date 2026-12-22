@@ -18,7 +18,7 @@ flowchart TD
     StaffAPI --> Storage
     Cron["pg_cron jobs in the database"] --> DB
     StoreAPI --> ShopAI["n8n: Dony AI workflow"]
-    StoreAPI --> Segment["n8n: background-removal workflow"]
+    StoreAPI --> Segment["n8n: background-removal and logo-redraw workflow"]
     StoreAPI --> TryOn["n8n: personal try-on workflow<br/>only when turned on"]
     StaffAPI --> Explainer["n8n: Analytics Explainer workflow"]
     ShopAI --> Models["OpenAI models;<br/>Pinecone policy index"]
@@ -39,7 +39,7 @@ flowchart TD
 | n8n workflows | AI processing only, called by the application server with a shared header secret; no database access and no business writes | MFG-04, 05, 11 |
 
 - **No payment gateway.** Payment attempts and their simulated outcomes are recorded by the Storefront and Staff route handlers (MFG-06). Nothing contacts a bank or VNPay.
-- **No business email.** Order, design, contract, batch and configuration events become in-app notifications. Supabase Auth sends only account email (MFG-01, MFG-02, MFG-03).
+- **Email.** Order, design, contract, batch and configuration events become in-app notifications. Supabase Auth sends the account emails (MFG-01, MFG-02, MFG-03). Order placed and delivery verified also send an email from the project mailbox, set by the server environment variables `SMTP_USER` and `SMTP_PASSWORD` in both apps; without them these two emails are off (owner decision 2026-12-22).
 - **Batches have no scheduler.** The system opens, counts, closes and rolls over batches when a batch page or the S31 option list is read; Sales Admin confirms, extends or cancels a batch, and production never starts automatically (MFG-10).
 - **Analytics.** The Storefront records signed-in Customer product-entry and intent events; committed order events come from the timeline. S47 reads these through one shared metric layer that keeps result snapshots with their definitions and coverage; exports and AI answers use saved results from the same layer. AI chats are stored in the application database per Sales Admin account. Neither analytics nor AI is on the order or payment path (MFG-11).
 - **Backup and restore are not offered** on the current Supabase plan (MFG-12 FR-003..FR-005 retired); S49 says so.

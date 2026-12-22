@@ -144,6 +144,8 @@ Ops apply to persisted logical records. Entity names follow `data/01-entity-dict
 | F-DES-021 Staff reply (retired 2026-12-20) | StaffReply | R | `spec-MFG-05.md §5 FR-021`; legacy rows read-only |
 | F-DES-022 No-print zone check | PrintShape | R | `spec-MFG-05.md §5 FR-022` |
 | F-DES-022 No-print zone check | DesignPlacement | R | `spec-MFG-05.md §5 FR-022` |
+| F-DES-023 Vector logo | Asset | C,R | `spec-MFG-05.md §5 FR-023`; print PNG and linked SVG |
+| F-DES-024 Crop and erase | Asset | C,R | `spec-MFG-05.md §5 FR-024` |
 | F-DES-010 Publish final design | FinalDesignFile | C,U | `spec-MFG-05.md §6 FinalDesignFile`; `design_version_mockups` |
 | F-DES-013 Cancel request | DesignServiceCancellation | C,U | `spec-MFG-05.md §6 DesignServiceCancellation`; cancellation after assignment |
 | F-DES-013 Cancel request | PaymentTransaction | C | `spec-MFG-05.md §6 DesignServiceCancellation`; simulated SERVICE_FEE payment |

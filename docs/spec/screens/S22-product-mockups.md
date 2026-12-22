@@ -18,7 +18,7 @@
 
 - **3D model** for the modelled styles (polo, crew-neck T-shirt, short-sleeve shirt, sports shirt): drag or use the slider/arrow keys to turn 360°, plus four "Shaped" views (Front, Back, Left side, Right side · Shaped). Artworks are locked by default; unlocking one lets the Customer drag or resize it on the model.
 - **360° photos** for styles with a spin photo set.
-- **Calibrated photos** for other styles ("Deterministic 2D photo mockup: appearance only, not colour, size, fit or manufacturing proof. No AI request.").
+- **Calibrated photos** for other styles ("Deterministic 2D photo mockup: appearance only, not colour, size, fit or manufacturing proof. No AI request."). Polo collar and cuff colours are shown on these photos too.
 
 **The user leaves this screen when:** They switch to Design or Try on, or save from the header.
 

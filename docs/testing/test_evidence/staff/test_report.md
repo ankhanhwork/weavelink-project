@@ -2,17 +2,19 @@
 
 [Plan](../../test_plan.md) · [System report](../../test_report.md) · [Cases](test_cases.md) · [Defects](bug_report.md)
 
-**Draft.** Latest hosted check on 2026-12-22. Release SHA and independent acceptance pending.
+**Developer retest complete.** [Production release findings and 15 screenshots](03_e2e/ST-E2E-004_production-release/run-001_2026-12-22/result.md) · [PR #205](https://github.com/ankhanhwork/weavelink-project/pull/205) merged into main at `91f94c12`. Both Vercel deployments succeeded. [Self-verification](03_e2e/ST-E2E-004_production-release/run-002_2026-12-22/result.md) passed for all 12 fixes across the two Production runs. Codex performed the checks for Thanh. The formal status remains Resolved pending independent review.
 
 ## Local regression on 2026-12-22
 
+**Release candidate** · [ST-E2E-003 run-003 and local captures](03_e2e/ST-E2E-003_local-staff-regression/run-003_2026-12-22/result.md) at `1ae5be3d` passed 537 automated checks and six Edge cases. The 14 local screenshots cover the twelve fixes and are stored beside the report. The deployed main commit has the same Git tree.
+
 [Initial run](03_e2e/ST-E2E-003_local-staff-regression/run-001_2026-12-22/result.md) · [Retest and screenshot checklist](03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md) · [Defects](bug_report.md)
 
-The seven earlier fixes (BUG-34–38, BUG-40, BUG-50) and five new fixes (BUG-51–55) are **Resolved** on the local build at `493814dc`. All 532 automated tests, 6 browser cases and 26 role/screen checks passed. Each screen was checked at two widths. Screenshots and independent verification remain pending. Historical failures and hosted results below retain their original outcomes.
+The seven earlier fixes (BUG-34–38, BUG-40, BUG-50) and five new fixes (BUG-51–55) are **Resolved** on the local build at `493814dc`. All 532 automated tests, 6 browser cases and 26 role/screen checks passed. Each screen was checked at two widths. Historical failures and hosted results below retain their original outcomes.
 
 ## Staff UAT on 2026-12-22
 
-The first [Production](https://weavelink-staff.vercel.app/) run passed 4/5 cases. After the database update, [ST-UAT-005 run-002](04_uat/ST-UAT-005_quote-history/run-002_2026-12-22/result.md) confirmed successful reads for both roles. Local 503 recovery also passed. The latest results cover 5/5 selected cases across these environments. The new error message and Retry button still need deployment and independent review.
+The first [Production](https://weavelink-staff.vercel.app/) run passed 4/5 cases. After the database update, [ST-UAT-005 run-002](04_uat/ST-UAT-005_quote-history/run-002_2026-12-22/result.md) confirmed successful reads for both roles. Local 503 recovery also passed. The latest results cover 5/5 selected cases across these environments. [Production run-003](04_uat/ST-UAT-005_quote-history/run-003_2026-12-22/result.md) passed with a simulated failure followed by a successful real retry. Independent acceptance remains open.
 
 | Case and evidence | Outcome | Business observation |
 |---|---|---|
@@ -20,7 +22,7 @@ The first [Production](https://weavelink-staff.vercel.app/) run passed 4/5 cases
 | [ST-UAT-002](04_uat/ST-UAT-002_sales/run-001_2026-12-22/result.md) | PASS | Sales can return to three assigned list rows, find a product by SKU and view contracts without edit controls. |
 | [ST-UAT-003](04_uat/ST-UAT-003_sales-admin/run-001_2026-12-22/result.md) | PASS | Sales Admin sees Lead In, product and contract controls, payment transactions and Analytics. |
 | [ST-UAT-004](04_uat/ST-UAT-004_system-admin/run-001_2026-12-22/result.md) | PASS | System Admin filtered nine employees to four matching Sales rows and opened the invitation form without sending it. |
-| [ST-UAT-005](04_uat/ST-UAT-005_quote-history/run-002_2026-12-22/result.md) | PASS | [Initial 503](04_uat/ST-UAT-005_quote-history/run-001_2026-12-22/result.md) resolved for both hosted reads. Failure recovery checked on localhost. |
+| [ST-UAT-005](04_uat/ST-UAT-005_quote-history/run-003_2026-12-22/result.md) | PASS | [Initial 503](04_uat/ST-UAT-005_quote-history/run-001_2026-12-22/result.md) resolved. Production read and recovery retested on `91f94c12`. |
 
 Codex ran the browser tasks on Windows Edge 159 at 1440 × 900 in English, outside a release cycle. The deployed SHA was unavailable. Demo accounts, one guest case, no business submissions. Each role returned to login with a 401 session check. One extra Sales diagnostic browser stalled and was closed without confirmed server logout. Counts are by business case, including one exploratory check. Independent member acceptance, write paths, cross-account isolation, mobile and release regression remain open.
 
@@ -53,8 +55,8 @@ R6-1 · 10 Staff checks passed including the [ST-07 correction](bug_report.md#r6
 |---|---|---|---|---|---|---|
 | Automated | 9 | 9 | 0 | 0 | 0 | ST-AUT-001–009 PASS at `b68bc51` (C3-13); shared SYS-AUT-001–005 PASS, 457/457 tests. The known Staff build warning (`product-images.ts:65`) remains. Map: [tools/aut_cases.mjs](../../../../tools/aut_cases.mjs) |
 | Integration | 4 | 4 | 0 | 0 | 0 | ST-INT-001 to 004 PASS at `b68bc51` (C3-13). Shared SYS-INT-001 to 003 PASS there too. Scripts in [tests/integration/](../../../../tests/integration/) |
-| E2E | 3 | 1 | 1 | 0 | 1 | [ST-E2E-003](03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md) PASS on localhost. ST-E2E-001 (Sales Admin) FAIL by a script error, hosted Production `main` `67656555`, read-only, 2026-12-21; needs a retest. ST-E2E-002 (Sales) not run. Shared cases, counted under SYS: SYS-E2E-001 and SYS-E2E-002 PASS at `b68bc51` (C3-13). Scripts in [tests/e2e/](../../../../tests/e2e/) |
-| UAT | 5 | 5 | 0 | 0 | 0 | [Staff, 2026-12-22](#staff-uat-on-2026-12-22). BUG-50 UI fix tested locally. Deployment and independent acceptance pending. |
+| E2E | 4 | 2 | 1 | 0 | 1 | [ST-E2E-004](03_e2e/ST-E2E-004_production-release/run-001_2026-12-22/result.md) PASS on Production. [ST-E2E-003](03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md) PASS on localhost. ST-E2E-001 (Sales Admin) FAIL by a script error, hosted Production `main` `67656555`, read-only, 2026-12-21; needs a retest. ST-E2E-002 (Sales) not run. Shared cases, counted under SYS: SYS-E2E-001 and SYS-E2E-002 PASS at `b68bc51` (C3-13). Scripts in [tests/e2e/](../../../../tests/e2e/) |
+| UAT | 5 | 5 | 0 | 0 | 0 | [Staff, 2026-12-22](#staff-uat-on-2026-12-22). BUG-50 UI fix deployed and retested. Independent acceptance pending. |
 | UI and accessibility | 6 | 2 | 3 | 0 | 1 | Cycle 4 at `8e1c2d7` (2026-12-21, local): ST-UI-006 PASS; ST-UI-002 to ST-UI-004 FAIL on BUG-34 to BUG-38 ([defects](bug_report.md)); ST-UI-005 not run, waiting for the lead (System Admin scope). Staff pages with customer data are scanned with `--private`. ST-UI-001 (Thanh) PASS 5/5, hosted Production `main` `67656555`, read-only, 2026-12-21: sign-in screens only |
 | Authorization | 2 | 2 | 0 | 0 | 0 | ST-SEC-002 (signed out) PASS 21/21, hosted Production `main` `67656555`, read-only, 2026-12-21. ST-SEC-001 PASS 22/22 at `b68bc51`: two Sales users cannot see or change each other's customer, nor a lead without an owner. Other roles are covered only by refusals inside the integration cases |
 | Performance | 1 | 1 | 0 | 0 | 0 | ST-PERF-001 is a one-visitor observation of the hosted sign-in screens. No load test of Staff is recorded |

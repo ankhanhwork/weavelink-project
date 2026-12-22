@@ -16,7 +16,7 @@ Use cases synced with the module specs, the [function list](../function-list.md)
 | UC-M06 | Manage profile | Member | None | UC-M05, UC-M07, UC-M08 | MFG-02/F-PROF-001, MFG-02/F-PROF-002, MFG-02/F-PROF-003, MFG-02/F-PROF-004, MFG-02/F-PROF-005 |
 | UC-M07 | Edit Profile | Member | None | — | MFG-02/F-PROF-002, MFG-02/F-PROF-003 |
 | UC-M08 | Change password | Member | None | — | MFG-02/F-PROF-004, MFG-02/F-PROF-005 |
-| UC-C01 | Design product | Customer | System (no-print zone check); AI workflow service (background removal, try-on) | — | MFG-05/F-DES-001, MFG-05/F-DES-002, MFG-05/F-DES-003, MFG-05/F-DES-014, MFG-05/F-DES-015, MFG-05/F-DES-016, MFG-05/F-DES-022 |
+| UC-C01 | Design product | Customer | System (no-print zone check); AI workflow service (background removal, logo redraw, try-on) | — | MFG-05/F-DES-001, MFG-05/F-DES-002, MFG-05/F-DES-003, MFG-05/F-DES-014, MFG-05/F-DES-015, MFG-05/F-DES-016, MFG-05/F-DES-022, MFG-05/F-DES-023, MFG-05/F-DES-024 |
 | UC-C02 | Product Customization | Customer | None | UC-C01, UC-C03, UC-C04 | MFG-05/F-DES-001, MFG-05/F-DES-002, MFG-05/F-DES-003 |
 | UC-C03 | View designs and design requests (formerly View designs and review shared versions) | Customer | Lead's Sales owner / Sales Admin (unchanged-import confirmation) | — | MFG-05/F-DES-004, MFG-05/F-DES-020; retired: MFG-05/F-DES-017, MFG-05/F-DES-018 |
 | UC-C04 | Request design service | Customer | Lead's Sales owner / Sales Admin (complexity assessment); System (in-app notifications) | — | MFG-05/F-DES-005, MFG-05/F-DES-006, MFG-05/F-DES-007, MFG-05/F-DES-008, MFG-05/F-DES-012, MFG-05/F-DES-013 |
@@ -76,4 +76,4 @@ Use cases synced with the module specs, the [function list](../function-list.md)
 | MFG-12 System Operations | 3 | 2 | UC-S09, UC-S10 (retired), UC-S11 |
 | **Total** | **53** | **52** | |
 
-Each of the 120 function IDs appears in the use case named in its function-list row. Composite use cases repeat the functions of the use cases they include; F-PROD-016 (categories) and F-DA-006 (prompt analysis) belong to the composite use cases UC-C23 and UC-C20 themselves. F-CONTR-005 (Ready contract notice) belongs only to UC-C10.
+Each of the 122 function IDs appears in the use case named in its function-list row. Composite use cases repeat the functions of the use cases they include; F-PROD-016 (categories) and F-DA-006 (prompt analysis) belong to the composite use cases UC-C23 and UC-C20 themselves. F-CONTR-005 (Ready contract notice) belongs only to UC-C10.

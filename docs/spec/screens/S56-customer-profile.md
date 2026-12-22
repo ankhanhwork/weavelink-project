@@ -34,7 +34,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | 4 | Contact & billing | Facts | "From the latest order:" Contact email, Contact phone, Recipient, Recipient phone, Shipping address, Billing address, Tax ID; "Contact details appear after the first order." | Yes | — |
 | 5 | Current orders | List | Order, Product, Status, Value, Placed; "No order is in progress." | Yes | — |
 | 6 | Order history | Table | 6 latest; "Showing the 6 latest. See all orders in" the pipeline; cancelled orders show "Cancelled by the customer" and "Paid (simulated)"; "This customer has not placed an order." | Yes | — |
-| 7 | Designs | Gallery | Saved or delivered designs (Customer uploaded, Customer provided, Dony design, Dony technical adjustment); opening one shows Front / Back, Material, Colour, Print method, Artwork placements, Artwork files, Design request, "Orders using this design"; "This customer has no saved or delivered design." | Yes | Same visibility as the customer's own S25. |
+| 7 | Designs | Gallery | Saved or delivered designs (Customer uploaded, Customer provided, Dony design, Dony technical adjustment); opening one shows Front / Back, Material, Colour, Print method, Artwork placements (a vector logo also offers "Download SVG", MFG-05 FR-023), Artwork files, Design request, "Orders using this design"; "This customer has no saved or delivered design." | Yes | Same visibility as the customer's own S25. |
 | 8 | Design requests | List | Requests and status; "No design request." | Yes | — |
 | 9 | Payments | Table | Deposit, Balance, Design fee, Refund; Paid; "Showing the 10 latest payments and refunds."; "No payment yet." | Yes | Simulated payments. |
 
