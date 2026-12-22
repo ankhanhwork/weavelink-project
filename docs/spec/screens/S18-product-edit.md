@@ -7,83 +7,71 @@
 | Actor | Sales Admin |
 | Priority | Should (MVP) |
 | Belongs to module | [MFG-04](../specs/spec-MFG-04.md) |
-| Route | `/admin/products/{product_id}/edit` |
+| Route | `/admin/products/{product_id}/edit?from={list url}` |
 | Mockup image | img/S18-01-product-edit.png |
-| Status | Resolved implementation specification |
+| Status | Resolved implementation specification; synced with the website 2026-12-22 |
 
 
 ## 1. Purpose
 
-**Shown when:** A Sales Admin edits a Dony-owned configurable garment base using version checks. Publishing requires all required production and design-rule fields; submitted order snapshots remain unchanged. The record is not finished-goods inventory. All identifiers and permissions come from the server session; list filters are allowlisted and recoverable failures preserve entered values.
+**Shown when:** A Sales Admin opens a product from S16. The page is the shared product editor ("Edit product", "Edit how this product is sold, printed and produced.") with the same six tabs as S17, loaded with the current version.
 
-**The user leaves this screen when:** An authorized action in section 5 succeeds, the user follows a role-allowed global route, or they return to the validated originating route.
+**The user leaves this screen when:** They go back to products, or open the Printing tab directly through S19.
 
 ## 2. Mockup
 
-![Screen mockup](img/S18-01-product-edit.png)
+![S18 screen mockup](img/S18-01-product-edit.png)
 
-The mockup illustrates the defined workflow. Fictional sample values do not replace the field, lifecycle and release-scope rules below.
+The image is historical; written requirements take precedence.
 
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Screen heading | Heading | Product Edit | Yes | Static route title. |
-| 2 | Route | Navigation target | /admin/products/{product_id}/edit | Yes | Access checked on server. |
-| 3 | product_id | Field / control | UUID, required | As specified | Current Dony-owned product base. |
-| 4 | name/sku/category | Field / control | string, required | As specified | Same constraints as S17; SKU unique across Dony's single product catalogue. |
-| 5 | unit_price_vnd | Field / control | integer, required | As specified | Nonnegative integer VND. |
-| 6 | supported options/capacity | Field / control | arrays/integer | As specified | Current product rules; max_units_per_order 1..10000. |
-| 7 | expected_version | Field / control | version, required | As specified | Stale edit returns 409. |
-| 8 | quote consequence | Field / control | server state | As specified | Rule changes invalidate old quote for review; submitted snapshots unchanged. |
-| 9 | Save changes | Action | Check expected_version; persist changes; invalidate/requote affected unsubmitted quote. | Available when authorized | Destination: S16 |
-| 10 | Edit design rules | Action | Open rules editor. | Available when authorized | Destination: S19 |
-| 11 | Cancel | Action | Discard edits. | Available when authorized | Destination: S16 |
+| 1 | Heading | Heading | "Catalog / Products / Edit", product name, status badge, "Version {n} · Made to order" | Yes | — |
+| 2 | Tabs | Tabs | Basics, Pricing, Sizes colours fabrics, Printing, Images, Production — fields as S17 | Yes | Same validation as S17. |
+| 3 | Catalog preview | Panel | "How the product appears in the catalog." with the selected cover | Yes | — |
+| 4 | Save changes | Action | Save with `expected_version`; a Published product stays Published | Yes | 409 `VERSION_CONFLICT` offers "Reload current version" ("Reload authoritative data and discard unsaved edits?"). |
+| 5 | Publish / Hide / Archive | Actions | By status, as on S16 | Conditional | Confirmation. |
+| 6 | Delete draft permanently | Action | Only never-published unused Drafts | Conditional | Confirmation "Permanently delete this never-published Draft?". |
+| 7 | Back to products | Link | S16 with `from` | Yes | Unsaved-changes guard. |
 
 ## 4. States
 
-**Loading, access, errors and retry:** Show a labelled Loading state while reads resolve. A missing or inaccessible route returns a safe 401/403/404 without disclosing protected records. Error states show the API code, message, field_errors and request_id while preserving safe input. Retry transient reads; retry a mutation only with the original idempotency key and identical payload. Preserve safe user input after recoverable failures.
-
 | State | What the user sees | Trigger |
 |---|---|---|
-| Empty | Not applicable to this single-record route; a missing or inaccessible record uses Forbidden/not found. | The route identifies one record. |
-| Success | Refresh the committed Product Edit data and show the next action permitted by its lifecycle and actor. | Valid action commits |
-| Conflict | The Product Edit data or lifecycle changed concurrently; reload authoritative state and do not replay a stale mutation. | Stale version, duplicate or invalid lifecycle transition |
+| Loading | "Loading product…" | Read pending |
+| Not found | Error with Retry / Back | Unknown product |
+| Saved | Version increases; message. | Save succeeds |
+| Conflict | Reload current version. | 409 |
+
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Save changes | Activate | Check expected_version; persist changes; invalidate/requote affected unsubmitted quote. | S16 |
-| 2 | Edit design rules | Activate | Open rules editor. | S19 |
-| 3 | Cancel | Activate | Discard edits. | S16 |
-
-Portal: Sales Admin. Route: /admin/products/{product_id}/edit. Back preserves the originating route and filters. 
-
-### Production-rule navigation
-
-After MFG-10 activation, the existing Edit design rules action opens [S19](S19-product-design-rules.md) to maintain merge-enabled products, the per-product small-order threshold, production-type/material identities and shared garments-per-working-day capacity profile. Keep these controls in the rules editor rather than creating duplicate product settings on S46. Preserve product identity, version and return context.
+| 1 | Save changes | Activate | Save a new version; designs saved on the old version become "Product updated" (MFG-05 BR-015). | S18 |
+| 2 | Status actions | Confirm | Change status. | S18 / S16 after delete |
+| 3 | Back to products | Activate | Navigate. | S16 |
 
 ## 6. Screen-level rules
 
 | Rule ID | Rule | Source |
 |---|---|---|
-| SR-001 | Check access and ownership on the server; never trust submitted customer, company, role, price, stage or provider status. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
+| SR-001 | Check access and ownership on the server; never trust submitted customer, role, price, stage or status values. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
-| SR-003 | Apply the owning module's lifecycle and validation rules; preserve immutable submitted snapshots and design versions. | Project baseline |
-| SR-004 | Use documented project assumptions; do not invent factual company, author, client-approval or course identifiers. | Project baseline |
+| SR-003 | Sales Admin only; every save checks the expected version. | MFG-04 |
 
 ### Acceptance scenarios
 
-1. A current-version update saves and increments product version; stale version returns 409.
-2. Changed rules invalidate affected unsubmitted quote for explicit review; signed/submitted snapshots remain unchanged.
+1. Saving with a stale version returns 409 and offers to reload.
+2. Saving a Published product increases its version and keeps it Published.
+3. Delete draft permanently is not offered for a product that was ever published.
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-04/F-PROD-007 | **Update Product** — Render an authorized product edit model with current version. |
-| MFG-04/F-PROD-008 | **Update Product** — Update allowlisted product fields atomically with expected-version checks. |
-
+| MFG-04/FR-004..FR-011 | Edit, version and change the status of a product. |
 
 ## 8. Responsive and accessibility notes
 
@@ -94,13 +82,6 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
 | 1 | No unresolved screen behavior questions remain; routes, fields, permissions, and defaults are resolved in this specification and its linked module requirements. | No | Resolved |
-
-
-## Owner decision 2026-11-23 — catalogue restructure
-
-Applies MFG-04 section 5.6; where this differs from text above, this section applies.
-
-- Edit accepts the same sub-category, industry, audience and style fields as S17 under the expected-version check.
 
 ## Completion checklist
 

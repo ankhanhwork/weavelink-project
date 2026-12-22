@@ -485,8 +485,8 @@ For the Should analytics extension, S15 contributes a validated `product_viewed`
 | S17 | Product creation | Should | `screens/S17-product-create.md` |
 | S18 | Product edit/archive | Should | `screens/S18-product-edit.md` |
 | S19 | Design rules: garment surfaces and no-print zones | Could | `screens/S19-product-design-rules.md` |
-| — | Category management (`/admin/products/categories`) | Should | Screen spec to be added in step 2 |
-| — | Sales product list (`/consultant/products`) | Should | Screen spec to be added in step 2 |
+| S52 | Category management (`/admin/products/categories`) | Should | `screens/S52-product-categories.md` |
+| S53 | Sales product list (`/consultant/products`) | Should | `screens/S53-sales-products.md` |
 
 ## 8. Success criteria (mandatory)
 
