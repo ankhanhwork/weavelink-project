@@ -5,81 +5,66 @@
 | Screen ID | `S50` |
 | Screen name | System Log Viewer |
 | Actor | System Admin |
-| Priority | Won't (MVP) |
+| Priority | Won't (MVP); released on the website |
 | Belongs to module | [MFG-12](../specs/spec-MFG-12.md) |
-| Route | `/system/logs` |
+| Route | `/system/logs` (menu "System logs") |
 | Mockup image | img/S50-01-system-logs.png |
-| Status | Resolved implementation specification |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). |
 
 
 ## 1. Purpose
 
-**Shown when:** The System Admin searches append-only, redacted audit events by severity, date range and allowlisted event fields. Severity is INFO, WARN or ERROR; entries cannot be edited or deleted. All identifiers and permissions come from the server session; list filters are allowlisted and recoverable failures preserve entered values.
+**Shown when:** The System Admin opens System logs: "Read-only audit events from the last 365 days. Passwords, tokens and card data are never recorded."
 
-**The user leaves this screen when:** An authorized action in section 5 succeeds, the user follows a role-allowed global route, or they return to the validated originating route.
+**The user leaves this screen when:** They open a target or follow a staff-menu link.
 
 ## 2. Mockup
 
-![Single-Dony System Console with redacted read-only audit events](img/S50-01-system-logs.png)
+![S50 screen mockup](img/S50-01-system-logs.png)
 
-This regenerated view follows the adjacent Staff Accounts System Console. Sample identities and records are synthetic; buyer context is descriptive event data, not a manufacturer tenant or authorization scope.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Screen heading | Heading | System Log Viewer | Yes | Static route title. |
-| 2 | Route | Navigation target | /system/logs | Yes | Access checked on server. |
-| 3 | level | Field / control | enum, optional | As specified | INFO, WARN, ERROR only; derived server-side, no DEBUG selector. resolved log rule |
-| 4 | date_from/date_to | Field / control | ISO-8601 timestamps, optional | As specified | Range validated; UTC stored, Asia/Ho_Chi_Minh displayed; max range policy enforced. |
-| 5 | search_query | Field / control | trimmed string, optional | As specified | Search allowlisted actor/target/action/request_id fields only. |
-| 6 | buyer_organization_id/target_id/action/outcome | Field / control | allowlisted filters | As specified | System Admin only; optional organization is event context, not a tenant; redact sensitive target details and secrets. |
-| 7 | audit row | Field / control | read-only event | As specified | Actor, company, target, action, outcome, request_id, timestamp. Append-only. |
-| 8 | retention | Field / control | 365 days | As specified | Expired audit events are not returned. |
-| 9 | Search logs | Action | Query append-only redacted events by allowlisted filters. | Available when authorized | Destination: S50 |
-| 10 | Open target | Action | Navigate only when current System Admin is authorized for target; otherwise show redacted event detail here. | Available when authorized | Destination: authorized detail or S50 |
-| 11 | Configuration | Action | Open settings and operations. | Available when authorized | Destination: S49 |
+| 1 | Heading | Heading | "System / Logs"; "System Log Viewer" | Yes | — |
+| 2 | Filters | Toolbar | Search "Actor, action, target or request ID"; Date range; Level ("All levels", INFO, WARN, ERROR); Action ("All actions"); Outcome ("All outcomes", Succeeded, Rejected, Failed); "Clear filters" | No | Last 365 days only. |
+| 3 | Audit events table | Table | Time, Level, Actor, Action, Target, Outcome, Request ID; "Show" / "Hide" details (Target ID, Buyer org ID, Details); "Open target" | Yes | — |
 
 ## 4. States
 
-**Loading, access, errors and retry:** Show a labelled Loading state while reads resolve. A missing or inaccessible route returns a safe 401/403/404 without disclosing protected records. Error states show the API code, message, field_errors and request_id while preserving safe input. Retry transient reads; retry a mutation only with the original idempotency key and identical payload. Preserve safe user input after recoverable failures.
-
 | State | What the user sees | Trigger |
 |---|---|---|
-| Empty | Show no audit events for the allowlisted query and preserve query filters. | Screen has no eligible or matching record |
-| Success | Refresh the committed System Log Viewer data and show the next action permitted by its lifecycle and actor. | Valid action commits |
-| Conflict | The System Log Viewer data or lifecycle changed concurrently; reload authoritative state and do not replay a stale mutation. | Stale version, duplicate or invalid lifecycle transition |
+| Loading | "Loading logs…" | Read pending |
+| Empty | "No audit events match these filters." | Filters |
+| Unavailable | "Logs are unavailable." with "Retry" | Read error |
+
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Search logs | Activate | Query append-only redacted events by allowlisted filters. | S50 |
-| 2 | Open target | Activate | Navigate only when current System Admin is authorized for target; otherwise show redacted event detail here. | authorized detail or S50 |
-| 3 | Configuration | Activate | Open settings and operations. | S49 |
-
-Portal: System Admin. Route: /system/logs. Back preserves the originating route and filters. 
+| 1 | Show / Hide | Activate | Expand details | S50 |
+| 2 | Open target | Activate | Opens the related page where one exists (e.g. Configuration) | S49 |
 
 ## 6. Screen-level rules
 
 | Rule ID | Rule | Source |
 |---|---|---|
-| SR-001 | Check access and ownership on the server; never trust submitted customer, company, role, price, stage or provider status. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
+| SR-001 | Check access and ownership on the server; never trust submitted customer, role, price, stage or status values. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
-| SR-003 | Apply the owning module's lifecycle and validation rules; preserve immutable submitted snapshots and design versions. | Project baseline |
-| SR-004 | Use documented project assumptions; do not invent factual company, author, client-approval or course identifiers. | Project baseline |
+| SR-003 | System Admin only; read-only. | MFG-12 |
+| SR-004 | Secrets, passwords, tokens and card data are never logged or shown. | MFG-12 |
 
 ### Acceptance scenarios
 
-1. Audit row contains actor/company/target/action/outcome/request id/time without password/token/card data.
-2. Search respects date/level filters and 365-day retention; log entries cannot be edited or deleted.
+1. Filtering Outcome = Rejected lists only rejected events.
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-12/F-SYS-001 | **System Logs** — Display paginated redacted audit events with allowlisted filters and default last-30-day UTC range. |
-| MFG-12/F-SYS-002 | **System Logs** — Search redacted audit events by text, allowlisted fields, severity, date and pagination. |
-
+| MFG-12 | Audit log viewer. |
 
 ## 8. Responsive and accessibility notes
 
@@ -89,13 +74,12 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | No unresolved screen behavior questions remain; routes, fields, permissions, and defaults are resolved in this specification and its linked module requirements. | No | Resolved |
+| 1 | None. | No | Resolved |
 
 ## Completion checklist
 
 - [x] Route, actor, module, priority, and mockup status are identified.
 - [x] Element fields, actions, validation, and data ownership are documented.
-- [x] Loading, empty, forbidden, error, retry, success, and conflict states are documented.
+- [x] Loading, empty, error, success and conflict states are documented.
 - [x] Navigation and acceptance scenarios are explicit.
 - [x] Responsive and accessibility requirements are documented in this screen.
-- [x] No unresolved screen-level decisions remain.

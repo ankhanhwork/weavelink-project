@@ -1,3 +1,5 @@
+Sequence diagrams synced with the website as of 2026-12-22 (spec-sync step 5). Payment is simulated; business notifications are in-app only; only Supabase Auth sends email.
+
 # UC-G01: View product catalog — SD-01: Browse Product Catalog (Guest)
 
 ```mermaid
@@ -23,24 +25,32 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor Guest
-    participant AuthUI
+    participant AuthUI as S04 / verify-email
     participant AuthController
     participant AuthService
+    participant SupabaseAuth as Supabase Auth
     participant UserAccountDatabase
 
     Guest->>AuthUI: enter registration information
     AuthUI->>AuthController: submit registration
-    AuthController->>AuthService: register user
-    AuthService->>UserAccountDatabase: register normalized email idempotently
+    AuthController->>AuthService: register user (10 requests per IP per hour)
+    AuthService->>UserAccountDatabase: check normalized email
     alt [email is new]
-        UserAccountDatabase-->>AuthService: create Customer account
-        AuthService->>AuthService: queue verification message
-        AuthService-->>AuthController: registration accepted
+        AuthService->>UserAccountDatabase: create pending Customer
+        AuthService->>SupabaseAuth: create user and send verification email
+        SupabaseAuth-->>Guest: email with verification link and 6-digit code
         AuthController-->>AuthUI: HTTP 202 acknowledgement
         AuthUI-->>Guest: display verification next step
+        alt [Guest opens the link]
+            Guest->>AuthUI: /auth/callback receives the Supabase session
+        else [Guest enters the code]
+            Guest->>AuthUI: /verify-email with email and 6-digit code
+        end
+        AuthUI->>AuthController: confirm verification
+        AuthController->>UserAccountDatabase: mark Customer verified
+        AuthUI-->>Guest: verified, continue to sign in
     else [email already registered]
-        UserAccountDatabase-->>AuthService: no mutation
-        AuthService-->>AuthController: email in use
+        AuthService-->>AuthController: email in use, no change
         AuthController-->>AuthUI: HTTP 409 EMAIL_IN_USE
         AuthUI-->>Guest: keep entered values, mark Email field, offer sign-in link
     end
@@ -51,40 +61,42 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor Customer
-    participant AuthUI
+    participant AuthUI as S05
     participant AuthController
     participant AuthService
+    participant SupabaseAuth as Supabase Auth
     participant UserAccountDatabase
-    participant SessionStore
 
     Customer->>AuthUI: enter login credentials
     AuthUI->>AuthController: submit login request
     AuthController->>AuthService: authenticate user
-    AuthService->>UserAccountDatabase: find user and verification state
-    alt [account/IP rate limit reached]
+    alt [sixth attempt for the account or IP within 15 minutes]
         AuthService-->>AuthController: rate limited
         AuthController-->>AuthUI: HTTP 429
         AuthUI-->>Customer: display rate-limit response, no session
-    else [unknown identity, invalid credentials, or unverified Customer]
-        AuthService-->>AuthController: generic authentication failure
+    else [unknown account or wrong password]
+        AuthService->>SupabaseAuth: password check fails
         AuthController-->>AuthUI: HTTP 401 generic response
         AuthUI-->>Customer: display generic login failure
+    else [correct password, email not verified]
+        AuthService->>UserAccountDatabase: read verification state
+        AuthController-->>AuthUI: HTTP 403 EMAIL_NOT_VERIFIED
+        AuthUI-->>Customer: display alert and Resend verification form
         opt [resend verification requested]
             Customer->>AuthUI: activate Resend verification
             AuthUI->>AuthController: submit resend request
-            AuthController->>AuthService: apply resend rate limit and queue if eligible
-            AuthService-->>AuthController: generic accepted response
+            AuthController->>SupabaseAuth: resend if within 3 per email or IP per hour
             AuthController-->>AuthUI: HTTP 202 generic acknowledgement
-            AuthUI-->>Customer: display generic resend confirmation
         end
     else [verified active account and valid credentials]
-        AuthService->>SessionStore: create revocable secure session
-        SessionStore-->>AuthService: session created
-        AuthService-->>AuthController: authentication success and session cookie
-        AuthController-->>AuthUI: HTTP 200, Set-Cookie HttpOnly, Secure, SameSite=Lax
-        AuthUI-->>Customer: redirect to allowlisted internal route
+        AuthService->>SupabaseAuth: create session
+        SupabaseAuth-->>AuthService: session tokens
+        AuthController-->>AuthUI: HTTP 200 with HttpOnly secure session cookies
+        AuthUI-->>Customer: redirect to allowlisted return_to or home
     end
 ```
+
+Staff sign in the same way on `/staff/login`; the staff portal then routes each employee to their role workspace (MFG-01 FR-005).
 
 # UC-G02: Search products — SD-04: Search and View Product Detail
 
@@ -122,7 +134,7 @@ sequenceDiagram
 
 ## UC-G02 extension: Product Finder (MFG-04/F-PROD-012, Should)
 
-The Must full-search flow above remains available. When enabled, suggestions and paginated results share the matching rules in [MFG-04 sections 5.3–5.4](../../specs/spec-MFG-04.md#53-keyword-matching-model-f-prod-012) and [S14](../../screens/S14-product-catalog.md). Physical index storage is a Plan decision. No search analytics are introduced.
+The Must full-search flow above remains available. Suggestions and paginated results share the matching rules in [MFG-04 sections 5.3–5.4](../../specs/spec-MFG-04.md#53-keyword-matching-model-f-prod-012) and [S14](../../screens/S14-product-catalog.md). No search analytics are introduced.
 
 ```mermaid
 sequenceDiagram
@@ -150,28 +162,61 @@ sequenceDiagram
         Note over S14,Catalogue: S15 rechecks Published status, full S14 search keeps query/filters
     end
 ```
-# UC-C02: Design product — SD-05A: Self Design Product
+
+# UC-G04 / UC-G05: Dony AI chat — SD-04A: Compare and Ask with Dony AI
+
+```mermaid
+sequenceDiagram
+    actor Member as Customer
+    participant ChatUI as S14 / S15 Dony AI
+    participant CatalogAPI as Storefront catalog API
+    participant Database
+    participant DonyAI as n8n Dony AI workflow
+
+    Member->>ChatUI: open Dony AI
+    alt [not signed in]
+        ChatUI-->>Member: sign-in prompt, no chat action (401)
+    else [signed in]
+        Member->>ChatUI: ask, or compare 2-3 products of one garment type
+        ChatUI->>CatalogAPI: question, compare set, conversation ID
+        CatalogAPI->>Database: load Published product facts and the latest five exchanges
+        CatalogAPI->>CatalogAPI: check call budget and concurrency
+        CatalogAPI->>DonyAI: question, product facts, recent exchanges, header secret
+        DonyAI-->>CatalogAPI: grounded answer, intent and suggested questions
+        CatalogAPI->>Database: save the exchange to the account conversation
+        CatalogAPI-->>ChatUI: answer with product links and suggestions
+        ChatUI-->>Member: display answer
+    end
+```
+
+Policy questions use approved policy excerpts or a fixed fallback answer; the workflow never changes business records (MFG-04 FR-018..FR-026).
+
+# UC-C01: Design product — SD-05A: Self Design Product
 
 ```mermaid
 sequenceDiagram
     actor Customer
-    participant DesignUI
+    participant DesignUI as S20
     participant DesignController
     participant DesignService
     participant CustomerDesignDatabase
 
-    Customer->>DesignUI: customize product design
+    Customer->>DesignUI: place artwork or text, choose options
+    DesignUI->>DesignUI: show no-print zones and print-quality warnings
+    Customer->>DesignUI: Save or Save and order
     DesignUI->>DesignController: submit design
-    DesignController->>DesignService: process design
-    alt [save success]
-        DesignService->>CustomerDesignDatabase: save design
+    DesignController->>DesignService: validate product version, options and placements
+    alt [placement inside a no-print zone or invalid input]
+        DesignService-->>DesignController: rejected with field errors
+        DesignController-->>DesignUI: keep the editor state
+        DesignUI-->>Customer: display what to fix
+    else [valid]
+        DesignService->>CustomerDesignDatabase: save immutable Saved design version
         CustomerDesignDatabase-->>DesignService: saved
         DesignService-->>DesignController: save success
-    else [save failed]
-        DesignService-->>DesignController: save failed
+        DesignController-->>DesignUI: saved design ID
+        DesignUI-->>Customer: stay in the editor (Save) or open S30 (Save and order)
     end
-    DesignController-->>DesignUI: display save result
-    DesignUI-->>Customer: display save confirmation
 ```
 
 # UC-C04: Request design service — SD-05B: Request Design Service
@@ -179,44 +224,76 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor Customer
-    actor CompanyAdmin as Sales Admin
+    actor SalesAdmin as Sales Admin
+    actor Sales as Lead's Sales owner
     participant RequestUI as S24 / S26
-    participant AdminUI as S27
-    participant DesignModule
+    participant StaffUI as S27 / S54
+    participant DesignModule as MFG-05
+    participant SalesModule as MFG-08
     participant Database
-    participant Outbox
 
-    Customer->>RequestUI: Submit validated request on S24
-    RequestUI->>DesignModule: Create request with idempotency key
-    DesignModule->>Database: Atomically save Submitted and admin outbox event
-    DesignModule-->>RequestUI: Request ID, navigate to S26 request view
-    Outbox-->>CompanyAdmin: Notify submitted request
-    CompanyAdmin->>AdminUI: Start review with expected version
-    AdminUI->>DesignModule: Transition Submitted to UnderReview
-    CompanyAdmin->>AdminUI: Record complexity, rationale and fee or rejection reason
-    AdminUI->>DesignModule: Assess with expected version and key
+    Customer->>RequestUI: submit S24 with buyer type, phone or Zalo, contact email, requirements
+    RequestUI->>DesignModule: create request with Idempotency-Key
+    DesignModule->>Database: save Submitted request
+    DesignModule->>SalesModule: join the open lead or create a Lead In
+    DesignModule->>Database: in-app notification to Sales Admin
+    DesignModule-->>RequestUI: request ID, open S26
+    SalesAdmin->>StaffUI: classify the lead and assign a Sales owner
+    StaffUI->>SalesModule: assign with expected version
+    Sales->>StaffUI: agree the design by phone or Zalo, move lead to Contacted, then Design and Spec
+    Sales->>StaffUI: assess Simple or Complex, or reject with reason
+    StaffUI->>DesignModule: assess with expected version and key
     alt Simple
-        DesignModule->>Database: Approve with fee 0 and customer outbox event
+        DesignModule->>Database: fee 0, request Approved and Assigned to the lead owner
     else Complex
-        DesignModule->>Database: Save FeeProposed, amount/version and customer outbox event
-        Outbox-->>Customer: Review proposal in S26, no payment now
-        Customer->>RequestUI: Accept exact fee and proposal version
-        RequestUI->>DesignModule: Accept with expected version and key
-        DesignModule->>Database: Atomically record acceptance and Approved, admin outbox event
+        DesignModule->>Database: FeeProposed with amount and proposal version
+        DesignModule->>Database: in-app notification to the Customer
+        Customer->>RequestUI: accept the exact fee and proposal version
+        RequestUI->>DesignModule: accept with expected version and key
+        DesignModule->>Database: request Approved and Assigned
     else Rejected
-        DesignModule->>Database: Save Rejected with reason and customer outbox event
+        DesignModule->>Database: Rejected with reason, notify the Customer in-app
     end
-    opt Customer cancels before assignment
-        Customer->>RequestUI: Confirm cancellation in eligible state
-        RequestUI->>DesignModule: Cancel with expected version and key
-        DesignModule->>Database: Lock, cancel only unassigned eligible request, no refund
+    opt Customer cancels before an order exists
+        Customer->>RequestUI: confirm cancellation
+        RequestUI->>DesignModule: cancel with expected version and key
+        DesignModule->>Database: unassigned: Cancelled, no fee, assigned: reason and accepted fee recorded as paid (simulated)
     end
-    CompanyAdmin->>AdminUI: Assign/classify lead in S27, set committed due separately
-    AdminUI->>DesignModule: Assign through MFG-08 with expected versions
-    DesignModule->>Database: Atomically assign Approved request to current lead owner, due may be null, cancellation race 409
 ```
 
-# UC-C03: View saved design — SD-06: View Saved Design
+Sales Admin may also assess. Assessment is allowed only from Design and Spec Alignment, and an Unclassified lead cannot be assessed (MFG-05 FR-007, BR-014).
+
+# MFG-05: Publish final design — SD-05C (Could)
+
+```mermaid
+sequenceDiagram
+    actor Staff as Lead's Sales owner / Sales Admin
+    actor Customer as Customer owner
+    participant StaffUI as S29
+    participant CustomerUI as S25 / S26
+    participant Design as MFG-05
+    participant Database
+
+    Staff->>StaffUI: Add final design from the case page
+    StaffUI->>Design: fabric, colour, print method and side, front image, optional back image, logo and up to 5 files, note
+    Design->>Design: check request Assigned or InProgress and lead at Assigned, Contacted or Design and Spec
+    alt Gate failed or stale version
+        Design-->>StaffUI: reject (409), nothing published
+    else Allowed
+        Design->>Database: save the final design version, set design and request Delivered
+        Design->>Database: in-app notification to the Customer
+        Customer->>CustomerUI: open the delivered design and order it
+    end
+    opt Customer supplied finished artwork
+        Staff->>StaffUI: import unchanged customer artwork with its original channel
+        Design->>Database: save import with source evidence
+        Customer->>CustomerUI: confirm the unchanged import
+    end
+```
+
+The design is agreed outside the website; there is no shared-version review, approval or reply (MFG-05 FR-017, FR-018, FR-021 retired). S25 is the gallery; S26 owns request status, fee acceptance and cancellation.
+
+# UC-C03: View designs and design requests — SD-06: View Saved Design
 
 ```mermaid
 sequenceDiagram
@@ -241,22 +318,30 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor Customer
-    participant OrderUI as S30, S31, S32, S33
+    participant OrderUI as S30, S31, S33
     participant CheckoutService
+    participant BatchModule as MFG-10
     participant Database
-    participant OutboxWorker
 
-    Customer->>OrderUI: Enter quantities, VN delivery address and merge preference
-    OrderUI->>CheckoutService: Request server-priced quote
-    CheckoutService->>Database: Validate design/product/policy and save expiring quote
-    Database-->>CheckoutService: Immutable quote and commercial breakdown
-    CheckoutService-->>OrderUI: Quote for explicit review
-    Customer->>OrderUI: Submit current quote with idempotency key
-    OrderUI->>CheckoutService: Create made-to-order order
-    CheckoutService->>Database: Lock quote and create AwaitingDigitalApproval order
-    CheckoutService->>Database: Persist timeline and notification outbox
-    CheckoutService-->>OrderUI: Created order and next action S35
-    OutboxWorker-->>Customer: Notify digital-design approval required
+    Customer->>OrderUI: enter sizes, buyer and delivery details (prefilled from the latest order)
+    OrderUI->>CheckoutService: request server-priced quote
+    CheckoutService->>Database: validate design, product version and tiers, save 30-minute quote
+    Database-->>CheckoutService: immutable quote and price breakdown
+    opt [quote eligible for a batch]
+        CheckoutService-->>OrderUI: continue to S31
+        OrderUI->>BatchModule: needed-by date
+        BatchModule-->>OrderUI: Order alone and fitting batch options
+        Customer->>OrderUI: choose Order alone, or Join a batch and accept the Batch policy
+        OrderUI->>CheckoutService: save the choice on the quote
+    end
+    CheckoutService-->>OrderUI: S33 quote for explicit review
+    Customer->>OrderUI: submit the current quote
+    OrderUI->>CheckoutService: create order with Idempotency-Key
+    CheckoutService->>Database: lock quote, create AwaitingDigitalApproval order with its own design files
+    CheckoutService->>Database: register batch membership if chosen
+    CheckoutService->>Database: create Lead In if the Customer has no open lead
+    CheckoutService->>Database: timeline event and in-app notifications
+    CheckoutService-->>OrderUI: created order, open S35
 ```
 
 # UC-C09: View/Sign contract — SD-08: View and Sign Digital Contract
@@ -264,91 +349,108 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor Customer
-    participant ContractUI as S38
+    participant ContractUI as S38 (contract section of S35)
     participant ContractService
     participant Database
-    participant OutboxWorker
 
-    Customer->>ContractUI: Open current Ready contract
-    ContractUI->>ContractService: Request owned contract version
-    ContractService->>Database: Verify PendingContract and current Approved sample
-    Database-->>ContractService: PDF/hash, sample and deposit terms
-    ContractService-->>ContractUI: Authorized review model
-    Customer->>ContractUI: Consent and matching typed name using active session
-    opt Post-MVP contract evidence
-        ContractService-->>ContractUI: Single-use challenge bound to current version/hash
-        Customer->>ContractUI: Recent password and challenge
-    end
-    ContractUI->>ContractService: Sign current version with idempotency key
-    ContractService->>Database: Lock contract/order and revalidate version/hash/sample
+    Customer->>ContractUI: open the current Ready contract
+    ContractUI->>ContractService: request owned contract version
+    ContractService->>Database: verify PendingContract order and approved or skipped sample
+    Database-->>ContractService: PDF and hash, totals and deposit terms
+    ContractService-->>ContractUI: authorized review model and PDF download
+    Customer->>ContractUI: consent, typed full name and password
+    ContractUI->>ContractService: request signing code
+    ContractService->>Database: issue single-use code bound to contract ID, version and hash (10 minutes)
+    Customer->>ContractUI: enter signing code
+    ContractUI->>ContractService: sign current version with Idempotency-Key
+    ContractService->>Database: lock contract and order, recheck version, hash, name and code
     alt Evidence valid
-        ContractService->>Database: Save evidence, Signed, order AwaitingDeposit
-        ContractService->>Database: Write notification outbox
-        ContractService-->>ContractUI: Signed receipt and deposit next action
-        OutboxWorker-->>Customer: Send authorized signed-copy notice
+        ContractService->>Database: save signature evidence, contract Signed, order AwaitingDeposit
+        ContractService->>Database: timeline event and in-app notifications
+        ContractService-->>ContractUI: signed copy and deposit next action
     else Evidence stale or invalid
-        ContractService-->>ContractUI: Reject without signature or order transition
+        ContractService-->>ContractUI: 409 or 422 error, no signature or order transition
     end
 ```
 
-# UC-C12: Make payment — SD-09: Pay Deposit or Remaining Balance
+This acknowledgement is not a certified digital signature (MFG-09).
+
+# UC-C12: Make payment — SD-09: Pay Deposit, Balance or Service Fee (simulated)
 
 ```mermaid
 sequenceDiagram
     actor Customer
+    actor SalesAdmin as Sales Admin
     participant PaymentUI as S40
     participant PaymentService
     participant Database
-    participant VNPay
+    participant StaffUI as S41 / S42
 
-    Customer->>PaymentUI: Pay available DEPOSIT or BALANCE
-    PaymentUI->>PaymentService: order ID, purpose and idempotency key
-    PaymentService->>Database: Verify purpose-specific payable state and exact amount
-    PaymentService->>Database: Create/reuse one Pending attempt for order and purpose
-    PaymentService->>VNPay: Create signed hosted-payment request
-    VNPay-->>PaymentUI: Browser redirect/return is display only
-    VNPay->>PaymentService: Authoritative signed server callback
-    PaymentService->>Database: Verify merchant, reference, purpose, amount and uniqueness
-    alt Accepted DEPOSIT
-        PaymentService->>Database: Succeeded, AwaitingDeposit to Confirmed
-    else Accepted BALANCE
-        PaymentService->>Database: Succeeded, DeliveredAwaitingBalance to Completed
-    else Failure, mismatch or late cancelled receipt
-        PaymentService->>Database: Preserve order gate, audit and refund late captured money
+    Customer->>PaymentUI: Start demo payment for DEPOSIT, BALANCE or SERVICE_FEE
+    PaymentUI->>PaymentService: order ID, purpose and Idempotency-Key
+    PaymentService->>Database: verify payable state and exact amount
+    PaymentService->>Database: create or reuse one Pending attempt per order and purpose
+    Customer->>PaymentUI: Simulate success or Simulate failure
+    PaymentUI->>PaymentService: attempt ID and outcome
+    PaymentService->>Database: lock attempt, ignore a repeated outcome
+    alt Succeeded DEPOSIT
+        PaymentService->>Database: AwaitingDeposit to Confirmed, lead Closed Won
+    else Succeeded BALANCE
+        PaymentService->>Database: DeliveredAwaitingBalance to Completed
+    else Succeeded SERVICE_FEE
+        PaymentService->>Database: complete the approved cancellation
+    else Failed
+        PaymentService->>Database: attempt Failed, order unchanged, retry allowed
     end
-    PaymentUI->>PaymentService: Poll transaction status
-    PaymentService-->>PaymentUI: Authoritative purpose, amount, state and next action
+    PaymentService->>Database: timeline event and in-app notifications
+    PaymentService-->>PaymentUI: purpose, amount, state and next action
+    SalesAdmin->>StaffUI: reconcile attempts, record refund outcome when a refund is requested
+    StaffUI->>Database: Sales Admin outcome with reason, audited
 ```
+
+Nothing contacts a bank or VNPay. Staff cannot mark an order paid (MFG-06 BR-003).
 
 # MFG-07: Track, cancel and fulfill order — SD-10
 
 ```mermaid
 sequenceDiagram
-    actor OrderActor as Customer or authorized staff
-    participant OrderUI as S34, S35, S36, S37
-    participant OrderModule as Order module
-    participant Database as Database
-    participant PaymentModule as MFG-06 Payment
-    participant OutboxWorker as Outbox worker
-    OrderActor->>OrderUI: Request own or authorized order view
-    OrderUI->>OrderModule: Order ID and session
-    OrderModule->>Database: Enforce customer ownership or staff role/assignment scope, load snapshot and timeline
-    Database-->>OrderModule: Authorized order history
-    OrderModule-->>OrderUI: Snapshot, status and payment/refund summary
-    alt Eligible cancellation
-        OrderActor->>OrderModule: Reason, expected version and idempotency key
-        OrderModule->>Database: Lock order, validate transition and persist cancellation
-        opt Captured refundable amount
-            OrderModule->>PaymentModule: Request policy-based refund after commit
+    actor Customer
+    actor SalesAdmin as Sales Admin
+    participant CustomerUI as S34, S35
+    participant StaffUI as S27 List view, S54 Order tab
+    participant OrderModule as MFG-06/07 Order
+    participant Timer as Order timer (pg_cron, every 5 minutes)
+    participant Database
+
+    Customer->>CustomerUI: open own order list or order
+    CustomerUI->>OrderModule: order ID and session
+    OrderModule->>Database: enforce ownership, load snapshot and timeline
+    OrderModule-->>CustomerUI: progress, next step, contract, batch and payment summary
+    alt Nothing chargeable yet
+        Customer->>OrderModule: cancel with reason and expected version
+        OrderModule->>Database: lock order, Cancelled
+    else Fees owed or payment captured, before InProduction
+        Customer->>OrderModule: send cancellation request with reason
+        OrderModule->>Database: Pending request, notify Sales Admin in-app
+        SalesAdmin->>StaffUI: approve or reject with note
+        StaffUI->>OrderModule: decision
+        alt Approved with captured deposit
+            OrderModule->>Database: Cancelled, request refund minus fees owed
+        else Approved without payment and fees owed
+            OrderModule->>Database: SERVICE_FEE attempt, Cancelled when paid on S40
+        else Approved with nothing owed
+            OrderModule->>Database: Cancelled at once
         end
-        OrderModule->>Database: Write notification outbox event
-        OutboxWorker-->>OrderActor: Notify cancellation and refund status
-    else Fulfillment, receipt or settlement event
-        OrderActor->>OrderModule: Authorized lifecycle event and expected version
-        OrderModule->>Database: Validate event owner, transition and evidence, commit
-        OutboxWorker-->>OrderActor: Notify status and safe tracking link
     end
+    SalesAdmin->>StaffUI: sample steps, start production, ship, record delivery evidence
+    StaffUI->>OrderModule: lifecycle event and expected version
+    OrderModule->>Database: validate role, transition and evidence, commit with timeline event
+    Customer->>CustomerUI: confirm receipt
+    Timer->>Database: auto-confirm receipt 3 days after evidence, overdue and expiry notices
+    OrderModule->>Database: in-app notifications for each committed change
 ```
+
+Sales see their assigned customers' orders read-only. `/admin/orders` and `/admin/orders/{id}` (S36/S37) redirect into the Sales Pipeline.
 
 # MFG-08: Sales Pipeline and CRM — SD-11
 
@@ -356,65 +458,69 @@ sequenceDiagram
 sequenceDiagram
     actor Admin as Sales Admin
     actor Sales as Sales
-    participant PipelineUI as S27 / S28
+    participant PipelineUI as S27 / S28 / S54
     participant SalesModule as MFG-08 Sales
     participant DesignModule as MFG-05 Design
     participant OrderModule as MFG-06/07 Order & Payment
     participant Database as Database
-    participant OutboxWorker as Outbox worker
 
-    Admin->>PipelineUI: Assign Lead In lead to active Sales
+    Admin->>PipelineUI: classify Lead In and open Assign popup
     PipelineUI->>SalesModule: sales_user_id + expected_version + Idempotency-Key
-    SalesModule->>Database: Validate staff, lead and current assignment
-    SalesModule->>DesignModule: Resolve eligible/active DesignRequests for same lead/customer
-    SalesModule->>Database: Begin atomic owner + pipeline_stage=ASSIGNED + history update
-    SalesModule->>DesignModule: Assign/transfer request ownership per MFG-05 contract
-    SalesModule->>Database: Commit paired owner/request changes and notification outbox event
-    OutboxWorker-->>Sales: New assignment
+    SalesModule->>Database: validate active Sales, classified lead and current assignment
+    SalesModule->>Database: owner and stage Assigned, history entry
+    SalesModule->>DesignModule: move the lead's open design requests to the new owner
+    SalesModule->>Database: in-app notification to the Sales owner
 
-    Sales->>PipelineUI: Log customer interaction / move lead forward
-    PipelineUI->>SalesModule: action + expected_version
-    SalesModule->>Database: Validate authorization and stage gate
-    SalesModule->>Database: Commit interaction/stage history
-    SalesModule-->>PipelineUI: Updated lead and Activity
+    Sales->>PipelineUI: drag card or edit lead on the case page
+    PipelineUI->>SalesModule: target stage, lead profile and expected_version
+    SalesModule->>Database: validate role and stage gate
+    alt Gate failed
+        SalesModule-->>PipelineUI: error code, dialog explains what is missing
+    else Allowed
+        SalesModule->>Database: commit stage and history
+        SalesModule-->>PipelineUI: updated board, list and case page
+    end
 
-    DesignModule-->>SalesModule: Version / feedback / approval event projection
-    SalesModule-->>PipelineUI: Refresh Design Consultation summary and badge
-
-    OrderModule-->>SalesModule: Committed AwaitingDeposit -> Confirmed
-    SalesModule->>Database: Set CLOSED_WON and append stage/Activity history
-    SalesModule->>Database: Append notification outbox event
+    OrderModule-->>SalesModule: order status change
+    SalesModule->>SalesModule: order card stage follows status
+    OrderModule-->>SalesModule: AwaitingDeposit to Confirmed
+    SalesModule->>Database: lead Closed Won and history entry
 ```
 
-DesignRequest assessment controls are exposed in the Sales Admin S27 lead detail panel. S29 is an MFG-05 Design Workspace opened per design and is not part of the MFG-08 write surface, MFG-08 interactions may be shown there read-only.
+Stages: Lead In, Assigned, Contacted, Design & Spec Alignment, Proposal / Quotation, Sample & Contract, Closed Won, Closed Lost (MFG-08). Design-request assessment and "Add final design" are on the case page S54 for the lead's Sales owner and Sales Admin. The board refreshes every 15 seconds while visible and stops after 5 minutes without activity.
 
-# MFG-10: Merge production and batch lifecycle — SD-12
+# MFG-10: Batch production — SD-12
 
 ```mermaid
 sequenceDiagram
     actor Customer
     actor Admin as Sales Admin
-    participant Checkout as MFG-06
-    participant Merge as MFG-10
-    participant Order as MFG-07
-    participant Scheduler
-    Customer->>Checkout: Choose standard or offered flexible terms and policy
-    Checkout->>Checkout: Check materials/capacity, snapshot price and readiness-based terms
-    Note over Checkout,Order: Design/sample approval, contract signing and deposit establish production_ready_at
-    Order->>Merge: Ready Confirmed order, derive day-7 wait and separate 8-14-day production dates
-    Merge-->>Admin: Existing open run first, otherwise flexible group or individual plan
-    Admin->>Merge: Approve schedule/addition with expected versions
-    Merge->>Merge: Persist exclusively assigned sewing membership and approved schedule
-    Note over Merge,Order: Scheduled assignment is not InProduction
-    Admin->>Merge: Lock membership, then explicitly start on schedule
-    Merge->>Order: Atomically advance all locked members to InProduction
-    alt Flexible waiting deadline without approved feasible placement
-        Scheduler->>Merge: Detect expiry, send deduplicated approval-required notice
-        Admin->>Merge: Review, approve individual plan and explicitly start
-        Merge->>Order: Advance only after explicit human approval/start
+    participant Checkout as MFG-06 (S30, S31, S35)
+    participant Batch as MFG-10
+    participant Contract as MFG-09
+    participant Order as MFG-06/07
+
+    Customer->>Checkout: needed-by date on S31
+    Checkout->>Batch: list fitting open batches for the batch key
+    Batch-->>Checkout: Order alone and batch options with price, progress, T and estimated delivery
+    Customer->>Checkout: Join a batch and accept the Batch policy
+    Checkout->>Batch: free registration when the order is created (Reserved, Ready when no sample or sample approved)
+    Note over Batch: Counted and closed when a batch page or option list is read
+    alt Ready reaches target with minimum orders, or T arrives
+        Batch->>Batch: close, move registrations still waiting for a sample to the next batch
+        Admin->>Contract: generate contracts for Ready registrations
+        Customer->>Contract: sign and pay the deposit within 1 working day
+        Admin->>Batch: Confirm when signed garments and orders reach floor and minimum
+        Batch->>Order: unsigned registrations Expired, their orders cancelled
+        Admin->>Order: start production for confirmed batch orders
+    else Shortfall at T
+        Batch-->>Checkout: S35 shows Shortfall text and Order alone instead
+        Admin->>Batch: extend once if every needed-by date still fits, or cancel
+        Customer->>Checkout: optionally switch to Order alone before a contract exists
     end
-    Note over Customer,Order: Preserve each customer's price, deadline and private order tracking
 ```
+
+No notification is sent for batch events; the Customer sees the text on S35 (spec-sync C-17). Production never starts automatically.
 
 # MFG-11: Dony analytics, funnel and matching export — SD-13
 
@@ -444,10 +550,10 @@ sequenceDiagram
     Worker->>Results: Persist success or actionable failure
     Admin->>UI: Poll and download
     UI->>Metrics: Authorized job request
-    Metrics-->>UI: Job state#59, successful private URL expires within 10 minutes and before file expiry
+    Metrics-->>UI: Job state#59; successful private URL expires within 10 minutes and before file expiry
 ```
 
-When the original snapshot cannot be reproduced, export fails explicitly instead of substituting current data. Interaction evidence cannot settle orders, committed timeline/outbox events are projected idempotently. MFG-11 5.3 owns resolved authenticated product-entry/intent/order formulas and coverage, 5.7 owns 12-month reporting and seven-day result/export lifetimes. Guest views are neither collected nor replayed at login.
+When the original snapshot cannot be reproduced, export fails explicitly instead of substituting current data. Interaction evidence cannot settle orders; committed timeline events are projected idempotently. MFG-11 5.3 owns resolved authenticated product-entry/intent/order formulas and coverage, 5.7 owns 12-month reporting and result/export lifetimes. Guest views are neither collected nor replayed at login.
 
 # MFG-11: Grounded prompt analysis — SD-13A
 
@@ -456,7 +562,7 @@ sequenceDiagram
     actor Admin as Sales Admin
     participant UI as S47 AI panel
     participant Metrics as Shared authorized metric layer
-    participant AI as Restricted AI adapter
+    participant AI as n8n Analytics Explainer
     participant Results as Protected facts and result snapshots
     Admin->>UI: Ask about active result and selected stage
     UI->>Metrics: Prompt and original context result ID
@@ -464,7 +570,7 @@ sequenceDiagram
     Metrics->>AI: Allowed metric schema and sanitized intent
     AI-->>Metrics: Typed query proposal or clarification
     alt Ambiguous or unsupported plan
-        Metrics-->>UI: Clarification or unsupported state#59, no arbitrary query
+        Metrics-->>UI: Clarification or unsupported state#59; no arbitrary query
     else Changed context
         Metrics-->>UI: Proposed context for explicit Apply
         Admin->>UI: Apply proposed context
@@ -480,79 +586,34 @@ sequenceDiagram
     end
     Admin->>UI: Open answer source after filters change
     UI->>Metrics: Original source result ID and stage
-    Metrics->>Results: Fresh authorization#59, load original result
+    Metrics->>Results: Fresh authorization#59; load original result
     Metrics-->>UI: Original context or explicit snapshot unavailable
 ```
 
-For unchanged valid context, the existing applied dashboard context satisfies the Apply condition. Model failure does not disable deterministic charts or exports. Provider/model selection and runtime limits remain Plan item I-01, the product retention rules are resolved in MFG-11 5.7. No external provider or direct model database access is implied. Prompt/answer conversation is transient processing plus memory in the active page, not a persistent history. Closing/reloading/leaving that page or losing the session clears it, source results expire after seven days and must not be silently refreshed.
+For unchanged valid context, the existing applied dashboard context satisfies the Apply condition. Model failure does not disable deterministic charts or exports. The workflow calls an OpenAI chat model with an 18-second timeout, and each Staff instance runs at most 3 explanations at a time (MFG-11 I-01, resolved). The model has no database access. Prompt/answer conversation is transient processing plus memory in the active page, not a persistent history. Closing/reloading/leaving that page or losing the session clears it; source results that expire are not silently refreshed.
 
-# MFG-12: System operations, backup, restore and configuration — SD-14
+# MFG-12: System configuration and audit logs — SD-14
 
 ```mermaid
 sequenceDiagram
     actor SystemAdmin as System Admin
-    actor Scheduler as Trusted scheduler
     participant OperationsUI as S49, S50
     participant OperationsModule as System operations module
-    participant OperationalDB as Database and external journal
-    participant JobWorker as Job worker
-    participant BackupStore as Backup/asset store
-    participant OutboxWorker as Outbox worker
-    SystemAdmin->>OperationsUI: Request audit, backup status or configuration
-    OperationsUI->>OperationsModule: Authorized request with filters
-    OperationsModule->>OperationalDB: Derive admin privilege, read redacted logs/status/config
-    OperationalDB-->>OperationsModule: Scoped operational data
-    OperationsModule-->>OperationsUI: View model with secrets masked
-    alt Backup requested or scheduled
-        SystemAdmin->>OperationsModule: Trigger backup with idempotency key
-        Scheduler->>OperationsModule: Scheduled backup trigger
-        OperationsModule->>OperationalDB: Audit and enqueue serialized job
-        JobWorker->>OperationalDB: Snapshot database and transaction watermark
-        JobWorker->>BackupStore: Store encrypted base/assets and verified manifest
-        JobWorker->>OperationalDB: Record verified completion
-    else Restore requested
-        SystemAdmin->>OperationsModule: Backup ID, confirmation, reauth and expected version
-        OperationsModule->>OperationalDB: Acquire restore lock, audit and enqueue job
-        JobWorker->>BackupStore: Verify base, assets, checksums and continuous log chain
-        JobWorker->>OperationalDB: Restore to committed pre-maintenance watermark
-        JobWorker->>OperationalDB: Reconcile external payment journal, activate only if valid
-    else Configuration changed
-        SystemAdmin->>OperationsModule: Allowlisted patch, reauth and expected version
-        OperationsModule->>OperationalDB: Validate full patch and atomically activate version
-        OperationsModule->>OperationalDB: Append audit and notification outbox event
-        OutboxWorker-->>SystemAdmin: Notify changed key names/version only
+    participant OperationalDB as Database
+    SystemAdmin->>OperationsUI: open configuration or audit logs
+    OperationsUI->>OperationsModule: authorized request with filters
+    OperationsModule->>OperationalDB: check System Admin role, read redacted audit events or active configuration
+    OperationalDB-->>OperationsModule: scoped operational data
+    OperationsModule-->>OperationsUI: view model with secret references masked, backup marked not available
+    opt Configuration changed
+        SystemAdmin->>OperationsModule: allowlisted values, current password and expected version
+        alt Wrong password, invalid value or stale version
+            OperationsModule-->>OperationsUI: 401, 422 or 409, previous configuration kept
+        else Valid
+            OperationsModule->>OperationalDB: activate new version atomically and append audit event
+            OperationsModule->>OperationalDB: in-app notifications to Sales Admins and System Admins with changed key names only
+        end
     end
 ```
 
-
-# MFG-05: Shared design review and revision — SD-05C (Could)
-
-```mermaid
-sequenceDiagram
-    actor Sales as Assigned Sales / Sales Admin
-    actor Customer as Customer owner
-    participant StaffUI as S29
-    participant CustomerUI as S26
-    participant Design as MFG-05
-    participant CRM as MFG-08
-    Sales->>StaffUI: Upload immutable version / import unchanged source
-    StaffUI->>Design: Validate assets, source and expected version
-    Sales->>Design: Share selected Draft version
-    Design->>Design: Supersede previous shared version, request InProgress, design ProofDelivered
-    Design-->>CustomerUI: Authorized shared version and notification
-    alt Owner requests revision
-        Customer->>CustomerUI: Feedback on exact shared version
-        CustomerUI->>Design: Append feedback with expected_version and key
-        Design-->>StaffUI: Notify owner staff, keep request InProgress
-        Sales->>Design: Append customer-visible reply / upload next Draft
-    else Owner approves
-        Customer->>Design: Approve current shared version with expected_version and key
-        Design->>Design: Persist CustomerApproval, Delivered design/request
-    else Unchanged customer import confirmed
-        Sales->>Design: Record exact source evidence in S29
-        Design->>Design: Saved/orderable import, never approve a Dony change
-    end
-    Design-->>CRM: Project authorized version/feedback/approval events
-```
-
-S25 remains the gallery. S26 also owns request status, exact fee acceptance and eligible cancellation before a Design exists. No shared revision counter, revision surcharge or separate physical-sample fee is introduced. MFG-06 retains the order's later digital/sample approval cycle.
+Backup and restore are not offered on the current Supabase plan (MFG-12 FR-003..FR-005 retired).

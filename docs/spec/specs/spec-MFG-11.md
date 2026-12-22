@@ -4,10 +4,10 @@
 | --- | --- |
 | Module ID | `MFG-11` |
 | Module name | Data Analytics |
-| Spec version | v1.5 |
+| Spec version | v1.6 (synced with website 2026-12-22) |
 | Author (team member) | Group B |
 | Date | 2026-09-26 |
-| Status | Product decisions resolved for this revision; runtime selection remains at Plan |
+| Status | Product decisions resolved; built on the website (Overview, Journey & conversion, exports, AI explanation) |
 | Approved by (Client role) | Client approved, 2026-09-30 |
 | Source | Existing F-DA-001–003; requested F-DA-004 funnel and prompt-based analysis extension F-DA-006; UC-C20/21/22; S47 |
 
@@ -15,11 +15,15 @@
 
 Sales Admins receive read-only, Dony-wide business metrics, end-to-end funnel and waiting-state analysis, prompt-based explanations and matching exports. WeaveLink has one manufacturer/system boundary. Buyer organizations are descriptive customer dimensions, never tenants. Sales, Customer, Guest and System Admin have no implicit commercial analytics access.
 
-MVP priority (see [MVP scope](../../prd.md)): the S47 **Overview** (US-1; FR-001 and the Overview part of FR-002) is **Should**, showing revenue, cash collected, created orders, cancellations and new customers without funnel or AI. Journey & conversion, exports and prompt analysis (US-2–US-4; the funnel part of FR-002, FR-003–FR-005) are **Could**. The required standard-order MVP remains unchanged. In S47, its self-design and existing-design checkout paths use the standard order lifecycle. Service-design and merge analysis become available only when their owning modules are activated. MFG-08, MFG-10 and MFG-12 remain outside required MVP scope.
+MVP priority (see [MVP scope](../../prd.md)): the S47 **Overview** (US-1; FR-001 and the Overview part of FR-002) is **Should**, showing revenue, cash collected, created orders, cancellations and new customers without funnel or AI. Journey & conversion, exports and prompt analysis (US-2–US-4; the funnel part of FR-002, FR-003–FR-005) are **Could**. The required standard-order MVP remains unchanged. Journey templates on the website are self design, existing-design checkout and design service; batch (MFG-10) analysis is not built. MFG-08, MFG-10 and MFG-12 remain outside required MVP scope.
 
 Customer behavior is recorded only while authenticated, with no guest-event collection or guest-to-login stitching. A new design or explicit reorder starts a new intent; reloads, edits, quote retries and payment retries retain the existing intent. Analytics reports observed nonprogression rather than time-based abandonment, supports the rolling last 12 calendar months and keeps AI conversation content only while its dashboard page is open. Section 5 defines the technical details; section 10 records the resolved product decisions.
 
-S47 has Overview and Journey & conversion tabs and an Analyze with AI action immediately to the left of Export. Opening AI preserves the active tab and applied result. The S47 mockup labels view 02 (AI panel open) and view 03 (Journey & conversion) identify view states, not separate screen IDs or routes. Chart, export and AI use one server-owned metric layer, identical applied definitions/filters and a reproducible snapshot. AI is not an independent calculator or business-action agent. This repository specifies behavior; it contains no implemented collector, database, live AI integration or seed dataset.
+S47 has Overview and Journey & conversion tabs and an Analyze with AI action immediately to the left of Export. Opening AI preserves the active tab and applied result. The S47 mockup labels view 02 (AI panel open) and view 03 (Journey & conversion) identify view states, not separate screen IDs or routes. Chart, export and AI use one server-owned metric layer, identical applied definitions/filters and a reproducible snapshot. AI is not an independent calculator or business-action agent.
+
+**Routes.** `/admin/analytics` is the Overview tab. `/admin/analytics/journey` is Journey & conversion with the order unit, and `/admin/analytics/intents` is the same tab with the journey (intent) unit. Links from S47 to an order (`/admin/orders/{id}`) open the order's case page in the Sales Pipeline (MFG-07).
+
+**AI analysis (I-01 resolved).** "Analyze with AI" sends the sanitized question and the approved aggregate facts of one saved result to the n8n workflow "Analytics Explainer", which calls an OpenAI chat model and returns structured JSON. Each Staff instance runs at most 3 explanations at a time; the model call times out after 18 seconds; nothing is stored and prompts/answers are not logged. When the workflow is not configured or fails, the dashboard and exports keep working.
 
 F-DA-004 identifies funnel analytics and F-DA-006 identifies prompt analysis. F-DA-005 is not allocated in this module; the separately proposed Feature Evaluation/SUS Dashboard is outside this scope.
 
@@ -29,7 +33,7 @@ F-DA-004 identifies funnel analytics and F-DA-006 identifies prompt analysis. F-
 | --- | --- | --- |
 | Sales Admin | View metrics, inspect supporting records, ask questions and request exports | Fresh server authorization on every query, result, source drilldown and download |
 | System | Validate events, aggregate committed records, run exports and validate AI output | No analytics process changes business state |
-| AI adapter | Interpret supported prompts and explain approved aggregate results | No database credentials, arbitrary SQL, business writes or unrestricted record access; provider is undecided |
+| AI adapter | Interpret supported prompts and explain approved aggregate results | n8n "Analytics Explainer" workflow with an OpenAI chat model; no database credentials, arbitrary SQL, business writes or unrestricted record access |
 | Other roles | No analytics access | System Admin operations privileges do not grant commercial data access |
 
 ## 3. User scenarios and acceptance criteria (mandatory)
@@ -56,7 +60,7 @@ F-DA-004 identifies funnel analytics and F-DA-006 identifies prompt analysis. F-
 3. Sample revision preserves order identity and records its cycle. Stage achievement history and current waiting state are separate. Time spent reworking is visible, not discarded by replacing history with the latest status.
 4. A selected step separates waiting, revision and explicit terminal outcomes. It does not call every record that has not progressed a dropout. No arbitrary inactivity threshold is applied.
 5. Contract-ready time separates Dony's generation/render wait from the customer's signing wait. Payment stages use accepted server settlements; zero-balance completion remains a valid Completed stage without a BALANCE attempt.
-6. Unsupported service/merge branches are labeled unavailable, not zero-conversion funnels. Historical orders without journey evidence remain in the order cohort with their coverage limitations disclosed.
+6. Unsupported batch (merge) branches are labeled unavailable, not zero-conversion funnels. Historical orders without journey evidence remain in the order cohort with their coverage limitations disclosed.
 
 ### US-4: Ask for analysis by prompt (Could)
 
@@ -156,7 +160,7 @@ For unchanged context, analysis reuses the source result or a reproducible query
 | --- | --- | --- | --- | --- | --- | --- |
 | FR-001/002 | `start_date`, `end_date` | Local date, exclusive end date | Yes | `available_start`, `available_end_exclusive` | Local dates | Must be within the rolling 12-month window and span no more than 366 days; invalid range is rejected. |
 | FR-001/002 | `product_id` | UUID | Optional | normalized product filter | UUID / null | Must be an authorized historical product reference; archived products remain reportable. |
-| FR-001/002 | buyer segment / organization filter | Allowlisted enum / UUID | Optional | normalized buyer filter | Enum / UUID / null | Organization is descriptive, never a tenancy boundary. |
+| FR-001/002 | buyer segment / organization filter | Allowlisted enum (`BusinessBuyer`, `Individual`, legacy `ResellerShop`) / UUID | Optional | normalized buyer filter | Enum / UUID / null | Organization is descriptive, never a tenancy boundary; other values return 422 `INVALID_BUYER_TYPE`. |
 | FR-001/002 | `metric` | Allowlisted enum | Yes | metric values, units and series | Typed object / array | Revenue, cash, orders, cancellations, new customers and design fees preserve their documented definitions. |
 | FR-001/002 | `page`, `page_size` | Positive integers | Optional | result page | Paginated object | Bounded paging; omitted values use the documented default. |
 | FR-001/002 | session | Authenticated Sales Admin session | Yes | `result_id`, `expires_at`, filters, timezone, definition version, refreshed time, watermark and coverage | Result metadata object | Other roles cannot access the result; unknown coverage is not returned as zero. |
@@ -183,7 +187,7 @@ In as-of mode, eligibility depends on valid cohort attribution and source covera
 
 | Rule | Definition | Reason |
 | --- | --- | --- |
-| BR-001 | Revenue is immutable contract total recognized by completed_at, less successful refunds of previously recognized revenue by refunded_at. A refund on a never-completed order affects cash only, not revenue that was never recognized. Cash is accepted DEPOSIT/BALANCE by paid_at less successful refunds by refunded_at. Exclude duplicate/late receipts and their offsetting refunds from both. Design fees are included once, not added again. Show negative net amounts without clamping. | Preserve existing commercial definitions |
+| BR-001 | Revenue is immutable contract total recognized by completed_at, less successful refunds of previously recognized revenue by refunded_at. A refund on a never-completed order affects cash only, not revenue that was never recognized. Cash is accepted DEPOSIT/BALANCE by paid_at less successful refunds by refunded_at; SERVICE_FEE payments (MFG-06 BR-009) are not counted yet (Open question 3). Exclude duplicate/late receipts and their offsetting refunds from both. Design fees are included once, not added again. Show negative net amounts without clamping. | Preserve existing commercial definitions |
 | BR-002 | Order count uses created_at and includes all states. For the same created-order cohort, show cancellations by the result cutoff separately. New customers are distinct customer IDs whose first submitted order across Dony falls in range; a product filter selects that first order, not the first order of that product. | Prevent registration/company counts or product repeat buyers becoming new customers |
 | BR-003 | Server authorizes Sales Admin within Dony. Buyer organization is a descriptive filter, not tenancy. Retain historical product IDs/names for archived/hidden products; do not query only the current Published catalog. | Keep authorization and history correct |
 | BR-004 | Export only approved columns; customer labels are display name/masked email. Escape formula-leading text, cap rows at 100,000 and reject unsupported datasets/columns. | Bound data exposure |
@@ -201,10 +205,10 @@ In as-of mode, eligibility depends on valid cohort attribution and source covera
 | --- | --- | --- |
 | Product discovery → self-design | Authenticated product viewed → linked new-design workspace started → immutable design saved → checkout started → order created | Unit product_entry; counts all tracked entries, including entries that never start a design; no guest history |
 | Self-design intent | Design workspace started → immutable design saved → checkout started → order created | Unit journey; explicit new-design intent, including direct editor entry with no preceding tracked product page |
-| Design service | Request submitted → request approved → design delivered → checkout started → order created | Unit journey; only after assessed service is active; expose assessment, fee acceptance when applicable and assignment as detail; Simple requests do not require fee acceptance |
+| Design service | Request submitted → request approved → design delivered → checkout started → order created | Unit journey; built; expose assessment, fee acceptance when applicable and assignment as detail; Simple requests do not require fee acceptance |
 | Existing-design checkout | Checkout started from an owned Saved/Delivered design → order created | Unit journey; standard path; do not force a new product view/editor/save; identify a repeat order only from prior order evidence |
 
-Each template continues through the common order milestones: order created → digital design approved → physical sample approved → contract Ready → contract Signed → accepted deposit → InProduction → receipt recorded → Completed. Expand sample preparation/dispatch, shipment, receipt source, payment attempts and revision cycles in step detail. Design `Delivered` is not order receipt; batch `Completed` and CRM `ClosedWon` are not order `Completed`.
+Each template continues through the common order milestones: order created → digital design approved → physical sample approved → contract Ready → contract Signed → accepted deposit → InProduction → receipt recorded → Completed. An order whose sample was skipped (MFG-06 BR-002) has no physical-sample milestone; how such orders count is Open question 4. Expand sample preparation/dispatch, shipment, receipt source, payment attempts and revision cycles in step detail. Design `Delivered` is not order receipt; batch `Completed` and CRM `ClosedWon` are not order `Completed`.
 
 The independent order funnel starts at order created and follows these common milestones; it requires no product-entry or journey link. Missing pre-order tracking does not exclude an otherwise evidenced order from this unit. Missing evidence for a required order milestone is still a coverage limitation, not permission to fabricate a preceding stage.
 
@@ -312,9 +316,9 @@ Retaining normalized historical facts does not extend the UI's reporting window.
 
 | Screen | Role | Specification |
 | --- | --- | --- |
-| S47 | Analytics destination; Overview (Should); Journey & conversion, AI panel and exports (Could) | [S47](../screens/S47-analytics.md) |
+| S47 | Analytics destination: `/admin/analytics` Overview (Should); `/admin/analytics/journey` and `/admin/analytics/intents` Journey & conversion, AI panel and exports (Could) | [S47](../screens/S47-analytics.md) |
 | S15/S20/S24/S25/S26, S27, S28, S29, S30/S33 | Evidence-producing existing customer/design surfaces; availability follows owning module | Section 5.4; no new analytics controls for customers |
-| S35/S37/S39, S38, S40, S41, S42/S46 | Authorized business evidence and supporting-record navigation | Existing ownership/assignment and module activation rules still apply |
+| S35/S37/S39, S38, S40, S41, S42/S46 | Authorized business evidence and supporting-record navigation; S37 links open the Sales Pipeline case page | Existing ownership/assignment and module activation rules still apply |
 
 ## 8. Success criteria (mandatory)
 
@@ -335,9 +339,9 @@ Use at least ten synthetic authenticated customer journeys, plus deterministic o
 ## 9. Assumptions and implementation boundary
 
 - Owning modules preserve immutable commercial snapshots and authoritative transition timestamps; missing evidence is surfaced rather than inferred from present status.
-- Plan chooses the technology and AI provider. This change adds no application code, dependencies, warehouse, vector database or runtime configuration.
-- Implement common definitions and source validation first, then aggregation/dashboard/export, then AI. Service/merge branches follow their own activation; analytics is not a dependency of checkout/payment success.
-- Data package remains unimplemented. Conceptual entities here are requirements for a later explicit data-model/seed task, not claims that tables or seed records already exist.
+- The AI provider is an n8n workflow calling an OpenAI chat model (configured by `MFG11_AI_URL` and its secret in the Staff app; values are not stored in this repository). No warehouse or vector database is used.
+- Implement common definitions and source validation first, then aggregation/dashboard/export, then AI. Batch (merge) analysis is not built; analytics is not a dependency of checkout/payment success.
+- Analytics events, saved results and export jobs are stored in the application database; the seed package (`data/`) contains no analytics fixtures.
 
 ## 10. Open questions and confirmed decisions
 
@@ -349,14 +353,16 @@ The following product decisions define this release. Guest tracking and guest-to
 | D-02 (former OQ-02) | Track only authenticated Customer activity; do not collect/stitch guest browsing | Resolved; guest-inclusive or heuristic cross-device analysis is outside this release; disclose scope on S47, AI and export |
 | D-03 (former OQ-03) | Show observed nonconversion, waiting, revision and explicit cancellation/rejection; no time-based abandonment | Resolved; no inactivity policy is required to release this scope. Comparisons specify equal follow-up or disclose unequal observation |
 | D-04 (former OQ-04) | Rolling 12-month reporting; no persistent AI conversation history | Resolved; 5.7 defines 13-month raw-event retention, required historical-fact preservation, seven-day result/export lifetime and page-memory-only conversation |
-| I-01 (former OQ-05) | Provider/model, budget, time/concurrency/result-size limits and runtime evaluation thresholds | Deferred to Plan/implementation as authorized by the user; does not block completion of this product specification. Runtime AI still requires configured and verified integration |
+| I-01 (former OQ-05) | Provider/model, budget, time/concurrency/result-size limits and runtime evaluation thresholds | Resolved in implementation: n8n "Analytics Explainer" with an OpenAI chat model, 18-second model timeout, at most 3 concurrent explanations per Staff instance, no stored conversation (section 1) |
 
-Business decisions D-01–D-04 are closed. Provider compatibility and implementation acceptance remain technical release checks; this does not claim application code, seed data or a working model integration already exists. The Should release priority and all other modules' release boundaries remain unchanged.
+Business decisions D-01–D-04 are closed. Provider compatibility and acceptance tests remain technical release checks. The Should release priority and all other modules' release boundaries remain unchanged.
 
 | # | Question | Blocking? | Owner | Status |
 | --- | --- | --- | --- | --- |
-| 1 | [NEEDS CLARIFICATION: Which provider/model, budget, timeout, concurrency limit, result-size limit and runtime evaluation threshold will be used for F-DA-006?] | Yes, before activating the AI analysis feature | Group B (Plan step) | Open — this is I-01 above; it does not change the completed product rules. |
+| 1 | Which provider/model, budget, timeout, concurrency limit, result-size limit and runtime evaluation threshold will be used for F-DA-006? | No | Group B | Resolved — I-01 above. |
 | 2 | Are any business definitions, identity boundaries, observation rules or retention rules unresolved for the specified release? | No | Group B | Resolved — decisions D-01 through D-04 and sections 5.2–5.7 define them. |
+| 3 | Should cash include SERVICE_FEE payments collected on cancellation (MFG-06 BR-009)? | No | Group B | Open |
+| 4 | Orders with a skipped sample never reach "Physical sample approved" in the order funnel, so their later stages appear as a coverage gap (`docs/build/spec-sync.md` C-13). | No | Group B | Open |
 
 ## 11. Traceability
 

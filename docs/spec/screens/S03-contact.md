@@ -9,83 +9,82 @@
 | Belongs to module | [MFG-04](../specs/spec-MFG-04.md) |
 | Route | `/contact` |
 | Mockup image | img/S03-01-contact.png |
-| Status | Approved final demo specification |
+| Status | Approved final demo specification; synced with the website 2026-12-22 |
 
 
 ## 1. Purpose
 
-**Shown when:** A visitor opens the public Contact page from the storefront. S03 shares the public navigation used by the [S01 Home Page](S01-home-page.md); it presents the verified public contact details available in the supplied sources so prospective customers can reach Dony about garment orders.
+**Shown when:** A visitor opens Contact from the storefront header, the footer or a Home page call to action. The page is bilingual (header language toggle) and read-only: it presents Dony's public contacts, what to prepare before asking for a quote, and the workshop on Google Maps. There is no enquiry form (S03-001).
 
-**The user leaves this screen when:** They follow a public storefront navigation link or return to S01.
+**The user leaves this screen when:** They call, open Zalo, email, open the website or a social profile, open the map, or follow a storefront navigation link.
 
 ## 2. Mockup
 
 ![Contact Dony screen mockup](img/S03-01-contact.png)
 
-### Mockup deviations
-
-- Treat mockup imagery and its map-like panel as illustrative, not a verified photograph or map of Dony's premises.
-- Treat extra promotional copy and map controls as placeholders; do not implement a precise map pin until its location is confirmed.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Storefront header | Navigation | Home, Products, About Dony, Contact | Yes | Links target S01 `/`, S14 `/catalog`, S02 `/about`, and S03 `/contact`. |
-| 2 | Page heading | Heading | “Let’s talk about your next order” | Yes | Static page heading. |
-| 3 | Phone | Contact link | `090 189 3234` | As configured | Render as a tap-to-call link on supported devices. |
-| 4 | Workshop and office | Address | `C2/1F Quách Điêu, Vĩnh Lộc A, Bình Chánh, TP.HCM` | As configured | Do not use the address to imply a verified map pin. |
-| 5 | Website | External link | [dongphuc.dony.vn](https://dongphuc.dony.vn/) | As configured | Open the configured public website. |
-| 6 | Visual location area | Illustration / map treatment | Neutral location illustration | No | Do not show a precise map pin until its location is confirmed. |
-| 7 | Footer | Navigation | Existing storefront footer pattern | Yes | Repeat About and Contact links; follow the S01 storefront footer pattern. |
+| 1 | Storefront header | Navigation | Home, Catalog, Contact (+ My designs, My orders when signed in) | Yes | Shared storefront layout (S01). |
+| 2 | Contact card | Section | Kicker "Contact Dony", heading "Have a uniform question? We have answers.", lead text; photo background | Yes | Fixed content. |
+| 3 | Call the uniform team | Button link | `tel:` first hotline | Yes | Tap-to-call. |
+| 4 | Message us on Zalo | Button link | Dony's Zalo link, new tab | Yes | Accessible name notes "opens in a new tab". |
+| 5 | Workshop | Text | Address and opening hours (in the selected language) | Yes | Fixed content from `home/content.ts`. |
+| 6 | Phone | Link list | Hotlines with their labels | Yes | `tel:` links. |
+| 7 | Email | Link list | Email addresses with their labels | Yes | `mailto:` links. |
+| 8 | Website and Follow Dony | Links | Dony website and social profiles, new tab | Yes | External links. |
+| 9 | What helps us quote faster | Numbered steps | Product, Quantity, Logo & colours | Yes | Fixed content. The Quantity step says "Orders start from 30 pieces", which differs from the system minimum of 10 (spec-sync C-06). |
+| 10 | Visit the workshop | Map | Google Maps embed pinned by Dony's own place ID (owner decision 2026-12-21), loaded lazily | Yes | No API key; `referrerpolicy` set. |
+| 11 | Address card | Card over the map | Place name, address, opening hours, first hotline and "Call us" | Yes | `tel:` link. |
+| 12 | Footer | Navigation | Shared storefront footer (configured company address and phone, Product catalog, Contact us) | Yes | S01 pattern. |
 
 ## 4. States
 
-**Loading, access, errors and retry:** Show a labelled Loading state while reads resolve. A missing or inaccessible route returns a safe 401/403/404 without disclosing protected records. Error states show the API code, message, field_errors and request_id while preserving safe input. Retry transient reads; retry a mutation only with the original idempotency key and identical payload. Preserve safe user input after recoverable failures.
-
 | State | What the user sees | Trigger |
 |---|---|---|
-| Success | Configured public contact details and storefront navigation. | Contact details are available |
-| Empty | Hide any unavailable contact detail; do not fabricate a replacement. | A contact detail is not configured |
-| Loading / error | Keep storefront navigation available; show the shared loading or failure treatment. | Content is loading or a read fails |
+| Default | All sections in the selected language. | Page opened |
+| Map loading | The map area stays empty until the embed loads. | Map not yet loaded |
+| Reduced motion | Entrances without animation. | `prefers-reduced-motion` |
+
+The page has no data request that can fail (contacts are fixed content).
 
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Home | Activate | Open the storefront home page. | S01 |
-| 2 | Products | Activate | Open the public catalog. | S14 |
-| 3 | About Dony | Activate | Open the About page. | S02 |
-| 4 | Contact | Activate | Remain on the Contact page. | S03 |
-| 5 | Phone | Activate | Start a phone call on supported devices. | External phone handler |
-| 6 | Website | Activate | Open Dony's configured public website. | External website |
+| 1 | Call the uniform team / phone / Call us | Activate | Start a phone call on supported devices. | External phone handler |
+| 2 | Message us on Zalo | Activate | Open Zalo in a new tab. | External |
+| 3 | Email | Activate | Open the email app. | External mail handler |
+| 4 | Website / social | Activate | Open in a new tab. | External website |
+| 5 | Header links | Activate | Navigate. | S01, S14, S25, S34 |
 
-Portal: Guest and authenticated users. Route: `/contact`. Navigation follows the public storefront pattern on S01.
+Portal: Guest and authenticated users. Route: `/contact`.
 
 ## 6. Screen-level rules
 
 | Rule ID | Rule | Source |
 |---|---|---|
-| SR-001 | Check access and ownership on the server; never trust submitted customer, company, role, price, stage or provider status. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
-| SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
-| SR-003 | Apply the owning module's lifecycle and validation rules; preserve immutable submitted snapshots and design versions. | Project baseline |
-| SR-004 | Use documented project assumptions; do not invent factual company, author, client-approval or course identifiers. | Project baseline |
+| SR-001 | The page shows no account, order or staff data. | Project baseline |
+| SR-004 | Use only Dony's own public contacts; do not invent company facts. | Project baseline |
 | S03-001 | This is a public read-only information page; do not add a contact form, submission, inbox, or response-time promise. | MFG-04/FR-001; S03 confirmed behavior |
-| S03-002 | Render only configured public contacts; hide unavailable details rather than fabricating them. | S03 confirmed behavior |
-| S03-003 | Do not show a precise map pin until its location is confirmed. | S03 content scope |
-| S03-004 | Contact details are reported in the 21 May 2025 source and must be confirmed current before implementation. | S03 source note |
+| S03-002 | Contacts on this page are fixed content in `home/content.ts`; the footer uses the configured company contacts (MFG-12). Whether the page should read the configured contacts is open (spec-sync C-07). | Implementation |
+| S03-003 | The map is pinned to Dony's own Google Maps listing (owner decision 2026-12-21). | Owner decision |
+| S03-004 | Contact details were reported in the 21 May 2025 source; the owner keeps them current in `home/content.ts`. | S03 source note |
 
 ### Acceptance scenarios
 
-1. When configured contact details are available, render those details and keep phone/website actions usable.
-2. When a contact detail is unavailable, hide it without adding a substitute value.
-3. Do not display a precise map pin or provide form submission on this page.
+1. `/contact` shows the contact card with call and Zalo buttons, workshop address and hours, phones, emails, website and social links.
+2. The map shows Dony's workshop pinned by its Google Maps listing; the address card has a working "Call us" link.
+3. No form submission exists on this page.
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-04/FR-001 | Provides the public Contact page as part of the storefront navigation; no contact form is included. |
+| MFG-04/FR-001 | Read-only Contact page with map, call and Zalo buttons, email and social links; no contact form. |
 
 ## 8. Responsive and accessibility notes
 
@@ -95,9 +94,17 @@ Support 360px through desktop. Keep headings semantic, contact links keyboard-op
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | Confirm that the reported public contact details remain current before implementation. | No | Verify before implementation |
+| 1 | Should the page read the configured company contacts instead of fixed content? (spec-sync C-07) | No | Open |
 
 ## 10. Sources
 
 - [Thanh Niên — Đồng phục DONY - Xưởng may đồng phục chuyên nghiệp, giá tốt](https://thanhnien.vn/dong-phuc-dony-xuong-may-dong-phuc-chuyen-nghiep-gia-tot-185250521140043262.htm)
 - [Dony Yellow Pages listing](https://www.yellowpages.com.vn/listings/1187834433/cong-ty-tnhh-may-mac-dony.html)
+
+## Completion checklist
+
+- [x] Route, actor, module, priority, and mockup status are identified.
+- [x] Element fields, actions, validation, and data ownership are documented.
+- [x] Loading, empty, error and success states are documented.
+- [x] Navigation and acceptance scenarios are explicit.
+- [x] Responsive and accessibility requirements are documented in this screen.

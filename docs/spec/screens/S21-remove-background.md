@@ -7,80 +7,68 @@
 | Actor | Customer owner |
 | Priority | Should (MVP) |
 | Belongs to module | [MFG-05](../specs/spec-MFG-05.md) |
-| Route | S20 modal; `/designs/new?product_id={id}&mode=design&dialog=remove-background&asset_id={asset_id}` |
+| Route | Dialog on S20; deep link `/designs/new?product_id={id}&design_id={id}&mode=design&dialog=remove-background&asset_id={asset_id}` |
 | Mockup image | img/S21-01-remove-background.png |
-| Status | Resolved implementation specification |
+| Status | Resolved implementation specification; synced with the website 2026-12-22 |
 
 
 ## 1. Purpose
 
-**Shown when:** Customer reviews removal on a selected owned draft artwork. Does not save a design. Returning to S20 applies only an explicitly reviewed result; cancel/close leaves artwork unchanged. Modal may be opened only for an eligible selected asset. Direct links reconstruct authorization/draft selection before opening.
+**Shown when:** The Customer selects an artwork on S20 and chooses "Remove background". The dialog "Remove artwork background" shows the original and the transparent result before the change is applied to the draft (MFG-05 FR-014).
 
-**The user leaves this screen when:** They return to S20/S22/S23 within the same draft or follow the existing authorized save/order navigation. Exiting the workspace destroys personal try-on buffers; unsaved design warnings follow S20.
+**The user leaves this screen when:** They Apply (the artwork in the draft is replaced, placement kept) or Cancel.
 
 ## 2. Mockup
 
-![S21 Remove Background](img/S21-01-remove-background.png)
+![S21 screen mockup](img/S21-01-remove-background.png)
 
-Illustrative synthetic sample, using S20's Dony storefront style. Fictional polo/artwork do not add a Published catalogue product. Written requirements govern behavior; no personal photo or actual customer information appears in the PNG.
-
-### Mockup deviations
-
-- Hide “Request design service” in the header and “Request a consultant instead” in MVP; S24 is post-MVP.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Original/result comparison | Two labelled image panels | Selected artwork and transparent result on checkerboard | Yes | Original remains immutable in session. |
-| 2 | Removal method | Select | Subject segmentation / Solid background | Yes | Solid mode removes border-connected colours only; subject failures offer solid fallback. |
-| 3 | Tolerance | Slider/numeric | Integer 5–100, default 35 | Solid only | Larger tolerance expands eligible background; no internal disconnected colour removal. |
-| 4 | Remove background | Button | Start transient processing | Yes | Disabled while pending; validate actual PNG/JPEG/WebP, <=10 MiB, <=16M pixels. |
-| 5 | Apply / Cancel / Close | Buttons | Confirm result or dismiss | Yes | Apply only current successful output; preserve X/Y/width/height, side, selected asset; increment draft revision. |
-| 6 | Restore original | S20 action | Original image from this draft session | After apply | Restores pixels, retains physical placement; no persistent undo guarantee after session ends. |
+| 1 | Method | Radio | Solid background ("Runs in this browser.") or Subject segmentation (AI) ("A reduced copy is sent to Dony's AI provider.") | Yes | — |
+| 2 | Tolerance (5–100) | Number | Solid mode only | Yes for Solid | "Solid mode samples the top-left pixel and removes only matching border-connected pixels." |
+| 3 | Remove background | Action | Run the method; "Removing background" | Yes | Artwork ≤ 10 MiB and ≤ 16 million pixels. |
+| 4 | Original / Transparent result | Previews | "Press Remove background to see the result." | Yes | — |
+| 5 | Apply | Action | Replace the artwork in the draft | After a result | Result PNG ≤ 10 MiB. |
+| 6 | Cancel | Action | Close without change | Yes | — |
 
 ## 4. States
 
-**Loading, access, errors and retry:** Show a labelled Loading state while reads resolve. A missing or inaccessible route returns a safe 401/403/404 without disclosing protected records. Error states show the API code, message, field_errors and request_id while preserving safe input. Retry transient reads; retry a mutation only with the original idempotency key and identical payload. Preserve safe user input after recoverable failures.
-
 | State | What the user sees | Trigger |
 |---|---|---|
-| Loading/processing | Original visible, result progress; Apply disabled | Processing request starts |
-| Ready | Method/tolerance controls, checkerboard result slot | Eligible selection |
-| Success | Current original/result comparison; Apply enabled | Processing completes for matching asset/session |
-| Conflict | Discard late result; ask to process current artwork | Asset removed/replaced, revision/session changes |
+| Processing | "Removing background" | Running |
+| Too detailed | "This artwork is too detailed to send. Use Solid background." with "Use Solid background instead" | AI input too large |
+| Failed | "Subject segmentation failed. Your draft is unchanged." / "Processing cancelled or timed out. Retry; your draft is unchanged." | Error |
 
 ## 5. Interactions and navigation
 
-| # | User action | System response | Goes to screen |
-|---|---|---|---|
-| 1 | Remove | Validate and process; never save automatically | S21 |
-| 2 | Apply | Replace draft pixels, retain geometry, invalidate try-on | S20 |
-| 3 | Cancel/Close/Escape | Discard review; restore focus to trigger | S20 |
-| 4 | Restore original (S20) | Restore original within current session | S20 |
+| # | Element | User action | System response | Goes to screen |
+|---|---|---|---|---|
+| 1 | Remove background | Activate | Show the result. | S21 |
+| 2 | Apply | Activate | Replace the artwork, keep its physical placement. | S20 |
+| 3 | Cancel | Activate | Close. | S20 |
 
 ## 6. Screen-level rules
 
 | Rule ID | Rule | Source |
 |---|---|---|
-| SR-001 | Check access and ownership on the server; never trust submitted customer, company, role, price, stage or provider status. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
+| SR-001 | Check access and ownership on the server; never trust submitted customer, role, price, stage or status values. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
-| SR-003 | Apply the owning module's lifecycle and validation rules; preserve immutable submitted snapshots and design versions. | Project baseline |
-| SR-004 | Use documented project assumptions; do not invent factual company, author, client-approval or course identifiers. | Project baseline |
+| SR-003 | The draft changes only on Apply; "Restore original" on S20 brings back the original artwork. | MFG-05 FR-014 |
 
 ### Acceptance scenarios
 
-1. White background around an illustration disappears while disconnected white details inside remain.
-2. Apply on a chest logo retains exact side and X/Y/width/height; transparent edges have no dark halo.
-3. Cancel, error and late output never mutate the draft; successful apply can be restored in-session.
-4. A processed artwork is persisted only through S20 explicit validated save; review buffers are transient.
+1. Solid background removes border-connected pixels matching the top-left colour within the tolerance.
+2. Cancel leaves the draft unchanged; Apply keeps the artwork's position and size.
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-05/F-DES-014 | Implements the remove background flow and its validation/session rules. |
-| MFG-05/F-DES-001..003 | Shares the validated S20 draft; preserves explicit immutable save/order boundaries. |
+| MFG-05/FR-014 | Background removal with review, apply, cancel and restore. |
 
 ## 8. Responsive and accessibility notes
 
