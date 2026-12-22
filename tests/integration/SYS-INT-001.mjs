@@ -2,8 +2,8 @@
 // Writes one synthetic DesignRequest on the demo Customer's lead and ends it in the terminal state Cancelled.
 import { Run, accounts, call, code, signIn, signOutAll, staff, store } from "./lib.mjs";
 
-const run = new Run({ id: "SYS-INT-001", title: "Design request lifecycle across both sites", app: "Storefront and Staff (shared)", script: "tests/integration/SYS-INT-001.mjs", revision: "2026-12-17 (buyer type declaration)",
-  requirement: "[MFG-05](../../../../../../../docs/spec/specs/spec-MFG-05.md) request states, idempotency and fee proposal; [S24](../../../../../../../docs/spec/screens/S24-design-service-request.md) submit; [S27](../../../../../../../docs/spec/screens/S27-admin-sales-pipeline.md) §3.11 review and assessment; [S26](../../../../../../../docs/spec/screens/S26-design-request-detail.md) customer view, fee acceptance and cancellation",
+const run = new Run({ id: "SYS-INT-001", title: "Design request lifecycle across both sites", app: "Storefront and Staff (shared)", script: "tests/integration/SYS-INT-001.mjs", revision: "2026-12-22 (contact details required, no separate review step, C-38)",
+  requirement: "[MFG-05](../../../../../../../docs/spec/specs/spec-MFG-05.md) request states, idempotency and fee proposal; [S24](../../../../../../../docs/spec/screens/S24-design-service-request.md) submit; [S27](../../../../../../../docs/spec/screens/S27-admin-sales-pipeline.md) §3.11 assessment; [S26](../../../../../../../docs/spec/screens/S26-design-request-detail.md) customer view, fee acceptance and cancellation",
   dataset: "Demo Customer (`DEMO_CUSTOMER_EMAIL`) and demo Sales Admin (`DEMO_STAFF_EMAIL`); the first Published catalog product; the Customer's open, classified lead (alias LEAD-C)",
   preconditions: "Both local apps running. The demo Customer has one open lead classified as Business Buyer or Individual",
   previous: process.argv[3] ?? "none",
@@ -18,7 +18,9 @@ const product = (await call(store, "GET", "/api/catalog")).json?.products?.[0];
 if (!lead?.customer_model || !product) { await signOutAll(); run.write(process.argv[2], { blocked: `Fixture missing: ${!lead ? "no open lead for the demo Customer" : !lead.customer_model ? "LEAD-C is Unclassified" : "no Published product"}.` }); process.exit(0); }
 const awaitingBefore = lead.requests_awaiting_assessment ?? 0;
 
-const body = { buyer_type: "BusinessBuyer", product_id: product.product_id, requirements: `SYS-INT-001 synthetic integration run ${new Date().toISOString()}: one-colour logo on the left chest, 40 units.` };
+const body = { buyer_type: "BusinessBuyer", product_id: product.product_id, requirements: `SYS-INT-001 synthetic integration run ${new Date().toISOString()}: one-colour logo on the left chest, 40 units.`,
+  // Required since the owner decisions of 2026-12-19 (phone) and 2026-12-21 (email). Synthetic, never a real contact.
+  contact_phone: "0900000000", contact_email: "sys-int-001@example.invalid" };
 const key = crypto.randomUUID();
 // Owner decision 2026-12-16/17: the Customer must declare Business Buyer or Individual; Reseller Shop is retired.
 const { buyer_type: _, ...undeclared } = body;
@@ -41,18 +43,11 @@ run.step("Staff: REQ-1 appears on the Customer's lead as Submitted and the await
   mine?.state === "Submitted" && l?.requests_awaiting_assessment === awaitingBefore + 1);
 
 const assess = (b, k = crypto.randomUUID()) => call(staff, "POST", "/api/admin/design-requests", { cookie: admin, key: k, headers: { "x-design-request-id": id }, body: b });
-r = await assess({ action: "assess", complexity: "Complex", rationale: "SYS-INT-001", fee_vnd: 150000, expected_version: 1 });
-run.step("Assess while still Submitted → 409 REQUEST_CONFLICT", code(r), r.status === 409 && r.json?.error?.code === "REQUEST_CONFLICT");
-const reviewKey = crypto.randomUUID();
-r = await assess({ action: "review", expected_version: 1 }, reviewKey);
-const r2 = await assess({ action: "review", expected_version: 1 }, reviewKey);
-run.step("Start review → UnderReview version 2; replaying the same key returns the same result", `${code(r)} ${r.json?.state} v${r.json?.version}; replay ${code(r2)} ${r2.json?.state} v${r2.json?.version}`,
-  r.json?.state === "UnderReview" && r.json?.version === 2 && r2.json?.version === 2);
-r = await assess({ action: "assess", complexity: "Complex", rationale: "Artwork needs rebuilding (SYS-INT-001).", fee_vnd: 150000, expected_version: 2 });
-run.step("Assess Complex with a 150,000 VND fee → FeeProposed, proposal v1", `${code(r)} ${r.json?.state} v${r.json?.version}, fee ${r.json?.fee_vnd}, proposal v${r.json?.proposal_version}`,
+r = await assess({ action: "assess", complexity: "Complex", rationale: "Artwork needs rebuilding (SYS-INT-001).", fee_vnd: 150000, expected_version: 1 });
+run.step("Assess a Submitted request as Complex with a 150,000 VND fee → FeeProposed, proposal v1", `${code(r)} ${r.json?.state} v${r.json?.version}, fee ${r.json?.fee_vnd}, proposal v${r.json?.proposal_version}`,
   r.json?.state === "FeeProposed" && Number(r.json?.fee_vnd) === 150000 && r.json?.proposal_version === 1);
 const v3 = r.json?.version;
-r = await assess({ action: "assess", complexity: "Simple", rationale: "Second admin", fee_vnd: 0, expected_version: 2 });
+r = await assess({ action: "assess", complexity: "Simple", rationale: "Second admin", fee_vnd: 0, expected_version: 1 });
 run.step("A second assessment with the old version → 409 VERSION_CONFLICT", code(r), r.status === 409 && r.json?.error?.code === "VERSION_CONFLICT");
 
 r = await call(store, "GET", `/api/design-requests/${id}`, { cookie: customer });
@@ -65,8 +60,8 @@ run.step("Customer accepts with a stale version → 409, nothing accepted", code
 const cancelKey = crypto.randomUUID();
 r = await call(store, "POST", `/api/design-requests/${id}/cancel`, { cookie: customer, key: cancelKey, body: { expected_version: v3 } });
 run.step("Customer cancels while FeeProposed → Cancelled", `${code(r)}, state ${r.json?.state ?? r.json?.request?.state ?? "—"}`, r.status < 300);
-r = await assess({ action: "review", expected_version: v3 + 1 });
-run.step("After cancellation, staff review is refused (409)", code(r), r.status === 409);
+r = await assess({ action: "assess", complexity: "Simple", rationale: "After cancellation", fee_vnd: 0, expected_version: v3 + 1 });
+run.step("After cancellation, a staff assessment is refused (409)", code(r), r.status === 409);
 // MFG-05 FR-013 / S26 #15: a repeated cancellation is a no-op that returns the Cancelled result (corrected after run-001).
 const again = await call(store, "POST", `/api/design-requests/${id}/cancel`, { cookie: customer, key: crypto.randomUUID(), body: { expected_version: v3 + 1 } });
 const still = (await call(store, "GET", `/api/design-requests/${id}`, { cookie: customer })).json?.request;

@@ -1,4 +1,5 @@
 "use client";
+import {Problem} from "../../problem";
 import {CheckoutHeader,vnd} from "../checkout";
 import {sampleRequiredFrom} from "../../../../../../packages/domain/orders/model.ts";
 import {useEffect,useState} from "react";
@@ -62,7 +63,7 @@ function RevisionQuote({product,order:o,designId,orderId}:{product:Product;order
   return <section className="order-card quote-summary"><dl className="order-facts quote-facts"><div><dt>Product</dt><dd>{product.name}</dd></div><div><dt>Quantities</dt><dd>{sizesLabel(o.size_quantities)}</dd></div><div><dt>Buyer</dt><dd>{o.buyer_legal_name} · {buyerLabel(o.buyer_type)}</dd></div><div><dt>Recipient</dt><dd>{o.recipient_name} · {o.phone}</dd></div><div><dt>Delivery address</dt><dd>{fullAddress(o)}</dd></div></dl>
     <DesignSpec spec={product?.spec}/><DesignFiles {...design.files}/><p className="order-quote-hint">These files are saved with your order. Editing the design in My designs later does not change the order.</p>
       {design.error&&<p role="alert" className="order-quote-error">{design.error} <button type="button" className="order-link" onClick={design.retry}>Try again</button></p>}
-    <button type="button" className="order-primary" disabled={busy||design.creating} onClick={submit}>{busy?"Calculating…":"Get quote"}</button>{error&&<p role="alert" className="order-quote-error">{error}</p>}</section>;
+    <button type="button" className="order-primary" disabled={busy||design.creating} onClick={submit}>{busy?"Calculating…":"Get quote"}</button>{error&&<Problem className="order-quote-error" text={error}/>}</section>;
 }
 
 const legalKeys=["buyer_legal_name","buyer_tax_id","billing_province","billing_ward","billing_street","signer_position"];
@@ -201,7 +202,7 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
     </dl>
     <p>{over?"Large orders are priced by Dony. A price is valid for 7 days.":"The final quote includes fabric, printing, delivery and any service fees."}</p>
     <button className="order-primary" disabled={busy||design.creating}>{over?(busy?"Sending…":"Request a quote"):(busy?"Calculating…":"Get quote")}</button>
-    {error&&(error!==friendly.INVALID_INPUT||Object.keys(errors).length>0)&&<p role="alert" className="order-quote-error">{error}</p>}
+    {error&&(error!==friendly.INVALID_INPUT||Object.keys(errors).length>0)&&<Problem className="order-quote-error" text={error}/>}
     <small>No order or payment is created until you review and submit the quote.</small>
   </aside></form>;
 }

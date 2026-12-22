@@ -24,7 +24,7 @@
 - **Must**: required for the end-to-end order path above.
 - **Should**: built immediately after Must; includes the AI features.
 - **Could**: built only if time allows.
-- **Won't**: excluded from this release.
+- **Won't**: excluded from the MVP. S49 and S50 were built later as an **extension**, after the Must order path (roadmap R9 follows R1–R7), and are not part of the MVP done criteria in section 6.
 
 The website now implements every item in sections 2–5, including Should, Could and Won't items, and no route returns 404 for being unreleased. The labels still record release priority. Section 7 lists labels that changed after approval.
 
@@ -120,7 +120,7 @@ The AI features run as n8n workflows that call OpenAI models; each has a call bu
 
 C-6 stays listed so its ID is kept; MFG-06 BR-019 was retired and the website runs only the full rules (section 2.1). See section 7.
 
-## 5. Won't
+## 5. Won't (built later as an extension)
 
 | Item | Module | Screens | Status on the website |
 |---|---|---|---|

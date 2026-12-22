@@ -81,7 +81,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     <div className="detail-sections">
       <details className="detail-section" open><summary><h2>{lang==="vi"?'Điểm nổi bật':'Highlights'}</h2></summary>
         <ul className="detail-highlights">{materials.map(m=><li key={m.label}><strong>{m.display_label}</strong>
-          <dl className="hl-scores">{criteria.filter(([k])=>m.scores?.[k]).map(([k,en,vi])=><div key={k}><dt>{lang==="vi"?vi:en}</dt><dd aria-label={`${m.scores[k]} ${lang==="vi"?"trên":"out of"} 5`}><span aria-hidden="true">{[1,2,3,4,5].map(n=><i key={n} className={n<=Number(m.scores[k])?"on":undefined}/>)}</span><b aria-hidden="true">{m.scores[k]}/5</b></dd></div>)}</dl>
+          <dl className="hl-scores">{criteria.filter(([k])=>m.scores?.[k]).map(([k,en,vi])=><div key={k}><dt>{lang==="vi"?vi:en}</dt><dd><span className="visually-hidden">{`${m.scores[k]} ${lang==="vi"?"trên":"out of"} 5`}</span><span aria-hidden="true">{[1,2,3,4,5].map(n=><i key={n} className={n<=Number(m.scores[k])?"on":undefined}/>)}</span><b aria-hidden="true">{m.scores[k]}/5</b></dd></div>)}</dl>
           {(m.pros??[]).length>0&&<ul className="hl-pros">{(m.pros??[]).map(x=><li key={x}>{x}</li>)}</ul>}</li>)}</ul>
       </details>
       <details className="detail-section"><summary><h2>{lang==="vi"?'Kiểu dáng & tính năng':'Style & features'}</h2></summary>

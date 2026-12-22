@@ -4,7 +4,7 @@ import {withAuthConnection,withCatalogConnection} from "@weavelink/auth/catalog-
 import {readSessionToken,tokenHash,sameOrigin} from "@weavelink/auth/security";
 import {failure,headers,originFor,readBody} from "@weavelink/auth/server";
 import {log} from "@weavelink/auth/telemetry";
-import {compareSelection,fallback,fallbackFor,validateAnswer,technicalAnswer} from "./copilot-contract.ts";
+import {compareSelection,fallback,fallbackFor,isGarmentQuestion,plainAnswer,validateAnswer,technicalAnswer} from "./copilot-contract.ts";
 import type {FactProduct} from "./copilot-contract.ts";
 import {extractIntent,normalize,rankByIntent} from "./product-search.ts";
 import type {SearchProduct} from "./product-search.ts";
@@ -20,16 +20,22 @@ const firstConversation="00000000-0000-4000-8000-000000000000";
 type Exchange={question:string;answer:string;outOfScope?:boolean;action?:ChatAction;comparison?:{products:FactProduct[];fromCurrentCatalog?:boolean}};
 const noPolicySource=(language:unknown)=>language==="vi"?"Chưa có thông tin chính sách đã xác minh cho câu hỏi này. Vui lòng liên hệ Dony.":"Verified policy information is unavailable for this question. Please contact Dony.";
 const printOrderingQuestion=/\b(?:dat in|dat theu|dat hang in)\b.{0,60}\b(?:nhu the nao|the nao|ra sao|lam sao|quy trinh|thu tuc|can gi|o dau)\b|\b(?:lam sao|cach|quy trinh|thu tuc) (?:de )?(?:dat in|dat theu|dat hang in)\b|\bhow (?:do i |can i |to )order (?:custom )?(?:printing|embroidery|printed|embroidered)\b/;
+// The workflow answered, but not with something usable. A lost connection or a missing configuration is a plain Error instead.
+class UnusableAnswer extends Error {name="UnusableAnswer";}
 async function workflow(payload:Record<string,unknown>) {
   const endpoint=process.env.MFG04_AI_URL,secret=process.env.MFG04_AI_SECRET;
   if(!endpoint||!secret||new URL(endpoint).protocol!=="https:")throw new Error("Workflow unavailable");
-  const reservation=await reserveAiCall(endpoint);
+  const reservation=await reserveAiCall(endpoint,undefined,undefined,undefined,payload.mode==="suggest"?0:8);
   if(!reservation)return null;
   const started=Date.now();let status:number|undefined;
   try {
     const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","X-WeaveLink-Secret":secret},body:JSON.stringify({contract_version:1,...payload}),signal:AbortSignal.timeout(15000),redirect:"error",cache:"no-store"});
     status=response.status;
-    if(!response.ok)throw new Error("Workflow unavailable");
+    if(!response.ok){
+      const code=(await readBody(response,65536).catch(()=>null) as {error?:{code?:string}}|null)?.error?.code;
+      if(code==="INVALID_ANSWER"||code==="INTENT_UNAVAILABLE")throw new UnusableAnswer(code);
+      throw new Error("Workflow unavailable");
+    }
     return await readBody(response,65536);
   } catch(error) {
     // MFG-04 §5.5: never log the question, the answer or a raw provider error.
@@ -187,12 +193,14 @@ export async function copilot(request:Request) {
     if(user&&question.trim()&&["chat","compare"].includes(mode)){
       const history=user.exchanges.slice(-5);
       const routed=await workflow({mode:"route",question,products:[],history:history.map(({question,answer})=>({question,answer})),answer_language:language}).catch(error=>{
+        // BUG-47: without a usable label, the grounded product lane still answers or gives the fixed fallback.
+        if(error instanceof UnusableAnswer)return {intent:"product"};
         if(mode!=="compare"||language!=="en")throw error;
         catalogOnly=true;
         return {intent:"compare"};
       });
       if(!routed)return failure(429,"AI_BUDGET_OR_CONCURRENCY_LIMIT","AI allowance is currently unavailable.");
-      const route=routed.intent;
+      const route=(routed.intent==="policy"||routed.intent==="outside")&&isGarmentQuestion(question)?"product":routed.intent;
       if(route!=="product"&&route!=="compare"&&route!=="policy"&&route!=="outside")throw new Error("Invalid route");
       if(route==="product"||(route==="compare"&&Array.isArray(b.product_ids)&&b.product_ids.length>=2)){
         mode=Array.isArray(b.product_ids)&&b.product_ids.length>=2?"compare":"advisory";
@@ -270,9 +278,21 @@ export async function copilot(request:Request) {
     if(!products.length)result={contract_version:1,answer:fallbackFor(String(language)),candidate_product_ids:[],evidence:[]};
     if(catalogOnly&&!result)return failure(503,"AI_UNAVAILABLE","AI Copilot is temporarily unavailable. Retry when ready; your selection is preserved.");
     if(!result){
-      const raw=await workflow({mode,question,products:products.map(({criteria:_c,...p})=>mode==="compare"?{...p,branch:p.facts.category}:p),history:history.map(({question,answer})=>({question,answer})),candidate_limit:limit,answer_language:language,context_product_id:contextId??null,compare_criteria:mode==="compare"?products[0]?.criteria??[]:[]});
-      if(!raw)return failure(429,"AI_BUDGET_OR_CONCURRENCY_LIMIT","AI allowance is currently unavailable.");
-      result=validateAnswer(raw,products,limit);
+      const payload={mode,question,products:products.map(({criteria:_c,...p})=>mode==="compare"?{...p,branch:p.facts.category}:p),history:history.map(({question,answer})=>({question,answer})),candidate_limit:limit,answer_language:language,context_product_id:contextId??null,compare_criteria:mode==="compare"?products[0]?.criteria??[]:[]};
+      // BUG-47: an answer that fails the evidence check is asked for once more, then replaced by the fixed fallback. It never becomes a 503.
+      for(let attempt=1;!result;attempt++){
+        try {
+          const raw=await workflow(payload);
+          if(!raw&&attempt===1)return failure(429,"AI_BUDGET_OR_CONCURRENCY_LIMIT","AI allowance is currently unavailable.");
+          if(!raw)throw new UnusableAnswer("No allowance for a second attempt");
+          let checked;try{checked=validateAnswer(raw,products,limit);}catch{throw new UnusableAnswer("Evidence check failed");}
+          result={...checked,answer:plainAnswer(checked.answer,String(language))};
+        } catch(error) {
+          if(!(error instanceof UnusableAnswer))throw error;
+          log("info","ai answer rejected",{mode,attempt});
+          if(attempt>1)result={contract_version:1,answer:fallbackFor(String(language)),candidate_product_ids:[],evidence:[]};
+        }
+      }
     }
     if(result.answer===fallback&&language==="en")result={...result,answer:fallbackFor("en")};
     const current=await copilotFacts(products.map(p=>p.product_id));

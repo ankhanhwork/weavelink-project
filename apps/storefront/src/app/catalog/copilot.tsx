@@ -1,4 +1,5 @@
 "use client";
+import {problemText} from "../../lib/problem";
 import {contact} from "../home/content";
 import {chatActions,type ChatAction} from "../../lib/copilot-actions";
 import {useEffect,useRef,useState} from "react";
@@ -141,6 +142,12 @@ export function Copilot({language,hotline}:{language:"en"|"vi";hotline:{number:s
       const history=await response.json();
       if(controller.signal.aborted)return;
       await restoreChat(history,controller.signal);
+      // BUG-48: the products in the link (Compare products, then sign in) win over the saved chat.
+      const linked=[...new Set((new URLSearchParams(window.location.hash.slice(1)).get("compare")??"").split(",").filter(id=>/^[a-f0-9-]{36}$/i.test(id)))].slice(0,3);
+      if(linked.length&&!controller.signal.aborted){
+        const items=(await Promise.all(linked.map(id=>fetch(`/api/catalog/${id}`,{signal:controller.signal}).then(r=>r.ok?r.json():null)))).filter(Boolean);
+        if(items.length&&!controller.signal.aborted){setCatalog(old=>[...old,...items]);setSelected(items.map(p=>p.product_id));setMode("compare");setTopic("chat");}
+      }
       if(!controller.signal.aborted)setMember(true);
     }).catch(()=>{if(!controller.signal.aborted)setHistoryError(true);})
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
@@ -222,7 +229,7 @@ export function Copilot({language,hotline}:{language:"en"|"vi";hotline:{number:s
     try{const r=await fetch("/api/catalog/copilot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:q?(mode==="compare"&&selected.length>=2?"compare":topic):"compare",...(mode==="compare"&&selected.length>=2&&topic!=="policy"?{product_ids:selected}:{candidate_limit:limit,...(contextId&&topic!=="policy"?{context_product_id:contextId}:{})}),question:q,language,conversation_id:chatId}),signal:c.signal});const b=await r.json();if(r.status===401){setMember(false);setPast([]);}
       // Customers see a plain message; codes and request ids stay out of the UI.
       if(!r.ok)throw new Error(b.error?.message??"AI Copilot is unavailable right now.");setAnswer(b);if(b.route==="compare")setMode("compare");if(b.exchange)recordChat(b.conversation_id,b.exchange);setAsked("");}
-    catch(e){if((e as Error).name!=="AbortError"){setError(e instanceof Error?e.message:"AI Copilot is unavailable right now.");setFailedQuestion(q);}}finally{if(abort.current===c)setBusy(false);}
+    catch(e){if((e as Error).name!=="AbortError"){setError(problemText(e,"AI Copilot is unavailable right now."));setFailedQuestion(q);}}finally{if(abort.current===c)setBusy(false);}
   }
   function showChat(productId?:string){
     const url=new URL(window.location.href);
@@ -250,7 +257,7 @@ export function Copilot({language,hotline}:{language:"en"|"vi";hotline:{number:s
         setCatalog(old=>[...old,...items.filter(Boolean)]);
         setSelected(items.filter(Boolean).map(p=>p.product_id));
       }else composer.current?.focus();
-    }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Chat is temporarily unavailable.");}
+    }catch(e){if(!controller.signal.aborted)setError(problemText(e,"Chat is temporarily unavailable."));}
     finally{if(abort.current===controller)setBusy(false);}
   }
   const close=()=>{setOpened(false);abort.current?.abort();setBusy(false);setAsked("");setAnswer(undefined);setMode("advisory");setTopic("chat");};
