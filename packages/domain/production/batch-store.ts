@@ -2,7 +2,8 @@ import "server-only";
 import type {PoolClient} from "pg";
 import {DesignError} from "../design/model.ts";
 import {recordOrderEvent} from "../orders/events.ts";
-import {batchDelivery,batchFloor,batchMaximum,canConfirm,closingDate,eligibleTargets,extendedClosing,settleDecision,signingDeadline,today,type BatchRules,type BatchStatus} from "./batch.ts";
+import {standardDueDate} from "./planning.ts";
+import {batchDelivery,batchFloor,batchMaximum,canConfirm,closingDate,eligibleTargets,extendedClosing,settleDecision,signingDeadline,today,sewTogether,type BatchRules,type BatchStatus} from "./batch.ts";
 
 // MFG-10 v5.0 Batch persistence. Callers run inside the order-role transaction (Customer or Sales Admin).
 type Key={product_id:string;material_profile_id:string;fabric_color:string};
@@ -129,19 +130,30 @@ export async function orderAlone(client:PoolClient,actor:string,orderId:string){
 export async function listBatches(client:PoolClient){
  await settleBatches(client);
  const rules=await loadRules(client);
- const rows=(await client.query(`select b.batch_id,pv.unit_cost_vnd,b.target,b.status,b.closes_on::text,b.closed_on::text,b.signing_deadline::text,b.extended,b.fabric_color,p.sku,pv.name,m.material_label_snapshot material,c.daily_output_capacity daily,coalesce(c.finishing_workdays,0) finishing
+ const rows=(await client.query(`select b.batch_id,pv.unit_cost_vnd,b.target,b.status,b.closes_on::text,b.closed_on::text,b.signing_deadline::text,b.extended,b.fabric_color,b.product_id,b.material_profile_id,p.sku,pv.name,m.material_label_snapshot material,c.daily_output_capacity daily,coalesce(c.finishing_workdays,0) finishing
   from app_private.batches b join app_private.products p on p.product_id=b.product_id join app_private.product_versions pv on pv.product_id=p.product_id and pv.version=p.current_version
   left join app_private.product_materials m on m.product_version_id=pv.product_version_id and m.material_profile_id=b.material_profile_id
   join app_private.production_capacity_profiles c on c.capacity_profile_id=b.capacity_profile_id
   order by case b.status when 'Shortfall' then 0 when 'Signing' then 1 when 'Open' then 2 else 3 end,b.closes_on`)).rows;
  const t=today();
- const members=(await client.query(`select r.batch_id,r.order_id,o.order_number,r.quantity,r.state,r.needed_by::text,r.batch_subtotal_vnd,r.alone_subtotal_vnd from app_private.batch_registrations r join app_private.orders o on o.order_id=r.order_id where r.state=any($1) order by r.registered_at`,[ACTIVE])).rows;
+ const members=(await client.query(`select r.batch_id,r.order_id,o.order_number,o.status order_status,r.quantity,r.state,r.needed_by::text,r.batch_subtotal_vnd,r.alone_subtotal_vnd from app_private.batch_registrations r join app_private.orders o on o.order_id=r.order_id where r.state=any($1) order by r.registered_at`,[ACTIVE])).rows;
+ // Paid orders still waiting to be sewn alone: in no batch, run or individual plan.
+ const lone=(await client.query(`select o.order_id,o.order_number,o.size_quantities,pv.product_id,m.material_profile_id,v.configuration_json->>'color' color,
+   (select max(a.settled_at) from app_private.payment_attempts a where a.order_id=o.order_id and a.purpose='DEPOSIT' and a.status='Succeeded') deposit_at
+  from app_private.orders o join app_private.design_versions v on v.design_version_id=o.design_version_id
+  join app_private.product_versions pv on pv.product_version_id=o.product_version_id
+  join app_private.product_materials m on m.product_version_id=pv.product_version_id and m.material_label_snapshot=v.configuration_json->>'material'
+  where o.status='Confirmed' and not exists(select 1 from app_private.batch_registrations r where r.order_id=o.order_id and r.state=any($1))
+   and not exists(select 1 from app_private.batch_memberships x where x.order_id=o.order_id and x.active)
+   and not exists(select 1 from app_private.individual_production_plans i where i.order_id=o.order_id and i.status in ('Approved','Started'))
+  order by o.created_at`,[ACTIVE])).rows.filter(o=>o.deposit_at).map(o=>({order_id:o.order_id,order_number:o.order_number,quantity:Object.values(o.size_quantities as Record<string,number>).reduce((n,q)=>n+Number(q||0),0),key:`${o.product_id}|${o.material_profile_id}|${o.color}`,due:standardDueDate(o.deposit_at)}));
  const list=[];
  for(const b of rows){const p=await progress(client,b.batch_id),floor=batchFloor(Number(b.target),rules);
-  list.push({...b,target:Number(b.target),floor,maximum:batchMaximum(Number(b.daily),rules),...p,members:members.filter(m=>m.batch_id===b.batch_id).map(m=>({order_id:m.order_id,order_number:m.order_number,quantity:Number(m.quantity),state:m.state,needed_by:m.needed_by,batch_subtotal_vnd:Number(m.batch_subtotal_vnd),alone_subtotal_vnd:Number(m.alone_subtotal_vnd)})),
+  list.push({...b,target:Number(b.target),floor,maximum:batchMaximum(Number(b.daily),rules),...p,members:members.filter(m=>m.batch_id===b.batch_id).map(m=>({order_id:m.order_id,order_number:m.order_number,order_status:m.order_status as string,quantity:Number(m.quantity),state:m.state,needed_by:m.needed_by,batch_subtotal_vnd:Number(m.batch_subtotal_vnd),alone_subtotal_vnd:Number(m.alone_subtotal_vnd)})),
    can_confirm:canConfirm({status:b.status,target:Number(b.target),signing_deadline:b.signing_deadline,signed:p.signed,signed_orders:p.signed_orders},t,rules),
    can_extend:!b.extended&&["Open","Shortfall"].includes(b.status)&&!!p.earliest_needed_by&&!!extendedClosing(b.closes_on<t?t:b.closes_on,Math.max(Number(b.target),p.ready+p.reserved),Number(b.daily),Number(b.finishing),p.earliest_needed_by,rules),
-   can_cancel:["Open","Shortfall","Signing"].includes(b.status)});}
+   can_cancel:["Open","Shortfall","Signing"].includes(b.status),
+   sew_together:sewTogether({key:`${b.product_id}|${b.material_profile_id}|${b.fabric_color}`,status:b.status,closes_on:b.closes_on,closed_on:b.closed_on,daily:Number(b.daily),finishing:Number(b.finishing),garments:p.ready+p.reserved,maximum:batchMaximum(Number(b.daily),rules),earliest_needed_by:p.earliest_needed_by},lone,t,rules)});}
  return list;
 }
 

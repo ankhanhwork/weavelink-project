@@ -77,3 +77,15 @@ export function extendedClosing(closesOn: string, garments: number, dailyCapacit
 }
 
 export const today = () => localDate(new Date());
+
+export type LoneOrder = { order_id: string; order_number: string; quantity: number; key: string; due: string };
+/** Paid orders outside any batch that could be sewn in this batch's run (owner decision 2026-12-22). Staff advice only:
+ *  the Customer's price and due date do not change, and nothing is joined automatically. */
+export function sewTogether(b: { key: string; status: string; closes_on: string; closed_on: string | null; daily: number; finishing: number; garments: number; maximum: number; earliest_needed_by: string | null }, orders: LoneOrder[], on: string, r: BatchRules = DEFAULT_RULES) {
+  if (!["Open", "Signing", "Confirmed"].includes(b.status)) return [];
+  const closed = b.closed_on ?? b.closes_on, from = closed > on ? closed : on;
+  return orders.filter(o => o.key === b.key && b.garments + o.quantity <= b.maximum).map(o => {
+    const run_delivery = batchDelivery(from, b.garments + o.quantity, b.daily, b.finishing, r);
+    return { order_id: o.order_id, order_number: o.order_number, quantity: o.quantity, due: o.due, run_delivery, fits: run_delivery <= o.due && (!b.earliest_needed_by || run_delivery <= b.earliest_needed_by) };
+  });
+}

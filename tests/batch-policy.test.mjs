@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {DEFAULT_RULES,sharedGap,batchDelivery,batchFloor,batchMaximum,canConfirm,closingDate,eligibleTargets,extendedClosing,sampleResponseDue,settleDecision,signingDeadline} from "../packages/domain/production/batch.ts";
+import {DEFAULT_RULES,sharedGap,batchDelivery,batchFloor,batchMaximum,canConfirm,closingDate,eligibleTargets,sewTogether,extendedClosing,sampleResponseDue,settleDecision,signingDeadline} from "../packages/domain/production/batch.ts";
 
 test("targets are above the order quantity and within five sewing days", () => {
   assert.deepEqual(eligibleTargets(20, 120), [50, 100, 300]);
@@ -64,4 +64,14 @@ test("saved rules change targets, floor, windows and non-working days", () => {
   assert.ok(batchDelivery("2027-01-01", 50, 100, 1, r) > batchDelivery("2027-01-01", 50, 100, 1));
   assert.equal(sharedGap(-10000), -6000);
   assert.equal(sharedGap(-10000, { ...r, customerSharePct: 100 }), -10000);
+});
+
+test("a paid lone order is offered to a run only with the same key, room and due date", () => {
+  const batch = { key: "polo|cotton|navy", status: "Signing", closes_on: "2026-12-21", closed_on: "2026-12-21", daily: 120, finishing: 1, garments: 45, maximum: 600, earliest_needed_by: null };
+  const order = { order_id: "o1", order_number: "SO-1", quantity: 60, key: "polo|cotton|navy", due: "2026-12-31" };
+  const [hit] = sewTogether(batch, [order], "2026-12-22");
+  assert.equal(hit.fits, true);
+  assert.equal(sewTogether(batch, [{ ...order, due: "2026-12-23" }], "2026-12-22")[0].fits, false);
+  assert.equal(sewTogether(batch, [{ ...order, key: "polo|cotton|black" }, { ...order, quantity: 600 }], "2026-12-22").length, 0);
+  assert.equal(sewTogether({ ...batch, status: "Shortfall" }, [order], "2026-12-22").length, 0);
 });
