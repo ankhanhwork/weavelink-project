@@ -7894,3 +7894,33 @@ Verification on the integrated branch: workspace typecheck and production builds
   - The Contact map is pinned on Dony's listing (EN, VI).
   - `npm run typecheck` clean; `npm run build` (staff and storefront) compiled; `npm test` 498/498.
 - Not checked: real phones and Safari; GPU profiling on a low-end laptop (CPU throttling only).
+
+
+## 2026-12-22 +07:00 — Claude (coordinator, for Long) — dev-long-spec-sync — Spec sync with the current website (runner steps 0–8)
+
+- Task:
+  - Ran `docs/build/spec-sync-runner.md`, one session per step, in order.
+  - The owner authorized editing `docs/spec/`, `docs/prd.md` and `data/` (except `data/seed/`); the lecturer approved updating the spec to match the website.
+  - The demo password table in `weavelink-guideline.md` is kept for grading.
+- Commits on `dev-long-spec-sync` (from `dev` at b2da9ff5):
+  - Step 0, 0323e132: mismatch list in `docs/build/spec-sync.md`.
+  - Step 1, a9a37fdf..cd9cf789: `spec-MFG-01..12` synced, one commit per module.
+  - Step 2, 17f92dee..5fc581c5: screen specs S01–S50 synced and S51–S57 added.
+  - Step 3, a1ccdc8f/a7850ac0: 69 screen images recaptured at 1440×900 on localhost. Data was masked and writes blocked; S02-01 and S31-01 kept the old images.
+  - Step 4, c80b0e15: screen-list now has 57 screens; function-list has 120 IDs (114 active, 6 retired).
+  - Step 5, 700d267c: architecture docs, spec README and PRD. All 23 Mermaid diagrams render; 53 use cases (52 active).
+  - Step 6, 23d0da84: ERD and data model rebuilt from 183 migrations. 102 tables, 74 of them business tables drawn in the ERD.
+  - Step 7, ee403df4: development plan gets a document map, constitution check, current architecture, task list and module → FR → task → test traceability.
+  - Step 8, 965ace43: cross-check; 0 broken links or images, IDs and totals consistent.
+- Changed: 168 files under `docs/spec/`, `docs/prd.md`, `data/` (not `data/seed/`), `docs/build/development-plan.md`, `docs/build/spec-sync.md`. No application code changed.
+- Checks:
+  - The coordinator reviewed each step's commits and spot-checked them against code.
+  - Coordinator link scan over 99 Markdown files: 0 broken links.
+  - `check_end_to_end_traceability.py` passes.
+  - Step 7 ran 92 test files: 496/496 passed.
+  - No secrets or real personal data were added.
+- Known failures, logged as open questions:
+  - `data/tools/check_data_package.py` expects 75 tables; the seed is not regenerated (C-19).
+  - `tools/aut_cases.mjs --check` fails: 6 test files are not mapped to a case (C-24).
+- Service usage: none beyond local apps on localhost for step 3. No email, no paid AI.
+- Remaining: open questions C-01..C-26 in `docs/build/spec-sync.md` §8 need owner decisions. The PR into `dev` is not merged.
