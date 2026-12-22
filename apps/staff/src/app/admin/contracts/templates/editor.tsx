@@ -34,6 +34,18 @@ export function TemplateEditor({templateId,sales=false}:{templateId?:string;sale
   if(!r.ok){const b=await r.json();throw Error(`${b.error.code}: ${b.error.message}`);}setPdfError("");setPdfUrl(URL.createObjectURL(await r.blob()));}catch(e){if(!c.signal.aborted)setPdfError(e instanceof Error?e.message:"PDF preview failed.");}finally{if(!c.signal.aborted)setPdfBusy(false);}},800);
   return()=>{clearTimeout(t);c.abort();};},[shownBody,shownName,orderId,language,previewVersion]);// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>()=>{if(pdfUrl)URL.revokeObjectURL(pdfUrl);},[pdfUrl]);
+ const preview=useRef<HTMLIFrameElement>(null);
+ // Chromium moves focus into its PDF viewer without matching :focus on the iframe.
+ useEffect(()=>{
+  const frame=preview.current;
+  if(!frame)return;
+  const sync=()=>frame.toggleAttribute("data-focused",document.activeElement===frame);
+  let pending=0;
+  const onBlur=()=>{pending=requestAnimationFrame(sync);};
+  window.addEventListener("blur",onBlur);
+  document.addEventListener("focusin",sync);
+  return()=>{cancelAnimationFrame(pending);window.removeEventListener("blur",onBlur);document.removeEventListener("focusin",sync);};
+ },[pdfUrl]);
  function insert(p:string){const el=area.current,token=`{{${p}}}`;if(!el){setBody(b=>b+token);return;}const s=el.selectionStart,e=el.selectionEnd;setBody(b=>b.slice(0,s)+token+b.slice(e));requestAnimationFrame(()=>{el.focus();el.setSelectionRange(s+token.length,s+token.length);});}
  async function send(action:string,extra:Record<string,unknown>,then?:string|"reload"){
   const payload=JSON.stringify({action,...extra});if(key.current?.payload!==payload)key.current={payload,key:crypto.randomUUID()};// retries reuse the key only for the identical payload
@@ -69,7 +81,7 @@ export function TemplateEditor({templateId,sales=false}:{templateId?:string;sale
     </section>
     {!readOnly&&<section className="staff-order-card"><h2>Placeholders</h2><p className="staff-order-muted">Click to insert at the cursor. Values come only from the order, customer and address snapshots, in the template's language.</p><div className="staff-template-chips">{TEMPLATE_PLACEHOLDERS.map(p=><button key={p} onClick={()=>insert(p)}>{`{{${p}}}`} <b aria-hidden="true">+</b></button>)}</div></section>}
     {versions.length>0&&<section className="staff-order-card"><h2>Version history</h2><p className="staff-order-muted">Every save is a new version; nothing is overwritten. Contracts keep the version they were generated with. Restoring copies an old version into a new one.</p>
-     <div className="staff-planning-table"><table><thead><tr>{["Version","Saved","Note",""].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{versions.map(v=><tr key={v.version} className={viewing?.version===v.version?"is-viewing":undefined}>
+     <div className="staff-planning-table" role="region" aria-label="Version history" tabIndex={0}><table><thead><tr>{["Version","Saved","Note",""].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{versions.map(v=><tr key={v.version} className={viewing?.version===v.version?"is-viewing":undefined}>
       <td><b>{`v${v.version}`}</b> {template?.active_version===v.version&&<StatusBadge status="Active"/>}</td><td>{when(v.created_at)}</td>
       <td>{[v.version===latest?.version&&template?.active_version!==v.version?"Latest, not published":"",v.restored_from_version?`Restored from v${v.restored_from_version}`:"",v.name!==versions[versions.indexOf(v)+1]?.name&&versions.indexOf(v)<versions.length-1?`Renamed: ${v.name}`:""].filter(Boolean).join(" · ")||"—"}</td>
       <td className="staff-template-version-actions">{viewing?.version===v.version?<span>Viewing</span>:<button className="staff-order-outline" onClick={()=>setViewing(v.version===latest?.version&&!dirty?null:v)}>View</button>}{canManage&&v.version!==latest?.version&&<button className="staff-order-outline" disabled={busy} onClick={()=>restore(v)}>Restore</button>}</td></tr>)}</tbody></table></div></section>}
@@ -80,7 +92,7 @@ export function TemplateEditor({templateId,sales=false}:{templateId?:string;sale
      <p className="staff-order-muted">{language==="en"?'The same renderer as the contract sent to the Customer, marked "PREVIEW". The fixed sample stays the same, so versions are easy to compare. Nothing is saved.':'The same renderer as the contract sent to the Customer, marked "BẢN XEM TRƯỚC". The fixed sample stays the same, so versions are easy to compare. Nothing is saved.'}</p>
      {!language?<p className="staff-order-muted" role="status">Choose the contract language to see the PDF.</p>:Object.keys(validateTemplate(shownName,shownBody)).length?<p className="staff-order-muted" role="status">Enter a name and valid contract terms to see the PDF.</p>:<>
       {pdfError&&!pdfBusy&&<p role="alert" className="staff-order-alert">{pdfError}</p>}
-      <div className="staff-template-pdf-wrap" aria-busy={pdfBusy}>{pdfUrl?<iframe className="staff-template-pdf" src={pdfUrl} title="Contract PDF preview"/>:<div className="staff-template-pdf"/>}
+      <div className="staff-template-pdf-wrap" aria-busy={pdfBusy}>{pdfUrl?<iframe ref={preview} className="staff-template-pdf" src={pdfUrl} title="Contract PDF preview"/>:<div className="staff-template-pdf"/>}
        {pdfBusy&&<div className="staff-template-pdf-loading" role="status"><span className="staff-spinner" aria-hidden="true"/><b>The PDF is loading…</b><small>Please wait a few seconds.</small></div>}</div>
       {pdfUrl&&!pdfBusy&&<a className="staff-order-outline" href={pdfUrl} target="_blank" rel="noreferrer">Open PDF in new tab</a>}</>}</section>
    </aside>

@@ -2528,6 +2528,7 @@ export const viMessages: Record<string, string> = {
   "The product changed after this version was approved, so it can no longer be ordered as is. Contact Dony for an updated version.": "Sản phẩm đã thay đổi sau khi phiên bản này được duyệt nên không thể đặt nguyên như cũ. Hãy liên hệ Dony để nhận phiên bản cập nhật.",
   "Your selections": "Lựa chọn của bạn",
   "Your session has ended. Sign in again.": "Phiên của bạn đã kết thúc. Hãy đăng nhập lại.",
+  "Your session has ended. Your changes were not saved. Sign in again.": "Phiên đăng nhập đã hết hạn. Thay đổi của bạn chưa được lưu. Vui lòng đăng nhập lại.",
   "Your signing code expired after 10 minutes. Confirm your password again.": "Mã ký của bạn đã hết hạn sau 10 phút. Hãy xác nhận lại mật khẩu.",
   "Your try-on allowance is used up or a try-on is already running.": "Hạn mức thử đồ của bạn đã hết hoặc đang có một lần thử đang chạy.",
   "Zoom": "Thu phóng",

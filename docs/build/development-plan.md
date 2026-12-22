@@ -135,8 +135,8 @@ Last full automated run in the build log: `npm test` 498/498, typecheck and both
 | T12-2 | MFG-12 · FR-006–008 | Configuration S49 with re-authentication and notices | Done, open items | `apps/staff/src/app/system/configuration` · 2026-11-11 | C-14 v4.2 text and unused references |
 | — | MFG-12 · FR-003–005 | Backup and restore | Retired | Spec MFG-12 v1.4 | — |
 | TX-1 | Cross-cutting | Health routes, request IDs, logs, local monitoring, hosted read-only watch | Done, open items | `apps/*/src/app/api/health`, `monitoring/` · 2026-12-21 `dev-thanh-monitoring-tests` | SYS-MON-004 FAIL; ST-E2E-001 FAIL, ST-E2E-002 not run |
-| TX-2 | Cross-cutting | Fix accessibility defects BUG-25 to BUG-38 | Not started | Defect registers | — |
-| TX-3 | Cross-cutting | Fix reliability defects BUG-39 to BUG-44 | Not started | Defect registers | BUG-44 needs C-06 / C-10 decision |
+| TX-2 | Cross-cutting | Fix accessibility defects BUG-25 to BUG-38 | Partial | [Staff BUG-34–38](../testing/test_evidence/staff/bug_report.md) addressed locally on `dev-thanh-staff-bugs` | Repeat ST-UI-002–004 independently. Storefront BUG-25–33 remain separate. |
+| TX-3 | Cross-cutting | Fix reliability defects BUG-39 to BUG-44 | Partial | [Staff BUG-40](../testing/test_evidence/staff/bug_report.md) addressed locally for expired Pipeline edits | Repeat ST-REL-001 independently. BUG-39 and BUG-41–44 remain separate. BUG-44 needs C-06 / C-10 decision. |
 | TX-4 | Cross-cutting | Fix AI defects BUG-45 to BUG-48 | Not started | Defect registers | — |
 | TX-5 | Cross-cutting | Bring repo migrations and the live database into line | Not started | spec-sync §4.7 | C-21 |
 | TX-6 | Cross-cutting | Regenerate seed, SQLite schema and data checker for 102 tables, or keep the 2026-11 package | Not started | `check_data_package.py` FAIL | C-19 |
