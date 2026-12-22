@@ -29,9 +29,15 @@ const closed=(s:string)=>s==="CLOSED_WON"||s==="CLOSED_LOST";
 const modelLabel=(v:string|null|undefined)=>v==="BusinessBuyer"?"Business Buyer":v==="ResellerShop"?"Reseller Shop":v==="Individual"?"Individual (B2C)":"Unclassified";
 const when=(t?:string|null)=>t?new Date(t).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
 const day=(t?:string|null)=>t?new Date(`${t.slice(0,10)}T00:00:00+07:00`).toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
+let redirectingToLogin=false;
 /** Expired session: sign in again and return to this exact board/lead (the login API validates return_to). */
 export function signInAfterExpiry(unsaved=false){
- const params=new URLSearchParams({return_to:location.pathname+location.search,reason:unsaved?"unsaved":"expired"});
+ // Both case and lead refreshes can detect logout before the inline editor submits.
+ if(redirectingToLogin)return;
+ redirectingToLogin=true;
+ window.addEventListener("pageshow",()=>{redirectingToLogin=false;},{once:true});
+ const hasDraft=document.querySelector('[data-unsaved-lead-edit="true"]');
+ const params=new URLSearchParams({return_to:location.pathname+location.search,reason:unsaved||hasDraft?"unsaved":"expired"});
  location.assign(`/staff/login?${params}`);
 }
 /** Stages where Sales works the customer by hand (the later ones follow the order). */

@@ -8863,3 +8863,10 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Documents: Storefront and Staff registers, Storefront cases and report, system report, QA tracker, the plan and this log.
 - Data left, synthetic: one quote that expires by itself, one cancelled design request. Shared Supabase through the local apps; no migration, n8n, AI or email.
 - Remaining: merge and review, SF-UAT-002, the end of SF-UAT-007, member acceptance; the owner may align the PRD and the texts with the BUG-61 decision.
+
+## 2026-12-22 20:44 +07:00 · Thanh / Codex · dev-thanh-staff-expiry-date-focus · Staff follow-up to ST-E2E-004 run-004
+
+- Based on dev 9a1a8a17. Reproduced missing focus (BUG-37 follow-up) and the expired-only notice for an edited phone before Save (BUG-40 follow-up). The original 12 independent results remain unchanged.
+- apps/staff/src/app/admin/pipeline/case-parts.tsx marks changed inline edits. pipeline.tsx handles concurrent 401s once and preserves the return path. Only the unsaved flag reaches login. No draft contact data is persisted. apps/staff/src/app/globals.css gives the two date inputs the existing solid 3 px outline and keeps the design request grid from widening a 360 px case page to 598 px.
+- Extended tests/e2e/staff-accessibility.e2e.mjs and updated development-plan.md TX-2/TX-3. Chrome on the built localhost:3001 app passed all 7 Staff accessibility cases. Tab reached From and Through at 360 and 1440 px. Real demo logout followed by the normal timer showed the unsaved notice. Reverting before refresh showed only expiry. The browser blocked edit requests and neither new logout case attempted one. Staff build and typecheck passed. npm test passed 560/560. Existing Turbopack product image tracing warning remains.
+- Demo session login/logout and read-only business data via the local app. No schema, workflow, email or Production changes. Release and independent retest of these follow-ups remain pending.
