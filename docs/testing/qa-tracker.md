@@ -36,6 +36,20 @@ Method per folder, from [test plan §3](test_plan.md#method-and-evidence-matrix)
 
 Budget for C4-13 to C4-16: at most about 60 n8n executions and two image generations, checked against the balance read in C4-12. Balance read 2026-12-21: 982 executions left, AI credit unknown, so each case starts with one call and stops if the provider refuses. Data: synthetic orders and requests on the demo Customer, cancelled at the end of each case; no Completed order and no account change.
 
+## Storefront UAT (2026-12-22)
+
+Branch `dev-qa-storefront-uat`, target `dev` `477efc14`, local apps. Results in the [Storefront report](test_evidence/storefront/test_report.md#storefront-uat-on-2026-12-22).
+
+| # | Step | Status |
+|---|---|---|
+| UAT-1 | Write cases SF-UAT-002 to 007; typecheck, builds and `npm test` on the target | ✅ 2026-12-22: 554/554 tests, Storefront 53/53 and Staff 45/45 pages |
+| UAT-2 | Run SF-UAT-001 and 003 to 007 | ✅ 2026-12-22: 4 PASS, 1 FAIL (BUG-65), 1 BLOCKED |
+| UAT-3 | Finish SF-UAT-007: a member types 12 invented digits, places the order and cancels it at once | ⏸ needs a member |
+| UAT-4 | SF-UAT-002: sign-up and password reset with a real mailbox | ⏸ needs a member |
+| UAT-5 | A member reviews the evidence and accepts or rejects each result | ⏸ needs a member |
+| UAT-6 | Owner decision on BUG-61 (sample revision) | ⏸ owner |
+| UAT-7 | Fix and retest BUG-61 to BUG-71 | ⬜ |
+
 ## Cycle 3 plan (2026-12-17, done)
 
 Steps 1–21 below: when Cycle 3 was planned, 15 were done and 6 open. The open ones (14, 17–21) continue here in execution order. Cycle 3 is needed because `dev` moved from `7294951` to `1e977f7` with new order, price, sample, contract and design rules, so Cycle 2 results do not describe the current build.
@@ -69,7 +83,7 @@ Rows of [test plan §2](test_plan.md). The checkboxes there belong to the lead.
 | A | Audit of historical evidence | ⬜ |
 | B | Cycle manifest | ✅ Cycle 3 in the [system report](test_report.md) |
 | C | Automated baseline and mapping | ✅ 20 cases, PASS at `b68bc51` |
-| D | Functional, interface, permission checks and UAT | 🔄 functional and Sales permission checks done; interface and accessibility done in Cycle 4 except System Admin screens (ST-UI-005, waiting for the lead); UAT not started |
+| D | Functional, interface, permission checks and UAT | 🔄 functional and Sales permission checks done; interface and accessibility done in Cycle 4 except System Admin screens (ST-UI-005, waiting for the lead); Storefront UAT run 2026-12-22 (4 PASS, 1 FAIL, 1 BLOCKED, 1 not run), member acceptance pending |
 | E | Shared order, cancellation and reporting scenarios | ✅ SYS-INT-001 to 003, SYS-E2E-001 and 002, ST-INT-001 |
 | F | Defects and regression | ✅ 8 defects fixed and verified; final regression 32/32 at `b68bc51`. Fixes and retests were by the same member, so no independent retest |
 | G | Performance (Thanh) | 🔄 load and stress runs recorded; the MFG-04 SC-006 staging check is open |
@@ -134,10 +148,11 @@ Rows of [test plan §2](test_plan.md). The checkboxes there belong to the lead.
 - 2026-12-18: migration `20261217191055_order_sample_fee_total` (BUG-18, BUG-19) is applied to the shared database; its file reaches `dev` with the fix branch. Also left by the retests, all synthetic: `SO-2026-0087` to `SO-2026-0090` Cancelled and two Delivered design requests on the demo Customer, and `SO-2026-0091` Completed on the UAT Customer.
 - 2026-12-18: migration `20261217192959_sales_log_interaction_owner_check` (BUG-24) is applied to the shared database; its file reaches `dev` with branch `dev-qa-order-lead-guards`. Left by these retests, all synthetic: `SO-2026-0092` to `SO-2026-0096` Cancelled, and on the UAT Customer two more cancelled design requests and one open lead with `demo.user02`. The demo lead is back with its owner at Assigned, version 28.
 - 2026-12-18 (C3-13), all synthetic: `SO-2026-0097` to `SO-2026-0103`; `SO-2026-0101` Completed (6,530,000 VND, now in December revenue twice with `SO-2026-0091`), the rest Cancelled with captured deposits refunded. Four design requests (one Delivered on the demo Customer). The demo lead is back with its owner at Assigned, version 32.
+- 2026-12-22 (Storefront UAT), all synthetic on the UAT Customer: `SO-2026-0132` Completed (6,230,000 VND, in December revenue) with its lead Closed Won, one saved design, one Cancelled design request and two expired quotes.
 
 ## Not mine right now
 
-- ⏸ UAT: on hold at the lead's request until the current fixes are merged.
+- ⏸ Six-person UAT on a fixed environment (R10): the lead decides when.
 - ⏸ Performance (`SF-PERF`): Thanh.
 - ⏸ Row A historical evidence audit: later.
 - Monitoring (10): outside the member's scope of work.

@@ -8759,3 +8759,14 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Read only `b2da9ff5..1ae5be3d` (PR #176–#204, 20 new migrations) and the owner's answers to C-02, C-04, C-06, C-10–C-15, C-17, C-18, C-20, C-26. Updated module specs MFG-01, 04–12, 42 screen specs, new S58 (My quote requests) and S59 (Account activation), function list (123 IDs), screen list (59), use cases (54), PRD labels (C-18 accepted), data model (107 tables, ERD 79 business tables, 133 relationships) and development plan counts.
 - Answers that the code does not match yet, and other gaps, are open questions C-27 to C-41 in [spec-sync](spec-sync.md#8-cần-hỏi). Screenshots were not recaptured; the out-of-date list is in spec-sync §9.
 - Checks: relative links in changed Markdown 0 broken; `check_end_to_end_traceability.py` PASS; Mermaid blocks render; `check_data_package.py` still FAIL (expects 75 tables, C-19). No code, tests, `data/seed/` or secrets touched.
+
+## 2026-12-22 20:15 +07:00 · Quốc Anh / Claude Code · dev-qa-storefront-uat · Storefront UAT
+
+- Task: run UAT for the Storefront by the test plan. Target `dev` `477efc14`; the branch was then fast-forwarded to `379385b2`, which changes documents only.
+- Before the run: `npm ci`, typecheck, both builds (53/53 and 45/45 pages) and `npm test` 554/554 pass.
+- Result: SF-UAT-001, 003, 004, 006 PASS; SF-UAT-005 FAIL (BUG-65); SF-UAT-007 BLOCKED (a member types the citizen ID); SF-UAT-002 NOT RUN (needs a mailbox). Run by an agent in the browser; member acceptance pending. [Report](../testing/test_evidence/storefront/test_report.md#storefront-uat-on-2026-12-22).
+- Defects: BUG-61 to BUG-71 opened (1 High, 3 Medium, 7 Low). BUG-61 needs an owner decision.
+- Changed files: Storefront cases, defect register, report and six run folders under `04_uat`; Staff defect register (BUG-71); `docs/testing/test_report.md`, `qa-tracker.md`; this log and the plan. No application code.
+- Data left, all synthetic: `SO-2026-0132` Completed with owner approval (6.230.000 VND in December revenue), one design, one cancelled design request, two quotes.
+- Service usage: shared Supabase through the local apps. No n8n or AI calls, no email.
+- Remaining: SF-UAT-002, the end of SF-UAT-007, member acceptance, the BUG-61 decision, fixes and retests.
