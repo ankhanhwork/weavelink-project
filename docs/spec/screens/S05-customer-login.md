@@ -14,35 +14,32 @@
 
 ## 1. Purpose
 
-**Shown when:** A Guest or Customer opens the storefront sign-in route `/login`. Staff sign-in and invitation acceptance are handled only by S08 at `/staff/login`.
+**Shown when:** A Guest or Customer opens the storefront sign-in route `/login`. A visitor who already has a valid Customer session is redirected on the server to the allowlisted `return_to` or `/` without seeing the form. Staff sign-in is S08 (`/staff/login`) and staff invitation acceptance is `/staff/invitation` (S08).
 
 **The user leaves this screen when:** Authentication succeeds and the server redirects to an allowlisted Customer route or the storefront default.
 
 ## 2. Mockup
 
-![S05 historical reference](img/S05-01-customer-login.png)
+![S05 customer login](img/S05-01-customer-login.png)
 
-### Mockup deviations
-
-- Hide the header “Request design service” action in MVP; S24 is post-MVP.
-- The mockup omits the generic resend-verification action; implement the action below.
-- Omit Google/Facebook sign-in controls; social sign-in is not available.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Screen heading | Heading | Log In | Yes | Static route title. |
+| 1 | Screen heading | Heading | Kicker "WEAVELINK · STOREFRONT", heading "Sign in", text "Sign in to your customer account." | Yes | Static route title. |
 | 2 | Route / portal | Navigation target | `/login`, Customer storefront | Yes | Route-derived; never accept a client-supplied role. |
-| 3 | Email | Field / control | Email address | Yes | Trim and case-normalize. |
-| 4 | Password | Field / control | Secret | Yes | Verify hash; never log or echo. |
+| 3 | Email address | Email input | Email | Yes | At most 254 characters; trim and case-normalize. After verification (`?verified=1`) the verified email is filled in. |
+| 4 | Password | Secret input with show/hide toggle | Secret | Yes | At most 256 characters; cleared after every attempt; never logged or echoed. |
 | 5 | return_to | Field / control | Internal URL, optional | As specified | Allowlisted route only; reject external redirects. |
 | 6 | Create account | Action | Open Customer registration | Yes | Destination: S04. |
-| 7 | Verification state | Field / control | Server result | As specified | Unverified accounts receive no session; response remains generic. |
-| 8 | Failed attempts | Field / control | Server counter | As specified | Limit 5 per account/IP within 15 minutes; return 429. |
-| 9 | Authenticate | Action | Verify credentials, establish session, redirect | Yes | Secure session cookie; destination is allowlisted return_to or S14. |
-| 10 | Forgot password | Action | Open Customer recovery | Yes | Destination: S06. |
-| 11 | Resend verification | Action | Generic, rate-limited resend request | As specified | Available after any login attempt; show the same acknowledgement regardless of account state. |
+| 7 | Verification state | Server result | 403 `EMAIL_NOT_VERIFIED` | As specified | Only returned when the password is correct but the email is not verified; no session is created. |
+| 8 | Failed attempts | Server counter | Server counter | As specified | Limit 5 per account and 5 per IP within 15 minutes (MFG-01 BR-009); return 429. |
+| 9 | Sign in | Primary action | Verify credentials, establish session, redirect; label "Signing in…" and status "Checking your details…" while pending | Yes | Secure HttpOnly session cookie; destination is the allowlisted return_to or S14 `/catalog`. |
+| 10 | Forgot password? | Link | Open Customer recovery | Yes | Destination: S06. |
+| 11 | Resend verification | Secondary action with "Email for verification" field | Generic, rate-limited resend request | As specified | Shown only after a 403 `EMAIL_NOT_VERIFIED` result, with that email filled in; the acknowledgement is generic and shows the local time. |
+| 13 | Verified notice | Toast | "Email verified successfully / Your account is ready!" | Conditional | Shown for about 4.5 seconds when arriving from S04 verification (`?verified=1`); the query is removed from the address bar. |
 | 12 | Social sign-in | Provider controls | None | No | Not available; omit provider controls. |
 
 ## 4. States
@@ -53,14 +50,16 @@
 |---|---|---|
 | Empty | Not applicable; sign-in is a form and has no list data. | Static form route |
 | Success | Authenticated Customer session and allowlisted destination. | Valid verified credentials |
-| Verification required | Generic response and resend-verification action; do not reveal whether an account exists. | Credentials identify an unverified account |
+| Verification required | Red alert with the server message and the Resend verification form. | 403 `EMAIL_NOT_VERIFIED` (correct password, unverified email) |
+| Invalid credentials | Red alert with a generic message; the password is cleared. | 401 for an unknown email or wrong password |
+| Already signed in | No form; server redirect to `return_to` or `/`. | Valid Customer session |
 | Rate limited | Generic rate-limit response; no session is created. | Account/IP limit is reached |
 
 ## 5. Interactions and navigation
 
 | Action | Result | Destination / rule |
 |---|---|---|
-| Authenticate | Validate credentials and verification status; on success create session and secure cookie. | Allowlisted return_to or S14 |
+| Sign in | Validate credentials and verification status; on success create session and secure cookie. | Allowlisted return_to or S14 |
 | Resend verification | Submit a rate-limited request and show generic acknowledgement. | Remain on S05 |
 | Forgot password | Start Customer password recovery. | S06 |
 | Create account | Open registration. | S04 |
@@ -74,9 +73,9 @@
 | SR-003 | Apply the owning module's lifecycle and validation rules; preserve immutable submitted snapshots and design versions. | Project baseline |
 | SR-004 | Use documented project assumptions; do not invent factual company, author, client-approval or course identifiers. | Project baseline |
 - Do not create a session for an unverified account.
-- Use the same response shape for an unknown account, invalid credentials, and an unverified account; the unverified path may show the verification-required action without exposing account existence.
+- Use the same 401 response for an unknown account and a wrong password. Only a correct password for an unverified account returns 403 `EMAIL_NOT_VERIFIED` (MFG-01 FR-005).
 - Resend requests are rate-limited and return a generic acknowledgement.
-- After five failed attempts per account/IP within 15 minutes, return 429.
+- After five failed attempts per account or per IP within 15 minutes, return 429.
 - Staff sign-in is available only on S08.
 
 ## 7. Linked requirements
@@ -95,3 +94,11 @@ Use associated labels, keyboard-operable controls, visible focus, inline validat
 ## 9. Open questions
 
 None.
+
+## Completion checklist
+
+- [x] Route, actor, module, priority, and mockup status are identified.
+- [x] Element fields, actions, validation, and data ownership are documented.
+- [x] Loading, empty, error and success states are documented.
+- [x] Navigation and acceptance scenarios are explicit.
+- [x] Responsive and accessibility requirements are documented in this screen.

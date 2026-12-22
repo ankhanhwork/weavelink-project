@@ -7,14 +7,14 @@
 | Actor | Guest with single-use token |
 | Priority | Must (MVP) |
 | Belongs to module | [MFG-01](../specs/spec-MFG-01.md) |
-| Route | `/reset-password?token={token}` (Customer storefront only) |
+| Route | `/reset-password` (Customer storefront only; opened from the reset link or with the emailed 6-digit code) |
 | Mockup image | img/S07-01-customer-reset-password.png |
 | Status | Resolved implementation specification |
 
 
 ## 1. Purpose
 
-**Shown when:** The Customer storefront-bound token query parameter authorizes one password reset for 30 minutes. This page uses the storefront header and footer. Successful reset revokes all sessions and consumes the token, then returns to S05. Staff reset is isolated to S10. Provider/social login is unsupported.
+**Shown when:** A Customer opens the reset link from the recovery email (Supabase Auth recovery session, Customer-bound state) or enters the emailed 6-digit code; either authorizes one password reset for 30 minutes. This page uses the storefront header and footer. Successful reset revokes all sessions and consumes the token, then returns to S05. Staff reset is isolated to S10. Provider/social login is unsupported.
 
 **The user leaves this screen when:** An authorized action in section 5 succeeds, the user follows a role-allowed global route, or they return to the validated originating route.
 
@@ -22,25 +22,23 @@
 
 ![Screen mockup](img/S07-01-customer-reset-password.png)
 
-The mockup illustrates the defined workflow. Fictional sample values do not replace the field, lifecycle and release-scope rules below.
-
-### Mockup deviations
-
-- Hide the footer “Design service” link in MVP; S24 is post-MVP.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Screen heading | Heading | Reset Password | Yes | Static route title. |
-| 2 | Route | Navigation target | Customer or staff reset-password route with token | Yes | Token purpose must match portal. |
-| 3 | token | Field / control | link token or email + 6-digit code | As specified | token: delivered as a link or as an equivalent 6-digit code entered with the email; single-use hashed token; 30m expiry. |
-| 4 | new_password | Field / control | required, 12..128 characters, spaces allowed. | As specified | new_password: required, 12..128 characters, spaces allowed. |
-| 5 | confirm_password | Field / control | required | As specified | confirm_password: required; exact match with new_password. |
-| 6 | reset_effect | Field / control | server rule | As specified | A successful reset consumes the token and revokes every existing session for that user. |
-| 7 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 422 invalid fields; 409 stale/duplicate; 429 rate limit; 503 dependency failure |
-| 8 | Reset password | Action | Validate single-use token/password match, update hash, revoke all sessions. | Available when authorized | Destination: S05 |
-| 9 | Request new link | Action | Discard token route and open recovery. | Available when authorized | Destination: S06 |
+| 1 | Screen heading | Heading | Breadcrumb "Sign in › Set a new password"; heading "Set a new password"; text "Create a new password for your Dony account to continue accessing your orders and designs." | Yes | Static route title. |
+| 2 | Route | Navigation target | `/reset-password`. The emailed link opens `/reset-password?state={state}#access_token=…&type=recovery`; the page reads and removes these values from the address bar. | Yes | The link state must belong to the Customer portal. |
+| 3 | Email + 6-digit code | Email input, numeric input | Shown only when the page was opened without a valid link; status "Enter the email and 6-digit code from your reset email." | Conditional | Valid email; exactly 6 digits. |
+| 4 | New password | Secret input | Placeholder "Enter new password"; hint "12–128 characters. Spaces allowed." | Yes | 12..128 characters, spaces allowed. |
+| 5 | Confirm new password | Secret input | Placeholder "Re-enter new password" | Yes | Exact match; the browser shows "The two passwords do not match." before sending. |
+| 6 | Update password | Primary action | Label "Updating…" while pending | Yes | Disabled until the link check finishes, while pending and after success. |
+| 7 | Reset effect | Server rule | — | Yes | A successful reset consumes the link or code and revokes every existing session of the user. |
+| 8 | Return to sign in | Link | Shown after success | Conditional | Destination: S05. |
+| 9 | Request a new link | Link | Shown until success | Yes | Destination: S06. |
+| 10 | Help note | Static text | "This reset link or 6-digit code is valid for 30 minutes and can only be used once." | Yes | Static. |
+| 11 | API errors | Red alert | Standard error envelope | Conditional | 422 invalid input or weak password; 409 `INVALID_TOKEN` "This link or code is invalid or expired. Request a new reset email."; 503 temporarily unavailable. All secret fields and the code are cleared after each attempt. |
 
 ## 4. States
 
@@ -48,14 +46,16 @@ The mockup illustrates the defined workflow. Fictional sample values do not repl
 
 | State | What the user sees | Trigger |
 |---|---|---|
-| Empty | No Customer Storefront Reset Password records match the current route/filter; preserve inputs and show only the screen’s authorized next action. | Screen has no eligible or matching record |
-| Success | Invalidate reset token, update credentials, and return to the matching sign-in portal. | Valid action commits |
-| Conflict | The Customer Storefront Reset Password data or lifecycle changed concurrently; reload authoritative state and do not replay a stale mutation. | Stale version, duplicate or invalid lifecycle transition |
+| Checking | "Checking your reset link…"; the form is disabled. | Page opening |
+| Link mode | New password and confirmation only. | Valid recovery link |
+| Code mode | Email, 6-digit code, new password and confirmation. | No valid link in the address |
+| Success | Server message; the form stays disabled; "Return to sign in" link. | Password updated |
+| Invalid or expired | Red alert with `INVALID_TOKEN` message and "Request a new link". | Used, expired or wrong link/code |
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Reset password | Activate | Validate single-use token/password match, update hash, revoke all sessions. | S05 |
+| 1 | Update password | Submit | Validate the link or code and the password match, update the password, revoke all sessions. | Stay; then "Return to sign in" → S05 |
 | 2 | Request new link | Activate | Discard token route and open recovery. | S06 |
 
 Portal: Guest with single-use token. Route: /reset-password (opened from the reset link, or entered with the emailed 6-digit code). Back preserves the originating route and filters.
@@ -71,7 +71,7 @@ Portal: Guest with single-use token. Route: /reset-password (opened from the res
 
 ### Acceptance scenarios
 
-1. With valid token and matching valid passwords, consume token once, hash password and revoke all sessions.
+1. With a valid link or email + code and matching valid passwords, the reset succeeds once and all existing sessions are revoked.
 2. With expired/reused token or mismatch, reject safely; no password or token is echoed.
 
 ## 7. Linked requirements

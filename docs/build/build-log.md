@@ -8370,6 +8370,65 @@ Verification on the integrated branch: workspace typecheck and production builds
 - No service operations or deployment. Desktop interaction remains unverified in this pass.
 - Follow-up from Thanh: the shared button padding displaced the smaller icons. `apps/storefront/src/app/home/story.css` removes padding from the belief arrow buttons. Local Edge at 360 and 390 px measured both 16 px icons exactly centred inside their 36 px buttons (0 px horizontal and vertical offset).
 
+## 2026-12-22 12:55 +07:00 · Thanh / Codex · dev-thanh-monitoring-retest
+
+- [SYS-MON-004 run-004](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-004_2026-12-22/result.md) outside the QA cycles. Production `main`, deployed SHAs unknown. The café polo answer, Staff contracts refusal without loading text and the cancellation notice passed. Overall FAIL. Storefront logged one 503 in 188 requests at `POST /api/designs/segment` ([BUG-49](../testing/test_evidence/storefront/bug_report.md#bug-49)). Staff logged no 5xx in 257 requests.
+- Changed the Staff case register, both app reports, Storefront defect register, system test report, development plan, this log and the n8n README. The run folder contains result.md, requests.csv, chat-answer.png, staff-contracts-403.png and staff-cancelled.png. The report transcribes both Functions dashboards. Raw exports and account-bearing screenshots stay outside Git.
+- Checks passed on the supplied evidence. Matched the selected fields of all 445 distinct requests to both originals, recomputed HTTP counts, median, P95, P99 and memory peaks, verified screenshot hashes, Markdown links and table columns, and ran `git diff --check`. No app code changed or app tests rerun.
+- Service usage. Thanh exercised the hosted apps and cancelled the synthetic Windbreaker request with zero fee. A read-only Supabase check confirmed the cancellation at 12:47:11 +07:00, after both exports ended. The report update used local files. No agent-initiated deployment, workflow run or configuration change. Provider usage by the tester is unknown.
+- Remaining. Investigate segmentation availability and five Staff product image 404s. Repeat with deployed SHAs, runtime log severity and exports covering the final action. Keep Cycle 4 counts and ST-E2E-001/002 unchanged.
+- 2026-12-22 12:57 +07:00 · Thanh approved merging this documentation and evidence into `dev`. The branch matched GitHub's dev at ca16d1b3 before the report commit. BUG-49 remains open for a separate fix.
+
+## 2026-12-22 13:09 +07:00 · Thanh / Codex · dev-thanh-bug49
+
+- Investigated the segmentation 503 from SYS-MON-004 run-004. Added [An Khánh’s checklist](../../integrations/n8n/bug-49-segmentation.vi.md), moved BUG-49 to In Progress in the Storefront defect register, and updated the development plan and this log. No change to application code, credentials, workflows or deployments.
+- Read-only n8n checks confirmed the published five-node segmentation workflow on group-b-final, its production path and the shared Header Auth binding. Execution data is not retained. Supabase showed one reservation for this endpoint across the shared database without a timestamp. Neither source ties the failed request to an execution. The owner supplied a screenshot showing USD 1.44 Gateway credit. Trial time and remaining executions were unknown. No live workflow test or AI spend by Codex.
+- Four segmentation tests passed. The local Storefront returned 401 to a guest. The actual POST handler on loopback with a simulated Customer, database and provider returned 503 for missing URL or secret, 429 for zero budget, 503 for an upstream 502 and 200 image/png for valid input and a matching response. No leases remained in the simulation.
+- Vercel CLI was signed out. Only An Khánh has project access. The absence of hosted segmentation settings recorded on 20 December remains a hypothesis for this incident. Check Production scope, verify allowance and credit before one synthetic retest, and retain the deployment SHA and sanitized response. Leave SYS-MON-004 run-004 unchanged.
+
+## 2026-12-22 13:33 +07:00 · Thanh / Codex · dev-thanh-staff-image-404
+
+- Traced all five Staff product image 404s in SYS-MON-004 run-004 to the first seed images of WL-WORK-005 (Draft, three requests) and DEMO-PANTS-006 (Archived, two). Read-only Supabase checks found pending metadata and no matching Storage objects. The detail query returned those references even though asset row security excluded them from the image endpoint. Reproduced both 404s on localhost before the fix.
+- Updated `apps/staff/src/lib/product-admin.ts` and `apps/staff/src/lib/staff-catalog.ts` to join variant photos and ordered product images to readable assets before choosing a cover. Only readable selections carry into a newly saved version. Existing versions and access rules are unchanged. Added regression coverage in `tests/product-admin.test.mjs` and `tests/staff-catalog.test.mjs`. Updated `docs/build/development-plan.md` and this log.
+- Two regression checks failed before the fix. Afterwards 13 targeted checks and all 516 repository tests passed, as did Staff typecheck and build. Turbopack warned about the existing broad demo image file pattern in product-images.ts. The dev page kept reloading, so the browser check used the built Staff app on localhost:3001.
+- Edge with a synthetic Sales Admin showed placeholders and sent zero image requests for both affected products and WL-JACKET-004 (Hidden) in list and editor. WL-POLO-002 rendered with HTTP 200 in both views and its Sales catalog cover returned 200. Direct requests for both pending IDs still returned 404 as intended. Local Vercel analytics scripts were unavailable. Session and notification requests briefly returned 503 during a database connection failure and both returned 200 on recheck.
+- Signed out after each synthetic session. No product, asset, schema, Storage, n8n or Vercel changes. Release and verify with fresh Staff logs before closing this observation. Preserve run-004 and track Storefront BUG-49 separately.
+
+## 2026-12-22 13:49 +07:00 · Thanh · dev-thanh-mobile-contact-buttons
+
+- Updated `apps/storefront/src/app/globals.css` to shrink the vertical AI, hotline and Zalo circles to 60% of their previous diameter at widths up to 700 px. Removed the shared button padding and minimum height from the mobile AI button so the star centres in both layouts. This log records the checks.
+- Edge on localhost measured 32.6 px circles on Home and 42.4 px circles in the horizontal checkout layout at 360, 390 and 700 px. Both layouts kept 54.4 px circles at 701 and 1280 px. At 360 and 390 px the star was within 1 CSS pixel of centre on both axes. Tapping AI opened the dialog. `git diff --check` passed.
+- Tested the checkout layout by applying its stylesheet and main class on Home. Signed-in checkout and physical phones remain untested. No order, AI request, workflow run or deployment.
+
+## 2026-12-22 +07:00 — Claude (coordinator, for Long) — dev-long-spec-sync — Spec sync with the current website (runner steps 0–8)
+
+- Task:
+  - Ran `docs/build/spec-sync-runner.md`, one session per step, in order.
+  - The owner authorized editing `docs/spec/`, `docs/prd.md` and `data/` (except `data/seed/`); the lecturer approved updating the spec to match the website.
+  - The demo password table in `weavelink-guideline.md` is kept for grading.
+- Commits on `dev-long-spec-sync` (from `dev` at b2da9ff5):
+  - Step 0, 0323e132: mismatch list in `docs/build/spec-sync.md`.
+  - Step 1, a9a37fdf..cd9cf789: `spec-MFG-01..12` synced, one commit per module.
+  - Step 2, 17f92dee..5fc581c5: screen specs S01–S50 synced and S51–S57 added.
+  - Step 3, a1ccdc8f/a7850ac0: 69 screen images recaptured at 1440×900 on localhost. Data was masked and writes blocked; S02-01 and S31-01 kept the old images.
+  - Step 4, c80b0e15: screen-list now has 57 screens; function-list has 120 IDs (114 active, 6 retired).
+  - Step 5, 700d267c: architecture docs, spec README and PRD. All 23 Mermaid diagrams render; 53 use cases (52 active).
+  - Step 6, 23d0da84: ERD and data model rebuilt from 183 migrations. 102 tables, 74 of them business tables drawn in the ERD.
+  - Step 7, ee403df4: development plan gets a document map, constitution check, current architecture, task list and module → FR → task → test traceability.
+  - Step 8, 965ace43: cross-check; 0 broken links or images, IDs and totals consistent.
+- Changed: 168 files under `docs/spec/`, `docs/prd.md`, `data/` (not `data/seed/`), `docs/build/development-plan.md`, `docs/build/spec-sync.md`. No application code changed.
+- Checks:
+  - The coordinator reviewed each step's commits and spot-checked them against code.
+  - Coordinator link scan over 99 Markdown files: 0 broken links.
+  - `check_end_to_end_traceability.py` passes.
+  - Step 7 ran 92 test files: 496/496 passed.
+  - No secrets or real personal data were added.
+- Known failures, logged as open questions:
+  - `data/tools/check_data_package.py` expects 75 tables; the seed is not regenerated (C-19).
+  - `tools/aut_cases.mjs --check` fails: 6 test files are not mapped to a case (C-24).
+- Service usage: none beyond local apps on localhost for step 3. No email, no paid AI.
+- Remaining: open questions C-01..C-26 in `docs/build/spec-sync.md` §8 need owner decisions. The PR into `dev` is not merged.
+
 ## 2026-12-22 12:57 +07:00 · ak / Codex · dev-ak-catalog-bilingual · Bilingual catalog content
 
 - Based on current dev `ca16d1b3` in a separate worktree. Staff Product uses the Contract-style language picker for name, description, keywords, subtype, collar and sleeve. English copy is saved with the same product version and Sales Admin permissions. Missing English fields fall back to Vietnamese.

@@ -2,107 +2,130 @@
 
 ## 1. Scope
 
-This module index assigns data ownership for MFG-06. The canonical full attribute catalogue remains `data/04-data-model.md`; this file records which tables MFG-06 owns and the cross-module references that must remain consistent with it.
+This module index assigns data ownership for MFG-06 Order & Payment, synced with `supabase/migrations/` on 2026-12-22 (spec-sync step 6). The full catalogue is `data/04-data-model.md`; this file lists the tables MFG-06 owns, their column types, the migrations that create and change them, and the foreign keys that cross the module boundary.
 
 ## 2. Owned entities
 
-| Table | Ownership decision | Canonical attributes and constraints |
-|---|---|---|
-| `quotes` | Owned by MFG-06; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
-| `quote_size_quantities` | Owned by MFG-06; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
-| `orders` | Owned by MFG-06; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
-| `order_size_quantities` | Owned by MFG-06; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
-| `order_buyer_ids` | Owned by MFG-06; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
-| `order_quote_cycles` | Owned by MFG-06; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
-| `production_samples` | Owned by MFG-06; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
-| `payment_transactions` | Owned by MFG-06; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
-| `refund_records` | Owned by MFG-06; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
-| `order_timeline_events` | Owned by MFG-06; no other module owns this entity. | [`data/04-data-model.md`](04-data-model.md) |
+| Table | Kind | Specification entity | Canonical attributes and constraints |
+|---|---|---|---|
+| `cancellation_requests` | Business | CancellationRequest | [`data/04-data-model.md`](04-data-model.md) |
+| `order_buyer_ids` | Business | OrderBuyerId | [`data/04-data-model.md`](04-data-model.md) |
+| `order_design_files` | Business | OrderDesignFiles | [`data/04-data-model.md`](04-data-model.md) |
+| `order_events` | Business | OrderTimelineEvent | [`data/04-data-model.md`](04-data-model.md) |
+| `order_quotes` | Business | Quote | [`data/04-data-model.md`](04-data-model.md) |
+| `order_refunds` | Business | OrderRefund | [`data/04-data-model.md`](04-data-model.md) |
+| `order_samples` | Business | ProductionSample | [`data/04-data-model.md`](04-data-model.md) |
+| `orders` | Business | Order | [`data/04-data-model.md`](04-data-model.md) |
+| `payment_attempts` | Business | PaymentTransaction | [`data/04-data-model.md`](04-data-model.md) |
+| `order_idempotency` | Technical | — | [`data/04-data-model.md`](04-data-model.md) |
+| `order_number_counters` | Technical | — | [`data/04-data-model.md`](04-data-model.md) |
 
 ## 3. Attribute traceability
 
-| Table | Persisted attributes | Trace source |
+| Table | Persisted attributes (column type) | Trace source |
 |---|---|---|
-| `quotes` | `quote_id`, `customer_id`, `journey_intent_id`, `buyer_type`, `buyer_legal_name`, `buyer_tax_id`, `billing_address`, `contact_phone`, `contact_email`, `signer_position`, `product_version_id`, `design_version_id`, `recipient_name`, `phone`, `address_line`, `ward`, `province`, `country`, `merchandise_subtotal_vnd`, `merge_discount_vnd`, `shipping_vnd`, `tax_vnd`, `design_fee_vnd`, `sample_choice`, `sample_fee_vnd`, `total_vnd`, `deposit_preview_vnd`, `merge_opt_in`, `policy_version`, `expires_at`, `version`, `created_at` | Canonical table row in `data/04-data-model.md`; owning `MFG-06` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
-| `quote_size_quantities` | `quote_size_quantity_id`, `quote_id`, `size_label`, `quantity` | Canonical table row in `data/04-data-model.md`; owning `MFG-06` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
-| `orders` | `order_id`, `order_number`, `customer_id`, `journey_intent_id`, `buyer_type`, `buyer_legal_name`, `buyer_tax_id`, `billing_address`, `contact_phone`, `contact_email`, `signer_position`, `product_name_snapshot`, `sku_snapshot`, `material_snapshot`, `options_snapshot_json`, `product_version_id`, `design_version_id`, `recipient_name`, `phone`, `address_line`, `ward`, `province`, `country`, `merchandise_subtotal_vnd`, `merge_discount_vnd`, `shipping_vnd`, `tax_vnd`, `design_fee_vnd`, `sample_choice`, `sample_fee_vnd`, `total_vnd`, `status`, `current_quote_cycle`, `approved_sample_id`, `contract_id`, `deposit_percent`, `contract_total_vnd`, `accepted_deposit_vnd`, `accepted_order_credit_vnd`, `balance_due_vnd`, `balance_due_at`, `received_at`, `completed_at`, `received_by_staff_id`, `carrier`, `tracking_number`, `shipped_at`, `estimated_delivery_from`, `estimated_delivery_to`, `delivery_evidence_asset_id`, `delivery_evidence_verified_at`, `manual_refund_required`, `version`, `created_at`, `updated_at` | Canonical table row in `data/04-data-model.md`; owning `MFG-06` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
-| `order_size_quantities` | `order_size_quantity_id`, `order_id`, `size_label`, `quantity` | Canonical table row in `data/04-data-model.md`; owning `MFG-06` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
-| `order_buyer_ids` | `order_id`, `citizen_id`, `created_at` | Canonical table row in `data/04-data-model.md`; owning `MFG-06` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
-| `order_quote_cycles` | `order_quote_cycle_id`, `order_id`, `cycle_number`, `quote_id`, `design_version_id`, `customer_approved_at`, `created_at` | Canonical table row in `data/04-data-model.md`; owning `MFG-06` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
-| `production_samples` | `sample_id`, `order_quote_cycle_id`, `design_version_id`, `status`, `carrier`, `tracking_number`, `sent_at`, `estimated_delivery_from`, `estimated_delivery_to`, `received_at`, `approved_at`, `feedback`, `evidence_asset_id`, `version` | Canonical table row in `data/04-data-model.md`; owning `MFG-06` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
-| `payment_transactions` | `payment_transaction_id`, `order_id`, `customer_id`, `purpose`, `amount_vnd`, `currency`, `status`, `provider_reference`, `provider_event_id`, `paid_at`, `refund_status`, `expires_at`, `version`, `idempotency_key`, `created_at` | Canonical table row in `data/04-data-model.md`; owning `MFG-06` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
-| `refund_records` | `refund_id`, `payment_transaction_id`, `amount_vnd`, `status`, `provider_reference`, `requested_at`, `settled_at`, `idempotency_key` | Canonical table row in `data/04-data-model.md`; owning `MFG-06` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
-| `order_timeline_events` | `event_id`, `order_id`, `prior_status`, `target_status`, `actor_kind`, `actor_user_id`, `event_source`, `bound_entity_type`, `bound_entity_id`, `bound_entity_version`, `sample_cycle`, `evidence_asset_id`, `idempotency_reference`, `occurred_at` | Canonical table row in `data/04-data-model.md`; owning `MFG-06` specification §5.1 input/output contract, §6 key entities, keys, or deliberate audit columns. |
+| `cancellation_requests` | `request_id uuid`, `order_id uuid`, `requested_by_user_id uuid`, `reason text`, `status text`, `fee_vnd bigint`, `retained_from_deposit_vnd bigint`, `decided_by_user_id uuid`, `decided_at timestamptz`, `decision_note text`, `pay_due_at timestamptz`, `reminded_at timestamptz`, `created_at timestamptz`, `resolved_at timestamptz` | `20261218140000_cancellation_requests.sql`; spec-MFG-06.md §6 CancellationRequest; FR-007; BR-013 |
+| `order_buyer_ids` | `order_id uuid`, `citizen_id text`, `created_at timestamptz` | `20261218220000_order_buyer_contact.sql`; spec-MFG-06.md §6 OrderBuyerId; BR-021 |
+| `order_design_files` | `order_id uuid`, `front_asset_id uuid`, `back_asset_id uuid`, `logo_asset_ids uuid[]`, `extra_asset_ids uuid[]`, `spec jsonb`, `customer_changed text[]`, `drawing_asset_id uuid`, `updated_at timestamptz` | `20261219090000_design_service_offline_and_order_files.sql`; spec-MFG-06.md §6 OrderDesignFiles; BR-022 |
+| `order_events` | `event_id uuid`, `order_id uuid`, `actor_user_id uuid`, `event_type text`, `details jsonb`, `created_at timestamptz` | `20261107005429_mfg06_order_payment_core.sql`; spec-MFG-06.md §6 OrderTimelineEvent; spec-MFG-07.md §6 |
+| `order_quotes` | `quote_id uuid`, `customer_id uuid`, `design_id uuid`, `design_version_id uuid`, `product_version_id uuid`, `request_json jsonb`, `merchandise_subtotal_vnd bigint`, `shipping_vnd bigint`, `tax_vnd bigint`, `total_vnd bigint`, `expires_at timestamptz`, `consumed_at timestamptz`, `created_at timestamptz`, `order_id uuid`, `quote_purpose text`, `revision_cycle integer`, `design_fee_vnd bigint`, `merge_opt_in boolean`, `merge_discount_vnd bigint`, `merge_policy_version text`, `replaces_quote_id uuid`, `sample_choice text`, `sample_fee_vnd bigint`, `sample_cost_vnd bigint` | `20261107010437_mfg06_server_quotes.sql` (+5 later); spec-MFG-06.md §6 Quote; FR-002 |
+| `order_refunds` | `refund_id uuid`, `order_id uuid`, `payment_attempt_id uuid`, `amount_vnd bigint`, `status text`, `requested_by_user_id uuid`, `requested_at timestamptz`, `settled_by_user_id uuid`, `settled_at timestamptz`, `failure_reason text` | `20261108155554_mfg06_r6_cancellation_refunds.sql`; spec-MFG-06.md §6 OrderRefund; FR-005; BR-013 |
+| `order_samples` | `sample_id uuid`, `order_id uuid`, `cycle integer`, `design_version_id uuid`, `status text`, `carrier text`, `tracking_number text`, `revision_reason text`, `estimated_delivery_from date`, `estimated_delivery_to date`, `started_at timestamptz`, `dispatched_at timestamptz`, `received_at timestamptz`, `decided_at timestamptz` | `20261107020938_mfg06_r4_completion.sql`; spec-MFG-06.md §6 ProductionSample; BR-015 |
+| `orders` | `order_id uuid`, `order_number text`, `customer_id uuid`, `design_id uuid`, `design_version_id uuid`, `product_version_id uuid`, `product_name_snapshot text`, `sku_snapshot text`, `buyer_type text`, `buyer_legal_name text`, `buyer_tax_id text`, `billing_address text`, `size_quantities jsonb`, `recipient_name text`, `phone text`, `address_line text`, `ward text`, `province text`, `country text`, `merchandise_subtotal_vnd bigint`, `shipping_vnd bigint`, `tax_vnd bigint`, `total_vnd bigint`, `status text`, `contract_total_vnd bigint`, `deposit_percent integer`, `accepted_deposit_vnd bigint`, `balance_due_vnd bigint`, `digital_approved_at timestamptz`, `sample_started_at timestamptz`, `sample_carrier text`, `sample_tracking text`, `sample_dispatched_at timestamptz`, `sample_received_at timestamptz`, `sample_approved_at timestamptz`, `contract_signed_at timestamptz`, `production_started_at timestamptz`, `carrier text`, `tracking_number text`, `shipment_received_at timestamptz`, `shipped_at timestamptz`, `delivery_evidence text`, `received_at timestamptz`, `created_at timestamptz`, `updated_at timestamptz`, `version integer`, `current_sample_cycle integer`, `sample_estimated_delivery_from date`, `sample_estimated_delivery_to date`, `estimated_delivery_from date`, `estimated_delivery_to date`, `delivery_evidence_verified_at timestamptz`, `balance_due_at timestamptz`, `design_fee_vnd bigint`, `cancelled_at timestamptz`, `cancelled_by_user_id uuid`, `cancellation_reason text`, `cancelled_from_status text`, `merge_opt_in boolean`, `merge_discount_vnd bigint`, `merge_policy_version text`, `sample_choice text`, `sample_fee_vnd bigint`, `sample_delivered_at timestamptz`, `sample_response_due_at timestamptz`, `sample_cost_vnd bigint`, `contact_phone text`, `contact_email text`, `signer_position text` | `20261107005429_mfg06_order_payment_core.sql` (+7 later); spec-MFG-06.md §6 Order, BuyerOrganization snapshot; spec-MFG-07.md §6 Order |
+| `payment_attempts` | `payment_attempt_id uuid`, `order_id uuid`, `customer_id uuid`, `purpose text`, `amount_vnd bigint`, `status text`, `created_at timestamptz`, `settled_at timestamptz`, `reconciled_by_user_id uuid`, `reconciled_at timestamptz`, `reconciliation_note text` | `20261107005429_mfg06_order_payment_core.sql`; `20261111162935_mfg06_r6_manual_reconciliation.sql`; spec-MFG-06.md §6 PaymentTransaction; FR-004/005 |
+| `order_idempotency` | `actor_user_id uuid`, `idempotency_key uuid`, `request_hash text`, `response jsonb`, `created_at timestamptz` | `20261107005429_mfg06_order_payment_core.sql`; spec-MFG-06.md FR-003 |
+| `order_number_counters` | `order_year integer`, `last_number integer` | `20261107005429_mfg06_order_payment_core.sql`; spec-MFG-06.md BR-017 |
 
 ## 4. Relationships and cross-module references
 
 | Referencing table and field | Referenced table and field | Check |
 |---|---|---|
-| `design_requests.fee_order_id` | `orders.order_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `quotes.customer_id` | `users.user_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `quote_size_quantities.quote_id` | `quotes.quote_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `quotes.journey_intent_id` | `journey_intents.journey_intent_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `quotes.product_version_id` | `product_versions.product_version_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `quotes.design_version_id` | `design_versions.design_version_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `orders.customer_id` | `users.user_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `order_size_quantities.order_id` | `orders.order_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `order_buyer_ids.order_id` | `orders.order_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `orders.journey_intent_id` | `journey_intents.journey_intent_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `orders.product_version_id` | `product_versions.product_version_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `orders.design_version_id` | `design_versions.design_version_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `orders.approved_sample_id` | `production_samples.sample_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `orders.contract_id` | `contracts.contract_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `orders.received_by_staff_id` | `staff_accounts.staff_account_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `orders.delivery_evidence_asset_id` | `assets.asset_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `order_quote_cycles.order_id` | `orders.order_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `order_quote_cycles.quote_id` | `quotes.quote_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `order_quote_cycles.design_version_id` | `design_versions.design_version_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `production_samples.order_quote_cycle_id` | `order_quote_cycles.order_quote_cycle_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `production_samples.design_version_id` | `design_versions.design_version_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `production_samples.evidence_asset_id` | `assets.asset_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `payment_transactions.order_id` | `orders.order_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `payment_transactions.customer_id` | `users.user_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `refund_records.payment_transaction_id` | `payment_transactions.payment_transaction_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `order_timeline_events.order_id` | `orders.order_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `order_timeline_events.actor_user_id` | `users.user_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `order_timeline_events.evidence_asset_id` | `assets.asset_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `contracts.order_id` | `orders.order_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `contracts.approved_sample_id` | `production_samples.sample_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `flexible_preferences.quote_id` | `quotes.quote_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `production_readiness.order_id` | `orders.order_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `individual_production_plans.order_id` | `orders.order_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `batch_memberships.order_id` | `orders.order_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `analytics_events.quote_id` | `quotes.quote_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
-| `analytics_events.order_id` | `orders.order_id` | Foreign key in `data/schema/`; validate after every seed regeneration. |
+| `analytics_order_attribution.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261110130841_mfg11_checkout_attribution.sql`. |
+| `analytics_quote_attribution.quote_id` | `order_quotes.quote_id` | Foreign key in `supabase/migrations/20261110130841_mfg11_checkout_attribution.sql`. |
+| `batch_memberships.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261110145411_mfg10_r7_production_planning.sql`. |
+| `batch_registrations.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261218090000_batch_production.sql`. |
+| `cancellation_requests.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261218140000_cancellation_requests.sql`. |
+| `cancellation_requests.requested_by_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261218140000_cancellation_requests.sql`. |
+| `cancellation_requests.decided_by_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261218140000_cancellation_requests.sql`. |
+| `design_requests.fee_order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261108210000_order_design_fee_allocation.sql`. |
+| `design_service_cancellations.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261219090100_cancellation_requests.sql`. |
+| `flexible_preferences.quote_id` | `order_quotes.quote_id` | Foreign key in `supabase/migrations/20261110135703_mfg10_r7_flexible_terms.sql`. |
+| `individual_production_plans.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261110145411_mfg10_r7_production_planning.sql`. |
+| `order_buyer_ids.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261218220000_order_buyer_contact.sql`. |
+| `order_contracts.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261107005429_mfg06_order_payment_core.sql`. |
+| `order_contracts.approved_sample_id` | `order_samples.sample_id` | Foreign key in `supabase/migrations/20261107020938_mfg06_r4_completion.sql`. |
+| `order_design_files.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261219090000_design_service_offline_and_order_files.sql`. |
+| `order_design_files.front_asset_id` | `assets.asset_id` | Foreign key in `supabase/migrations/20261219090000_design_service_offline_and_order_files.sql`. |
+| `order_design_files.back_asset_id` | `assets.asset_id` | Foreign key in `supabase/migrations/20261219090000_design_service_offline_and_order_files.sql`. |
+| `order_design_files.drawing_asset_id` | `assets.asset_id` | Foreign key in `supabase/migrations/20261219090000_design_service_offline_and_order_files.sql`. |
+| `order_events.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261107005429_mfg06_order_payment_core.sql`. |
+| `order_events.actor_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261107005429_mfg06_order_payment_core.sql`. |
+| `order_idempotency.actor_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261107005429_mfg06_order_payment_core.sql`. |
+| `order_quotes.customer_id` | `users.user_id` | Foreign key in `supabase/migrations/20261107010437_mfg06_server_quotes.sql`. |
+| `order_quotes.design_id` | `designs.design_id` | Foreign key in `supabase/migrations/20261107010437_mfg06_server_quotes.sql`. |
+| `order_quotes.design_version_id` | `design_versions.design_version_id` | Foreign key in `supabase/migrations/20261107010437_mfg06_server_quotes.sql`. |
+| `order_quotes.product_version_id` | `product_versions.product_version_id` | Foreign key in `supabase/migrations/20261107010437_mfg06_server_quotes.sql`. |
+| `order_quotes.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261107020938_mfg06_r4_completion.sql`. |
+| `order_quotes.replaces_quote_id` | `order_quotes.quote_id` | Foreign key in `supabase/migrations/20261110135703_mfg10_r7_flexible_terms.sql`. |
+| `order_refunds.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261108155554_mfg06_r6_cancellation_refunds.sql`. |
+| `order_refunds.payment_attempt_id` | `payment_attempts.payment_attempt_id` | Foreign key in `supabase/migrations/20261108155554_mfg06_r6_cancellation_refunds.sql`. |
+| `order_refunds.requested_by_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261108155554_mfg06_r6_cancellation_refunds.sql`. |
+| `order_refunds.settled_by_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261108155554_mfg06_r6_cancellation_refunds.sql`. |
+| `order_samples.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261107020938_mfg06_r4_completion.sql`. |
+| `order_samples.design_version_id` | `design_versions.design_version_id` | Foreign key in `supabase/migrations/20261107020938_mfg06_r4_completion.sql`. |
+| `orders.customer_id` | `users.user_id` | Foreign key in `supabase/migrations/20261107005429_mfg06_order_payment_core.sql`. |
+| `orders.design_id` | `designs.design_id` | Foreign key in `supabase/migrations/20261107005429_mfg06_order_payment_core.sql`. |
+| `orders.design_version_id` | `design_versions.design_version_id` | Foreign key in `supabase/migrations/20261107005429_mfg06_order_payment_core.sql`. |
+| `orders.product_version_id` | `product_versions.product_version_id` | Foreign key in `supabase/migrations/20261107005429_mfg06_order_payment_core.sql`. |
+| `orders.cancelled_by_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261108155554_mfg06_r6_cancellation_refunds.sql`. |
+| `payment_attempts.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261107005429_mfg06_order_payment_core.sql`. |
+| `payment_attempts.customer_id` | `users.user_id` | Foreign key in `supabase/migrations/20261107005429_mfg06_order_payment_core.sql`. |
+| `payment_attempts.reconciled_by_user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261111162935_mfg06_r6_manual_reconciliation.sql`. |
+| `production_readiness.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261110135703_mfg10_r7_flexible_terms.sql`. |
+| `production_wait_notices.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261110151950_mfg10_r7_wait_notices.sql`. |
+| `sales_case_first_orders.order_id` | `orders.order_id` | Foreign key in `supabase/migrations/20261212154000_claim_first_sales_case_order.sql`. |
 
 ## 5. Diagram check
 
-The canonical Mermaid ERD is `data/03-erd.mmd`; the verbatim copy in `data/04-data-model.md` is the reviewable diagram. This module owns only the tables listed in section 2. Every relationship in section 4 has a matching declared foreign key in `data/schema/`, and the seed loader validates it at commit. The package-level counts and ERD/schema comparison are recorded in `data/04-data-model.md` section **Diagram and schema check**.
+The canonical Mermaid ERD is `data/03-erd.mmd`; `data/04-data-model.md` embeds a verbatim copy. This module's business tables appear as entities: `CANCELLATION_REQUESTS`, `ORDER_BUYER_IDS`, `ORDER_DESIGN_FILES`, `ORDER_EVENTS`, `ORDER_QUOTES`, `ORDER_REFUNDS`, `ORDER_SAMPLES`, `ORDERS`, `PAYMENT_ATTEMPTS`. Left out of the ERD as legacy or technical tables: `order_idempotency`, `order_number_counters`. Who-did-it foreign keys and extra file links are listed in section 4 but not drawn. The ERD was checked with Mermaid 11.17.2 on 2026-12-22.
 
 ## 6. Normalization and rule enforcement
 
-The canonical model records deliberate snapshots and JSON/document exceptions in `data/04-data-model.md` section **Normalization check and deliberate exceptions**. The named enforcement point for every owning specification business rule is in its **Business-rule enforcement map**. This module adds no second owner, duplicate business fact, or unstated persistence requirement.
+Deliberate snapshots, JSON columns and asset-ID arrays are recorded in `data/04-data-model.md` section **Normalization check and deliberate exceptions**; the enforcement point for each business rule is in its **Business-rule enforcement map**. This module adds no second owner or duplicate business fact.
 
 ## 7. Schema and seed evidence
 
-The SQLite tables owned by this module are created in [`data/schema/schema-MFG-06.sql`](schema/schema-MFG-06.sql). Generated seed rows are loaded in filename order using `data/schema/load_seed.py` and checked with SQLite foreign keys. The generator validates fixtures before writing CSV files.
+The authoritative schema is `supabase/migrations/` (schema `app_private`). The seed in `data/seed/` and the SQLite validation schema in `data/schema/` still follow the 2026-11 logical model and were not regenerated in spec sync (C-19 in `docs/build/spec-sync.md`).
+
+| Table | Seed CSV in `data/seed/` |
+|---|---|
+| `cancellation_requests` | None yet (C-19). |
+| `order_buyer_ids` | `67_order_buyer_ids.csv` |
+| `order_design_files` | None yet (C-19). |
+| `order_events` | `72_order_timeline_events.csv` (seeded under the old name `order_timeline_events`) |
+| `order_quotes` | `63_quotes.csv` (seeded under the old name `quotes`) |
+| `order_refunds` | `75_refund_records.csv` (seeded under the old name `refund_records`) |
+| `order_samples` | `69_production_samples.csv` (seeded under the old name `production_samples`) |
+| `orders` | `70_orders.csv` |
+| `payment_attempts` | `73_payment_transactions.csv` (seeded under the old name `payment_transactions`) |
+| `order_idempotency` | Not seeded (technical table). |
+| `order_number_counters` | Not seeded (technical table). |
 
 ## 8. End-to-end traceability
 
-`data/07-end-to-end-traceability.md` links the approved PRD item, module/function requirement, input/output contract, table/attribute, representative seed row and screen. It records when an output is deliberately session-only or derived rather than persisted.
+`data/07-end-to-end-traceability.md` links the PRD item, module function requirement, input/output contract, table and column, representative seed row and screen. It records when an output is session-only or derived rather than stored.
 
 ## 9. Validation record
 
-Before the submission tag, run `uv run data/seed/generate_seed.py`, then `uv run data/schema/load_seed.py --database data/schema/weavelink-midterm.db`; both must pass and `git status --short` must remain empty after removing the ignored validation database.
+On 2026-12-22 the migrations were replayed in filename order and the tables, columns, constraints and foreign keys above were read from the result; the ERD was parsed and rendered with Mermaid 11.17.2. `uv run data/tools/check_data_package.py` reports a count mismatch against the 75-table seed until C-19 is resolved; after the seed is regenerated, `uv run data/seed/generate_seed.py` and `uv run data/schema/load_seed.py --database data/schema/weavelink-midterm.db` must both pass.
 
 ## 10. Source and scope control
 
-This is a derived data document. `docs/prd.md` and `docs/spec/` remain the approved source of requirements; a new persisted entity, field, relationship, normalization exception or enforcement decision requires a cited source and Group B review.
+This is a derived data document. The running website and `supabase/migrations/` are the reference since spec sync (2026-12); `docs/prd.md` and `docs/spec/` give the business meaning. A new table, column, relationship or rule needs a migration and a cited specification section.
 
 ## 11. Privacy declaration
 
-- [x] Every seed row is synthetic and is generated from fixed repository literals; no value is copied from a real person, organization, payment, order or product.
-- [x] Email fixtures use the reserved `example.invalid` domain; assets use synthetic storage keys.
-- [x] Passwords, tokens and provider credentials are synthetic hashes or secret references, never live values.
+- [x] This file lists table and column names only; it contains no row data, password, key or personal data.
+- [x] Every seed row is synthetic; email fixtures use the reserved `example.invalid` domain; assets use synthetic storage keys.
+- [x] Passwords are held by Supabase Auth and tokens only as hashes, never live values.
 - [x] Personal try-on photos and generated results are session-only and never appear in seed, schema or order payloads.
-- [x] The generator, schema loader and traceability review are run before the submission tag to detect invalid references, drift or accidental data changes.

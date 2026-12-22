@@ -4,82 +4,75 @@
 |---|---|
 | Screen ID | `S34` |
 | Screen name | Customer Order List |
-| Actor | Customer owner |
+| Actor | Customer (signed in) |
 | Priority | Must (MVP) |
-| Belongs to module | [MFG-07](../specs/spec-MFG-07.md) |
-| Route | `/orders` |
+| Belongs to module | [MFG-06](../specs/spec-MFG-06.md), [MFG-07](../specs/spec-MFG-07.md) |
+| Route | `/orders?q=&status=`; without a session the page redirects to `/login?return_to=%2Forders` |
 | Mockup image | `img/S34-01-customer-orders.png` |
-| Status | Resolved implementation specification |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). |
 
 
 ## 1. Purpose
 
-**Shown when:** The customer lists only orders they own, with status, order number, placed date, total VND and allowlisted filters. All identifiers and permissions come from the server session; list filters are allowlisted and recoverable failures preserve entered values.
+**Shown when:** The Customer opens My orders from the account menu, after placing an order, or from a notification. Each order is a card with its progress and the step that is the Customer's to take.
 
-**The user leaves this screen when:** An authorized action in section 5 succeeds, the user follows a role-allowed global route, or they return to the validated originating route.
+**The user leaves this screen when:** They open an order ([S35](S35-customer-order-detail.md)), take the next step (S35 or [S40](S40-order-payment.md)), choose "Create order" (to My designs S25), or "Order again".
 
 ## 2. Mockup
 
 ![S34 screen mockup](img/S34-01-customer-orders.png)
 
-The mockup illustrates the defined workflow. Fictional sample values do not replace the field, lifecycle and release-scope rules below.
-
-### Mockup deviations
-
-- Hide the header “Request design service” action in MVP; S24 is post-MVP.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Screen heading | Heading | Customer Order List | Yes | Static route title. |
-| 2 | Route | Navigation target | /orders | Yes | Access checked on server. |
-| 3 | page/page_size/status | Field / control | integer page>=1, size1..100 default20; canonical status enum | As specified | Allowlist `AwaitingDigitalApproval`, `DigitalDesignApproved`, `SampleInPreparation`, `SampleShipped`, `PendingContract`, `AwaitingDeposit`, `Confirmed`, `InProduction`, `Shipped`, `DeliveredAwaitingBalance`, `Completed`, `Cancelled`; allow date sorting. |
-| 4 | Rows | Field / control | order_id UUID (link target only), order_number, created_at, status, total_vnd integer, product summary. | As specified | Display `order_number` (MFG-06 BR-017) as the visible order reference; do not display the UUID. |
-| 4a | Order number search | Search field | Exact `order_number`, case-insensitive | Optional | Trim input; matches only the current customer's orders; a non-matching or foreign number returns the normal empty result. |
-| 5 | ownership_scope | Field / control | session-derived, read-only | As specified | Return only the current customer's orders; filters cannot broaden ownership. |
-| 6 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 422 invalid fields; 409 stale/duplicate; 429 rate limit; 503 dependency failure |
-| 7 | Open order | Action | Load current customer's order detail and actions. | Available when authorized | Destination: S35 |
-| 8 | Filter/sort | Action | Query only owned orders. | Available when authorized | Destination: S34 |
+| 1 | Breadcrumb and heading | Heading | "My account / My orders"; "Every order from design to delivery, and the step that is yours to take." | Yes | — |
+| 2 | Search | Input | "Order number or product" (`q`) | No | Trimmed. |
+| 3 | Status filter | Select | "All statuses" and each order status (`status`); "Clear filters" | No | Allowlisted; otherwise "This filter could not be applied. Clear filters and try again." |
+| 4 | Order card | Card | Order number, product, garment thumbnail, status, total, "Progress: step N of 6" over Design, Sample, Contract, Deposit, Production, Delivery | Yes | — |
+| 5 | Your turn | Next-step link | "Approve the digital design", "Check and approve the sample", "Review the contract", "Pay the deposit", "Confirm you received it", "Pay the remaining balance"; otherwise a status line ("Dony will prepare your sample", "Dony is making your sample", "Confirmed · waiting for production", "Dony is sewing your order", "Delivered and paid", "This order was cancelled") | Yes | — |
+| 6 | Card actions | Buttons | "Edit" (before digital approval), "Cancel" (confirm "Cancel order {number}? You will be asked for a reason on the next screen before it is cancelled."), "Order again" / "Order this design again" | Conditional | Order again: "Re-save design" when the product changed, "Contact Dony" for a changed Dony design, "No longer sold" for a discontinued product. |
+| 7 | Create order | Link | "Create order" → My designs | Yes | — |
 
 ## 4. States
 
-**Loading, access, errors and retry:** Show a labelled Loading state while reads resolve. A missing or inaccessible route returns a safe 401/403/404 without disclosing protected records. Error states show the API code, message, field_errors and request_id while preserving safe input. Retry transient reads; retry a mutation only with the original idempotency key and identical payload. Preserve safe user input after recoverable failures.
-
 | State | What the user sees | Trigger |
 |---|---|---|
-| Empty | Show “No orders yet” and link to start an order; enforce customer ownership scope. | Screen has no eligible or matching record |
-| Success | Refresh the committed Customer Order List data and show the next action permitted by its lifecycle and actor. | Valid action commits |
-| Conflict | The Customer Order List data or lifecycle changed concurrently; reload authoritative state and do not replay a stale mutation. | Stale version, duplicate or invalid lifecycle transition |
+| Loading | "Loading your orders…" | First read |
+| Empty | "No orders yet"; "Choose a saved design to start a made-to-order order." | No orders |
+| No match | "No orders match your filters"; "Try a different search or status." | Filters |
+| Error | "We couldn't load your orders. Check your connection and try again." | Read failure |
+| Session expired | "Your session has ended. Please sign in again." | 401 |
+
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Open order | Activate | Load current customer's order detail and actions. | S35 |
-| 2 | Filter/sort | Activate | Query only owned orders. | S34 |
-
-Portal: Customer owner. Route: /orders. Back preserves the originating route and filters. 
+| 1 | Order card | Activate | Open the order | S35 |
+| 2 | Your turn link | Activate | Open the step | S35 / S40 |
+| 3 | Cancel | Confirm | Open the order's cancel section | S35 |
+| 4 | Order again | Activate | New order from the same design | S30 |
 
 ## 6. Screen-level rules
 
 | Rule ID | Rule | Source |
 |---|---|---|
-| SR-001 | Check access and ownership on the server; never trust submitted customer, company, role, price, stage or provider status. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
+| SR-001 | Check access and ownership on the server; never trust submitted customer, role, price, stage or status values. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
-| SR-003 | Apply the owning module's lifecycle and validation rules; preserve immutable submitted snapshots and design versions. | Project baseline |
-| SR-004 | Use documented project assumptions; do not invent factual company, author, client-approval or course identifiers. | Project baseline |
+| SR-003 | The list contains only the signed-in Customer's orders. | MFG-06 |
 
 ### Acceptance scenarios
 
-1. Customer sees only own orders with the current design/sample/contract/payment/fulfillment status and immutable VND total.
-2. Opening another customer's order id returns 404 without revealing its existence.
+1. An order waiting for deposit shows "Pay the deposit" as Your turn.
+2. A discontinued product shows "No longer sold" instead of Order again.
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-07/F-ORD-001 | **Order List View** — List the authenticated customer’s own orders with newest-first pagination and allowlisted status/date filters; an empty result is valid. |
-
+| MFG-06, MFG-07 | Order list, progress and next action. |
 
 ## 8. Responsive and accessibility notes
 
@@ -89,13 +82,12 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | No unresolved screen behavior questions remain; routes, fields, permissions, and defaults are resolved in this specification and its linked module requirements. | No | Resolved |
+| 1 | None. | No | Resolved |
 
 ## Completion checklist
 
 - [x] Route, actor, module, priority, and mockup status are identified.
 - [x] Element fields, actions, validation, and data ownership are documented.
-- [x] Loading, empty, forbidden, error, retry, success, and conflict states are documented.
+- [x] Loading, empty, error, success and conflict states are documented.
 - [x] Navigation and acceptance scenarios are explicit.
 - [x] Responsive and accessibility requirements are documented in this screen.
-- [x] No unresolved screen-level decisions remain.

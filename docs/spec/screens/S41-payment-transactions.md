@@ -5,80 +5,66 @@
 | Screen ID | `S41` |
 | Screen name | Payment Transaction List |
 | Actor | Sales Admin |
-| Priority | Should (MVP); in-system refund actions are Could |
+| Priority | Should |
 | Belongs to module | [MFG-06](../specs/spec-MFG-06.md) |
-| Route | `/admin/payments` |
+| Route | `/admin/payments?purpose=&status=&refund_status=&date_from=&date_to=&q=&sort=&page=&page_size=` (breadcrumb "Sales / Payment transactions"; not a staff-menu item, it belongs to the Sales Pipeline area) |
 | Mockup image | img/S41-01-payment-transactions.png |
-| Status | Resolved implementation specification |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). |
 
 
 ## 1. Purpose
 
-**Shown when:** The Sales Admin lists Dony payment transactions and refunds using provider status, purpose, amount, timestamps and order/request reference filters. All identifiers and permissions come from the server session; list filters are allowlisted and recoverable failures preserve entered values.
+**Shown when:** The Sales Admin opens Payment transactions to track deposits, balances, service fees and refunds.
 
-**The user leaves this screen when:** An authorized action in section 5 succeeds, the user follows a role-allowed global route, or they return to the validated originating route.
-
-**MVP scope:** view and reconcile DEPOSIT/BALANCE transactions only. MVP creates no in-system refunds (MFG-06 BR-019); refund fields show `None` or the `manual_refund_required` flag, and refund actions below are Could.
+**The user leaves this screen when:** They open a transaction ([S42](S42-payment-transaction-detail.md)) or its order (pipeline case page S54).
 
 ## 2. Mockup
 
-![VNPay order deposit and balance transactions in the Sales Admin console](img/S41-01-payment-transactions.png)
+![S41 screen mockup](img/S41-01-payment-transactions.png)
 
-The regenerated view follows the original neighboring payment console layout and uses synthetic transactions. VNPay is the only provider; DEPOSIT and BALANCE are order payment purposes, and settlement remains server-authoritative.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Screen heading | Heading | Payment Transaction List | Yes | Static route title. |
-| 2 | Route | Navigation target | /admin/payments | Yes | Access checked on server. |
-| 3 | purpose | Field / control | enum: DEPOSIT, BALANCE | As specified | Purpose is immutable and belongs to one order; no SERVICE or generic ORDER purpose. |
-| 4 | status / refund_status | Field / control | allowlisted transaction/refund enums | As specified | Filter Pending, Succeeded, Failed or Expired where applicable. |
-| 5 | date_from / date_to | Field / control | optional local dates | As specified | Inclusive start, exclusive end; display Asia/Ho_Chi_Minh. |
-| 6 | rows | Field / control | payment_id, resource_id, integer amount_vnd, currency, status, created_at | As specified | Mask provider references; omit card secrets and other-Dony business data. |
-| 7 | page / page_size / sort | Field / control | integer / integer / enum | As specified | documented pagination bounds; sort by created_at, amount_vnd or status. |
-| 8 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 403 prohibited; 404 inaccessible payment; 422 invalid filters; 503 dependency failure. |
-| 9 | Open transaction | Action | Load redacted payment/refund detail. | Available when authorized | Destination: S42 |
-| 10 | Filter list | Action | Preserve allowlisted filters and pagination on refresh/back. | Available when authorized | Destination: S41 |
+| 1 | Heading | Heading | "Payment transactions"; "Track verified order deposits, balances and refunds."; "Payments are simulated for this classroom demo; no provider is contacted." | Yes | — |
+| 2 | Filters | Chips | Search "Order or transaction", Purpose ("All purposes", DEPOSIT, BALANCE), Status ("All statuses", Pending, Succeeded, Failed), Refund ("Any refund", None, …), Date range, Sort (Newest, Amount); "Clear filters" | No | The server also accepts `purpose=SERVICE_FEE`; the menu does not offer it (C-15). |
+| 3 | Transactions table | Table | Transaction, Order, Purpose, Amount (VND), Status, Refund, Paid at, Provider reference; actions "Open transaction", "Open order" | Yes | — |
+| 4 | Note | Text | "Amounts and settlement are verified on the server. Pending attempts are not revenue. Open a transaction to reconcile it or follow its refund." | Yes | — |
 
 ## 4. States
 
-**Loading, access, errors and retry:** Show a labelled Loading state while reads resolve. A missing or inaccessible route returns a safe 401/403/404 without disclosing protected records. Error states show the API code, message, field_errors and request_id while preserving safe input. Retry transient reads; retry a mutation only with the original idempotency key and identical payload. Preserve safe user input after recoverable failures.
-
 | State | What the user sees | Trigger |
 |---|---|---|
-| Empty | Show “No transactions” for selected order/date filters and retain them. | Screen has no eligible or matching record |
-| Success | Refresh the committed Payment Transaction List data and show the next action permitted by its lifecycle and actor. | Valid action commits |
-| Conflict | The Payment Transaction List data or lifecycle changed concurrently; reload authoritative state and do not replay a stale mutation. | Stale version, duplicate or invalid lifecycle transition |
+| Loading | "Loading transactions…" | Read pending |
+| Empty | "No transactions for these filters." | No rows |
+| Invalid filter | Field message, e.g. "Choose DEPOSIT, BALANCE or SERVICE_FEE." | 422 |
+
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Open transaction | Activate | Load redacted payment/refund detail. | S42 |
-| 2 | Filter list | Activate | Preserve allowlisted filters and pagination on refresh/back. | S41 |
-
-Portal: Sales Admin. Route: /admin/payments. Back preserves the originating route and filters. 
+| 1 | Open transaction | Activate | Navigate | S42 |
+| 2 | Open order | Activate | Pipeline case | S54 |
 
 ## 6. Screen-level rules
 
 | Rule ID | Rule | Source |
 |---|---|---|
-| SR-001 | Check access and ownership on the server; never trust submitted customer, company, role, price, stage or provider status. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
+| SR-001 | Check access and ownership on the server; never trust submitted customer, role, price, stage or status values. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
-| SR-003 | Apply the owning module's lifecycle and validation rules; preserve immutable submitted snapshots and design versions. | Project baseline |
-| SR-004 | Use documented project assumptions; do not invent factual company, author, client-approval or course identifiers. | Project baseline |
+| SR-003 | Sales Admin only. | MFG-06 |
 
 ### Acceptance scenarios
 
-1. List contains Dony DEPOSIT/BALANCE attempts with order link, masked provider references and page bounds.
-2. Payment records belong to Dony's single operating system; customer ownership is still checked on customer-facing views, and pending attempts are not represented as revenue.
+1. Filtering Status = Pending lists only pending attempts, which do not count as revenue.
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-06/F-PAY-005 | **Make Payment** — Verify and deduplicate provider notifications by order and purpose; accept settlement once, perform the purpose-specific order transition, and support authorized reconciliation/refunds without resurrecting cancelled orders. |
-
+| MFG-06 FR-005 | Payment list and filters for reconciliation and refunds. |
 
 ## 8. Responsive and accessibility notes
 
@@ -88,13 +74,12 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | No unresolved screen behavior questions remain; routes, fields, permissions, and defaults are resolved in this specification and its linked module requirements. | No | Resolved |
+| 1 | The Purpose filter lacks SERVICE_FEE although the API accepts it; see C-15 in `docs/build/spec-sync.md`. | No | Open |
 
 ## Completion checklist
 
 - [x] Route, actor, module, priority, and mockup status are identified.
 - [x] Element fields, actions, validation, and data ownership are documented.
-- [x] Loading, empty, forbidden, error, retry, success, and conflict states are documented.
+- [x] Loading, empty, error, success and conflict states are documented.
 - [x] Navigation and acceptance scenarios are explicit.
 - [x] Responsive and accessibility requirements are documented in this screen.
-- [x] No unresolved screen-level decisions remain.

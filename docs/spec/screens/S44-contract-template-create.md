@@ -5,81 +5,72 @@
 | Screen ID | `S44` |
 | Screen name | Contract Template Create |
 | Actor | Sales Admin |
-| Priority | Could (MVP) |
+| Priority | Could |
 | Belongs to module | [MFG-09](../specs/spec-MFG-09.md) |
-| Route | `/admin/contracts/templates/new` |
+| Route | `/admin/contracts/templates/new` (breadcrumb "Sales / Contracts / New template") |
 | Mockup image | img/S44-01-contract-template-create.png |
-| Status | Resolved implementation specification |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). |
 
 
 ## 1. Purpose
 
-**Shown when:** The Sales Admin creates a contract template version with validated name and permitted template content; executable code and arbitrary placeholders are rejected. All identifiers and permissions come from the server session; list filters are allowlisted and recoverable failures preserve entered values.
+**Shown when:** The Sales Admin chooses "Create a template" on [S43](S43-contract-templates.md). "New templates start as Draft. No contract is created."
 
-**The user leaves this screen when:** An authorized action in section 5 succeeds, the user follows a role-allowed global route, or they return to the validated originating route.
+**The user leaves this screen when:** They save (to the template's edit page, [S45](S45-contract-template-edit.md)) or Cancel (back to S43).
 
 ## 2. Mockup
 
-![Screen mockup](img/S44-01-contract-template-create.png)
+![S44 screen mockup](img/S44-01-contract-template-create.png)
 
-The mockup illustrates the defined workflow. Fictional sample values do not replace the field, lifecycle and release-scope rules below.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
 
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Screen heading | Heading | Contract Template Create | Yes | Static route title. |
-| 2 | Route | Navigation target | /admin/contracts/templates/new | Yes | Access checked on server. |
-| 3 | name | Field / control | required 1..120 | As specified | name: required 1..120; version assigned monotonically by server. |
-| 4 | template_body | Field / control | bounded plain text with allowlisted placeholders only | As specified | template_body: bounded plain text with allowlisted placeholders only; reject scripts/HTML execution. |
-| 5 | preview_source | Field / control | selected authorized order snapshot | As specified | Resolve customer/price placeholders server-side; reject arbitrary injected values. |
-| 6 | initial_status | Field / control | Draft, server-set | As specified | Creation has no client expected_version; publishing is a separate validated action. |
-| 7 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 422 invalid fields; 409 stale/duplicate; 429 rate limit; 503 dependency failure |
-| 8 | Save template | Action | Validate placeholders, create version. | Available when authorized | Destination: S43 templates tab |
-| 9 | Save draft | Action | Save a new Draft version after placeholder validation. | Available when authorized | Destination: S43 templates tab |
-| 10 | Publish | Action | Activate only after complete template validation. | Available when authorized | Destination: S43 templates tab |
-| 11 | Cancel | Action | Discard form. | Available when authorized | Destination: S43 templates tab |
+| 1 | Template name | Input | "Template name *" | Yes | Required. |
+| 2 | Contract language | Radio | English / Tiếng Việt: "The whole PDF (order summary, payment, signatures and these terms) is printed in this language. It cannot be changed later." | Yes (new only) | Fixed after creation: "The language is fixed for this template. Create another template for the other language." |
+| 3 | Contract terms · page 2 onwards | Rich text | Starts with "ARTICLE 1. PARTIES"; note "Page 1 of the contract is filled automatically from the order (parties, products, amounts, payment). This template is the contract terms, printed from page 2, followed by the confirmation block." | Yes | Valid terms required for preview and save. |
+| 4 | Placeholders | Chip list | "Click to insert at the cursor. Values come only from the order, customer and address snapshots, in the template's language." | No | Allowlisted placeholders only. |
+| 5 | PDF preview | Embedded PDF | Real PDF rendered with "Fixed sample data · SO-MAU-0001", watermark "PREVIEW" / "BẢN XEM TRƯỚC"; "Open PDF in new tab"; "Preview with" | — | "Choose the contract language to see the PDF."; "Enter a name and valid contract terms to see the PDF."; "The PDF is loading… Please wait a few seconds."; "PDF preview failed." |
+| 6 | Save draft / Save and publish | Buttons | "Draft · not saved", "Unsaved changes" | Yes | "Saving failed." |
+| 7 | Cancel | Link | Back to S43 | — | — |
 
 ## 4. States
 
-**Loading, access, errors and retry:** Show a labelled Loading state while reads resolve. A missing or inaccessible route returns a safe 401/403/404 without disclosing protected records. Error states show the API code, message, field_errors and request_id while preserving safe input. Retry transient reads; retry a mutation only with the original idempotency key and identical payload. Preserve safe user input after recoverable failures.
-
 | State | What the user sees | Trigger |
 |---|---|---|
-| Empty | Not applicable to this single-record route; a missing or inaccessible record uses Forbidden/not found. | The route identifies one record. |
-| Success | Refresh the committed Contract Template Create data and show the next action permitted by its lifecycle and actor. | Valid action commits |
-| Conflict | The Contract Template Create data or lifecycle changed concurrently; reload authoritative state and do not replay a stale mutation. | Stale version, duplicate or invalid lifecycle transition |
+| New | "New contract template"; "Draft · not saved" | Page load |
+| Preview loading | "The PDF is loading…" | Preview |
+| Save failed | "Saving failed." | Server refusal |
+
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Save template | Activate | Validate placeholders, create version. | S43 templates tab |
-| 2 | Save draft | Activate | Save a new Draft version after placeholder validation. | S43 templates tab |
-| 3 | Publish | Activate | Activate only after complete template validation. | S43 templates tab |
-| 4 | Cancel | Activate | Discard form. | S43 templates tab |
-
-Portal: Sales Admin. Route: /admin/contracts/templates/new. Back preserves the originating route and filters. 
+| 1 | Save draft | Activate | Creates v1 as Draft | S45 |
+| 2 | Save and publish | Activate | Creates v1 and makes it Active | S45 |
+| 3 | Cancel | Activate | Navigate | S43 |
 
 ## 6. Screen-level rules
 
 | Rule ID | Rule | Source |
 |---|---|---|
-| SR-001 | Check access and ownership on the server; never trust submitted customer, company, role, price, stage or provider status. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
+| SR-001 | Check access and ownership on the server; never trust submitted customer, role, price, stage or status values. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
-| SR-003 | Apply the owning module's lifecycle and validation rules; preserve immutable submitted snapshots and design versions. | Project baseline |
-| SR-004 | Use documented project assumptions; do not invent factual company, author, client-approval or course identifiers. | Project baseline |
+| SR-003 | The preview uses fixed sample data only, never a real order. | MFG-09 |
+| SR-004 | The language cannot be changed after creation. | MFG-09 |
 
 ### Acceptance scenarios
 
-1. Safe allowlisted template creates a draft version.
-2. Script/executable content or unknown placeholder is rejected and no template is activated.
+1. Without a language, the preview says "Choose the contract language to see the PDF."
+2. Save draft creates a Draft template that new contracts cannot use until published.
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-09/F-CONTR-006 | **Update Contract** — List contracts and create/update/publish/archive versioned templates with allowlisted placeholders including design_fee_vnd and source_design_request_id. |
-
+| MFG-09 | Create a template with PDF preview. |
 
 ## 8. Responsive and accessibility notes
 
@@ -89,13 +80,12 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | No unresolved screen behavior questions remain; routes, fields, permissions, and defaults are resolved in this specification and its linked module requirements. | No | Resolved |
+| 1 | None. | No | Resolved |
 
 ## Completion checklist
 
 - [x] Route, actor, module, priority, and mockup status are identified.
 - [x] Element fields, actions, validation, and data ownership are documented.
-- [x] Loading, empty, forbidden, error, retry, success, and conflict states are documented.
+- [x] Loading, empty, error, success and conflict states are documented.
 - [x] Navigation and acceptance scenarios are explicit.
 - [x] Responsive and accessibility requirements are documented in this screen.
-- [x] No unresolved screen-level decisions remain.
