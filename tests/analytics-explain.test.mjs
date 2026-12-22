@@ -4,6 +4,7 @@ import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
 import {explanationEvidence,formatFact,sanitizeQuestion} from '../packages/domain/analytics/explain.ts';
 import {reportAnswers,renderReportDecision} from '../packages/domain/analytics/explain-catalog.ts';
+import {approvalStages} from '../packages/domain/analytics/order-approval.ts';
 import {explainAnalytics} from '../apps/staff/src/lib/analytics-explain.ts';
 const require=createRequire(new URL('../packages/auth/package.json',import.meta.url));
 const {Pool}=require('pg');
@@ -35,11 +36,11 @@ test('evidence carries aggregates only: no organization name, customer or order 
  const funnel=explanationEvidence({kind:'order_approval_funnel',entries:3,eligible:2,immature:null,unknown_coverage:1,stages:[{stage:'Order created',count:2,overall_conversion:1,step_conversion:null,not_yet_progressed:null,transition_median_seconds:null},{stage:'Completed',count:1,overall_conversion:.5,step_conversion:.5,not_yet_progressed:1,transition_median_seconds:7200}],waiting:{groups:[{status:'Shipped',count:1}]}});
  assert.equal(funnel.facts.find(f=>f.label.startsWith('Completed: median hours from previous stage')).value,2);assert.ok(funnel.facts.some(f=>f.label.startsWith('Current orders in Shipped')));
 });
-function db(t,{role='SalesAdmin',saved=true}={}){
+function db(t,{role='SalesAdmin',saved=true,payload=overview}={}){
  const calls=[];
  t.mock.method(Pool.prototype,'connect',async()=>({release(){},async query(sql,args){calls.push({sql,args});
   if(sql.includes('resolve_session'))return {rows:role?[{user_id:'synthetic-admin',capability:role}]:[]};
-  if(sql.includes('from app_private.analytics_results'))return {rows:saved?[{result_id:rid,generated_at:'2026-11-10T10:00:00Z',expires_at:'2026-11-17T10:00:00Z',payload:overview}]:[]};
+  if(sql.includes('from app_private.analytics_results'))return {rows:saved?[{result_id:rid,generated_at:'2026-11-10T10:00:00Z',expires_at:'2026-11-17T10:00:00Z',payload}]:[]};
   return {rows:[]};}}));
  return calls;
 }
@@ -102,6 +103,30 @@ test('unknown, unavailable, duplicate, mixed or free-text selections never becom
  }
  const picked=renderReportDecision(decision(['f1','f2']),catalog,true);
  assert.equal(picked.findings.length,2);assert.ok(picked.findings.every(f=>f.evidence.length));
+});
+
+test('a partial selector or single-stage plan cannot drop an explicit second order count',async t=>{
+ const stages=approvalStages.map(stage=>({stage,count:stage==='Completed'?0:13,step_conversion:null,overall_conversion:stage==='Completed'?0:1}));
+ const end=new Date(),start=new Date(end.getTime()-86400000);
+ db(t,{payload:{kind:'order_approval_funnel',stages,eligible:13,entries:13,filters:{},window:{start_date:start.toISOString().slice(0,10),end_date:end.toISOString().slice(0,10)}}});
+ process.env.MFG11_AI_URL='https://n8n.example.invalid/test';process.env.MFG11_AI_SECRET='synthetic';
+ let mode='partial';
+ t.mock.method(globalThis,'fetch',async(_,init)=>{
+  const {actions}=JSON.parse(init.body),id=actions.find(a=>a.topic==='Contract signed: count').id;
+  if(mode==='plan')return Response.json({contract_version:3,decision:'query',plan:{report:'funnel',metrics:[],periods:['report_period'],product:'current',buyer_type:'current',stage:'stage_5'}});
+  return Response.json({contract_version:2,decision:mode==='refuse'?'restricted':'answer',ids:mode==='refuse'?[]:[id]});
+ });
+ const ask=async question=>(await explainAnalytics(req({result_id:rid,question}))).json();
+ const vi='Có bao nhiêu đơn đã ký hợp đồng và bao nhiêu đơn đã hoàn tất?';
+ const pairs=a=>a.findings.flatMap(f=>f.evidence.map(e=>[e.label,e.value]));
+ const expected=[['Contract signed: count','13'],['Completed: count','0']];
+ assert.deepEqual(pairs(await ask(vi)),expected);
+ assert.deepEqual(pairs(await ask('How many orders were completed and how many were signed?')),expected.toReversed());
+ assert.deepEqual(pairs(await ask('Có bao nhiêu đơn đã ký hợp đồng?')),expected.slice(0,1));
+ assert.equal((await ask(vi.slice(0,-1)+' tháng trước?')).answer_status,'unsupported');
+ mode='refuse';assert.equal((await ask(vi)).answer_status,'unsupported');
+ mode='plan';assert.deepEqual(pairs(await ask(vi)),expected);
+ stages.pop();assert.equal((await ask(vi)).answer_status,'insufficient_data');
 });
 
 test('portable webhook preserves v1 and validates v2 against the original request menu',()=>{

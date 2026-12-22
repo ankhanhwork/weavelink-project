@@ -9044,3 +9044,20 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Updated README, docs/testing/test_report.md, docs/ai-usage-log.md, docs/video.md and the development plan. Recorded team-reported exploratory feedback, a labelled reconstructed brief, the two team-attested Constitution v2.0.0 reviewers, approval of completed submission evidence and the direct demo link. Distinguished historical passes from open current-rule runs.
 - Checks: verified GitHub CI, PR review list, edited Markdown links and git diff --check. GitHub and Git reads only. No deployment, database, email, AI workflow or application changes.
 - Remaining: independent Staff acceptance, open P0 regression and release decision. Team-reported video runtime and participant feedback were recorded as supplied.
+
+## 2026-12-22 23:35 +07:00 · Thanh / Codex · dev-thanh-staff-uat-followup · Staff Cycle 5 follow-up
+
+- [Staff results](../testing/test_evidence/staff/test_report.md#staff-follow-up-on-9bbd7c8c) on 9bbd7c8c. 27 PASS, 1 FAIL, 2 BLOCKED over 30 selected IDs. Both builds, typecheck, 581/581 tests, 17 mapped groups, five developer UAT journeys and 24 viewport checks passed. S57 now redirects. ST-INT-005 passed in isolated PostgreSQL. No application changes.
+- Updated both case registers, Staff report and bug register, system report, QA tracker, development plan and this log. Added 30 result files, 25 masked screenshots and one scan summary.
+- Supabase connector read-only project and login-window checks. Demo logins, report reads and saved Analytics chat via local apps. No shared product, category, order or payment writes. Local category and conversation test transactions rolled back. Stopped local test servers. User approved Analytics AI. Initial 12 days, 145/1000 executions used, USD 0.68 left. Ten provider-bound prompts including one repeat, exact billed executions and credit unknown. No workflow changes.
+- Open BUG-75 after one failed stage-count check and a passing repeat. Preserve BUG-72 Resolved for the independent tester. Complete ST-SEC-003 fixtures and ST-AI-002 with a second Sales Admin. Lead to confirm ST-UI-005. Shared cases and member acceptance are tracked separately.
+
+## 2026-12-22 23:51 +07:00 · Thanh / Codex · dev-thanh-fix-bug75 · Staff retests
+
+- Merged the local regression records with dev 1c055ba2. Preserved the owner questions on BUG-73/74 and assigned BUG-75 to the earlier local Analytics failure. [Staff evidence](../testing/test_evidence/staff/test_report.md#staff-uat-on-2026-12-22) includes seven original masked images for independent BUG-72 verification at 9bbd7c8c.
+- cafebb4d updated analytics-explain.ts, explain-query.ts, analytics-explain.test.mjs and the exact-count golden check. Reproduced the partial response before fixing. Typecheck, Staff build 54/54, analytics tests 24/24, npm test 582/582. Local Chrome and selector double returned both saved counts in three trials and kept the refusal. BUG-75 Resolved pending independent check.
+- Two isolated browser contexts and a local PostgreSQL 16 transaction completed missing chat and access fixtures. All temporary database tests rolled back. No shared pricing, cancellation or account mutations. Demo login and saved chat on localhost, signed out. No additional n8n or paid AI. Updated Staff registers, Staff and system reports, QA tracker, plan and this log. Remaining gates include ST-UI-005 scope, member acceptance and owner answers on contract content.
+
+## 2026-12-22 23:53 +07:00 · Thanh / Codex · dev-thanh-fix-bug75 · Staff scope
+
+- Removed ST-UI-005 from the current test plan, QA queue, development plan and active Staff case register at Thanh’s request. Staff report now counts six applicable UI cases. Kept earlier snapshots, the retired ID, ST-UAT-004 and access checks. No new test result or application change. Checked the active case count and diff. No service usage. Independent BUG-75 retest remains pending.

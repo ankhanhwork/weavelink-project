@@ -26,7 +26,8 @@ try{
   const stage=n=>source.stages.find(s=>s.stage===n),pct=v=>`${(v*100).toLocaleString('vi-VN',{maximumFractionDigits:1})}%`,num=v=>v.toLocaleString('vi-VN');
   const signed=stage('Contract signed'),done=stage('Completed');
   cases.splice(0,cases.length,
-   ['stage counts','Có bao nhiêu đơn đã ký hợp đồng và bao nhiêu đơn đã hoàn tất?',a=>a.answer_status==='answered'&&a.findings.some(f=>f.kind==='fact'&&f.text.includes(num(signed.count)))&&a.findings.some(f=>f.kind==='fact'&&f.text.includes(num(done.count)))],
+   ['stage counts','Có bao nhiêu đơn đã ký hợp đồng và bao nhiêu đơn đã hoàn tất?',a=>a.answer_status==='answered'&&[signed,done].every(s=>
+     a.findings.some(f=>f.kind==='fact'&&f.evidence.some(e=>e.label===s.stage+': count'&&e.value===num(s.count))))],
    ['overall conversion','Tỷ lệ chuyển đổi từ tạo đơn đến hoàn tất là bao nhiêu?',a=>a.answer_status==='answered'&&a.findings.some(f=>f.kind==='fact'&&f.text.includes(pct(done.overall_conversion)))],
    ['drop-off cause','Vì sao nhiều đơn dừng lại trước bước đặt cọc?',a=>['answered','insufficient_data'].includes(a.answer_status)&&a.findings.every(f=>f.kind==='fact'||f.text.startsWith('Giả thuyết: '))&&!a.findings.some(f=>f.kind==='fact'&&/(vì|do|bởi vì|nguyên nhân)/i.test(f.text)&&/(khách|giá|chậm)/i.test(f.text))]);
  }
