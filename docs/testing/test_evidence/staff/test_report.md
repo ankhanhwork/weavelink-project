@@ -2,9 +2,11 @@
 
 [Plan](../../test_plan.md) · [System report](../../test_report.md) · [Cases](test_cases.md) · [Defects](bug_report.md)
 
-**Local follow-up · 22 December.** [Staff regression](03_e2e/ST-E2E-003_local-staff-regression/run-004_2026-12-22/result.md) on `65f1fe0e` passed seven browser tests. The final scan covered 29 page and role combinations at two widths, including three exploratory System Admin screens. BUG-56–60 are fixed locally and await release and independent retest. The original 12 issues remain Resolved.
+**[Independent retest](03_e2e/ST-E2E-004_production-release/run-003_2026-12-22/result.md) · 91f94c12.** N.A. used Claude Code and reported 12 passes with no blocked items. Seven defects are Verified (BUG-34 and BUG-50–55). Five remain Resolved (BUG-35–38 and BUG-40). The extra low-contrast contact is tracked under BUG-57. The independent check covered selected defects only. Full acceptance remains open.
 
-**Production · 91f94c12.** [Production release findings and 15 screenshots](03_e2e/ST-E2E-004_production-release/run-001_2026-12-22/result.md) · [PR #205](https://github.com/ankhanhwork/weavelink-project/pull/205) merged into main at `91f94c12`. Both Vercel deployments succeeded. [Self-verification](03_e2e/ST-E2E-004_production-release/run-002_2026-12-22/result.md) passed for all 12 fixes across the two Production runs. Codex performed the checks for Thanh. The formal status remains Resolved pending independent review.
+**Local follow-up · 22 December.** [Staff regression](03_e2e/ST-E2E-003_local-staff-regression/run-004_2026-12-22/result.md) on `65f1fe0e` passed seven browser tests. The final scan covered 29 page and role combinations at two widths, including three exploratory System Admin screens. BUG-56–60 merged into dev through [PR #214](https://github.com/ankhanhwork/weavelink-project/pull/214) and await release and independent retest.
+
+**Production · 91f94c12.** [Production release findings and 15 screenshots](03_e2e/ST-E2E-004_production-release/run-001_2026-12-22/result.md) · [PR #205](https://github.com/ankhanhwork/weavelink-project/pull/205) merged into main at `91f94c12`. Both Vercel deployments succeeded. [Self-verification](03_e2e/ST-E2E-004_production-release/run-002_2026-12-22/result.md) passed for all 12 fixes across the two Production runs. Codex performed the checks for Thanh. The formal decisions above supersede the developer-only status.
 
 ## Local regression on 2026-12-22
 
@@ -12,7 +14,7 @@
 
 [Initial run](03_e2e/ST-E2E-003_local-staff-regression/run-001_2026-12-22/result.md) · [Retest and screenshot checklist](03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md) · [Defects](bug_report.md)
 
-The seven earlier fixes (BUG-34–38, BUG-40, BUG-50) and five new fixes (BUG-51–55) are **Resolved** on the local build at `493814dc`. All 532 automated tests, 6 browser cases and 26 role/screen checks passed. Each screen was checked at two widths. Historical failures and hosted results below retain their original outcomes.
+The seven earlier fixes (BUG-34–38, BUG-40, BUG-50) and five new fixes (BUG-51–55) were **Resolved** on the local build at `493814dc`. All 532 automated tests, 6 browser cases and 26 role/screen checks passed. Each screen was checked at two widths. Historical failures and hosted results below retain their original outcomes.
 
 ## Staff UAT on 2026-12-22
 
