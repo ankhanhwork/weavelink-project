@@ -197,6 +197,8 @@ function dress(st:Stage,look:ModelLook){
     fabric.sheenColor.set(calibrated);
   }
 }
+export async function prepareModel(spec:ModelSpec){await stage(spec);}
+
 /** Draws the garment at a turn angle onto a 2D canvas (live view, thumbnails and the approval PDF). */
 export async function renderModel(canvas:HTMLCanvasElement,spec:ModelSpec,angle:number,look:ModelLook){
   const st=await stage(spec);dress(st,look);decals(st,spec,look);

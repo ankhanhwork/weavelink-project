@@ -13,7 +13,7 @@ export async function authorized<T>(request:Request, operation:(client:PoolClien
   return withAuthConnection(async client=>{
     const {rows}=await client.query("select user_id,capability from app_private.resolve_session($1,'Staff')",[tokenHash(token)]);
     if(!rows[0])throw new ProductError(401,"AUTHENTICATION_REQUIRED","Please sign in.");
-    if(!allow.includes(rows[0].capability))throw new ProductError(403,"FORBIDDEN","Sales Admin access is required.");
+    if(!allow.includes(rows[0].capability))throw new ProductError(403,"FORBIDDEN",`${allow.includes("Sales")?"Sales":"Sales Admin"} access is required.`);
     await client.query("reset role");await client.query("set local role weavelink_catalog_writer");
     return operation(client,rows[0].user_id,rows[0].capability);
   });
@@ -67,7 +67,8 @@ async function model(client:PoolClient,id:string) {
     tiers:tiers.sort((a,b)=>a.quantity_from-b.quantity_from).map(t=>({...t,unit_price_vnd:money(t.unit_price_vnd)})),
     options:options.map(o=>({...o,option_surcharge_vnd:money(o.option_surcharge_vnd)})),
     areas:(await children("print_areas","size_label,side,width_mm,height_mm,origin_x_mm,origin_y_mm")).map(a=>({...a,width_mm:Number(a.width_mm),height_mm:Number(a.height_mm),origin_x_mm:Number(a.origin_x_mm),origin_y_mm:Number(a.origin_y_mm)})),
-    image_asset_ids:(await children("product_images","asset_id,display_order")).sort((a,b)=>a.display_order-b.display_order).map(r=>r.asset_id),
+    // Match the image endpoint's asset policy before choosing a cover or counting validated images.
+    image_asset_ids:(await client.query("select asset_id from app_private.product_images join app_private.assets using(asset_id) where product_version_id=$1 order by display_order",[row.product_version_id])).rows.map(r=>r.asset_id),
     template_ids:(await client.query("select t.mockup_template_id from app_private.product_mockup_templates t join app_private.assets a on a.asset_id=t.base_asset_id where t.product_version_id=$1 order by t.view_id",[row.product_version_id])).rows.map(r=>r.mockup_template_id),
     merge_enabled:row.merge_enabled===true,small_order_max_quantity:row.small_order_max_quantity??null,production_type_key:row.production_type_key??"",
     capacities:await shared(client,row.production_type_key,materials.map(m=>m.material_profile_id)),
@@ -77,13 +78,33 @@ async function model(client:PoolClient,id:string) {
     shapes:(await children("print_shapes","side,mode,label,points,display_order")).sort((a,b)=>a.display_order-b.display_order).map(s=>({side:s.side,mode:s.mode,label:s.label,points:s.points}))
   } as ProductInput,
   // The photos customers see on the storefront (material × colour × side), in the storefront's cover order: front first, white first.
-  photos:(await client.query("select mp.material_label as material,vi.color_name as color,vi.side,vi.asset_id,vi.print_frame as frame from app_private.product_variant_images vi join app_private.material_profiles mp using(material_profile_id) where vi.product_id=$1 order by vi.side<>'Front',vi.color_name<>'White',vi.color_name,mp.material_label",[id])).rows as {material:string;color:string;side:string;asset_id:string;frame:{origin:number[];u:number[];v:number[]}|null}[]};
+  photos:(await client.query("select mp.material_label as material,vi.color_name as color,vi.side,vi.asset_id,vi.print_frame as frame from app_private.product_variant_images vi join app_private.assets using(asset_id) join app_private.material_profiles mp using(material_profile_id) where vi.product_id=$1 order by vi.side<>'Front',vi.color_name<>'White',vi.color_name,mp.material_label",[id])).rows as {material:string;color:string;side:string;asset_id:string;frame:{origin:number[];u:number[];v:number[]}|null}[]};
 }
 export async function productModel(request:Request,id?:string) {
   try{return await authorized(request,async client=>{
     if(id&&!uuid.test(id))throw new ProductError(404,"PRODUCT_NOT_FOUND","Product not found.");
     return Response.json({choices:await choices(client),...(id?await model(client,id):{})},{headers});
   });}catch(error){return errorResponse(error);}
+}
+// Sales reads one Published product. Every field is listed here on purpose: unit cost, production settings and version data stay on the server.
+export async function salesProduct(request:Request,id:string) {
+  try{return await authorized(request,async client=>{
+    if(!uuid.test(id))throw new ProductError(404,"PRODUCT_NOT_FOUND","Product not found.");
+    await client.query("set transaction read only");
+    const {status,product:p,photos}=await model(client,id);
+    if(status!=="Published")throw new ProductError(404,"PRODUCT_NOT_FOUND","Product not found.");
+    const c=await choices(client),label=(list:{id:string;label:string}[],key:string|null|undefined)=>list.find(x=>x.id===key)?.label??null;
+    return Response.json({status,photos,product:{
+      name:p.name,sku:p.sku,category:p.category,branch:p.branch,sub_type:p.sub_type,description:p.description,keywords:p.keywords,
+      subcategory_code:p.subcategory_code??null,subcategory:label(c.subcategories,p.subcategory_code),audience:p.audience??null,collar_style:p.collar_style??"",sleeve_style:p.sleeve_style??"",
+      industries:(p.industries??[]).map(i=>label(c.industries,i)??i),
+      min_order_quantity:p.min_order_quantity,max_units_per_order:p.max_units_per_order,tiers:p.tiers,sizes:p.sizes,colors:p.colors,
+      materials:p.materials.map(m=>({id:m.material_profile_id,label:label(c.materials,m.material_profile_id)??"Material",option_surcharge_vnd:m.option_surcharge_vnd,
+        colors:c.fabric_colors.filter(f=>(p.material_colors??[]).some(x=>x.material_profile_id===m.material_profile_id&&x.color_id===f.id)).map(f=>({label:f.label,hex:f.hex}))})),
+      options:p.options.map(o=>({option_type:o.option_type,option_value:o.option_value,method:label(c.methods,o.print_method_id),option_surcharge_vnd:o.option_surcharge_vnd})),
+      areas:p.areas,shapes:p.shapes??[],image_asset_ids:p.image_asset_ids
+    }},{headers});
+  },["Sales","SalesAdmin"]);}catch(error){return errorResponse(error);}
 }
 export function errorResponse(error:unknown) {
   if(error instanceof ProductError)return Response.json({error:{code:error.code,message:error.message,field_errors:error.fields,request_id:requestId()}},{status:error.status,headers});

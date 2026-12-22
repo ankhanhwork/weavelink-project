@@ -24,10 +24,11 @@ export const linksFor = (roles: StaffRole | readonly StaffRole[] | null) => {
   return staffLinks.filter(link => link.roles.some(role => grants.includes(role)));
 };
 
+// short: the group name on the collapsed sidebar; "SA" alone could mean either admin role.
 const roleGroups = [
-  { role: "SalesAdmin", label: "Sales Admin" },
-  { role: "Sales", label: "Sales" },
-  { role: "SystemAdmin", label: "System Admin" },
+  { role: "SalesAdmin", label: "Sales Admin", short: "S.Ad" },
+  { role: "Sales", label: "Sales", short: "Sales" },
+  { role: "SystemAdmin", label: "System Admin", short: "Sys.Ad" },
 ] as const;
 
 export const groupsFor = (roles: readonly StaffRole[]) => roleGroups

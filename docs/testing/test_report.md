@@ -119,6 +119,8 @@ Decisions needed from the owner: BUG-30 (which contact details and minimum quant
 
 R9 is now partly closed: 05 and 08 are tested; 09 is partly tested; monitoring (10) is outside the tester's scope.
 
+**Production monitoring outside Cycle 4 · 2026-12-22.** Thanh repeated [SYS-MON-004](test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-004_2026-12-22/result.md) on `main` (deployed SHA unconfirmed). **FAIL** due to one Storefront segmentation 503 ([BUG-49](test_evidence/storefront/bug_report.md#bug-49)). Chat answered, the Staff permission message cleared the loading state and the customer cancellation notice appeared. The exports contained 188 Storefront and 257 Staff requests. Runtime error-level coverage remains open. Cycle totals and the release decision are unchanged.
+
 ### Recommendation
 
 - **Classroom demonstration with synthetic data: GO, on conditions.** (1) The final regression passes on the commit that will be shown (R1). (2) The lead accepts R2 or arranges the independent retest. (3) The presenters know about the test orders in December revenue (R7). (4) Added 2026-12-21: enough Copilot allowance is left for the demo (R12), and the presenters avoid or explain BUG-30, BUG-42 and BUG-44.
