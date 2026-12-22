@@ -14,6 +14,12 @@
       "port": 3001
     },
     {
+      "name": "staff-3002",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["-e", "process.env.STAFF_ORIGIN='http://localhost:3002';require('child_process').spawn('npm run dev --workspace=@weavelink/staff -- --port 3002',{shell:true,stdio:'inherit'})"],
+      "port": 3002
+    },
+    {
       "name": "storefront-ai-down",
       "runtimeExecutable": "env",
       "runtimeArgs": ["MFG04_AI_URL=http://127.0.0.1:9/ai-down", "MFG11_AI_URL=http://127.0.0.1:9/ai-down", "MFG05_SEGMENT_URL=http://127.0.0.1:9/ai-down", "MFG05_TRYON_URL=http://127.0.0.1:9/ai-down", "npm", "run", "dev:storefront"],

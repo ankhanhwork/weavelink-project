@@ -8580,3 +8580,38 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Added `analytics_conversations` to the ERD and its embedded copy, the logical model, entity dictionary, CRUD matrix, MFG-01 and MFG-11 module models, edge-case register, traceability, review and data README. Seed files and the SQLite schema are unchanged.
 - Checks: 531/531 tests, typecheck and the Staff build passed after the merge. All Mermaid diagrams in the changed files parse, the ERD copy is identical, table columns match and the end-to-end traceability check passes. `check_data_package.py` still fails as before on the 75-table seed (C-19), now reporting 103.
 - Remaining: `quote_requests`, `quote_request_prices` and columns from other migrations after `20261222090000` are not in the data model; this is noted there. The S47 AI image predates Chat history and New chat. No n8n, database or deployment use.
+
+## 2026-12-22 16:45 +07:00 · ak / Claude Code · dev-ak-design-ai-tools · Design tool batch 1: trims, try-on, print area to the hem
+
+- Task (owner request): collar and cuff colours must fit the fabric; Try on must show them; the printable area must reach the hem on all 12 products while no-print zones stay strict. Vector logo, AI background selection and photo styles are later batches, not started.
+- Changed files:
+  - `packages/domain/design/shapes.ts`, `model.ts`: an allow shape labelled "Print boundary" is the enforced garment outline of that product version; older versions keep their previous limits, so accepted designs are not re-judged.
+  - `apps/storefront/src/app/designs/new/workspace.tsx`: draws the boundary on the canvas (left out of the PNG export).
+  - `apps/storefront/src/lib/design-preview/polo-flat-trims.json`, `render.js`: one collar/cuff mask per photo (18 flat, 12 model photos) instead of six shared shapes; white trims keep their folds.
+  - `integrations/n8n/weavelink-mfg05-tryon-personal.json`, `.sdk.ts`: the prompt tells the model to keep collar and cuff colours.
+  - `supabase/migrations/20261222231000_print_area_to_hem.sql`: new version of 12 products with larger areas, boundary and no-print zones; two photo frames corrected; vest photo scale corrected by 1.28 (prints could be larger than the vest). Stops if Staff changed the areas since measuring. **Not applied.**
+  - `tests/design-shapes.test.mjs`: boundary, migration data and mask coverage. `.claude/launch.json`: `staff-3002` entry.
+- Checks: `npm test` 520/520, typecheck clean, Storefront build passed. An earlier run had one connection reset in `scaffold.test.mjs` while a build ran at the same time; it passed when rerun alone. Outlines and masks were checked on overlays of the product photos. Localhost with the new rules simulated in the browser: polo text stops 1 mm above the 640 mm limit and cannot leave the garment; Try on shows white collar and cuffs on the four model views; vest, cap, apron and office shirt show the expected limits.
+- Not checked: the migration has not run on any database (no local Postgres; Supabase connector needs sign-in), so rehearse it in a rolled-back transaction first. AI try-on with a customer photo was not run. Staff build not run (no Staff file changed; shared geometry is covered by typecheck and tests).
+- Service usage: n8n read-only lookup, 0 executions, no AI credit; no database write.
+- Remaining: owner approval, then rehearse and apply the migration and update the live try-on workflow. Applying creates new product versions, so self-saved designs must be saved again before ordering. Dony to confirm printing near the hem per size (photos are about 14% longer than the demo size chart) and collar/cuff colours. Office shirt, work top and jacket photos are calibrated smaller than the size chart, so their real maximum print is smaller than the garment.
+
+## 2026-12-22 16:49 +07:00 · ak / Claude Code · dev-ak-design-ai-tools · Boundary line removed, live try-on prompt updated
+
+- Task (owner request): remove the dashed blue outline from the design canvas, update the live try-on prompt, extend the ruler and print area to the hem.
+- Changed files: `apps/storefront/src/app/designs/new/workspace.tsx` no longer draws the garment outline (this replaces the drawing described in the previous entry). The limit is still enforced; the red no-print zones stay visible. Until the migration is applied, polo keeps its old outline, traced from the 3D model, which does not match the photo.
+- n8n `group-b-final`: workflow `wWc4JMsrYgvUntdu`, node "One garment edit", prompt only; published version `77479978`. The portable JSON and SDK copies already had the same prompt.
+- Checks: `npm test` 520/520, typecheck clean, localhost polo canvas shows no outline.
+- Service usage: 0 n8n executions, no AI credit, no database operation. AI try-on not run with the new prompt.
+- Remaining: `20261222231000_print_area_to_hem.sql` is not applied, so the ruler and print area are unchanged. The Supabase MCP plugin still reports that sign-in is needed; after sign-in, rehearse with rollback, then apply.
+
+## 2026-12-22 17:04 +07:00 · ak / Claude Code · dev-ak-design-ai-tools · Print areas to the hem applied
+
+- Owner approved applying the print-area migration to the shared database `teuzimpjbapkmovepmlc` and reconnected the Supabase MCP plugin.
+- Renamed the file to `20261222231000_print_area_to_hem.sql`; `20261222230000` was taken by `analytics_conversations`. Rehearsed in a transaction and rolled back, then applied as `20261222100052 print_area_to_hem`. The 12 published products each moved up one version. Row counts of the copied child tables match the previous versions, and checksums of all stored outlines match the file.
+- Found on localhost and fixed: placements are stored from the left edge of the area, so older designs moved sideways when an area changed width (20 mm on polo). `recentre()` in `packages/domain/design/model.ts`, used by `designs/new/workspace.tsx` with the saved version's area widths from `design-server.ts`, keeps them in place. Gallery, orders and Staff read the areas of the saved version and are unaffected. One test added in `tests/design-shapes.test.mjs`.
+- Checks: `npm test` 521/521, typecheck clean, Storefront build passed. Localhost with live data: polo ruler 480×640 mm, text dragged to the hem stops inside the garment, an existing polo design reopens with its logo in place; 8 of the 12 products were read through the API with the new areas. No design was saved and no order placed.
+- Service usage: Supabase migration and read queries; no n8n execution or AI credit.
+- Hosted sites read the same database but run the older code until this branch is released: they use the new sizes without the photo-accurate outline or the sideways fix, so release soon.
+- To undo: set `products.current_version` back by one for the 12 SKUs. Photo frames are not versioned: divide the vest `u`/`v` by 1.28 and add 0.14 × the old `u` to `origin[0]`; restore `e42f239d…` to origin [0.565,0.2207], u 0.1842, v 0.2455 and `0c9d096d…` to origin [0.2966,0.2311], u 0.3036, v 0.4048.
+- Remaining: Dony to confirm printing near the hem per size; try-on with a customer photo; review and release.

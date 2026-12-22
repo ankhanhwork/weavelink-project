@@ -50,7 +50,7 @@ export function photoView(draft,index){
 // the simulated fabric texture is only laid over the shaped and 360° views, which share one photo per colour.
 const textured=new Map();
 function fabricPhoto(draft,view,size){
-  const group=flatTrims.groups[flatTrims.photos[view.url.split('/').pop()]],trims=group&&draft?.trims;
+  const group=flatTrims.photos[view.url.split('/').pop()],trims=group&&draft?.trims;
   const key=view.url+'|'+size+'|'+(trims?.collar??'')+'|'+(trims?.cuffs??'');if(textured.has(key))return textured.get(key);
   const c=document.createElement('canvas');c.width=c.height=size;
   const x=c.getContext('2d',{willReadFrequently:!!trims});
@@ -62,7 +62,7 @@ function fabricPhoto(draft,view,size){
     const mx=mask.getContext('2d',{willReadFrequently:true});
     const tint=(polygons,hex)=>{
       if(!hex||hex===draft.colour)return;
-      const target=rgb(hex),path=new Path2D();
+      const target=rgb(hex).map(v=>Math.min(v,236)),path=new Path2D(); // Photographed white is not pure white; the headroom keeps the folds visible.
       mx.clearRect(0,0,size,size);
       for(const polygon of polygons){
         polygon.forEach(([u,v],i)=>i?path.lineTo(u*unit,v*unit):path.moveTo(u*unit,v*unit));
@@ -72,11 +72,11 @@ function fabricPhoto(draft,view,size){
       const alpha=mx.getImageData(0,0,size,size).data;
       for(let k=0;k<data.length;k+=4){
         if(!alpha[k+3])continue;
-        const weight=alpha[k+3]/255,light=(data[k]+data[k+1]+data[k+2])/3,shade=(light-neutral)*.55;
+        const weight=alpha[k+3]/255,light=(data[k]+data[k+1]+data[k+2])/3,shade=Math.min(light-neutral,40)*.55; // The cap stops background light at the fabric edge from glowing.
         for(let channel=0;channel<3;channel++)data[k+channel]+=(target[channel]+shade-data[k+channel])*weight;
       }
     };
-    tint([group.collar,...(group.opening?[group.opening]:[])],trims.collar);
+    tint(group.collar,trims.collar); // The neck opening is a second polygon, cut out by the even-odd fill.
     tint(group.cuffs,trims.cuffs);
     x.putImageData(pixels,0,0);
   }
