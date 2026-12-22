@@ -1,5 +1,5 @@
 "use client";
-import {Breadcrumbs} from "../../breadcrumbs";
+import {CheckoutHeader,vnd} from "../checkout";
 import {sampleRequiredFrom} from "../../../../../../packages/domain/orders/model.ts";
 import {useEffect,useState} from "react";
 import type {FormEvent,InputHTMLAttributes} from "react";
@@ -29,7 +29,7 @@ async function requestQuote(body:Details,journey:string|null){
   location.assign(b.batch_eligible?`/orders/merge?design_id=${b.design_id}&quote_id=${b.quote_id}${keep}`:`/orders/summary?quote_id=${b.quote_id}${keep}`);
 }
 
-const sideName:Record<string,string>={LeftSleeve:"Left sleeve",RightSleeve:"Right sleeve"};
+const sideName:Record<string,string>={Back:"Back view",LeftSleeve:"Left sleeve",RightSleeve:"Right sleeve"};
 const draftKey=(designId:string)=>`order-draft:${designId}`;
 
 export function CreateOrder({designId,orderId,quoteId,trackingEnabled=false}:Props){
@@ -43,9 +43,8 @@ export function CreateOrder({designId,orderId,quoteId,trackingEnabled=false}:Pro
   const ready=product&&(!orderId||existing)&&draftReady;
   useEffect(()=>{if(ready&&location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();},[ready]);
   if(!ready)return <main className="order-create"><p role={error?"alert":"status"}>{error||"Loading saved design and current catalog rules…"}</p></main>;
-  return <main className="order-create">{trackingEnabled&&!orderId&&<CheckoutJourney productId={product.product_id} designId={designId}/>}
-    <Breadcrumbs trail={[["My orders","/orders"],["Create order"]]}/>
-    <div className="order-create-heading"><span/><h1>{orderId?"Request a revised sample quote":"Create your made-to-order order"}</h1><p>{orderId?"The quantities, buyer and delivery details of your order stay the same. Only the design changes.":"Set quantities and details, then see your price. Fields marked * are required."}</p></div>
+  return <main className="orders-page order-create checkout">{trackingEnabled&&!orderId&&<CheckoutJourney productId={product.product_id} designId={designId}/>}
+    <CheckoutHeader title={orderId?"Request a revised sample quote":"Create order"}>{orderId?"The quantities, buyer and delivery details of your order stay the same. Only the design changes.":"Set quantities and details, then see your price. Fields marked * are required."}</CheckoutHeader>
     {orderId?<RevisionQuote product={product} order={existing!} designId={designId} orderId={orderId}/>:<OrderForm product={product} draft={existing} designId={designId} trackingEnabled={trackingEnabled}/>}</main>;
 }
 
@@ -100,7 +99,8 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
     contact_phone:cleanPhone(v.contact_phone),contact_email:v.contact_email.trim(),recipient_name:(recipientSame?self:v.recipient_name).trim(),phone:cleanPhone(recipientSame?v.contact_phone:v.phone),address_line:v.address_line.trim(),ward:v.ward,province:v.province,
     ...changes,sample_requested:sample&&qty<sampleFrom,size_quantities:Object.fromEntries(product.sizes.map(s=>[s,Number(sizes[s]||0)]))};
   const errors:Record<string,string>={...buyerInputErrors(body),...server};
-  if(product.sizes.some(s=>!/^\d{0,5}$/.test(sizes[s])||Number(sizes[s])>10000))errors.sizes="Enter whole numbers only.";
+  const invalidSizes=product.sizes.some(s=>!/^\d{0,5}$/.test(sizes[s])||Number(sizes[s])>10000);
+  if(invalidSizes)errors.sizes="Enter whole numbers only.";
   else if(qty<min)errors.sizes=`Add ${min-qty} more pieces to reach the minimum of ${min}.`;
   else if(qty>max)errors.sizes=`The maximum is ${max} pieces per order.`;
   // Copied values show their error once, at the field the customer actually fills in.
@@ -117,13 +117,15 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
   /** Above the product capacity there is no automatic price: the same details go to Dony as a quote request. */
   async function askDony(form:HTMLFormElement){
     setSubmitted(true);setError("");
-    if(Object.keys(errors).some(k=>k!=="sizes")){setError(friendly.INVALID_INPUT);requestAnimationFrame(()=>form.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());return;}
+    if(Object.keys(errors).some(k=>k!=="sizes")){setError(friendly.INVALID_INPUT);requestAnimationFrame(()=>form.querySelector<HTMLElement>("[aria-invalid=true]:not([id^=size_])")?.focus());return;}
     setBusy(true);
     try{const r=await fetch("/api/orders/quote-requests",{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({...body,...await design.upload()})}),b=await r.json();if(!r.ok)throw Error(b.error?.message);location.assign("/quote-requests");}
     catch(x){setError(x instanceof Error&&x.message&&!(x instanceof TypeError)?x.message:problem());setBusy(false);}
   }
   async function submit(e:FormEvent<HTMLFormElement>){
-    e.preventDefault();setSubmitted(true);setError("");
+    e.preventDefault();
+    if(over)return askDony(e.currentTarget);
+    setSubmitted(true);setError("");
     const form=e.currentTarget;
     if(Object.keys(errors).length){setError(friendly.INVALID_INPUT);requestAnimationFrame(()=>{const first=form.querySelector<HTMLElement>("[aria-invalid=true]");first?.focus({preventScroll:true});first?.scrollIntoView({block:"center"});});return;}
     setBusy(true);
@@ -139,10 +141,12 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
     {field(street,"House number and street *",{autoComplete:names===deliveryNames?"address-line1":"off"})}</>;};
   const billing=(title:string,same:string)=><fieldset className="order-address"><legend>{title}</legend>
     <label className="order-check"><input type="checkbox" checked={billingSame} onChange={e=>setBillingSame(e.target.checked)}/> <span>{same}</span></label>{!billingSame&&address(billingNames)}</fieldset>;
-  const typeError=shown("buyer_type"),sizeError=shown("sizes"),over=qty>max;
+  const typeError=shown("buyer_type"),sizeError=shown("sizes"),over=!invalidSizes&&qty>max;
 
+  const tier=product.tiers?.find(t=>qty>=t.from&&(t.to==null||qty<=t.to));
   return <form className="order-create-grid" onSubmit={submit} noValidate><div className="order-create-fields">
     <section className="order-card order-design-card"><h2><i>1</i> Your design</h2><div className="order-design-head"><strong>{product.name}</strong><span>{!product.source_design_request_id&&<a href={`/designs/new?${new URLSearchParams({product_id:product.product_id,design_id:designId,from:"order"})}`} onClick={()=>sessionStorage.setItem(draftKey(designId),JSON.stringify(body))}>Edit design</a>}<a href="/designs">Choose another design</a></span></div>
+      {!design.creating&&!design.files.front&&!design.files.back&&product.image_url&&<img className="checkout-cover" src={product.image_url} alt={product.name}/>}
       <DesignFiles {...design.files}/>
       {design.creating&&<p role="status">Creating the front and back images…</p>}{options?<div className="design-choices">{([
         ["Fabric","material",options.materials.map(m=>[m,m])],
@@ -159,8 +163,10 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
       {product.estimated_quantity&&!draft?<p className="order-quote-hint">{`Expected quantity from your design request: ${product.estimated_quantity}.`} <button type="button" className="order-link" onClick={split}>Split evenly across sizes</button></p>:null}
       <div className="order-steppers">{product.sizes.map(s=><div key={s} role="group" aria-label={`Size ${s}`} className={Number(sizes[s])>0?"is-filled":undefined}><label htmlFor={`size_${s}`}>{s}</label><span className="order-qty"><button type="button" aria-label={`Remove one ${s}`} disabled={!(Number(sizes[s])>0)} onClick={()=>{setSizes({...sizes,[s]:String(Math.max(0,(Number(sizes[s])||0)-1)||"")});touch("sizes");}}>−</button><input id={`size_${s}`} aria-label={`${s} quantity`} inputMode="numeric" placeholder="0" maxLength={5} value={sizes[s]} aria-invalid={!!sizeError} aria-describedby="order-pieces" onChange={e=>setSizes({...sizes,[s]:e.target.value.trim()})} onBlur={()=>{if(qty>0)touch("sizes");}}/><button type="button" aria-label={`Add one ${s}`} onClick={()=>setSizes({...sizes,[s]:String((Number(sizes[s])||0)+1)})}>+</button></span></div>)}</div>
       <p id="order-pieces" className={`order-pieces${sizeError||over?" is-off":""}${qty>=min&&!over?" is-ok":""}`} aria-live="polite"><strong>{`${qty||0} pcs`}</strong> <span>{`Minimum ${min} · Maximum ${max}`}</span><span className="order-pieces-meter" aria-hidden style={{"--p":Math.min(1,(qty||0)/Math.max(1,min))} as React.CSSProperties}/>{(sizeError||over)&&<span className="order-pieces-error">{errors.sizes}</span>}</p>
-      {over&&<div className="order-contact"><p>Larger orders are quoted directly by Dony. Fill in the steps below, then send the request. The price is valid for 7 days.</p><button type="button" className="order-primary" disabled={busy} onClick={e=>void askDony(e.currentTarget.form!)}>{busy?"Sending…":"Request a quote"}</button></div>}
-      {qty<sampleFrom?<label className="order-check"><input type="checkbox" checked={sample} onChange={e=>setSample(e.target.checked)}/> <span>Make a physical sample first (optional below {sampleFrom} pieces; fee = 2 × the 10–49 price plus fabric and print surcharges and delivery, added to your contract total; you pay it separately only if you cancel)</span></label>:<p className="order-quote-hint">A free physical sample is required before production from {sampleFrom} pieces, for every buyer.</p>}
+      {over&&<p className="order-quote-hint">Larger orders are quoted directly by Dony. Fill in the steps below, then send the request. The price is valid for 7 days.</p>}
+      {qty<sampleFrom?<label className="order-check"><input type="checkbox" checked={sample} onChange={e=>setSample(e.target.checked)}/>
+        <span><strong>Make a physical sample first</strong><small className="order-hint">Optional. The fee is twice the 10–49 price plus fabric and print surcharges. You also pay for delivery. The sample fee is part of the contract total and is billed separately only if you cancel.</small></span>
+      </label>:<p className="order-quote-hint">A free physical sample is required before production from {sampleFrom} pieces, for every buyer.</p>}
       {type==="Individual"&&qty>99&&<p className="order-quote-hint">Dony Sales will contact you to confirm this large individual order.</p>}</section>
 
     <section className="order-card" id="contract"><h2><i>4</i> Contract details</h2>
@@ -183,5 +189,17 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
       <label className="order-check"><input type="checkbox" checked={recipientSame} onChange={e=>setRecipientSame(e.target.checked)}/> <span>I will receive the goods</span></label>
       {!recipientSame&&<>{field("recipient_name","Recipient name *",{autoComplete:"off"})}{field("phone","Recipient phone *",{type:"tel",autoComplete:"off"})}</>}</section>
   </div>
-  <aside className="order-card order-quote"><h2>Your quote</h2><p>Total quantity <b>{`${qty||0} pcs`}</b></p><p>Dony calculates the price from your product, design options and quantity.</p><button className="order-primary" disabled={busy||design.creating}>{busy?"Calculating…":"Get quote"}</button>{error&&(error!==friendly.INVALID_INPUT||Object.keys(errors).length>0)&&<p role="alert" className="order-quote-error">{error}</p>}<small>No order or payment is created until you review and submit the quote.</small></aside></form>;
+  <aside className="order-card order-quote">
+    <div className="quote-title"><h2>Your quote</h2><strong>{product.name}</strong></div>
+    <dl className="order-money" aria-live="polite">
+      <div><dt>Total quantity</dt><dd>{qty||0} pcs</dd></div>
+      {qty>0&&<div><dt>Quantities</dt><dd>{sizesLabel(body.size_quantities)}</dd></div>}
+      {tier&&!over&&<div><dt>Base price per garment</dt><dd>{vnd(tier.unit_price_vnd)}</dd></div>}
+      <div><dt>Physical sample</dt><dd>{qty>=sampleFrom?"Required · free":sample?"Requested":"None"}</dd></div>
+    </dl>
+    <p>{over?"Large orders are priced by Dony. A price is valid for 7 days.":"The final quote includes fabric, printing, delivery and any service fees."}</p>
+    <button className="order-primary" disabled={busy||design.creating}>{over?(busy?"Sending…":"Request a quote"):(busy?"Calculating…":"Get quote")}</button>
+    {error&&(error!==friendly.INVALID_INPUT||Object.keys(errors).length>0)&&<p role="alert" className="order-quote-error">{error}</p>}
+    <small>No order or payment is created until you review and submit the quote.</small>
+  </aside></form>;
 }
