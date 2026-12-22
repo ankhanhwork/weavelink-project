@@ -4,7 +4,7 @@
 
 ## Current defects
 
-Cycle 4 (2026-12-21) opened BUG-34 to BUG-38 from the Staff interface and accessibility checks and BUG-40 from the reliability checks. The six fixes merged in #201. BUG-50 merged in #200. All seven and the five additional findings below passed [local developer regression](03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md). [Release candidate results and 14 local screenshots](03_e2e/ST-E2E-003_local-staff-regression/run-003_2026-12-22/result.md) are available. Production and independent retests are pending. BUG-25 to BUG-33 are in the [Storefront register](../storefront/bug_report.md). BUG-22 and BUG-24 are verified on `dev` `b68bc51`. BUG-17 to BUG-21 and BUG-23 are in the [Storefront register](../storefront/bug_report.md). The historical import below is partial. Do not count it as a current open or closed issue.
+Cycle 4 (2026-12-21) opened BUG-34 to BUG-38 from the Staff interface and accessibility checks and BUG-40 from the reliability checks. The six fixes merged in #201. BUG-50 merged in #200. All seven and the five additional findings below passed [local developer regression](03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md). [Release candidate results and 14 local screenshots](03_e2e/ST-E2E-003_local-staff-regression/run-003_2026-12-22/result.md) are available. [Production developer retest and 15 screenshots](03_e2e/ST-E2E-004_production-release/run-001_2026-12-22/result.md) passed at `91f94c12`. All 12 remain Resolved pending independent retesting. BUG-25 to BUG-33 are in the [Storefront register](../storefront/bug_report.md). BUG-22 and BUG-24 are verified on `dev` `b68bc51`. BUG-17 to BUG-21 and BUG-23 are in the [Storefront register](../storefront/bug_report.md). The historical import below is partial. Do not count it as a current open or closed issue.
 
 | ID | Case and failed run | Impact and severity | Owner and priority | Latest status | Fix SHA | Retest and regression | Reviewer |
 |---|---|---|---|---|---|---|---|
@@ -45,6 +45,7 @@ Cycle 4 (2026-12-21) opened BUG-34 to BUG-38 from the Staff interface and access
 | 2026-12-22 17:11 +07:00 | BUG-51–55 | — → Open | Thanh / Codex | Registered findings from the initial Staff regression against `e325b44d`. | [Initial run](03_e2e/ST-E2E-003_local-staff-regression/run-001_2026-12-22/result.md) |
 | 2026-12-22 17:11 +07:00 | BUG-51–55 | Open → In Progress | Thanh / Codex | Reproduced and addressed in `493814dc`. Retest in progress. | [Initial run](03_e2e/ST-E2E-003_local-staff-regression/run-001_2026-12-22/result.md) |
 | 2026-12-22 17:13 +07:00 | BUG-51–55 | In Progress → Resolved | Thanh / Codex | `493814dc` passed local regression. The retest links symptoms, causes and results for each issue. | [Retest](03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md) |
+| 2026-12-22 18:00 +07:00 | BUG-34–38, BUG-40, BUG-50–55 | Resolved → Resolved | Thanh / Codex | Production developer retest passed. No independent results have been submitted. | [Release evidence](03_e2e/ST-E2E-004_production-release/run-001_2026-12-22/result.md) · [Quotation history](04_uat/ST-UAT-005_quote-history/run-003_2026-12-22/result.md) |
 
 ### Staff fixes on 2026-12-22
 
