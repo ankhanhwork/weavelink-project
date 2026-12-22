@@ -63,7 +63,7 @@ export function AnalyticsFrame({tab,tabFilters,resultId,datasets,chips,suggestio
   {/* Slide-out drawer: stays mounted while closed (inert) so the in-page conversation survives close/reopen. */}
   {/* Portal to <body>: an ancestor in the Staff shell otherwise becomes the fixed-position container. */}
   {resultId&&typeof document!=='undefined'&&createPortal(<dialog ref={drawer} id="analytics-ai" className={`${styles.ai} ${open?styles.aiOpen:''}`} inert={!open} aria-hidden={!open} aria-label="Analyze with AI" onCancel={e=>{e.preventDefault();close();}} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();close();}}}>
-   <ExplainPanel stage={stage} waitingState={waitingState} resultId={resultId} chips={chips} suggestions={suggestions} onClose={close}/>
+   <ExplainPanel stage={stage} waitingState={waitingState} resultId={resultId} chips={chips} suggestions={suggestions} queries={tab==='overview'} onClose={close}/>
   </dialog>,document.body)}
  </main>;
 }

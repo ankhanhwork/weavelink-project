@@ -12,7 +12,7 @@ The five webhook workflows in the `group-b-final` Personal project are published
 |---|---:|---|
 | [Dony AI](https://group-b-final.app.n8n.cloud/workflow/tsqdiy9xLrW2JTmU) | 29 | `weavelink-mfg04-copilot-local-v2` |
 | [Catalogue Copilot v1](https://group-b-final.app.n8n.cloud/workflow/jCfX1yOlIO9yEkGY) | 6 | `weavelink-mfg04-copilot-v1` |
-| [Analytics Explainer](https://group-b-final.app.n8n.cloud/workflow/iKXHwHI3XTvhVXVJ) | 6 | `weavelink-mfg11-analytics-v1` |
+| [Analytics Explainer](https://group-b-final.app.n8n.cloud/workflow/iKXHwHI3XTvhVXVJ) | 8 | `weavelink-mfg11-analytics-v1` |
 | [Personal-photo Try-on](https://group-b-final.app.n8n.cloud/workflow/wWc4JMsrYgvUntdu) | 5 | `weavelink-mfg05-tryon-v1` |
 | [Subject segmentation](https://group-b-final.app.n8n.cloud/workflow/C5NtkjNSMha0XE8W) | 5 | `weavelink-mfg05-segmentation-v1` |
 | [Synthetic Try-on](https://group-b-final.app.n8n.cloud/workflow/jzNHJmsbFw18yWvu) | 4 | None |
@@ -72,6 +72,8 @@ Images are fully decoded and checked for actual PNG/JPEG/WebP format, corruption
 ## MFG-11 Analytics Explainer
 
 Workflow `0WgO2tEmzW6Iy6CI` (`WeaveLink · MFG-11 Analytics Explainer`), created and published on 10 November 2026 in project `group-b-1`. Webhook `POST /webhook/weavelink-mfg11-analytics-v1`, Header Auth `X-WeaveLink-Secret` using the existing `WeaveLink backend header` credential; model `gpt-5.4-mini` on Gateway credits; execution data is not saved (success, error, manual, progress) and timeout is 25 s.
+
+Contract v3 (22 December 2026) serves Overview. `Is query request` routes it to `Plan analytics query`, which returns either offered answer IDs or a typed plan (metrics, one or two periods, buyer group, product). The app checks the plan, runs the existing Overview query and computes every figure. Journey still uses v2; v1 and v2 keep their original path.
 
 `weavelink-mfg11-analytics-explainer.json` is the portable inactive backup without credential bindings; `weavelink-mfg11-analytics-explainer.sdk.ts` is the validated SDK source. Backend variables: `MFG11_AI_URL` (production webhook) and `MFG11_AI_SECRET` (same value as the Header Auth credential). The Staff app sends only aggregate facts of one saved result with opaque `fN` ids; the model may cite numbers only as `{{fN}}` placeholders and the app drops any finding with free digits or unknown citations. On account migration, reattach the header credential and a model credential, then update both variables.
 

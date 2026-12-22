@@ -28,6 +28,13 @@ export async function analyticsOverview(request:Request) {
           return Response.json({...saved.payload,result_id:saved.result_id,generated_at:saved.generated_at,expires_at:saved.expires_at,replayed:true},{headers});
         });
       }
+      return Response.json(await createOverview(identity.user_id,query),{headers});
+    })();
+  } catch(error) {return error instanceof ProductError?errorResponse(error):failure(503,'ANALYTICS_UNAVAILABLE','Analytics is temporarily unavailable. Please retry.');}
+}
+
+/** Runs one validated Overview query for an authorized Sales Admin and saves it as an immutable result. */
+export async function createOverview(userId:string,query:URLSearchParams) {
       if([...query.keys()].some(k=>!['start_date','end_date','buyer_type','product_id','organization_id'].includes(k)||query.getAll(k).length!==1)) {
         throw new ProductError(422,'INVALID_FILTER','Use supported filters once each.');
       }
@@ -40,7 +47,7 @@ export async function analyticsOverview(request:Request) {
       try {window=reportingWindow(new Date(),{start_date:query.get('start_date')??undefined,end_date:query.get('end_date')??undefined});}
       catch {throw new ProductError(422,'INVALID_REPORTING_RANGE','Choose a valid period within the last twelve months.',{date_range:'The end date must follow the start date and remain within the available reporting window.'});}
       return withOrdersConnection(async client=>{
-        await client.query("select set_config('app.order_actor',$1,true),set_config('app.order_role',$2,true)",[identity.user_id,'SalesAdmin']);
+        await client.query("select set_config('app.order_actor',$1,true),set_config('app.order_role',$2,true)",[userId,'SalesAdmin']);
         const products=(await client.query(`select distinct on (v.product_id) v.product_id,o.product_name_snapshot name from app_private.orders o join app_private.product_versions v using(product_version_id) order by v.product_id,o.created_at desc,o.order_id`)).rows;
         if(productId&&!products.some(p=>p.product_id===productId.toLowerCase()))throw new ProductError(422,'INVALID_PRODUCT','Choose a product in the available order history.');
         const organizations=(await client.query(`select distinct on (btrim(buyer_tax_id)) md5('VN:tax:'||btrim(buyer_tax_id))::uuid organization_id,buyer_legal_name name from app_private.orders where btrim(buyer_tax_id)<>'' order by btrim(buyer_tax_id),created_at desc,order_id`)).rows;
@@ -113,14 +120,12 @@ export async function analyticsOverview(request:Request) {
         const payload={window,filters:{buyer_type:buyerType,product_id:productId?.toLowerCase()??null,organization_id:organizationId?.toLowerCase()??null},products,organizations,as_of:result.as_of,definition_version:'mfg11-overview-financial-v5',source_watermark:result.as_of,supported_datasets:finance.available?['revenue','orders','customers']:['orders','customers'],dataset:'Development / synthetic classroom data',
           metrics:{orders:result.orders,cancellations:result.cancellations,new_customers:result.new_customers,...(finance.available?finance.totals:{revenue_vnd:null,cash_vnd:null,design_fee_revenue_vnd:null})},
           series:finance.available?mergeSeries(result.series,finance.rows):result.series,coverage:{orders:'Current database order history; imported or missing historical orders are not reconstructed.',financial:finance.coverage,journey:'unavailable'},
-          limitations:[finance.coverage,'Revenue is the signed contract total recognized at completion, less successful refunds of completed orders. Net cash is accepted deposit/balance by settlement time less their successful refunds by refund time. A payment that succeeds after cancellation (late) or repeats a purpose already paid (duplicate) is excluded together with its refund. Design fees are included in revenue, not added again. Payments are internally simulated.','New customers means first submitted order in the available Dony order history, not registrations.','Revenue, orders and customers have pinned export projections. AI explanations use only this saved result.']
+          limitations:[finance.coverage,'Revenue is the signed contract total recognized at completion, less successful refunds of completed orders. Net cash is accepted deposit/balance by settlement time less their successful refunds by refund time. A payment that succeeds after cancellation (late) or repeats a purpose already paid (duplicate) is excluded together with its refund. Design fees are included in revenue, not added again. Payments are internally simulated.','New customers means first submitted order in the available Dony order history, not registrations.','Revenue, orders and customers have pinned export projections. AI explanations use only saved results.']
         };
         const projection={completed_orders:result.completed_orders,orders:result.order_projection,customers:result.customer_projection,...(finance.available?{revenue:finance.rows}:{})};
         const saved=(await client.query('insert into app_private.analytics_results(payload,source_projection) values ($1::jsonb,$2::jsonb) returning result_id,generated_at,expires_at',[JSON.stringify(payload),JSON.stringify(projection)])).rows[0];
-        return Response.json({...payload,...saved,replayed:false},{headers});
+        return {...payload,...saved,replayed:false};
       });
-    })();
-  } catch(error) {return error instanceof ProductError?errorResponse(error):failure(503,'ANALYTICS_UNAVAILABLE','Analytics is temporarily unavailable. Please retry.');}
 }
 
 type FinOrder={id:string;customer_id:string;product_id:string;created_at:string;status:string;completed_at:string|null;cancelled_at:string|null;contract_total_vnd:number|string|null;design_fee_vnd:number|string|null};

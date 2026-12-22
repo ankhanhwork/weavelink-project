@@ -8485,3 +8485,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Redeployed Storefront Production from the same `main` commit `24f9fac3` as `dpl_DfY2bYncaUU6QKmHL33WVuuDa8V2`. It is Ready on the Production domain. Home and the catalog API returned 200, and segmentation without sign-in returned 401.
 - Service usage: one n8n request with an empty payload, rejected with 400 before any model call. No migration or workflow change.
 - Remaining: a signed-in segmentation test on Production before closing BUG-49. Policy retrieval on Production and segmentation/try-on on Preview are unchanged.
+
+## 2026-12-22 16:06 +07:00 · ak / Claude Code · dev · Analytics assistant query plans, phase 1 (T11-4)
+
+- Overview questions can now name another period, a product or a buyer group, or compare two periods. The model returns a typed plan. `packages/domain/analytics/explain-query.ts` checks it against allowed metrics, periods and filters. `createOverview`, extracted unchanged from the Overview handler in `analytics.ts`, runs it. The server computes differences and wording. No SQL comes from the model.
+- Each query is saved as a normal Overview result, and the answer links to it. The report and filters on screen do not change. Filters the question does not name stay as in the open report. The role is checked again after the model call. Product names now go to the model as aliases; product, organization and result IDs and organization names do not.
+- n8n workflow `iKXHwHI3XTvhVXVJ` gained contract v3 (`Is query request`, `Plan analytics query`) and is published as `6a58a7c7`. Contracts v1 and v2 keep their path and prompt, so the deployed Staff app is unaffected. The JSON and SDK backups are aligned; the SDK file was not run through the n8n validator.
+- Checks: 524 tests, workspace typecheck and the Staff build passed. Live localhost golden sets: 6/6 for the new `query` mode, compared with the report API, and 3/3 for `funnel`. One comparison in the browser at 610 px wide showed both periods and no new console errors.
+- Service usage: 10 n8n executions with one model call each. Remaining trial allowance and AI credit were not checked.
+- Remaining: Production deployment, phone and wide desktop layouts, Vietnamese page mode, ST-AI-001. Not built: Journey plans, rankings, product or buyer-group comparisons, follow-up questions.

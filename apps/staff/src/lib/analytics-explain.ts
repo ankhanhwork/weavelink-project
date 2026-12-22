@@ -6,13 +6,15 @@ import {salesAdmin} from './analytics-export.ts';
 import {ExportRequestError} from '../../../../packages/domain/analytics/export-request.ts';
 import {asksOtherPeriod,englishQuestion,explanationEvidence,formatFact,sanitizeQuestion} from '../../../../packages/domain/analytics/explain.ts';
 import {reportAnswers,renderReportDecision} from '../../../../packages/domain/analytics/explain-catalog.ts';
+import {queryMetrics,queryPeriods,renderQuery,resolvePlan} from '../../../../packages/domain/analytics/explain-query.ts';
+import {createOverview} from './analytics.ts';
 import {uuid} from './product-input.ts';
 
 // shortcut: per-process limit, upgrade to a shared limiter if several Staff instances serve traffic.
 let running=0;
 const MAX_CONCURRENT=3;
 
-/** MFG-11 US-4: explain one authorized, unexpired saved result. Nothing is stored; no prompt/answer logging. */
+/** MFG-11 US-4: explain one authorized, unexpired saved result, or answer from new Overview results. No prompt/answer storage or logging. */
 export async function explainAnalytics(request:Request){
   try{
     if(!sameOrigin(request.headers.get('origin'),originFor('Staff')))return failure(403,'ORIGIN_DENIED','This request is not allowed.');
@@ -41,11 +43,29 @@ export async function explainAnalytics(request:Request){
     evidence.context.response_language=english?'English':'Vietnamese';
     const catalog=reportAnswers(evidence,english,f=>formatFact(f,english));
     const actions=Array.from(catalog,([id,item])=>({id,topic:item.topic}));
+    // Only Overview supports other periods and filters; Journey keeps the single-report contract.
+    const now=new Date(),overview=!saved.payload.kind&&!!saved.payload.window;
+    const products=overview?(saved.payload.products??[]).slice(0,100).map((p:{product_id:string;name:string},i:number)=>({id:`p${i+1}`,product_id:p.product_id,name:String(p.name).slice(0,120)})):[];
+    const periods=overview?queryPeriods(now,saved.payload.window):[];
+    const contract=overview?{contract_version:3,query:{metrics:queryMetrics,periods,products:products.map(({id,name}:{id:string;name:string})=>({id,name}))}}:{contract_version:2};
     running++;
     try{
-      const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-WeaveLink-Secret':secret},body:JSON.stringify({contract_version:2,question,context:evidence.context,actions}),signal:AbortSignal.timeout(22000),redirect:'error',cache:'no-store'});
+      const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-WeaveLink-Secret':secret},body:JSON.stringify({...contract,question,context:evidence.context,actions}),signal:AbortSignal.timeout(22000),redirect:'error',cache:'no-store'});
       if(!response.ok)return failure(503,'AI_UNAVAILABLE','AI explanation is temporarily unavailable. The report and exports remain available.');
-      const raw=await response.json();
+      let raw=await response.json();
+      if(overview&&raw?.contract_version===3){
+        if(raw.decision==='query'){
+          const plan=resolvePlan(raw.plan,{now,periods,products,filters:saved.payload.filters});
+          if(plan==='range')return Response.json({...renderReportDecision(null,catalog,english),answer_status:'unsupported',caveats:[english?'Analytics covers the last 12 months only.':'Analytics chỉ có dữ liệu trong 12 tháng gần nhất.'],source,hypotheses_labeled:true},{headers});
+          if(plan){
+            // The model call takes seconds: check the role again before reading new data.
+            const {user_id}=await salesAdmin(request),reports=[];
+            for(const query of plan.queries)reports.push(await createOverview(user_id,query));
+            return Response.json({...renderQuery(plan,reports,english),source,hypotheses_labeled:true},{headers});
+          }
+        }
+        raw={contract_version:2,decision:raw.decision,ids:raw.ids};
+      }
       let answer=renderReportDecision(raw,catalog,english);
       // A classifier may select a valid metric for an unavailable period. Never relabel this snapshot.
       if(answer.answer_status==='answered'&&asksOtherPeriod(question)&&answer.findings.some(f=>f.evidence.some(item=>item.label!=='Report definition'&&item.label!=='Định nghĩa báo cáo'))){
