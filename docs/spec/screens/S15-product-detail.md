@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-04](../specs/spec-MFG-04.md) |
 | Route | `/products/{product_id}` (catalogue query parameters are kept for the breadcrumb) |
 | Mockup image | img/S15-01-product-detail.png; img/S15-02-ai-comparison-pinned.png (Dony AI panel) |
-| Status | Resolved implementation specification; synced with the website 2026-12-22 (owner decisions 2026-11-23 merged into the body); spec sync 2 (2026-12-22, Claude for Long): bilingual product content |
+| Status | Resolved implementation specification; synced with the website 2026-12-22 (owner decisions 2026-11-23 merged into the body); spec sync 2 (2026-12-22, Claude for Long): bilingual product content; spec sync 3 (code at `4a17a2ec`, 2026-12-22): chosen fabric and colour reach the design tool |
 
 
 ## 1. Purpose
@@ -39,7 +39,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | 7 | Full price table | Disclosure | Quantity band → price per garment for the chosen material; last row "{max+1}+ — Contact Dony for a quote" | Yes | Tier base + material surcharge. |
 | 8 | Reference note | Text | "Reference prices from the Dony 2025 price list, excluding printing … Dony confirms the official quote." and "Minimum {n} · Maximum {m}" | Yes | Always shown. |
 | 9 | Print methods | List | Methods usable on the chosen material and colour with colour limits and gradient notes; "Not available for this fabric and colour" lists blocked methods with the reason | When rules exist | From the product print rules. |
-| 10 | Customize this product | Primary link | `/designs/new?product_id={id}&return_to=…` | Yes | S20 requires sign-in. |
+| 10 | Customize this product | Primary link | `/designs/new?product_id={id}&return_to=…&material={fabric}&color={colour}` with the fabric and colour chosen on this page | Yes | S20 requires sign-in. |
 | 11 | Order your saved design | Link | Shown only to a Customer who owns an orderable saved design of this product: one design → S30, several → S25 filtered by product | Conditional | Hidden for guests. |
 | 12 | Request design service | Link | `/design-requests/new?product_id={id}` | Yes | S24 requires sign-in. |
 | 13 | Made to order notes | Text | "Made to order" notice and "How your order works": sample approved before production, contract before deposit, deposit to start and balance after delivery | Yes | Static. |
@@ -62,7 +62,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
 | 1 | Material, colour, thumbnail | Activate | Update the gallery, price block, print methods and sticky bar in the browser. | S15 |
-| 2 | Customize this product / Customize & get a quote | Activate | Navigate (sign-in first if needed). | S20 |
+| 2 | Customize this product / Customize & get a quote | Activate | Navigate (sign-in first if needed); the design tool opens with the chosen fabric and colour, also after sign-in. | S20 |
 | 3 | Order your saved design | Activate | Navigate. | S30 or S25 |
 | 4 | Request design service | Activate | Navigate (sign-in first if needed). | S24 |
 | 5 | Compare with Dony AI | Activate | Open the chat with this product. | Dony AI chat |

@@ -110,10 +110,12 @@ test('CRM rejects the retired Negotiation stage before querying the database',as
  assert.equal(r.status,422);assert.equal(connected,false);
 });
 
-test('CRM review decisions validate Staff origin and call the locked review decision RPC',async t=>{
- const calls=[];t.mock.method(Pool.prototype,'connect',async()=>({query:async(sql,args)=>{calls.push({sql,args});return {rows:[{result:{status:'Approved'}}]};},release(){}}));
- const body={action:'review_decide',consultation_id:crypto.randomUUID(),review_id:crypto.randomUUID(),decision:'Approved',decision_note:''};
- const r=await salesPipeline(request(body));assert.equal(r.status,200);const call=calls.find(c=>c.sql.includes('sales_notes_reviews'));assert.equal(call.args[2],body.review_id);assert.equal(call.args[3],'Approved');
+test('Removed CRM commands are refused before querying the database',async t=>{
+ let connected=false;t.mock.method(Pool.prototype,'connect',async()=>{connected=true;return {query:async()=>({rows:[]}),release(){}};});
+ const consultation_id=crypto.randomUUID(),id=crypto.randomUUID();
+ for(const body of [{action:'review',consultation_id,body:'x',request_type:'Other'},{action:'review_decide',consultation_id,review_id:id,decision:'Approved',decision_note:''},{action:'link_design',consultation_id,expected_version:1,design_id:id}])
+  assert.equal((await salesPipeline(request(body))).status,422,body.action);
+ assert.equal(connected,false);
 });
 
 test('Staff plan 1.6: design consultation commands pass only allowlisted payloads to the CRM RPC',async t=>{
@@ -124,7 +126,7 @@ test('Staff plan 1.6: design consultation commands pass only allowlisted payload
  assert.equal((await salesPipeline(request({action:'set_technical',consultation_id:id,expected_version:1,required:true,reason:'Vectorise logo'}))).status,200);
  call=calls.filter(c=>c.sql.includes('sales_design_consultation')).at(-1);assert.deepEqual(JSON.parse(call.args[4]),{required:true,reason:'Vectorise logo'});
  const before=calls.length;
- for(const body of [{action:'set_technical',consultation_id:id,expected_version:1,required:'yes',reason:''},{action:'set_checklist',consultation_id:id,expected_version:1,items:['colours']},{action:'mark_ready',consultation_id:id,expected_version:1,design_id:design},{action:'link_design',consultation_id:id,expected_version:1,design_id:'not-a-uuid'}])
+ for(const body of [{action:'set_technical',consultation_id:id,expected_version:1,required:'yes',reason:''},{action:'set_checklist',consultation_id:id,expected_version:1,items:['colours']},{action:'mark_ready',consultation_id:id,expected_version:1,design_id:design},{action:'drop_design',consultation_id:id,expected_version:1,design_id:'not-a-uuid'}])
   assert.equal((await salesPipeline(request(body))).status,422,body.action);
  assert.equal(calls.length,before);
 });

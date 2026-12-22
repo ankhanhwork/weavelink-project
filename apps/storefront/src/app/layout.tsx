@@ -8,7 +8,7 @@ import { StorefrontAnalytics } from "./storefront-analytics";
 import Link from "next/link";
 import { StoreHeaderControls } from "./store-navigation";
 import { Copilot } from "./catalog/copilot";
-import { companyContacts, displayPhone } from "../lib/company-contacts";
+import { companyContacts, displayAddress, displayPhone } from "../lib/company-contacts";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import "../../../../packages/auth/src/notification-panel.css";
@@ -33,10 +33,10 @@ const footerText = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const lang = toLang((await cookies()).get(LANG_COOKIE)?.value), t = footerText[lang];
+  const lang = toLang((await cookies()).get(LANG_COOKIE)?.value), t = footerText[lang], { phone } = await companyContacts();
   return (
     <html lang={lang} className={font.variable}>
-      <body><AutoTranslate lang={lang} messages={viMessages} /><header className="store-header"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><img className="brand-mark" src="/brand/dony-mark.png" alt="" /><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><StoreHeaderControls lang={lang} /></header>{children}<footer className="store-footer"><div className="footer-company"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><img className="brand-mark" src="/brand/dony-mark.png" alt="" /><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><FooterContacts lang={lang} /></div><nav aria-label="Company information"><strong>{t.about}</strong><Link href="/catalog">{t.catalog}</Link><Link href="/contact">{t.contactUs}</Link></nav><nav aria-label="Contact"><strong>{t.contact}</strong><FooterPhone /></nav><small className="footer-copyright">© 2026 DONY Garment Manufacturing Co., Ltd.<span>{t.made}</span></small></footer><Copilot language={lang} /><StorefrontAnalytics /><SpeedInsights /></body>
+      <body><AutoTranslate lang={lang} messages={viMessages} /><header className="store-header"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><img className="brand-mark" src="/brand/dony-mark.png" alt="" /><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><StoreHeaderControls lang={lang} /></header>{children}<footer className="store-footer"><div className="footer-company"><Link className="store-brand" href="/" aria-label="Dony Garment Manufacturing home"><img className="brand-mark" src="/brand/dony-mark.png" alt="" /><span>DONY<small>GARMENT MANUFACTURING</small></span></Link><FooterContacts lang={lang} /></div><nav aria-label="Company information"><strong>{t.about}</strong><Link href="/catalog">{t.catalog}</Link><Link href="/contact">{t.contactUs}</Link></nav><nav aria-label="Contact"><strong>{t.contact}</strong><FooterPhone /></nav><small className="footer-copyright">© 2026 DONY Garment Manufacturing Co., Ltd.<span>{t.made}</span></small></footer><Copilot language={lang} hotline={phone ? { number: phone, display: displayPhone(phone) } : null} /><StorefrontAnalytics /><SpeedInsights /></body>
     </html>   
   );
 }
@@ -44,8 +44,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
        
       
 async function FooterContacts({lang}:{lang:Lang}) {
-  const { phone, address } = await companyContacts();
-  return <><p>DONY Garment Manufacturing Co., Ltd.{address && <><br/>{lang==="vi"?address.replace("Ho Chi Minh City","TP. Hồ Chí Minh"):address}</>}</p>{phone && <a href={`tel:${phone}`}>{displayPhone(phone)}</a>}</>;
+  const { phone, email, address } = await companyContacts();
+  return <><p>DONY Garment Manufacturing Co., Ltd.{address && <><br/>{displayAddress(address,lang)}</>}</p>{phone && <a href={`tel:${phone}`}>{displayPhone(phone)}</a>}{email && <a href={`mailto:${email}`}>{email}</a>}</>;
 }
 async function FooterPhone() {
   const { phone } = await companyContacts();

@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-05](../specs/spec-MFG-05.md), [MFG-08](../specs/spec-MFG-08.md) |
 | Route | Publish final design: `/consultant/design-workspace/new?lead={consultation_id}[&request_id={id}][&return={case url}]`; existing design: `/consultant/design-workspace/{design_id}[?return=…]`; also `/consultant/design-workspace?lead_id=&request_id=&design_id=` |
 | Mockup image | img/S29-01-staff-design-workspace.png |
-| Status | Resolved implementation specification; synced with the website 2026-12-22 (offline design service, owner decision 2026-12-20). Updated 2026-12-22 by Claude (spec sync 2, for Long): the publish form also opens inside the case page Design tab. |
+| Status | Resolved implementation specification; synced with the website 2026-12-22 (offline design service, owner decision 2026-12-20). Updated 2026-12-22 by Claude (spec sync 2, for Long): the publish form also opens inside the case page Design tab. spec sync 3 (code at `4a17a2ec`, 2026-12-22): message when no design or lead is given.; owner answers 2026-12-22 (C-03) |
 
 
 ## 1. Purpose
@@ -33,7 +33,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
 | 1 | Header | Heading | Standalone page only: "Sales / Final design", "Design workspace"; note "Agree the design with the customer by phone or Zalo first. Upload only the agreed final version." | Yes | — |
-| 2 | Lead and request summary | Facts | Customer type (Business buyer / Individual (B2C) / legacy Reseller shop), company, phone / Zalo, email, best time to contact, quantity, needed by, design fee, committed due; "No linked DesignRequest." when none | Yes | Lead in the user's scope. |
+| 2 | Lead and request summary | Facts | Customer type (Business buyer / Individual (B2C)), company, phone / Zalo, email, best time to contact, quantity, needed by, design fee, committed due; "No linked DesignRequest." when none | Yes | Lead in the user's scope. |
 | 3 | Published product | Select | "Choose product" | Yes | "Choose a published product." |
 | 4 | Fabric, Fabric colour, Print method, Print side (Front / Back / Both) | Selects | From the product rules | Yes | "Choose the fabric, colour and print method." |
 | 5 | Final design files | Uploads | Front image, Back image, Logo / print file ("The logo or artwork the factory prints."), Other final files (optional, up to 5, images or PDF) | Front, back and logo required | "Choose the front image, the back image and the logo file."; "Add at most five other files." |
@@ -54,6 +54,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | State | What the user sees | Trigger |
 |---|---|---|
 | Loading | "Loading…" | Read pending |
+| No design or lead in the address | "Open a design or lead from the pipeline to continue." | Opened without `design_id` or a lead |
 | Out of scope | Message and "Back to pipeline" | 403/404 |
 | Published | "Final design published" then return to the case | Publish succeeds |
 | Upload failed | "Image upload failed" / "Image validation failed" / "Upload could not start" | Upload error |

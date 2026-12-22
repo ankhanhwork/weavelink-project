@@ -5,7 +5,7 @@ import { Run, accounts, call, code, signIn, signOutAll, staff, store } from "./l
 const run = new Run({ id: "SYS-INT-001", title: "Design request lifecycle across both sites", app: "Storefront and Staff (shared)", script: "tests/integration/SYS-INT-001.mjs", revision: "2026-12-17 (buyer type declaration)",
   requirement: "[MFG-05](../../../../../../../docs/spec/specs/spec-MFG-05.md) request states, idempotency and fee proposal; [S24](../../../../../../../docs/spec/screens/S24-design-service-request.md) submit; [S27](../../../../../../../docs/spec/screens/S27-admin-sales-pipeline.md) §3.11 review and assessment; [S26](../../../../../../../docs/spec/screens/S26-design-request-detail.md) customer view, fee acceptance and cancellation",
   dataset: "Demo Customer (`DEMO_CUSTOMER_EMAIL`) and demo Sales Admin (`DEMO_STAFF_EMAIL`); the first Published catalog product; the Customer's open, classified lead (alias LEAD-C)",
-  preconditions: "Both local apps running. The demo Customer has one open lead classified as Business Buyer or Reseller Shop",
+  preconditions: "Both local apps running. The demo Customer has one open lead classified as Business Buyer or Individual",
   previous: process.argv[3] ?? "none",
   cleanup: "Creates one request (alias REQ-1, id prefix in step 1) with requirement text starting \"SYS-INT-001\". It ends Cancelled by the Customer (terminal, kept as history; requests are never deleted). Final checks: the lead's awaiting-assessment count is back to its starting value and REQ-1 shows Cancelled on both sites. Sessions signed out.",
   limits: "- Writes to the shared class database: one DesignRequest row with its outbox events and notifications, all synthetic." });

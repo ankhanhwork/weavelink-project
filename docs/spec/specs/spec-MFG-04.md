@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-04` |
 | Module name | Product Catalog |
-| Spec version | v1.6 (synced with website 2026-12-22; spec sync 2, 2026-12-22, Claude for Long: bilingual product content, Sales product detail, print area to the hem, Home minimum 10) |
+| Spec version | v1.6 (synced with website 2026-12-22; spec sync 2, 2026-12-22, Claude for Long: bilingual product content, Sales product detail, print area to the hem, Home minimum 10); owner answers 2026-12-22 (C-01, C-07) |
 | Author (team member) | Group B |
 | Date | 2026-09-27 |
 | Status | Final Group B demo specification; client operating approval not claimed |
@@ -19,7 +19,7 @@ Provide public discovery of Dony's Published configurable garment bases, the pub
 
 **In scope:** Home storytelling page (S01) and Contact page (S03); browse/search/detail in the "showroom" catalogue; keyword search with a suggestion panel over Published products (Product Finder); Dony AI chat (compare, product advice, shopping policies) for signed-in Customers; create/edit/archive; publish/hide; configure supported options, garment surfaces, no-print zones and finite per-order capacity; manage catalogue categories (`/admin/products/categories`); read-only product list for Sales (`/consultant/products`).
 
-**Removed:** the About Dony page (S02) was removed by the owner on 2026-12-20; `/about` redirects to `/` and the menu no longer shows About (see spec-sync C-01).
+**Removed:** the About Dony page was removed by the owner on 2026-12-20 and is no longer part of the screen catalogue (owner answers 2026-12-22, C-01); `/about` redirects to `/` and the menu no longer shows About.
 
 **Out of scope:** design creation is MFG-05; checkout/order is MFG-06; capacity is a validation limit, not inventory reservation. Standalone AI-written product copy remains outside this module. Policy retrieval applies to approved public Dony sources.
 
@@ -229,7 +229,7 @@ sequenceDiagram
 
 | FR ID | DBIZ2 Subfunction ID | Requirement (system MUST ...) | Actor | Priority |
 | --- | --- | --- | --- | --- |
-| FR-001 | F-PROD-001 | Return a paginated grid of Dony's Published configurable garment bases using allowlisted category and sort values, with public Home/Catalog/Contact navigation. S01 is a bilingual storytelling Home page (scroll-pinned chapters, 360°/3D garment, studio, work carousel, reviews). S03 `/contact` is read-only: Google map pinned to Dony's place, call and Zalo buttons, email, social links and "what to prepare"; it has no form. `/about` redirects to `/`. | Guest/Member | Must |
+| FR-001 | F-PROD-001 | Return a paginated grid of Dony's Published configurable garment bases using allowlisted category and sort values, with public Home/Catalog/Contact navigation. S01 is a bilingual storytelling Home page (scroll-pinned chapters, 360°/3D garment, studio, work carousel, reviews). S03 `/contact` is read-only: Google map pinned to Dony's place, call and Zalo buttons, email, social links and "what to prepare"; it has no form. The phone, address and email on Home, Contact and the footer come from System configuration (MFG-12, S49), with built-in fallback values when it cannot be read; other contact content is fixed page content. `/about` redirects to `/`. | Guest/Member | Must |
 | FR-002 | F-PROD-002 | Return a product detail and options for a canonical product UUID; nonpublic products return 404. | Guest/Member | Must |
 | FR-003 | F-PROD-003 | Search using bounded keywords and allowlisted filters without broadening invalid queries. | Guest/Member | Should |
 | FR-004 | F-PROD-004 | Show management actions only for Dony Sales Admins. | Sales Admin | Should |
@@ -480,7 +480,6 @@ For the Should analytics extension, S15 contributes a validated `product_viewed`
 | Screen ID | Screen name | Priority | Screen Spec file |
 | --- | --- | --- | --- |
 | S01 | Home storytelling page and catalog entry | Must | `screens/S01-home-page.md` |
-| S02 | About Dony (removed 2026-12-20; `/about` redirects to `/`) | Should — removed 2026-12-20 | `screens/S02-about-dony.md` |
 | S03 | Contact | Should | `screens/S03-contact.md` |
 | S14 | Product catalog, Product Finder, AI Compare and advisory | Must (search/Finder/AI: Should) | `screens/S14-product-catalog.md` |
 | S15 | Product detail, design entry and pinned AI Compare | Must (AI: Should) | `screens/S15-product-detail.md` |

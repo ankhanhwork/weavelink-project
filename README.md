@@ -8,7 +8,7 @@ Read [AGENTS.md](AGENTS.md) before working in this repository.
 
 - [Product specifications](docs/spec/README.md): approved module behavior and screens.
 - [MVP priorities](docs/prd.md): course release priorities; the full roadmap includes all specified modules.
-- [Data package](data/README.md): logical models, SQLite validation and synthetic seed.
+- [Data package](data/README.md): logical models, checkers against the migrations and synthetic seed.
 - [Development plan](docs/build/development-plan.md): approved stack, architecture, roadmap and current tasks.
 - [Build log](docs/build/build-log.md): implementation and verification evidence.
 

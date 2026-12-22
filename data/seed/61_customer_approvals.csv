@@ -1,0 +1,2 @@
+approval_id,design_version_id,customer_id,approved_at,request_version,idempotency_key
+060ff8b6-528f-5312-91df-a511ae622b7b,de19844a-3ebd-5f96-9ab8-5cb16d8e1301,7cfeb498-15ec-584b-b9ce-ec4ca07c5bfa,2026-11-04T08:00:00Z,1,d7067c5e-d030-567e-9cba-254e526f4064

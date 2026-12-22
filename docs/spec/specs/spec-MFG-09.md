@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-09` |
 | Module name | Contract Management |
-| Spec version | v2.3 (spec sync 2 with the code at `1ae5be3d`, 2026-12-22, Claude (spec sync 2, for Long): batch official delivery date in the PDF, View/Download contract buttons, two-step signing labels) |
+| Spec version | v2.3 (spec sync 2 with the code at `1ae5be3d`, 2026-12-22, Claude (spec sync 2, for Long): batch official delivery date in the PDF, View/Download contract buttons, two-step signing labels); owner answers 2026-12-22 (C-03) |
 | Author (team member) | Group B |
 | Date | 2026-09-26 |
 | Status | Final Group B demo specification; client operating approval not claimed |
@@ -140,7 +140,7 @@ For MFG-11/F-DA-004, expose committed `contract_ready` and `contract_signed` evi
 | Entity | Attributes (from Input/Output fields) | Relationships |
 | --- | --- | --- |
 | ContractTemplate | UUID, name, language (vi/en), version, status Draft/Active/Archived, structured body including design-fee and buyer-organization placeholders, restored_from_version?, timestamps | Dony-owned template; published versions are immutable. |
-| Contract | UUID, order_id, buyer_type, buyer_organization_snapshot, buyer contact, signer_position?, citizen ID last four digits?, language, approved_design_version, approved_sample_id?, design_fee_vnd, sample_fee_vnd, contract_total_vnd, deposit_percent, deposit_due_vnd, balance_due_vnd, balance_due_rule, payment_policy_version, version, template_version, content_hash, PDF asset UUID, status, ready/signed/voided timestamps, evidence | Belongs to an order and copies its required immutable S30 Business Buyer or Individual snapshot (legacy Reseller Shop kept); snapshots the seven-day-after-receipt rule, not an undetermined receipt timestamp; versioned; unsigned prior version may be superseded. |
+| Contract | UUID, order_id, buyer_type, buyer_organization_snapshot, buyer contact, signer_position?, citizen ID last four digits?, language, approved_design_version, approved_sample_id?, design_fee_vnd, sample_fee_vnd, contract_total_vnd, deposit_percent, deposit_due_vnd, balance_due_vnd, balance_due_rule, payment_policy_version, version, template_version, content_hash, PDF asset UUID, status, ready/signed/voided timestamps, evidence | Belongs to an order and copies its required immutable S30 Business Buyer or Individual snapshot; snapshots the seven-day-after-receipt rule, not an undetermined receipt timestamp; versioned; unsigned prior version may be superseded. |
 | SignatureEvidence | signer_id from session, typed_name, consent_text_version, contract_hash, server_timestamp, method `password-reauth+one-time-challenge`, challenge_id, reauthenticated_at, challenge_expires_at | Bound to one contract version/hash; never trusts client-reported identity. |
 | SigningChallenge | challenge_id, user_id, contract_id, contract_version, content_sha256, challenge hash, reauthenticated_at, expires_at (10 minutes), used_at? | Single-use; issued after password re-entry. |
 

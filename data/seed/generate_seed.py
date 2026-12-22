@@ -1,1040 +1,831 @@
-"""Generate deterministic synthetic WeaveLink seed CSV files.
+"""Generate the deterministic synthetic WeaveLink seed CSV files.
 
 Run from the repository root:
-    python data/seed/generate_seed.py
+    uv run data/seed/generate_seed.py
 
-The generator uses only Python's standard library, a fixed UUID namespace and
-fixed timestamps. It never reads or emits real personal data. Every assertion
-runs before a CSV is written, so an invalid in-memory fixture cannot replace
-the reviewed seed package.
+Standard library only. Table and column names come from supabase/migrations/ (replayed by
+data/tools/schema_model.py); UUIDs and timestamps are fixed, so two runs write identical bytes.
+Every schema and business assertion runs before the first file is written.
+All values are synthetic: reserved example.invalid emails, invented people and numbers, and token
+hashes that are not the hash of any string.
 """
 
 from __future__ import annotations
 
 import csv
+import hashlib
+import io
 import json
 import re
+import sys
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
-
 OUT = Path(__file__).resolve().parent
+sys.path.insert(0, str(OUT.parent / "tools"))
+sys.dont_write_bytecode = True
+
+from constraints import check_rows  # noqa: E402
+from schema_model import replay  # noqa: E402
+
 NS = uuid.UUID("1ebc511e-1c37-4ca6-a15d-a644e9ee9cf0")
-ORDER_FILE = OUT / "seed-order.json"
+EXCLUDED = json.loads((OUT / "excluded-tables.json").read_text(encoding="utf-8"))
+SIZES = ["S", "M", "L", "XL"]
+SHIPPING = 30000
+DESIGN_FEE = 200000
+ROWS: dict[str, list[dict]] = {}
 
 
 def uid(kind: str, number: int) -> str:
+    """Stable identifiers; kinds and numbers match the 2026-11 package where the record still exists."""
     return str(uuid.uuid5(NS, f"weavelink:{kind}:{number}"))
 
 
-def js(value: object) -> str:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+def at(day: str, hour: int = 2, minute: int = 0) -> str:
+    """'11-05' is 5 November 2026 (UTC)."""
+    return f"2026-{day}T{hour:02d}:{minute:02d}:00Z"
 
 
-def write_table(name: str, rows: list[dict[str, object]]) -> None:
-    if not rows:
-        raise AssertionError(f"{name}: table must have a header and at least one supported row")
-    columns = list(rows[0])
-    for row in rows:
-        if list(row) != columns:
-            raise AssertionError(f"{name}: inconsistent column order")
-    rows.sort(key=lambda row: str(row[columns[0]]))
-    if not ORDER_FILE.exists():
-        raise AssertionError(f"missing deterministic seed order file: {ORDER_FILE}")
-    order = json.loads(ORDER_FILE.read_text(encoding="utf-8"))
-    if name not in order:
-        raise AssertionError(f"missing seed order for table: {name}")
-    filename = f"{int(order[name]):02d}_{name}.csv"
-    with (OUT / filename).open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=columns, lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
+def later(moment: str, **delta: int) -> str:
+    value = datetime.fromisoformat(moment.replace("Z", "+00:00")) + timedelta(**delta)
+    return value.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def base_rows(kind: str, count: int = 7) -> range:
-    return range(1, count + 1)
+def digest(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
-def generate() -> dict[str, list[dict[str, object]]]:
-    tables: dict[str, list[dict[str, object]]] = {}
-
-    user_names = [
-        "Nguyễn Minh An", "Trần Gia Bình", "Lê Hoài Châu", "Phạm Đức Duy",
-        "Võ Khánh Giang", "Đặng Thu Hà", "Bùi Nhật Khang", "Đỗ Mai Lan",
-        "Hồ Nam Phương", "Tạ Quang Sơn",
-    ]
-    tables["users"] = [
-        {
-            "user_id": uid("user", i),
-            "email": f"demo.user{i:02d}@example.invalid",
-            "full_name": name,
-            "password_hash": f"synthetic-hash-{i:02d}",
-            "customer_capability": "true" if i >= 4 else "false",
-            "verified_at": "2026-08-01T02:00:00Z",
-            "active": "false" if i == 9 else "true",
-            "closed_at": "2026-09-20T03:00:00Z" if i == 9 else "",
-            "anonymized_at": "",
-            "version": 2 if i == 9 else 1,
-            "created_at": f"2026-07-{i:02d}T01:00:00Z",
-            "updated_at": "2026-09-20T03:00:00Z" if i == 9 else f"2026-08-{i:02d}T02:00:00Z",
-        }
-        for i, name in enumerate(user_names, 1)
-    ]
-
-    roles = ["SalesAdmin", "Sales", "SystemAdmin", "Sales", "Sales", "Sales"]
-    states = ["Active", "Active", "Active", "Suspended", "Invited", "Deleted"]
-    tables["staff_accounts"] = [
-        {
-            "staff_account_id": uid("staff", i), "user_id": uid("user", i),
-            "role": roles[i - 1], "status": states[i - 1],
-            "invited_at": "2026-07-01T01:00:00Z", "activated_at": "" if i == 5 else "2026-07-02T01:00:00Z",
-         "deleted_at": "2026-09-20T03:00:00Z" if i == 6 else "", "version": 1,
-        }
-        for i in range(1, 7)
-    ]
-    tables["sessions"] = [
-        {"session_id": uid("session", i), "user_id": uid("user", i), "token_hash": f"session-hash-{i}",
-         "idle_expires_at": "2026-09-28T04:30:00Z", "absolute_expires_at": "2026-09-29T04:00:00Z",
-         "revoked_at": "2026-09-28T04:10:00Z" if i == 7 else "", "created_at": "2026-09-28T04:00:00Z"}
-        for i in base_rows("session")
-    ]
-    token_specs = [
-        ("EmailVerification", "2026-09-29T03:30:00Z"),
-        ("PasswordReset", "2026-09-28T04:00:00Z"),
-        ("EmailChange", "2026-09-29T03:30:00Z"),
-        ("PasswordReset", "2026-09-28T04:00:00Z"),
-        ("StaffInvitation", "2026-09-30T03:30:00Z"),
-        ("PasswordReset", "2026-09-28T04:00:00Z"),
-        ("EmailVerification", "2026-09-29T03:30:00Z"),
-    ]
-    tables["one_time_tokens"] = [
-        {"token_id": uid("token", i), "user_id": uid("user", (i % 10) + 1), "purpose": purpose,
-         "portal": "Staff" if i == 5 else "Customer", "token_hash": f"token-hash-{i}",
-         "expires_at": expires_at, "consumed_at": "2026-09-28T04:05:00Z" if i in (2, 5) else "",
-         "created_at": "2026-09-28T03:30:00Z"}
-        for i, (purpose, expires_at) in enumerate(token_specs, 1)
-    ]
-    outbox_specs = [
-        ("MFG-01", "User", uid("user", 1), "VerificationQueued", uid("user", 1), ""),
-        ("MFG-01", "User", uid("user", 2), "PasswordResetQueued", uid("user", 2), ""),
-        ("MFG-06", "Order", uid("order", 1), "OrderCreated", uid("user", 5), "/orders/" + uid("order", 1)),
-        ("MFG-06", "Order", uid("order", 4), "SampleShipped", uid("user", 6), "/orders/" + uid("order", 4)),
-        ("MFG-09", "Contract", uid("contract", 1), "ContractReady", uid("user", 7), "/contracts/" + uid("contract", 1)),
-        ("MFG-06", "PaymentTransaction", uid("payment", 1), "DepositSucceeded", uid("user", 8), "/orders/" + uid("order", 5)),
-        ("MFG-07", "Order", uid("order", 7), "OrderCancelled", uid("user", 9), "/orders/" + uid("order", 7)),
-        ("MFG-12", "SystemConfig", uid("config", 1), "ConfigChanged", uid("user", 3), "/system/configuration"),
-    ]
-    tables["outbox_events"] = [
-        {"outbox_event_id": uid("outbox", i), "source_module": source_module,
-         "source_entity_type": source_entity_type, "source_entity_id": source_entity_id,
-         "event_type": event_type,
-         "payload_json": js({"changed_keys": ["shipping_vnd"]} if event_type == "ConfigChanged" else {"synthetic": True, "sequence": i}),
-         "delivery_state": "Failed" if event_type == "OrderCancelled" else "Delivered",
-         "created_at": f"2026-09-{10+i:02d}T02:00:00Z", "delivered_at": "" if event_type == "OrderCancelled" else f"2026-09-{10+i:02d}T02:01:00Z"}
-        for i, (source_module, source_entity_type, source_entity_id, event_type, _recipient_user_id, _target_route) in enumerate(outbox_specs, 1)
-    ]
-    tables["notifications"] = [
-        {"notification_id": uid("notification", i), "recipient_user_id": recipient_user_id,
-         "source_event_id": uid("outbox", i), "type": tables["outbox_events"][i-1]["event_type"],
-         "title": f"Thông báo quy trình {i}", "body": f"Cập nhật giả lập an toàn số {i}.",
-         "target_route": target_route,
-         "email_delivery_state": "Failed" if event_type == "OrderCancelled" else "Delivered", "created_at": f"2026-09-{10+i:02d}T02:01:00Z",
-         "read_at": f"2026-09-{10+i:02d}T03:00:00Z" if i <= 3 else ""}
-        for i, (_source_module, _source_entity_type, _source_entity_id, event_type, recipient_user_id, target_route) in enumerate(outbox_specs, 1)
-    ]
-    tables["staff_invitations"] = [
-        {"invitation_id": uid("invitation", i), "staff_account_id": uid("staff", ((i-1)%5)+1),
-         "email_snapshot": f"staff{i:02d}@example.invalid", "role_snapshot": roles[(i-1)%5],
-         "token_hash": f"invitation-hash-{i}", "expires_at": "2026-09-30T02:00:00Z",
-         "accepted_at": "2026-09-28T02:00:00Z" if i <= 3 else "", "delivery_status": "Failed" if i == 7 else "Delivered", "version": 1}
-        for i in base_rows("invitation")
-    ]
-
-    # Assets and catalogue. DEMO-TEE-001 values come directly from MFG-04 §9.
-    tables["assets"] = [
-        {"asset_id": uid("asset", i), "owner_user_id": "" if i <= 12 else uid("user", 4 + (i % 6)),
-         "ownership": "Dony" if i <= 12 else "User", "mime_type": "PDF" if i in (25, 26, 27) else "PNG",
-         "scan_status": "Rejected" if i == 30 else "Safe", "storage_key": f"synthetic/assets/{i:03d}",
-         "size_bytes": 10485760 if i == 29 else 120000 + i, "created_at": f"2026-08-{((i-1)%28)+1:02d}T01:00:00Z"}
-        for i in range(1, 31)
-    ]
-    product_names = ["Áo thun cổ tròn tay ngắn", "Áo polo cổ bẻ", "Áo sơ mi tay dài", "Áo khoác đồng phục", "Áo bảo hộ phản quang", "Quần bảo hộ lao động"]
-    skus = ["DEMO-TEE-001", "DEMO-POLO-002", "DEMO-SHIRT-003", "DEMO-JACKET-004", "DEMO-WORK-005", "DEMO-PANTS-006"]
-    branches = ["Đồng phục"] * 4 + ["Đồ bảo hộ lao động"] * 2
-    statuses = ["Published", "Published", "Published", "Hidden", "Draft", "Archived"]
-    tables["products"] = [
-        {"product_id": uid("product", i), "sku": skus[i-1], "status": statuses[i-1], "current_version": 1,
-         "created_at": f"2026-06-{i:02d}T01:00:00Z", "updated_at": f"2026-09-{i:02d}T01:00:00Z"}
-        for i in range(1, 7)
-    ]
-    # MFG-04 section 5.6 (owner decision 2026-11-23): taxonomy, compare groups, industries, Dony reference pricing,
-    # fabric colours and print rules. Values are synthetic classroom data marked needs_confirmation where Dony must confirm.
-    tables["compare_groups"] = [
-        {"code": code, "name_vi": vi, "name_en": en, "criteria_json": js(criteria), "sort_order": n}
-        for n, (code, vi, en, criteria) in enumerate([
-            ("uniform_top", "Áo đồng phục", "Uniform tops", ["price_tiers", "breathability", "wash_durability", "wrinkle_resistance", "print_methods", "moq"]),
-            ("jacket", "Áo khoác", "Jackets", ["price_tiers", "wind_water_resistance", "abrasion_resistance", "shape_retention", "print_methods", "moq"]),
-            ("ppe_top", "Áo & gile bảo hộ", "Protective tops & vests", ["price_tiers", "abrasion_resistance", "wash_durability", "reflective", "pockets", "print_methods"]),
-            ("ppe_trousers", "Quần bảo hộ", "Protective trousers", ["price_tiers", "abrasion_resistance", "wash_durability", "stretch", "pockets"]),
-            ("ppe_set", "Bộ bảo hộ", "Protective sets", ["price_tiers", "abrasion_resistance", "wash_durability", "reflective"]),
-            ("sportswear", "Đồ thể thao", "Sportswear", ["price_tiers", "breathability", "stretch", "wash_durability"]),
-            ("headwear", "Mũ nón", "Headwear", ["price_tiers", "breathability", "print_methods", "moq"]),
-            ("apron", "Tạp dề", "Aprons", ["price_tiers", "stain_resistance", "abrasion_resistance", "pockets", "print_methods"]),
-        ], 1)
-    ]
-    top_categories = [("cat01", "Áo thun & Polo", "T-shirts & Polos"), ("cat02", "Áo sơ mi", "Shirts"), ("cat03", "Áo khoác", "Jackets"),
-                      ("cat06", "Đồng phục bảo hộ", "Protective workwear"), ("cat07", "Đồng phục thể thao", "Sportswear"), ("cat08", "Mũ nón & Phụ kiện", "Headwear & accessories")]
-    sub_categories = [
-        ("tee_crew_short", "cat01", "Áo thun cổ tròn ngắn tay", "Crew-neck T-shirt, short sleeve", "uniform_top", "tee"),
-        ("polo", "cat01", "Áo polo", "Polo shirt", "uniform_top", "tee"),
-        ("shirt_office", "cat02", "Sơ mi công sở", "Office shirt", "uniform_top", "shirt"),
-        ("jacket_single", "cat03", "Áo khoác một lớp", "Single-layer jacket", "jacket", "jacket"),
-        ("ppe_vest", "cat06", "Gile phản quang", "Reflective vest", "ppe_top", "ppe_top"),
-        ("ppe_trousers", "cat06", "Quần bảo hộ", "Protective trousers", "ppe_trousers", "trousers"),
-        ("sport_set", "cat07", "Bộ thể thao", "Sports set", "sportswear", ""),
-        ("cap_baseball", "cat08", "Nón lưỡi trai", "Baseball cap", "headwear", "headwear"),
-        ("apron", "cat08", "Tạp dề", "Apron", "apron", ""),
-    ]
-    tables["catalog_categories"] = [
-        {"code": code, "parent_code": "", "name_vi": vi, "name_en": en, "sort_order": n, "compare_group": "", "price_key": ""}
-        for n, (code, vi, en) in enumerate(top_categories, 1)
-    ] + [
-        {"code": code, "parent_code": parent, "name_vi": vi, "name_en": en, "sort_order": n, "compare_group": group, "price_key": key}
-        for n, (code, parent, vi, en, group, key) in enumerate(sub_categories, 1)
-    ]
-    tables["industries"] = [
-        {"code": code, "name_vi": vi, "name_en": en, "sort_order": n}
-        for n, (code, vi, en) in enumerate([
-            ("company", "Đồng phục công ty", "Company"), ("office", "Đồng phục công sở", "Office"), ("bank", "Đồng phục ngân hàng", "Bank"),
-            ("school", "Đồng phục học sinh", "School"), ("spa", "Đồng phục spa", "Spa"), ("restaurant", "Đồng phục nhà hàng", "Restaurant"),
-            ("hotel", "Đồng phục khách sạn", "Hotel"), ("cafe", "Đồng phục quán cafe", "Cafe"), ("team_building", "Đồng phục team building", "Team building"),
-            ("worker", "Đồng phục công nhân", "Factory worker"), ("security", "Đồng phục bảo vệ", "Security"),
-        ], 1)
-    ]
-    product_industry_codes = [["company", "team_building"], ["company", "restaurant", "hotel"], ["office", "bank"], ["company", "worker"], ["worker", "security"], ["worker"]]
-    tables["product_industries"] = [
-        {"product_industry_id": uid("product_industry", p*10+n), "product_id": uid("product", p), "industry_code": code}
-        for p, codes in enumerate(product_industry_codes, 1) for n, code in enumerate(codes, 1)
-    ]
-    subcategory_codes = ["tee_crew_short", "polo", "shirt_office", "jacket_single", "ppe_vest", "ppe_trousers"]
-    price_keys = ["tee", "tee", "shirt", "jacket", "ppe_top", "trousers"]
-    # Owner decisions 2026-12-16: MOQ 10, at most 499 per order; the 10-49 price comes from the Dony 2025 list +15%,
-    # the next tiers are 95%, 90% and 85% of it, rounded to 1,000 VND. The first tier starts at the MOQ.
-    price_tables = {
-        key: [(low, high, (base*percent//100+500)//1000*1000) for low, high, percent in [(10, 49, 100), (50, 99, 95), (100, 299, 90), (300, 499, 85)]]
-        for key, base in {"tee": 115000, "shirt": 253000, "jacket": 219000, "ppe_top": 196000, "trousers": 161000}.items()
-    }
-    price_rules = {"tee": (10, 499, 15000, 30000), "shirt": (10, 499, 30000, 60000), "jacket": (10, 499, 25000, 50000),
-                   "ppe_top": (10, 499, 30000, 60000), "trousers": (10, 499, 65000, 130000)}
-    collar = ["Cổ tròn", "Cổ bẻ", "Cổ đức", "", "", ""]
-    sleeve = ["Tay ngắn", "Tay ngắn", "Tay dài", "Tay dài", "", ""]
-    tables["product_versions"] = [
-        {"product_version_id": uid("product_version", i), "product_id": uid("product", i), "version": 1,
-         "name": product_names[i-1], "description": f"Mẫu may theo đơn giả lập cho {product_names[i-1].lower()}.",
-         "category": ["Thun", "Polo", "Sơ mi", "Khoác", "Bảo hộ", "Bảo hộ"][i-1], "branch": branches[i-1],
-         "sub_type": ["Cổ tròn", "Có cổ", "Dài tay", "Áo khoác", "Phản quang", "Quần dài"][i-1],
-         "base_unit_price_vnd": price_tables[price_keys[i-1]][0][2], "min_order_quantity": price_rules[price_keys[i-1]][0],
-         "max_units_per_order": price_rules[price_keys[i-1]][1],
-         "keywords": "đồng phục may theo đơn" if i <= 4 else "bảo hộ lao động", "created_at": f"2026-06-{i:02d}T01:00:00Z",
-         "subcategory_code": subcategory_codes[i-1], "audience": "unisex", "collar_style": collar[i-1], "sleeve_style": sleeve[i-1]}
-        for i in range(1, 7)
-    ]
-    tables["product_sizes"] = [
-        {"product_size_id": uid("product_size", p*10+s), "product_version_id": uid("product_version", p), "size_label": label, "display_order": s}
-        for p in range(1, 7) for s, label in enumerate(["S", "M", "L", "XL"], 1)
-    ]
-    material_labels = ["100% cotton", "65/35 cotton-polyester", "Polyester chống nhăn", "Vải kaki bảo hộ", "Vải phản quang"]
-    material_facts = [  # code, family, cotton %, polyester %, weave, gsm, grade, scores (breath, wash, wrinkle, abrasion, stretch, shape), status
-        ("COT-100", "Cotton", 100, 0, "Dệt kim", 200, "premium", (5, 3, 2, 3, 3, 3), "active"),
-        ("CVC-6535", "CVC", 65, 35, "Dệt kim", 210, "standard", (4, 4, 3, 3, 3, 4), "active"),
-        ("POLY-WR", "Polyester", 0, 100, "Dệt kim", 180, "basic", (2, 5, 5, 4, 3, 5), "active"),
-        ("KAKI-BH", "Kaki", 35, 65, "Dệt thoi", 240, "basic", (3, 5, 4, 5, 2, 5), "active"),
-        ("REFLECT", "Phản quang", "", "", "", "", "", ("", "", "", "", "", ""), "inactive"),
-    ]
-    tables["material_profiles"] = [
-        {"material_profile_id": uid("material", i), "material_label": label,
-         "durability": "High" if i >= 3 else "Medium", "breathability": "High" if i == 1 else "Medium",
-         "wash_durability": "High", "wrinkle_resistance": "High" if i >= 2 else "Medium",
-         "abrasion_resistance": "High" if i >= 4 else "Medium", "stain_resistance": "High" if i >= 4 else "Medium",
-         "suited_occupations_json": js(["văn phòng", "nhà hàng"] if i < 3 else ["sự kiện"] if i == 3 else ["công nhân", "bảo vệ"]),
-         "suited_seasons_json": js(["nóng", "quanh năm"] if i == 1 else ["quanh năm"]),
-         "pros_json": js([["Thấm hút mồ hôi tốt"], ["Cân bằng thoáng mát và bền form"], ["Chống nhăn, mau khô"], ["Chống mài mòn tốt"], ["Phản quang"]][i-1]),
-         "cons_json": js([["Dễ nhăn"], ["Thấm hút kém hơn cotton 100%"], ["Kém thoáng khí"], ["Dày, kém co giãn"], ["Chỉ dùng làm dải trang trí"]][i-1]),
-         "material_code": f[0], "family": f[1], "cotton_pct": f[2], "polyester_pct": f[3], "weave": f[4], "gsm": f[5], "price_grade": f[6],
-         "score_breathability": f[7][0], "score_wash_durability": f[7][1], "score_wrinkle_resistance": f[7][2],
-         "score_abrasion_resistance": f[7][3], "score_stretch": f[7][4], "score_shape_retention": f[7][5], "status": f[8]}
-        for i, (label, f) in enumerate(zip(material_labels, material_facts), 1)
-    ]
-    product_material_ids = [[1, 2, 3], [1, 2, 3], [1, 2, 3], [2, 3], [4], [4]]  # every catalog style offers all three shirt fabrics (owner 2026-11-27)
-    grade_surcharge = lambda key, grade: {"premium": price_rules[key][3], "standard": price_rules[key][2]}.get(grade, 0)
-    tables["product_materials"] = [
-        {"product_material_id": uid("product_material", p*10+m), "product_version_id": uid("product_version", p),
-         "material_profile_id": uid("material", m), "material_label_snapshot": material_labels[m-1],
-         "option_surcharge_vnd": grade_surcharge(price_keys[p-1], material_facts[m-1][6])}
-        for p in range(1, 7) for m in product_material_ids[p-1]
-    ]
-    fabric_palette = {1: [("White", "#FFFFFF", "neutral", "true"), ("Black", "#1C1C1C", "neutral", "false"), ("Navy", "#263442", "blue", "false"), ("Burgundy", "#7A1F2B", "red", "false")],
-                      2: [("White", "#FFFFFF", "neutral", "true"), ("Black", "#1C1C1C", "neutral", "false"), ("Navy", "#263442", "blue", "false"), ("Royal blue", "#2453A6", "blue", "false")],
-                      3: [("White", "#FFFFFF", "neutral", "true"), ("Navy", "#263442", "blue", "false"), ("Yellow", "#F2C230", "yellow_orange", "true")],
-                      4: [("Navy", "#22344F", "blue", "false"), ("Khaki grey", "#6E7378", "neutral", "false"), ("Orange", "#E0621B", "yellow_orange", "true")]}
-    tables["fabric_colors"] = [
-        {"color_id": uid("fabric_color", m*10+n), "material_profile_id": uid("material", m), "name": name,
-         "internal_code": f"{material_facts[m-1][0]}-{name[:3].upper()}", "supplier_code": "", "hex": hexcode, "color_group": group,
-         "is_light": light, "status": "needs_confirmation"}
-        for m, colours in fabric_palette.items() for n, (name, hexcode, group, light) in enumerate(colours, 1)
-    ]
-    tables["product_material_colors"] = [
-        {"product_material_color_id": uid("product_material_color", p*100+m*10+n), "product_version_id": uid("product_version", p), "material_profile_id": uid("material", m), "color_id": uid("fabric_color", m*10+n)}
-        for p in range(1, 7) for m in product_material_ids[p-1] for n in range(1, len(fabric_palette[m]) + 1)
-    ]
-    colors = ["White", "Navy", "Black"]  # design-request colour preferences below
-    # The product colour list is the union of its fabrics' colours (MFG-04 5.6.3).
-    product_colour_names = [list(dict.fromkeys(name for m in product_material_ids[p-1] for name, *_ in fabric_palette[m])) for p in range(1, 7)]
-    tables["product_colors"] = [
-        {"product_color_id": uid("product_color", p*10+c), "product_version_id": uid("product_version", p), "color_label": label, "display_order": c}
-        for p in range(1, 7) for c, label in enumerate(product_colour_names[p-1], 1)
-    ]
-    tables["print_methods"] = [
-        {"print_method_id": uid("print_method", i), "name": name, "multicolor_support": multi, "fine_detail_support": fine, "notes": note,
-         "code": code, "min_cotton_pct": cotton, "min_polyester_pct": poly, "light_only": light, "max_colors": colours,
-         "gradient_support": gradient, "recommended_min_qty": qmin, "recommended_max_qty": qmax}
-        for i, (name, multi, fine, note, code, cotton, poly, light, colours, gradient, qmin, qmax) in enumerate([
-            ("Direct print", "true", "true", "In DTG: cotton từ khoảng 80%, không giới hạn màu (dony.vn).", "dtg", 80, "", "false", "", "true", 1, ""),
-            ("Embroidery", "true", "false", "Thêu máy: tối đa 15 màu chỉ; chuyển màu bằng chỉ đổi màu (xưởng xác nhận).", "embroidery", "", "", "false", 15, "true", 10, ""),
-            ("Screen print", "true", "false", "In lụa: tối đa 8 màu; chuyển màu bằng chấm tram (xưởng xác nhận).", "screen_print", "", "", "false", 8, "true", 50, ""),
-            ("Heat-transfer vinyl", "true", "false", "In decal ép nhiệt: tối đa 5 lớp màu, không chuyển màu.", "vinyl", "", "", "false", 5, "false", 1, 50),
-            ("Sublimation", "true", "true", "In chuyển nhiệt: polyester từ 65%, nền sáng (dony.vn).", "sublimation", "", 65, "true", "", "true", 1, ""),
-        ], 1)
-    ]
-    tables["material_print_overrides"] = [
-        {"material_print_override_id": uid("material_print_override", 1), "material_profile_id": uid("material", 4), "print_method_id": uid("print_method", 5), "allowed": "false",
-         "reason": "Kaki bảo hộ màu tối không in chuyển nhiệt (dữ liệu demo, chờ Dony xác nhận)."}
-    ]
-    tables["volume_pricing_tiers"] = [
-        {"tier_id": uid("tier", p*10+t), "product_version_id": uid("product_version", p),
-         "quantity_from": tier[0], "quantity_to": tier[1], "unit_price_vnd": tier[2]}
-        for p in range(1, 7) for t, tier in enumerate(price_tables[price_keys[p-1]], 1)
-    ]
-    # Each side may be offered through several methods; extra methods reuse the side surcharge until Dony confirms prices.
-    tables["product_options"] = [
-        {"product_option_id": uid("option", p*100+method*10+side), "product_version_id": uid("product_version", p),
-         "option_type": "PrintSide", "option_value": "Front" if side == 1 else "Back",
-         "print_method_id": uid("print_method", method), "option_surcharge_vnd": 15000 if side == 1 else 25000}
-        for p in range(1, 7) for method in (1, 3) for side in (1, 2)
-    ] + [
-        {"product_option_id": uid("option", 599), "product_version_id": uid("product_version", 5), "option_type": "Addon",
-         "option_value": "Dải phản quang", "print_method_id": "", "option_surcharge_vnd": 0}
-    ]
-    tables["size_charts"] = [
-        {"product_version_id": uid("product_version", 2), "audience": "unisex", "unit": "cm",
-         "measurements_json": js([{"Size": "S", "Chest": 96, "Length": 66}, {"Size": "M", "Chest": 100, "Length": 68}, {"Size": "L", "Chest": 104, "Length": 70}, {"Size": "XL", "Chest": 108, "Length": 72}]),
-         "tolerance": "±1 cm (dữ liệu demo)"}
-    ]
-    tables["print_areas"] = [
-        {"print_area_id": uid("print_area", p*100+s*10+side), "product_version_id": uid("product_version", p),
-         "size_label": size, "side": "Front" if side == 1 else "Back", "width_mm": "300.0", "height_mm": "400.0",
-         "origin_x_mm": "0.0", "origin_y_mm": "0.0"}
-        for p in range(1, 7) for s, size in enumerate(["S", "M", "L", "XL"], 1) for side in (1, 2)
-    ]
-    tables["product_images"] = [
-        {"product_image_id": uid("product_image", p*10+n), "product_version_id": uid("product_version", p),
-         "asset_id": uid("asset", (p-1)*2+n), "display_order": n}
-        for p in range(1, 7) for n in (1, 2)
-    ]
-    tables["search_synonym_sets"] = [{
-        "synonym_set_id": uid("synonym", 1), "version": 1,
-        "entries_json": js({"somi": ["sơ mi"], "sm": ["sơ mi"], "bh": ["bảo hộ"], "pq": ["phản quang"], "white": ["trắng"]}),
-        "updated_by_user_id": uid("user", 1), "updated_at": "2026-09-01T01:00:00Z",
-    }]
-
-    # Designs and collaboration.
-    design_statuses = ["Saved", "Saved", "Delivered", "ProofDelivered", "Draft", "Delivered", "Saved"]
-    tables["designs"] = [
-        {"design_id": uid("design", i), "customer_id": uid("user", 4 + (i % 6)), "product_id": uid("product", ((i-1)%6)+1),
-         "source_design_request_id": uid("design_request", i) if i in (3,4,6) else "", "status": design_statuses[i-1],
-         "current_version": 3 if i == 4 else 1, "created_at": f"2026-08-{i:02d}T03:00:00Z", "updated_at": f"2026-09-{i:02d}T03:00:00Z"}
-        for i in base_rows("design")
-    ]
-    design_versions = []
-    for i in base_rows("design"):
-        design_versions.append({"design_version_id": uid("design_version", i*10+1), "design_id": uid("design", i), "version": 1,
-            "product_version_id": uid("product_version", ((i-1)%6)+1),
-            "source": "DonyDesign" if i in (3,4,6) else "CustomerUploaded",
-            "review_state": "Superseded" if i == 4 else "Approved", "uploader_user_id": uid("user", 2 if i in (3,4,6) else 4+(i%6)),
-            "original_channel": "Email" if i in (3,4,6) else "", "change_note": "Bản thiết kế giả lập đã kiểm tra.",
-            "preview_asset_id": uid("asset", 12+i), "created_at": f"2026-08-{i:02d}T04:00:00Z"})
-    design_versions.append({"design_version_id": uid("design_version", 42), "design_id": uid("design", 4), "version": 2,
-        "product_version_id": uid("product_version", 4), "source": "DonyTechnicalAdjustment", "review_state": "Draft",
-        "uploader_user_id": uid("user", 2), "original_channel": "Email", "change_note": "Bản hiệu chỉnh đang chờ chia sẻ.",
-        "preview_asset_id": uid("asset", 20), "created_at": "2026-09-10T04:00:00Z"})
-    design_versions.append({"design_version_id": uid("design_version", 43), "design_id": uid("design", 4), "version": 3,
-        "product_version_id": uid("product_version", 4), "source": "DonyDesign", "review_state": "SharedForReview",
-        "uploader_user_id": uid("user", 2), "original_channel": "Email", "change_note": "Bản chia sẻ hiện tại đang chờ khách hàng duyệt.",
-        "preview_asset_id": uid("asset", 21), "created_at": "2026-09-11T04:00:00Z"})
-    tables["design_versions"] = design_versions
-    tables["design_placements"] = [
-        {"placement_id": uid("placement", i), "design_version_id": uid("design_version", i*10+1), "asset_id": uid("asset", 12+i),
-         "side": "Front" if i % 2 else "Back", "x_mm": "15.0", "y_mm": "20.0", "width_mm": "70.0" if i == 1 else "120.0",
-         "height_mm": "80.0", "processing_method": "Original"}
-        for i in base_rows("placement")
-    ]
-    request_states = ["Submitted", "UnderReview", "Delivered", "InProgress", "Cancelled", "FeeProposed", "Rejected", "Approved", "Assigned"]
-    # Request, lead and order i belong to the same Customer. Order 6 is a stored ResellerShop order.
-    individual_orders = {2, 4, 8, 10, 12}
-    buyer_types = {i: "Individual" if i in individual_orders else "ResellerShop" if i == 6 else "BusinessBuyer" for i in range(1, 13)}
-    tables["design_requests"] = [
-        {"design_request_id": uid("design_request", i), "customer_id": uid("user", 4+(i%6)), "product_id": uid("product", ((i-1)%6)+1),
-         "buyer_type": buyer_types[i] if i != 1 else "",  # request 1 predates the declaration; its lead is Unclassified
-         "requirements": f"Yêu cầu thiết kế giả lập chi tiết cho mẫu số {i}, dùng nội dung tổng hợp.",
-         "requested_deadline": "2026-10-15", "committed_due_at": "2026-10-12T10:00:00Z" if i in (3,4) else "",
-         "complexity": "Complex" if i in (3,4,6) else ("Simple" if i in (2,8,9) else ""),
-         "rationale": "Cần hiệu chỉnh kỹ thuật." if i in (3,4,6) else ("Đủ điều kiện xử lý đơn giản." if i in (2,8,9) else ""), "rejection_reason": "Ngoài phạm vi mẫu." if i == 7 else "",
-         "assessed_by_staff_id": uid("staff", 1) if i >= 2 else "", "assessed_at": "2026-09-05T03:00:00Z" if i >= 2 else "",
-         "fee_vnd": 200000 if i in (3,4,6) else (0 if i in (2,8,9) else ""), "proposal_version": 1 if i in (3,4,6) else "",
-         "accepted_fee_version": 1 if i in (3,4) else "", "accepted_fee_vnd": 200000 if i in (3,4) else "",
-         "accepted_by_user_id": uid("user", 4+(i%6)) if i in (3,4) else "", "accepted_at": "2026-09-06T03:00:00Z" if i in (3,4) else "",
-         "fee_order_id": uid("order", 3) if i == 3 else "", "fee_allocation_version": 1 if i == 3 else "",
-         "state": request_states[i-1], "assignee_staff_id": uid("staff", 2) if i in (3,4,9) else "", "version": 2 if i >= 2 else 1,
-         "created_at": f"2026-09-{i:02d}T02:00:00Z"}
-        for i in base_rows("design_request", 9)
-    ]
-    tables["design_request_assets"] = [
-        {"design_request_asset_id": uid("request_asset", i), "design_request_id": uid("design_request", i),
-         "asset_id": uid("asset", 12+i), "display_order": 1}
-        for i in base_rows("request_asset", 9)
-    ]
-    tables["design_feedback"] = [
-        {"feedback_id": uid("feedback", i), "design_version_id": uid("design_version", ((i-1)%7+1)*10+1),
-         "author_user_id": uid("user", 4+(i%6)), "decision": "RevisionRequested",
-         "change_request_text": f"Vui lòng điều chỉnh chi tiết bố cục giả lập số {i}.", "preferred_colour": colors[(i-1)%3],
-         "additional_notes": "Giữ nguyên tỷ lệ logo.", "created_at": f"2026-09-{10+i:02d}T03:00:00Z", "idempotency_key": uid("feedback_key", i)}
-        for i in base_rows("feedback")
-    ]
-    tables["design_feedback_assets"] = [
-        {"design_feedback_asset_id": uid("feedback_asset", i), "feedback_id": uid("feedback", i),
-         "asset_id": uid("asset", 12+i), "display_order": 1}
-        for i in base_rows("feedback_asset")
-    ]
-    tables["staff_replies"] = [
-        {"staff_reply_id": uid("reply", i), "feedback_id": uid("feedback", i), "author_staff_id": uid("staff", 2 if i % 2 else 1),
-         "reply_text": f"Đã tiếp nhận yêu cầu điều chỉnh giả lập số {i}.", "created_at": f"2026-09-{10+i:02d}T04:00:00Z",
-         "idempotency_key": uid("reply_key", i)} for i in base_rows("reply")
-    ]
-    tables["staff_reply_assets"] = [
-        {"staff_reply_asset_id": uid("reply_asset", i), "staff_reply_id": uid("reply", i),
-         "asset_id": uid("asset", 12+i), "display_order": 1}
-        for i in base_rows("reply_asset")
-    ]
-    tables["customer_approvals"] = [
-        {"approval_id": uid("approval", i), "design_version_id": uid("design_version", i*10+1), "customer_id": uid("user", 4+(i%6)),
-         "approved_at": f"2026-09-{10+i:02d}T05:00:00Z", "request_version": 2, "idempotency_key": uid("approval_key", i)}
-        for i in (1,2,3,5,6,7)
-    ]
-    tables["customer_provided_confirmations"] = [
-        {"confirmation_id": uid("source_confirmation", i), "design_version_id": uid("design_version", i*10+1),
-         "confirmer_user_id": uid("user", 4+(i%6)), "recorded_by_staff_id": uid("staff", 2), "original_channel": "Email",
-         "source_evidence": f"Xác nhận nguồn tệp giả lập {i}.", "confirmed_at": f"2026-09-{10+i:02d}T05:30:00Z",
-         "idempotency_key": uid("source_confirmation_key", i)} for i in (1,2,5,7)
-    ]
-    tables["product_mockup_templates"] = [
-        {"mockup_template_id": uid("mockup", p*10+view), "product_version_id": uid("product_version", p),
-         "view_id": "Front" if view == 1 else "Back", "base_asset_id": uid("asset", (p-1)*2+view),
-         "surface_grid_json": js({"width_mm":300,"height_mm":400}), "masks_json": js([]),
-         "material_color_support_json": js({"materials":"product-scoped","colors":"product-scoped"})}
-        for p in range(1,7) for view in (1,2)
-    ]
-
-    # Quotes and orders. Twelve orders cover every canonical status including Cancelled.
-    order_statuses = ["AwaitingDigitalApproval", "DigitalDesignApproved", "SampleInPreparation", "SampleShipped", "PendingContract",
-                      "AwaitingDeposit", "Confirmed", "InProduction", "Shipped", "DeliveredAwaitingBalance", "Completed", "Cancelled"]
-    tables["quotes"] = []
-    tables["quote_size_quantities"] = []
-    tables["orders"] = []
-    tables["order_size_quantities"] = []
-    tables["order_buyer_ids"] = []
-    tables["order_quote_cycles"] = []
-    # sample_id i belongs to this order. The other orders have no sample yet, or skipped it.
-    sample_orders = [3, 2, 9, 4, 5, 6, 7]
-    sample_skipped = {8, 10, 11, 12}
-    for i in range(1, 13):
-        product_index = ((i-1)%6)+1
-        design_index = ((i-1)%7)+1
-        quantity = 50 if i == 5 else 10  # order 5 covers the required, free sample
-        price_key, material = price_keys[product_index-1], product_material_ids[product_index-1][0]
-        tier_price = next(price for low, high, price in price_tables[price_key] if low <= quantity <= high)
-        surcharges = grade_surcharge(price_key, material_facts[material-1][6]) + 15000  # material grade + front print
-        print_method = "direct print" if material == 1 else "screen print"  # direct print needs 80% cotton
-        unit_price = tier_price + surcharges
-        subtotal = unit_price * quantity
-        design_fee = 200000 if i == 3 else 0
-        sample_choice = "Required" if quantity >= 50 else "Skipped" if i in sample_skipped else "Requested"
-        sample_fee = price_tables[price_key][0][2] + surcharges if sample_choice == "Requested" else 0
-        total = subtotal + 30000 + design_fee + sample_fee
-        is_individual, customer_no = i in individual_orders, 4+(i%6)
-        buyer = {
-            "buyer_type": buyer_types[i],
-            "buyer_legal_name": user_names[customer_no-1] if is_individual else f"Doanh nghiệp mẫu {i:02d}",
-            "buyer_tax_id": "" if is_individual else f"SYNTH-{i:04d}", "billing_address": f"Địa chỉ thanh toán giả lập {i}, TP.HCM",
-            "contact_phone": "" if i == 6 else f"091000{i:04d}", "contact_email": "" if i == 6 else f"demo.user{customer_no:02d}@example.invalid",
-            "signer_position": "" if is_individual or i == 6 else "Giám đốc"}
-        tables["quotes"].append({"quote_id": uid("quote", i), "customer_id": uid("user", 4+(i%6)), "journey_intent_id": uid("journey", i),
-            **buyer,
-            "product_version_id": uid("product_version", product_index), "design_version_id": uid("design_version", design_index*10+1),
-            "recipient_name": user_names[(3+i)%10], "phone": f"090000{i:04d}", "address_line": f"Số {i}, đường Mẫu",
-            "ward": "Phường Giả Lập", "province": "TP.HCM", "country": "VN", "merchandise_subtotal_vnd": subtotal,
-            "merge_discount_vnd": 0, "shipping_vnd": 30000, "tax_vnd": 0, "design_fee_vnd": design_fee, "sample_choice": sample_choice, "sample_fee_vnd": sample_fee, "total_vnd": total,
-            "deposit_preview_vnd": total//2, "merge_opt_in": "false", "policy_version": "", "expires_at": "2026-09-28T04:30:00Z",
-            "version": 1, "created_at": "2026-09-28T04:00:00Z"})
-        tables["quote_size_quantities"].append({"quote_size_quantity_id": uid("quote_qty", i), "quote_id": uid("quote", i), "size_label": "M", "quantity": quantity})
-        tables["orders"].append({"order_id": uid("order", i), "order_number": f"SO-2026-{i:04d}", "customer_id": uid("user", 4+(i%6)),
-            "journey_intent_id": uid("journey", i), **buyer, "product_name_snapshot": product_names[product_index-1],
-            "sku_snapshot": skus[product_index-1], "material_snapshot": material_labels[material-1], "options_snapshot_json": js([f"Front {print_method}"]),
-            "product_version_id": uid("product_version", product_index), "design_version_id": uid("design_version", design_index*10+1),
-            "recipient_name": user_names[(3+i)%10], "phone": f"090000{i:04d}", "address_line": f"Số {i}, đường Mẫu", "ward": "Phường Giả Lập",
-            "province": "TP.HCM", "country": "VN", "merchandise_subtotal_vnd": subtotal, "merge_discount_vnd": 0,
-            "shipping_vnd": 30000, "tax_vnd": 0, "design_fee_vnd": design_fee, "sample_choice": sample_choice, "sample_fee_vnd": sample_fee, "total_vnd": total, "status": order_statuses[i-1],
-            "current_quote_cycle": 1, "approved_sample_id": uid("sample", sample_orders.index(i)+1) if i >= 5 and i not in sample_skipped else "",
-            "contract_id": uid("contract", i) if i >= 6 and i <= 11 else "", "deposit_percent": 50, "contract_total_vnd": total,
-            "accepted_deposit_vnd": total//2 if i >= 7 and i <= 11 else 0, "accepted_order_credit_vnd": 0,
-            "balance_due_vnd": total-total//2 if i >= 7 and i <= 11 else total-total//2,
-            "balance_due_at": "2026-10-05T05:00:00Z" if i >= 10 and i <= 11 else "", "received_at": "2026-09-28T05:00:00Z" if i >= 10 and i <= 11 else "",
-            "completed_at": "2026-09-28T06:00:00Z" if i == 11 else "", "received_by_staff_id": uid("staff",1) if i == 10 else "",
-            "carrier": "Synthetic Carrier" if i >= 9 and i <= 11 else "", "tracking_number": f"TRACK-{i:04d}" if i >= 9 and i <= 11 else "",
-            "shipped_at": "2026-09-25T05:00:00Z" if i >= 9 and i <= 11 else "", "estimated_delivery_from": "2026-09-27" if i >= 9 and i <= 11 else "",
-            "estimated_delivery_to": "2026-09-30" if i >= 9 and i <= 11 else "", "delivery_evidence_asset_id": uid("asset",24) if i >= 10 and i <= 11 else "",
-            "delivery_evidence_verified_at": "2026-09-28T04:30:00Z" if i >= 10 and i <= 11 else "", "manual_refund_required": "false",
-            "version": 2 if i > 1 else 1, "created_at": f"2026-09-{i:02d}T01:00:00Z", "updated_at": "2026-09-28T06:00:00Z"})
-        tables["order_size_quantities"].append({"order_size_quantity_id": uid("order_qty", i), "order_id": uid("order", i), "size_label": "M", "quantity": quantity})
-        if is_individual:
-            tables["order_buyer_ids"].append({"order_id": uid("order", i), "citizen_id": f"{i:012d}", "created_at": f"2026-09-{i:02d}T01:00:00Z"})
-        tables["order_quote_cycles"].append({"order_quote_cycle_id": uid("cycle", i*10+1), "order_id": uid("order", i), "cycle_number": 1,
-            "quote_id": uid("quote", i), "design_version_id": uid("design_version", design_index*10+1),
-            "customer_approved_at": f"2026-09-{i:02d}T02:00:00Z" if i >= 2 and i != 12 else "", "created_at": f"2026-09-{i:02d}T01:00:00Z"})
-    # A second immutable revision cycle for order 4.
-    tables["order_quote_cycles"].append({"order_quote_cycle_id": uid("cycle", 42), "order_id": uid("order", 4), "cycle_number": 2,
-        "quote_id": uid("quote", 4), "design_version_id": uid("design_version", 42), "customer_approved_at": "", "created_at": "2026-09-20T01:00:00Z"})
-    sample_states = ["InPreparation", "Shipped", "Approved", "RevisionRequested", "Approved", "Approved", "Approved"]
-    tables["production_samples"] = [
-        {"sample_id": uid("sample", i), "order_quote_cycle_id": uid("cycle", sample_orders[i-1]*10+1), "design_version_id": tables["orders"][sample_orders[i-1]-1]["design_version_id"],
-         "status": sample_states[i-1], "carrier": "Synthetic Carrier" if i >= 2 else "", "tracking_number": f"SAMPLE-{i:04d}" if i >= 2 else "",
-         "sent_at": "2026-09-20T02:00:00Z" if i >= 2 else "", "estimated_delivery_from": "2026-09-22" if i >= 2 else "",
-         "estimated_delivery_to": "2026-09-24" if i >= 2 else "", "received_at": "2026-09-24T02:00:00Z" if i >= 3 else "",
-         "approved_at": "2026-09-24T03:00:00Z" if sample_states[i-1] == "Approved" else "",
-         "feedback": "Yêu cầu chỉnh lại mẫu giả lập." if i == 4 else "", "evidence_asset_id": uid("asset", 20+i), "version": 1}
-        for i in base_rows("sample")
-    ]
-    payment_specs = [
-        (6,"DEPOSIT","Pending"),(7,"DEPOSIT","Succeeded"),(8,"DEPOSIT","Succeeded"),(9,"DEPOSIT","Succeeded"),
-        (10,"DEPOSIT","Succeeded"),(11,"DEPOSIT","Succeeded"),(11,"BALANCE","Succeeded"),(5,"DEPOSIT","Failed"),(12,"DEPOSIT","Expired")]
-    tables["payment_transactions"] = []
-    for i,(order_no,purpose,status) in enumerate(payment_specs,1):
-        order = tables["orders"][order_no-1]
-        amount = int(order["contract_total_vnd"])//2
-        tables["payment_transactions"].append({"payment_transaction_id": uid("payment", i), "order_id": uid("order",order_no),
-            "customer_id": order["customer_id"], "purpose": purpose, "amount_vnd": amount, "currency": "VND", "status": status,
-            "provider_reference": f"VNPAY-SYNTH-{i:04d}" if status == "Succeeded" else "", "provider_event_id": f"EVENT-{i:04d}" if status == "Succeeded" else "",
-            "paid_at": "2026-09-28T05:00:00Z" if status == "Succeeded" else "", "refund_status": "",
-            "expires_at": "2026-09-28T05:15:00Z", "version": 1, "idempotency_key": uid("payment_key",i), "created_at": "2026-09-28T04:45:00Z"})
-    tables["refund_records"] = [
-        {"refund_id": uid("refund", i), "payment_transaction_id": uid("payment", i+1), "amount_vnd": tables["payment_transactions"][i]["amount_vnd"],
-         "status": status, "provider_reference": f"REFUND-SYNTH-{i:03d}" if status == "Succeeded" else "",
-         "requested_at": "2026-09-28T07:00:00Z", "settled_at": "2026-09-29T07:00:00Z" if status == "Succeeded" else "",
-         "idempotency_key": uid("refund_key",i)} for i,status in enumerate(["Requested","Succeeded","Failed"],1)
-    ]
-    tables["order_timeline_events"] = []
-    for i,status in enumerate(order_statuses,1):
-        tables["order_timeline_events"].append({"event_id": uid("timeline",i), "order_id": uid("order",i), "prior_status": "" if i == 1 else order_statuses[max(0,i-2)],
-            "target_status": status, "actor_kind": "Customer" if i in (1,2,5,6,10,12) else "Staff",
-            "actor_user_id": uid("user",4+(i%6)) if i in (1,2,5,6,10,12) else uid("user",1), "event_source": "MVPWorkflow",
-            "bound_entity_type": "Order", "bound_entity_id": uid("order",i), "bound_entity_version": 2,
-            "sample_cycle": 1 if i in (3,4,5) else "", "evidence_asset_id": uid("asset",24) if i in (10,11) else "",
-            "idempotency_reference": uid("timeline_key",i), "occurred_at": f"2026-09-{min(28,i+10):02d}T06:00:00Z"})
-
-    # CRM.
-    tables["customer_assignments"] = [
-        {"assignment_id": uid("assignment",i), "customer_id": uid("user",4+(i%6)), "sales_user_id": uid("user",2),
-         "assigned_by_user_id": uid("user",1), "assigned_at": f"2026-08-{i:02d}T01:00:00Z", "ended_at": "2026-09-01T01:00:00Z" if i==7 else "",
-         "active": "false" if i==7 else "true", "version": 2 if i==7 else 1} for i in base_rows("assignment")
-    ]
-    pipeline = ["LeadIn","Assigned","Contacted","Qualified","DesignConsultation","ProposalQuotation","ClosedLost"]
-    customer_models = {"BusinessBuyer": "B2B", "ResellerShop": "B2B2C", "Individual": "Individual"}
-    tables["consultations"] = [
-        {"consultation_id": uid("consultation",i), "customer_id": uid("user",4+(i%6)), "pipeline_stage": pipeline[i-1],
-         "customer_model": "Unclassified" if i==1 else customer_models[buyer_types[i]], "owner_sales_user_id": "" if i==1 else uid("user",2),
-         "contact_name": user_names[(3+i)%10], "phone": f"090100{i:04d}", "email": f"lead{i}@example.invalid",
-         "requirement_summary": f"Nhu cầu may theo đơn giả lập {i}.", "product_interest": product_names[(i-1)%6], "estimated_quantity": 10*i,
-         "requested_deadline": "2026-11-01", "design_source": "CustomerProvided" if i%2==0 else "DonySupportRequired",
-         "design_readiness": "ReadyForQuotation" if i>=5 else "NotReady", "technical_adjustment_required": "true" if i==4 else "false",
-         "proposal_milestone": "ContractSigned" if i==6 else "", "lost_reason": "Budget" if i==7 else "", "lost_note": "" ,
-         "stage_entered_at": f"2026-09-{i:02d}T01:00:00Z", "version":1, "created_at": f"2026-08-{i:02d}T01:00:00Z", "updated_at": f"2026-09-{i:02d}T01:00:00Z"}
-        for i in base_rows("consultation")
-    ]
-    tables["lead_design_links"] = [
-        {"lead_design_link_id": uid("lead_design",i), "consultation_id": uid("consultation",i), "design_id": uid("design",i),
-         "design_scope": "Dropped" if i==7 else "InScope", "version":1, "created_at": "2026-09-01T01:00:00Z", "updated_at":"2026-09-02T01:00:00Z"}
-        for i in base_rows("lead_design")
-    ]
-    tables["stage_histories"] = [
-        {"stage_history_id": uid("stage_history",i), "consultation_id": uid("consultation",i), "from_stage": "LeadIn" if i>1 else "",
-         "to_stage": pipeline[i-1], "actor_user_id": uid("user",1 if i==1 else 2), "source":"Manual",
-         "reason":"Synthetic progression", "reference":"", "occurred_at": f"2026-09-{i:02d}T02:00:00Z"}
-        for i in base_rows("stage_history")
-    ]
-    channels=["Phone","Email","Zalo","Messenger","Meeting","Other","Email"]
-    tables["interaction_logs"]=[
-        {"interaction_id":uid("interaction",i),"consultation_id":uid("consultation",i),"type":"DesignDiscussion" if i%2 else "General",
-         "channel":channels[i-1],"occurred_at":f"2026-09-{i:02d}T03:00:00Z","summary":f"Tóm tắt trao đổi giả lập {i}.",
-         "author_user_id":uid("user",2),"design_version_id":uid("design_version",i*10+1) if i%2 else ""} for i in base_rows("interaction")]
-    tables["internal_notes"]=[
-        {"note_id":uid("note",i),"consultation_id":uid("consultation",i),"text":f"Ghi chú nội bộ giả lập {i}, không chứa dữ liệu thật.",
-         "author_user_id":uid("user",2),"pinned":"true" if i<=3 else "false","created_at":f"2026-09-{i:02d}T04:00:00Z"} for i in base_rows("note")]
-    review_status=["Pending","Approved","Rejected","Pending","Approved","Rejected","Pending"]
-    tables["admin_reviews"]=[
-        {"review_id":uid("admin_review",i),"consultation_id":uid("consultation",i),"type":"CommittedDueDateChange" if i%2 else "Other",
-         "requested_value":f"Đề xuất nội bộ giả lập {i}","reason":"Cần quyết định có kiểm soát.","status":review_status[i-1],
-         "requester_user_id":uid("user",2),"requested_at":f"2026-09-{i:02d}T05:00:00Z","decider_user_id":uid("user",1) if review_status[i-1]!="Pending" else "",
-         "decided_at":f"2026-09-{i+1:02d}T05:00:00Z" if review_status[i-1]!="Pending" else "",
-         "decision_note":"Thiếu căn cứ để duyệt." if review_status[i-1]=="Rejected" else ""} for i in base_rows("admin_review")]
-
-    # Contracts.
-    template_states=["Published","Draft","Archived","Published","Draft"]
-    tables["contract_templates"]=[
-        {"contract_template_id":uid("template",i),"template_family_id":uid("template_family",((i-1)//2)+1),"name":f"Mẫu hợp đồng giả lập {((i-1)//2)+1}",
-         "version":1 if i%2 else 2,"structured_body":"Nội dung mẫu với các placeholder được cho phép.","status":template_states[i-1],
-         "created_at":f"2026-07-{i:02d}T01:00:00Z"} for i in range(1,6)]
-    contract_specs=[(5,"Ready"),(6,"Signed"),(7,"Signed"),(8,"Signed"),(9,"Signed"),(10,"Signed"),(11,"Signed")]
-    buyer_columns=["buyer_type","buyer_legal_name","buyer_tax_id","billing_address","contact_phone","contact_email","signer_position"]
-    tables["contracts"]=[]
-    for i,(order_no,contract_state) in enumerate(contract_specs,1):
-        order=tables["orders"][order_no-1]; total=int(order["contract_total_vnd"])
-        tables["contracts"].append({"contract_id":uid("contract",order_no),"order_id":uid("order",order_no),"contract_template_id":uid("template",1),
-            **{column:order[column] for column in buyer_columns},
-            "approved_design_version_id":order["design_version_id"],"approved_sample_id":order["approved_sample_id"],
-            "contract_total_vnd":total,"deposit_percent":50,"deposit_due_vnd":total//2,"balance_due_vnd":total-total//2,
-            "balance_due_rule":"7 calendar days after recorded receipt","payment_policy_version":"MFG06-BR014-v1","version":1,"template_version":1,
-            "content_hash":f"synthetic-contract-hash-{order_no}","pdf_asset_id":uid("asset",25+((i-1)%3)),
-            "status":contract_state,"ready_at":"2026-09-25T02:00:00Z",
-            "signed_at":"2026-09-26T02:00:00Z" if contract_state=="Signed" else "","voided_at":""})
-    # Historical non-current versions cover Draft, Superseded and Voided without
-    # weakening the one-current-contract relation on the main order rows.
-    for i,(order_no,contract_state) in enumerate([(5,"Draft"),(6,"Superseded"),(12,"Voided")],1):
-        order=tables["orders"][order_no-1]; total=int(order["contract_total_vnd"])
-        tables["contracts"].append({"contract_id":uid("contract_extra",i),"order_id":uid("order",order_no),"contract_template_id":uid("template",1),
-            **{column:order[column] for column in buyer_columns},
-            "approved_design_version_id":order["design_version_id"],"approved_sample_id":order["approved_sample_id"],
-            "contract_total_vnd":total,"deposit_percent":50,"deposit_due_vnd":total//2,"balance_due_vnd":total-total//2,
-            "balance_due_rule":"7 calendar days after recorded receipt","payment_policy_version":"MFG06-BR014-v1","version":i,"template_version":1,
-            "content_hash":f"synthetic-extra-contract-hash-{i}","pdf_asset_id":"" if contract_state=="Draft" else uid("asset",25+((i-1)%3)),
-            "status":contract_state,"ready_at":"" if contract_state=="Draft" else "2026-09-24T02:00:00Z","signed_at":"",
-            "voided_at":"2026-09-27T02:00:00Z" if contract_state=="Voided" else ""})
-    signed_contracts=[row for row in tables["contracts"] if row["status"]=="Signed"]
-    tables["signature_evidence"]=[
-        {"signature_evidence_id":uid("signature",i),"contract_id":signed_contracts[i-1]["contract_id"],
-         "signer_user_id":uid("user",4+(i%6)),"typed_name":user_names[(3+i)%10],"consent_text_version":"consent-v1",
-         "contract_hash":signed_contracts[i-1]["content_hash"],"server_timestamp":f"2026-09-{20+i:02d}T03:00:00Z",
-         "observed_ip":"192.0.2.10","user_agent":"Synthetic browser","challenge_digest":""} for i in range(1,6)]
-
-    # Production planning.
-    flexible_incentive = lambda row: min(int(row["merchandise_subtotal_vnd"])*5//100, 250000)  # MFG-10 BR-001
-    tables["flexible_preferences"]=[
-        {"flexible_preference_id":uid("preference",i),"quote_id":uid("quote",i),"merge_opt_in":"true" if i<=4 else "false",
-         "accepted_policy_version":"MFG10-v4" if i<=4 else "","accepted_at":f"2026-09-{i:02d}T04:00:00Z" if i<=4 else "",
-         "incentive_vnd":flexible_incentive(tables["quotes"][i-1]) if i<=4 else 0} for i in base_rows("preference")]
-    tables["production_readiness"]=[
-        {"production_readiness_id":uid("readiness",i),"order_id":uid("order",6+i),"production_ready_at":"2026-09-28T03:00:00Z",
-         "readiness_day_1":"2026-09-28","last_waiting_date":"2026-10-06","production_window_first_date":"2026-10-07",
-         "production_due_at":"2026-10-26","wait_end_exclusive_at":"2026-10-07T17:00:00Z","calendar_version":"weekday-v1",
-         "waiting_workdays":7,"production_window_min_workdays":8,"production_window_max_workdays":14} for i in range(1,6)]
-    tables["individual_production_plans"]=[
-        {"individual_plan_id":uid("individual_plan",i),"order_id":uid("order",6+i),"approved_by_staff_id":uid("staff",1),
-         "approved_at":f"2026-10-{i:02d}T02:00:00Z","started_by_staff_id":uid("staff",1) if i>=2 else "",
-         "started_at":f"2026-10-{i+1:02d}T02:00:00Z" if i>=2 else "","status":"Approved" if i==1 else ("Completed" if i==5 else "Started"),
-         "retained_incentive_vnd":flexible_incentive(tables["orders"][5+i]),"version":1} for i in range(1,6)]
-    tables["production_capacity_profiles"]=[
-        {"capacity_profile_id":uid("capacity",i),"production_type_key":["THUN","POLO","SOMI","KHOAC","BAOHO"][i-1],
-         "material_profile_id":uid("material",i),"daily_output_capacity":[50,45,40,35,30][i-1],"active":"true","version":1,
-         "updated_by_staff_id":uid("staff",1),"updated_at":"2026-09-28T01:00:00Z"} for i in range(1,6)]
-    batch_states=["ScheduledOpen","ScheduledOpen","Locked","InProduction","Completed"]
-    tables["production_batches"]=[
-        {"batch_id":uid("batch",i),"capacity_profile_id":uid("capacity",i),"kind":"BaseRun" if i==1 else "NewSewingGroup",
-         "status":batch_states[i-1],"scheduled_start_at":f"2026-10-{7+i:02d}T01:00:00Z","planned_completion_at":f"2026-10-{17+i:02d}T01:00:00Z",
-         "daily_capacity_snapshot":[50,45,40,35,30][i-1],"total_quantity":20+i*10,"required_workdays":1+i//2,
-         "approved_by_staff_id":uid("staff",1),"approved_at":"2026-10-01T01:00:00Z","locked_at":"2026-10-02T01:00:00Z" if i>=3 else "",
-         "started_at":"2026-10-08T01:00:00Z" if i>=4 else "","version":1} for i in range(1,6)]
-    tables["batch_memberships"]=[
-        {"batch_membership_id":uid("membership",i),"batch_id":uid("batch",((i-1)%5)+1),"order_id":uid("order",6+i),
-         "assigned_at":"2026-10-01T02:00:00Z","released_at":"2026-10-03T02:00:00Z" if i==6 else "",
-         "started_at":"2026-10-08T01:00:00Z" if i in (4,5) else "","active":"false" if i==6 else "true","lock_start_version":1}
-        for i in range(1,7)]
-
-    # Analytics and system operations.
-    tables["product_entries"]=[
-        {"product_entry_id":uid("entry",i),"owner_user_id":uid("user",4+(i%6)),"product_id":uid("product",((i-1)%6)+1),
-         "source":"catalog","entered_at":f"2026-09-{i:02d}T01:00:00Z","product_version":1} for i in base_rows("entry")]
-    intent_types=["SelfDesign","DesignService","Order","SelfDesign","Order","DesignService","Order","Order","SelfDesign","Order","Order","Order"]
-    tables["journey_intents"]=[
-        {"journey_intent_id":uid("journey",i),"owner_user_id":uid("user",4+(i%6)),"product_entry_id":uid("entry",((i-1)%7)+1),
-         "intent_type":intent_types[i-1],"parent_intent_id":uid("journey",i-1) if i in (4,8) else "","created_at":f"2026-09-{min(i,28):02d}T01:30:00Z"}
-        for i in range(1,13)]
-    event_names=["product_viewed","design_started","design_saved","checkout_started","order_created","contract_ready","contract_signed","deposit_succeeded","sample_approved","shipped","receipt_confirmed","balance_succeeded"]
-    tables["analytics_events"]=[
-        {"analytics_event_id":uid("analytics_event",i),"schema_version":"1","event_name":event_names[i-1],
-         "source_kind":"CommittedBusinessEvent" if i>=5 else "ValidatedInteraction","entity_type":"Order" if i>=5 else "JourneyIntent",
-         "entity_id":uid("order",i) if i>=5 else uid("journey",i),"occurred_at":f"2026-09-{min(28,10+i):02d}T02:00:00Z",
-         "received_at":f"2026-09-{min(28,10+i):02d}T02:00:01Z","actor_kind":"Customer","customer_id":uid("user",4+(i%6)),
-         "product_entry_id":uid("entry",((i-1)%7)+1),"journey_intent_id":uid("journey",i),"product_id":uid("product",((i-1)%6)+1),
-         "design_id":uid("design",((i-1)%7)+1) if i>=2 else "","quote_id":uid("quote",i) if i>=4 else "",
-         "order_id":uid("order",i) if i>=5 else "","request_id":"","contract_id":uid("contract",i) if i in (6,7) else "",
-         "bound_versions_json":js({"version":1}),"sample_cycle":1 if i==9 else "","reason_code":"","source_event_id":uid("timeline",i) if i>=5 else uid("event_source",i),
-         "dataset_flags_json":js({"synthetic":True})} for i in range(1,13)]
-    tables["analytics_results"]=[
-        {"analytics_result_id":uid("analytics_result",i),"query_context_json":js({"range":"2026-09-01/2026-09-29","product":None}),
-         "unit":"Orders" if i%2 else "Journeys","template":"Overview" if i<=4 else "Funnel","cohort":"AuthenticatedCustomers",
-         "observation_mode":"as_of","eligible_count":10*i,"immature_count":"","cutoff":"2026-09-28T17:00:00Z","timezone":"Asia/Ho_Chi_Minh",
-         "generated_at":"2026-09-28T18:00:00Z","expires_at":"2026-10-05T18:00:00Z","source_watermark":f"wm-{i}",
-         "definition_version":"metrics-v1","coverage_json":js({"status":"complete","scope":"authenticated-only"}),
-         "metrics_json":js({"created_orders":i,"recognized_revenue_vnd":i*1000000})} for i in base_rows("analytics_result")]
-    export_states=["Queued","Running","Succeeded","Failed","Succeeded","Succeeded","Failed"]
-    tables["export_requests"]=[
-        {"export_request_id":uid("export",i),"actor_user_id":uid("user",1),"analytics_result_id":uid("analytics_result",i),
-         "format":"CSV" if i%2 else "XLSX","dataset":["revenue","orders","customers","funnel","revenue","orders","funnel"][i-1],
-         "watermark":f"wm-{i}","created_at":"2026-09-28T18:05:00Z","completed_at":"2026-09-28T18:06:00Z" if export_states[i-1] in ("Succeeded","Failed") else "",
-         "expires_at":"2026-10-05T18:06:00Z" if export_states[i-1]=="Succeeded" else "","state":export_states[i-1],
-         "private_asset_id":uid("asset",25+((i-1)%3)) if export_states[i-1]=="Succeeded" else "","row_count":i*10 if export_states[i-1]=="Succeeded" else "",
-         "safe_error":"EXPORT_FAILED" if export_states[i-1]=="Failed" else ""} for i in base_rows("export")]
-    severity=["INFO","INFO","WARN","ERROR","INFO","WARN","ERROR"]
-    tables["audit_events"]=[
-        {"audit_event_id":uid("audit",i),"actor_id":uid("user",((i-1)%3)+1),"buyer_organization_context":"",
-         "target_type":"SystemConfig" if i%2 else "Order","target_id":uid("config",1) if i%2 else uid("order",i),
-         "action":"Update" if i%2 else "Transition","outcome":"Failed" if severity[i-1]=="ERROR" else "Succeeded",
-         "severity":severity[i-1],"request_id":f"REQ-{i:04d}","occurred_at":f"2026-09-{i:02d}T01:00:00Z",
-         "redacted_details_json":js({"synthetic":True,"secret_values_excluded":True})} for i in base_rows("audit")]
-    backup_states=["Succeeded","Succeeded","Succeeded","Succeeded","Succeeded","Failed","Running"]
-    tables["backups"]=[
-        {"backup_id":uid("backup",i),"created_at":f"2026-09-{20+i:02d}T19:00:00Z","creator_id":uid("user",3) if i==7 else "",
-         "state":backup_states[i-1],"manifest_reference":f"manifest-{i}","checksum":f"checksum-{i}" if backup_states[i-1]=="Succeeded" else "",
-         "schema_version":"1","asset_count":30,"transaction_log_start":f"log-{i}-start","transaction_log_end":f"log-{i}-end" if backup_states[i-1]=="Succeeded" else "",
-         "error_code":"CHECKSUM_FAILED" if backup_states[i-1]=="Failed" else ""} for i in base_rows("backup")]
-    tables["system_configs"]=[
-        {"system_config_id":uid("config",i),"version":i,"public_company_contacts_json":js({"phone":"0900000000"}),
-         "smtp_secret_reference":"secret://smtp-demo","vnpay_secret_reference":"secret://vnpay-demo","design_service_fee_vnd":200000,
-         "shipping_vnd":30000,"daily_backup_time":"02:00","daily_retention_count":7,"weekly_retention_count":4,
-         "production_notification_email":"ops@example.invalid","activated_at":f"2026-09-{i:02d}T01:00:00Z","actor_id":uid("user",3)}
-        for i in range(1,4)]
-    restore_states=["Succeeded","Failed","Running"]
-    tables["restore_journals"]=[
-        {"restore_journal_id":uid("restore",i),"backup_id":uid("backup",i),"committed_watermark":f"wm-restore-{i}","state":restore_states[i-1],
-         "started_at":f"2026-09-{20+i:02d}T20:00:00Z","completed_at":f"2026-09-{20+i:02d}T21:00:00Z" if restore_states[i-1]!="Running" else "",
-         "payment_event_reference":f"queued-provider-event-{i}" if i==1 else "","error_code":"LOG_GAP" if i==2 else ""}
-        for i in range(1,4)]
-
-    return tables
+def fake_hash(number: int) -> str:
+    """64 hex characters that are no known string's SHA-256, so no token or password can match."""
+    return f"{number:064x}"
 
 
-def validate(tables: dict[str, list[dict[str, object]]]) -> list[str]:
-    checks: list[str] = []
+def add(table: str, **values: object) -> dict:
+    ROWS.setdefault(table, []).append(values)
+    return values
 
-    if not ORDER_FILE.exists():
-        raise AssertionError(f"missing deterministic seed order file: {ORDER_FILE}")
-    order = json.loads(ORDER_FILE.read_text(encoding="utf-8"))
-    assert set(order) == set(tables), "seed-order.json must cover every generated table exactly once"
-    assert len(set(order.values())) == len(order), "seed-order.json has duplicate numeric positions"
-    for table, rows in tables.items():
-        assert rows, f"{table}: table must have at least one supported row"
-        columns = list(rows[0])
-        assert columns, f"{table}: table must have a header"
-        assert all(list(row) == columns for row in rows), f"{table}: inconsistent column order"
-    checks.append("PASS generated table shapes and deterministic seed order")
 
-    def values(table: str, column: str) -> set[str]:
-        return {str(row[column]) for row in tables[table]}
+def money(value: int) -> int:
+    return (value + 500) // 1000 * 1000
 
-    def fk(child: str, column: str, parent: str, parent_column: str) -> None:
-        allowed = values(parent, parent_column)
-        bad = [row[column] for row in tables[child] if str(row[column]) and str(row[column]) not in allowed]
-        if bad:
-            raise AssertionError(f"{child}.{column}: missing parent values {bad[:3]}")
-        checks.append(f"PASS FK {child}.{column} -> {parent}.{parent_column}")
 
-    for child, column, parent, parent_column in [
-        ("staff_accounts","user_id","users","user_id"), ("sessions","user_id","users","user_id"),
-        ("one_time_tokens","user_id","users","user_id"), ("notifications","recipient_user_id","users","user_id"),
-        ("notifications","source_event_id","outbox_events","outbox_event_id"),
-        ("staff_invitations","staff_account_id","staff_accounts","staff_account_id"),
-        ("product_versions","product_id","products","product_id"), ("product_sizes","product_version_id","product_versions","product_version_id"),
-        ("product_colors","product_version_id","product_versions","product_version_id"),
-        ("product_materials","product_version_id","product_versions","product_version_id"),
-        ("product_materials","material_profile_id","material_profiles","material_profile_id"),
-        ("volume_pricing_tiers","product_version_id","product_versions","product_version_id"),
-        ("product_options","product_version_id","product_versions","product_version_id"),
-        ("product_options","print_method_id","print_methods","print_method_id"),
-        ("print_areas","product_version_id","product_versions","product_version_id"),
-        ("product_images","product_version_id","product_versions","product_version_id"),
-        ("catalog_categories","compare_group","compare_groups","code"), ("product_industries","product_id","products","product_id"),
-        ("product_industries","industry_code","industries","code"), ("product_versions","subcategory_code","catalog_categories","code"),
-        ("fabric_colors","material_profile_id","material_profiles","material_profile_id"), ("product_material_colors","color_id","fabric_colors","color_id"),
-        ("product_material_colors","product_version_id","product_versions","product_version_id"), ("material_print_overrides","print_method_id","print_methods","print_method_id"),
-        ("size_charts","product_version_id","product_versions","product_version_id"),
-        ("product_images","asset_id","assets","asset_id"), ("designs","customer_id","users","user_id"),
-        ("designs","product_id","products","product_id"), ("designs","source_design_request_id","design_requests","design_request_id"),
-        ("design_versions","design_id","designs","design_id"), ("design_versions","product_version_id","product_versions","product_version_id"),
-        ("design_versions","uploader_user_id","users","user_id"), ("design_versions","preview_asset_id","assets","asset_id"),
-        ("design_placements","design_version_id","design_versions","design_version_id"), ("design_placements","asset_id","assets","asset_id"),
-        ("design_requests","customer_id","users","user_id"), ("design_requests","product_id","products","product_id"),
-        ("design_requests","assessed_by_staff_id","staff_accounts","staff_account_id"), ("design_requests","accepted_by_user_id","users","user_id"),
-        ("design_requests","fee_order_id","orders","order_id"), ("design_requests","assignee_staff_id","staff_accounts","staff_account_id"),
-        ("design_request_assets","design_request_id","design_requests","design_request_id"), ("design_request_assets","asset_id","assets","asset_id"),
-        ("design_feedback","design_version_id","design_versions","design_version_id"), ("design_feedback","author_user_id","users","user_id"),
-        ("design_feedback_assets","feedback_id","design_feedback","feedback_id"), ("design_feedback_assets","asset_id","assets","asset_id"),
-        ("staff_replies","feedback_id","design_feedback","feedback_id"), ("staff_replies","author_staff_id","staff_accounts","staff_account_id"),
-        ("staff_reply_assets","staff_reply_id","staff_replies","staff_reply_id"), ("staff_reply_assets","asset_id","assets","asset_id"),
-        ("customer_approvals","design_version_id","design_versions","design_version_id"), ("customer_approvals","customer_id","users","user_id"),
-        ("customer_provided_confirmations","design_version_id","design_versions","design_version_id"),
-        ("customer_provided_confirmations","confirmer_user_id","users","user_id"),
-        ("customer_provided_confirmations","recorded_by_staff_id","staff_accounts","staff_account_id"),
-        ("product_mockup_templates","product_version_id","product_versions","product_version_id"),
-        ("product_mockup_templates","base_asset_id","assets","asset_id"),
-        ("quotes","customer_id","users","user_id"), ("quote_size_quantities","quote_id","quotes","quote_id"),
-        ("quotes","journey_intent_id","journey_intents","journey_intent_id"), ("quotes","product_version_id","product_versions","product_version_id"),
-        ("quotes","design_version_id","design_versions","design_version_id"),
-        ("orders","customer_id","users","user_id"), ("order_size_quantities","order_id","orders","order_id"),
-        ("order_buyer_ids","order_id","orders","order_id"),
-        ("orders","journey_intent_id","journey_intents","journey_intent_id"), ("orders","product_version_id","product_versions","product_version_id"),
-        ("orders","design_version_id","design_versions","design_version_id"), ("orders","approved_sample_id","production_samples","sample_id"),
-        ("orders","contract_id","contracts","contract_id"), ("orders","received_by_staff_id","staff_accounts","staff_account_id"),
-        ("orders","delivery_evidence_asset_id","assets","asset_id"),
-        ("order_quote_cycles","order_id","orders","order_id"), ("order_quote_cycles","quote_id","quotes","quote_id"),
-        ("order_quote_cycles","design_version_id","design_versions","design_version_id"),
-        ("production_samples","order_quote_cycle_id","order_quote_cycles","order_quote_cycle_id"),
-        ("production_samples","design_version_id","design_versions","design_version_id"), ("production_samples","evidence_asset_id","assets","asset_id"),
-        ("payment_transactions","order_id","orders","order_id"), ("payment_transactions","customer_id","users","user_id"),
-        ("refund_records","payment_transaction_id","payment_transactions","payment_transaction_id"),
-        ("order_timeline_events","order_id","orders","order_id"), ("order_timeline_events","actor_user_id","users","user_id"),
-        ("order_timeline_events","evidence_asset_id","assets","asset_id"),
-        ("customer_assignments","customer_id","users","user_id"), ("consultations","customer_id","users","user_id"),
-        ("customer_assignments","sales_user_id","users","user_id"), ("customer_assignments","assigned_by_user_id","users","user_id"),
-        ("consultations","owner_sales_user_id","users","user_id"),
-        ("lead_design_links","consultation_id","consultations","consultation_id"), ("lead_design_links","design_id","designs","design_id"),
-        ("stage_histories","consultation_id","consultations","consultation_id"), ("stage_histories","actor_user_id","users","user_id"),
-        ("interaction_logs","consultation_id","consultations","consultation_id"), ("interaction_logs","author_user_id","users","user_id"),
-        ("interaction_logs","design_version_id","design_versions","design_version_id"),
-        ("internal_notes","consultation_id","consultations","consultation_id"), ("internal_notes","author_user_id","users","user_id"),
-        ("admin_reviews","consultation_id","consultations","consultation_id"), ("admin_reviews","requester_user_id","users","user_id"),
-        ("admin_reviews","decider_user_id","users","user_id"),
-        ("contracts","order_id","orders","order_id"), ("contracts","contract_template_id","contract_templates","contract_template_id"),
-        ("contracts","approved_design_version_id","design_versions","design_version_id"),
-        ("contracts","approved_sample_id","production_samples","sample_id"), ("contracts","pdf_asset_id","assets","asset_id"),
-        ("signature_evidence","contract_id","contracts","contract_id"), ("signature_evidence","signer_user_id","users","user_id"),
-        ("flexible_preferences","quote_id","quotes","quote_id"), ("production_readiness","order_id","orders","order_id"),
-        ("individual_production_plans","order_id","orders","order_id"),
-        ("individual_production_plans","approved_by_staff_id","staff_accounts","staff_account_id"),
-        ("individual_production_plans","started_by_staff_id","staff_accounts","staff_account_id"),
-        ("production_capacity_profiles","material_profile_id","material_profiles","material_profile_id"),
-        ("production_capacity_profiles","updated_by_staff_id","staff_accounts","staff_account_id"),
-        ("production_batches","capacity_profile_id","production_capacity_profiles","capacity_profile_id"),
-        ("production_batches","approved_by_staff_id","staff_accounts","staff_account_id"),
-        ("batch_memberships","batch_id","production_batches","batch_id"), ("batch_memberships","order_id","orders","order_id"),
-        ("product_entries","owner_user_id","users","user_id"), ("product_entries","product_id","products","product_id"),
-        ("journey_intents","owner_user_id","users","user_id"), ("journey_intents","product_entry_id","product_entries","product_entry_id"),
-        ("journey_intents","parent_intent_id","journey_intents","journey_intent_id"),
-        ("analytics_events","customer_id","users","user_id"), ("analytics_events","product_entry_id","product_entries","product_entry_id"),
-        ("analytics_events","journey_intent_id","journey_intents","journey_intent_id"), ("analytics_events","product_id","products","product_id"),
-        ("analytics_events","design_id","designs","design_id"), ("analytics_events","quote_id","quotes","quote_id"),
-        ("analytics_events","order_id","orders","order_id"), ("analytics_events","request_id","design_requests","design_request_id"),
-        ("analytics_events","contract_id","contracts","contract_id"),
-        ("export_requests","analytics_result_id","analytics_results","analytics_result_id"),
-        ("export_requests","actor_user_id","users","user_id"), ("export_requests","private_asset_id","assets","asset_id"),
-        ("audit_events","actor_id","users","user_id"), ("backups","creator_id","users","user_id"),
-        ("system_configs","actor_id","users","user_id"),
-        ("restore_journals","backup_id","backups","backup_id"),
+USER = {n: uid("user", n) for n in range(1, 14)}
+STAFF = {n: uid("staff", n) for n in (1, 2, 3, 11, 12, 13)}
+SALES_ADMIN, SALES, SYSTEM_ADMIN = USER[1], USER[2], USER[3]
+PRODUCT = {n: uid("product", n) for n in range(1, 7)}
+VERSION = {n: uid("product_version", n) for n in range(1, 7)}
+MATERIAL = {n: uid("material", n) for n in range(1, 5)}
+METHOD = {n: uid("print_method", n) for n in range(1, 4)}
+ASSET = {n: uid("asset", n) for n in range(1, 41)}
+ORDER = {n: uid("order", n) for n in range(1, 6)}
+
+
+def people() -> None:
+    names = [
+        "Nguyen Minh An", "Tran Gia Binh", "Le Hoai Chau", "Pham Duc Duy", "Vo Khanh Giang", "Dang Thu Ha",
+        "Bui Nhat Khang", "Do Mai Lan", "Ho Nam Phuong", "Ta Quang Son", "Ly Bao Vy", "Mai Tuan Kiet", "Cao Yen Nhi",
+    ]
+    for n, name in enumerate(names, 1):
+        customer = 4 <= n <= 10
+        created = at(f"10-{n:02d}", 1)
+        add("users", user_id=USER[n], email=f"demo.user{n:02d}@example.invalid", full_name=name,
+            customer_capability=customer, verified_at=None if n in (8, 11) else later(created, hours=1),
+            invited_at=created if n in (8, 11) else None, active=n != 9,
+            closed_at=at("11-20", 3) if n == 9 else None, version=2 if n == 9 else 1,
+            created_at=created, updated_at=at("11-20", 3) if n == 9 else later(created, hours=1))
+    # user 8: Customer account made by "Add lead", not activated. user 10: verified Customer with no activity.
+    for n, role, status in [(1, "SalesAdmin", "Active"), (2, "Sales", "Active"), (3, "SystemAdmin", "Active"),
+                            (11, "Sales", "Invited"), (12, "Sales", "Suspended"), (13, "Sales", "Deleted")]:
+        add("staff_accounts", staff_account_id=STAFF[n], user_id=USER[n], role=role, roles=[role], status=status,
+            invited_at=at("10-01", 1), activated_at=None if status == "Invited" else at("10-01", 5),
+            deleted_at=at("11-25", 3) if status == "Deleted" else None)
+    for number, (n, created, accepted) in enumerate([(2, at("10-01", 1), at("10-01", 5)), (11, at("12-01", 2), None)], 1):
+        add("staff_invitations", invitation_id=uid("invitation", number), staff_account_id=STAFF[n],
+            email_snapshot=f"demo.user{n:02d}@example.invalid", role_snapshot="Sales", roles_snapshot=["Sales"],
+            token_hash=fake_hash(100 + number), created_at=created, expires_at=later(created, hours=24),
+            accepted_at=accepted, delivery_status="Delivered")
+    for number, (user, purpose, portal, minutes, consumed) in enumerate([
+        (USER[4], "EmailVerification", "Customer", 24 * 60, True),
+        (USER[5], "PasswordReset", "Customer", 30, True),
+        (USER[6], "EmailChange", "Customer", 24 * 60, False),
+        (USER[11], "StaffInvitation", "Staff", 24 * 60, False),
+    ], 1):
+        created = at("12-01", 3, 30)
+        add("one_time_tokens", token_id=uid("token", number), user_id=user, purpose=purpose, portal=portal,
+            token_hash=fake_hash(200 + number), created_at=created, expires_at=later(created, minutes=minutes),
+            consumed_at=later(created, minutes=5) if consumed else None)
+    for number, user, portal, revoked in [(5, USER[5], "Customer", None), (1, SALES_ADMIN, "Staff", at("12-02", 4, 10))]:
+        created = at("12-02", 4)
+        add("sessions", session_id=uid("session", number), user_id=user, token_hash=f"{portal}:{fake_hash(300 + number)}",
+            created_at=created, idle_expires_at=later(created, minutes=30), absolute_expires_at=later(created, hours=24),
+            revoked_at=revoked)
+
+
+def assets() -> None:
+    def asset(number: int, owner: str | None, mime: str, **extra: object) -> None:
+        add("assets", asset_id=ASSET[number], owner_user_id=owner, ownership="User" if owner else "Dony",
+            mime_type=mime, scan_status="Safe", storage_key=f"synthetic/assets/{number:03d}",
+            size_bytes=120000 + number, created_at=at("10-02", 1, number % 60), **extra)
+
+    for number in range(1, 13):  # catalogue photos and mockups (asset 9 is the try-on template fixture)
+        asset(number, None, "PNG")
+    asset(13, USER[5], "SVG")
+    asset(14, USER[5], "PNG", vector_asset_id=ASSET[13])  # logo redrawn as vector, rendered to PNG
+    asset(15, USER[5], "PNG")  # the logo as uploaded
+    for number, owner in [(16, USER[6]), (17, USER[7]), (18, USER[4]), (19, USER[5]), (20, USER[5]), (21, USER[7]),
+                          (22, USER[7]), (23, USER[7]), (24, USER[7]), (25, USER[6])]:
+        asset(number, owner, "PNG")
+    asset(26, USER[7], "PDF")  # design-request reference
+
+
+def catalogue() -> dict[int, dict]:
+    for order, (code, vi, en, criteria) in enumerate([
+        ("uniform_top", "Áo đồng phục", "Uniform tops", ["price_tiers", "breathability", "print_methods", "moq"]),
+        ("jacket", "Áo khoác", "Jackets", ["price_tiers", "abrasion_resistance", "moq"]),
+        ("ppe_top", "Áo và gile bảo hộ", "Protective tops and vests", ["price_tiers", "reflective"]),
+        ("ppe_trousers", "Quần bảo hộ", "Protective trousers", ["price_tiers", "stretch"]),
+    ], 1):
+        add("compare_groups", code=code, name_vi=vi, name_en=en, criteria=criteria, sort_order=order)
+    for order, (code, vi, en) in enumerate([("cat01", "Áo thun và Polo", "T-shirts and Polos"), ("cat02", "Áo sơ mi", "Shirts"),
+                                            ("cat03", "Áo khoác", "Jackets"), ("cat06", "Đồ bảo hộ", "Protective workwear")], 1):
+        add("catalog_categories", code=code, name_vi=vi, name_en=en, sort_order=order)
+    # code, parent, name, compare group, price key, SKU, status, 10-49 price (Dony 2025 list +15%), standard surcharge
+    lines = [
+        ("tee_crew_short", "cat01", "Crew-neck T-shirt", "uniform_top", "tee", "DEMO-TEE-001", "Published", 115000, 15000),
+        ("polo", "cat01", "Fold-over collar polo", "uniform_top", "tee", "DEMO-POLO-002", "Published", 115000, 15000),
+        ("shirt_office", "cat02", "Long-sleeve office shirt", "uniform_top", "shirt", "DEMO-SHIRT-003", "Published", 253000, 30000),
+        ("jacket_single", "cat03", "Uniform jacket", "jacket", "jacket", "DEMO-JACKET-004", "Hidden", 219000, 25000),
+        ("ppe_vest", "cat06", "Reflective vest", "ppe_top", "ppe_top", "DEMO-WORK-005", "Draft", 196000, 30000),
+        ("ppe_trousers", "cat06", "Protective trousers", "ppe_trousers", "trousers", "DEMO-PANTS-006", "Archived", 161000, 65000),
+    ]
+    for order, (code, parent, name, group, key, *_) in enumerate(lines, 1):
+        add("catalog_categories", code=code, parent_code=parent, name_vi=name, name_en=name, sort_order=order,
+            compare_group=group, price_key=key)
+    for order, (code, vi, en) in enumerate([("company", "Đồng phục công ty", "Company"), ("office", "Đồng phục công sở", "Office"),
+                                            ("worker", "Đồng phục công nhân", "Factory worker")], 1):
+        add("industries", code=code, name_vi=vi, name_en=en, sort_order=order)
+
+    # label, code, family, cotton, polyester, weave, gsm, grade, status
+    materials = [("100% cotton", "COT-100", "Cotton", 100, 0, "Knit", 200, "premium", "active"),
+                 ("65/35 cotton-polyester", "CVC-6535", "CVC", 65, 35, "Knit", 210, "standard", "active"),
+                 ("Anti-wrinkle polyester", "POLY-WR", "Polyester", 0, 100, "Knit", 180, "basic", "active"),
+                 ("Protective kaki", "KAKI-BH", "Kaki", 35, 65, "Woven", 240, "basic", "needs_confirmation")]
+    for n, (label, code, family, cotton, poly, weave, gsm, grade, status) in enumerate(materials, 1):
+        add("material_profiles", material_profile_id=MATERIAL[n], material_label=label, material_code=code, family=family,
+            cotton_pct=cotton, polyester_pct=poly, weave=weave, gsm=gsm, price_grade=grade, status=status,
+            durability="High" if n > 2 else "Medium", breathability="High" if n == 1 else "Medium",
+            score_breathability=5 - n if n < 4 else 3, score_wash_durability=4, score_wrinkle_resistance=3,
+            score_abrasion_resistance=4, score_stretch=3, score_shape_retention=4,
+            suited_occupations_json=["office"] if n < 4 else ["factory"], suited_seasons_json=["all year"],
+            pros_json=["Synthetic strength note"], cons_json=["Synthetic limitation note"], product_lines=["uniform"],
+            english={"label": label})
+    colours = [("White", "WHT", "#FFFFFF", "neutral", True), ("Navy", "NVY", "#263442", "blue", False)]
+    for m in MATERIAL:
+        for n, (name, short, hex_code, group, light) in enumerate(colours, 1):
+            add("fabric_colors", color_id=uid("fabric_color", m * 10 + n), material_profile_id=MATERIAL[m], name=name,
+                internal_code=f"{materials[m - 1][1]}-{short}", hex=hex_code, color_group=group, is_light=light,
+                status="needs_confirmation")
+    for n, (name, code, multi, fine, colours_max, gradient, low, high) in enumerate([
+        ("Direct print", "dtg", True, True, None, True, 1, None),
+        ("Embroidery", "embroidery", True, False, 15, True, 10, None),
+        ("Screen print", "screen_print", True, False, 8, True, 50, None),
+    ], 1):
+        add("print_methods", print_method_id=METHOD[n], name=name, code=code, multicolor_support=multi,
+            fine_detail_support=fine, max_colors=colours_max, gradient_support=gradient, recommended_min_qty=low,
+            recommended_max_qty=high, min_cotton_pct=80 if code == "dtg" else None, light_only=False,
+            compatible_materials_json=[], incompatible_materials_json=[])
+    add("material_print_overrides", material_profile_id=MATERIAL[4], print_method_id=METHOD[1], allowed=False,
+        reason="Demo rule: dark protective kaki is not direct printed until Dony confirms.")
+
+    products: dict[int, dict] = {}
+    for p, (code, _parent, name, _group, _key, sku, status, base, standard) in enumerate(lines, 1):
+        mats = [1, 2, 3] if p <= 3 else [2, 3] if p == 4 else [4]
+        surcharge = {m: {1: standard * 2, 2: standard}.get(m, 0) for m in mats}
+        tiers = [(low, high, money(base * percent // 100)) for low, high, percent in
+                 [(10, 49, 100), (50, 99, 95), (100, 299, 90), (300, 499, 85)]]
+        products[p] = {"name": name, "sku": sku, "tiers": tiers, "surcharge": surcharge}
+        add("products", product_id=PRODUCT[p], sku=sku, status=status, current_version=1,
+            ever_published=status in ("Published", "Hidden", "Archived"), created_at=at("10-03", p), updated_at=at("10-04", p))
+        add("product_versions", product_version_id=VERSION[p], product_id=PRODUCT[p], version=1, name=name,
+            description=f"Synthetic made-to-order {name.lower()}.", category=name.split()[-1],
+            branch="Đồng phục" if p <= 4 else "Đồ bảo hộ lao động", sub_type=name, base_unit_price_vnd=tiers[0][2],
+            min_order_quantity=10, individual_min_quantity=10, max_units_per_order=499, keywords="uniform, made to order",
+            subcategory_code=code, audience="unisex", merge_enabled=p == 2, small_order_max_quantity=299 if p == 2 else None,
+            production_type_key="POLO" if p == 2 else None, unit_cost_vnd=money(base * 6 // 10), created_at=at("10-03", p))
+        if p <= 3:
+            add("product_english_copy", product_version_id=VERSION[p], copy={"name": name, "keywords": "uniform"})
+        for order, size in enumerate(SIZES, 1):
+            add("product_sizes", product_size_id=uid("product_size", p * 10 + order), product_version_id=VERSION[p],
+                size_label=size, display_order=order)
+            for s, side in enumerate(["Front", "Back"], 1):
+                add("print_areas", print_area_id=uid("print_area", p * 100 + order * 10 + s), product_version_id=VERSION[p],
+                    size_label=size, side=side, width_mm=300, height_mm=400, origin_x_mm=0, origin_y_mm=0)
+        for order, (colour, *_) in enumerate(colours, 1):
+            add("product_colors", product_color_id=uid("product_color", p * 10 + order), product_version_id=VERSION[p],
+                color_label=colour, display_order=order)
+        for m in mats:
+            add("product_materials", product_material_id=uid("product_material", p * 10 + m), product_version_id=VERSION[p],
+                material_profile_id=MATERIAL[m], material_label_snapshot=materials[m - 1][0], option_surcharge_vnd=surcharge[m])
+            for n in (1, 2):
+                add("product_material_colors", product_version_id=VERSION[p], material_profile_id=MATERIAL[m],
+                    color_id=uid("fabric_color", m * 10 + n))
+        for t, (low, high, price) in enumerate(tiers, 1):
+            add("volume_pricing_tiers", tier_id=uid("tier", p * 10 + t), product_version_id=VERSION[p], quantity_from=low,
+                quantity_to=high, unit_price_vnd=price)
+        for s, side in enumerate(["Front", "Back"], 1):
+            add("product_options", product_option_id=uid("option", p * 100 + 30 + s), product_version_id=VERSION[p],
+                option_type="PrintSide", option_value=side, print_method_id=METHOD[2], option_surcharge_vnd=5000 + 10000 * s)
+        for order in (1, 2):
+            add("product_images", product_image_id=uid("product_image", p * 10 + order), product_version_id=VERSION[p],
+                asset_id=ASSET[(p - 1) * 2 + order], display_order=order)
+        add("product_industries", product_id=PRODUCT[p], industry_code="worker" if p > 4 else "company")
+    add("product_industries", product_id=PRODUCT[3], industry_code="office")
+    add("size_charts", product_version_id=VERSION[2], audience="unisex", unit="cm", tolerance="±1 cm (demo)",
+        measurements_json=[{"Size": size, "Chest": 96 + 4 * i, "Length": 66 + 2 * i} for i, size in enumerate(SIZES)])
+    surface = {"width_mm": 300, "height_mm": 400}
+    for p in (1, 2, 3):
+        for s, side in enumerate(["Front", "Back"], 1):
+            number = 51 if (p, s) == (1, 1) else p * 100 + s
+            add("product_mockup_templates", mockup_template_id=uid("mockup", number), product_version_id=VERSION[p],
+                view_id=side, base_asset_id=ASSET[9 if (p, s) == (1, 1) else (p - 1) * 2 + s], surface_grid_json=surface,
+                masks_json=[], material_color_support_json=[])
+    frame = {"origin": [0.3, 0.25], "u": [0.4, 0], "v": [0, 0.45]}
+    for s, side in enumerate(["Front", "Back"], 1):
+        add("product_variant_images", product_id=PRODUCT[1], material_profile_id=MATERIAL[1], color_name="White",
+            asset_id=ASSET[s], side=side, print_frame=frame, generated=False)
+    for order, (label, asset) in enumerate([("male", 3), ("female", 4)], 1):
+        add("subcategory_model_images", subcategory_code="polo", asset_id=ASSET[asset], label=label, sort_order=order,
+            color_name="White", side="Front", print_frame=frame)
+    add("print_shapes", print_shape_id=uid("print_shape", 1), product_version_id=VERSION[2], side="Front", mode="allow",
+        label="Chest", points=[[20, 20], [280, 20], [280, 300], [20, 300]], display_order=0)
+    add("print_shapes", print_shape_id=uid("print_shape", 2), product_version_id=VERSION[2], side="Front", mode="block",
+        label="Button placket", points=[[140, 20], [160, 20], [160, 140]], display_order=1)
+    add("catalog_account_conversations", user_id=USER[5], conversation_id=uid("chat", 1), selection=[PRODUCT[1], PRODUCT[2]],
+        exchanges=[{"question": "Which shirt suits an office team?", "answer": "Synthetic catalogue answer."}],
+        updated_at=at("11-01", 3))
+    return products
+
+
+DESIGN = {n: uid("design", n) for n in range(1, 5)}
+DESIGN_VERSION = {n: uid("design_version", n * 10 + 1) for n in range(1, 5)}
+REQUEST = {n: uid("design_request", n) for n in (1, 3, 7, 8)}
+LEAD = {n: uid("consultation", n) for n in range(4, 11)}
+
+
+def designs() -> None:
+    # design, customer, product, source, status, request, day
+    for n, customer, product, source, status, request, day in [
+        (1, 5, 2, "CustomerUploaded", "Saved", None, "11-02"),
+        (2, 6, 1, "CustomerUploaded", "Saved", None, "11-03"),
+        (3, 7, 2, "DonyDesign", "Delivered", 3, "11-06"),
+        (4, 4, 3, "CustomerProvidedImport", "ProofDelivered", None, "11-04"),
     ]:
-        fk(child, column, parent, parent_column)
+        imported = source != "CustomerUploaded"
+        add("designs", design_id=DESIGN[n], customer_id=USER[customer], product_id=PRODUCT[product], status=status,
+            source_design_request_id=REQUEST[request] if request else None, current_version=1,
+            shared_version=1 if n == 3 else None, created_at=at(day, 3), updated_at=at(day, 4))
+        add("design_versions", design_version_id=DESIGN_VERSION[n], design_id=DESIGN[n], version=1,
+            product_version_id=VERSION[product], source=source, review_state="Approved",
+            uploader_user_id=SALES if imported else USER[customer], original_channel="Email" if imported else "",
+            change_note="Synthetic checked design.", configuration_json={"material": "CVC-6535", "colour": "White"},
+            created_at=at(day, 4), creation_tx=1)
+    for number, (design, asset, original, side, method) in enumerate([
+        (1, 14, 15, "Front", "VectorLogo"), (2, 16, None, "Front", "Original"),
+        (3, 17, None, "Back", "Original"), (4, 18, None, "Front", "Original")], 1):
+        add("design_placements", placement_id=uid("placement", number), design_version_id=DESIGN_VERSION[design],
+            asset_id=ASSET[asset], original_asset_id=ASSET[original] if original else None, side=side, x_mm=15, y_mm=20,
+            width_mm=70, height_mm=80, processing_method=method)
+    add("design_version_mockups", design_version_id=DESIGN_VERSION[3], asset_id=ASSET[21], back_asset_id=ASSET[22],
+        extra_asset_ids=[], both_sides=True)
 
-    emails = [row["email"].lower() for row in tables["users"]]
-    assert len(emails) == len(set(emails)), "users.email must be unique"
-    assert all(email.endswith("@example.invalid") for email in emails), "seed emails must use the reserved example.invalid domain"
-    checks.append("PASS unique normalized users.email")
-    checks.append("PASS synthetic email domain")
-    skus_seen = [row["sku"] for row in tables["products"]]
-    assert len(skus_seen) == len(set(skus_seen)), "products.sku must be unique"
-    checks.append("PASS unique products.sku")
-    order_numbers = [row["order_number"] for row in tables["orders"]]
-    assert len(order_numbers) == len(set(order_numbers)), "order_number must be unique"
-    checks.append("PASS unique immutable order_number seed values")
-    active_profiles = [(row["production_type_key"], row["material_profile_id"]) for row in tables["production_capacity_profiles"] if row["active"] == "true"]
-    assert len(active_profiles) == len(set(active_profiles)), "active production profile natural key duplicated"
-    checks.append("PASS unique active production_type_key/material profile")
-    active_assignments = [row["customer_id"] for row in tables["customer_assignments"] if row["active"] == "true"]
-    assert len(active_assignments) == len(set(active_assignments)), "customer has multiple active Sales assignments"
-    checks.append("PASS at most one active Sales assignment per Customer")
-    active_memberships = [row["order_id"] for row in tables["batch_memberships"] if row["active"] == "true"]
-    assert len(active_memberships) == len(set(active_memberships)), "order has multiple active batch memberships"
-    checks.append("PASS at most one active BatchMembership per Order")
-    pending_attempts = [(row["order_id"], row["purpose"]) for row in tables["payment_transactions"] if row["status"] == "Pending"]
-    assert len(pending_attempts) == len(set(pending_attempts)), "multiple Pending attempts for order/purpose"
-    checks.append("PASS one active Pending payment attempt per Order/purpose")
-    signed_contract_ids = [row["contract_id"] for row in tables["signature_evidence"]]
-    assert len(signed_contract_ids) == len(set(signed_contract_ids)), "multiple signature evidence rows for one Contract"
-    checks.append("PASS at most one SignatureEvidence per Contract")
-    fee_orders = [row for row in tables["orders"] if int(row["design_fee_vnd"]) > 0]
-    assert len(fee_orders) == 1, "seed must demonstrate one first-order design-fee allocation"
-    checks.append("PASS one design-fee-bearing first Order in covered lineage")
-    for row in tables["orders"]:
-        expected = int(row["merchandise_subtotal_vnd"]) - int(row["merge_discount_vnd"]) + int(row["shipping_vnd"]) + int(row["tax_vnd"]) + int(row["design_fee_vnd"]) + int(row["sample_fee_vnd"])
-        assert expected == int(row["total_vnd"]), f"order total mismatch: {row['order_number']}"
-        assert row["created_at"] <= row["updated_at"], f"order timestamp inconsistency: {row['order_number']}"
-    checks.append("PASS order total formula for every Order")
-    orders_by_id = {row["order_id"]: row for row in tables["orders"]}
-    quantities = {row["order_id"]: int(row["quantity"]) for row in tables["order_size_quantities"]}
-    cycle_orders = {row["order_quote_cycle_id"]: row["order_id"] for row in tables["order_quote_cycles"]}
-    samples = {row["sample_id"]: row for row in tables["production_samples"]}
-    sampled_orders = {cycle_orders[row["order_quote_cycle_id"]] for row in samples.values()}
-    print_methods = {row["print_method_id"]: str(row["name"]).lower() for row in tables["print_methods"]}
-    for order_id, row in orders_by_id.items():
-        quantity = quantities[order_id]
-        assert (row["sample_choice"] == "Required") == (quantity >= 50), f"sample choice against quantity: {row['order_number']}"
-        price_at = lambda count: next(int(tier["unit_price_vnd"]) for tier in tables["volume_pricing_tiers"]
-            if tier["product_version_id"] == row["product_version_id"] and tier["quantity_from"] <= count <= tier["quantity_to"])
-        version = next(item for item in tables["product_versions"] if item["product_version_id"] == row["product_version_id"])
-        assert version["min_order_quantity"] <= quantity <= version["max_units_per_order"], f"quantity outside the product limits: {row['order_number']}"
-        material = next(item for item in tables["product_materials"] if item["product_version_id"] == row["product_version_id"] and item["material_label_snapshot"] == row["material_snapshot"])
-        side, method = json.loads(str(row["options_snapshot_json"]))[0].split(" ", 1)
-        option = next(item for item in tables["product_options"] if item["product_version_id"] == row["product_version_id"] and item["option_value"] == side
-            and print_methods[item["print_method_id"]] == method)
-        surcharges = int(material["option_surcharge_vnd"]) + int(option["option_surcharge_vnd"])
-        assert int(row["merchandise_subtotal_vnd"]) == (price_at(quantity) + surcharges)*quantity, f"unit price differs from the price tier: {row['order_number']}"
-        expected_fee = price_at(version["min_order_quantity"]) + surcharges if row["sample_choice"] == "Requested" else 0
-        assert int(row["sample_fee_vnd"]) == expected_fee, f"sample fee mismatch: {row['order_number']}"
-        assert row["contract_total_vnd"] == row["total_vnd"], f"contract total excludes a fee: {row['order_number']}"
-        assert row["sample_choice"] != "Skipped" or order_id not in sampled_orders, f"skipped sample exists: {row['order_number']}"
-        sample_id = row["approved_sample_id"]
-        assert not sample_id or (samples[sample_id]["status"] == "Approved" and cycle_orders[samples[sample_id]["order_quote_cycle_id"]] == order_id), (
-            f"approved sample is not this order's Approved sample: {row['order_number']}")
-    assert all(row["approved_sample_id"] == orders_by_id[row["order_id"]]["approved_sample_id"] for row in tables["contracts"])
-    checks.append("PASS Order unit price = volume tier + material + print surcharge, within the product's quantity limits")
-    checks.append("PASS sample choice, sample fee and sample binding for every Order")
-    quotes_by_id = {row["quote_id"]: row for row in tables["quotes"]}
-    for cycle in tables["order_quote_cycles"]:
-        quote, order_row = quotes_by_id[cycle["quote_id"]], orders_by_id[cycle["order_id"]]
-        for column in ("buyer_type", "merchandise_subtotal_vnd", "sample_fee_vnd", "design_fee_vnd", "total_vnd"):
-            assert quote[column] == order_row[column], f"quote and order differ in {column}: {order_row['order_number']}"
-    checks.append("PASS Quote and Order keep the same buyer type and amounts")
-    payments = {row["payment_transaction_id"]: int(row["amount_vnd"]) for row in tables["payment_transactions"]}
-    assert all(0 < int(row["amount_vnd"]) <= payments[row["payment_transaction_id"]] for row in tables["refund_records"]), "refund exceeds its payment"
-    checks.append("PASS refunds do not exceed their payment")
-    models = {"BusinessBuyer": "B2B", "ResellerShop": "B2B2C", "Individual": "Individual"}
-    declared: dict[str, str] = {}
-    for row in sorted(tables["design_requests"], key=lambda item: str(item["created_at"])):
-        declared.setdefault(str(row["customer_id"]), str(row["buyer_type"]))
-    for row in tables["consultations"]:
-        model = row["customer_model"]
-        assert model in ("Unclassified", models.get(declared[row["customer_id"]], model)), f"lead differs from the declared buyer type: {row['consultation_id']}"
-        assert model != "B2B2C" or row["design_source"] == "CustomerProvided", "a Reseller Shop lead must bring its own design"
-    checks.append("PASS lead customer model follows the buyer type declared on the first design request")
-    for table in ("quotes", "orders", "contracts"):
-        for row in tables[table]:
-            assert (row["buyer_tax_id"] == "") == (row["buyer_type"] == "Individual"), f"{table}: tax ID against buyer type"
-            assert not row["signer_position"] or row["buyer_type"] != "Individual", f"{table}: an Individual has no signer position"
-            assert not row["contact_phone"] or re.fullmatch(r"\+?[0-9]{8,15}", str(row["contact_phone"])), f"{table}: contact phone format"
-            assert not row["contact_email"] or str(row["contact_email"]).endswith("@example.invalid"), f"{table}: contact email domain"
-    checks.append("PASS buyer contact, tax ID and signer fields match the buyer type")
-    assert {row["order_id"] for row in tables["order_buyer_ids"]} == {key for key, row in orders_by_id.items() if row["buyer_type"] == "Individual"}
-    assert all(re.fullmatch(r"0{10}[0-9]{2}", str(row["citizen_id"])) for row in tables["order_buyer_ids"]), "citizen IDs must stay visibly fake"
-    checks.append("PASS one synthetic 12-digit citizen ID for each Individual Order only")
-    checks.append("PASS Order created_at <= updated_at")
-    for row in tables["users"]:
-        assert row["created_at"] <= row["updated_at"], f"user timestamp inconsistency: {row['email']}"
-    for row in tables["payment_transactions"]:
-        if row["paid_at"]:
-            assert row["created_at"] <= row["paid_at"], f"payment timestamp inconsistency: {row['payment_transaction_id']}"
-    checks.append("PASS User and PaymentTransaction timestamp ordering")
-    assert any(row["status"] == "Cancelled" for row in tables["orders"])
-    assert any(row["status"] == "Completed" for row in tables["orders"])
-    checks.append("PASS exceptional Cancelled and completed end-to-end Order states")
-    occupied_customers = (values("orders","customer_id") | values("designs","customer_id") |
-                          values("design_requests","customer_id") | values("consultations","customer_id"))
-    assert any(row["customer_capability"] == "true" and row["verified_at"] and row["user_id"] not in occupied_customers for row in tables["users"])
-    checks.append("PASS verified Customer empty-state parent with no Design, DesignRequest, Consultation or Order")
+    # request, customer, state, extra
+    delivered = dict(complexity="Complex", rationale="Needs technical redrawing.", fee_vnd=DESIGN_FEE, proposal_version=1,
+                     accepted_fee_version=1, accepted_fee_vnd=DESIGN_FEE, accepted_by_user_id=USER[7],
+                     accepted_at=at("11-05", 3), assignee_staff_id=STAFF[2], committed_due_at=at("11-12", 10),
+                     fee_order_id=ORDER[4], fee_allocation_version=1, version=5)
+    cancelled = dict(complexity="Complex", rationale="Needs technical redrawing.", fee_vnd=DESIGN_FEE, proposal_version=1,
+                     accepted_fee_version=1, accepted_fee_vnd=DESIGN_FEE, accepted_by_user_id=USER[5],
+                     accepted_at=at("11-09", 3), version=4)
+    for n, customer, buyer, state, lead, day, extra in [
+        (1, 6, "Individual", "Submitted", 10, "12-01", {}),
+        (3, 7, "BusinessBuyer", "Delivered", 7, "11-04", delivered),
+        (7, 4, "Individual", "Rejected", 4, "11-07", {"rejection_reason": "Outside the product templates.", "version": 2}),
+        (8, 5, "BusinessBuyer", "Cancelled", 5, "11-08", cancelled),
+    ]:
+        add("design_requests", design_request_id=REQUEST[n], customer_id=USER[customer], product_id=PRODUCT[2],
+            product_version_id=VERSION[2], buyer_type=buyer, state=state, consultation_id=LEAD[lead],
+            requirements="Synthetic request: place the team logo on the chest and keep its proportions.",
+            requested_deadline=f"2026-{'12-15' if n == 1 else '11-30'}", estimated_quantity=20,
+            contact_phone=f"0900000{n:03d}", contact_email=f"demo.user{customer:02d}@example.invalid",
+            company_name="Demo Company 07" if buyer == "BusinessBuyer" else None, preferred_contact_time="Anytime",
+            created_at=at(day), updated_at=at(day, 5), creation_tx=1, **extra)
+    add("design_request_assets", design_request_asset_id=uid("request_asset", 3), design_request_id=REQUEST[3],
+        asset_id=ASSET[26], display_order=0)
+    add("design_service_cancellations", cancellation_id=uid("design_cancellation", 1), customer_id=USER[5],
+        design_request_id=REQUEST[8], reason="The event was called off (synthetic).", status="Approved", fee_vnd=DESIGN_FEE,
+        created_at=at("11-10"), paid_at=at("11-10"), decided_at=at("11-10", 6), decided_by_user_id=SALES_ADMIN)
 
-    enum_coverage = {
-        ("products", "status"): {"Draft", "Published", "Hidden", "Archived"},
-        ("staff_accounts", "status"): {"Invited", "Active", "Suspended", "Deleted"},
-        ("design_requests", "state"): {"Submitted", "UnderReview", "FeeProposed", "Approved", "Assigned", "InProgress", "Delivered", "Cancelled", "Rejected"},
-        ("design_versions", "review_state"): {"Draft", "SharedForReview", "Approved", "Superseded"},
-        ("contracts", "status"): {"Draft", "Ready", "Signed", "Superseded", "Voided"},
-        ("payment_transactions", "status"): {"Pending", "Succeeded", "Failed", "Expired"},
-        ("payment_transactions", "purpose"): {"DEPOSIT", "BALANCE"},
-        ("orders", "buyer_type"): {"BusinessBuyer", "ResellerShop", "Individual"},
-        ("design_requests", "buyer_type"): {"", "BusinessBuyer", "ResellerShop", "Individual"},
-        ("consultations", "customer_model"): {"Unclassified", "B2B", "B2B2C", "Individual"},
-        ("orders", "sample_choice"): {"Required", "Requested", "Skipped"},
+    add("customer_provided_confirmations", confirmation_id=uid("confirmation", 1), design_version_id=DESIGN_VERSION[4],
+        confirmed_by_user_id=USER[4], confirmed_at=at("11-04", 5), original_channel="Email", confirmation_channel="Zalo",
+        staff_note="Customer confirmed the unchanged imported file (synthetic).",
+        sales_interaction_id=uid("interaction", 1), idempotency_key=uid("confirmation_key", 1), created_at=at("11-04", 5))
+    # Retired review loop: read-only legacy rows.
+    add("design_feedback", feedback_id=uid("feedback", 1), design_version_id=DESIGN_VERSION[4], author_user_id=USER[4],
+        decision="RevisionRequested", change_request_text="Please move the synthetic logo slightly higher.",
+        preferred_colour="White", created_at=at("11-04", 6), idempotency_key=uid("feedback_key", 1), attachment_ids=[])
+    add("staff_replies", staff_reply_id=uid("reply", 1), design_version_id=DESIGN_VERSION[4], author_staff_id=STAFF[2],
+        reply_text="Synthetic reply from the retired review loop.", created_at=at("11-04", 7), idempotency_key=uid("reply_key", 1))
+    add("customer_approvals", approval_id=uid("approval", 2), design_version_id=DESIGN_VERSION[4], customer_id=USER[4],
+        approved_at=at("11-04", 8), request_version=1, idempotency_key=uid("approval_key", 2))
+
+
+# order number -> facts used by the order, its quote and the checks
+ORDERS = {
+    1: dict(customer=5, design=1, product=2, material=2, sizes={"M": 30, "L": 20}, sample="Required", day="11-05"),
+    2: dict(customer=6, design=2, product=1, material=1, sizes={"M": 10}, sample="Skipped", day="11-12"),
+    3: dict(customer=4, design=4, product=3, material=2, sizes={"S": 8, "M": 12}, sample="Requested", day="11-13"),
+    4: dict(customer=7, design=3, product=2, material=2, sizes={"L": 20}, sample="Requested", day="11-16"),
+    5: dict(customer=5, design=1, product=2, material=2, sizes={"M": 20, "XL": 10}, sample="Skipped", day="11-28"),
+}
+BATCH_TARGET = 100
+
+
+def price(number: int, products: dict[int, dict]) -> dict[str, int]:
+    """Server pricing: tier price + material surcharge + front print, then shipping, design fee and sample fee."""
+    facts = ORDERS[number]
+    product = products[facts["product"]]
+    quantity = sum(facts["sizes"].values())
+    surcharges = product["surcharge"][facts["material"]] + 15000
+    tier = next(p for low, high, p in product["tiers"] if low <= quantity <= high)
+    small = product["tiers"][0][2]
+    merchandise = quantity * (tier + surcharges)
+    if number == 5:  # batch price: the tier of the batch target
+        merchandise = quantity * (next(p for low, high, p in product["tiers"] if low <= BATCH_TARGET <= high) + surcharges)
+    design_fee = DESIGN_FEE if number == 4 else 0
+    sample_fee = 2 * small + surcharges if facts["sample"] == "Requested" else 0
+    return dict(quantity=quantity, merchandise=merchandise, design_fee=design_fee, sample_fee=sample_fee,
+                sample_cost=small + surcharges if facts["sample"] == "Required" else 0,
+                alone=quantity * (tier + surcharges), total=merchandise + SHIPPING + design_fee + sample_fee)
+
+
+def templates() -> dict[str, str]:
+    bodies = {
+        4: ("Demo business order contract", "Active", "vi", "Hợp đồng demo cho đơn {{order.id}} giữa Dony và {{buyer.legal_name}}. Tạm ứng {{order.deposit_percent}}."),
+        5: ("Demo individual order terms", "Active", "vi", "Điều khoản demo cho đơn {{order.id}} của khách cá nhân {{buyer.legal_name}}. Tạm ứng {{order.deposit_percent}}."),
+        1: ("Demo English draft", "Draft", "en", "Draft demo contract for order {{order.id}}."),
+        2: ("Demo retired terms", "Archived", "vi", "Mẫu demo đã ngừng dùng cho đơn {{order.id}}."),
     }
-    for (table, column), expected in enum_coverage.items():
-        actual = {str(row[column]) for row in tables[table]}
-        assert expected <= actual, f"{table}.{column} is missing fixture values: {sorted(expected - actual)}"
-    checks.append("PASS required lifecycle and payment enum fixtures")
+    for number, (name, status, language, body) in bodies.items():
+        add("contract_templates", template_id=uid("template", number), name=name, status=status, language=language,
+            latest_version=1, active_version=1 if status == "Active" else None, created_by_user_id=SALES_ADMIN,
+            created_at=at("10-05"), updated_at=at("10-06"), published_at=at("10-06") if status != "Draft" else None,
+            archived_at=at("10-20") if status == "Archived" else None)
+        add("contract_template_versions", template_id=uid("template", number), version=1, name=name, body=body,
+            created_by_user_id=SALES_ADMIN, created_at=at("10-05"))
+    return {"BusinessBuyer": uid("template", 4), "Individual": uid("template", 5)}
 
-    token_durations_minutes = {
-        "EmailVerification": 24 * 60,
-        "PasswordReset": 30,
-        "EmailChange": 24 * 60,
-        "StaffInvitation": 48 * 60,
-    }
-    for row in tables["one_time_tokens"]:
-        created = datetime.fromisoformat(str(row["created_at"]).replace("Z", "+00:00"))
-        expires = datetime.fromisoformat(str(row["expires_at"]).replace("Z", "+00:00"))
-        assert (expires - created).total_seconds() == token_durations_minutes[str(row["purpose"])] * 60, (
-            f"one_time_tokens TTL mismatch for {row['purpose']}"
-        )
-    checks.append("PASS verification, reset, email-change and invitation token TTL fixtures")
 
-    expected_outbox_sources = {
-        "VerificationQueued": ("MFG-01", "User"),
-        "PasswordResetQueued": ("MFG-01", "User"),
-        "OrderCreated": ("MFG-06", "Order"),
-        "SampleShipped": ("MFG-06", "Order"),
-        "ContractReady": ("MFG-09", "Contract"),
-        "DepositSucceeded": ("MFG-06", "PaymentTransaction"),
-        "OrderCancelled": ("MFG-07", "Order"),
-        "ConfigChanged": ("MFG-12", "SystemConfig"),
-    }
-    actual_outbox_sources = {
-        str(row["event_type"]): (str(row["source_module"]), str(row["source_entity_type"]))
-        for row in tables["outbox_events"]
-    }
-    assert actual_outbox_sources == expected_outbox_sources, "outbox seed event ownership must match the owning business module"
-    config_event = next(row for row in tables["outbox_events"] if row["event_type"] == "ConfigChanged")
-    assert json.loads(str(config_event["payload_json"])) == {"changed_keys": ["shipping_vnd"]}, "config notice must expose only changed key names"
-    config_notice = next(row for row in tables["notifications"] if row["source_event_id"] == config_event["outbox_event_id"])
-    assert config_notice["recipient_user_id"] == uid("user", 3) and config_notice["target_route"] == "/system/configuration", (
-        "MFG-12 configuration notice must target the System Admin fixture"
-    )
-    checks.append("PASS notification/outbox fixture ownership and config-change privacy")
+def event(number: int, order: int, actor: str | None, kind: str, moment: str, notify: bool = True) -> None:
+    """One order event with its outbox row and the Customer's notification, as recordOrderEvent writes them."""
+    event_id = uid("timeline", number)
+    add("order_events", event_id=event_id, order_id=ORDER[order], actor_user_id=actor, event_type=kind, details={}, created_at=moment)
+    snake = re.sub(r"(?<!^)(?=[A-Z])", "_", kind).lower()
+    outbox_id = uid("outbox", 100 + number)
+    add("outbox_events", outbox_event_id=outbox_id, source_module="MFG-06", source_entity_type="OrderEvent",
+        source_entity_id=event_id, event_type=snake, payload_json={"order_id": ORDER[order], "event_type": kind},
+        delivery_state="Delivered", created_at=moment, delivered_at=later(moment, minutes=1))
+    if notify:
+        add("notifications", notification_id=uid("notification", 100 + number), source_event_id=outbox_id,
+            recipient_user_id=USER[ORDERS[order]["customer"]], type="OrderUpdated", title="Order update",
+            body=f"Synthetic update: {kind}.", target_route=f"/orders/{ORDER[order]}", email_delivery_state="Delivered",
+            created_at=later(moment, minutes=1), read_at=later(moment, hours=1) if order == 1 else None)
 
-    phones = [str(row["phone"]) for table in ("quotes", "orders") for row in tables[table]]
-    assert all(phone.startswith("0") and phone.isdigit() for phone in phones), "phone fixtures must retain a leading zero as text"
-    checks.append("PASS phone fixtures preserve leading zero text")
 
-    assert any(row["ownership"] == "Dony" and row["mime_type"] == "PNG" and row["scan_status"] == "Safe" for row in tables["assets"]), (
-        "synthetic Dony PNG asset fixture is required"
-    )
-    assert {row["view_id"] for row in tables["product_mockup_templates"]} >= {"Front", "Back"}, (
-        "try-on/mockup prerequisites require front and back synthetic templates"
-    )
-    checks.append("PASS synthetic design and try-on prerequisite fixtures")
-    return checks
+def orders(products: dict[int, dict], template: dict[str, str]) -> None:
+    quote_ids = {1: uid("quote", 12), 2: uid("quote", 21), 3: uid("quote", 23), 4: uid("quote", 24), 5: uid("quote", 25)}
+    status = {1: "Completed", 2: "InProduction", 3: "Cancelled", 4: "SampleShipped", 5: "PendingContract"}
+    for n, facts in ORDERS.items():
+        amounts = price(n, products)
+        day, customer = facts["day"], facts["customer"]
+        created = at(day, 3)
+        business = customer in (5, 7)
+        buyer_type = "BusinessBuyer" if business else "Individual"
+        product = products[facts["product"]]
+        delivery = dict(recipient_name=f"Demo recipient {n}", phone=f"091000000{n}", address_line=f"{n} Demo Street",
+                        ward="Demo Ward", province="Ho Chi Minh City")
+        buyer = dict(buyer_type=buyer_type, buyer_legal_name=f"Demo Company {customer:02d}" if business else f"Demo Person {customer:02d}",
+                     buyer_tax_id=f"SYNTH-00{customer:02d}" if business else "", billing_address=f"{n} Demo Billing Road",
+                     contact_phone=f"091000000{n}", contact_email=f"demo.user{customer:02d}@example.invalid",
+                     signer_position="Purchasing lead" if business else None)
+        order = dict(order_id=ORDER[n], order_number=f"SO-2026-{n:04d}", customer_id=USER[customer],
+                     design_id=DESIGN[facts["design"]], design_version_id=DESIGN_VERSION[facts["design"]],
+                     product_version_id=VERSION[facts["product"]], product_name_snapshot=product["name"],
+                     sku_snapshot=product["sku"], **buyer, size_quantities=facts["sizes"], **delivery, country="Vietnam",
+                     merchandise_subtotal_vnd=amounts["merchandise"], shipping_vnd=SHIPPING, tax_vnd=0,
+                     design_fee_vnd=amounts["design_fee"], sample_choice=facts["sample"], sample_fee_vnd=amounts["sample_fee"],
+                     sample_cost_vnd=amounts["sample_cost"], total_vnd=amounts["total"], status=status[n],
+                     digital_approved_at=created, created_at=created, updated_at=later(created, days=12),
+                     version=2, current_sample_cycle=1, merge_opt_in=False, merge_discount_vnd=0, accepted_deposit_vnd=0)
+        add("orders", **order)
+        add("order_quotes", quote_id=quote_ids[n], customer_id=USER[customer], design_id=order["design_id"],
+            design_version_id=order["design_version_id"], product_version_id=order["product_version_id"],
+            request_json={"design_id": order["design_id"], "size_quantities": facts["sizes"], **buyer, **delivery},
+            merchandise_subtotal_vnd=amounts["merchandise"], shipping_vnd=SHIPPING, tax_vnd=0,
+            design_fee_vnd=amounts["design_fee"], sample_choice=facts["sample"], sample_fee_vnd=amounts["sample_fee"],
+            sample_cost_vnd=amounts["sample_cost"], total_vnd=amounts["total"], quote_purpose="Initial", merge_opt_in=False,
+            created_at=later(created, minutes=-10), expires_at=later(created, minutes=20), consumed_at=created)
+        if not business:
+            add("order_buyer_ids", order_id=ORDER[n], citizen_id=f"00000000000{n}", created_at=created)
+
+    rows = {int(row["order_number"][-4:]): row for row in ROWS["orders"]}
+
+    def sample(n: int, state: str, day: str) -> str:
+        sample_id = uid("sample", n)
+        decided = state == "Approved"
+        add("order_samples", sample_id=sample_id, order_id=ORDER[n], cycle=1, design_version_id=rows[n]["design_version_id"],
+            status=state, carrier="Demo Carrier", tracking_number=f"SAMPLE-{n:04d}", started_at=at(day, 2),
+            dispatched_at=at(day, 8), received_at=later(at(day, 8), days=1) if decided else None,
+            decided_at=later(at(day, 8), days=1, hours=3) if decided else None)
+        rows[n].update(sample_started_at=at(day, 2), sample_dispatched_at=at(day, 8), sample_carrier="Demo Carrier",
+                       sample_tracking=f"SAMPLE-{n:04d}")
+        if decided:
+            moment = later(at(day, 8), days=1, hours=3)
+            rows[n].update(sample_received_at=later(at(day, 8), days=1), sample_delivered_at=later(at(day, 8), days=1),
+                           sample_approved_at=moment)
+        return sample_id
+
+    def contract(n: int, number: int, day: str, sample_id: str | None, state: str) -> None:
+        row = rows[n]
+        contract_id = uid("contract", number)
+        template_id = template[row["buyer_type"]]
+        body = next(v["body"] for v in ROWS["contract_template_versions"] if v["template_id"] == template_id)
+        content = body.replace("{{order.id}}", row["order_number"]).replace("{{buyer.legal_name}}", row["buyer_legal_name"]).replace("{{order.deposit_percent}}", "50%")
+        signed = at(day, 5)
+        signer = row["customer_id"]
+        name = next(u["full_name"] for u in ROWS["users"] if u["user_id"] == signer)
+        add("order_contracts", contract_id=contract_id, order_id=ORDER[n], version=1, template_code="DEMO-ORDER",
+            template_id=template_id, template_version=1, content=content, content_sha256=digest(content), deposit_percent=50,
+            contract_total_vnd=row["total_vnd"], design_fee_vnd=row["design_fee_vnd"], sample_fee_vnd=row["sample_fee_vnd"],
+            consent_text_version="demo-consent-v1", signer_user_id=signer, typed_full_name=name, generated_at=at(day, 4),
+            signed_at=signed, status=state, sample_cycle=1, approved_sample_id=sample_id,
+            signature_evidence={"synthetic": True, "consent": True}, pdf_storage_key=f"contracts/{ORDER[n]}/{contract_id}.pdf",
+            voided_at=at("11-23", 3) if state == "Voided" else None)
+        add("contract_signing_challenges", challenge_id=uid("challenge", number), user_id=signer, contract_id=contract_id,
+            contract_version=1, content_sha256=digest(content), challenge_sha256=fake_hash(400 + number),
+            reauthenticated_at=later(signed, minutes=-3), created_at=later(signed, minutes=-2),
+            expires_at=later(signed, minutes=8), used_at=signed)
+        deposit = row["total_vnd"] * 50 // 100
+        row.update(contract_total_vnd=row["total_vnd"], deposit_percent=50, contract_signed_at=signed,
+                   accepted_deposit_vnd=deposit, balance_due_vnd=row["total_vnd"] - deposit)
+
+    def pay(number: int, n: int, purpose: str, amount: int, moment: str, state: str = "Succeeded") -> str:
+        payment_id = uid("payment", number)
+        add("payment_attempts", payment_attempt_id=payment_id, order_id=ORDER[n], customer_id=rows[n]["customer_id"],
+            purpose=purpose, amount_vnd=amount, status=state, created_at=moment,
+            settled_at=None if state == "Pending" else later(moment, minutes=2))
+        return payment_id
+
+    # Order 1: design -> quote -> order -> sample -> contract -> deposit -> production -> delivery -> balance.
+    approved = sample(1, "Approved", "11-07")
+    contract(1, 11, "11-10", approved, "Signed")
+    pay(7, 1, "DEPOSIT", rows[1]["accepted_deposit_vnd"], at("11-10", 5, 30), "Failed")
+    pay(5, 1, "DEPOSIT", rows[1]["accepted_deposit_vnd"], at("11-10", 6))
+    pay(6, 1, "BALANCE", rows[1]["balance_due_vnd"], at("11-24", 4))
+    rows[1].update(production_started_at=at("11-11"), carrier="Demo Carrier", tracking_number="SHIP-0001",
+                   shipped_at=at("11-18"), shipment_received_at=at("11-20"), delivery_evidence="Synthetic delivery note DN-0001",
+                   delivery_evidence_verified_at=at("11-20", 4), received_at=at("11-21"),
+                   balance_due_at=later(at("11-21"), days=7), balance_due_vnd=0, estimated_delivery_from="2026-11-18",
+                   estimated_delivery_to="2026-11-22", updated_at=at("11-24", 4, 5), version=9)
+    # Order 2: below 50 without a sample, Individual buyer.
+    contract(2, 12, "11-13", None, "Signed")
+    pay(8, 2, "DEPOSIT", rows[2]["accepted_deposit_vnd"], at("11-13", 6))
+    rows[2].update(production_started_at=at("11-14"))
+    # Order 3: sample approved and deposit paid, then a cancellation request that keeps the sample fee.
+    approved = sample(3, "Approved", "11-17")
+    contract(3, 13, "11-20", approved, "Voided")
+    paid = pay(9, 3, "DEPOSIT", rows[3]["accepted_deposit_vnd"], at("11-20", 6))
+    fee = rows[3]["sample_fee_vnd"]
+    rows[3].update(cancelled_at=at("11-23", 3), cancelled_by_user_id=rows[3]["customer_id"], cancelled_from_status="Confirmed",
+                   cancellation_reason="Synthetic reason: the event was cancelled.", balance_due_vnd=0, updated_at=at("11-23", 3))
+    add("cancellation_requests", request_id=uid("cancellation", 1), order_id=ORDER[3], requested_by_user_id=rows[3]["customer_id"],
+        reason="Synthetic reason: the event was cancelled.", status="Completed", fee_vnd=fee, retained_from_deposit_vnd=fee,
+        decided_by_user_id=SALES_ADMIN, decided_at=at("11-23", 3), created_at=at("11-22"), resolved_at=at("11-23", 3))
+    add("order_refunds", refund_id=uid("refund", 1), order_id=ORDER[3], payment_attempt_id=paid,
+        amount_vnd=rows[3]["accepted_deposit_vnd"] - fee, status="Succeeded", requested_by_user_id=SALES_ADMIN,
+        requested_at=at("11-23", 3), settled_by_user_id=SALES_ADMIN, settled_at=at("11-23", 5))
+    # Order 4: Dony design with its fee, optional sample on the way.
+    sample(4, "Shipped", "11-19")
+
+    # Files on the order; the polo sleeves carry their own print on order 4.
+    add("order_design_files", order_id=ORDER[1], front_asset_id=ASSET[19], back_asset_id=ASSET[20],
+        logo_asset_ids=[ASSET[14]], extra_asset_ids=[], customer_changed=[], spec={"print": "Embroidery"}, updated_at=at("11-05", 4))
+    add("order_design_files", order_id=ORDER[4], front_asset_id=ASSET[21], back_asset_id=ASSET[22], left_asset_id=ASSET[23],
+        right_asset_id=ASSET[24], logo_asset_ids=[], extra_asset_ids=[], customer_changed=[], spec={"print": "Embroidery"},
+        updated_at=at("11-16", 4))
+
+    steps = [
+        (1, 1, 5, "OrderCreated", at("11-05", 3)), (2, 1, 5, "DigitalDesignApproved", at("11-05", 3, 1)),
+        (3, 1, 1, "SampleStarted", at("11-07")), (4, 1, 1, "SampleDispatched", at("11-07", 8)),
+        (5, 1, 5, "SampleApproved", at("11-08", 11)), (6, 1, 5, "ContractSigned", at("11-10", 5)),
+        (7, 1, 5, "DemoPaymentSucceeded", at("11-10", 6, 2)), (8, 1, 1, "ProductionStarted", at("11-11")),
+        (9, 1, 1, "OrderShipped", at("11-18")), (10, 1, 5, "CustomerReceiptConfirmed", at("11-21")),
+        (11, 1, 5, "DemoPaymentSucceeded", at("11-24", 4, 2)),
+        (12, 2, 6, "OrderCreated", at("11-12", 3)), (13, 2, 6, "ContractSigned", at("11-13", 5)),
+        (14, 2, 1, "ProductionStarted", at("11-14")),
+        (15, 3, 4, "OrderCreated", at("11-13", 3)), (16, 3, 4, "CancellationRequested", at("11-22")),
+        (17, 3, 1, "OrderCancelled", at("11-23", 3)), (18, 3, 1, "RefundSucceeded", at("11-23", 5)),
+        (19, 4, 7, "OrderCreated", at("11-16", 3)), (20, 4, 1, "SampleDispatched", at("11-19", 8)),
+        (21, 5, 5, "OrderCreated", at("11-28", 3)),
+    ]
+    for number, order, actor, kind, moment in steps:
+        event(number, order, USER[actor], kind, moment, notify=number not in (2, 3))
+
+    quantity = price(5, products)["quantity"]
+    add("batch_settings", singleton=True, targets=[50, 100, 300], floor_percent=80, open_days=7, extension_workdays=5,
+        signing_workdays=2, sample_response_workdays=1, max_sewing_days=7, min_orders=3, customer_share_pct=60,
+        setup_cost_vnd=500000, cutting_cost_vnd=300000, coordination_cost_vnd=200000, fabric_saving_pct="5.0",
+        updated_by_user_id=SALES_ADMIN, updated_at=at("11-01"))
+    add("production_capacity_profiles", capacity_profile_id=uid("capacity", 1), production_type_key="POLO",
+        material_profile_id=MATERIAL[2], daily_output_capacity=120, active=True, finishing_workdays=1,
+        updated_by_staff_id=STAFF[1], updated_at=at("11-01"))
+    for day, label in [("2026-09-02", "National Day (demo)"), ("2027-01-01", "New Year (demo)")]:
+        add("production_holidays", holiday_on=day, label=label)
+    add("batches", batch_id=uid("batch", 1), product_id=PRODUCT[2], material_profile_id=MATERIAL[2], fabric_color="White",
+        capacity_profile_id=uid("capacity", 1), target=BATCH_TARGET, status="Open", opened_at=at("11-27"),
+        closes_on="2026-12-04", extended=False)
+    add("batch_registrations", order_id=ORDER[5], batch_id=uid("batch", 1), customer_id=USER[5], quantity=quantity,
+        needed_by="2026-12-31", state="Reserved", batch_subtotal_vnd=price(5, products)["merchandise"],
+        alone_subtotal_vnd=price(5, products)["alone"], registered_at=at("11-28", 3, 5), updated_at=at("11-28", 3, 5))
+    add("batch_ship_together", shared_id=uid("shared", 1), batch_id=uid("batch", 1), order_id=ORDER[2],
+        added_by_user_id=SALES_ADMIN, added_at=at("11-28", 4), removed_at=at("11-28", 5))
+
+    # Above the per-order maximum: Dony prices the request by hand, valid 7 days.
+    add("quote_requests", quote_request_id=uid("quote_request", 1), customer_id=USER[7], design_id=DESIGN[3],
+        design_version_id=DESIGN_VERSION[3], product_version_id=VERSION[2], request_json={"size_quantities": {"L": 600}},
+        product_name=products[2]["name"], quantity=600, buyer_type="BusinessBuyer", buyer_name="Demo Company 07",
+        total_vnd=70000000, priced_by=STAFF[1], priced_at=at("12-01"), valid_until=later(at("12-01"), days=7),
+        created_at=at("11-30"))
+    add("quote_request_prices", price_id=uid("quote_price", 1), quote_request_id=uid("quote_request", 1),
+        total_vnd=70000000, priced_at=at("12-01"), valid_until=later(at("12-01"), days=7))
+    # Older flexible-merge quote (v4.2), never ordered; kept readable after Batch replaced it.
+    legacy = next(q for q in ROWS["order_quotes"] if q["quote_id"] == quote_ids[2])
+    add("order_quotes", **{**legacy, "quote_id": uid("quote", 2), "merge_opt_in": True, "merge_discount_vnd": 80000,
+                           "merge_policy_version": "MFG10-v4", "total_vnd": legacy["total_vnd"] - 80000,
+                           "created_at": at("10-15"), "expires_at": at("10-15", 2, 30), "consumed_at": None})
+    add("flexible_preferences", flexible_preference_id=uid("preference", 2), quote_id=uid("quote", 2), merge_opt_in=True,
+        accepted_policy_version="MFG10-v4", accepted_at=at("10-15"), incentive_vnd=80000, created_at=at("10-15"))
+
+
+def sales() -> None:
+    # lead, customer, stage, model, owner, extra. Leads 9 and 10 are the open leads of returning customers.
+    for n, customer, stage, model, owner, extra in [
+        (4, 4, "CLOSED_LOST", "Individual", 2, {"lost_reason": "RequirementsChanged"}),
+        (5, 5, "CLOSED_WON", "BusinessBuyer", 2, {}),
+        (6, 6, "CLOSED_WON", "Individual", 2, {}),
+        (7, 7, "SAMPLE_CONTRACT", "BusinessBuyer", 2, {"design_readiness": "ReadyForQuotation", "ready_marked_by": STAFF[2],
+                                                       "ready_marked_at": at("11-15")}),
+        (8, 8, "LEAD_IN", None, None, {"source": "Zalo", "organization_name": "Demo Organisation 08",
+                                       "contact_title": "Office manager", "contact_phone": "0900 000 008"}),
+        (9, 5, "PROPOSAL_QUOTATION", "BusinessBuyer", 2, {}),
+        (10, 6, "ASSIGNED", "Individual", 2, {}),
+    ]:
+        add("sales_consultations", consultation_id=LEAD[n], customer_id=USER[customer], customer_model=model,
+            pipeline_stage=stage, owner_staff_id=STAFF[owner] if owner else None, design_checklist={},
+            requirement_summary="Synthetic uniform need.", product_interest="Polo", estimated_quantity=20,
+            stage_entered_at=at("11-15"), created_at=at("11-01", n), updated_at=at("11-15"), **extra)
+        add("sales_stage_history", history_id=uid("history", n), consultation_id=LEAD[n], to_stage=stage,
+            actor_staff_id=STAFF[owner] if owner else None, reason=extra.get("lost_reason"), occurred_at=at("11-15"))
+        if owner:
+            add("sales_assignment_history", assignment_id=uid("lead_assignment", n), consultation_id=LEAD[n],
+                staff_account_id=STAFF[owner], assigned_by=STAFF[1], assigned_at=at("11-02"))
+    for number, customer, active in [(6, 5, True), (7, 7, True), (1, 4, False)]:
+        add("customer_assignments", assignment_id=uid("assignment", number), customer_id=USER[customer], sales_user_id=SALES,
+            assigned_by_user_id=SALES_ADMIN, assigned_at=at("11-02"), active=active, ended_at=None if active else at("11-23"))
+    add("sales_interactions", interaction_id=uid("interaction", 1), consultation_id=LEAD[4], actor_staff_id=STAFF[2],
+        occurred_at=at("11-04"), interaction_type="DesignDiscussion", channel="Zalo",
+        summary="Synthetic discussion of the imported design.", created_at=at("11-04"))
+    add("sales_notes", note_id=uid("note", 1), consultation_id=LEAD[7], author_staff_id=STAFF[2], pinned=True,
+        body="Synthetic note: confirm the sleeve print on the sample.", created_at=at("11-18"))
+    add("sales_admin_reviews", review_id=uid("review", 1), consultation_id=LEAD[7], requested_by=STAFF[2],
+        request_type="CommittedDueDateChange", details="Synthetic request to move the design due date by one day.",
+        status="Approved", decision_by=STAFF[1], created_at=at("11-09"), decided_at=at("11-09", 4))
+    for lead, design, day in [(4, 4, "11-13"), (5, 1, "11-05"), (6, 2, "11-12"), (7, 3, "11-06"), (9, 1, "11-28")]:
+        add("sales_lead_designs", consultation_id=LEAD[lead], design_id=DESIGN[design], design_scope="InScope",
+            linked_by=STAFF[2] if lead == 7 else None, linked_at=at(day, 5))
+    add("sales_case_first_orders", design_request_id=REQUEST[3], order_id=ORDER[4])
+
+
+def operations() -> None:
+    config_id = uid("config", 1)
+    add("system_configs", version=1, config_id=config_id, actor_id=SYSTEM_ADMIN, activated_at=at("10-08"),
+        typed_values={"design_service_fee_vnd": DESIGN_FEE, "company_phone": "+84900000000",
+                      "company_address": "1 Demo Street, Ho Chi Minh City", "shipping_vnd": SHIPPING})
+    # outbox number, module, entity type, entity id, event, payload, recipient, route
+    for number, module, entity, entity_id, kind, payload, recipient, route in [
+        (1, "MFG-01", "OneTimeToken", uid("token", 1), "VerificationQueued", {"token_id": uid("token", 1)}, None, None),
+        (5, "MFG-09", "Contract", uid("contract", 11), "ContractReady", {"order_id": ORDER[1]}, USER[5], f"/orders/{ORDER[1]}"),
+        (8, "MFG-12", "SystemConfig", config_id, "SystemConfigActivated", {"version": 1, "keys": ["shipping_vnd"]},
+         SYSTEM_ADMIN, "/system/configuration"),
+    ]:
+        add("outbox_events", outbox_event_id=uid("outbox", number), source_module=module, source_entity_type=entity,
+            source_entity_id=entity_id, event_type=kind, payload_json=payload, delivery_state="Delivered",
+            created_at=at("11-10", number), delivered_at=at("11-10", number, 1))
+        if recipient:
+            add("notifications", notification_id=uid("notification", number), recipient_user_id=recipient,
+                source_event_id=uid("outbox", number), type=kind, title="Demo notice", body="Synthetic safe notice.",
+                target_route=route, email_delivery_state="Delivered", created_at=at("11-10", number, 2))
+
+    for number, actor, target, target_id, action, outcome, severity in [
+        (1, SYSTEM_ADMIN, "SystemConfig", config_id, "ConfigUpdate", "Succeeded", "INFO"),
+        (2, SALES_ADMIN, "StaffAccount", STAFF[12], "StaffSuspend", "Succeeded", "WARN"),
+        (7, SYSTEM_ADMIN, "SystemConfig", config_id, "ConfigUpdate", "Failed", "ERROR"),
+    ]:
+        add("audit_events", audit_event_id=uid("audit", number), actor_id=actor, target_type=target, target_id=target_id,
+            action=action, outcome=outcome, severity=severity, request_id=f"demo-request-{number}",
+            occurred_at=at("11-26", number), redacted_details_json={"version": 1})
+
+    result_id = uid("analytics_result", 6)
+    add("analytics_results", result_id=result_id, generated_at=at("11-29"), expires_at=later(at("11-29"), hours=168),
+        payload={"orders": 5}, source_projection={})
+    add("analytics_export_requests", export_id=uid("export", 3), actor_user_id=SALES_ADMIN,
+        idempotency_key=uid("export_key", 3), result_id=result_id, dataset="orders", format="csv",
+        request_hash=digest("demo export request"), state="Succeeded", source_projection={},
+        storage_key=f"analytics-exports/{uid('export_file', 3)}.csv", row_count=5, attempt=1, created_at=at("11-29"),
+        started_at=at("11-29", 2, 1), finished_at=at("11-29", 2, 2), file_expires_at=later(at("11-29", 2, 2), hours=168))
+    entry, journey = uid("product_entry", 1), uid("journey", 1)
+    add("analytics_product_entries", product_entry_id=entry, customer_id=USER[5], product_id=PRODUCT[2],
+        occurred_at=at("11-02", 2, 50), received_at=at("11-02", 2, 50), schema_version=1, dataset="synthetic")
+    add("analytics_journeys", journey_id=journey, customer_id=USER[5], product_id=PRODUCT[2], template="self_design",
+        product_entry_id=entry, occurred_at=at("11-02", 2, 55), dataset="synthetic")
+    add("analytics_design_attribution", design_id=DESIGN[1], journey_id=journey, first_version_id=DESIGN_VERSION[1],
+        occurred_at=at("11-02", 4))
+    add("analytics_checkouts", journey_id=journey, design_id=DESIGN[1], occurred_at=at("11-05", 2, 45))
+    add("analytics_quote_attribution", quote_id=uid("quote", 12), journey_id=journey, occurred_at=at("11-05", 2, 50))
+    add("analytics_order_attribution", order_id=ORDER[1], journey_id=journey, quote_id=uid("quote", 12), occurred_at=at("11-05", 3))
+    add("analytics_conversations", user_id=USER[5], conversation_id=uid("chat", 1),
+        exchanges=[{"question": "Synthetic question", "answer": "Synthetic answer"}], updated_at=at("11-01", 3))
+
+
+def literal_default(expression: str | None):
+    """Value of a column default that is a constant; other defaults must be given by the row."""
+    if expression is None:
+        return None
+    if match := re.fullmatch(r"'(.*)'(::[\w\[\]]+)?", expression):
+        text = match.group(1)
+        return {"{}": [] if "[]" in (match.group(2) or "") else {}, "[]": []}.get(text, text)
+    if re.fullmatch(r"-?\d+", expression):
+        return int(expression)
+    return {"true": True, "false": False}.get(expression)
+
+
+def cell(kind: str, value: object) -> str:
+    if value is None:
+        return ""
+    if kind.endswith("[]"):
+        return "{" + ",".join(str(item) for item in value) + "}"
+    if kind == "jsonb":
+        return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
+def build(schema) -> dict[str, list[dict[str, str]]]:
+    ROWS.clear()
+    people()
+    assets()
+    products = catalogue()
+    designs()
+    orders(products, templates())
+    sales()
+    operations()
+    data = {}
+    for name, rows in ROWS.items():
+        columns = schema[name].columns
+        for row in rows:
+            unknown = set(row) - set(columns)
+            if unknown:
+                raise AssertionError(f"{name}: unknown columns {sorted(unknown)}")
+        data[name] = [
+            {column: cell(spec.type, row[column] if column in row else literal_default(spec.default))
+             for column, spec in columns.items()}
+            for row in rows
+        ]
+        key = schema[name].primary_key or list(columns)
+        data[name].sort(key=lambda row: tuple(row[column] for column in key))
+    return data
+
+
+def business_checks(schema, data: dict[str, list[dict[str, str]]]) -> list[tuple[str, bool]]:
+    """Cross-row rules the database leaves to the application (or to triggers)."""
+    orders_ = {row["order_id"]: row for row in data["orders"]}
+    users = {row["user_id"]: row for row in data["users"]}
+    contracts = {row["order_id"]: row for row in data["order_contracts"]}
+    samples = {row["order_id"] for row in data["order_samples"]}
+    succeeded = [p for p in data["payment_attempts"] if p["status"] == "Succeeded"]
+
+    def quantity(order: dict) -> int:
+        return sum(json.loads(order["size_quantities"]).values())
+
+    def paid(order_id: str, purpose: str) -> int:
+        return sum(int(p["amount_vnd"]) for p in succeeded if p["order_id"] == order_id and p["purpose"] == purpose)
+
+    def quote_matches(order: dict) -> bool:
+        fields = ["customer_id", "design_version_id", "merchandise_subtotal_vnd", "shipping_vnd", "design_fee_vnd", "sample_fee_vnd", "total_vnd"]
+        return any(q["consumed_at"] and all(q[f] == order[f] for f in fields) for q in data["order_quotes"])
+
+    everything = [value for rows in data.values() for row in rows for value in row.values()]
+    emails = [email for value in everything for email in re.findall(r"[\w.+-]+@[\w.-]+", value)]
+    done = next(o for o in orders_.values() if o["status"] == "Completed")
+    idle = next(u for u, row in users.items() if row["email"] == "demo.user10@example.invalid")
+    referenced = {row[column] for rows in data.values() for row in rows for column in row
+                  if column in ("customer_id", "user_id", "recipient_user_id") and rows is not data["users"]}
+    return [
+        ("every business table has rows; every other table is listed with its reason",
+         set(data) | set(EXCLUDED) == set(schema) and not set(data) & set(EXCLUDED) and all(data.values())),
+        ("no retired buyer type or lead model", not any("ResellerShop" in v or "B2B2C" in v for v in everything)),
+        ("only reserved example.invalid emails", all(email.endswith("@example.invalid") for email in emails)),
+        ("no password hashes", not any(row["password_hash"] for row in data["users"])),
+        ("each order has 10 to 499 garments", all(10 <= quantity(o) <= 499 for o in orders_.values())),
+        ("samples are required from 50 garments and optional below",
+         all((o["sample_choice"] == "Required") == (quantity(o) >= 50) for o in orders_.values())),
+        ("an order under 50 without a sample exists",
+         any(o["sample_choice"] == "Skipped" and quantity(o) < 50 and k not in samples for k, o in orders_.items())),
+        ("each order matches a consumed quote", all(map(quote_matches, orders_.values()))),
+        ("contracts keep 50% deposit, their order total and a true content hash",
+         all(c["contract_total_vnd"] == orders_[k]["total_vnd"] and c["content_sha256"] == digest(c["content"]) for k, c in contracts.items())),
+        ("succeeded deposits equal half the contract total",
+         all(paid(k, "DEPOSIT") == int(c["contract_total_vnd"]) // 2 for k, c in contracts.items())),
+        ("completed order: signed contract, both payments, approved sample, shipment and receipt",
+         contracts[done["order_id"]]["status"] == "Signed" and done["balance_due_vnd"] == "0"
+         and paid(done["order_id"], "DEPOSIT") + paid(done["order_id"], "BALANCE") == int(done["total_vnd"])
+         and any(s["order_id"] == done["order_id"] and s["status"] == "Approved" for s in data["order_samples"])
+         and bool(done["shipped_at"] and done["received_at"])),
+        ("cancelled order: refund plus retained fee equals the captured deposit",
+         all(int(r["amount_vnd"]) + int(c["retained_from_deposit_vnd"]) == paid(c["order_id"], "DEPOSIT")
+             for c in data["cancellation_requests"] for r in data["order_refunds"] if r["order_id"] == c["order_id"])),
+        ("citizen IDs exist for Individual orders only",
+         {r["order_id"] for r in data["order_buyer_ids"]} == {k for k, o in orders_.items() if o["buyer_type"] == "Individual"}),
+        ("Individual orders carry no tax ID or signer position",
+         all(not o["buyer_tax_id"] and not o["signer_position"] for o in orders_.values() if o["buyer_type"] == "Individual")),
+        ("every order has a lead linked to its design; unfinished orders have an open lead",
+         all(any(lead["customer_id"] == o["customer_id"] and (link["consultation_id"], link["design_id"]) == (lead["consultation_id"], o["design_id"])
+                 and (o["status"] in ("Confirmed", "InProduction", "Shipped", "DeliveredAwaitingBalance", "Completed", "Cancelled")
+                      or lead["pipeline_stage"] not in ("CLOSED_WON", "CLOSED_LOST"))
+                 for lead in data["sales_consultations"] for link in data["sales_lead_designs"]) for o in orders_.values())),
+        ("batch registration quantities match their orders",
+         all(int(r["quantity"]) == quantity(orders_[r["order_id"]]) for r in data["batch_registrations"])),
+        ("staff invitations last 24 hours",
+         all(later(i["created_at"], hours=24) == i["expires_at"] for i in data["staff_invitations"])),
+        ("a verified Customer with no activity exists", idle not in referenced),
+    ]
+
+
+def render(rows: list[dict[str, str]]) -> str:
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=list(rows[0]), lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    return buffer.getvalue()
+
+
+def load_order(schema, tables) -> list[str]:
+    """Parents before children; deferrable foreign keys may point forward."""
+    needs = {name: {f.target for f in schema[name].fks
+                    if f.target in tables and f.target != name and "deferrable" not in f.options.replace("not deferrable", "")}
+             for name in tables}
+    order: list[str] = []
+    while needs:
+        ready = sorted(name for name, targets in needs.items() if targets <= set(order))
+        if not ready:
+            raise AssertionError(f"foreign-key cycle without a deferrable key: {sorted(needs)}")
+        order += ready
+        for name in ready:
+            del needs[name]
+    return order
 
 
 def main() -> None:
-    tables = generate()
-    checks = validate(tables)
-    for name, rows in tables.items():
-        write_table(name, rows)
-    print(f"Generated {len(tables)} CSV files in data/seed")
-    print(f"Generated {sum(len(rows) for rows in tables.values())} rows")
-    for check in checks:
-        print(check)
+    schema = replay()
+    data = build(schema)
+    errors = check_rows(schema, data)
+    failed = [label for label, passed in business_checks(schema, data) if not passed]
+    if errors or failed:
+        raise AssertionError("seed not written:\n" + "\n".join(errors + [f"business rule: {label}" for label in failed]))
+    order = load_order(schema, set(data))
+    files = {name: f"{number:02d}_{name}.csv" for number, name in enumerate(order, 1)}
+    for stale in OUT.glob("*.csv"):
+        if stale.name not in files.values():
+            stale.unlink()
+    for name, filename in files.items():
+        (OUT / filename).write_text(render(data[name]), encoding="utf-8", newline="")
+    (OUT / "seed-order.json").write_text(json.dumps({n: i for i, n in enumerate(order, 1)}, indent=2) + "\n",
+                                         encoding="utf-8", newline="")
+    print("PASS column, type, NOT NULL, CHECK, unique and foreign-key checks")
+    for label, _ in business_checks(schema, data):
+        print(f"PASS {label}")
+    print(f"Wrote {len(files)} CSV files, {sum(map(len, data.values()))} rows.")
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ For every request to write or change code, read `.agents/skills/ponytail/SKILL.m
 ## 1. Project
 
 - Product: `WeaveLink`, team `Group B`, course DBIZ3, VJCBI College, Foreign Trade University.
-- Current step: R4 synthetic Customer/Staff order lifecycle and assigned-Sales access have Preview evidence; R3 acceptance gates and R5–R8 remain open. Payment is internally simulated; email remains owner-deferred. Read the current handoff in `docs/build/development-plan.md` before choosing the next slice.
+- Current step: R0–R9 are built; R10 (integration, regression and handover) is in progress. Payment is internally simulated; the only business emails are order placed and delivery verified. Read the current handoff in `docs/build/development-plan.md` before choosing the next slice.
 - Source of truth for approved product requirements: `docs/prd.md` (MVP scope) and `docs/spec/` (Spec Document from Session 4).
 - Implementation stack, roadmap, current tasks and evidence belong in `docs/build/development-plan.md` and `docs/build/build-log.md`. Do not create a root `specs/` folder or duplicate baseline specifications.
 - Source of truth for data: `data/` (data model and seed package from Session 5).
@@ -36,7 +36,7 @@ For every request to write or change code, read `.agents/skills/ponytail/SKILL.m
 
 ## 4. Hard rules
 
-1. Never edit files under `docs/spec/` or `data/` unless the human asks for that exact change in the current prompt.
+1. Never edit files under `docs/spec/` or `data/` unless the human asks for that change in the current prompt. A requested spec sync (`docs/build/spec-sync-runner.md`) or applying owner answers from `docs/build/spec-sync.md` counts as asking, for the files those tasks name.
 2. Follow the approved written requirements; never invent business rules. If business requirements conflict, or an essential business rule is missing or ambiguous, stop the affected work, cite the relevant documents and ask the human to decide. Resolve routine technical details independently within those requirements.
 3. Never put real personal data in the repository. Seed data is synthetic only.
 4. Never write secrets (API keys, passwords, tokens) into any file. Secrets live in `.env`, which is git-ignored.
@@ -49,9 +49,9 @@ For every request to write or change code, read `.agents/skills/ponytail/SKILL.m
 
 | Path | Owner | Content |
 |---|---|---|
-| `docs/prd.md` | humans | Approved MVP scope and PRD (read-only for agents) |
-| `docs/spec/` | humans | Module and screen specifications (read-only for agents) |
-| `data/` | humans | Data model, seed generator, seed files (read-only for agents) |
+| `docs/prd.md` | humans | Approved MVP scope and PRD (read-only for agents except under rule 1) |
+| `docs/spec/` | humans | Module and screen specifications (read-only for agents except under rule 1) |
+| `data/` | humans | Data model, seed generator, seed files (read-only for agents except under rule 1) |
 | `docs/env/` | humans | Environment Readiness Report |
 | `.specify/` | Spec Kit | Templates, scripts, constitution |
 | `.agents/` | AI coding agent | Workspace rules and Spec Kit skills |
@@ -62,7 +62,7 @@ For every request to write or change code, read `.agents/skills/ponytail/SKILL.m
 ## 5.1 Requirements and feature documents
 
 - Read `docs/prd.md` and the relevant files in `docs/spec/` before specifying or implementing a product feature.
-- Keep approved baseline requirements in `docs/prd.md` and `docs/spec/` unchanged unless the human explicitly requests a change to those files.
+- Keep approved baseline requirements in `docs/prd.md` and `docs/spec/` unchanged unless the human explicitly requests a change to those files (rule 1).
 - Use `docs/build/development-plan.md` for current decisions, roadmap, source references, active tasks, test plans and unresolved decisions; append execution history, actual test results and evidence to the shared `docs/build/build-log.md`. Do not duplicate run-by-run history in the plan. Requirements still come from `docs/spec/`, data from `data/`, and MVP release priorities from `docs/prd.md`.
 - Build the full specified system, including post-MVP features. MVP-only behavior must be distinguished from full-system rules and existing accepted snapshots must be preserved.
 - `.specify/` and the installed Spec Kit skills are retained reference tooling. Their default `specs/`, snapshot and multi-document generation workflow is retired for this project. Adapt useful planning/test-first steps to the consolidated plan; do not run legacy generators or `tools/start_feature.py` to create feature folders.

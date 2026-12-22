@@ -1,0 +1,2 @@
+interaction_id,consultation_id,actor_staff_id,occurred_at,interaction_type,channel,summary,created_at
+fb2973c0-cfaa-5f12-8e4b-19259d7197e7,0ca464b7-d8d8-5843-aea8-4eb5f9b65ca1,b8c0deb3-118f-5bca-9b2c-b919fc03dc6a,2026-11-04T02:00:00Z,DesignDiscussion,Zalo,Synthetic discussion of the imported design.,2026-11-04T02:00:00Z

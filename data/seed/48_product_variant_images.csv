@@ -1,0 +1,3 @@
+product_id,material_profile_id,color_name,asset_id,generated,side,print_frame
+5c164018-f3c8-5a17-a8ac-71770c0d0e75,ce487a14-5588-5be2-8000-3e50237a57ac,White,4174b6be-7a59-550d-a0fe-98da7513266e,false,Back,"{""origin"":[0.3,0.25],""u"":[0.4,0],""v"":[0,0.45]}"
+5c164018-f3c8-5a17-a8ac-71770c0d0e75,ce487a14-5588-5be2-8000-3e50237a57ac,White,207d3905-0176-52c3-b495-711ee59ad1b2,false,Front,"{""origin"":[0.3,0.25],""u"":[0.4,0],""v"":[0,0.45]}"

@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-12](../specs/spec-MFG-12.md) |
 | Route | `/system/configuration` (menu "Configuration") |
 | Mockup image | img/S49-01-system-configuration.png |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2); spec sync 2 (2026-12-22, Claude for Long): fixed policies section hidden (C-14) |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2); spec sync 2 (2026-12-22, Claude for Long): fixed policies section hidden (C-14); owner answers 2026-12-22 (C-07, C-14) |
 
 
 ## 1. Purpose
@@ -29,12 +29,11 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
 | 1 | Heading | Heading | "System / Configuration"; "System Configuration"; "Active version {n}"; "View logs" | Yes | — |
-| 2 | Editable settings | Form | Suggested Complex design fee (VND) (pre-fills the Sales Admin fee prompt for new Complex assessments; Simple stays 0 VND); Public phone number and Public address (shown on the Storefront contact page and footer; empty hides it); Shipping per new quote (VND) | Yes | Integers ≥ 0; text limits per MFG-12. |
-| 3 | Provider references | Fieldsets | SMTP and VNPay: status, "Replacement environment reference" (placeholder `WEAVELINK_SMTP_REF_PRIMARY` / `WEAVELINK_VNPAY_REF_PRIMARY`), "Remove this reference" | No | Neither provider is used by the website (C-14). |
-| 4 | Your current password | Input | Required to save | Yes | 401 `AUTHENTICATION_FAILED` when wrong. |
-| 5 | Save settings | Submit | "Saved as version {n}. Sales Admins and System Admins were notified." | — | "No changes to save."; 409 `VERSION_CONFLICT`. |
-| 6 | Fixed policies | — | Not shown since 2026-12-22 (owner answer to C-14): the section described the retired v4.2 flexible policy. Production policy lives with Sales Admin (MFG-10, S46). | — | — |
-| 7 | Backup and restore | Text | "Backups and restore are not available: the current Supabase plan has no point-in-time recovery (MFG-12 FR-003–005)." | Yes | — |
+| 2 | Editable settings | Form | Suggested Complex design fee (VND) (pre-fills the Sales Admin fee prompt for new Complex assessments; Simple stays 0 VND); Public phone number, Public address and Public email (optional) (shown on the Storefront Home, Contact page and footer; empty hides it); Shipping per new quote (VND) | Yes | Integers ≥ 0; text limits per MFG-12; public email a valid address of at most 254 characters. |
+| 3 | Your current password | Input | Required to save | Yes | 401 `AUTHENTICATION_FAILED` when wrong. |
+| 4 | Save settings | Submit | "Saved as version {n}. Sales Admins and System Admins were notified." | — | "No changes to save."; 409 `VERSION_CONFLICT`. |
+| 5 | Fixed policies | — | Not shown since 2026-12-22 (owner answer to C-14): the section described the retired v4.2 flexible policy. Production policy lives with Sales Admin (MFG-10, S46). | — | — |
+| 6 | Backup and restore | Text | "Backups and restore are not available: the current Supabase plan has no point-in-time recovery (MFG-12 FR-003–005)." | Yes | — |
 
 ## 4. States
 
@@ -63,13 +62,14 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 ### Acceptance scenarios
 
 1. Saving with a wrong password is refused and nothing changes.
-2. Clearing the public phone hides it on the Storefront footer.
+2. Clearing the public phone hides it on the Storefront Home, Contact page and footer.
+3. When the configuration cannot be read, the Storefront shows the built-in fallback contacts.
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-12 | Versioned configuration and backup status. |
+| MFG-12 | Versioned configuration and backup status. SMTP and VNPay references are not shown or accepted; order emails use server environment variables and old stored values are ignored (C-14). |
 
 ## 8. Responsive and accessibility notes
 
@@ -79,7 +79,7 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | Fixed policies still show the retired v4.2 flexible policy, and SMTP/VNPay references are editable though unused; see C-14 in `docs/build/spec-sync.md`. | No | Partly resolved 2026-12-22: the fixed-policies section is hidden; the SMTP/VNPay references remain editable (MFG-12 open question 4). |
+| 1 | Fixed policies showed the retired v4.2 flexible policy and SMTP/VNPay references were editable though unused (C-14). Owner answers 2026-12-22: the fixed-policies section is hidden and the SMTP/VNPay references are removed. | No | Resolved |
 
 ## Completion checklist
 

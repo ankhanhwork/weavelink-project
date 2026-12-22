@@ -215,11 +215,11 @@ Checked 2026-12-22 against `4a17a2ec` by reading code, specs and scripts. None o
 
 | Item | Problem | Action before use |
 |---|---|---|
-| [SYS-INT-002.mjs](../../tests/integration/SYS-INT-002.mjs) | Expects a new order in `AwaitingDigitalApproval` and calls `approve-digital`; new orders now start at `DigitalDesignApproved` or `PendingContract`. Orders with a sample record now cancel by pay-then-confirm | Rewrite to revision 2 of the case |
-| [SYS-INT-003.mjs](../../tests/integration/SYS-INT-003.mjs) | Calls `approve-digital` before the sample | Remove that step |
+| [SYS-INT-002.mjs](../../tests/integration/SYS-INT-002.mjs) | Expects a new order in `AwaitingDigitalApproval` and calls `approve-digital`; new orders now start at `DigitalDesignApproved` or `PendingContract`. Orders with a sample record now cancel by pay-then-confirm | Script rewritten to revision 2 on 2026-12-22; not run yet |
+| [SYS-INT-003.mjs](../../tests/integration/SYS-INT-003.mjs) | Calls `approve-digital` before the sample | Step removed on 2026-12-22; not run yet |
 | [sys-e2e-001.e2e.mjs](../../tests/e2e/sys-e2e-001.e2e.mjs) | Calls `approve-digital` and cancels a Confirmed order directly; a paid order now needs a cancellation request | Rewrite to revision 2 |
-| [sys-e2e-002.e2e.mjs](../../tests/e2e/sys-e2e-002.e2e.mjs) | Follows the share / revise / approve loop retired on 2026-12-20 (MFG-05 FR-017, 018, 021) | Rewrite to revision 2 |
+| [sys-e2e-002.e2e.mjs](../../tests/e2e/sys-e2e-002.e2e.mjs) | Follows the share / revise / approve loop retired on 2026-12-20 (MFG-05 FR-017, 018, 021) | Script rewritten to revision 2 on 2026-12-22; run-006 stopped at the fee assessment (503, fixed since); not rerun |
 | [SYS-INT-001.mjs](../../tests/integration/SYS-INT-001.mjs) | Cancels a request while `FeeProposed`. Free cancellation is now refused when a staff member is assigned | Run once and compare with MFG-06 BR-013 |
 | [staff-accessibility](../../tests/e2e/staff-accessibility.e2e.mjs) and [quote-history](../../tests/e2e/quote-history.e2e.mjs) browser tests | Not mapped to a case ID of their own | Record their runs under ST-UI and ST-UAT-005 |
-| No automated test | MFG-03 FR-009, MFG-04 FR-028 (menu only), MFG-09 FR-007, MFG-10 FR-006 | Covered manually by ST-INT-006, ST-SEC-003, SYS-E2E-005 |
+| Automated tests added 2026-12-22 | MFG-03 FR-009, MFG-04 FR-028, MFG-09 FR-007, MFG-10 FR-006 | Also covered manually by ST-INT-006, ST-SEC-003, SYS-E2E-005 |
 | Open decisions | BUG-30 and BUG-44 wording, spec-sync C-05 (S57), C-07 (contact details), C-21 (database and repository migrations differ) | Block only the affected checks and record BLOCKED |

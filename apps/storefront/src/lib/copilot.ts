@@ -203,8 +203,7 @@ export async function copilot(request:Request) {
         else {
           answer=language==="vi"?"Mình hỗ trợ câu hỏi về Dony và mua sắm quần áo.":"I can help with shopping for garments and questions about Dony.";
           if(history.slice(-3).filter(x=>x.outOfScope).length===3){
-            const {phone}=await companyContacts();
-            const email=process.env.WEAVELINK_PUBLIC_CONTACT_EMAIL;
+            const {phone,email}=await companyContacts();
             answer+=` Dony: ${[phone,email].filter(Boolean).join(" · ")}`;
           }
         }

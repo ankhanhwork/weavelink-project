@@ -9,14 +9,14 @@
 | Belongs to module | [MFG-02](../specs/spec-MFG-02.md) |
 | Route | `/profile` on the storefront ("My info") and on the staff portal |
 | Mockup image | img/S11-01-profile.png |
-| Status | Resolved implementation specification; synced with the website 2026-12-22 |
+| Status | Resolved implementation specification; synced with the website 2026-12-22; owner answers 2026-12-22 (C-09) |
 
 
 ## 1. Purpose
 
 **Shown when:** A signed-in user opens their own profile from the account menu. Both portals use the same profile API (MFG-02) and the same session-owner rule.
 
-- **Storefront ("My info")**: the Customer edits the full name; email is read-only (customers cannot change email, MFG-02 US-3.4); account type is shown; Change password and Sign out are on the page.
+- **Storefront ("My info")**: the Customer edits the full name; email is read-only (customers cannot change the account email on the website; they contact Dony, MFG-02 US-3.4); account type is shown; Change password and Sign out are on the page.
 - **Staff portal ("Profile")**: the employee edits the full name, sees all roles, and requests an email change that Supabase Auth confirms by email; Change password is on the page; sign-out is in the header account menu.
 
 **The user leaves this screen when:** They open Change password (S12), sign out, or follow another menu route.
@@ -70,7 +70,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 |---|---|---|
 | SR-001 | The server reads and changes only the session owner's profile; a submitted user ID is ignored. | MFG-02 FR-001 |
 | SR-002 | Mutations carry `expected_version`; stale versions return 409. | MFG-02 BR-006 |
-| SR-003 | Email change is available only on the staff portal (MFG-02 BR-003); see spec-sync C-09. | MFG-02 |
+| SR-003 | Email change is available only on the staff portal (MFG-02 BR-003); a Customer contacts Dony (owner answers 2026-12-22, C-09). | MFG-02 |
 | SR-004 | Roles are read-only here; roles are managed on S48. | MFG-03 |
 
 ### Acceptance scenarios

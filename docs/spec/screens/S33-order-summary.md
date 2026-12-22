@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-06](../specs/spec-MFG-06.md) |
 | Route | `/orders/summary?quote_id={id}` |
 | Mockup image | `img/S33-01-order-summary.png` |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2). Updated 2026-12-22 by Claude (spec sync 2, for Long): checkout layout, quote panel, next steps without a digital approval, logo print check, Dony-priced quotes. |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). Updated 2026-12-22 by Claude (spec sync 2, for Long): checkout layout, quote panel, next steps without a digital approval, logo print check, Dony-priced quotes. spec sync 3 (code at `4a17a2ec`, 2026-12-22): sleeve images, size order. |
 
 
 ## 1. Purpose
@@ -29,7 +29,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
 | 1 | Heading | Heading | Breadcrumb "My orders / Order Summary", kicker "My account", "Order Summary"; "Check your design, contract and delivery details before placing your order." (revision: "Revised Sample Quote", "Review the server-calculated quote before applying the new design to this order.") | Yes | — |
-| 2 | 1 {Product name} | Section | Front and back images (for a design delivered by Dony, the delivered mockup images), Fabric, Fabric colour, Print method, Print side; Quantities; Physical sample (None, Requested, Required); Production terms ("Standard: 7 calendar days from verified deposit", the batch line "Batch {target} · Free registration. Delivery is an estimate until the batch closes.", or legacy flexible terms) | Yes | — |
+| 2 | 1 {Product name} | Section | Front and back images (for a design delivered by Dony, the delivered mockup images) and, when a polo design prints on a sleeve, left and right sleeve images; Fabric, Fabric colour, Print method, Print side; Quantities (sizes from smallest to largest); Physical sample (None, Requested, Required); Production terms ("Standard: 7 calendar days from verified deposit", the batch line "Batch {target} · Free registration. Delivery is an estimate until the batch closes.", or legacy flexible terms) | Yes | — |
 | 3 | 2 Information printed in the contract | Facts | Buyer; Company name / Full name; Tax ID; Registered business address / Contract address; Contract signer; Phone or Zalo; Email; "Edit contract details" | Yes | — |
 | 4 | Citizen ID number (CCCD) * | Input | Individual only; "12 digits, used only in your contract. No photo is needed." | Yes (Individual) | "Enter the 12 digits on your citizen ID card." Sent only with Place order; never prefilled or stored on the quote. |
 | 5 | 3 Delivery | Facts | Recipient ("(you)" when it is the buyer), Recipient phone, Delivery address; "Edit delivery details" | Yes | — |

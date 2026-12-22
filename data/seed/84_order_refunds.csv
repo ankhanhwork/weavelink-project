@@ -1,0 +1,2 @@
+refund_id,order_id,payment_attempt_id,amount_vnd,status,requested_by_user_id,requested_at,settled_by_user_id,settled_at,failure_reason
+1b872975-9caf-5511-ba97-c33537bef9c1,b7505d2c-f1f8-5a3f-a187-6868cd79386c,1bd422b9-d07e-5a5b-9fd8-e727e0903937,2719500,Succeeded,a665a2e5-2dbb-56ec-8336-85275742d2d3,2026-11-23T03:00:00Z,a665a2e5-2dbb-56ec-8336-85275742d2d3,2026-11-23T05:00:00Z,
