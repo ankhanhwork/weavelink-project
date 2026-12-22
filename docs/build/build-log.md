@@ -8553,3 +8553,10 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Rolled-back access check as `weavelink_orders`: another account, no account and the Sales role each saw 0 rows, and writing for another account was refused (42501). This replaced `supabase/tests/analytics_conversations.sql`, which was not run.
 - Fixed the panel being cut on the left by the page scrollbar on windows up to 900 px wide.
 - Service usage: two n8n executions with one model call each; remaining allowance not checked. Two test chats remain in the Sales Admin demo account. Production is not deployed.
+
+## 2026-12-22 16:53 +07:00 · ak / Claude Code · dev · Spec MFG-11 v1.7 synced with the Analytics assistant (T11-4)
+
+- At the owner's request, updated `docs/spec/specs/spec-MFG-11.md` to v1.7: chats saved per account with Chat history and New chat (US-4.7, US-4.8, 5.7, D-04, entities, SC-002, SC-009); supported plan reports and their limits (5.5); proposal confirmation, follow-ups and the FR-005 contract (5.1); the model selects topics or proposes a plan and receives no metric values (section 1, 4.1, 4.2, 5.5).
+- Added open question 5: saved chats have no expiry or delete action. Recorded that redaction covers only email addresses and phone-like numbers.
+- Checks: compared with the current code; both Mermaid diagrams parse; table column counts match. Documentation only, so application tests were not rerun. No service usage.
+- Remaining: `S47-analytics.md`, `architecture/sequence.md`, `architecture/context.md`, `architecture/system-configuration.md`, `function-list.md` and the data model still describe the earlier behavior or omit `analytics_conversations`; they were outside this request.
