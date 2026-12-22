@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {isLogoSvg,suggestColours,mainColours} from '../packages/domain/design/vector.ts';
+import {traceLogo} from '../apps/storefront/src/lib/logo-vector.ts';
+const sharp=createRequire(new URL('../apps/storefront/package.json',import.meta.url))('sharp');
+const art='<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><circle cx="110" cy="150" r="90" fill="#d02020"/><circle cx="110" cy="150" r="40" fill="#ffffff"/><rect x="230" y="60" width="140" height="180" fill="#103080"/></svg>';
+const raw=async(input,size)=>{const {data,info}=await sharp(input,size).ensureAlpha().raw().toBuffer({resolveWithObject:true});return {data:new Uint8ClampedArray(data),width:info.width,height:info.height};};
+test('a flat logo becomes a small SVG that redraws the same colours and transparency at a larger size',async()=>{
+ const image=await raw(Buffer.from(art)),best=suggestColours(image.data,image.width);
+ assert.deepEqual(best,{count:3,photo:false});
+ const svg=traceLogo(image,best.count);assert.ok(isLogoSvg(svg));assert.ok(svg.length<20000);
+ const big=await raw(await sharp(Buffer.from(svg),{density:144}).resize(1600,1200).png().toBuffer());
+ const at=(x,y)=>[...big.data.slice((y*1600+x)*4,(y*1600+x)*4+4)];
+ for(const [x,y,want] of [[440-260,600,[208,32,32,255]],[440,600,[255,255,255,255]],[1200,600,[16,48,128,255]]])at(x,y).forEach((v,i)=>assert.ok(Math.abs(v-want[i])<=4,`${x},${y}: ${at(x,y)}`));
+ assert.equal(at(20,20)[3],0);
+});
+test('an AI redraw gets the original brand colours back, and only for close matches',async()=>{
+ const svg=traceLogo(await raw(Buffer.from(art)),3,[[200,45,45],[210,34,34],[0,200,0]]);
+ assert.ok(svg.includes('#d22222'));assert.ok(svg.includes('#103080'));assert.ok(svg.includes('#ffffff'));assert.ok(!svg.includes('#d02020'));
+});
+test('soft edges of a blurry logo do not become extra colours, and noise reads as a photo',async()=>{
+ const blurry=await sharp(await sharp(Buffer.from(art)).flatten({background:'#fff'}).resize(100).jpeg({quality:70}).toBuffer()).resize(1200,900).png().toBuffer(),image=await raw(blurry);
+ assert.equal(suggestColours(image.data,image.width).count,3);
+ let seed=7;const noise=new Uint8ClampedArray(200*200*4).map((_,i)=>i%4===3?255:(seed=(seed*1103515245+12345)&0x7fffffff)>>16&255);
+ assert.deepEqual(suggestColours(noise,200),{count:8,photo:true});
+ assert.deepEqual(mainColours(new Uint8ClampedArray(16),2,3).colours,[]);
+ assert.throws(()=>traceLogo({data:new Uint8ClampedArray(400),width:10,height:10},3),/empty/);
+});
+test('only the exact shape the tool writes is accepted as a vector file',()=>{
+ const good='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path fill="#ff0000" stroke="#ff0000" fill-rule="evenodd" stroke-linejoin="round" d="M 0 0 L 5 5 Z"/></svg>';
+ assert.ok(isLogoSvg(good));
+ for(const bad of ['',good.replace('<path','<script>alert(1)</script><path'),good.replace('fill-rule','onload="x()" fill-rule'),good.replace('"M 0 0 L 5 5 Z"','"M 0 0" href="https://evil.example"'),good.replace('viewBox','onload="x" viewBox'),good.replace('</svg>','<image href="x"/></svg>'),good+'<!-- -->','<?xml version="1.0"?>'+good,good.replace('Z"/>','Z"/>'+' '.repeat(2097152))])assert.equal(isLogoSvg(bad),false,bad.slice(0,120));
+});

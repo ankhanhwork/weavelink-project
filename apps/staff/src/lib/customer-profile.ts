@@ -2,7 +2,7 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { withAuthConnection, withCatalogConnection, withOrdersConnection } from "@weavelink/auth/orders-db";
 import { readSessionToken, tokenHash } from "@weavelink/auth/security";
-import { readStorageImage } from "@weavelink/auth/storage";
+import { readStorageImage, vectorDownload } from "@weavelink/auth/storage";
 import { failure } from "@weavelink/auth/server";
 import { uuid } from "./product-input.ts";
 
@@ -84,7 +84,7 @@ export async function customerProfile(cookie: string | null, id: string) {
     const designs = (await c.query(`select d.design_id,d.product_id,d.status,d.current_version,d.created_at,d.updated_at,d.source_design_request_id,
         v.source,v.review_state,v.configuration_json,p.name as product_name,
         (select m.name from app_private.print_methods m where m.print_method_id::text=v.configuration_json->>'print_method') as print_method,
-        coalesce((select jsonb_agg(jsonb_build_object('asset_id',a.asset_id,'side',a.side,'x_mm',a.x_mm,'y_mm',a.y_mm,'width_mm',a.width_mm,'height_mm',a.height_mm) order by a.placement_id)
+        coalesce((select jsonb_agg(jsonb_build_object('asset_id',a.asset_id,'side',a.side,'x_mm',a.x_mm,'y_mm',a.y_mm,'width_mm',a.width_mm,'height_mm',a.height_mm,'vector',exists(select 1 from app_private.assets s where s.asset_id=a.asset_id and s.vector_asset_id is not null)) order by a.placement_id)
           from app_private.design_placements a where a.design_version_id=v.design_version_id),'[]') as placements,
         coalesce((select jsonb_agg(jsonb_build_object('side',pa.side,'width_mm',pa.width_mm,'height_mm',pa.height_mm)) from app_private.print_areas pa where pa.product_version_id=v.product_version_id),'[]') as areas,
         coalesce((select jsonb_agg(jsonb_build_object('side',vi.side,'asset_id',vi.asset_id,'frame',vi.print_frame))
@@ -108,14 +108,17 @@ export async function customerDesignImage(request: Request, customerId: string, 
     if (![customerId, designId, assetId].every(v => uuid.test(v))) return failure(404, "NOT_FOUND", "Image not found.");
     const actor = await staffActor(request.headers.get("cookie"));
     if (!await asOrdersActor(actor, c => canOpen(c, actor, customerId))) return failure(404, "NOT_FOUND", "Image not found.");
-    const asset = await asCustomerDesigns(customerId, async c => (await c.query(`select a.storage_key,a.size_bytes,a.mime_type from app_private.assets a
+    const vector = new URL(request.url).searchParams.get("format") === "svg";
+    const asset = await asCustomerDesigns(customerId, async c => (await c.query(`select f.storage_key,f.size_bytes,f.mime_type from app_private.assets a
+      join app_private.assets f on f.asset_id=${vector ? "a.vector_asset_id" : "a.asset_id"}
       where a.asset_id=$3 and exists(select 1 from app_private.designs d join app_private.design_versions v on v.design_id=d.design_id
         join app_private.design_placements pl on pl.design_version_id=v.design_version_id
         where d.design_id=$2 and d.customer_id=$1 and pl.asset_id=a.asset_id and ${visibleVersion})`,
       [customerId, designId, assetId])).rows[0])
       // Garment photos are public catalog images, read the same way the Storefront catalog reads them.
-      ?? await withCatalogConnection(async c => (await c.query(`select a.storage_key,a.size_bytes,a.mime_type from app_private.assets a
-        where a.asset_id=$1 and exists(select 1 from app_private.product_variant_images vi where vi.asset_id=a.asset_id and vi.print_frame is not null)`, [assetId])).rows[0]);
+      ?? (vector ? undefined : await withCatalogConnection(async c => (await c.query(`select a.storage_key,a.size_bytes,a.mime_type from app_private.assets a
+        where a.asset_id=$1 and exists(select 1 from app_private.product_variant_images vi where vi.asset_id=a.asset_id and vi.print_frame is not null)`, [assetId])).rows[0]));
+    if (vector) return asset ? await vectorDownload(asset.storage_key, asset.size_bytes) : failure(404, "NOT_FOUND", "Image not found.");
     const mime = asset && ({ PNG: "image/png", JPEG: "image/jpeg", WebP: "image/webp" } as Record<string, string>)[asset.mime_type];
     if (!mime) return failure(404, "NOT_FOUND", "Image not found.");
     const bytes = await readStorageImage(asset.storage_key);
