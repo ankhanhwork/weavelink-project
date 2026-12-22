@@ -18,8 +18,8 @@ const Chapter = ({ n, name, dark }: { n: string; name: string; dark?: boolean })
 
 
 function SceneArrow({ step, label }: { step: -1 | 1; label: string }) {
-  return <button type="button" data-scene-step={step} aria-label={label} className="grid size-11 place-items-center rounded-full bg-paper/10 text-paper ring-1 ring-paper/40 transition-colors hover:bg-thread hover:text-ink focus-visible:bg-thread focus-visible:text-ink">
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
+  return <button type="button" data-scene-step={step} aria-label={label} className="grid size-9 min-h-0 place-items-center rounded-full bg-paper/10 text-paper ring-1 ring-paper/40 transition-colors hover:bg-thread hover:text-ink focus-visible:bg-thread focus-visible:text-ink">
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-none stroke-current stroke-2" strokeLinecap="round" strokeLinejoin="round">
       <path transform={step === -1 ? "rotate(180 12 12)" : undefined} d="M5 12h14M13 6l6 6-6 6" />
     </svg>
   </button>;
