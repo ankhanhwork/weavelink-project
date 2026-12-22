@@ -9020,3 +9020,10 @@ Verification on the integrated branch: workspace typecheck and production builds
 - [SF-UAT-007 run-002](../testing/test_evidence/storefront/04_uat/SF-UAT-007_individual-order-and-cancel/run-002_2026-12-22/result.md) PASS at `ae495c86`: the member typed the invented citizen ID, SO-2026-0140 was created and cancelled at once with nothing charged. Member acceptance pending.
 - Updated the Storefront register and report, the QA tracker and the development plan. No application code changed. Services: shared Supabase through the local app and read-only MCP queries.
 - Remaining Storefront UAT: SF-UAT-002 (real mailbox), an optional rerun of SF-UAT-006 (owner approval for a Completed order) and member acceptance.
+
+## 2026-12-22 23:35 +07:00 · Thanh / Codex · dev-thanh-staff-uat-followup · Staff Cycle 5 follow-up
+
+- [Staff results](../testing/test_evidence/staff/test_report.md#staff-follow-up-on-9bbd7c8c) on 9bbd7c8c. 27 PASS, 1 FAIL, 2 BLOCKED over 30 selected IDs. Both builds, typecheck, 581/581 tests, 17 mapped groups, five developer UAT journeys and 24 viewport checks passed. S57 now redirects. ST-INT-005 passed in isolated PostgreSQL. No application changes.
+- Updated both case registers, Staff report and bug register, system report, QA tracker, development plan and this log. Added 30 result files, 25 masked screenshots and one scan summary.
+- Supabase connector read-only project and login-window checks. Demo logins, report reads and saved Analytics chat via local apps. No shared product, category, order or payment writes. Local category and conversation test transactions rolled back. Stopped local test servers. User approved Analytics AI. Initial 12 days, 145/1000 executions used, USD 0.68 left. Ten provider-bound prompts including one repeat, exact billed executions and credit unknown. No workflow changes.
+- Open BUG-73 after one failed stage-count check and a passing repeat. Preserve BUG-72 Resolved for the independent tester. Complete ST-SEC-003 fixtures and ST-AI-002 with a second Sales Admin. Lead to confirm ST-UI-005. Shared cases and member acceptance are tracked separately.
