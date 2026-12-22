@@ -149,7 +149,7 @@ For MFG-11/F-DA-004, expose committed `contract_ready` and `contract_signed` evi
 | --- | --- | --- | --- |
 | S43 | Contract list and templates, `/admin/contracts` (Sales read-only: `/consultant/contracts`) | Could | Module screen |
 | S44 | Create contract template, `/admin/contracts/templates/new` | Could | Module screen |
-| S45 | Edit contract template with PDF preview and version history, `/admin/contracts/templates/{id}` | Could | Module screen |
+| S45 | Edit contract template with PDF preview and version history, `/admin/contracts/templates/{id}/edit` (Sales read-only: `/consultant/contracts/templates/{id}`) | Could | Module screen |
 | S39 | Contract generation on the case page Order tab; contract detail `/admin/contracts/{contractId}` | Must | Module screen |
 | S38 | Customer contract review/signature: Contract section of `/orders/{id}` | Must | Module screen |
 | S13 | Notifications | Must | Shared notification screen |

@@ -7,7 +7,7 @@
 | Actor | Sales Admin |
 | Priority | Could (MVP) |
 | Belongs to module | [MFG-08](../specs/spec-MFG-08.md) (Sales pipeline, CRM); MFG-05 design data and MFG-06 order status are projected read-only. |
-| Route | `/admin/pipeline?model=&view=board|table&q=&order_status=&product=&from=&to=&stage=&period=&owner=&awaiting=&due_missing=&page=`. `/admin/orders` and `/admin/orders/{id}` redirect here (List view, or `?order={id}`). Opening a card goes to the case page S54. |
+| Route | `/admin/pipeline?model=&view=board\|table&q=&order_status=&product=&from=&to=&stage=&period=&owner=&awaiting=&due_missing=&page=`. `/admin/orders` and `/admin/orders/{id}` redirect here (List view, or `?order={id}`). Opening a card goes to the case page S54. |
 | Mockup image | img/S27-01-admin-sales-pipeline.png (Board); img/S27-02-pipeline-list.png (List); img/S27-03-assign-lead.png (Assign popup); img/S27-04-lead-admin-review.png (Detail panel, Admin Reviews); img/S27-05-design-assessment.png (Detail panel, design request assessment) |
 | Status | Synced with the website 2026-12-22 (spec-sync step 2). Replaces the earlier detail-panel design: lead and order details now open on the case page S54. |
 

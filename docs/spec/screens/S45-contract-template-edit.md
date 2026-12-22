@@ -4,81 +4,77 @@
 |---|---|
 | Screen ID | `S45` |
 | Screen name | Contract Template Edit |
-| Actor | Sales Admin |
-| Priority | Could (MVP) |
+| Actor | Sales Admin; Sales (read-only view) |
+| Priority | Could |
 | Belongs to module | [MFG-09](../specs/spec-MFG-09.md) |
-| Route | `/admin/contracts/templates/{template_id}/edit` |
+| Route | Sales Admin: `/admin/contracts/templates/{template_id}/edit`; Sales: `/consultant/contracts/templates/{template_id}` (read-only) |
 | Mockup image | img/S45-01-contract-template-edit.png |
-| Status | Resolved implementation specification |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). |
 
 
 ## 1. Purpose
 
-**Shown when:** The Sales Admin edits a template by creating a new version. Existing contracts retain the exact template version and rendered snapshot they used. All identifiers and permissions come from the server session; list filters are allowlisted and recoverable failures preserve entered values.
+**Shown when:** The Sales Admin opens Edit on a template in [S43](S43-contract-templates.md), or a Sales opens View. The page edits the template as new versions, previews the real PDF, and shows the version history.
 
-**The user leaves this screen when:** An authorized action in section 5 succeeds, the user follows a role-allowed global route, or they return to the validated originating route.
+**The user leaves this screen when:** They return to Contracts.
 
 ## 2. Mockup
 
-![Screen mockup](img/S45-01-contract-template-edit.png)
+![S45 screen mockup](img/S45-01-contract-template-edit.png)
 
-The mockup illustrates the defined workflow. Fictional sample values do not replace the field, lifecycle and release-scope rules below.
+The image is historical.
 
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Screen heading | Heading | Contract Template Edit | Yes | Static route title. |
-| 2 | Route | Navigation target | /admin/contracts/templates/{template_id}/edit | Yes | Access checked on server. |
-| 3 | template_id / current version | Field / control | UUID plus read model | As specified | Load Dony name, structured body, status and version before editing. |
-| 4 | new template_body | Field / control | safe text and allowlisted placeholders | As specified | new template_body: safe text and allowlisted placeholders; creates immutable new version. |
-| 5 | expected_version | Field / control | required integer | As specified | Stale save returns 409; previous immutable versions remain linked to existing contracts. |
-| 6 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 422 invalid fields; 409 stale/duplicate; 429 rate limit; 503 dependency failure |
-| 7 | Save new version | Action | Check expected_version and create immutable version. | Available when authorized | Destination: S43 templates tab |
-| 8 | Publish version | Action | Activate the validated new version for future contracts. | Available when authorized | Destination: S43 templates tab |
-| 9 | Archive template | Action | Disable future use; preserve versions referenced by contracts. | Available when authorized | Destination: S43 templates tab |
-| 10 | Cancel | Action | Discard edits. | Available when authorized | Destination: S43 templates tab |
+| 1 | Template name | Input | "Template name *" | Yes | Required. |
+| 2 | Contract language | Radio | English / Tiếng Việt: "The whole PDF (order summary, payment, signatures and these terms) is printed in this language. It cannot be changed later." | Yes (new only) | Fixed after creation: "The language is fixed for this template. Create another template for the other language." |
+| 3 | Contract terms · page 2 onwards | Rich text | Starts with "ARTICLE 1. PARTIES"; note "Page 1 of the contract is filled automatically from the order (parties, products, amounts, payment). This template is the contract terms, printed from page 2, followed by the confirmation block." | Yes | Valid terms required for preview and save. |
+| 4 | Placeholders | Chip list | "Click to insert at the cursor. Values come only from the order, customer and address snapshots, in the template's language." | No | Allowlisted placeholders only. |
+| 5 | PDF preview | Embedded PDF | Real PDF rendered with "Fixed sample data · SO-MAU-0001", watermark "PREVIEW" / "BẢN XEM TRƯỚC"; "Open PDF in new tab"; "Preview with" | — | "Choose the contract language to see the PDF."; "Enter a name and valid contract terms to see the PDF."; "The PDF is loading… Please wait a few seconds."; "PDF preview failed." |
+| 6 | Save as v{n+1} | Button | "Saving creates v{n+1}. Publish it to use it for new contracts."; "Saved · v{n}" | — | Every save is a new version; nothing is overwritten. |
+| 7 | Publish v{n} | Button | "Save the new version before publishing."; "The latest version is published." | — | — |
+| 8 | Version history | List | Versions with date, "Renamed: …", "Restored from v{n}"; View ("Viewing v{n} from {date} (read-only)", "Back to latest v{n}", "Back to my edits"); Restore (confirm "Restore v{n} as new version v{m}? History is kept; publish it afterwards to use it for new contracts.") | Yes | Contracts keep the version they were generated with. |
+| 9 | Read-only notice | Text | Sales: "Read-only. Only Sales Admin can create or edit templates." | Sales | — |
 
 ## 4. States
 
-**Loading, access, errors and retry:** Show a labelled Loading state while reads resolve. A missing or inaccessible route returns a safe 401/403/404 without disclosing protected records. Error states show the API code, message, field_errors and request_id while preserving safe input. Retry transient reads; retry a mutation only with the original idempotency key and identical payload. Preserve safe user input after recoverable failures.
-
 | State | What the user sees | Trigger |
 |---|---|---|
-| Empty | Not applicable to this single-record route; a missing or inaccessible record uses Forbidden/not found. | The route identifies one record. |
-| Success | Refresh the committed Contract Template Edit data and show the next action permitted by its lifecycle and actor. | Valid action commits |
-| Conflict | The Contract Template Edit data or lifecycle changed concurrently; reload authoritative state and do not replay a stale mutation. | Stale version, duplicate or invalid lifecycle transition |
+| Loading | "Loading template…" | Read pending |
+| Unsaved | "Unsaved changes" | Edit |
+| Viewing old version | Read-only banner | View in history |
+| Save failed | "Saving failed." | Server refusal |
+
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Save new version | Activate | Check expected_version and create immutable version. | S43 templates tab |
-| 2 | Publish version | Activate | Activate the validated new version for future contracts. | S43 templates tab |
-| 3 | Archive template | Activate | Disable future use; preserve versions referenced by contracts. | S43 templates tab |
-| 4 | Cancel | Activate | Discard edits. | S43 templates tab |
-
-Portal: Sales Admin. Route: /admin/contracts/templates/{template_id}/edit. Back preserves the originating route and filters. 
+| 1 | Save | Activate | New version | S45 |
+| 2 | Publish | Activate | Version becomes Active for new contracts | S45 |
+| 3 | Restore | Confirm | Copies an old version into a new one | S45 |
+| 4 | Contracts breadcrumb | Activate | Navigate | S43 |
 
 ## 6. Screen-level rules
 
 | Rule ID | Rule | Source |
 |---|---|---|
-| SR-001 | Check access and ownership on the server; never trust submitted customer, company, role, price, stage or provider status. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
+| SR-001 | Check access and ownership on the server; never trust submitted customer, role, price, stage or status values. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
-| SR-003 | Apply the owning module's lifecycle and validation rules; preserve immutable submitted snapshots and design versions. | Project baseline |
-| SR-004 | Use documented project assumptions; do not invent factual company, author, client-approval or course identifiers. | Project baseline |
+| SR-003 | Versions are immutable; restore copies into a new version. | MFG-09 |
+| SR-004 | Sales cannot save, publish or restore. | MFG-09 |
 
 ### Acceptance scenarios
 
-1. Edit creates a new version while prior version referenced by a contract remains immutable.
-2. Stale expected_version returns 409 and reload preserves prior active version.
+1. Saving twice creates two new versions; the active version stays until Publish.
+2. A Sales sees the template and PDF preview with no edit controls.
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-09/F-CONTR-006 | **Update Contract** — List contracts and create/update/publish/archive versioned templates with allowlisted placeholders including design_fee_vnd and source_design_request_id. |
-
+| MFG-09 | Template versions, publish, restore, PDF preview. |
 
 ## 8. Responsive and accessibility notes
 
@@ -88,13 +84,12 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | No unresolved screen behavior questions remain; routes, fields, permissions, and defaults are resolved in this specification and its linked module requirements. | No | Resolved |
+| 1 | None. | No | Resolved |
 
 ## Completion checklist
 
 - [x] Route, actor, module, priority, and mockup status are identified.
 - [x] Element fields, actions, validation, and data ownership are documented.
-- [x] Loading, empty, forbidden, error, retry, success, and conflict states are documented.
+- [x] Loading, empty, error, success and conflict states are documented.
 - [x] Navigation and acceptance scenarios are explicit.
 - [x] Responsive and accessibility requirements are documented in this screen.
-- [x] No unresolved screen-level decisions remain.

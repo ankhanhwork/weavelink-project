@@ -7,7 +7,7 @@
 | Actor | Customer (signed in, order owner) |
 | Priority | Must (MVP) |
 | Belongs to module | [MFG-07](../specs/spec-MFG-07.md) |
-| Route | `/orders/{order_id}/payment?purpose=DEPOSIT|BALANCE|SERVICE_FEE`; another purpose or an invalid id returns 404; without a session the page redirects to `/login?return_to=…` |
+| Route | `/orders/{order_id}/payment?purpose=DEPOSIT\|BALANCE\|SERVICE_FEE`; another purpose or an invalid id returns 404; without a session the page redirects to `/login?return_to=…` |
 | Mockup image | `img/S40-01-order-payment.png` |
 | Status | Synced with the website 2026-12-22 (spec-sync step 2). |
 

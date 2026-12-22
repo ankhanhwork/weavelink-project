@@ -7,7 +7,7 @@
 | Actor | Sales |
 | Priority | Could (MVP) |
 | Belongs to module | [MFG-08](../specs/spec-MFG-08.md) (Sales pipeline, CRM); MFG-05 design data and MFG-06 order status are projected read-only. |
-| Route | `/consultant/pipeline?model=&view=board|table&q=&order_status=&product=&from=&to=&stage=&period=&awaiting=&due_missing=&page=`. Opening a card goes to `/consultant/pipeline/case/{id}` (S54). |
+| Route | `/consultant/pipeline?model=&view=board\|table&q=&order_status=&product=&from=&to=&stage=&period=&awaiting=&due_missing=&page=`. Opening a card goes to `/consultant/pipeline/case/{id}` (S54). |
 | Mockup image | img/S28-01-sales-pipeline.png (Board); img/S28-02-pipeline-list.png (List); img/S28-03-lead-design-discussion.png (Detail panel, Design Discussion) |
 | Status | Synced with the website 2026-12-22 (spec-sync step 2). |
 
