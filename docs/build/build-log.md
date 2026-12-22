@@ -9038,6 +9038,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checks: counts recomputed from the registers, relative links and whitespace. No tests rerun.
 - Remaining: the release decision by the lead or the owner, owner answers for BUG-73 and BUG-74, reviewer confirmation of BUG-62 to BUG-71, and the P0 cases listed in the system report.
 
+## 2026-12-22 23:39 +07:00 | Group B / Codex | dev-ak-final-evidence | Final assessment evidence refresh
+
+- Fast-forwarded dev to 1c055ba2 (PR #236). Storefront QA accepted 7/7 latest UAT results. CI passed typecheck, both builds and 581/581 automated tests on that SHA.
+- Updated README, docs/testing/test_report.md, docs/ai-usage-log.md, docs/video.md and the development plan. Recorded team-reported exploratory feedback, a labelled reconstructed brief, the two team-attested Constitution v2.0.0 reviewers, approval of completed submission evidence and the direct demo link. Distinguished historical passes from open current-rule runs.
+- Checks: verified GitHub CI, PR review list, edited Markdown links and git diff --check. GitHub and Git reads only. No deployment, database, email, AI workflow or application changes.
+- Remaining: independent Staff acceptance, open P0 regression and release decision. Team-reported video runtime and participant feedback were recorded as supplied.
+
 ## 2026-12-22 23:35 +07:00 · Thanh / Codex · dev-thanh-staff-uat-followup · Staff Cycle 5 follow-up
 
 - [Staff results](../testing/test_evidence/staff/test_report.md#staff-follow-up-on-9bbd7c8c) on 9bbd7c8c. 27 PASS, 1 FAIL, 2 BLOCKED over 30 selected IDs. Both builds, typecheck, 581/581 tests, 17 mapped groups, five developer UAT journeys and 24 viewport checks passed. S57 now redirects. ST-INT-005 passed in isolated PostgreSQL. No application changes.

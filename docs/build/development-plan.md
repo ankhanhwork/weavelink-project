@@ -19,7 +19,7 @@ The team uses this development plan instead of the Spec Kit `spec.md` / `plan.md
 
 ## 0.2 Constitution check (2026-12-22)
 
-Version 2.0.0 brings the constitution into line with current practice (owner answers C-22, C-23 in [spec-sync](spec-sync.md#8-cần-hỏi)). Its pull request needs two reviewers.
+Version 2.0.0 brings the constitution into line with current practice (owner answers C-22, C-23 in [spec-sync](spec-sync.md#8-cần-hỏi)). The team confirmed that An Khánh and Bảo Long reviewed v2.0.0. This is a team-attested review record for [PR #228](https://github.com/ankhanhwork/weavelink-project/pull/228). The PR review list did not show formal submissions for these approvals.
 
 | Principle | How the team works now | Match |
 |---|---|---|
@@ -78,7 +78,7 @@ The [22 December developer run](../testing/test_evidence/staff/01_automated/SYS-
 | Task | Module · FR | Work | Status | Evidence (code · build log) | Open items |
 |---|---|---|---|---|---|
 | T01-1 | MFG-01 · FR-001–003 | Customer sign-up and email verification (link or 6-digit code) | Done | `apps/storefront/src/app/sign-up`, `verify-email`, `auth/callback`, `packages/auth/src/verification*.ts` · 2026-11-13 Supabase Auth; 2026-11-29 `dev-na-signup-verified-flow` | SF-UI-003 FAIL (BUG-25) |
-| T01-2 | MFG-01 · FR-004–006 | Sign-in and sign-out on both portals, staff invitation acceptance, role landing | Done, open items | `apps/storefront/src/app/login`, `apps/staff/src/app/staff/login`, `staff/invitation`, `packages/auth/src/security.ts` · 2026-11-25 `dev-ak-staff-acceptance` | ST-UAT-001 PASS on hosted Staff, SF-UAT-001 PASS on local Storefront (acceptance pending), SF-UAT-002 sign-up not run; SF-REL-001 FAIL (BUG-39), ST-REL-001 developer PASS (intercepted writes) |
+| T01-2 | MFG-01 · FR-004–006 | Sign-in and sign-out on both portals, staff invitation acceptance, role landing | Done, open items | `apps/storefront/src/app/login`, `apps/staff/src/app/staff/login`, `staff/invitation`, `packages/auth/src/security.ts` · 2026-11-25 `dev-ak-staff-acceptance` | ST-UAT-001 PASS on hosted Staff, SF-UAT-001 and SF-UAT-002 PASS on local Storefront and accepted by QA (see Storefront report); SF-REL-001 FAIL (BUG-39), ST-REL-001 developer PASS (intercepted writes) |
 | T01-3 | MFG-01 · FR-007–011 | Password recovery for both portals | Done | `forgot-password`, `reset-password` (both apps), `packages/auth/src/recovery-http.ts` · 2026-11-13 | — |
 | T01-4 | MFG-01 · FR-012–013 | In-app notifications S13 on both portals | Done, open items | `apps/*/src/app/notifications`, `packages/auth/src/notifications.ts` · 2026-12-20 "Quieter notifications" | SF-UI-006 FAIL |
 | T02-1 | MFG-02 · FR-001–003 | Profile view and edit (staff email change; customer email read-only) | Done, open items | `apps/*/src/app/profile`, `packages/auth/src/profile.ts` · 2026-11-25 `dev-ak-staff-acceptance` | C-09 closed: not offered |
@@ -107,7 +107,7 @@ The [22 December developer run](../testing/test_evidence/staff/01_automated/SYS-
 | T06-1 | MFG-06 · FR-001–003 | Order form, quote, summary, order creation, sample rules, buyer data, prefill, reorder | Done, open items | `apps/storefront/src/app/orders/new`, `orders/summary`, `apps/storefront/src/lib/orders.ts` · 2026-12-17 prefill and entry points; 2026-12-18 22:30 order form | SF-UI-005 FAIL (BUG-32); SF-REL-002 FAIL (BUG-41, BUG-42) |
 | T06-2 | MFG-06 · FR-004, FR-006 | Simulated payment (deposit, balance, service fee) and receipt | Done | `orders/[id]/payment/payment.tsx` · R4/R6 (§10), SYS-INT-003 2026-12-18 | — |
 | T06-3 | MFG-06 · FR-005 | Reconciliation and refunds S41/S42 | Done, open items | `apps/staff/src/app/admin/payments`, `apps/staff/src/lib/payments.ts` · R6-5 (§10) | C-15 purpose filter |
-| T06-4 | MFG-06 · FR-007 | Cancellation, cancellation requests, retained fees, Pay and cancel | Done; migration `20261222253000` to apply | `apps/storefront/src/app/cancel-request.tsx`, `api/cancellations`, migrations `20261218140000`, `20261219090100`, `20261220090000` · 2026-12-18 `dev-nhm-batch-merge` | C-10 / BUG-44; C-06; C-30–C-32 answered |
+| T06-4 | MFG-06 · FR-007 | Cancellation, cancellation requests, retained fees, Pay and cancel | Done; migration `20261222253000` applied (TX-5) | `apps/storefront/src/app/cancel-request.tsx`, `api/cancellations`, migrations `20261218140000`, `20261219090100`, `20261220090000` · 2026-12-18 `dev-nhm-batch-merge` | C-10 / BUG-44; C-06; C-30–C-32 answered |
 | T06-5 | MFG-06 · FR-008 | Order timer (pg_cron, 5 minutes) | Done | migration `20261111152730` and later · R6-2 (§10) | — |
 | T07-1 | MFG-07 · FR-001–002 | My orders cards and order detail S34/S35 | Done | `apps/storefront/src/app/orders/orders.tsx`, `orders/[id]` · 2026-12-21 `feat/designs-orders-3d` | SF-UI-005 FAIL (BUG-33) |
 | T07-2 | MFG-07 · FR-003–004 | Cancel an eligible order and notify | Done, open items | `apps/storefront/src/lib/orders.ts` · R6-1 (§10), SYS-E2E-001 | C-10 |
@@ -177,13 +177,13 @@ Automated cases group `tests/*.test.mjs` files as mapped in [`tools/aut_cases.mj
 | MFG-05 | FR-016 | T05-8 | SF-AUT-004 → design-tryon-http | SF-AI-003 NOT RUN |
 | MFG-05 | FR-017, FR-018, FR-021 | Retired | design-requests ("S26 no longer accepts revision requests") | — |
 | MFG-05 | FR-022 | T05-9 | SF-AUT-004 → design-print-surface; ST-AUT-002 → design-shapes | — |
-| MFG-06 | FR-001–003 | T06-1 | SYS-AUT-005 → order-options, order-buyer-input, order-domain, sample-terms; SF-AUT-005 → analytics-checkout | SYS-INT-002 PASS; SF-UI-005 FAIL; SF-REL-002 FAIL |
-| MFG-06 | FR-004, FR-006 | T06-2 | SYS-AUT-005 → order-domain | SYS-INT-003 PASS; SYS-E2E-001 PASS |
+| MFG-06 | FR-001–003 | T06-1 | SYS-AUT-005 → order-options, order-buyer-input, order-domain, sample-terms; SF-AUT-005 → analytics-checkout | SYS-INT-002 historical PASS; current-rule run open; SF-UI-005 FAIL; SF-REL-002 FAIL |
+| MFG-06 | FR-004, FR-006 | T06-2 | SYS-AUT-005 → order-domain | SYS-INT-003 and SYS-E2E-001 historical PASS; current-rule runs open (test plan §10) |
 | MFG-06 | FR-005 | T06-3 | SYS-AUT-005 → payment-reconciliation, cancellation-refund | ST-UI-003 developer PASS; SQL `payment_reconciliation`, `order_refunds` |
-| MFG-06 | FR-007 | T06-4 | SYS-AUT-005 → order-domain, cancellation-refund; ST-AUT-003 → design-workspace | SYS-E2E-001 PASS; SF-REL-002 FAIL (BUG-44) |
+| MFG-06 | FR-007 | T06-4 | SYS-AUT-005 → order-domain, cancellation-refund; ST-AUT-003 → design-workspace | SYS-E2E-001 historical PASS; current-rule script update open (test plan §10); SF-REL-002 FAIL (BUG-44) |
 | MFG-06 | FR-008 | T06-5 | SYS-AUT-005 → order-domain | SQL `order_timers` |
 | MFG-07 | FR-001–002 | T07-1 | SF-AUT-006 → order-format; SYS-AUT-005 → order-options | SF-E2E-002 PASS; SF-UI-005 FAIL |
-| MFG-07 | FR-003–004 | T07-2 | SYS-AUT-005 → order-domain | SYS-E2E-001 PASS |
+| MFG-07 | FR-003–004 | T07-2 | SYS-AUT-005 → order-domain | SYS-E2E-001 historical PASS; current-rule rerun open |
 | MFG-07 | FR-005–007 | T07-3 | ST-AUT-004 → staff-order-scope | ST-INT-004 PASS; ST-SEC-001 PASS; ST-UI-003 developer PASS; ST-REL-001 developer PASS |
 | MFG-08 | FR-001, FR-005 | T08-1 | ST-AUT-003 → sales-pipeline; ST-AUT-007 → staff-menu | ST-INT-002 PASS; ST-SEC-001 PASS; ST-REL-002 PASS; ST-UI-002 developer PASS; ST-E2E-002 PASS (demo login); SQL `sales_pipeline` |
 | MFG-08 | FR-002–004 | T08-2 | ST-AUT-003 → sales-pipeline | ST-INT-002 PASS |
@@ -191,10 +191,10 @@ Automated cases group `tests/*.test.mjs` files as mapped in [`tools/aut_cases.mj
 | MFG-08 | FR-009 | T08-4 | ST-AUT-003 → sales-pipeline | ST-UI-002 developer PASS |
 | MFG-08 | FR-010 | T08-5 | ST-AUT-009 → customer-summary | ST-SEC-001 PASS |
 | MFG-08 | FR-011 | — (no own task; `apps/staff/src/lib/quote-requests.ts`) | — (no test) | SYS-E2E-003 NOT RUN; SQL `dony_quote_requests` |
-| MFG-09 | FR-001, FR-003, FR-004 | T09-1 | ST-AUT-004 → contract-pdf; SYS-AUT-002 → storage | SYS-INT-002 PASS; SQL `contract_design_fee` |
+| MFG-09 | FR-001, FR-003, FR-004 | T09-1 | ST-AUT-004 → contract-pdf; SYS-AUT-002 → storage | SYS-INT-002 historical PASS; current-rule run open; SQL `contract_design_fee` |
 | MFG-09 | FR-002, FR-006 | T09-2 | SYS-AUT-005 → contract-template | ST-UI-003 developer PASS; SQL `contract_templates` |
 | MFG-09 | FR-007 | T09-3 | ST-AUT-004 → contract-regeneration | SQL `contract_templates` |
-| MFG-09 | FR-008 | T09-4 | SYS-AUT-005 → contract-signing | SYS-INT-002 PASS; SQL `contract_signing_challenges` |
+| MFG-09 | FR-008 | T09-4 | SYS-AUT-005 → contract-signing | SYS-INT-002 historical PASS; current-rule run open; SQL `contract_signing_challenges` |
 | MFG-09 | FR-005, FR-009 | T09-5 | SYS-AUT-002 → notifications | SYS-INT-003 PASS |
 | MFG-10 | FR-001 | T10-1 | ST-AUT-005 → batch-policy | SF-UI-005 FAIL |
 | MFG-10 | FR-002–005, FR-007 | T10-2 | ST-AUT-005 → batch-policy; ST-AUT-005 → production-planning (v4.2 merge rules, kept for old orders) | ST-UI-004 developer PASS; SQL `individual_plan_capacity`, `production_risk_notices`, `production_wait_notices` (v4.2) |

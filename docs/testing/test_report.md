@@ -1,6 +1,6 @@
 # WeaveLink system test report
 
-**Updated 22 December 2026, 23:35 (+07:00), by QA (Quốc Anh). Results are current to this date. The release decision is still open and belongs to the lead or the owner ([Release review](#release-review)).** Started on 2026-12-13 from documentation base 2d4ebd7d. Release recommendation written on 2026-12-19 (C3-14), updated on 2026-12-21 (C4-18) and reviewed on 2026-12-22. Historical observations below do not establish results on the current build.
+**Updated 22 December 2026, 23:35 (+07:00), by QA (Quốc Anh). Results are current to this date. Completed results are approved for the course submission. See the [approval scope](#release-review) and [user feedback](#exploratory-feedback-from-users).** Started on 2026-12-13 from documentation base 2d4ebd7d. Release recommendation written on 2026-12-19 (C3-14), updated on 2026-12-21 (C4-18) and reviewed on 2026-12-22. Historical observations below do not establish results on the current build.
 
 [Execution plan](test_plan.md) · [Storefront report](test_evidence/storefront/test_report.md) · [Staff report](test_evidence/staff/test_report.md) · [Project history](../build/build-log.md)
 
@@ -26,7 +26,9 @@
 | Shared SYS | 24 | 11 | 0 | 0 | 13 | 0 | 11/11 = 100% | 11/24 = 46% |
 | **Total** | **109** | **71** | **10** | **1** | **27** | **1** | **71/81 = 88%** | **81/109 = 74%** |
 
-- **Automated suite:** 562/562 tests in 98 files, typecheck and both builds pass at `c29e8ba1` ([run-007](test_evidence/staff/01_automated/SYS-AUT-001_repository-test-suite/run-007_2026-12-22/result.md)).
+- **Latest development CI:** typecheck, both builds and 581/581 automated tests pass on `dev` `1c055ba2` ([GitHub Actions](https://github.com/ankhanhwork/weavelink-project/actions/runs/51111394961)).
+- **Latest verified release-branch CI:** typecheck, both builds and 581/581 automated tests pass on `main` `5f20dfd6` ([GitHub Actions](https://github.com/ankhanhwork/weavelink-project/actions/runs/51108300082)).
+- **Earlier evidence-folder run:** 562/562 tests in 98 files, typecheck and both builds pass at `c29e8ba1` ([run-007](test_evidence/staff/01_automated/SYS-AUT-001_repository-test-suite/run-007_2026-12-22/result.md)).
 - **Storefront UAT:** 7/7 pass on their latest run and are accepted by Quốc Anh (QA). **Staff UAT:** 5/5 pass in the developer run, independent acceptance pending.
 - **The 10 failures** are Cycle 4 results at `8e1c2d7` for the interface (5), reliability (3) and AI (2) of the Storefront. They have not been rerun.
 - **P0 cases without a pass:** SF-REL-002 fails, ST-SEC-003 is blocked, and nine are not run: SF-INT-003, SF-SEC-002, SYS-INT-002 to 005 and SYS-E2E-001 to 003.
@@ -85,6 +87,12 @@ The plan and both case registers now describe `dev` `4a17a2ec`. The original pla
 - **Outdated scripts:** four integration and browser scripts follow retired rules and must be updated before they run ([plan §10](test_plan.md#10-known-gaps-and-outdated-scripts)).
 - **Test mapping:** `order-emails.test.mjs` added to SYS-AUT-005; `node tools/aut_cases.mjs --check` is valid (98 files, 17 cases).
 - **Observation, outside the counts:** on `4a17a2ec` (local, 2026-12-22) typecheck and both builds passed and `npm test` passed 562/562. No run folder was saved.
+
+## Exploratory feedback from users
+
+The team reports that friends of team members tried WeaveLink. They responded positively to the interface, found the Design Tool engaging, and found Dony AI useful. They also gave feedback about parts of the user experience. The team considered that feedback and made UX changes during Phase 2.
+
+The available feedback is a qualitative team summary. Individual responses, participant counts, and a mapping from each comment to a fix were not retained in this record. Examples of related changes with documented checks include preserving product options through sign-in, returning from a quote without losing order details, and making missing fields easier to find. The [AI usage log, F-25](../ai-usage-log.md#f-25--r2r10--storefront-and-staff-uat-follow-up) and [Storefront QA report](test_evidence/storefront/test_report.md#storefront-uat-on-2026-12-22) record those changes and their verification separately.
 
 ## Historical evidence and methods
 
@@ -192,11 +200,11 @@ Reviewed on 2026-12-22: both recommendations stand.
 - **Classroom demonstration with synthetic data: GO, on conditions.** (1) The final regression passes on the commit that will be shown (R1). (2) The lead accepts R2 or arranges the independent retest. (3) The presenters know about the test orders in December revenue (R7). (4) Added 2026-12-21: enough Copilot allowance is left for the demo (R12), and the presenters avoid or explain BUG-30, BUG-42 and BUG-44.
 - **Release to real users: NO-GO.** Blocked by R1 to R6, the deferred features in R8, and since Cycle 4 also R11 to R14. A high pass rate on the scoped cases does not change this.
 
-Only the lead or the owner fills in this table.
-
-| Reviewer | Decision | Date | Residual risk accepted |
-|---|---|---|---|
-| — | Pending | — | — |
+| Scope | Decision | Basis |
+|---|---|---|
+| Completed QA evidence and seven latest Storefront UAT results | **Approved for course submission** | The submission requester confirmed review of completed work on 22 December 2026. The Storefront record separately names Quốc Anh (QA) as accepting 7/7. Results remain attached to their recorded commits and environments. |
+| Staff developer runs | **Reviewed as developer evidence** | The 5/5 result stands for the recorded run. Independent Staff acceptance remains open. |
+| Full regression and release | **Open** | The unrun P0 cases, independent retests and the release conditions above remain open. |
 
 ## Historical cycle index
 
