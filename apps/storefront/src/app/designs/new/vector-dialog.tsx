@@ -57,7 +57,7 @@ export function VectorDialog({url,onApply,onClose}:{url:string;onApply:(png:Blob
     catch(e){setBusy("");setError(e instanceof Error?e.message:"The print file could not be prepared.");}
   }
   return <dialog ref={dialog} className="design-removal-dialog" aria-labelledby="vector-title" onCancel={e=>{e.preventDefault();onClose();}}>
-    <h2 id="vector-title" className="dt-heading">Turn into a vector logo<Info align="end">A vector logo stays sharp at any print size. It suits logos, text and flat drawings. Your original stays available through Restore original, and Dony receives the SVG file with your design.</Info></h2>
+    <h2 id="vector-title" className="dt-heading">Turn into a vector logo<Info align="start">A vector logo stays sharp at any print size. It suits logos, text and flat drawings. Your original stays available through Restore original, and Dony receives the SVG file with your design.</Info></h2>
     {photo&&<p className="design-note dt-warn" role="status">This looks like a photo. A vector turns it into flat patches of colour, and AI cannot bring back real detail. For a sharp photo print, use a larger image or make it smaller on the garment.</p>}
     <div className="design-brushes"><div className="dt-chips" role="group" aria-label="Version to use"><button type="button" aria-pressed={!useAi} disabled={!!busy} onClick={()=>setUseAi(false)}>From my image</button><button type="button" aria-pressed={useAi} disabled={!!busy||!source} onClick={()=>redrawn?setUseAi(true):void redraw()}>Redraw with AI</button></div>
       <label className="design-brush">Colours<select value={colours||""} disabled={!!busy||!colours} onChange={e=>setColours(Number(e.target.value))}>{[1,2,3,4,5,6,7,8].map(n=><option key={n}>{n}</option>)}</select></label>

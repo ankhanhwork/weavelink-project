@@ -21,14 +21,14 @@ export function QuoteSummary({quoteId}:{quoteId:string}){
   }
   const quantity=Object.values(b.size_quantities as Record<string,number>).reduce((n,v)=>n+Number(v),0);
   const image=(id?:string,stored?:string|null)=>id?{id,url:`/api/designs/images/${id}`}:stored&&q.mockup?{id:stored,url:`/api/design-requests/${q.mockup.request_id}/versions/${q.design_version_id}/images/${stored}`}:null;
-  const front=image(b.front_asset_id,q.mockup?.front),back=image(b.back_asset_id,q.mockup?.back);
+  const front=image(b.front_asset_id,q.mockup?.front),back=image(b.back_asset_id,q.mockup?.back),left=image(b.left_asset_id),right=image(b.right_asset_id);
   return <main className="orders-page order-create checkout">
     <CheckoutHeader title={revision?"Revised Sample Quote":"Order Summary"}>{revision?"Review the server-calculated quote before applying the new design to this order.":"Check your design, contract and delivery details before placing your order."}</CheckoutHeader>
     <div className="order-create-grid">
     <div className="order-create-fields">
     <section className="order-card order-design-card">
       <h2><i>1</i> {q.product_name}</h2>
-      {(front||back)&&<DesignFiles front={front} back={back} logos={[]}/>}
+      {(front||back)&&<DesignFiles front={front} back={back} left={left} right={right} logos={[]}/>}
       <DesignSpec spec={q.design_spec}/>
       <dl className="order-facts">
         <div><dt>Quantities</dt><dd>{sizesLabel(b.size_quantities)}</dd></div>

@@ -1,4 +1,5 @@
 "use client";
+import {CustomerCancelled} from "../../../customer-cancelled";
 import {confirmDialog} from "../../../../../../../packages/auth/src/confirm-dialog";
 import { StatusBadge } from "../../../staff-status-badge";
 import { DesignFiles, DesignSpec, MoneySummary,CustomerChanges} from "@weavelink/auth/order-parts";
@@ -66,6 +67,7 @@ const lang=form.contract_language==="en"?"en":"vi",ts=(data?.templates??[]).filt
  const pendingCancel=data.cancellation_request&&["Pending","Approved"].includes(data.cancellation_request.status)&&o.status!=="Cancelled";
  const canCancel=!salesView&&data.can_operate&&o.status!=="Cancelled"&&cancellable.includes(o.status);
  const alert=<>
+  <CustomerCancelled orderId={o.order_id} canConfirm={!salesView&&!!data.can_operate}/>
   {(salesView||!data.can_operate)&&<p className="cd-empty">Read-only: Sales Admin performs fulfillment updates.</p>}
   {o.declared_buyer_type&&o.declared_buyer_type!==o.buyer_type&&<div className="staff-order-warning" role="alert"><span aria-hidden="true">!</span><div><strong>Buyer type changed — confirm with the customer</strong><p>{o.declared_buyer_type==="Individual"?"The design request said Individual, but this order is placed as a Company. Check with the customer before preparing the contract.":"The design request said Company, but this order is placed as an Individual. Check with the customer before preparing the contract."}</p></div></div>}
   {o.status==="Cancelled"&&<p className="staff-order-banner" role="status">Cancelled {when(o.cancelled_at)} from {o.cancelled_from_status??"—"} · Reason: {o.cancellation_reason??"Not recorded"}</p>}
@@ -94,7 +96,7 @@ const lang=form.contract_language==="en"?"en":"vi",ts=(data?.templates??[]).filt
  </>);
  const files_=block("Files of this order",<>
   <DesignSpec spec={o.design_spec}/><CustomerChanges changed={files?.customer_changed}/>
-  {files?<DesignFiles front={file(files.front_asset_id)} back={file(files.back_asset_id)} logos={(files.logo_asset_ids as string[]).map(a=>({...file(a)!,...((files.vector_asset_ids??[]) as string[]).includes(a)?{vectorUrl:`${file(a)!.url}${salesView?"&":"?"}format=svg`}:{}}))} drawing={file(files.drawing_asset_id)} others={((files.extra_asset_ids??[]) as string[]).map(a=>file(a)!)}/>:none("This order was placed before design files were saved with orders.")}
+  {files?<DesignFiles front={file(files.front_asset_id)} back={file(files.back_asset_id)} left={file(files.left_asset_id)} right={file(files.right_asset_id)} logos={(files.logo_asset_ids as string[]).map(a=>({...file(a)!,...((files.vector_asset_ids??[]) as string[]).includes(a)?{vectorUrl:`${file(a)!.url}${salesView?"&":"?"}format=svg`}:{}}))} drawing={file(files.drawing_asset_id)} others={((files.extra_asset_ids??[]) as string[]).map(a=>file(a)!)}/>:none("This order was placed before design files were saved with orders.")}
   {!salesView&&data.can_operate&&!["Cancelled","Completed"].includes(o.status)&&((files?.logo_asset_ids??[]) as string[]).map((logo,i,all)=><label key={logo} className="cd-upload"><span>{all.length>1?`Replace logo file ${i+1}`:"Replace logo file"}</span><input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void attachDrawing(f,logo);}}/></label>)}
   {!salesView&&data.can_operate&&o.status!=="Cancelled"&&<label className="cd-upload"><span>{files?.drawing_asset_id?"Replace technical drawing":"Upload technical drawing"}</span><input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void attachDrawing(f);}}/></label>}
  </>);

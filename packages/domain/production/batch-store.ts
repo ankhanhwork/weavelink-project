@@ -90,6 +90,16 @@ export async function leaveBatch(client:PoolClient,orderId:string,state:"Left"|"
 async function activeRegistration(client:PoolClient,orderId:string){
  return (await client.query("select r.state,r.batch_id,b.status,b.signing_deadline::text from app_private.batch_registrations r join app_private.batches b on b.batch_id=r.batch_id where r.order_id=$1 and r.state = any($2)",[orderId,ACTIVE])).rows[0] as {state:string;batch_id:string;status:BatchStatus;signing_deadline:string|null}|undefined;
 }
+/** The date promised once a batch has closed; null while the order is not in a closed batch. */
+export async function officialDelivery(client:PoolClient,orderId:string):Promise<string|null>{
+ const b=(await client.query(`select b.batch_id,b.closed_on::text,c.daily_output_capacity daily,coalesce(c.finishing_workdays,0) finishing
+  from app_private.batch_registrations r join app_private.batches b on b.batch_id=r.batch_id join app_private.production_capacity_profiles c on c.capacity_profile_id=b.capacity_profile_id
+  where r.order_id=$1 and r.state in ('Ready','Signed') and b.status in ('Signing','Confirmed','Completed') and b.closed_on is not null`,[orderId])).rows[0];
+ if(!b)return null;
+ const p=await progress(client,b.batch_id);
+ return batchDelivery(b.closed_on,p.ready,Number(b.daily),Number(b.finishing),await loadRules(client));
+}
+
 /** BR-007: no contract before the batch closes, and only for a Ready registration. */
 export async function assertBatchContract(client:PoolClient,orderId:string){
  const r=await activeRegistration(client,orderId);
@@ -97,7 +107,7 @@ export async function assertBatchContract(client:PoolClient,orderId:string){
 }
 /** BR-009: batch orders start production only after Sales Admin confirms the run. */
 export async function assertBatchProduction(client:PoolClient,orderId:string){
- const r=await activeRegistration(client,orderId);
+ const r=await activeRegistration(client,orderId)??(await client.query("select b.status from app_private.batch_ship_together s join app_private.batches b on b.batch_id=s.batch_id where s.order_id=$1 and s.removed_at is null and b.status<>'Completed'",[orderId])).rows[0];
  if(r&&r.status!=="Confirmed")throw new DesignError(409,"BATCH_NOT_CONFIRMED","This order is in a batch that is not confirmed yet. Confirm the batch from Batches first.");
 }
 
@@ -108,7 +118,7 @@ export async function orderBatch(client:PoolClient,orderId:string){
  if(!r)return null;
  await settleBatches(client,r.batch_id);
  const b=(await client.query("select status,closes_on::text,signing_deadline::text from app_private.batches where batch_id=$1",[r.batch_id])).rows[0],p=await progress(client,r.batch_id),rules=await loadRules(client);
- return {...r,status:b.status,closes_on:b.closes_on,signing_deadline:b.signing_deadline,floor:batchFloor(Number(r.target),rules),ready:p.ready,reserved:p.reserved,signed:p.signed,
+ return {...r,official_delivery:await officialDelivery(client,orderId),status:b.status,closes_on:b.closes_on,signing_deadline:b.signing_deadline,floor:batchFloor(Number(r.target),rules),ready:p.ready,reserved:p.reserved,signed:p.signed,
   can_order_alone:ACTIVE.includes(r.state)&&["Shortfall","Cancelled"].includes(b.status)};
 }
 
@@ -137,6 +147,11 @@ export async function listBatches(client:PoolClient){
   order by case b.status when 'Shortfall' then 0 when 'Signing' then 1 when 'Open' then 2 else 3 end,b.closes_on`)).rows;
  const t=today();
  const members=(await client.query(`select r.batch_id,r.order_id,o.order_number,o.status order_status,r.quantity,r.state,r.needed_by::text,r.batch_subtotal_vnd,r.alone_subtotal_vnd from app_private.batch_registrations r join app_private.orders o on o.order_id=r.order_id where r.state=any($1) order by r.registered_at`,[ACTIVE])).rows;
+ const toOrder=(o:{order_id:string;order_number:string;size_quantities:unknown;deposit_at:Date|null})=>({order_id:o.order_id,order_number:o.order_number,quantity:Object.values(o.size_quantities as Record<string,number>).reduce((n,q)=>n+Number(q||0),0),due:o.deposit_at?standardDueDate(o.deposit_at):t});
+ // Orders staff added to a run without the Customer joining the batch (silent merge).
+ const added:any[]=(await client.query(`select s.batch_id,o.order_id,o.order_number,o.status order_status,o.size_quantities,
+   (select max(a.settled_at) from app_private.payment_attempts a where a.order_id=o.order_id and a.purpose='DEPOSIT' and a.status='Succeeded') deposit_at
+  from app_private.batch_ship_together s join app_private.orders o on o.order_id=s.order_id where s.removed_at is null and o.status<>'Cancelled' order by s.added_at`)).rows;
  // Paid orders still waiting to be sewn alone: in no batch, run or individual plan.
  const lone=(await client.query(`select o.order_id,o.order_number,o.size_quantities,pv.product_id,m.material_profile_id,v.configuration_json->>'color' color,
    (select max(a.settled_at) from app_private.payment_attempts a where a.order_id=o.order_id and a.purpose='DEPOSIT' and a.status='Succeeded') deposit_at
@@ -145,22 +160,43 @@ export async function listBatches(client:PoolClient){
   join app_private.product_materials m on m.product_version_id=pv.product_version_id and m.material_label_snapshot=v.configuration_json->>'material'
   where o.status='Confirmed' and not exists(select 1 from app_private.batch_registrations r where r.order_id=o.order_id and r.state=any($1))
    and not exists(select 1 from app_private.batch_memberships x where x.order_id=o.order_id and x.active)
+   and not exists(select 1 from app_private.batch_ship_together s where s.order_id=o.order_id and s.removed_at is null)
    and not exists(select 1 from app_private.individual_production_plans i where i.order_id=o.order_id and i.status in ('Approved','Started'))
-  order by o.created_at`,[ACTIVE])).rows.filter(o=>o.deposit_at).map(o=>({order_id:o.order_id,order_number:o.order_number,quantity:Object.values(o.size_quantities as Record<string,number>).reduce((n,q)=>n+Number(q||0),0),key:`${o.product_id}|${o.material_profile_id}|${o.color}`,due:standardDueDate(o.deposit_at)}));
+  order by o.created_at`,[ACTIVE])).rows.filter(o=>o.deposit_at).map(o=>({...toOrder(o),key:`${o.product_id}|${o.material_profile_id}|${o.color}`}));
  const list=[];
  for(const b of rows){const p=await progress(client,b.batch_id),floor=batchFloor(Number(b.target),rules);
+  const key=`${b.product_id}|${b.material_profile_id}|${b.fabric_color}`,mine=added.filter(o=>o.batch_id===b.batch_id).map(o=>({...toOrder(o),key,order_status:o.order_status as string}));
+  // Added orders take room and sewing time, but never count towards the Customers' target or floor.
+  const garments=p.ready+p.reserved+mine.reduce((n,o)=>n+o.quantity,0);
+  const run={key,status:b.status,committed:p.ready+p.reserved,closes_on:b.closes_on,closed_on:b.closed_on,daily:Number(b.daily),finishing:Number(b.finishing),maximum:batchMaximum(Number(b.daily),rules),earliest_needed_by:p.earliest_needed_by};
   list.push({...b,target:Number(b.target),floor,maximum:batchMaximum(Number(b.daily),rules),...p,members:members.filter(m=>m.batch_id===b.batch_id).map(m=>({order_id:m.order_id,order_number:m.order_number,order_status:m.order_status as string,quantity:Number(m.quantity),state:m.state,needed_by:m.needed_by,batch_subtotal_vnd:Number(m.batch_subtotal_vnd),alone_subtotal_vnd:Number(m.alone_subtotal_vnd)})),
    can_confirm:canConfirm({status:b.status,target:Number(b.target),signing_deadline:b.signing_deadline,signed:p.signed,signed_orders:p.signed_orders},t,rules),
    can_extend:!b.extended&&["Open","Shortfall"].includes(b.status)&&!!p.earliest_needed_by&&!!extendedClosing(b.closes_on<t?t:b.closes_on,Math.max(Number(b.target),p.ready+p.reserved),Number(b.daily),Number(b.finishing),p.earliest_needed_by,rules),
    can_cancel:["Open","Shortfall","Signing"].includes(b.status),
-   sew_together:sewTogether({key:`${b.product_id}|${b.material_profile_id}|${b.fabric_color}`,status:b.status,closes_on:b.closes_on,closed_on:b.closed_on,daily:Number(b.daily),finishing:Number(b.finishing),garments:p.ready+p.reserved,maximum:batchMaximum(Number(b.daily),rules),earliest_needed_by:p.earliest_needed_by},lone,t,rules)});}
+   sew_together:sewTogether({...run,garments},lone,t,rules),
+   added:mine.map(o=>{const x=sewTogether({...run,garments:garments-o.quantity,maximum:Infinity},[o],t,rules)[0];return {order_id:o.order_id,order_number:o.order_number,order_status:o.order_status,quantity:o.quantity,due:o.due,run_delivery:x?.run_delivery??null,fits:x?.fits??true,delays_batch:x?.delays_batch??false};})});}
  return list;
 }
 
 /** S46 actions: confirm the run (unsigned Ready orders expire and are cancelled), extend once, or cancel. */
-export async function batchAction(client:PoolClient,actor:string,batchId:string,action:unknown,cancel:(orderId:string)=>Promise<void>){
+export async function batchAction(client:PoolClient,actor:string,batchId:string,action:unknown,cancel:(orderId:string)=>Promise<void>,orderId?:unknown){
+ // Serialize changes to one run so two additions cannot both pass the capacity check.
+ await client.query("select 1 from app_private.batches where batch_id=$1 for update",[batchId]);
  const list=await listBatches(client),b=list.find(x=>x.batch_id===batchId),rules=await loadRules(client);
  if(!b)throw new DesignError(404,"NOT_FOUND","Batch not found.");
+ if(action==="add-order"){
+  const fit=b.sew_together.find((o:{order_id:string;fits:boolean})=>o.order_id===orderId&&o.fits);
+  if(!fit)throw new DesignError(409,"ORDER_DOES_NOT_FIT","This order no longer fits this run. Refresh and check again.");
+  const added=await client.query("insert into app_private.batch_ship_together(batch_id,order_id,added_by_user_id) values($1,$2,$3) on conflict do nothing",[batchId,fit.order_id,actor]);
+  if(!added.rowCount)throw new DesignError(409,"ORDER_ALREADY_ADDED","This order is already in a run.");
+  return {batch_id:batchId,order_id:fit.order_id};
+ }
+ if(action==="remove-order"){
+  const entry=b.added.find((o:{order_id:string})=>o.order_id===orderId);
+  if(!entry||entry.order_status!=="Confirmed")throw new DesignError(409,"ORDER_NOT_REMOVABLE","Remove an order only before its production starts.");
+  await client.query("update app_private.batch_ship_together set removed_at=now() where batch_id=$1 and order_id=$2 and removed_at is null",[batchId,entry.order_id]);
+  return {batch_id:batchId,order_id:entry.order_id};
+ }
  if(action==="confirm"){
   if(!b.can_confirm)throw new DesignError(409,"BATCH_NOT_CONFIRMABLE","Confirm only after the signing window, with signed garments at or above the floor.");
   const unsigned=(await client.query(`select r.order_id from app_private.batch_registrations r join app_private.orders o on o.order_id=r.order_id where r.batch_id=$1 and r.state in ('Ready','Signed')
@@ -179,6 +215,7 @@ export async function batchAction(client:PoolClient,actor:string,batchId:string,
  if(action==="cancel"){
   if(!b.can_cancel)throw new DesignError(409,"BATCH_NOT_CANCELLABLE","This batch can no longer be cancelled.");
   await client.query("update app_private.batches set status='Cancelled',version=version+1 where batch_id=$1",[batchId]);
+  await client.query("update app_private.batch_ship_together set removed_at=now() where batch_id=$1 and removed_at is null",[batchId]);
   return {batch_id:batchId,status:"Cancelled"};
  }
  throw new DesignError(422,"INVALID_ACTION","Choose confirm, extend or cancel.");

@@ -105,7 +105,6 @@ export const staffViMessages = {
   "This record is not available in your scope.": "Hồ sơ này nằm ngoài phạm vi của bạn.",
   "All steps completed": "Đã hoàn thành mọi bước",
   "Approval required": "Cần duyệt",
-  "Closing": "Chốt đơn",
   "Committed": "Hạn cam kết",
   "Confirmed, no plan yet": "Đã xác nhận, chưa có kế hoạch",
   "Current step": "Bước hiện tại",

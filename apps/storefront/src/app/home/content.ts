@@ -25,7 +25,7 @@ const en = {
   floors: [
     { id: "print", name: "Print & embroidery", facts: ["12 embroidery machines", "4 silk-screen tables", "3 heat-transfer printers"] },
     { id: "sew", name: "Sewing lines", facts: ["4 production lines", "100+ garment workers", "3 sewing and printing workshops"] },
-    { id: "cut", name: "Design, cutting & QC", facts: ["40 design and QC staff", "Orders from 30 pieces"] },
+    { id: "cut", name: "Design, cutting & QC", facts: ["40 design and QC staff", "Orders from 10 pieces"] },
   ] as Floor[],
   work: [
     { name: "California Fitness & Yoga", what: "Staff uniforms since 2019", img: "california", partner: true },
@@ -64,7 +64,7 @@ const vi: typeof en = {
   floors: [
     { id: "print", name: "In & thêu", facts: ["12 máy thêu", "4 bàn in lụa", "3 máy in chuyển nhiệt"] },
     { id: "sew", name: "Chuyền may", facts: ["4 chuyền sản xuất", "Hơn 100 công nhân may", "3 xưởng may và in"] },
-    { id: "cut", name: "Thiết kế, cắt & kiểm hàng", facts: ["40 nhân sự thiết kế và QC", "Nhận đơn từ 30 sản phẩm"] },
+    { id: "cut", name: "Thiết kế, cắt & kiểm hàng", facts: ["40 nhân sự thiết kế và QC", "Nhận đơn từ 10 sản phẩm"] },
   ],
   work: [
     { name: "California Fitness & Yoga", what: "Đồng phục nhân viên từ năm 2019", img: "california", partner: true },

@@ -32,3 +32,11 @@ test('only the exact shape the tool writes is accepted as a vector file',()=>{
  assert.ok(isLogoSvg(good));
  for(const bad of ['',good.replace('<path','<script>alert(1)</script><path'),good.replace('fill-rule','onload="x()" fill-rule'),good.replace('"M 0 0 L 5 5 Z"','"M 0 0" href="https://evil.example"'),good.replace('viewBox','onload="x" viewBox'),good.replace('</svg>','<image href="x"/></svg>'),good+'<!-- -->','<?xml version="1.0"?>'+good,good.replace('Z"/>','Z"/>'+' '.repeat(2097152))])assert.equal(isLogoSvg(bad),false,bad.slice(0,120));
 });
+test('a colour used only in small text keeps its own colour',async()=>{
+ const small='<svg xmlns="http://www.w3.org/2000/svg" width="360" height="240"><rect width="360" height="240" fill="#fff"/><circle cx="180" cy="80" r="58" fill="#0b4a8f"/><path d="M150 95 L180 42 L210 95 Z" fill="#f5b400"/><path d="'+Array.from({length:24},(_,i)=>'M'+(85+i*8)+' 200 v15').join(' ')+'" stroke="#d0021b" stroke-width="2.4"/></svg>';
+ for(const blur of [0,.6]){
+  const image=await raw(blur?await sharp(Buffer.from(small)).blur(blur).png().toBuffer():Buffer.from(small)),best=suggestColours(image.data,image.width);
+  assert.deepEqual(best,{count:4,photo:false},`blur ${blur}`);
+  assert.ok(mainColours(image.data,image.width,4).colours.some(([r,g,b])=>r>180&&g<90&&b<100));
+ }
+});

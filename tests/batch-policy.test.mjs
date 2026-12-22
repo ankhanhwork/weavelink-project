@@ -74,4 +74,6 @@ test("a paid lone order is offered to a run only with the same key, room and due
   assert.equal(sewTogether(batch, [{ ...order, due: "2026-12-23" }], "2026-12-22")[0].fits, false);
   assert.equal(sewTogether(batch, [{ ...order, key: "polo|cotton|black" }, { ...order, quantity: 600 }], "2026-12-22").length, 0);
   assert.equal(sewTogether({ ...batch, status: "Shortfall" }, [order], "2026-12-22").length, 0);
+  // A closed batch keeps its members' official date: no extra sewing day.
+  assert.equal(sewTogether({ ...batch, closed_on: "2026-12-22", garments: batch.daily, committed: batch.daily }, [order], "2026-12-22")[0].delays_batch, true);
 });

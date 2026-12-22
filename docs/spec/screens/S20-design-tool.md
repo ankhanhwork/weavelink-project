@@ -22,7 +22,11 @@
 
 ![S20 screen mockup](img/S20-01-design-tool.png)
 
-Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3), before the vector logo and Crop & erase buttons were added. Written requirements take precedence.
+![S20 vector logo dialog](img/S20-02-vector-logo.png)
+
+![S20 Crop & erase dialog](img/S20-03-crop-erase.png)
+
+Screenshots of the website at 1440 × 900 with a synthetic logo, captured 2026-12-22. Written requirements take precedence.
 
 ## 3. Element inventory
 
@@ -47,7 +51,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
 | 1 | Version to use | Buttons | "From my image" (traced in the browser) or "Redraw with AI" ("uses 1 of your 10 AI edits a day"); "Redraw again" | Yes | Default From my image. |
-| 2 | Colours | Selector | 1–8; suggested from the artwork | Yes | — |
+| 2 | Colours | Selector | 1–8; suggested from the artwork, including colours used only in small text | Yes | — |
 | 3 | Original / Vector logo | Previews | Side by side on a checkerboard | Yes | — |
 | 4 | Photo advice | Notice | "This looks like a photo. …" advises a larger image or a smaller print | Conditional | Artwork detected as a photo. |
 | 5 | Comparison | Checkbox | "I compared the letters, shapes and colours with my original." | Yes | Cleared when the result changes. |

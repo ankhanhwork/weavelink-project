@@ -22,7 +22,9 @@
 
 ![S21 screen mockup](img/S21-01-remove-background.png)
 
-Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3), before the Describe it, Paint over it and touch-up tools were added. Written requirements take precedence.
+![S21 Describe it](img/S21-02-describe-part.png)
+
+Screenshots of the website at 1440 × 900 with a synthetic logo, captured 2026-12-22. Written requirements take precedence.
 
 ## 3. Element inventory
 

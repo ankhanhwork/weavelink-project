@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {captureGarment,type CaptureInput} from "../../../lib/design-preview/capture";
 import type {OrderImage} from "@weavelink/auth/order-parts";
 
-export type ProductFiles={design_files?:{front:OrderImage|null;back:OrderImage|null;logos:OrderImage[];others?:OrderImage[]};capture?:CaptureInput};
+export type ProductFiles={design_files?:{front:OrderImage|null;back:OrderImage|null;left?:OrderImage|null;right?:OrderImage|null;logos:OrderImage[];others?:OrderImage[]};capture?:CaptureInput};
 async function images(body:unknown){const r=await fetch("/api/designs/images",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}),b=await r.json();if(!r.ok)throw new Error("The design images could not be saved. Please try again.");return b;}
 
 // The garment is captured when the form opens (so the Customer sees what goes into the order) and uploaded once, on "Get quote".
@@ -24,10 +24,10 @@ export function useDesignFiles({design_files,capture}:ProductFiles){
   },[capture,attempt]);
   async function upload(){
     if(capture&&!shots)throw new Error("The garment images are not ready yet. Please try again in a moment.");
-    if(capture&&!uploaded.current)uploaded.current=await put(shots!.blobs,["image/png","image/png"]);
-    const front=uploaded.current?.[0],back=uploaded.current?.[1];
-    return {...(front?{front_asset_id:front}:{}),...(back?{back_asset_id:back}:{})};
+    if(capture&&!uploaded.current)uploaded.current=await put(shots!.blobs,shots!.blobs.map(()=>"image/png"));
+    const [front,back,left,right]=uploaded.current??[];
+    return {...(front?{front_asset_id:front}:{}),...(back?{back_asset_id:back}:{}),...(left?{left_asset_id:left}:{}),...(right?{right_asset_id:right}:{})};
   }
-  const files={front:design_files?.front??(shots?{url:shots.urls[0]}:null),back:design_files?.back??(shots?{url:shots.urls[1]}:null),logos:design_files?.logos??[],others:design_files?.others??[]};
+  const files={front:design_files?.front??(shots?{url:shots.urls[0]}:null),back:design_files?.back??(shots?{url:shots.urls[1]}:null),...(shots?.urls[2]?{left:{url:shots.urls[2]},right:{url:shots.urls[3]}}:{}),logos:design_files?.logos??[],others:design_files?.others??[]};
   return {files,upload,error,retry:()=>setAttempt(n=>n+1),creating:!!capture&&!shots&&!error};
 }

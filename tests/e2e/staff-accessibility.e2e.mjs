@@ -52,7 +52,16 @@ test("Sales Admin can navigate catalog, filters and contract previews with the k
     for (const path of ["/admin/payments", "/admin/analytics"]) {
       await checkLayout(page, await visit(page, path, "main select"));
     }
-    const template = await visit(page, "/admin/contracts", 'a[href*="templates/"][href*="/edit"]');
+    await page.route("**/api/admin/contracts?*", route => route.fulfill({
+      status: 503, json: { error: { code: "CONTRACTS_UNAVAILABLE", message: "Contracts are temporarily unavailable." } }
+    }), { times: 1 });
+    const alert = await visit(page, "/admin/contracts", "main .staff-order-alert");
+    await expect(alert).toContainText("Contracts are temporarily unavailable.");
+    await expect(page.getByText("Loading contracts…")).toHaveCount(0);
+    await alert.getByRole("button", { name: "Retry" }).click();
+    const template = page.locator('a[href*="templates/"][href*="/edit"]').first();
+    await expect(template).toBeVisible({ timeout: 20000 });
+    await expect(alert).toHaveCount(0);
     const edit = await template.getAttribute("href");
     await page.goto(origin + "/admin/contracts?tab=contracts", { waitUntil: "domcontentloaded" });
     const contract = page.locator('main a[href^="/admin/contracts/"]:not([href*="templates"])').first();
@@ -68,9 +77,18 @@ test("Sales Admin can navigate catalog, filters and contract previews with the k
     await expect(frame).toHaveCSS("outline-style", "solid");
     await source.focus();
     await expect(frame).not.toHaveCSS("outline-style", "solid");
+    let detailRequests = 0;
+    page.on("request", request => {
+      if (/^\/api\/admin\/products\/[a-f0-9-]{36}$/.test(new URL(request.url()).pathname)) detailRequests++;
+    });
     await visit(page, "/admin/products", ".pl-row");
     await checkLayout(page, page.locator(".admin-table-wrap"), "x");
     await checkLayout(page, page.locator(".tb-ico-sort select"));
+    const sku = await page.locator(".pl-row .admin-product small").first().innerText();
+    await page.locator(".pl-search input").fill(sku);
+    await expect(page.locator(".pl-row")).toHaveCount(1, { timeout: 20000 });
+    await expect(page.locator(".pl-row .admin-product small")).toHaveText(sku);
+    expect(detailRequests).toBe(0);
   });
 });
 
@@ -85,6 +103,14 @@ for (const role of ["Sales", "Sales Admin"]) {
       await checkLayout(page, await visit(page, base, ".pb-board"), "x");
       const list = await visit(page, base + "?view=list", ".pipeline-table-wrap");
       await checkLayout(page, list, "x");
+      const rows = list.locator(".pipeline-link");
+      const count = await rows.count();
+      const listUrl = page.url();
+      await rows.first().click();
+      await expect(page.locator(".cd-crumbs")).toBeVisible({ timeout: 15000 });
+      await page.goBack({ waitUntil: "domcontentloaded" });
+      await expect(page).toHaveURL(listUrl);
+      await expect(rows).toHaveCount(count, { timeout: 20000 });
       await list.locator(".pipeline-link").first().click();
       const field = page.getByTitle("Edit phone", { exact: true });
       await expect(field).toBeVisible({ timeout: 15000 });

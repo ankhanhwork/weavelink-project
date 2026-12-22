@@ -237,7 +237,7 @@ export function SalesPipeline({salesView=false}:{salesView?:boolean}){
     window.addEventListener("lead:refresh",load);
     return ()=>{clearTimeout(timer);c.abort();window.removeEventListener("lead:refresh",load);};
   },[query]);
-  useEffect(()=>{history.replaceState(null,"",`${base(salesView)}?${boardQuery}`);},[boardQuery,salesView]);
+  useEffect(()=>{history.replaceState(history.state,"",`${base(salesView)}?${boardQuery}`);},[boardQuery,salesView]);
   useEffect(()=>{
     if(!data?.can_assign||people)return;
     const c=new AbortController();

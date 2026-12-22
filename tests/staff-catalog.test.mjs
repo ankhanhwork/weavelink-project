@@ -15,6 +15,7 @@ function database(t, capability) {
     if(sql.includes("group by p.status")) return {rows:[{status:"Draft",total:"1"},{status:"Published",total:"4"}]};
     if(sql.includes("select distinct v.category")) return {rows:[{category:"Polo"}]};
     if(sql.includes("count(*)")) return {rows:[{total:"1"}]};
+    if(sql.includes("product_variant_images")) return {rows:[{product_id:"synthetic",asset_id:"cover"}]};
     if(sql.includes("select p.product_id")) return {rows:[{product_id:"synthetic",sku:"SKU",name:"Draft",status:"Draft",base_unit_price_vnd:"150000",updated_at:new Date("2026-01-01T00:00:00Z"),current_version:1}]};
     return {rows:[]};
   },release(){}}));
@@ -36,6 +37,11 @@ test("S16: SalesAdmin can read filtered current products with parameterized inpu
   assert.deepEqual(page.values,["Draft","shirt","Polo",10,10]);
   assert.deepEqual(data.status_counts,{Draft:1,Published:4}); assert.deepEqual(data.categories,["Polo"]);
   assert.doesNotMatch(page.sql,/product_images/);
+  assert.equal(data.products[0].cover_asset_id,"cover");
+  const covers=calls.filter(c=>c.sql.includes("product_variant_images"));
+  assert.equal(covers.length,1);
+  assert.deepEqual(covers[0].values,[["synthetic"]]);
+  assert.doesNotMatch(covers[0].sql,/p\.status='Published'/);
   assert.ok(calls.findIndex(call=>call.sql.includes("resolve_session")) < calls.findIndex(call=>call.sql.includes("weavelink_catalog_admin")));
 });
 test("S16: invalid filters and backend errors do not expose data",async t=>{

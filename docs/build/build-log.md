@@ -8345,6 +8345,24 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Local UI checks only. No direct service operations or deployment. Physical phones and Safari remain untested.
 - 11:35 +07:00 · Thanh approved merging this change into `dev`. The branch base matched GitHub's `dev` at `eacd77aa` and `git diff --check` passed.
 
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-silent-merge — Staff silent merge (local only)
+
+- Sales Admin can add a paid order that still fits to a batch's run, and remove it before production starts. The Customer does not join the batch: price, contract and due date are unchanged and nothing is shown to them.
+- Added orders take run capacity and Dony's saving, not the Customer target, floor, revenue or customer saving. Their production waits for the batch to be confirmed; cancelling the batch releases them.
+- Migration `20261222232000_batch_ship_together.sql` (staff-only table, pipeline merge badge) dry-run only, not applied. Production planning fails on this branch until it is applied.
+- Checks: typecheck clean, `npm test` 515/515, `npm run build`. Screen not yet checked in the browser.
+
+- 2026-12-22 later: silent merge migration applied to the shared database (owner approved). Localhost as Sales Admin: added SO-DEMO-046 to a Signing batch (pipeline showed Merging, Dony saving rose by one setup), then removed it; one inactive test row remains. Supersedes the "not applied / not checked" line above.
+
+## 2026-12-22 — Nguyễn Hải Minh — dev-nhm-silent-merge — Spec-sync answers implemented (local only)
+
+- Code for C-02, C-06, C-10, C-11, C-12, C-13, C-14, C-15, C-17, C-26; silent merge now never adds a sewing day to a closed batch.
+- Migrations 20261222240000 (cancel: pay then confirm), 241000 (batch notices), 242000 (foreign keys): dry-run only, not applied. The cancel and notice screens are not checked in the browser until they are.
+- Checks: typecheck clean, `npm test` 516/516, `npm run build`.
+- Open: a design-service cancellation fee is not a payment record, so Analytics cash does not include it; the sample T-5/T-1 deadlines in the policy are still not enforced.
+
+- 2026-12-22 later: migrations 240000, 241000 and 242000 applied to the shared database (owner approved). Localhost as Sales Admin: the confirmation banner shows on the case page (moved out of the next-step popup), SERVICE_FEE filter present; storefront says 10 pieces. One synthetic test request on SO-DEMO-046 left as Withdrawn. Confirm button and the Customer side of cancellation not exercised (no Customer session). Supersedes "dry-run only" above.
+
 ## 2026-12-22 11:50 +07:00 · Thanh · dev-thanh-mobile-home
 
 - Mobile Storefront header and Home belief slides. `apps/storefront/src/app/store-navigation.tsx` opens the existing links from a menu button and closes on selection, outside interaction or Escape. `apps/storefront/src/app/globals.css` keeps phone controls on one row. `apps/storefront/src/app/home/story.css` lets highlighted text wrap with its punctuation, hides the blue strokes on phones and leaves room for the header and floating actions. This log records verification.
@@ -8616,6 +8634,43 @@ Verification on the integrated branch: workspace typecheck and production builds
 - To undo: set `products.current_version` back by one for the 12 SKUs. Photo frames are not versioned: divide the vest `u`/`v` by 1.28 and add 0.14 × the old `u` to `origin[0]`; restore `e42f239d…` to origin [0.565,0.2207], u 0.1842, v 0.2455 and `0c9d096d…` to origin [0.2966,0.2311], u 0.3036, v 0.4048.
 - Remaining: Dony to confirm printing near the hem per size; try-on with a customer photo; review and release.
 
+## 2026-12-22 17:14 +07:00 · Thanh / Codex · dev-thanh-staff-regression · ST-E2E-003
+
+- Based on merged dev `e325b44d`. [Initial run](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-001_2026-12-22/result.md) found BUG-51–55. Local fix `493814dc` updates contracts.tsx and contract-templates.ts for service errors and read retry, cases.tsx for browser Back, staff-catalog.ts and product-list.tsx for batched covers, globals.css for contact wrapping and contrast, and vi-dictionary.ts for contract messages.
+- playwright.config.mjs now honors the selected channel. Extended staff-accessibility.e2e.mjs, staff-catalog.test.mjs and staff-order-scope.test.mjs. The new catalog and contract assertions failed before the fixes. Workspace typecheck, both builds, 532/532 tests, 6/6 local browser cases and 26 role/screen checks at both widths passed. The existing product image tracing warning remains.
+- Updated Staff test_cases.md, bug_report.md, test_report.md, two result.md records and TX-2/3/8. [Retest and pending screenshots](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md) covers seven earlier fixes and five new ones. Developer regression only. Independent review, hosted retest and deployment are pending.
+- Local demo sessions, read-only business data, PDF preview and intercepted errors. One initial Admin logout returned 503. All final walkthrough logouts returned 200. No business changes, migrations, n8n, AI, email or external release.
+
+## 2026-12-22 17:17 +07:00 · Thanh / Codex · dev-thanh-staff-regression · Integration into dev
+
+- Integrated origin/dev at c70de048 for the Staff regression PR. Preserved both log additions. The 11 catalog and order scope tests and whitespace checks passed. No service changes or release. Screenshots and independent verification remain pending.
+
+- 2026-12-22 (Hai Minh, dev-nhm-silent-merge): owner approved; applied migrations 20261222170000 (contact edit) and 20261222190000 (simpler gates) to the shared project. Verified function, grant and patched definitions; 180000 was already applied. Screens not exercised.
+
+- 2026-12-22 (Hai Minh, dev-nhm-sample-wording): owner decision - removed the sample registration (T-5/T-6) and revision (T-1) deadlines from the Customer Batch policy because the website does not enforce them; policy version batch-2026-12-22.1. Checks: typecheck and npm test.
+
+- 2026-12-22 (Hai Minh, dev-nhm-sleeve-order-images): owner asked for sleeve images on orders. A polo design with a sleeve print now captures left and right sleeve images from the 3D model, saves them on order_design_files and shows them on the order form, summary and both order pages. Migration 20261222250000 written, NOT yet applied (rolled-back dry run). Checks: typecheck, npm test 537/537, build, sleeve images viewed on localhost with synthetic artwork. Not exercised: a real order end to end.
+- 2026-12-22 later: migration 20261222250000 applied to the shared project (owner approved). Verified columns, function and grants; Staff order detail loads on localhost.
+- 2026-12-22 (Hai Minh): Design and Mockup views now drop the artwork selection (blue outline) on a press outside a logo; panels and buttons keep it. Typecheck and npm test 537/537; not yet tried in the browser (Customer sign-in needed).
+
+## 2026-12-22 17:50 +07:00 · Thanh / Codex · dev-thanh-release-qa · Release candidate checks
+
+- Opened [PR #205](https://github.com/ankhanhwork/weavelink-project/pull/205) for review from dev `1ae5be3d` to main `24f9fac3`. Both local branches matched their remotes at sync. The PR includes #204. Review and Production deployment were pending at the last GitHub check. Both GitHub verify checks passed. Vercel reported missing author access for both Preview deployments.
+- [ST-E2E-003 run-003](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-003_2026-12-22/result.md) records 537/537 tests, typecheck, both builds and 6/6 Edge cases on localhost. The existing product image tracing warning remains. Captured 14 local images for 12 fixes with identifying fields masked. Reviewed and copied the original images alongside the report, verifying each copy. The PDF crop documents the frame outline only.
+- Read-only Supabase migration history inspection found all seven names in the release diff. Five version numbers differ. No migrations, business submissions, n8n or AI runs. Demo sessions closed with logout 200. Updated Staff test cases and report, the release step and this log. No issue advanced to Verified. Independent checks and release evidence are pending.
+
+## 2026-12-22 18:02 +07:00 · Thanh / Codex · dev-thanh-release-qa · Production release 91f94c12
+
+- GitHub recorded the merge of [PR #205](https://github.com/ankhanhwork/weavelink-project/pull/205) by the repository owner at 17:52 ICT. Updated local main by fast-forward and verified its tree is identical to the tested dev head `1ae5be3d`. The Vercel checks for main completed successfully for both apps. Production Staff checks began after the Staff deployment completed.
+- [ST-E2E-004](../testing/test_evidence/staff/03_e2e/ST-E2E-004_production-release/run-001_2026-12-22/result.md) and [ST-UAT-005 run-003](../testing/test_evidence/staff/04_uat/ST-UAT-005_quote-history/run-003_2026-12-22/result.md) passed the targeted developer checks. Filed 15 reviewed Production images separately from the local captures. Two incorrect selectors and an early focus assertion in an additional walkthrough were corrected and retested. No app edits.
+- Demo read checks, sign-in and logout, sample PDF preview and simulated 401/503 responses. All six hosted sessions ended with logout 200 and session 401. Real history reads returned 0 and 210 versions. No business mutations, migrations, n8n or AI use.
+- Updated Staff test_cases.md, test_report.md, bug_report.md and TX-2/3/8. All twelve issues remain Resolved at the requester's direction. No independent results have been supplied. Record individual retests before Verified and preserve the prior failures.
+
+## 2026-12-22 18:10 +07:00 · Thanh / Codex · dev-thanh-release-qa · Staff self-verification
+
+- At Thanh's request, Codex completed [ST-E2E-004 run-002](../testing/test_evidence/staff/03_e2e/ST-E2E-004_production-release/run-002_2026-12-22/result.md) against Production `91f94c12`. Checked BUG-34–38 and BUG-40 again and reviewed the evidence for BUG-50–55. Updated Staff test_cases.md, test_report.md and bug_report.md. All twelve developer checks passed. The formal status and independent review gate remain unchanged.
+- The two additional demo sessions ended with logout 200 and session 401. A real session logout preceded an intercepted edit. No business write, deployment, database change, workflow or AI call. No app code changed.
+
 ## 2026-12-22 17:32 +07:00 · ak / Claude Code · dev-ak-design-vector-cutout · Design tool batch 2: vector logo, cut-out by words or brush
 
 - Task (owner approved the plan, the shared database change, the n8n change and 10 AI edits per customer and day): turn a blurry logo into a vector, offer it in the low-resolution notice, and let customers describe or paint the part to keep. The owner dropped batch 3 (photo styles).
@@ -8624,7 +8679,7 @@ Verification on the integrated branch: workspace typecheck and production builds
   - `designs/new/vector-dialog.tsx`, `background-dialog.tsx`, `paint-canvas.tsx`, `artwork-ai.ts`, `workspace.tsx`, `globals.css`: the two dialogs, brushes and the button in the notice.
   - `design-segmentation.ts`: optional task, description and paint mark; daily allowance shared by cut-outs and redraws. `design-upload.ts`, `design-images.ts`: an SVG is accepted only with the PNG made from it.
   - Staff `customer-profile.ts`, `order-operations.ts`, `customer-designs.tsx`, order `detail.tsx`, and `packages/auth` `storage.ts`, `order-parts.tsx`: "Download SVG", always a sandboxed download. `vi-dictionary.ts`, `vi-translate.ts`: Vietnamese text.
-  - `packages/domain/design/model.ts`: processing method `VectorLogo`. `supabase/migrations/20261222232000_vector_logo.sql`. `integrations/n8n/weavelink-mfg05-segmentation.json` and `.sdk.ts`.
+  - `packages/domain/design/model.ts`: processing method `VectorLogo`. `supabase/migrations/20261222233000_vector_logo.sql`. `integrations/n8n/weavelink-mfg05-segmentation.json` and `.sdk.ts`.
   - Tests: `design-vector` (new), `design-images`, `design-segmentation-http`.
 - Design choice: the garment, orders and previews keep using a PNG (3,000 px on the long side); the SVG is linked from that PNG through `assets.vector_asset_id`. The existing segmentation workflow gained a redraw task instead of a second workflow, so no new environment variable is needed.
 - Database `teuzimpjbapkmovepmlc`: rehearsed with rollback, then applied as `20261222102034 vector_logo`. Additive; 503 assets and 86 placements unchanged. A rolled-back check confirmed that an order can read its vector and another customer cannot.
@@ -8668,3 +8723,14 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Not changed: the ERD, because its own rule leaves out extra file links; the seed and `data/schema/`, which are still the older 75-table model (C-19).
 - Checks: `check_end_to_end_traceability.py` failed on the missing FR-023 and FR-024 before the edit and passes now; links and table columns have no problem. `check_data_package.py` still stops at 103 tables against the 75-table seed (C-19, known before). Service usage: none.
 - Remaining: new S20 and S21 screenshots.
+
+## 2026-12-22 18:32 +07:00 · ak / Claude Code · dev-ak-design-vector-cutout · Screenshots, colour fix and integration with dev
+
+- Task: the owner asked for new S20 and S21 screenshots and a merge into `dev`.
+- Merged `origin/dev` (`e036d22a`). Conflicts in Staff order `detail.tsx` and `order-operations.ts` keep both the sleeve images and the logo SVG; both sets of log entries are kept.
+- Found: `20261222250000_order_sleeve_images.sql`, applied after the vector migration, replaced `order_design_asset` without the SVG fields. New `20261222251000_order_vector_files.sql` holds both. Rehearsed with rollback on 20 order files: nothing else changes. NOT applied yet. The vector migration file was renumbered to `20261222233000`, because `20261222232000` was also used by `batch_ship_together`; it is already applied as `20261222102034`.
+- Found while taking the screenshots and fixed: a colour used only in small text was replaced by another colour (`packages/domain/design/vector.ts`, one test added); the note beside the vector dialog title was cut off (`vector-dialog.tsx`).
+- Screenshots: `S20-01` to `S20-03`, `S21-01`, `S21-02`, taken on localhost with the demo Customer and a made-up logo. Nothing was saved.
+- Checks: `npm test` 554/554, typecheck and both builds pass. Service usage: no n8n or AI calls.
+- Known limit: in a very small, heavily compressed image a thin coloured text can still lose its colour; the customer can raise the number of colours or redraw with AI.
+- Remaining: apply `20261222251000`; check Staff "Download SVG" and a full order with a vector logo.

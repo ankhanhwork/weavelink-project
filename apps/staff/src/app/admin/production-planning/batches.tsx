@@ -27,7 +27,7 @@ function Card({b,open}:{b:Batch;open:(id:string)=>void}){
    <div><h3><button type="button" onClick={e=>{e.stopPropagation();open(b.batch_id);}}>{b.name}</button></h3><small>{b.fabric_color}{b.material?` · ${b.material}`:""}</small></div></div>
   <Meter b={b}/>
   <p className="pp-fig"><strong>{b.ready}</strong> / {b.target}{b.reserved?<>{" · "}<span>{`+${b.reserved} waiting`}</span></>:null} · <span>{`${b.members.length} orders`}</span></p>
-  <footer className="pb-card-foot"><span className="pp-when">{when(b)}</span>{sharing(b)>0&&<span className="pb-foot-right pp-pill is-attention">{`${sharing(b)} can share`}</span>}</footer>
+  <footer className="pb-card-foot"><span className="pp-when">{when(b)}</span>{sharing(b)>0&&<span className="pb-foot-right pp-pill is-attention">{`${sharing(b)} can add`}</span>}</footer>
  </article>;
 }
 
@@ -43,14 +43,14 @@ export function Batches({rows,open,view,setView}:{rows:Batch[];open:(id:string)=
    <select className="pp-sort" value={sort} onChange={e=>setSort(e.target.value as Sort)} aria-label="Sort">{Object.entries(SORTS).map(([k,t])=><option key={k} value={k}>{t}</option>)}</select>
   </div>
   <div className="pb-alerts" role="group" aria-label="Quick filters">
-   {([["attention","is-unassigned","Needs your decision"],["share","is-dony","Can share a run"]] as const).map(([k,cls,label])=>{const n=rows.filter(QUICK[k]).length;
+   {([["attention","is-unassigned","Needs your decision"],["share","is-dony","Can add orders"]] as const).map(([k,cls,label])=>{const n=rows.filter(QUICK[k]).length;
     return <button key={k} type="button" className={cls} aria-pressed={quick===k} disabled={!n&&quick!==k} onClick={()=>setQuick(quick===k?"":k)}><b>{n}</b><span>{label}</span></button>;})}
   </div>
   {!rows.length?<p className="pp-empty">No batches yet. One opens when a customer joins a batch while creating an order.</p>
    :view==="board"?<div className="pb-board">{COLUMNS.map(([title,cls,test])=>{const col=shown.filter(test);return <section key={title} className={`pb-col ${cls}`} aria-label={title}><h2><i/><b>{title}</b><span>{col.length}</span></h2>
      <div className="pb-col-body">{col.length?col.map(b=><Card key={b.batch_id} b={b} open={open}/>):<p className="pp-muted">No batches</p>}</div></section>;})}</div>
    :!shown.length?<p className="pp-empty">No batch matches.</p>
-   :<div className="pipeline-table-wrap"><table className="pipeline-table"><thead><tr><th>Batch</th><th>Status</th><th>Progress</th><th>Orders</th><th>Signed</th><th>Closes</th><th>Can share</th></tr></thead><tbody>
+   :<div className="pipeline-table-wrap"><table className="pipeline-table"><thead><tr><th>Batch</th><th>Status</th><th>Progress</th><th>Orders</th><th>Signed</th><th>Closes</th><th>Can add</th></tr></thead><tbody>
     {shown.map(b=><tr key={b.batch_id} className="is-clickable" onClick={()=>open(b.batch_id)}>
      <td><button type="button" className="pp-link" onClick={e=>{e.stopPropagation();open(b.batch_id);}}><strong>{b.name}</strong> <span>{b.fabric_color}</span></button></td>
      <td><span className={`pp-pill ${tone(b)}`}>{LABEL[b.status]??b.status}</span></td>

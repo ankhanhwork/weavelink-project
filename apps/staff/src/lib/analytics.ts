@@ -69,7 +69,7 @@ export async function createOverview(userId:string,query:URLSearchParams) {
         ), succeeded as (
           -- MFG-11 BR-001: a success after cancellation (late) or a repeat success for the same purpose (duplicate) is not accepted cash.
           select p.payment_attempt_id,p.order_id,p.amount_vnd,p.settled_at,
-            (f.cancelled_at is null or p.settled_at<=f.cancelled_at) and row_number() over (partition by p.order_id,p.purpose order by p.settled_at,p.payment_attempt_id)=1 accepted
+            (p.purpose='SERVICE_FEE' or f.cancelled_at is null or p.settled_at<=f.cancelled_at) and row_number() over (partition by p.order_id,p.purpose order by p.settled_at,p.payment_attempt_id)=1 accepted
           from app_private.payment_attempts p join fin_orders f using(order_id)
           where p.status='Succeeded' and p.settled_at<=statement_timestamp()
         ), refunds as (
