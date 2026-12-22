@@ -2,7 +2,7 @@
 
 [Plan](../../test_plan.md) · [System report](../../test_report.md) · [Cases](test_cases.md) · [Defects](bug_report.md)
 
-**Plan revision 2, 2026-12-22.** The [case register](test_cases.md) now describes `dev` `4a17a2ec`: five new Staff cases and nine new shared cases, none run; SYS-INT-002, SYS-INT-003, SYS-E2E-001, SYS-E2E-002 and ST-UI-005 are rewritten and NOT RUN. Results below keep the build they ran on. See [Cycle 5](../../test_plan.md#21-cycle-5-the-next-run).
+**Plan revision 2, 2026-12-22.** The [case register](test_cases.md) now describes `dev` `4a17a2ec`: five new Staff cases and nine new shared cases at planning time; SYS-INT-002, SYS-INT-003, SYS-E2E-001, SYS-E2E-002 and ST-UI-005 are rewritten and NOT RUN. Results below keep the build they ran on. See [Cycle 5](../../test_plan.md#21-cycle-5-the-next-run).
 
 **[Independent retest](03_e2e/ST-E2E-004_production-release/run-003_2026-12-22/result.md) · 91f94c12.** N.A. used Claude Code and reported 12 passes with no blocked items. The [supplement](03_e2e/ST-E2E-004_production-release/run-004_2026-12-22/result.md) passed 5/5 remaining checks for BUG-35–38 and BUG-40. **All 12 original issues are Verified.** Lead closure remains open. [Additional observations](03_e2e/ST-E2E-004_production-release/run-004_2026-12-22/result.md#additional-observations) concern the loss of unsaved input during session expiry before a save and weaker focus feedback inside the Analytics date picker. The extra low-contrast contact is tracked under BUG-57. The independent check covered selected defects only. Full acceptance remains open.
 
@@ -19,6 +19,12 @@
 The seven earlier fixes (BUG-34–38, BUG-40, BUG-50) and five new fixes (BUG-51–55) were **Resolved** on the local build at `493814dc`. All 532 automated tests, 6 browser cases and 26 role/screen checks passed. Each screen was checked at two widths. Historical failures and hosted results below retain their original outcomes.
 
 ## Staff UAT on 2026-12-22
+
+**Cycle 5 · 22:18–22:36 UTC+7** · **5/5 Staff UAT journeys passed in developer regression** at `c29e8ba1`. This is separate from independent member acceptance. ST-INT-006 matched all four reference balances. ST-UI-007 failed at both widths on the S54 design request button (BUG-72). ST-SEC-003 has partial read evidence only. The full matrix requires additional fixtures.
+
+[ST-UAT-001](04_uat/ST-UAT-001_staff-orders-login/run-002_2026-12-22/result.md) · [ST-UAT-002](04_uat/ST-UAT-002_sales/run-002_2026-12-22/result.md) · [ST-UAT-003](04_uat/ST-UAT-003_sales-admin/run-002_2026-12-22/result.md) · [ST-UAT-004](04_uat/ST-UAT-004_system-admin/run-002_2026-12-22/result.md) · [ST-UAT-005](04_uat/ST-UAT-005_quote-history/run-004_2026-12-22/result.md) · [Cycle 5 summary](../../test_report.md#cycle-5-staff-local-checks)
+
+### Earlier Production checks
 
 The first [Production](https://weavelink-staff.vercel.app/) run passed 4/5 cases. After the database update, [ST-UAT-005 run-002](04_uat/ST-UAT-005_quote-history/run-002_2026-12-22/result.md) confirmed successful reads for both roles. Local 503 recovery also passed. The latest results cover 5/5 selected cases across these environments. [Production run-003](04_uat/ST-UAT-005_quote-history/run-003_2026-12-22/result.md) passed with a simulated failure followed by a successful real retry. Independent acceptance remains open.
 
@@ -59,12 +65,12 @@ R6-1 · 10 Staff checks passed including the [ST-07 correction](bug_report.md#r6
 
 | Method | Applicable | Pass | Fail | Blocked | Not run | Evidence and open risks |
 |---|---|---|---|---|---|---|
-| Automated | 9 | 9 | 0 | 0 | 0 | [Workspace regression](01_automated/SYS-AUT-001_repository-test-suite/run-006_2026-12-22/result.md) · 554/554, 97 files in 17 groups. Typecheck and both builds passed. The image tracing warning remains. |
-| Integration | 6 | 4 | 0 | 0 | 2 | ST-INT-001 to 004 PASS at `b68bc51` (C3-13). Shared SYS-INT-001 passed there; SYS-INT-002 and 003 are rewritten (not run). ST-INT-005 and 006 not run. Scripts in [tests/integration/](../../../../tests/integration/) |
+| Automated | 9 | 9 | 0 | 0 | 0 | [Workspace regression](01_automated/SYS-AUT-001_repository-test-suite/run-007_2026-12-22/result.md) · 562/562, 98 files in 17 groups. Typecheck and both builds passed. The image tracing warning remains. |
+| Integration | 6 | 5 | 0 | 0 | 1 | ST-INT-001 to 004 PASS at `b68bc51` (C3-13). Shared SYS-INT-001 passed there; SYS-INT-002 and 003 are rewritten (not run). ST-INT-005 not run. [ST-INT-006](02_integration/ST-INT-006_customer-totals/run-001_2026-12-22/result.md) passed. Scripts in [tests/integration/](../../../../tests/integration/) |
 | E2E | 4 | 4 | 0 | 0 | 0 | [Sales Admin](03_e2e/ST-E2E-001_sales-admin-screens-hosted/run-002_2026-12-22/result.md) 12/12 and [Sales](03_e2e/ST-E2E-002_sales-screens-hosted/run-001_2026-12-22/result.md) 6/6 in Production at 91f94c12 using automated demo login. [ST-E2E-003](03_e2e/ST-E2E-003_local-staff-regression/run-005_2026-12-22/result.md) passed locally. ST-E2E-004 passed at release. Manual login variant pending. |
 | UAT | 5 | 5 | 0 | 0 | 0 | [Staff, 2026-12-22](#staff-uat-on-2026-12-22). BUG-50 UI fix deployed and retested. Independent acceptance pending. |
-| UI and accessibility | 7 | 5 | 0 | 0 | 2 | [Pipeline](05_ui_accessibility/ST-UI-002_pipeline-and-design-workspace/run-004_2026-12-22/result.md), [orders](05_ui_accessibility/ST-UI-003_orders-contracts-payments/run-003_2026-12-22/result.md) and [products](05_ui_accessibility/ST-UI-004_products-planning-analytics/run-003_2026-12-22/result.md) passed the developer checks. ST-UI-001 and 006 previously passed. ST-UI-005 awaits lead scope confirmation; ST-UI-007 (new screens) not run. Full visual review remains open. |
-| Authorization | 3 | 2 | 0 | 0 | 1 | ST-SEC-002 (signed out) PASS 21/21, hosted Production `main` `67656555`, read-only, 2026-12-21. ST-SEC-001 PASS 22/22 at `b68bc51`: two Sales users cannot see or change each other's customer, nor a lead without an owner. The role matrix of the new screens is ST-SEC-003, not run |
+| UI and accessibility | 7 | 5 | 1 | 0 | 1 | [Pipeline](05_ui_accessibility/ST-UI-002_pipeline-and-design-workspace/run-004_2026-12-22/result.md), [orders](05_ui_accessibility/ST-UI-003_orders-contracts-payments/run-003_2026-12-22/result.md) and [products](05_ui_accessibility/ST-UI-004_products-planning-analytics/run-003_2026-12-22/result.md) passed the developer checks. ST-UI-001 and 006 previously passed. ST-UI-005 awaits lead scope confirmation; [ST-UI-007](05_ui_accessibility/ST-UI-007_staff-new-screens/run-001_2026-12-22/result.md) failed (BUG-72). Full visual review remains open. |
+| Authorization | 3 | 2 | 0 | 1 | 0 | ST-SEC-002 (signed out) PASS 21/21, hosted Production `main` `67656555`, read-only, 2026-12-21. ST-SEC-001 PASS 22/22 at `b68bc51`: two Sales users cannot see or change each other's customer, nor a lead without an owner. The role matrix of the new screens is [ST-SEC-003](06_security/ST-SEC-003_staff-role-matrix/run-001_2026-12-22/result.md), blocked |
 | Performance | 1 | 1 | 0 | 0 | 0 | ST-PERF-001 is a one-visitor observation of the hosted sign-in screens. No load test of Staff is recorded |
 | Reliability | 3 | 3 | 0 | 0 | 0 | [ST-REL-001](08_reliability/ST-REL-001_staff-session-ends-during-an-action/run-003_2026-12-22/result.md) passed for intercepted writes after real session logout. ST-REL-002 and SYS-REL-001 retain their prior passes. |
 | AI | 2 | 0 | 0 | 0 | 2 | ST-AI-001 deferred by the member on 2026-12-21 to save AI credit. ST-AI-002 (analytics assistant) not run |
@@ -75,6 +81,7 @@ R6-1 · 10 Staff checks passed including the [ST-07 correction](bug_report.md#r6
 | Cycle, date and SHA | Scope and environment | Attempts and unique outcomes | Changes after fixes | Outstanding defects and limitations | Reviewer and evidence |
 |---|---|---|---|---|---|
 | Cycle 4 · 2026-12-21 · `8e1c2d7` | Interface and accessibility (ST-UI-002 to 006), reliability (ST-REL-001, ST-REL-002, SYS-REL-001), AI (ST-AI-001); local Staff on the shared class database | 9 applicable: 3 pass (ST-UI-006, ST-REL-002, SYS-REL-001), 4 fail, 2 not run (ST-UI-005 waits for the lead; ST-AI-001 deferred to save AI credit) | None yet | BUG-34 to BUG-38 and BUG-40 open (1 Medium, 5 Low); pages with customer data scanned with `--private`, screenshots outside Git | QA (Quốc Anh); [system report](../../test_report.md#cycle-4-update-c4-18) |
+| Cycle 5 · 2026-12-22 · `c29e8ba1` | Staff-only IDs on localhost | 9 runs, 7 pass, 1 fail, 1 blocked. Shared and Storefront gates counted separately. | No closures | BUG-72, role fixtures, member acceptance | [Thanh / Codex](../../test_report.md#cycle-5-staff-local-checks) |
 
 ## Next review
 

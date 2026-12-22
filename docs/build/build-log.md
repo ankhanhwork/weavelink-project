@@ -8931,3 +8931,9 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Data: design `a1837d0a` saved and request YC-EAF0519D cancelled on the demo Customer. An unfinished Staff integration run, stopped by the member and not recorded as a result, left SO-2026-0135 to SO-2026-0137 Cancelled with two simulated service fees (245,000 and 490,000 VND) in the December figures.
 - Services: shared Supabase through the local app, plus read-only MCP queries. No n8n, AI, email or Vercel.
 - Remaining: SF-UAT-006 (owner approval for a Completed order), SF-UAT-002 (real mailbox), SF-UAT-007 (a member types the invented citizen ID), member acceptance. `tests/integration/SYS-INT-002.mjs` and `lib.mjs` have an uncommitted, unverified update for the new order flow.
+
+## 2026-12-22 22:37 +07:00 · Thanh / Codex · dev-thanh-staff-uat-cycle5 · Staff UAT
+
+- [Cycle 5](../testing/test_report.md#cycle-5-staff-local-checks) frozen at c29e8ba1. Mapping 98 files / 17 cases, workspace typecheck and builds, 562/562 tests after build. Chrome localhost 5/5 Staff UAT developer checks passed after the login limit expired. Independent acceptance remains open.
+- ST-INT-006 passed with four matched customer totals. ST-UI-007 found BUG-72 at 360 and 1440 px. ST-SEC-003 partial, closed fixture unavailable. No changes to app code, business records or schema. Supabase MCP checked project, aggregate payment balances and remaining login window only. No n8n, paid AI, invitation or order actions. Demo sessions signed out.
+- Updated both case registers, Staff defect and app reports, system report, QA tracker, development plan and log. Added 11 result records, masked captures and scanner measurements. Next work is BUG-72, outstanding access and shared checks, member acceptance and release regression.
