@@ -9,12 +9,12 @@
 | Belongs to module | [MFG-04](../specs/spec-MFG-04.md) |
 | Route | `/products/{product_id}` (catalogue query parameters are kept for the breadcrumb) |
 | Mockup image | img/S15-01-product-detail.png; img/S15-02-ai-comparison-pinned.png (Dony AI panel) |
-| Status | Resolved implementation specification; synced with the website 2026-12-22 (owner decisions 2026-11-23 merged into the body) |
+| Status | Resolved implementation specification; synced with the website 2026-12-22 (owner decisions 2026-11-23 merged into the body); spec sync 2 (2026-12-22, Claude for Long): bilingual product content |
 
 
 ## 1. Purpose
 
-**Shown when:** Anyone opens a Published product from S14, a Product Finder suggestion, Dony AI or a link. The page describes a configurable garment base that Dony makes to order: materials, colours, quantity pricing, print methods, sizes and photos. Hidden, Archived or unknown products show the not-found page.
+**Shown when:** Anyone opens a Published product from S14, a Product Finder suggestion, Dony AI or a link. The page describes a configurable garment base that Dony makes to order: materials, colours, quantity pricing, print methods, sizes and photos. Hidden, Archived or unknown products show the not-found page. The page follows the header language: with English selected the product name, description, garment subtype, collar and sleeve style, sub-category, industries, material labels, weave, pros and cons come from the English copy when it exists, else the Vietnamese value (MFG-04 BR-021); with Vietnamese selected the labels, colour names, size-chart headings, print-method names and print-rule messages are Vietnamese.
 
 **The user leaves this screen when:** They customize the product (S20), order an existing saved design (S30 or S25), request the design service (S24), go back to the catalogue (breadcrumb), or open Dony AI.
 

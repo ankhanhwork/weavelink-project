@@ -9,10 +9,12 @@
 | Belongs to module | [MFG-06](../specs/spec-MFG-06.md), [MFG-07](../specs/spec-MFG-07.md); content now in [MFG-08](../specs/spec-MFG-08.md) screens |
 | Route | `/admin/orders?q=&status=&from=&to=&product=&customer=&page=` redirects to the Sales Pipeline List view (`/admin/pipeline` or `/consultant/pipeline` by role) with the order filters (`status` → `order_status`, `customer` → `q`) |
 | Mockup image | img/S36-01-staff-orders.png |
-| Status | Redirect only (2026-12-22, spec-sync step 2). The separate page no longer exists; the staff menu has no Orders item. Kept so links and IDs stay valid; see C-04 in `docs/build/spec-sync.md`. |
+| Status | Merged into S27/S28 and S54 by owner decision 2026-12-22 (spec-sync C-04); no page of its own, the route only redirects. Kept for traceability (spec sync 2, code `1ae5be3d`, Claude (spec sync 2, for Long)). |
 
 
 ## 1. Purpose
+
+> **Current website (2026-12-22):** this screen is merged into the Sales Pipeline Board and List views ([S27](S27-admin-sales-pipeline.md) / [S28](S28-sales-pipeline.md)). The staff order list is specified there; this file only records the redirect. Do not build a separate page.
 
 **Shown when:** A staff user opens an old link to `/admin/orders`. The route has no page of its own any more; it redirects to the Sales Pipeline List view ([S27](S27-admin-sales-pipeline.md) / [S28](S28-sales-pipeline.md)), where the same order data and actions are shown.
 
@@ -22,7 +24,7 @@
 
 ![S36 redirect destination: Sales Pipeline List view](img/S36-01-staff-orders.png)
 
-The screenshot shows where `/admin/orders` lands: the Sales Pipeline List view. Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
+The screenshot shows where `/admin/orders` lands: the Sales Pipeline List view. Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence. The image shows the List view before the redesign in code `c153acbc` and is out of date.
 
 ## 3. Element inventory
 
@@ -68,7 +70,7 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | Keep this screen as a redirect or record it as merged into S27/S28/S54? See C-04 in `docs/build/spec-sync.md`. | No | Open |
+| 1 | Keep this screen as a redirect or record it as merged into S27/S28/S54? Owner decision 2026-12-22 (C-04): merged into S27/S28; recorded here as merged. | No | Resolved |
 
 ## Completion checklist
 

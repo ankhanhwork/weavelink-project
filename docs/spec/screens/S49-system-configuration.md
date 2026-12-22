@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-12](../specs/spec-MFG-12.md) |
 | Route | `/system/configuration` (menu "Configuration") |
 | Mockup image | img/S49-01-system-configuration.png |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2). |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2); spec sync 2 (2026-12-22, Claude for Long): fixed policies section hidden (C-14) |
 
 
 ## 1. Purpose
@@ -33,7 +33,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | 3 | Provider references | Fieldsets | SMTP and VNPay: status, "Replacement environment reference" (placeholder `WEAVELINK_SMTP_REF_PRIMARY` / `WEAVELINK_VNPAY_REF_PRIMARY`), "Remove this reference" | No | Neither provider is used by the website (C-14). |
 | 4 | Your current password | Input | Required to save | Yes | 401 `AUTHENTICATION_FAILED` when wrong. |
 | 5 | Save settings | Submit | "Saved as version {n}. Sales Admins and System Admins were notified." | — | "No changes to save."; 409 `VERSION_CONFLICT`. |
-| 6 | Fixed policies (read-only) | Facts | Production policy, Flexible production incentive, Waiting and production time | Yes | Shows the retired v4.2 flexible policy (C-14). |
+| 6 | Fixed policies | — | Not shown since 2026-12-22 (owner answer to C-14): the section described the retired v4.2 flexible policy. Production policy lives with Sales Admin (MFG-10, S46). | — | — |
 | 7 | Backup and restore | Text | "Backups and restore are not available: the current Supabase plan has no point-in-time recovery (MFG-12 FR-003–005)." | Yes | — |
 
 ## 4. States
@@ -69,7 +69,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-12 | Versioned configuration, fixed policies, backup status. |
+| MFG-12 | Versioned configuration and backup status. |
 
 ## 8. Responsive and accessibility notes
 
@@ -79,7 +79,7 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | Fixed policies still show the retired v4.2 flexible policy, and SMTP/VNPay references are editable though unused; see C-14 in `docs/build/spec-sync.md`. | No | Open |
+| 1 | Fixed policies still show the retired v4.2 flexible policy, and SMTP/VNPay references are editable though unused; see C-14 in `docs/build/spec-sync.md`. | No | Partly resolved 2026-12-22: the fixed-policies section is hidden; the SMTP/VNPay references remain editable (MFG-12 open question 4). |
 
 ## Completion checklist
 

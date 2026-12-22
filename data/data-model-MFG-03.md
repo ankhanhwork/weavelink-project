@@ -2,7 +2,7 @@
 
 ## 1. Scope
 
-This module index assigns data ownership for MFG-03 Dony Staff Accounts, synced with `supabase/migrations/` on 2026-12-22 (spec-sync step 6). The full catalogue is `data/04-data-model.md`; this file lists the tables MFG-03 owns, their column types, the migrations that create and change them, and the foreign keys that cross the module boundary.
+This module index assigns data ownership for MFG-03 Dony Staff Accounts, synced with `supabase/migrations/` on 2026-12-22 (spec-sync step 6; spec sync 2 the same day, migrations up to `20261222242000_batch_foreign_keys.sql`). The full catalogue is `data/04-data-model.md`; this file lists the tables MFG-03 owns, their column types, the migrations that create and change them, and the foreign keys that cross the module boundary.
 
 ## 2. Owned entities
 
@@ -29,6 +29,7 @@ This module index assigns data ownership for MFG-03 Dony Staff Accounts, synced 
 | `individual_production_plans.started_by_staff_id` | `staff_accounts.staff_account_id` | Foreign key in `supabase/migrations/20261110145411_mfg10_r7_production_planning.sql`. |
 | `production_batches.approved_by_staff_id` | `staff_accounts.staff_account_id` | Foreign key in `supabase/migrations/20261110145411_mfg10_r7_production_planning.sql`. |
 | `production_capacity_profiles.updated_by_staff_id` | `staff_accounts.staff_account_id` | Foreign key in `supabase/migrations/20261110132735_mfg10_r7_flexibility_capacity.sql`. |
+| `quote_requests.priced_by` | `staff_accounts.staff_account_id` | Foreign key in `supabase/migrations/20261222120000_dony_quote_requests.sql`. |
 | `sales_admin_reviews.requested_by` | `staff_accounts.` | Foreign key in `supabase/migrations/20261108180000_mfg08_review_and_notes.sql`. |
 | `sales_admin_reviews.decision_by` | `staff_accounts.` | Foreign key in `supabase/migrations/20261108180000_mfg08_review_and_notes.sql`. |
 | `sales_assignment_history.staff_account_id` | `staff_accounts.staff_account_id` | Foreign key in `supabase/migrations/20261108120000_mfg08_crm_foundation.sql`. |

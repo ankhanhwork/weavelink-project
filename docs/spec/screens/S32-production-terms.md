@@ -8,14 +8,16 @@
 | Actor | Customer |
 | Priority | Could |
 | Belongs to module | [MFG-10](../specs/spec-MFG-10.md) |
-| Route | `/orders/merge/terms[?quote_id=&design_id=&journey_id=]` (the spec previously said `/merge-terms`; that route does not exist) |
+| Route | `/orders/merge/terms` (redirects to `/orders` since 2026-12-22; the spec previously said `/merge-terms`; that route does not exist) |
 | Mockup image | img/S32-01-production-terms.png |
-| Status | Route checked 2026-12-22 (spec-sync step 2). The page still exists but no current page links to it and it shows the retired v4 terms; see C-02 in `docs/build/spec-sync.md`. |
+| Status | Removed from the website by owner decision 2026-12-22; kept for traceability (spec-sync C-02). Updated 2026-12-22 by Claude (spec sync 2, for Long). |
 
 
 ## 1. Purpose
 
-**Shown when:** Someone opens `/orders/merge/terms` directly. The page shows read-only "Production terms" for the flexible production demo policy `MFG10-v4-demo`. Viewing it records no consent. The current batch choice ([S31](S31-production-option.md)) shows its own Batch policy and does not link here.
+> **Current website (2026-12-22):** the Production terms page no longer exists. `/orders/merge/terms` redirects on the server to `/orders` (S34), with any query string ignored. The Batch terms are shown as the Batch policy on [S31](S31-production-option.md). The sections below describe the retired v4 page and are kept only for traceability. Do not build them.
+
+**Shown when (retired):** Someone opens `/orders/merge/terms` directly. The page shows read-only "Production terms" for the flexible production demo policy `MFG10-v4-demo`. Viewing it records no consent. The current batch choice ([S31](S31-production-option.md)) shows its own Batch policy and does not link here.
 
 **The user leaves this screen when:** They choose "Back to production choice" (to S31 when a valid `quote_id` is given, otherwise `/orders`) or the breadcrumb.
 
@@ -38,7 +40,8 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 | State | What the user sees | Trigger |
 |---|---|---|
-| Default | Static terms | Page load |
+| Removed (current) | My orders (S34); no terms page is shown | Any visit to `/orders/merge/terms` (server redirect) |
+| Default (retired) | Static terms | Page load |
 
 ## 5. Interactions and navigation
 
@@ -56,13 +59,14 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 ### Acceptance scenarios
 
-1. Opening the page with an invalid `quote_id` makes the back link go to `/orders`.
+1. Opening `/orders/merge/terms`, with or without a query string, lands on `/orders`.
+2. (Retired page) Opening the page with an invalid `quote_id` made the back link go to `/orders`.
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-10 | Legacy v4 terms only (retired by v5.0). |
+| MFG-10 | None: legacy v4 terms retired by v5.0; the page was removed 2026-12-22. |
 
 ## 8. Responsive and accessibility notes
 
@@ -72,7 +76,7 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | Should `/orders/merge/terms` be removed or changed to show the Batch policy? See C-02 in `docs/build/spec-sync.md`. | No | Open |
+| 1 | Should `/orders/merge/terms` be removed or changed to show the Batch policy? See C-02 in `docs/build/spec-sync.md`. | No | Resolved 2026-12-22: removed; the route redirects to `/orders`. |
 
 ## Completion checklist
 

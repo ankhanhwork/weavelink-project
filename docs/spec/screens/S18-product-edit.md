@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-04](../specs/spec-MFG-04.md) |
 | Route | `/admin/products/{product_id}/edit?from={list url}` |
 | Mockup image | img/S18-01-product-edit.png |
-| Status | Resolved implementation specification; synced with the website 2026-12-22 |
+| Status | Resolved implementation specification; synced with the website 2026-12-22; spec sync 2 (2026-12-22, Claude for Long): product content language |
 
 
 ## 1. Purpose
@@ -29,8 +29,8 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
 | 1 | Heading | Heading | "Catalog / Products / Edit", product name, status badge, "Version {n} · Made to order" | Yes | — |
-| 2 | Tabs | Tabs | Basics, Pricing, Sizes colours fabrics, Printing, Images, Production — fields as S17 | Yes | Same validation as S17. |
-| 3 | Catalog preview | Panel | "How the product appears in the catalog." with the selected cover | Yes | — |
+| 2 | Tabs | Tabs | Basics, Pricing, Sizes colours fabrics, Printing, Images, Production — fields as S17, including the Vietnamese / English product content (the saved English copy is carried into each new version) | Yes | Same validation as S17. |
+| 3 | Catalog preview | Panel | "How the product appears in the catalog." with the selected cover; the heading shows the English name when the staff language is English and an English name exists | Yes | — |
 | 4 | Save changes | Action | Save with `expected_version`; a Published product stays Published | Yes | 409 `VERSION_CONFLICT` offers "Reload current version" ("Reload authoritative data and discard unsaved edits?"). |
 | 5 | Publish / Hide / Archive | Actions | By status, as on S16 | Conditional | Confirmation. |
 | 6 | Delete draft permanently | Action | Only never-published unused Drafts | Conditional | Confirmation "Permanently delete this never-published Draft?". |

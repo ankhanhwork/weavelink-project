@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-01](../specs/spec-MFG-01.md), [MFG-03](../specs/spec-MFG-03.md) |
 | Route | `/staff/login`; invitation acceptance `/staff/invitation?token={token}` |
 | Mockup image | img/S08-01-staff-login.png |
-| Status | Resolved implementation specification; synced with the website 2026-12-22 |
+| Status | Resolved implementation specification; synced with the website 2026-12-22; spec sync 2 (2026-12-22, Claude for Long): session-ended notice |
 
 
 ## 1. Purpose
@@ -38,6 +38,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | 4 | Sign in | Action | Authenticate an Active StaffAccount and create a secure session; label "Signing in…" while pending | Yes | Session cookie bound to the Staff portal; allowlisted internal `return_to` only. |
 | 5 | Forgot password? | Link | Staff recovery route | Yes | Destination: S09. |
 | 6 | Failed attempts | System state | Account/IP rate-limit counter | Yes | 5 attempts per account and per IP in 15 minutes, then 429 (MFG-01 BR-009). |
+| 6a | Session ended notice | Alert | `reason=expired`: "Your session has ended. Sign in again."; `reason=unsaved`: "Your session has ended. Your changes were not saved. Sign in again." | Conditional | Shown when a staff page sends the employee here after the session expired (currently the Sales Pipeline board and case page), with `return_to` set to that page. |
 
 ### 3.2 Accept your invitation (`/staff/invitation`)
 

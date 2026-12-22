@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-05](../specs/spec-MFG-05.md) |
 | Route | `/design-requests/new?product_id={id}` |
 | Mockup image | img/S24-01-design-service-request.png |
-| Status | Resolved implementation specification; synced with the website 2026-12-22 (owner decision 2026-12-20 on the offline design service merged into the body) |
+| Status | Resolved implementation specification; synced with the website 2026-12-22 (owner decision 2026-12-20 on the offline design service merged into the body); spec sync 2 (2026-12-22, Claude for Long): page language |
 
 
 ## 1. Purpose
@@ -29,7 +29,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
 | 1 | Heading | Heading | Breadcrumb "Catalog › Product › Request a design"; "Request a design"; "Share your ideas and let our design team turn them into a production-ready design." | Yes | — |
-| 2 | Product | Summary with "Change" | Published product from `product_id` | Yes | Published product only. |
+| 2 | Product | Summary with "Change" | Published product from `product_id`; name and sub-category in the header language (English copy when present, MFG-04 BR-021) | Yes | Published product only. |
 | 3 | Ordering for | Radio | "My company (uniforms for staff)" (`BusinessBuyer`) or "Myself (individual, B2C)" (`Individual`) | Yes | Sets the lead's customer type (MFG-08 BR-001). |
 | 4 | Company name (optional) | Text | Company | No | Trimmed. |
 | 5 | Requirements | Textarea | "Describe your design idea, style, colours, logo placement or inspiration…" | Yes | Trimmed, bounded length. |

@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-05](../specs/spec-MFG-05.md) |
 | Route | `/designs?tab=saved\|requested&product_id=&status=&page=&page_size=` (`/designs` defaults to Saved) |
 | Mockup image | img/S25-01-saved-designs.png (Saved); img/S25-02-requested-designs.png (Requested) |
-| Status | Resolved implementation specification; synced with the website 2026-12-22 |
+| Status | Resolved implementation specification; synced with the website 2026-12-22; spec sync 2 (2026-12-22, Claude for Long): Order opens the file check for self-designs |
 
 
 ## 1. Purpose
@@ -34,7 +34,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | 2 | Tabs | Tabs | Saved / Requested with counts | Yes | `tab` allowlisted. |
 | 3 | Filters | Selects | Product ("All products", the Customer's products); Status — Saved: Ready to order, Product updated, Not available to order; Requested: Submitted, Under review, Fee proposed, Approved, Assigned, In progress, Delivered, Cancelled, Rejected; "Clear filters" | No | Allowlisted values (422 otherwise). |
 | 4 | Layout | Toggle | Card view / Table view | No | — |
-| 5 | Saved design card / row | Card or row | Preview (loads when visible; "Preview coming soon"), product, fabric · colour, print, version, updated time, provenance ("Your design" / "Designed by Dony"), status note, actions "Design" (S20) and "Order" (S30) | Yes | Notes: "Product updated · open to re-save" (own design on an older product version), "Product updated · contact Dony" (Dony design), "Not available to order" (product not on sale). |
+| 5 | Saved design card / row | Card or row | Preview (loads when visible; "Preview coming soon"), product, fabric · colour, print, version, updated time, provenance ("Your design" / "Designed by Dony"), status note, actions "Design" (S20) and "Order" (a self-design opens S20 with the file check "Check your files before ordering", then S30; a Dony-made design opens S30) | Yes | Notes: "Product updated · open to re-save" (own design on an older product version), "Product updated · contact Dony" (Dony design), "Not available to order" (product not on sale). |
 | 6 | Requested card / row | Card or row | Request code, product, status, submitted time, "Open →" | Yes | — |
 | 7 | Pagination | Footer | Page size 10 / 20 / 50 (Saved) | Conditional | — |
 
@@ -53,7 +53,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
 | 1 | Design | Activate | Open the design in the editor. | S20 |
-| 2 | Order | Activate | Open the order form (only when orderable). | S30 |
+| 2 | Order | Activate | Only when orderable. Self-design: open S20 (`check=1`) with the file check, which leads to the order form; Dony-made design: open the order form. | S20 → S30 / S30 |
 | 3 | Open request | Activate | Navigate. | S26 |
 | 4 | New design / Browse catalog | Activate | Navigate. | S14 |
 

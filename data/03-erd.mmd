@@ -1,6 +1,7 @@
 erDiagram
-    %% WeaveLink ERD, synced with supabase/migrations/ on 2026-12-22 (spec-sync step 6; analytics_conversations added the same day).
-    %% Business tables only: 75 entities. Entity name = table name in schema app_private, upper case.
+    %% WeaveLink ERD, synced with supabase/migrations/ on 2026-12-22 (spec-sync step 6; analytics_conversations added the same day;
+    %%   spec sync 2 added product_english_copy, quote_requests, quote_request_prices, batch_ship_together and the batches.material_profile_id key).
+    %% Business tables only: 79 entities. Entity name = table name in schema app_private, upper case.
     %% Line style: -- the foreign key is required; .. it is optional. Who-did-it columns (decided_by, settled_by,
     %% created_by, actor, author and similar) and extra file links are left out; data-model-MFG-xx.md lists every foreign key.
     %% Omitted technical tables (16): catalog_ai_budgets, catalog_ai_leases, catalog_mutations, design_mutations, email_delivery_attempts, login_limits, one_time_tokens, order_idempotency,
@@ -37,6 +38,8 @@ erDiagram
     PRODUCT_VERSIONS ||--o{ PRINT_SHAPES : "allows or blocks print"
     %% product_colors.product_version_id -> product_versions; 20261028080332_catalog_options.sql; spec-MFG-04.md §6 Product.available_colors
     PRODUCT_VERSIONS ||--o{ PRODUCT_COLORS : "supports colour"
+    %% product_english_copy.product_version_id -> product_versions; 20261222055118_catalog_english_content.sql; spec-MFG-04.md BR-021
+    PRODUCT_VERSIONS ||--o| PRODUCT_ENGLISH_COPY : "has English copy"
     %% product_images.product_version_id -> product_versions; 20261028080332_catalog_options.sql; spec-MFG-04.md BR-003/004
     PRODUCT_VERSIONS ||--o{ PRODUCT_IMAGES : "shows"
     %% product_images.asset_id -> assets; 20261028080332_catalog_options.sql; spec-MFG-04.md BR-003/004
@@ -153,6 +156,8 @@ erDiagram
     ORDERS |o..o{ ORDER_QUOTES : "revises order"
     %% order_quotes.replaces_quote_id -> order_quotes; 20261110135703_mfg10_r7_flexible_terms.sql; spec-MFG-06.md §6 Quote
     ORDER_QUOTES |o..o| ORDER_QUOTES : "replaces"
+    %% order_quotes.quote_request_id -> quote_requests; 20261222120000_dony_quote_requests.sql; spec-MFG-06.md §6 Quote
+    QUOTE_REQUESTS |o..o{ ORDER_QUOTES : "orders at Dony price"
     %% order_refunds.order_id -> orders; 20261108155554_mfg06_r6_cancellation_refunds.sql; spec-MFG-06.md §6 OrderRefund
     ORDERS ||--o{ ORDER_REFUNDS : "refunds order"
     %% order_refunds.payment_attempt_id -> payment_attempts; 20261108155554_mfg06_r6_cancellation_refunds.sql; spec-MFG-06.md §6 OrderRefund
@@ -173,6 +178,16 @@ erDiagram
     ORDERS ||--o{ PAYMENT_ATTEMPTS : "has payment attempts"
     %% payment_attempts.customer_id -> users; 20261107005429_mfg06_order_payment_core.sql; spec-MFG-06.md §6 PaymentTransaction
     USERS ||--o{ PAYMENT_ATTEMPTS : "pays"
+    %% quote_request_prices.quote_request_id -> quote_requests; 20261222180000_quote_history.sql; spec-MFG-08.md §6 QuoteRequestPrice
+    QUOTE_REQUESTS ||--o{ QUOTE_REQUEST_PRICES : "keeps each price"
+    %% quote_requests.customer_id -> users; 20261222120000_dony_quote_requests.sql; spec-MFG-08.md §6 QuoteRequest
+    USERS ||--o{ QUOTE_REQUESTS : "asks Dony for a price"
+    %% quote_requests.design_id -> designs; 20261222120000_dony_quote_requests.sql; spec-MFG-08.md §6 QuoteRequest
+    DESIGNS ||--o{ QUOTE_REQUESTS : "price asked for design"
+    %% quote_requests.design_version_id -> design_versions; 20261222120000_dony_quote_requests.sql; spec-MFG-08.md §6 QuoteRequest
+    DESIGN_VERSIONS ||--o{ QUOTE_REQUESTS : "price asked for version"
+    %% quote_requests.product_version_id -> product_versions; 20261222120000_dony_quote_requests.sql; spec-MFG-08.md §6 QuoteRequest
+    PRODUCT_VERSIONS ||--o{ QUOTE_REQUESTS : "snapshots product"
 
     %% MFG-08 Sales
     %% customer_assignments.customer_id, sales_user_id -> users; 20261107125950_mfg07_assigned_sales_order_scope.sql; spec-MFG-08.md §6 CustomerAssignment
@@ -223,8 +238,14 @@ erDiagram
     ORDERS ||--o| BATCH_REGISTRATIONS : "registers order"
     %% batch_registrations.batch_id -> batches; 20261218090000_batch_production.sql; spec-MFG-10.md §6 BatchRegistration
     BATCHES ||--o{ BATCH_REGISTRATIONS : "contains"
+    %% batch_ship_together.batch_id -> batches; 20261222232000_batch_ship_together.sql; spec-MFG-10.md §6 BatchShipTogether
+    BATCHES ||--o{ BATCH_SHIP_TOGETHER : "sews extra order"
+    %% batch_ship_together.order_id -> orders; 20261222232000_batch_ship_together.sql; spec-MFG-10.md §6 BatchShipTogether
+    ORDERS ||--o{ BATCH_SHIP_TOGETHER : "added to a batch run"
     %% batches.product_id -> products; 20261218090000_batch_production.sql; spec-MFG-10.md §6 Batch
     PRODUCTS ||--o{ BATCHES : "batches product"
+    %% batches.material_profile_id -> material_profiles; 20261222242000_batch_foreign_keys.sql; spec-MFG-10.md §6 Batch
+    MATERIAL_PROFILES ||--o{ BATCHES : "batches material"
     %% batches.capacity_profile_id -> production_capacity_profiles; 20261218090000_batch_production.sql; spec-MFG-10.md §6 Batch
     PRODUCTION_CAPACITY_PROFILES ||--o{ BATCHES : "uses capacity"
     %% production_capacity_profiles.material_profile_id -> material_profiles; 20261110132735_mfg10_r7_flexibility_capacity.sql; spec-MFG-10.md §6 ProductionCapacityProfile

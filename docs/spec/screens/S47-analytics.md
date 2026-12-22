@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-11](../specs/spec-MFG-11.md) |
 | Route | Overview `/admin/analytics` (menu "Analytics"); Journey & conversion `/admin/analytics/journey` (order cohorts) and `/admin/analytics/intents` (journey-intent and product-entry cohorts) |
 | Mockup image | img/S47-01-analytics.png (Overview); img/S47-02-ai-analysis.png (view 02); img/S47-03-journey-conversion.png (view 03) |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2); AI panel updated for MFG-11 v1.7 on 2026-12-22. |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2); AI panel updated for MFG-11 v1.7 on 2026-12-22; spec sync 2 (2026-12-22, Claude for Long): C-13 skipped samples and SERVICE_FEE cash |
 
 
 ## 1. Purpose
@@ -44,7 +44,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
 | 1 | Filters | Toolbar | Period ("Last 12 months" or "Choose dates", "Through (inclusive)"), Product ("All products"), Organization ("All organizations"), Buyer segment ("All segments", Business buyers, Reseller shops (history only), Individual buyers); Apply, Clear filters | No | Date range at most 366 days within the last 12 months (MFG-11 FR-001). |
-| 2 | Key metrics | Tiles | Order revenue, Cash collected, Orders, New customers, Cancelled orders, Design fees | Yes | "Net negative (refunds exceed revenue)" shown when negative. |
+| 2 | Key metrics | Tiles | Order revenue, Cash collected, Orders, New customers, Cancelled orders, Design fees | Yes | "Net negative (refunds exceed revenue)" shown when negative. Cash collected includes accepted deposit, balance and service-fee (cancellation fee) payments (MFG-11 BR-001, C-13). |
 | 3 | Charts | Charts | "Recognized order revenue by period", "Net cash collected by period", "Created orders and new customers by period" (left / right axis) | Yes | — |
 | 4 | Revenue composition | Table | Component, Amount, Share: Product revenue (excl. design fee), Design fee (included), Total order revenue | Yes | "Shares are not shown because revenue is zero or negative…" |
 | 5 | Daily data table and coverage | Table | Local date, Orders, New customers, Revenue, Net cash | Yes | — |
@@ -57,7 +57,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 |---|---|---|---|---|---|
 | 1 | Filters | Toolbar | Unit (Order, Journey, Product-page entry), Template (Self-design, Existing-design checkout, Design service), Product, Period, Follow-up days ("Fixed follow-up"); Apply, Clear filters | No | — |
 | 2 | Cohort summary | Tiles | Eligible, Started, Reached …; "Same eligible cohort population at every stage" | Yes | "Each cohort unit counts once. Not-yet-progressed units are not classified as abandoned." |
-| 3 | Stage chart | Bar chart | "Achieved stages; select a stage for detail" | Yes | Orders that skip the sample are counted as a coverage gap; see C-13. |
+| 3 | Stage chart | Bar chart | "Achieved stages; select a stage for detail" | Yes | An order that skips the sample passes "Physical sample approved" when the sample is skipped and keeps counting in later stages (MFG-11 §5.3, C-13). |
 | 4 | Full stage table, coverage and limitations | Table | Stage, Observation, Coverage; "Authenticated customers only", "Guest browsing is not tracked" | Yes | — |
 | 5 | Current order waiting | Table | "Current order states", Responsible party, Waiting age, "Median wait", Sample cycles, Evidence, "View order …"; "How waiting time is measured" | Yes | "No matching orders." |
 
@@ -120,7 +120,8 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | The order funnel treats orders that skip the sample as a coverage gap; see C-13 in `docs/build/spec-sync.md`. | No | Open |
+| 1 | The order funnel treats orders that skip the sample as a coverage gap; see C-13 in `docs/build/spec-sync.md`. | No | Resolved 2026-12-22 (C-13): skipped samples keep counting; see element 3.3-3. |
+| 2 | The Overview limitations text still says "Net cash is accepted deposit/balance…", although cash now also includes service-fee payments (C-13). Update the on-screen text? | No | Open |
 
 ## Completion checklist
 

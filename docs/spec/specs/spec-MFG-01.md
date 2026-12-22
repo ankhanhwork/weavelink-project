@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-01` |
 | Module name | Identity & Access |
-| Spec version | v1.1 (synced with website 2026-12-22) |
+| Spec version | v1.2 (synced with website 2026-12-22; spec sync 2, 2026-12-22, Claude for Long: activation of accounts Dony creates from the Sales pipeline, staff session-ended notice) |
 | Author (team member) | Group B |
 | Date | 2026-09-19 |
 | Status | Final Group B demo specification; client operating approval not claimed |
@@ -17,7 +17,7 @@
 
 This module provides Customer registration, verification, email/password authentication, sign-out and password recovery through separate Customer storefront and Dony employee CRM portal entry points. Customer screens use the public storefront shell and navigation; staff screens use the internal Dony CRM shell and never show store/cart navigation. Public registration creates Customer capability only. A Customer may represent a company commissioning uniforms for internal use (Business Buyer) or an individual ordering for personal use (Individual buyer, B2C). Reseller Shop is no longer offered for new requests, orders or classifications since 2026-12-17; older records keep their label. This buyer context does not grant an internal Dony role. Sales, Sales Admin and System Admin access is provisioned only by MFG-03 through the System Admin staff screen and an emailed invitation that the employee accepts on `/staff/invitation`. Google, Facebook and other external identity-provider login are not supported.
 
-**In scope:** register and verify a Customer (`/sign-up`, `/verify-email`, `/auth/callback`); accept a staff invitation (`/staff/invitation`); authenticate existing Customers and active Dony employees through their respective portal routes; route a signed-in employee from the staff portal root `/` to the workspace of their role; revoke a session; request and complete portal-bound email recovery; show each authenticated recipient their persisted in-app notifications on both portals (S13).
+**In scope:** register and verify a Customer (`/sign-up`, `/verify-email`, `/auth/callback`); activate a Customer account that Dony created from the Sales pipeline (`/activate`, US-7); accept a staff invitation (`/staff/invitation`); authenticate existing Customers and active Dony employees through their respective portal routes; route a signed-in employee from the staff portal root `/` to the workspace of their role; revoke a session; request and complete portal-bound email recovery; show each authenticated recipient their persisted in-app notifications on both portals (S13).
 
 **Out of scope:** profile maintenance is MFG-02; staff provisioning is MFG-03; phone/SMS verification is disabled.
 
@@ -77,6 +77,16 @@ This module provides Customer registration, verification, email/password authent
 4. **Given** notifications about the reader's own actions or minor steps (for example a payment the Customer just made, or order steps Dony staff perform themselves), **when** the inbox is listed, **then** they stay stored but are not shown ("quieter notifications").
 5. **Given** several updates of the same order for one employee, **when** the staff inbox is listed, **then** they appear as one row titled with the order number and buyer, showing the newest update and how many earlier ones it groups; reading or opening that row marks all its updates read.
 6. Notifications are created by the owning modules' committed events and deduplicated per event/recipient. The in-app inbox is the only channel for business events; no business email is sent.
+
+### US-7: Activate an account Dony created
+
+A Sales Admin's "+ Add lead" (MFG-08, owner decision 2026-12-21) creates a Customer account for a new email without a password; it stays unactivated (`invited_at` set, `verified_at` empty) until the person sets their own password.
+
+1. **Given** such an account, **when** Dony adds the lead, **then** Supabase Auth emails a link to `/activate` (with an equivalent 6-digit code).
+2. **Given** the emailed link, **when** `/activate` opens, **then** the page "Activate your account" ("Dony created this account after you contacted us. Choose your own password to follow quotes, designs and orders. If you did not contact Dony, ignore the email.") asks only for a new password (12–128 characters) and its repetition; without the link session it also asks for the email and the 6-digit code. "Activate account" sets the password, marks the account verified and opens S05 `/login?verified=1`.
+3. **Given** an invalid, used or expired link or code, **when** submitted, **then** return 409 `INVALID_TOKEN` "This link or code is invalid or expired. Ask Dony to send a new one."; mismatched passwords show "The two passwords do not match."; 429 when Supabase Auth rate-limits.
+4. **Given** an unactivated account Dony created, **when** someone registers with that email on S04, **then** the typed password is ignored, the activation link is sent again and the response is 409 `ACTIVATION_SENT` "Dony already created an account for this email. We sent you a link: open it to set your password."
+5. **Given** an unactivated account Dony created, **when** password recovery is requested for that email on S06, **then** the activation link is sent instead of a reset email and the response stays the generic acknowledgement.
 
 ### Edge cases
 
@@ -188,6 +198,7 @@ sequenceDiagram
 | FR-011 | F-USER-011 | Atomically replace the password and revoke sessions. | Valid token holder | Must |
 | FR-012 | F-USER-012 | List the session owner's persisted in-app notifications with unread count, All/Unread filter, pagination, hidden own-action events, staff grouping per order and reauthorized target links that mark the notification read on open. | Member | Must |
 | FR-013 | F-USER-013 | Mark an owned notification, or all owned unread notifications, read idempotently. | Member | Must |
+| FR-014 | F-USER-014 (DBIZ3 extension; screen S59) | Let the owner of a Customer account created by Dony from the Sales pipeline activate it by setting a password through the emailed link or code on `/activate`; resend that link when the email is used on sign-up or recovery. | Guest (invited Customer) | Not set (open question 3) |
 
 ### 5.1 Input / Output contract
 
@@ -206,6 +217,7 @@ sequenceDiagram
 | FR-011 | token, new_password, confirmation | Token / strings | Yes | confirmation | Object | Consume token, replace hash, revoke sessions; 409/422 as specified |
 | FR-012 | session, page, unread? | Session / integer / `1` | Session required | notifications (with reference and can_open), total, unread, page, page_size | Paginated object | page 1–10000; page_size fixed at 20; other query keys 422 `INVALID_FILTER`; recipient from session only; target routes reauthorized on open |
 | FR-013 | notification_id or all=true, session | UUID / boolean / session | Yes | read_at or marked count | Object | Owner only; foreign ID 404; repeated call returns the original read_at; a staff order row marks every update of that order |
+| FR-014 | access_token (link session) or email + 6-digit code; password, confirmation | Token / strings | Yes | email | Object | Only an active, unclosed Customer account with `invited_at` set and `verified_at` empty; password 12–128 and equal to confirmation (else 422); invalid/expired link or code 409 `INVALID_TOKEN`; Supabase rate limit 429; same-origin request only; on success set `verified_at` and sign the link session out |
 
 ### 5.2 Business rules
 
@@ -242,6 +254,7 @@ sequenceDiagram
 | S06 | Customer storefront recovery request | Must | `screens/S06-customer-forgot-password.md` |
 | S07 | Customer storefront password reset | Must | `screens/S07-customer-reset-password.md` |
 | S08 | Dony employee CRM login and invitation acceptance (`/staff/login`, `/staff/invitation`) | Must | `screens/S08-staff-login.md` |
+| `/activate` | Activate an account Dony created (US-7, FR-014); described in S07 §3.2 | Not set | `screens/S07-customer-reset-password.md` |
 | S09 | Dony employee CRM recovery request | Must | `screens/S09-staff-forgot-password.md` |
 | S10 | Dony employee CRM password reset | Must | `screens/S10-staff-reset-password.md` |
 | S13 | Notifications (storefront and staff portal) | Must | `screens/S13-notifications.md` |
@@ -271,6 +284,7 @@ sequenceDiagram
 | --- | --- | --- | --- | --- |
 | 1 | Administrative project inputs | No | Group B | Group B; DBIZ 3; approved by Group B; no client approver; classroom demo with fictional labeled data. |
 | 2 | Identity and access behavior | No | Group B | Resolved — no remaining open questions; roles, lifetimes, session policy, limits and email-only recovery are specified in sections 3, 5 and 9. |
+| 3 | Account activation on `/activate` (US-7, FR-014, added 2026-12-22 with "+ Add lead") has no function ID in `function-list.md`, no release priority and no screen ID of its own. Which function ID, priority and screen should it have? | No | Group B | Partly answered (spec sync 2, 2026-12-22): function F-USER-014, screen S59; the Could label awaits owner confirmation (PRD §7) |
 
 ## 11. Traceability to DBIZ2
 

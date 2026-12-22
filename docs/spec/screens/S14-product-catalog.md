@@ -9,12 +9,12 @@
 | Belongs to module | [MFG-04](../specs/spec-MFG-04.md) |
 | Route | `/catalog?q=&cat=&sub=&industry=&audience=&material=&min_price=&max_price=&sort=&page=` |
 | Mockup image | img/S14-01-product-catalog.png; img/S14-02-compare-selection.png (compare selection); img/S14-03-ai-comparison-guest.png (Dony AI sign-in prompt for a guest); img/S14-04-ai-advisory.png (Dony AI advisory); img/S14-05-product-finder.png (Product Finder) |
-| Status | Resolved implementation specification; synced with the website 2026-12-22 (owner decisions 2026-11-23 merged into the body) |
+| Status | Resolved implementation specification; synced with the website 2026-12-22 (owner decisions 2026-11-23 merged into the body); spec sync 2 (2026-12-22, Claude for Long): bilingual product content |
 
 
 ## 1. Purpose
 
-**Shown when:** Anyone opens Catalog from the storefront header or a Home call to action. The page lists Dony's Published garment styles (configurable garment bases made to order, not stock) with category tiles, search with a suggestion panel (Product Finder), filters, sort and pages. One language per page (header toggle); product data (names, materials, sub-categories) comes from the catalogue. Every filter is a query parameter, so a filtered list can be bookmarked and the browser Back button restores it.
+**Shown when:** Anyone opens Catalog from the storefront header or a Home call to action. The page lists Dony's Published garment styles (configurable garment bases made to order, not stock) with category tiles, search with a suggestion panel (Product Finder), filters, sort and pages. One language per page (header toggle); product data (names, materials, sub-categories) comes from the catalogue. With English selected, product names, sub-categories, industries, materials and category headings use the catalogue's English copy, falling back to the Vietnamese value (MFG-04 BR-021); Product Finder also matches the English name and keywords. Every filter is a query parameter, so a filtered list can be bookmarked and the browser Back button restores it.
 
 **The user leaves this screen when:** They open a product (S15), use Dony AI from the floating chat, or follow another storefront route.
 
