@@ -8911,6 +8911,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Matched both CSV deployment IDs to the successful GitHub statuses and the Ready screenshots. Stored sanitized requests.csv and two Functions screenshots with result.md. Transcribed four screenshots containing account details. Updated the Staff case register, both app reports, the Storefront BUG-49 evidence, the system report, TX-1 and this log. Preserved run-004 and the pending bug review.
 - All eight monitoring cases now pass within their respective scopes. The 12-hour charts include earlier errors. No new Production or AI calls for this evidence review. Continuous coverage, longer retention and SLO approval remain separate.
 
+## 2026-12-22 22:15 +07:00 · Quốc Anh / Claude Code · dev-qa-noprint-drag · Logo dragged over a no-print zone
+
+- Report (screen recording): the design tool jumped up and down while a logo was dragged against a red zone. The "no-print area" message was inserted above the canvas on each blocked move and pushed the page down.
+- `apps/storefront/src/app/designs/new/workspace.tsx`: on the Design canvas a dragged or resized logo now follows the pointer and its part on a no-print zone or off the garment is hidden. Dropped there, it returns to its last allowed place with the message. The saved-design rule is unchanged: artwork never overlaps a no-print zone. `globals.css`: the message floats at the bottom and no longer moves the layout.
+- Checks: typecheck, Storefront build and `npm test` 562/562 pass. Browser on localhost (Workwear shirt, demo Customer): canvas position constant through edge, inside, past and drop; the logo is cut at the edge, hidden inside and visible again past the pocket. Nothing was saved; session signed out.
+- Not checked: touch, sleeves. Dragging on Mockups still stops at the zone edge.
+
 ## 2026-12-22 22:10 +07:00 · Thanh / Codex · dev-thanh-staff-local-retest · Independent Staff evidence review
 
 - Based on dev aa93efa7. [ST-E2E-003 run-005](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-005_2026-12-22/result.md) records the supplied 21:04–21:21 ICT localhost run by N.A. with Claude Code. Verified both fixes are ancestors of 4a17a2ec. Checked ZIP CRCs, reviewed 34 images and indexed their SHA-256 values in result.md. Stored 30 unique files. The two Playwright images reconstruct the command output. Kept the source ZIP and identifying TXT private.
