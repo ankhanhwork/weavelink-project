@@ -8753,3 +8753,24 @@ Verification on the integrated branch: workspace typecheck and production builds
 - From dev 477efc14 after #214. Reviewed the private ZIP from N.A. (Claude Code) for Production 91f94c12. The reported test time was 19:16 without an offset. All 26 entries passed CRC checks. Matched 24 JPGs to 12 TXT entries and compared the completed form. Verified commit ancestry for a61d533c, 23781c89 and 493814dc. The later 65f1fe0e fix is outside this release.
 - Added [ST-E2E-004 run-003](../testing/test_evidence/staff/03_e2e/ST-E2E-004_production-release/run-003_2026-12-22/result.md) with SHA-256 references and eight unchanged screenshots free of contact or transaction details. Kept the other originals private. Updated the Staff case history, defect register, report and development plan. Twelve form items passed. BUG-34 and BUG-50–55 are Verified. BUG-35–38 and BUG-40 remain Resolved for missing steps. The extra contrast observation maps to BUG-57.
 - Offline evidence review only. No live app, provider, database, workflow, deployment or AI service test. No business writes. Release and independently check BUG-56–60 separately. Lead closure and full acceptance remain open.
+
+## 2026-12-22 18:46 +07:00 · ak / Claude Code · dev-ak-svg-order-check · Vector logo order checked end to end
+
+- Task: the owner asked for a test order with a vector logo and a check of Staff "Download SVG".
+- On localhost, the demo Customer turned a made-up 360 × 240 px logo into a vector logo, saved the design, passed the file check (1089 dpi) and placed SO-2026-0130: 10 polo shirts, no sample, ordered alone, made-up buyer details. It stays at PendingContract in the shared database.
+- The demo Staff account opened the order and downloaded `weavelink-logo.svg` (29,401 bytes, the size stored for that logo). It opens correctly with the four colours of the logo. The same link returns 401 when signed out and with a Customer session.
+- The SVG has thin red edges on two letters. They come from the test image itself, a browser screenshot with coloured text smoothing: the same logo without that smoothing gives none.
+- Found, not fixed: the same logo as a 360 px JPEG at quality 80 is suggested 3 colours instead of 4, so its small red text loses its colour. The limit noted earlier for heavily compressed images also affects ordinary small JPEGs. The customer can raise the number of colours.
+- The order images on the Staff page took about 4 seconds to appear on localhost.
+- Files changed: this log and the development plan. No code changes; no n8n or AI edits used.
+- Remaining: an order with a cropped or erased logo; the AI cut-out on a real photo.
+
+## 2026-12-22 20:00 +07:00 · ak / Claude Code · dev-ak-jpeg-logo-colours · Small coloured text kept in JPEG logos
+
+- Task: the owner asked to fix small text losing its colour in the vector logo tool.
+- Cause: JPEG spreads a thin colour over many shades and each shade was counted alone, so none reached the minimum. Green text in a blue and yellow logo was also taken for a soft edge between those two.
+- Fix (`packages/domain/design/vector.ts`): shades that are mixes of one new colour count together, and a mix of two known colours is only a soft edge next to one of them. Choosing a higher number of colours by hand now also finds muted thin colours.
+- Measured on made-up logos, wrong number of colours: 14 of 90 before, 0 of 90 after on the set used for tuning; 8 of 63 before, 7 of 63 after on a second set. All 7 are one logo with muted green text and black; there the customer must add one colour by hand.
+- Known limits: the kept colour can be somewhat darker or duller than the original in small JPEGs, and thin edges can take that colour.
+- Checks: `npm test` 556/556 (two tests added), typecheck and both builds pass; on localhost the test logo as a JPEG now gets 4 colours and red text. No n8n or AI edits used; nothing saved.
+- Remaining: an order with a cropped or erased logo; the AI cut-out on a real photo.
