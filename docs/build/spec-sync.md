@@ -1,6 +1,7 @@
 # Đồng bộ spec với website: danh sách lệch
 
 Nhánh `dev-long-spec-sync`, tạo từ `dev` tại `b2da9ff5` (2026-12-22). Quy trình ở [spec-sync-runner.md](spec-sync-runner.md).
+Mốc đối chiếu (Spec-Baseline): `b2da9ff56572d795525e4caf126977f61320c88d` "Merge pull request #175 from ankhanhwork/feat/designs-orders-3d", 2026-12-21 23:55:06 +0700. Spec khớp code tại mốc này; các commit `dev` sau mốc chưa được đối chiếu. Lần cập nhật sau: tìm commit gần nhất trên `dev` có dòng `Spec-Baseline`, chỉ đọc các commit từ mốc đó đến mới nhất và chỉ sửa phần spec bị ảnh hưởng.
 Nguyên tắc: code hiện tại là chuẩn. Chỗ code có vẻ là lỗi thì ghi ở mục "Cần hỏi", không đưa vào spec. Bỏ qua `/mockup-3d` (prototype).
 
 ## 1. Trạng thái các bước
