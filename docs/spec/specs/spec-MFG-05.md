@@ -347,7 +347,7 @@ Eligible Approved requests follow the classified lead's current Sales owner atom
 | S28/S29 | Assigned pipeline / per-design staff workspace | Could | `screens/S28-sales-pipeline.md`, `screens/S29-staff-design-workspace.md` |
 | S30 | Order eligible design | Must | `screens/S30-create-order.md` |
 | S26 | Customer request status, final design and cancellation | Could | `screens/S26-design-request-detail.md` |
-| — | Admin design-request triage (`/admin/design-requests`, opened from the case page; status under spec-sync C-05) | Could | Screen spec pending C-05 |
+| S57 | Admin design-request triage (`/admin/design-requests`, opened from the case page; status under spec-sync C-05) | Could | `screens/S57-design-request-triage.md` |
 | S13 | Notifications | Must (design-service notices: Could) | `screens/S13-notifications.md` |
 | S21 | Remove artwork background | Should | `screens/S21-remove-background.md` |
 | S22 | Mockups (3D model or photos) and approval PDF | Should | `screens/S22-product-mockups.md` |

@@ -5,87 +5,79 @@
 | Screen ID | `S24` |
 | Screen name | Design Service Request |
 | Actor | Customer owner |
-| Priority | Could (MVP) |
+| Priority | Could (MVP); released on the website |
 | Belongs to module | [MFG-05](../specs/spec-MFG-05.md) |
 | Route | `/design-requests/new?product_id={id}` |
 | Mockup image | img/S24-01-design-service-request.png |
-| Status | Resolved implementation specification |
+| Status | Resolved implementation specification; synced with the website 2026-12-22 (owner decision 2026-12-20 on the offline design service merged into the body) |
 
-
-## Owner decision 2026-12-20: design service agreed outside the website
-
-Where this section differs from the text below, this section applies.
-
-- Phone or Zalo number is required and marked with a red asterisk (8–15 digits, optional leading +). Preferred contact time: Anytime by default.
-- Requirements are required (red asterisk), at most 5000 characters, with no minimum length.
-- After a successful submission a popup says the request was sent and that Dony will contact the Customer on the number given; "View my request" opens S26.
 
 ## 1. Purpose
 
-**Shown when:** The customer submits a DesignRequest against a Published Dony garment base, with the Business Buyer's uniform requirements or the Reseller Shop's own artwork, branding and specifications, optional safe attachments and a deadline at least three calendar days ahead. Dony will manufacture only after design, sample and order approval; this is not a ready-made-stock request. No fee is displayed or snapshotted at submission; Sales Admin assesses complexity afterward. All identifiers and permissions come from the server session; list filters are allowlisted and recoverable failures preserve entered values.
+**Shown when:** A signed-in Customer chooses "Request design service" on S15 (guests go to S05 first). The Customer asks Dony to design from scratch or rework existing artwork. The design itself is agreed offline by phone or Zalo with the lead's Sales owner; Dony then publishes the final design to the Customer (S29). No payment is taken here (MFG-05 FR-005, FR-006).
 
-**The user leaves this screen when:** An authorized action in section 5 succeeds, the user follows a role-allowed global route, or they return to the validated originating route.
+**The user leaves this screen when:** The request is submitted ("Request sent!" with "View my request" → S26), or they cancel back to the product.
 
 ## 2. Mockup
 
 ![S24 screen mockup](img/S24-01-design-service-request.png)
 
-The mockup illustrates the defined workflow. Fictional sample values do not replace the field, lifecycle and release-scope rules below.
+The image is historical; written requirements take precedence.
 
 ## 3. Element inventory
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Screen heading | Heading | Design Service Request | Yes | Static route title. |
-| 2 | Route | Navigation target | /design-requests/new?product_id={id} | Yes | Access checked on server. |
-| 3 | product_id | Field / control | UUID of a Published Dony garment base. | As specified | The product supplies configurable production rules; it is not ready-made stock. |
-| 4 | requirements | Field / control | required string 20..5000 trimmed chars. | As specified | requirements: required string 20..5000 trimmed chars. |
-| 5 | attachment_ids | Field / control | optional private image UUIDs | As specified | attachment_ids: optional private image UUIDs; max5, MIME PNG/JPEG/WebP <=10MiB each, access checked. |
-| 6 | requested_deadline | Field / control | optional ISO date >=3 calendar days from submission | As specified | requested_deadline: optional ISO date >=3 calendar days from submission; not guaranteed. |
-| 7 | assessment_notice | Read-only text | Simple work is free; Complex fee requires acceptance and is collected only with an eventual order. | Yes | Do not display a fee amount or initiate payment at submission. |
-| 8 | API errors | Field / control | standard API error envelope | As specified | 400 malformed; 422 invalid fields; 409 stale/duplicate; 429 rate limit; 503 dependency failure |
-| 9 | Submit request | Action | Create Submitted with fee null and requested deadline; persist admin notice and open the owned request in S26. | Available when authorized | Destination: S26 /design-requests/{request_id} |
-| 10 | Cancel | Action | Discard unsubmitted request. | Available when authorized | Destination: S15 |
+| 1 | Heading | Heading | Breadcrumb "Catalog › Product › Request a design"; "Request a design"; "Share your ideas and let our design team turn them into a production-ready design." | Yes | — |
+| 2 | Product | Summary with "Change" | Published product from `product_id` | Yes | Published product only. |
+| 3 | Ordering for | Radio | "My company (uniforms for staff)" (`BusinessBuyer`) or "Myself (individual, B2C)" (`Individual`) | Yes | Sets the lead's customer type (MFG-08 BR-001). |
+| 4 | Company name (optional) | Text | Company | No | Trimmed. |
+| 5 | Requirements | Textarea | "Describe your design idea, style, colours, logo placement or inspiration…" | Yes | Trimmed, bounded length. |
+| 6 | Reference images | Upload | 0–5 PNG/JPEG/WebP, ≤ 10 MiB each | No | MIME checked; "Reference images stay references; they never become an approved design automatically." |
+| 7 | Phone or Zalo number | Text | "Our staff contact you on this number to discuss the design." | Yes | Valid phone. |
+| 8 | Email | Email | "Our staff may write to you here about this request. Your order form is pre-filled with it." | Yes | Valid email (MFG-05 FR-006). |
+| 9 | Expected quantity (optional) | Number | "An estimate is enough. You set sizes and exact quantities when you order." | No | Positive integer. |
+| 10 | Best time to contact you | Select | Anytime or a time window | No | — |
+| 11 | Requested deadline | Date | "Must be at least 3 calendar days ahead. Not guaranteed." | No | ≥ today + 3 days. |
+| 12 | How it works / Important notes | Text | Submit your request → We contact you → Get your final design → Order when ready; "A design fee, if any, applies only after you confirm it."; "A Complex design has a separate fee you accept first. It is collected only with your first production order."; "Changes are discussed directly with our staff, not on this website." | Yes | Static. |
+| 13 | Submit request / Cancel | Actions | "Submitting…"; Cancel asks "Discard this unsubmitted request?" | Yes | Idempotency key. |
 
 ## 4. States
 
-**Loading, access, errors and retry:** Show a labelled Loading state while reads resolve. A missing or inaccessible route returns a safe 401/403/404 without disclosing protected records. Error states show the API code, message, field_errors and request_id while preserving safe input. Retry transient reads; retry a mutation only with the original idempotency key and identical payload. Preserve safe user input after recoverable failures.
-
 | State | What the user sees | Trigger |
 |---|---|---|
-| Empty | No Design Service Request records match the current route/filter; preserve inputs and show only the screen’s authorized next action. | Screen has no eligible or matching record |
-| Success | Refresh the committed Design Service Request data and show the next action permitted by its lifecycle and actor. | Valid action commits |
-| Conflict | The Design Service Request data or lifecycle changed concurrently; reload authoritative state and do not replay a stale mutation. | Stale version, duplicate or invalid lifecycle transition |
+| Loading | "Loading product…" | Opening |
+| Submitted | "Request sent!" "Dony will contact you at {phone}" and "View my request" | 201 |
+| Upload failed | "Reference upload failed. Retry submission; your requirements are preserved." | Upload error |
+| Error | "Request could not be submitted." with field errors | 422 / 409 |
+
 ## 5. Interactions and navigation
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Submit request | Activate | Create Submitted with fee null and requested deadline; persist admin notice and open the owned request in S26. | S26 /design-requests/{request_id} |
-| 2 | Cancel | Activate | Discard unsubmitted request. | S15 |
-
-Portal: Customer owner. Route: /design-requests/new?product_id={id}. Back preserves the originating route and filters. 
+| 1 | Submit request | Activate | Create a Submitted request; the first request of a customer without an open lead creates a Lead In (MFG-08 BR-012); staff get an in-app notification. | S24 success → S26 |
+| 2 | Cancel | Confirm | Discard. | S15 |
 
 ## 6. Screen-level rules
 
 | Rule ID | Rule | Source |
 |---|---|---|
-| SR-001 | Check access and ownership on the server; never trust submitted customer, company, role, price, stage or provider status. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
+| SR-001 | Check access and ownership on the server; never trust submitted customer, role, price, stage or status values. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
-| SR-003 | Apply the owning module's lifecycle and validation rules; preserve immutable submitted snapshots and design versions. | Project baseline |
-| SR-004 | Use documented project assumptions; do not invent factual company, author, client-approval or course identifiers. | Project baseline |
+| SR-003 | No fee or payment on this page; a Complex fee is accepted on S26 and collected with the first production order. | MFG-05 BR-004 |
 
 ### Acceptance scenarios
 
-1. Valid request creates Submitted with fee null, no payment/assignment and one admin notice; opens the S26 request view. Duplicate submission replays the same request.
-2. Deadline less than 3 calendar days or requirements outside 20..5000 chars is rejected.
+1. Submitting without phone, email or requirements returns field errors and keeps the input.
+2. A valid request is Submitted, shows "Request sent!" and appears in S25 Requested.
+3. A sixth reference image or a file over 10 MiB is refused.
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-05/F-DES-005 | **Request Service** — Render the design-service request form without a submission fee or payment step. |
-| MFG-05/F-DES-006 | **Request Service** — Create a validated Submitted request with idempotency and return S26 request navigation; no submission fee/payment. |
-
+| MFG-05/FR-005, FR-006 | Request form and Submitted request. |
+| MFG-08/BR-012 | First request creates a Lead In. |
 
 ## 8. Responsive and accessibility notes
 
