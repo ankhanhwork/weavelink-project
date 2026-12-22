@@ -8781,6 +8781,50 @@ Verification on the integrated branch: workspace typecheck and production builds
 - [Sales Admin](../testing/test_evidence/staff/03_e2e/ST-E2E-001_sales-admin-screens-hosted/run-002_2026-12-22/result.md) 12/12 and [Sales](../testing/test_evidence/staff/03_e2e/ST-E2E-002_sales-screens-hosted/run-001_2026-12-22/result.md) 6/6 passed on Production 91f94c12 using automated demo sessions. Both ended with logout 200 then session 401. Updated Staff report, defect history, 31 result records and plan TX-1/7/8.
 - Local and hosted app reads, demo authentication and sample PDF preview only. Lead and order saves intercepted after real logout. No business writes, migration, workflow, AI, emails or deployment. Native SVG delivery with a stored order, manual sign-in and visual review, System Admin scope decision, AI budget, full release regression, release of the new fixes and independent verification remain open. No defect advanced to Verified.
 
+## 2026-12-22 19:46 +07:00 · Thanh / Codex · dev-thanh-staff-retest-evidence · Independent evidence review
+
+- From dev 477efc14 after #214. Reviewed the private ZIP from N.A. (Claude Code) for Production 91f94c12. The reported test time was 19:16 without an offset. All 26 entries passed CRC checks. Matched 24 JPGs to 12 TXT entries and compared the completed form. Verified commit ancestry for a61d533c, 23781c89 and 493814dc. The later 65f1fe0e fix is outside this release.
+- Added [ST-E2E-004 run-003](../testing/test_evidence/staff/03_e2e/ST-E2E-004_production-release/run-003_2026-12-22/result.md) with SHA-256 references and eight unchanged screenshots free of contact or transaction details. Kept the other originals private. Updated the Staff case history, defect register, report and development plan. Twelve form items passed. BUG-34 and BUG-50–55 are Verified. BUG-35–38 and BUG-40 remain Resolved for missing steps. The extra contrast observation maps to BUG-57.
+- Offline evidence review only. No live app, provider, database, workflow, deployment or AI service test. No business writes. Release and independently check BUG-56–60 separately. Lead closure and full acceptance remain open.
+
+## 2026-12-22 18:12 +07:00 · Long / Claude Code · dev-long-spec-sync-2 · Incremental spec sync to 1ae5be3d
+
+- Read only `b2da9ff5..1ae5be3d` (PR #176–#204, 20 new migrations) and the owner's answers to C-02, C-04, C-06, C-10–C-15, C-17, C-18, C-20, C-26. Updated module specs MFG-01, 04–12, 42 screen specs, new S58 (My quote requests) and S59 (Account activation), function list (123 IDs), screen list (59), use cases (54), PRD labels (C-18 accepted), data model (107 tables, ERD 79 business tables, 133 relationships) and development plan counts.
+- Answers that the code does not match yet, and other gaps, are open questions C-27 to C-41 in [spec-sync](spec-sync.md#8-cần-hỏi). Screenshots were not recaptured; the out-of-date list is in spec-sync §9.
+- Checks: relative links in changed Markdown 0 broken; `check_end_to_end_traceability.py` PASS; Mermaid blocks render; `check_data_package.py` still FAIL (expects 75 tables, C-19). No code, tests, `data/seed/` or secrets touched.
+
+## 2026-12-22 18:46 +07:00 · ak / Claude Code · dev-ak-svg-order-check · Vector logo order checked end to end
+
+- Task: the owner asked for a test order with a vector logo and a check of Staff "Download SVG".
+- On localhost, the demo Customer turned a made-up 360 × 240 px logo into a vector logo, saved the design, passed the file check (1089 dpi) and placed SO-2026-0130: 10 polo shirts, no sample, ordered alone, made-up buyer details. It stays at PendingContract in the shared database.
+- The demo Staff account opened the order and downloaded `weavelink-logo.svg` (29,401 bytes, the size stored for that logo). It opens correctly with the four colours of the logo. The same link returns 401 when signed out and with a Customer session.
+- The SVG has thin red edges on two letters. They come from the test image itself, a browser screenshot with coloured text smoothing: the same logo without that smoothing gives none.
+- Found, not fixed: the same logo as a 360 px JPEG at quality 80 is suggested 3 colours instead of 4, so its small red text loses its colour. The limit noted earlier for heavily compressed images also affects ordinary small JPEGs. The customer can raise the number of colours.
+- The order images on the Staff page took about 4 seconds to appear on localhost.
+- Files changed: this log and the development plan. No code changes; no n8n or AI edits used.
+- Remaining: an order with a cropped or erased logo; the AI cut-out on a real photo.
+
+## 2026-12-22 20:00 +07:00 · ak / Claude Code · dev-ak-jpeg-logo-colours · Small coloured text kept in JPEG logos
+
+- Task: the owner asked to fix small text losing its colour in the vector logo tool.
+- Cause: JPEG spreads a thin colour over many shades and each shade was counted alone, so none reached the minimum. Green text in a blue and yellow logo was also taken for a soft edge between those two.
+- Fix (`packages/domain/design/vector.ts`): shades that are mixes of one new colour count together, and a mix of two known colours is only a soft edge next to one of them. Choosing a higher number of colours by hand now also finds muted thin colours.
+- Measured on made-up logos, wrong number of colours: 14 of 90 before, 0 of 90 after on the set used for tuning; 8 of 63 before, 7 of 63 after on a second set. All 7 are one logo with muted green text and black; there the customer must add one colour by hand.
+- Known limits: the kept colour can be somewhat darker or duller than the original in small JPEGs, and thin edges can take that colour.
+- Checks: `npm test` 556/556 (two tests added), typecheck and both builds pass; on localhost the test logo as a JPEG now gets 4 colours and red text. No n8n or AI edits used; nothing saved.
+- Remaining: an order with a cropped or erased logo; the AI cut-out on a real photo.
+
+## 2026-12-22 20:15 +07:00 · Quốc Anh / Claude Code · dev-qa-storefront-uat · Storefront UAT
+
+- Task: run UAT for the Storefront by the test plan. Target `dev` `477efc14`; the branch was then fast-forwarded to `379385b2`, which changes documents only.
+- Before the run: `npm ci`, typecheck, both builds (53/53 and 45/45 pages) and `npm test` 554/554 pass.
+- Result: SF-UAT-001, 003, 004, 006 PASS; SF-UAT-005 FAIL (BUG-65); SF-UAT-007 BLOCKED (a member types the citizen ID); SF-UAT-002 NOT RUN (needs a mailbox). Run by an agent in the browser; member acceptance pending. [Report](../testing/test_evidence/storefront/test_report.md#storefront-uat-on-2026-12-22).
+- Defects: BUG-61 to BUG-71 opened (1 High, 3 Medium, 7 Low). BUG-61 needs an owner decision.
+- Changed files: Storefront cases, defect register, report and six run folders under `04_uat`; Staff defect register (BUG-71); `docs/testing/test_report.md`, `qa-tracker.md`; this log and the plan. No application code.
+- Data left, all synthetic: `SO-2026-0132` Completed with owner approval (6.230.000 VND in December revenue), one design, one cancelled design request, two quotes.
+- Service usage: shared Supabase through the local apps. No n8n or AI calls, no email.
+- Remaining: SF-UAT-002, the end of SF-UAT-007, member acceptance, the BUG-61 decision, fixes and retests.
+
 ## 2026-12-22 20:01 +07:00 — ak / Claude Code — dev-ak-order-email-prd — PRD matches the order email decision
 
 - Owner confirmed in chat that order placed and delivery verified also send email (PR #213). `docs/prd.md` M-11 updated to match; the module and screen specs were already updated in PR #213.

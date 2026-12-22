@@ -4,12 +4,12 @@
 | --- | --- |
 | Module ID | `MFG-10` |
 | Module name | Order Optimization (Merge) — Batch |
-| Spec version | v5.2 (synced with website 2026-12-22) |
+| Spec version | v5.3 (synced with website 2026-12-22, spec sync 2) |
 | Author (team member) | Group B |
 | Date | 2026-12-20 |
 | Status | Owner-agreed Group B policy (2026-12-17); classroom figures, not Dony-measured operating data |
 | Approved by (Client role) | Owner decision in the 2026-12-16/17 design review; replaces v4.2 |
-| DBIZ2 source | Function List MFG-10, `F-MER-001`–`F-MER-007`; UC-C06, UC-C17, UC-C18, UC-C16; screens S30, S31, S33, S35, S37, S13, S46 |
+| DBIZ2 source | Function List MFG-10, `F-MER-001`–`F-MER-007`; UC-C06, UC-C17, UC-C18, UC-C16; screens S30, S31, S33, S35, S37, S13, S46 (S32 removed) |
 
 ---
 
@@ -21,13 +21,16 @@ Small orders are expensive because Dony cuts and sews each one separately. A **B
 - **Dony:** wins small orders it would otherwise lose, buys fabric by lot, sets up the line once per batch, and keeps at least a 30% margin on every tier (MFG-04).
 - **Key rules:**
   - Joining a batch is a free registration. No contract is signed and no money is taken before the batch closes.
-  - After the batch closes, the customer signs the contract and pays the 50% deposit within 1 working day. (The official delivery date is not yet shown after close or printed in the contract; see Open question 2.)
+  - After the batch closes, the customer signs the contract and pays the 50% deposit within 1 working day. The official delivery date is computed at close, shown on the order page and printed in the contract.
   - Dony buys fabric only after counting the signed orders.
   - A batch never waits for anyone's sample.
   - A batch needs at least 3 orders (default) as well as enough garments (BR-016).
+  - Sales Admin may add an already-paid order of the same garment, fabric and colour to a batch's run ("Extra orders"); that customer's price and due date do not change, and a closed batch never gains a sewing day (BR-018, BR-019).
   - Sales Admin edits batch sizes, minimums, windows, holidays, capacity and the Dony cost estimates in **Production planning → Settings**; no code change is needed.
 
 v5.1 (2026-12-20) adds the minimum order count (BR-016), the customer price share (BR-017), editable settings and the full economics formula with a coordination cost (§5.4). v5.0 replaces the v4.2 flexible-order model entirely: the 5% / 250,000 VND incentive, the 7 + 8–14 working-day calendar, S32 production terms and human-approved merge recommendations are retired. S31 (`/orders/merge`) is reused as the "Order alone or join a batch" step. Orders created under v4.2 keep their stored terms.
+
+v5.3 (2026-12-22, Claude (spec sync 2, for Long)) syncs the website: Sales Admin can add paid orders to a batch's run (US-5, FR-009, BR-018–BR-020); the official delivery date after close (US-3.3, §5.3); in-app notices for Shortfall and Cancelled batches (US-4); Batch policy `batch-2026-12-22` with the new sample no-answer wording (US-2.4); the S46 board and batch page; S32 removed (`/orders/merge/terms` redirects to `/orders`).
 
 ## 1. Purpose and scope (mandatory)
 
@@ -40,9 +43,9 @@ The commercial principle is **a better quantity tier in exchange for waiting for
 | Actor | Role |
 | --- | --- |
 | Customer (Business Buyer or Individual) | Chooses order alone or a batch, accepts the Batch policy, registers, approves the sample if required, signs and pays after close, switches to order alone when a batch falls short or is cancelled |
-| Sales Admin | Enables batch per product (product editor, Production tab), edits batch settings, confirms each closed batch can run, extends a batch once or cancels it, handles exceptions in Production Planning (`/admin/production-planning`) |
+| Sales Admin | Enables batch per product (product editor, Production tab), edits batch settings, confirms each closed batch can run, extends a batch once or cancels it, adds paid orders to a batch's run or removes them, handles exceptions in Production Planning (`/admin/production-planning`) |
 | Sales (assigned) | Contacts affected customers; no batch notice is sent to Sales yet |
-| System | Opens, counts, closes and rolls over batches when a batch page or option list is read, computes dates; never starts production |
+| System | Opens, counts, closes and rolls over batches when a batch page or option list is read, computes dates, notifies member Customers when a batch becomes Shortfall or Cancelled; never starts production |
 
 ## 3. User scenarios and acceptance criteria (mandatory)
 
@@ -52,29 +55,39 @@ The commercial principle is **a better quantity tier in exchange for waiting for
 2. Each listed batch shows the batch price, the order-alone price, progress as "Ready / Waiting for sample / Target", the closing date T and an **estimated** delivery date.
 3. Given no fitting open batch, the system offers **Start a new batch** with any target the order may join, its price, T and estimated date.
 4. Given a needed-by date earlier than the estimated delivery date of every batch option, only Order alone is offered ("No batch can deliver by this date. Order alone, or choose a later date.").
-5. Given the Customer chooses a batch, joining requires ticking "I have read and agree to the Batch policy" (current version `batch-2026-12-20`); otherwise 422 `POLICY_NOT_ACCEPTED`. A batch that is no longer available returns 409 `BATCH_UNAVAILABLE`.
+5. Given the Customer chooses a batch, joining requires ticking "I have read and agree to the Batch policy" (current version `batch-2026-12-22`); otherwise 422 `POLICY_NOT_ACCEPTED`. A batch that is no longer available returns 409 `BATCH_UNAVAILABLE`.
 
 ### US-2: Register and prepare the sample
 
 1. Registration is free; it reserves a place and adds the order to the batch progress.
 2. If the order requires or requests a sample (MFG-06 sample rules), Dony makes and ships it while the batch is open. The order counts as **Ready** only after the sample is approved; an order without a sample is Ready on registration.
-3. Not built yet: the rule that registering with a sample is allowed only until T − 5 working days (T − 6 outside Dony's city). It is stated in the Batch policy text but registration does not check it (Open question 3).
-4. The Customer should approve or request a revision within 1 working day after receiving the sample; after that the order timer sends one overdue notice and Sales Admin decides (MFG-06 BR-020). The order is not closed automatically and the 30-day sample validity is not built (Open question 3).
-5. Not built yet: limiting a revision to one that can finish before T − 1 working day. Today a registration still Reserved when the batch closes simply moves to the next batch (US-3.2).
+3. Not built yet: the rule that registering with a sample is allowed only until T − 5 working days (T − 6 outside Dony's city). It is still stated in the Batch policy text (`batch-2026-12-22`) but registration does not check it (Open question 3).
+4. The Customer should approve or request a revision within 1 working day after receiving the sample. If the Customer does not answer, the order timer sends one overdue warning, and Sales Admin may then close the order; the sample fee is kept (MFG-06 BR-020). The order never closes automatically. The Batch policy (`batch-2026-12-22`) says the same; it no longer mentions a 30-day sample validity.
+5. Not built yet: limiting a revision to one that can finish before T − 1 working day (still stated in the Batch policy text; Open question 3). Today a registration still Reserved when the batch closes simply moves to the next batch (US-3.2).
 
 ### US-3: Close the batch, sign and run
 
 1. The batch closes early when **Ready** quantity reaches the target and at least the minimum number of orders (default 3) are Ready, or at T.
 2. At close, orders still waiting for a sample move to the next batch with the same key (opened if needed).
-3. Each Ready order then has 1 working day to sign the contract and pay the 50% deposit; the order page says "Sign the contract and pay the deposit by {date} to keep your place." Sales Admin can generate the contract only after close and only for a Ready registration (409 `BATCH_NOT_CLOSED` otherwise). The contract carries the batch price; the official delivery date is not printed yet (Open question 2).
+3. Each Ready order then has 1 working day to sign the contract and pay the 50% deposit; the order page says "Sign the contract and pay the deposit by {date} to keep your place." Sales Admin can generate the contract only after close and only for a Ready registration (409 `BATCH_NOT_CLOSED` otherwise). The contract carries the batch price and, under "Batch production terms", the official delivery date (§5.3). Once the batch is closed (Signing, Confirmed or Completed) and the registration is Ready or Signed, the order page batch panel also shows "Official delivery date: {date}".
 4. After the signing window, the system counts signed garments and signed orders. At or above the floor and the minimum order count, Sales Admin can choose Confirm (otherwise 409 `BATCH_NOT_CONFIRMABLE`); unsigned registrations then become Expired and their orders are cancelled, and Dony buys fabric. A batch order cannot start production before its batch is Confirmed (409 `BATCH_NOT_CONFIRMED`).
 5. Production cuts and sews the batch together; print and embroidery, QC, packing and delivery are per order. Balance is collected after receipt as in MFG-06.
 
 ### US-4: Shortfalls
 
-1. At T with Ready quantity below the floor, or fewer Ready orders than the minimum, the batch becomes Shortfall and each member's order page shows "The batch reached only {ready} of {target} garments on its closing date. You can wait while Dony extends it once, or order alone now." Waiting needs no action; Sales Admin may extend the batch once, only if every member's needed-by date still fits. **Order alone instead** shows the new merchandise price and the difference, then leaves the batch. No money is at stake yet. No notification is sent.
-2. After the signing window, if signed garments are below the floor or signed orders are fewer than the minimum, the batch cannot be confirmed; Sales Admin cancels it by hand. Members of a cancelled batch see "This batch was cancelled. Order alone to keep your order, or cancel it." Order alone is available only before a contract exists; after a contract the page says to contact Sales. Cancellation follows MFG-06 BR-013. Not built yet: automatic post-signing shortfall handling and paying the tier difference after signing.
+1. At T with Ready quantity below the floor, or fewer Ready orders than the minimum, the batch becomes Shortfall and each member's order page shows "The batch reached only {ready} of {target} garments on its closing date. You can wait while Dony extends it once, or order alone now." Waiting needs no action; Sales Admin may extend the batch once, only if every member's needed-by date still fits. **Order alone instead** shows the new merchandise price and the difference, then leaves the batch. No money is at stake yet. When the batch becomes Shortfall, each member Customer (registration Reserved, Ready or Signed) receives one in-app notification "Your batch is short" ("The batch did not reach its quantity. Open your order to wait or to order alone."); it opens the order, or the order list when the Customer has several orders in the batch. Sales is not notified.
+2. After the signing window, if signed garments are below the floor or signed orders are fewer than the minimum, the batch cannot be confirmed; Sales Admin cancels it by hand. Members of a cancelled batch receive one in-app notification "Your batch was cancelled" ("Open your order to order alone or to cancel it."), routed the same way, and the order page says "This batch was cancelled. Order alone to keep your order, or cancel it." Order alone is available only before a contract exists; after a contract the page says to contact Sales. Cancellation follows MFG-06 BR-013. Not built yet: automatic post-signing shortfall handling and paying the tier difference after signing.
 3. A Customer who registers and then does not sign twice within 30 days cannot join batches for the next 30 days (409 `BATCH_JOIN_BLOCKED`).
+
+### US-5: Sales Admin adds a paid order to a batch's run
+
+Owner decision 2026-12-22 ("silent merge"). Staff only; the Customer does not join the batch.
+
+1. On the batch page (S46, tab "Extra orders"), the system lists paid orders that could be sewn in this batch's run: order status Confirmed (deposit paid, production not started), same product, fabric and colour, and not in a batch registration, another run, an active v4 production batch or an approved or started individual production plan.
+2. An order is offered under "Can be added" only if it fits (BR-018). Sales Admin chooses **Add to this run**; the system re-checks the fit under a lock on the batch (409 `ORDER_DOES_NOT_FIT`; 409 `ORDER_ALREADY_ADDED` when the order is already in a run).
+3. The added order keeps its own price, contract and due date. The Customer is not told and no order event is recorded. It does not count toward the target, floor or minimum orders, but takes room under the maximum and sewing time in the run (BR-019).
+4. The added order cannot start production until the batch is Confirmed (409 `BATCH_NOT_CONFIRMED`, BR-020). In the Sales Pipeline its merge badge reads "Merging", then "Merged" once the batch is Confirmed or Completed.
+5. Sales Admin may **Remove** an added order while its status is still Confirmed (409 `ORDER_NOT_REMOVABLE` otherwise). Cancelling the batch removes every added order from the run; they continue as orders alone.
 
 ### Edge cases
 
@@ -174,9 +187,10 @@ stateDiagram-v2
 | FR-003 | Track progress as Reserved, Ready and Signed quantities |
 | FR-004 | Close early on Ready ≥ target; close at T otherwise; roll waiting-for-sample orders to the next batch |
 | FR-005 | Open a 1-working-day signing window at close and count signed garments when it ends |
-| FR-006 | Show the shortfall or cancelled state on the order page and let the Customer switch to order alone before a contract exists (US-4) |
+| FR-006 | Show the shortfall or cancelled state on the order page, send each member Customer one in-app notice when a batch becomes Shortfall or Cancelled, and let the Customer switch to order alone before a contract exists (US-4) |
 | FR-007 | Let Sales Admin confirm, extend once or cancel a batch, with audit |
-| FR-008 | Show per-batch estimated economics from Staff-entered parameters |
+| FR-008 | Show per-batch estimated economics from Staff-entered parameters, on each batch page and as a total for the programme |
+| FR-009 | Let Sales Admin add a paid order that fits to a batch's run, and remove it before its production starts, without changing the order's price, contract or due date (US-5) |
 
 ### 5.1 Input / Output contract
 
@@ -188,7 +202,8 @@ stateDiagram-v2
 | Confirm run | batch_id, expected version | confirmed batch, production start allowed |
 | Join a batch | quote_id, target, batch_id or new, needed_by, policy_version | batch quote and registration |
 | Order alone | order_id, action `order-alone` | price difference, order left the batch |
-| Batch actions (S46) | batch_id, action confirm / extend / cancel | updated batch; errors `BATCH_NOT_CONFIRMABLE`, `BATCH_NOT_EXTENDABLE`, `BATCH_NOT_CANCELLABLE` |
+| Batch actions (S46) | batch_id, action confirm / extend / cancel / add-order / remove-order, order_id for add-order and remove-order | updated batch, or {batch_id, order_id}; errors `BATCH_NOT_CONFIRMABLE`, `BATCH_NOT_EXTENDABLE`, `BATCH_NOT_CANCELLABLE`, `ORDER_DOES_NOT_FIT`, `ORDER_ALREADY_ADDED`, `ORDER_NOT_REMOVABLE`, 422 `INVALID_ACTION` |
+| Batch list (S46) | none (Sales Admin) | batches with progress, members (with order status), per-batch value, added orders and orders that can be added; programme value total |
 
 ### 5.2 Business rules
 
@@ -211,12 +226,15 @@ stateDiagram-v2
 | BR-015 | After confirmation, cancellation follows the normal MFG-06 rules (BR-013: allowed before production, refund minus fees owed) |
 | BR-016 | Minimum orders per batch = 3 (Staff-editable). A batch closes early, closes at T or is confirmed only with at least this many Ready (respectively signed) orders; otherwise it is a Shortfall |
 | BR-017 | Batch price per garment = order-alone tier price + customer share × (batch-target tier price − order-alone tier price). Customer share = 60% by default (Staff-editable, 0–100%); the result is rounded to whole VND |
+| BR-018 | A paid order fits a batch's run (US-5) when the batch is Open, Signing or Confirmed; the batch key matches; run garments + the order's garments ≤ maximum; the run delivery date (§5.3, from the later of the close date and today, with the run's garments including the order) is no later than the order's due date (deposit date + 7 calendar days) and no later than the earliest member needed-by date; and, if the batch has already closed, the order adds no sewing day to the run (members' official dates are fixed) |
+| BR-019 | Added orders keep their own price, contract and due date, give the Customer no batch discount and are not batch revenue. They never count toward the target, floor or minimum orders; they count toward the maximum and the run's garments |
+| BR-020 | An added order starts production only after its batch is Confirmed; it can be removed only before its production starts; cancelling the batch removes all added orders |
 
 ### 5.3 Dates and capacity
 
 - Sewing days = ceil(batch garments ÷ daily capacity); finishing days per profile (+1 for embroidery).
 - Estimated delivery (shown before close) = T + 1 signing day + sewing days + finishing days.
-- Official delivery (contract) is computed the same way from the actual close date.
+- Official delivery is computed the same way from the actual close date and the batch's Ready garments. It exists once the batch is Signing, Confirmed or Completed, is shown on the order page (S35) for Ready and Signed registrations and is printed in the contract under "Batch production terms" (S38). Garments of orders added to the run before close are not counted (Open question 5).
 - Default capacity profiles (classroom figures, Staff-editable):
 
 | Garment type | Garments per working day | Finishing working days | Maximum batch |
@@ -229,11 +247,11 @@ stateDiagram-v2
 
 ### 5.4 Economics shown to Staff
 
-All figures are estimates from Staff-entered parameters (setup cost per run, cutting cost per run, coordination cost per batch, fabric lot saving %, unit cost) and are labelled "estimate from saved parameters". They are edited in Production planning → Settings (screen S49 is merged there) and count Open, Signing and Confirmed batches.
+All figures are estimates from Staff-entered parameters (setup cost per run, cutting cost per run, coordination cost per batch, fabric lot saving %, unit cost) and are labelled "estimate from saved parameters". They are edited in Production planning → Settings (screen S49 is merged there). The same formula gives each batch's value on its batch page and, summed over Open, Signing and Confirmed batches, the Overview total.
 
 - Customer saving = (order-alone tier price − batch price) × garments.
 - Fabric lot saving = fabric lot saving % × unit cost × garments in the batch.
-- Dony saving = (members − 1) × (setup + cutting) + fabric lot saving − coordination cost (once per batch with two or more members).
+- Dony saving = (orders − 1) × (setup + cutting) + fabric lot saving − coordination cost (once per batch with two or more orders). Orders and garments here include orders added to the run (US-5); revenue and customer saving count members only.
 - Net = Dony saving − total customer saving. The console shows Dony saving and customer saving as two separate figures beside revenue in batches.
 
 Illustration with the default parameters (setup 780,000, cutting 250,000, coordination 90,000, fabric 3% of 40,000 per garment): 4 customers, 60 polos → 3 × 1,030,000 + 72,000 − 90,000 = 3,072,000 Dony saving; customer saving 216,000 (60% of a 360,000 tier gap) → net ≈ **+2,856,000 VND**. The defaults are estimates: setup is about 2–4 hours of changeover for an 8–10 person line, and must be replaced by Dony-measured values.
@@ -249,6 +267,7 @@ MFG-11 may report batch fill rate, early-close rate, shortfall rate, signing con
 | Batch | id, product_id, material_profile_id, fabric colour, target (50/100/300), floor, maximum, status (Open, Shortfall, Signing, Confirmed, Completed, Cancelled), opened_at, closes_on (T), extended, closed_at, signing_deadline, confirmed_by/at, version | Reuses the production batch table; one capacity profile |
 | BatchRegistration | batch_id, order_id, customer_id, quantity, needed_by, state (Reserved, Ready, Signed, Expired, Left), batch_subtotal_vnd, alone_subtotal_vnd, registered_at, ready_at | One active registration per order; a roll-over changes batch_id |
 | Order alone switch | order event `BatchLeftOrderAlone` with price_difference_vnd | Raises the order's merchandise subtotal and total |
+| BatchShipTogether (`batch_ship_together`) | batch_id, order_id, added_by_user_id, added_at, removed_at | An order added to a run (US-5); at most one active row per order; Sales Admin writes, Sales and Sales Admin read, Customers never read it |
 | BatchJoinBlock | derived: two Expired registrations of the customer in the last 30 days | From BR-013 |
 | ProductionCapacityProfile | production type, material, daily capacity, finishing days | Shared with MFG-04/S19 |
 | BatchSettings | targets, floor %, open days, extension, signing window, sample-response window, longest sewing run, minimum orders, customer share %, setup cost, cutting cost, coordination cost, fabric lot saving %, version | Staff-entered singleton (Production planning → Settings); holidays are a separate list |
@@ -260,10 +279,12 @@ MFG-11 may report batch fill rate, early-close rate, shortfall rate, signing con
 | S18 / S19 | Enable batch per product; unit cost; capacity profiles |
 | S30 | Quote; continues to S31 for batch-eligible quotes |
 | S31 | `/orders/merge`: Order alone vs Join a batch, needed-by date, progress, estimated date, Batch policy acceptance |
-| S32 | Retired by v5.0 (`/orders/merge/terms` still shows v4.2 terms; see `docs/build/spec-sync.md` C-02) |
+| S32 | Removed: retired by v5.0, and since 2026-12-22 `/orders/merge/terms` redirects to `/orders` (C-02) |
 | S33 / S38 / S40 | Contract and 50% deposit after close |
-| S35 / S37 | Batch status, signing deadline and the order-alone switch on the order page; batch facts on the case page |
-| S46 | `/admin/production-planning` (menu "Production Planning"): batch console with overview, figures, members, confirm, extend once, cancel, Settings and economics |
+| S35 / S37 | Batch status, signing deadline, official delivery date after close and the order-alone switch on the order page; batch facts on the case page |
+| S13 | In-app notices "Your batch is short" and "Your batch was cancelled" |
+| S27 / S54 | Sales Pipeline merge badge: "Merging" while a registered or added order waits, "Merged" once its batch has closed for signing (registration) or is Confirmed (added order) |
+| S46 | `/admin/production-planning` (menu "Production Planning"): batch board and list, overview, Settings and economics; batch page `/admin/production-planning/batch/{id}` with members, signing status, "Extra orders", value, confirm, extend once, cancel |
 | S49 | Batch settings and economics moved to S46 Settings |
 
 ## 8. Success criteria (mandatory)
@@ -287,21 +308,23 @@ MFG-11 may report batch fill rate, early-close rate, shortfall rate, signing con
 | # | Question | Blocking? | Status |
 | --- | --- | --- | --- |
 | 1 | Measured Dony throughput and setup, cutting and fabric costs | Before operational use | Open; classroom values in use; defaults raised on 2026-12-20 to web-researched estimates |
-| 2 | The Batch policy promises an official delivery date in the contract, but it is not computed after close nor printed (`docs/build/spec-sync.md` C-11) | No | Open |
-| 3 | The Batch policy text still says an unanswered sample closes the order automatically and states the T − 5 sample cut-off; the system only warns and does not check the cut-off (`docs/build/spec-sync.md` C-12) | No | Open |
+| 2 | The Batch policy promises an official delivery date in the contract, but it is not computed after close nor printed (`docs/build/spec-sync.md` C-11) | No | Resolved 2026-12-22: computed at close, shown on S35 and printed in the contract |
+| 3 | The Batch policy text still says an unanswered sample closes the order automatically and states the T − 5 sample cut-off; the system only warns and does not check the cut-off (`docs/build/spec-sync.md` C-12) | No | Partly resolved 2026-12-22: the no-answer wording now matches the system (warning, then staff may close and keep the fee; no auto-close). The owner said the sample-registration (T − 5 / T − 6) and sample-revision (T − 1) deadlines were removed from the policy, but `batch-2026-12-22` still states both and the system checks neither. Open |
+| 4 | Should the order notice for a delivered sample (MFG-06) stop saying the order closes automatically if not answered in 1 working day, to match C-12? | No | Open |
+| 5 | The official delivery date counts only the members' Ready garments. Orders added to the run before close can add sewing days that this date does not include. Should added garments count? | No | Open |
 
 ## 11. Traceability to DBIZ2
 
 | Section | Source |
 | --- | --- |
 | 1–6 | `F-MER-001`–`F-MER-007`, UC-C06, UC-C16, UC-C17, UC-C18; owner decisions 2026-12-16/17 |
-| FR to function | FR-001 → F-MER-001, F-MER-002, F-MER-003; FR-002 → F-MER-003, F-MER-004; FR-003 → F-MER-004; FR-004, FR-005, FR-007 → F-MER-006; FR-006 → F-MER-007; FR-008 → F-MER-005 (function-list §X) |
+| FR to function | FR-001 → F-MER-001, F-MER-002, F-MER-003; FR-002 → F-MER-003, F-MER-004; FR-003 → F-MER-004; FR-004, FR-005, FR-007 → F-MER-006; FR-006 → F-MER-007; FR-008 → F-MER-005; FR-009 → F-MER-008 |
 | 7 | Screens listed in section 7 |
 
 ## Completion checklist
 
 - [x] Eligibility, targets, floor, maximum and closing date are defined.
-- [x] No contract or money before close; contract after close (official date pending, Open question 2).
+- [x] No contract or money before close; contract after close with the official delivery date.
 - [x] Sample timing never delays a batch.
 - [x] Every shortfall before a contract has an order-alone option for the Customer.
 - [ ] Replace classroom capacity and cost figures with Dony data.

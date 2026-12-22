@@ -9,14 +9,16 @@
 | Belongs to module | [MFG-05](../specs/spec-MFG-05.md), [MFG-08](../specs/spec-MFG-08.md) |
 | Route | Publish final design: `/consultant/design-workspace/new?lead={consultation_id}[&request_id={id}][&return={case url}]`; existing design: `/consultant/design-workspace/{design_id}[?return=…]`; also `/consultant/design-workspace?lead_id=&request_id=&design_id=` |
 | Mockup image | img/S29-01-staff-design-workspace.png |
-| Status | Resolved implementation specification; synced with the website 2026-12-22 (offline design service, owner decision 2026-12-20) |
+| Status | Resolved implementation specification; synced with the website 2026-12-22 (offline design service, owner decision 2026-12-20). Updated 2026-12-22 by Claude (spec sync 2, for Long): the publish form also opens inside the case page Design tab. |
 
 
 ## 1. Purpose
 
 **Shown when:** The lead's Sales owner or a Sales Admin opens "Add final design" or "Open workspace" from the case page (S54, Design tab). Design is agreed with the Customer offline by phone or Zalo; this page only publishes the agreed result (MFG-05 FR-010) or records a technical adjustment or an unchanged customer-provided import (FR-019, FR-020).
 
-**The user leaves this screen when:** They publish (the page says "Taking you back to the case…" and returns to S54) or choose "Back to pipeline". A design or lead outside the user's scope shows "This design or lead is no longer in your scope … Go back to the pipeline."
+**Inside the case page.** The same form also opens in a dialog from the case page Design tab (S54): "Submit final design", or "Replace final design" once a final design was delivered. There it has no page header or back link and no technical-adjustment upload, and publishing refreshes the case in place instead of leaving it. On the standalone page the form is the collapsible section "Final design details" ("Replace final design" when delivered).
+
+**The user leaves this screen when:** They publish (the page says "Taking you back to the case…" and returns to S54; inside the case page the dialog closes and the case refreshes) or choose "Back to pipeline". A design or lead outside the user's scope shows "This design or lead is no longer in your scope … Go back to the pipeline."
 
 ## 2. Mockup
 
@@ -30,7 +32,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Header | Heading | "Sales / Final design", "Design workspace"; note "Agree the design with the customer by phone or Zalo first. Upload only the agreed final version." | Yes | — |
+| 1 | Header | Heading | Standalone page only: "Sales / Final design", "Design workspace"; note "Agree the design with the customer by phone or Zalo first. Upload only the agreed final version." | Yes | — |
 | 2 | Lead and request summary | Facts | Customer type (Business buyer / Individual (B2C) / legacy Reseller shop), company, phone / Zalo, email, best time to contact, quantity, needed by, design fee, committed due; "No linked DesignRequest." when none | Yes | Lead in the user's scope. |
 | 3 | Published product | Select | "Choose product" | Yes | "Choose a published product." |
 | 4 | Fabric, Fabric colour, Print method, Print side (Front / Back / Both) | Selects | From the product rules | Yes | "Choose the fabric, colour and print method." |
@@ -60,7 +62,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
-| 1 | Publish final design | Confirm | Create the Delivered final design for the Customer (S25 Saved, S26); notify the Customer in the app. | S54 |
+| 1 | Publish final design | Confirm | Create the Delivered final design for the Customer (S25 Saved, S26); notify the Customer in the app. | S54 (inside the case page: the case refreshes) |
 | 2 | Share technical adjustment | Activate | The Customer can approve it on `/designs/{id}`. | S29 |
 | 3 | Back to pipeline | Activate | Navigate. | S27 / S28 / S54 |
 

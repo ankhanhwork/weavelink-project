@@ -9,12 +9,12 @@
 | Belongs to module | [MFG-05](../specs/spec-MFG-05.md) |
 | Route | `/admin/design-requests?request_id=&page=` |
 | Mockup image | img/S57-01-design-request-triage.png |
-| Status | New screen spec 2026-12-22 (spec-sync step 2), written from the current website; whether this page stays official is open (spec-sync C-05) |
+| Status | New screen spec 2026-12-22 (spec-sync step 2), written from the current website; whether this page stays official is open (spec-sync C-05). Updated in spec sync 2 (code `1ae5be3d`, 2026-12-22, Claude (spec sync 2, for Long)): `?request_id=` shows the customer cancellation banner with "Confirm payment and cancel". |
 
 
 ## 1. Purpose
 
-**Shown when:** A Sales Admin follows "Review design request" from the case page (S54) or a notification. The page ("Design support / Admin triage", "Design requests") lists Customer design requests so the Sales Admin can start the review and assess complexity. "Submitted requests require verified Customer linkage and classification in the Sales pipeline before assessment or assignment." The same assessment is also available to the lead's Sales owner on the case page from Design & Spec Alignment (MFG-05 FR-007), so this page overlaps the case page (C-05).
+**Shown when:** A Sales Admin follows "Review design request" from the case page (S54; shown only for a design request that is not linked to a lead) or a notification. The "Cancellation fee paid" and "Customer cancelled" notifications of a design request open `/admin/design-requests?request_id={id}`, which shows that request's cancellation banner above the list. The page ("Design support / Admin triage", "Design requests") lists Customer design requests so the Sales Admin can start the review and assess complexity. "Submitted requests require verified Customer linkage and classification in the Sales pipeline before assessment or assignment." The same assessment is also available to the lead's Sales owner on the case page from Design & Spec Alignment (MFG-05 FR-007), so this page overlaps the case page (C-05).
 
 **The user leaves this screen when:** They follow the staff menu or go back to the case.
 
@@ -35,6 +35,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | 5 | Propose Complex fee | Action | Fee in VND (suggested from system configuration, default 200,000; editable) and rationale | Conditional | Integer 1..9,999,999,999. |
 | 6 | Reject | Action | Rejection reason (1–500 characters) | Conditional | — |
 | 7 | Admin notices committed | Status | Confirmation after an action | Conditional | — |
+| 8 | Customer cancellation banner | Banner (with `request_id`) | "Cancellation waiting for your confirmation", the fee paid (simulated) and the reason, with "Confirm payment and cancel" (confirmation "Confirm that the fee was received? The cancellation cannot be undone."); after confirming or when no fee was due: "Cancelled by the customer" | Conditional | Sales Admin. Owner decision 2026-12-22 (C-10): the request is cancelled only after the fee is confirmed (MFG-06). |
 
 ## 4. States
 
@@ -49,6 +50,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
 | 1 | Start review / Approve / Propose / Reject | Activate | Change the request status (MFG-05 BR-002) and notify the Customer in the app. | S57 |
+| 2 | Confirm payment and cancel | Confirm | Accept the paid cancellation; the design request becomes Cancelled; the page reloads. | S57 |
 
 ## 6. Screen-level rules
 
@@ -77,7 +79,7 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | Is this page still official now that the case page offers the same assessment to the Sales owner? (spec-sync C-05) | No | Open |
+| 1 | Is this page still official now that the case page offers the same assessment to the Sales owner? (spec-sync C-05) Since 2026-12-22 it also receives the design-request cancellation notifications and confirms paid cancellations, which the case page also does. | No | Open |
 
 ## Completion checklist
 

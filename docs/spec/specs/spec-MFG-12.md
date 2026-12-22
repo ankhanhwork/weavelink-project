@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-12` |
 | Module name | System Operations |
-| Spec version | v1.4 (synced with website 2026-12-22) |
+| Spec version | v1.5 (synced with website 2026-12-22; spec sync 2, 2026-12-22, Claude for Long: S49 fixed-policies section hidden, C-14) |
 | Author (team member) | Group B |
 | Date | 2026-09-26 |
 | Status | Built on the website: S49 configuration and S50 logs; backup and restore not offered |
@@ -17,7 +17,7 @@
 
 System Admins inspect redacted audit events and change typed system configuration. System Admin access does not grant customer-design/order mutation or Dony financial export. Every configuration save requires the System Admin's current password.
 
-MVP priority: **Won't**; the functions are built on the website but are not part of the required MVP path. S50 (`/system/logs`, "System logs") is the audit log viewer; S49 (`/system/configuration`, "System configuration") holds editable settings, read-only fixed policies and a Backup and restore section.
+MVP priority: **Won't**; the functions are built on the website but are not part of the required MVP path. S50 (`/system/logs`, "System logs") is the audit log viewer; S49 (`/system/configuration`, "System configuration") holds editable settings and a Backup and restore section (the read-only fixed-policies section is hidden since 2026-12-22, C-14).
 
 **Backup and restore are not offered.** S49 states: "Backups and restore are not available: the current Supabase plan has no point-in-time recovery." FR-003–FR-005 and BR-002–BR-004 are retired (see section 5).
 
@@ -63,7 +63,7 @@ Admin edits only allowlisted typed settings. The whole proposed configuration is
 ### Edge cases
 
 - Failed validation never partially activates configuration.
-- Fixed policies on S49 are read-only text; there is no field to edit them.
+- S49 shows no production policy (hidden 2026-12-22, owner answer to C-14); there is no field to edit it.
 
 ## 4. Flows (mandatory)
 
@@ -108,7 +108,7 @@ sequenceDiagram
 | FR-003 | F-SYS-003 | Retired 2026-12-22 — backup status is not offered; S49 only states that backups and restore are not available. | System Admin | Won't (MVP) |
 | FR-004 | F-SYS-004 | Retired 2026-12-22 — backups are not offered (no point-in-time recovery on the current Supabase plan). | System Admin | Won't (MVP) |
 | FR-005 | F-SYS-005 | Retired 2026-12-22 — restore is not offered (no point-in-time recovery on the current Supabase plan). | System Admin | Won't (MVP) |
-| FR-006 | F-SYS-006 | Show typed allowlisted settings, masked environment references with their status, active version and validation guidance; show fixed production policies read-only; design_service_fee_vnd is the suggested Complex assessment fee, not a submission charge. | System Admin | Won't (MVP) |
+| FR-006 | F-SYS-006 | Show typed allowlisted settings, masked environment references with their status, active version and validation guidance; production policies are not shown (C-14); design_service_fee_vnd is the suggested Complex assessment fee, not a submission charge. | System Admin | Won't (MVP) |
 | FR-007 | F-SYS-007 | Check the current password, validate the entire typed config patch, atomically activate the new version and audit; reject unknown keys; design_service_fee_vnd changes affect future assessments only, never existing proposals or accepted fees; shipping_vnd affects new quotes only. | System Admin | Won't (MVP) |
 | FR-008 | F-SYS-008 | Notify active Sales Admins and System Admins in-app of the committed configuration version and changed key names, excluding values. | System | Won't (MVP) |
 
@@ -119,7 +119,7 @@ sequenceDiagram
 | FR-001 | severity, action, outcome, target_type, target_id, buyer_organization_id, from/to (UTC), page/page_size | Enums/IDs/dates/integers | Optional | redacted audit rows, action list and pagination | Paginated object | page 1–1000; page_size 1–100 (default 25); range ≤366 days; otherwise 422 `INVALID_FILTER` |
 | FR-002 | `q` search text ≤100 chars (actor, action, target or request ID) with the FR-001 filters | Text/enums/filters | Optional | filtered redacted results | Paginated object | System Admin only |
 | FR-003 | Retired | — | — | `backup.available=false` with reason | Object | Shown in the S49 configuration response |
-| FR-006 | session-derived Admin privilege | Session | Yes | typed values, reference status ("Reference configured" / "Not configured"), active version, fixed policies, backup availability | View model | Fixed policy values read-only |
+| FR-006 | session-derived Admin privilege | Session | Yes | typed values, reference status ("Reference configured" / "Not configured"), active version, backup availability | View model | The response still carries the fixed `policies` object, which S49 no longer displays |
 | FR-007 | `values` (company_phone, company_address, design_service_fee_vnd, shipping_vnd, smtp_secret_reference, vnpay_secret_reference), `expected_version`, `current_password` | Object/integer/text | Yes | activated version | Object | Invalid 422 `INVALID_INPUT`; wrong password 401 `AUTHENTICATION_FAILED`; stale 409 `VERSION_CONFLICT`; prior config preserved |
 | FR-008 | server-generated committed change log | Internal event | Yes | outbox event and in-app notifications | UUIDs | Active Sales Admin and System Admin recipients; no values; no email |
 
@@ -132,7 +132,7 @@ sequenceDiagram
 | BR-003 | Retired 2026-12-22 — restore is not offered. | — |
 | BR-004 | Retired 2026-12-22 — restore is not offered and payments are simulated (MFG-06); there are no provider events to reconcile. | — |
 | BR-005 | Config patch is allowlisted, fully validated, confirmed with the current password and atomically activated; secrets are references only and a reference must name an existing environment variable `WEAVELINK_SMTP_REF_*` or `WEAVELINK_VNPAY_REF_*`. | Prevent partial, unsafe configuration changes. |
-| BR-006 | S49 shows production policy read-only; System Admin cannot edit it. Batch settings, product batch enablement and capacity belong to Sales Admin (MFG-04 S19, MFG-10 S46). The read-only text on S49 still describes the retired v4.2 flexible-order policy (5% incentive capped at 250000 VND; 7 waiting plus 8–14 production working days), which no longer matches MFG-10 v5 (`docs/build/spec-sync.md` C-14). | Preserve commercial commitments and authority boundaries. |
+| BR-006 | S49 does not show or edit production policy; the section that described the retired v4.2 flexible-order policy was hidden on 2026-12-22 (owner answer to C-14). Batch settings, product batch enablement and capacity belong to Sales Admin (MFG-04 S19, MFG-10 S46). | Preserve commercial commitments and authority boundaries. |
 
 Configuration notices list the version and changed key names only; values are excluded. Notices are in-app only; no email is sent.
 
@@ -154,7 +154,7 @@ MFG-11 analytics events/results are not the general audit log. Its confirmed rol
 
 | Screen ID | Screen name | Priority | Screen Spec file |
 | --- | --- | --- | --- |
-| S49 | System configuration (`/system/configuration`): editable settings, fixed policies (read-only), Backup and restore (not available) | Won't (MVP) | Module screen |
+| S49 | System configuration (`/system/configuration`): editable settings, Backup and restore (not available) | Won't (MVP) | Module screen |
 | S50 | System logs (`/system/logs`) | Won't (MVP) | Module screen |
 
 ## 8. Success criteria (mandatory)
@@ -178,7 +178,7 @@ MFG-11 analytics events/results are not the general audit log. Its confirmed rol
 | --- | --- | --- | --- | --- |
 | 1 | Resolved decisions: Group B; course DBIZ 3; approved by Group B; no client approver; course/demo use only; MVP priority Won't. | No | Group B | Resolved |
 | 2 | No remaining open questions. | No | Group B | Resolved |
-| 3 | The read-only fixed policy text on S49 still shows the retired v4.2 flexible-order policy (`docs/build/spec-sync.md` C-14). | No | Group B | Open |
+| 3 | The read-only fixed policy text on S49 still shows the retired v4.2 flexible-order policy (`docs/build/spec-sync.md` C-14). | No | Group B | Resolved 2026-12-22: the section is hidden (C-14). |
 | 4 | The SMTP and VNPay references are still editable but unused (the order emails read the mailbox from server environment variables; payments are simulated). Keep or remove them? | No | Group B | Open |
 
 ## 11. Traceability to DBIZ2
