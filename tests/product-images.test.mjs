@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
 import {createRequire} from "node:module";
-import {validateImage,productImages} from "../apps/staff/src/lib/product-images.ts";
+import {validateImage,productImages,productImage} from "../apps/staff/src/lib/product-images.ts";
 test("BR-004 actual image decoding rejects MIME mismatch, corruption and excessive size",async()=>{
  const png=await sharp({create:{width:2,height:2,channels:3,background:"white"}}).png().toBuffer();
  await assert.doesNotReject(validateImage(png,"image/png"));
@@ -31,4 +31,14 @@ test("Image upload requires same-origin Sales Admin authentication before networ
  process.env.STAFF_ORIGIN="https://staff.example.invalid";
  const r=await productImages(new Request("https://staff.example.invalid/api/admin/products/images",{method:"POST",headers:{Origin:process.env.STAFF_ORIGIN,"Content-Type":"application/json"},body:JSON.stringify({action:"start",files:[]})}));
  assert.equal(r.status,401);
+});
+test("Sales opens only images of Published products and cannot use the Sales Admin image route",async t=>{
+ const require=createRequire(new URL("../packages/auth/package.json",import.meta.url)),{Pool}=require("pg");
+ process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
+ const calls=[];
+ t.mock.method(Pool.prototype,"connect",async()=>({async query(sql){calls.push(sql);return {rows:sql.includes("resolve_session")?[{user_id:"synthetic",capability:"Sales"}]:[]};},release(){}}));
+ const request=new Request("https://staff.example.invalid/api/consultant/products/images/x",{headers:{Cookie:"__Host-weavelink_staff="+"a".repeat(64)}}),id=crypto.randomUUID();
+ assert.equal((await productImage(request,id)).status,403);assert.ok(!calls.some(s=>s.includes("app_private.assets")));
+ assert.equal((await productImage(request,id,true)).status,404);
+ const sql=calls.find(s=>s.includes("app_private.assets"));assert.equal(sql.match(/p\.status='Published'/g).length,2);
 });
