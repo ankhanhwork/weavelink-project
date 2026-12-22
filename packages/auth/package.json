@@ -18,6 +18,7 @@
     "./orders-db": "./src/database.ts",
     "./security": "./src/security.ts",
     "./telemetry": "./src/telemetry.ts",
+    "./mailer": "./src/mailer.ts",
     "./metrics": "./src/metrics.ts",
     "./health": "./src/health.ts",
     "./supabase-auth": "./src/supabase-auth.ts",
@@ -39,6 +40,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "nodemailer": "10.6.11",
     "pg": "8.23.1",
     "server-only": "0.0.1"
   },
@@ -46,6 +48,7 @@
     "react": "19.3.1"
   },
   "devDependencies": {
+    "@types/nodemailer": "8.0.2",
     "@types/pg": "8.23.1"
   }
 }

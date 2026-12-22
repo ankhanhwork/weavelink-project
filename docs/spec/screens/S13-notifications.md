@@ -14,7 +14,7 @@
 
 ## 1. Purpose
 
-**Shown when:** A signed-in user opens the bell in the header (popover) or the `/notifications` page. The panel lists the user's persisted in-app notifications. Business notifications (orders, designs, contracts, cancellations, system configuration) exist only in this inbox; no business email is sent (MFG-01 FR-012, BR-010). A visitor without a session is sent to the portal sign-in route with `return_to` back to this page.
+**Shown when:** A signed-in user opens the bell in the header (popover) or the `/notifications` page. The panel lists the user's persisted in-app notifications. Business notifications (orders, designs, contracts, cancellations, system configuration) live in this inbox (MFG-01 FR-012, BR-010); only order placed and delivery verified also send an email (owner decision 2026-12-22). A visitor without a session is sent to the portal sign-in route with `return_to` back to this page.
 
 **The user leaves this screen when:** They open a notification (the target route), close the panel (popover closes; the page returns to the validated `return_to` or `/`), or follow another menu route.
 
@@ -73,7 +73,7 @@ An old notification never bypasses current ownership or assignment checks. Marki
 | SR-001 | The server lists only the session owner's notifications; a submitted recipient is ignored. | MFG-01 FR-012 |
 | SR-002 | Timestamps are UTC and displayed in Asia/Ho_Chi_Minh. | Project baseline |
 | SR-003 | Opening a target rechecks authorization at the target route. | MFG-01 FR-012 |
-| SR-004 | No business email is sent; the in-app inbox is the only business notification channel. | MFG-01 (v1.1) |
+| SR-004 | The in-app inbox is the authoritative business notification channel; only order placed and delivery verified also send an email (owner decision 2026-12-22). | MFG-01 (v1.1) |
 
 ### Acceptance scenarios
 
