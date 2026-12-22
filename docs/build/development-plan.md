@@ -58,7 +58,7 @@ Browser ──► Storefront (Next.js, apps/storefront, Vercel)      Staff CRM (
 | Email | Supabase Auth: verification, recovery, email change, staff invitation, customer activation. Project mailbox over SMTP: order placed and delivery verified (owner decision 2026-12-22; off until `SMTP_USER`/`SMTP_PASSWORD` are set). Other business events are in-app notifications | MFG-01, MFG-06, MFG-07, MFG-12 |
 | Scheduled work | pg_cron order timer (receipt auto-confirmation, sample-response and overdue notices, expiry of unpaid approved cancellations). Batches open, count, close and roll over when read; no scheduler | MFG-06, MFG-10 |
 | Backup and restore | Not offered (no point-in-time recovery on the current plan); MFG-12 FR-003..005 retired | MFG-12 |
-| Hosting | Two Vercel projects (root `apps/storefront`, `apps/staff`); Preview from `dev`, Production from `main` | §8 |
+| Hosting | Two Vercel projects (root `apps/storefront`, `apps/staff`); only `main` deploys automatically (Production). Automatic Preview deployments are off for every other branch, including `dev`, since 2026-12-22 | `apps/*/vercel.json`; §8 |
 | Tests | Node test runner (`npm test`), Playwright 1.65.2 (`tests/e2e`, `tests/ui`), integration scripts (`tests/integration`), reliability and AI scripts, monitoring rehearsals (`monitoring/`) | `docs/testing/test_plan.md` |
 
 Differences from the target in §3–§4 (kept as history): no VNPay IPN or payment journal; no durable email outbox sending SMTP (outbox events exist, but only in-app notifications are delivered); `packages/domain/identity`, `sales`, `contracts`, `operations` and `packages/infrastructure` were not created; no `docs/runbooks/` folder.

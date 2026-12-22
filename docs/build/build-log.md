@@ -8741,6 +8741,15 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checked: all 20 files of existing orders are still readable, the SVG fields are back and the grants are unchanged. No existing order has a vector logo yet.
 - Remaining: a full order with a vector logo and Staff "Download SVG" in a browser. Service usage: Supabase only.
 
+## 2026-12-22 11:43 +07:00 · ak / Claude Code · dev-ak-limit-vercel-deploys · Automatic Vercel deployments only from main
+
+- Task: the owner asked to turn off automatic deployments on every branch except `main`, including `dev`, to save the daily Vercel deployment allowance.
+- Changed files: `apps/storefront/vercel.json`, `apps/staff/vercel.json` (`git.deploymentEnabled`: `**` off, `main` on); `docs/build/development-plan.md` §0.3 Hosting row.
+- Effect: `dev` and pull requests no longer get a new Preview; existing Previews stay on their last commit. Test on localhost. A branch created earlier needs this change from `dev` before it stops deploying.
+- Checks: both files parse as JSON; the branch patterns were checked with minimatch. Application code is unchanged, so the application tests were not repeated locally.
+- Service usage: none.
+- Remaining: after this reaches `main`, confirm that Production still deploys.
+
 ## 2026-12-22 16:41 +07:00 — na / Claude Code — dev-na-activate-link — keep the activation link across a reload
 
 - Bug: on `/activate`, switching EN/VN or reloading dropped the emailed link, because the token was removed from the address bar and kept only in memory. The page then asked for the email and 6-digit code instead.
