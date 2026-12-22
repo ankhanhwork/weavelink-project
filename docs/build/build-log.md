@@ -8670,3 +8670,67 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - At Thanh's request, Codex completed [ST-E2E-004 run-002](../testing/test_evidence/staff/03_e2e/ST-E2E-004_production-release/run-002_2026-12-22/result.md) against Production `91f94c12`. Checked BUG-34–38 and BUG-40 again and reviewed the evidence for BUG-50–55. Updated Staff test_cases.md, test_report.md and bug_report.md. All twelve developer checks passed. The formal status and independent review gate remain unchanged.
 - The two additional demo sessions ended with logout 200 and session 401. A real session logout preceded an intercepted edit. No business write, deployment, database change, workflow or AI call. No app code changed.
+
+## 2026-12-22 17:32 +07:00 · ak / Claude Code · dev-ak-design-vector-cutout · Design tool batch 2: vector logo, cut-out by words or brush
+
+- Task (owner approved the plan, the shared database change, the n8n change and 10 AI edits per customer and day): turn a blurry logo into a vector, offer it in the low-resolution notice, and let customers describe or paint the part to keep. The owner dropped batch 3 (photo styles).
+- Changed files:
+  - `packages/domain/design/vector.ts`, `apps/storefront/src/lib/logo-vector.ts`, `src/types/imagetracerjs.d.ts`: colour detection, tracing (ImageTracerJS 1.2.6, Unlicense, new dependency in `apps/storefront/package.json` and the lockfile) and a strict check that accepts only the SVG shape this tool writes. AI redraws get the original brand colours back.
+  - `designs/new/vector-dialog.tsx`, `background-dialog.tsx`, `paint-canvas.tsx`, `artwork-ai.ts`, `workspace.tsx`, `globals.css`: the two dialogs, brushes and the button in the notice.
+  - `design-segmentation.ts`: optional task, description and paint mark; daily allowance shared by cut-outs and redraws. `design-upload.ts`, `design-images.ts`: an SVG is accepted only with the PNG made from it.
+  - Staff `customer-profile.ts`, `order-operations.ts`, `customer-designs.tsx`, order `detail.tsx`, and `packages/auth` `storage.ts`, `order-parts.tsx`: "Download SVG", always a sandboxed download. `vi-dictionary.ts`, `vi-translate.ts`: Vietnamese text.
+  - `packages/domain/design/model.ts`: processing method `VectorLogo`. `supabase/migrations/20261222233000_vector_logo.sql`. `integrations/n8n/weavelink-mfg05-segmentation.json` and `.sdk.ts`.
+  - Tests: `design-vector` (new), `design-images`, `design-segmentation-http`.
+- Design choice: the garment, orders and previews keep using a PNG (3,000 px on the long side); the SVG is linked from that PNG through `assets.vector_asset_id`. The existing segmentation workflow gained a redraw task instead of a second workflow, so no new environment variable is needed.
+- Database `teuzimpjbapkmovepmlc`: rehearsed with rollback, then applied as `20261222102034 vector_logo`. Additive; 503 assets and 86 placements unchanged. A rolled-back check confirmed that an order can read its vector and another customer cannot.
+- n8n `group-b-final`, workflow `C5NtkjNSMha0XE8W`: published version `cf610290`. Requests without the new fields get exactly the previous prompt, so the hosted sites are unaffected.
+- Localhost checks with a synthetic logo: notice button, tracing in about 1 s, AI redraw (22 s) with exact original colours, Vietnamese description, paint, erase, bring back, undo, photo warning, 375 px layout. The upload with the SVG was registered for real; the design save itself was stopped on purpose, so no design was created. Three synthetic test files (PNG, JPEG, SVG) remain in Storage and `assets`.
+- Service usage: 4 n8n executions with 4 image edits; remaining trial executions and credit unknown.
+- Not checked: Staff "Download SVG" in a browser (Staff was signed out; access rules were checked in SQL), a full save and order with a vector logo, AI on a real photo.
+- To undo: republish n8n version `089adb37`; the database change can stay, because older code ignores it.
+- Remaining: review and release; update the S21 spec if the owner wants it to describe the new modes.
+
+## 2026-12-22 18:03 +07:00 · ak / Claude Code · dev-ak-design-vector-cutout · Cut-out position fix, Crop & erase
+
+- Task (owner report): "Describe it" and "Paint over it" returned broken letters on the VJCBI logo; also add crop, erase and a restore brush.
+- Cause: when only a part is kept, the provider re-centres or rescales it, and it can move single text lines. The reply's transparency was applied at its new position.
+- Changed files:
+  - `packages/domain/design/background.ts`: finds where the kept part really is. On a plain background the reply only decides which pieces to keep; their shape comes from the original, without a light rim. A reply that does not match gives a message instead of a broken picture. `applySubjectMask` was replaced by `cutOut`.
+  - `designs/new/artwork-ai.ts`, `background-dialog.tsx`, `vector-dialog.tsx`: use it; "Bring back" no longer brings back the white background; removal starts from the cropped artwork after a crop.
+  - `designs/new/edit-dialog.tsx` (new), `paint-canvas.tsx`, `workspace.tsx`, `globals.css`: "Crop & erase" with crop, erase an area, erase brush, restore brush and undo, in the browser without AI. A cropped logo keeps its place and scale on the garment. Hand edits are stored under the existing `SolidBackgroundRemoval` or `SubjectSegmentation` label, so no database change is needed.
+  - `vi-dictionary.ts`: Vietnamese text. Tests: `design-cutout` (new), `design-segmentation`.
+- Localhost checks with the owner's logo and wording: describe, paint and automatic all correct (1.4 to 2.2 s of matching in the browser); every new tool, restore after reopening, restore original after a crop, 375 px layout.
+- Service usage: 3 n8n executions with 3 image edits; no workflow or database change.
+- Not checked: AI cut-out on a real photo (the matching was tested on a photo without AI), saving a cropped design.
+- Known limit: when the part to keep and the part to remove touch each other, or appear twice, the result may need the brushes.
+
+## 2026-12-22 18:18 +07:00 · ak / Claude Code · dev-ak-design-vector-cutout · Spec sync for the design tool
+
+- Task (owner allowed editing the spec): describe design tool batches 1 and 2 and Crop & erase in `docs/spec/`.
+- Changed files:
+  - `specs/spec-MFG-05.md` v1.7: US-6 and FR-014 extended (automatic, describe, paint, solid, touch-up); new US-9/FR-023/F-DES-023 (vector logo), US-10/FR-024/F-DES-024 (crop and erase), BR-016 (print to the hem, garment outline), BR-017 (ten AI edits a day), BR-018 (AI never supplies cut-out pixels), SC-009, SC-010. `specs/spec-MFG-04.md` BR-007: garment outline.
+  - `screens/`: S20 (both dialogs, low-resolution notice), S21 (modes, touch-up, errors), S19, S22, S54, S56.
+  - `docs/function-list.md` (122 IDs, 116 active), `docs/screen-list.md`, `docs/architecture/` context, system configuration and use cases, `README.md`. No new screen IDs.
+  - `docs/build/development-plan.md`: task and trace rows, totals.
+- Checks: relative links, table columns, unique IDs, function totals and use-case coverage of the changed spec files, with no problem found; facts compared with the code. Documents only, so the application tests were not repeated.
+- Service usage: none.
+- Remaining: `docs/prd.md` (SH-4) and `data/` (02-crud-matrix, 04-data-model, 05-review, 07-traceability, data-model-MFG-05, schema) do not list the new functions, `VectorLogo` or `assets.vector_asset_id`; they need the owner's permission. The S20 and S21 screenshots predate the new buttons and say so.
+
+## 2026-12-22 18:19 +07:00 · ak / Claude Code · dev-ak-design-vector-cutout · PRD and data model follow the design tool spec
+
+- Task: the owner allowed editing `docs/prd.md` and `data/` to match spec-MFG-05 v1.7.
+- Changed files: `docs/prd.md` (SH-4, M-4, totals, label table); `data/01-entity-dictionary.md`, `02-crud-matrix.md`, `04-data-model.md`, `05-review.md`, `07-end-to-end-traceability.md`, `data-model-MFG-05.md` (`assets.vector_asset_id`, SVG, `VectorLogo`, garment outline, FR-023, FR-024); `development-plan.md` T05-6.
+- Not changed: the ERD, because its own rule leaves out extra file links; the seed and `data/schema/`, which are still the older 75-table model (C-19).
+- Checks: `check_end_to_end_traceability.py` failed on the missing FR-023 and FR-024 before the edit and passes now; links and table columns have no problem. `check_data_package.py` still stops at 103 tables against the 75-table seed (C-19, known before). Service usage: none.
+- Remaining: new S20 and S21 screenshots.
+
+## 2026-12-22 18:32 +07:00 · ak / Claude Code · dev-ak-design-vector-cutout · Screenshots, colour fix and integration with dev
+
+- Task: the owner asked for new S20 and S21 screenshots and a merge into `dev`.
+- Merged `origin/dev` (`e036d22a`). Conflicts in Staff order `detail.tsx` and `order-operations.ts` keep both the sleeve images and the logo SVG; both sets of log entries are kept.
+- Found: `20261222250000_order_sleeve_images.sql`, applied after the vector migration, replaced `order_design_asset` without the SVG fields. New `20261222251000_order_vector_files.sql` holds both. Rehearsed with rollback on 20 order files: nothing else changes. NOT applied yet. The vector migration file was renumbered to `20261222233000`, because `20261222232000` was also used by `batch_ship_together`; it is already applied as `20261222102034`.
+- Found while taking the screenshots and fixed: a colour used only in small text was replaced by another colour (`packages/domain/design/vector.ts`, one test added); the note beside the vector dialog title was cut off (`vector-dialog.tsx`).
+- Screenshots: `S20-01` to `S20-03`, `S21-01`, `S21-02`, taken on localhost with the demo Customer and a made-up logo. Nothing was saved.
+- Checks: `npm test` 554/554, typecheck and both builds pass. Service usage: no n8n or AI calls.
+- Known limit: in a very small, heavily compressed image a thin coloured text can still lose its colour; the customer can raise the number of colours or redraw with AI.
+- Remaining: apply `20261222251000`; check Staff "Download SVG" and a full order with a vector logo.

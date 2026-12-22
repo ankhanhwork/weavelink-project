@@ -44,3 +44,17 @@ test("S21 segmentation honours the durable allowance and returns only a validate
  assert.equal((await segmentArtwork(req(input))).status,503);
  delete process.env.MFG05_SEGMENT_URL;assert.equal((await segmentArtwork(req(input))).status,503);
 });
+test("AI edits pass on what to keep, share ten a day per customer and refuse malformed requests",async t=>{
+ process.env.MFG05_SEGMENT_URL="https://n8n.example.invalid/webhook/s";process.env.MFG05_SEGMENT_SECRET="synthetic";process.env.MFG05_SEGMENT_REQUEST_BUDGET="50";
+ const image=await png(1024,1024),ask=headers=>{const r=req(image);for(const [k,v] of Object.entries(headers))r.headers.set(k,v);return segmentArtwork(r);};
+ const calls=db(t);let sent;t.mock.method(globalThis,"fetch",async(_url,init)=>{sent=JSON.parse(init.body);return Response.json({contract_version:1,image_base64:image.toString("base64")});});
+ assert.equal((await ask({})).status,200);assert.deepEqual(Object.keys(sent),["contract_version","size","image_base64"]);
+ assert.equal((await ask({"X-Design-Keep":encodeURIComponent("  chỉ lấy\ncon mèo ")})).status,200);assert.equal(sent.keep,"chỉ lấy con mèo");
+ assert.equal((await ask({"X-Design-Marked":"1"})).status,200);assert.equal(sent.marked,true);
+ assert.equal((await ask({"X-Design-Task":"redraw"})).status,200);assert.equal(sent.task,"redraw");
+ const budgets=calls.filter(c=>c.sql.startsWith("insert into app_private.catalog_ai_budgets")).map(c=>c.args[0]);
+ assert.equal(budgets.length,8);assert.notEqual(budgets[0],budgets[1]);
+ sent=null;for(const bad of [{"X-Design-Keep":"a".repeat(201)},{"X-Design-Keep":"%E0%A4%A"},{"X-Design-Task":"other"},{"X-Design-Task":"redraw","X-Design-Marked":"1"}])assert.equal((await ask(bad)).status,422);
+ t.mock.restoreAll();db(t,{used:10});t.mock.method(globalThis,"fetch",async()=>{throw Error("unexpected provider call")});
+ const spent=await ask({});assert.equal(spent.status,429);assert.equal((await spent.json()).error.code,"DAILY_LIMIT");assert.equal(sent,null);
+});

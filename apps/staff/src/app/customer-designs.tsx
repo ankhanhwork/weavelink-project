@@ -8,7 +8,7 @@ export type CustomerDesign = {
   design_id: string; status: string; current_version: number; updated_at: string; created_at: string; source: string; review_state: string;
   source_design_request_id: string | null; product_name: string; print_method: string | null; orders: number;
   configuration_json: { color?: string; material?: string };
-  placements: { asset_id: string; side: Side; x_mm: number; y_mm: number; width_mm: number; height_mm: number }[];
+  placements: { asset_id: string; side: Side; x_mm: number; y_mm: number; width_mm: number; height_mm: number; vector?: boolean }[];
   areas: { side: Side; width_mm: number; height_mm: number }[];
   photos: { side: Side; asset_id: string; frame: Frame }[];
 };
@@ -72,6 +72,7 @@ export function CustomerDesigns({ customerId, designs }: { customerId: string; d
         {open.placements.length > 0 && <div className="cust-artworks"><h3>Artwork files</h3><ul>{open.placements.map(p => <li key={p.asset_id + p.x_mm}>
           <a href={`/api/customers/${customerId}/designs/${open.design_id}/images/${p.asset_id}`} target="_blank" rel="noreferrer"><img src={`/api/customers/${customerId}/designs/${open.design_id}/images/${p.asset_id}`} alt="" loading="lazy" /></a>
           <small>{p.side} · {Math.round(p.width_mm)} × {Math.round(p.height_mm)} mm</small>
+          {p.vector && <a href={`/api/customers/${customerId}/designs/${open.design_id}/images/${p.asset_id}?format=svg`} download>Download SVG</a>}
         </li>)}</ul></div>}
       </>}
     </dialog>

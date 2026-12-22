@@ -19,7 +19,7 @@ export const poloSleeve = {width_mm:360,height_mm:290,top_mm:-50,legacy_dx_mm:13
 };
 export const pilotStyles:Record<string,{sleeve:{width_mm:number;height_mm:number};trims:("collar"|"cuffs")[]}> = {polo:{sleeve:poloSleeve,trims:["collar","cuffs"]}};
 export type Trims = {collar?:string;cuffs?:string};
-export type Placement = {asset_id:string;original_asset_id?:string;side:PrintSide;x_mm:number;y_mm:number;width_mm:number;height_mm:number;processing_method:"Original"|"SolidBackgroundRemoval"|"SubjectSegmentation";rotation_deg?:number};
+export type Placement = {asset_id:string;original_asset_id?:string;side:PrintSide;x_mm:number;y_mm:number;width_mm:number;height_mm:number;processing_method:"Original"|"SolidBackgroundRemoval"|"SubjectSegmentation"|"VectorLogo";rotation_deg?:number};
 export type Area = {size:string;side:PrintSide;width_mm:number;height_mm:number;origin_x_mm:number;origin_y_mm:number};
 export type Template = {id:string;side:Side;asset_id:string;surface:{width_mm:number;height_mm:number}};
 export type Method = {id:string;name:string;compatible_materials:string[]|null;incompatible_materials:string[]|null;sides:Side[]}&Partial<Omit<PrintRule,"id"|"name">>;
@@ -52,7 +52,7 @@ export function configuration(value:unknown):Configuration {
   const placements=c.placements.map(value=>{
     const p=object(value,["asset_id","original_asset_id","side","x_mm","y_mm","width_mm","height_mm","processing_method","rotation_deg"]);
     if(p.rotation_deg!==undefined&&(!isSleeve(String(p.side))||typeof p.rotation_deg!=="number"||!Number.isFinite(p.rotation_deg)||p.rotation_deg<-180||p.rotation_deg>180))throw new DesignError(422,"INVALID_PLACEMENT","Rotation is available on sleeves only, from -180° to 180°.");
-    if(typeof p.asset_id!=="string"||!uuid.test(p.asset_id)||!["Front","Back",...sleeveSides].includes(String(p.side))||!["Original","SolidBackgroundRemoval","SubjectSegmentation"].includes(String(p.processing_method))||
+    if(typeof p.asset_id!=="string"||!uuid.test(p.asset_id)||!["Front","Back",...sleeveSides].includes(String(p.side))||!["Original","SolidBackgroundRemoval","SubjectSegmentation","VectorLogo"].includes(String(p.processing_method))||
       [p.x_mm,p.y_mm,p.width_mm,p.height_mm].some(v=>typeof v!=="number"||!Number.isFinite(v))||Number(p.x_mm)<0||Number(p.y_mm)<0||Number(p.width_mm)<=0||Number(p.height_mm)<=0)throw new DesignError(422,"INVALID_PLACEMENT","Use nonnegative X/Y and positive dimensions in millimetres.");
     if(p.processing_method==="Original"?p.original_asset_id!==undefined:typeof p.original_asset_id!=="string"||!uuid.test(p.original_asset_id)||p.original_asset_id===p.asset_id)throw new DesignError(422,"INVALID_ORIGINAL","Processed artwork must retain a distinct owned original asset.");
     return p as Placement;

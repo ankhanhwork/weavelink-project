@@ -36,7 +36,7 @@ This folder contains the software design documentation for the DBIZ 3 Group B cl
 
 | Area | Contents | Location |
 |---|---|---|
-| Function list | 12 MFG modules; 120 subfunction IDs (114 active, 6 retired), including 9 DBIZ3 extensions | [`docs/function-list.md`](docs/function-list.md) |
+| Function list | 12 MFG modules; 122 subfunction IDs (116 active, 6 retired), including 11 DBIZ3 extensions | [`docs/function-list.md`](docs/function-list.md) |
 | Use cases | 53 use cases (52 active, 1 retired) with actors, relationships, and functions | [`docs/architecture/use-case.md`](docs/architecture/use-case.md) |
 | Architecture | Context diagram, system configuration, and end-to-end usage flow | [`docs/architecture/`](docs/architecture/) |
 | Sequence diagrams | Business and operations sequences SD-01 through SD-14, including SD-04A Dony AI, SD-05A/05B/05C design and SD-13A prompt analysis | [`docs/architecture/sequence.md`](docs/architecture/sequence.md) |
@@ -55,7 +55,7 @@ This folder contains the software design documentation for the DBIZ 3 Group B cl
 - `Sales Admin`: a Dony employee who manages product bases and categories, the Sales Pipeline and assignments, design-request assessment, orders and samples, contracts and templates, payment reconciliation, Production Planning batches, and analytics.
 - `System Admin`: a Dony employee who manages Dony staff accounts, views the read-only Customer account list, and operates configuration and audit logs. This role does not provision customer companies as system tenants.
 - `System`: runs the 5-minute order timer, closes batches when they are read, writes timeline events and in-app notifications, and asks Supabase Auth to send account email.
-- `AI workflow service`: n8n workflows (Dony AI, background removal, try-on, Analytics Explainer) called by the application server; they return answers or images and never change business records.
+- `AI workflow service`: n8n workflows (Dony AI, background removal and logo redraw, try-on, Analytics Explainer) called by the application server; they return answers or images and never change business records.
 
 Payment is a classroom simulation on S40 ("Simulate success" / "Simulate failure"); there is no payment gateway. Only Supabase Auth sends email; business events are in-app notifications.
 
@@ -67,7 +67,7 @@ Payment is a classroom simulation on S40 ("Simulate success" / "Simulate failure
 | MFG-02 | Profile & Settings | 5 | 5 | 4 | [`spec-MFG-02.md`](specs/spec-MFG-02.md) |
 | MFG-03 | Dony Staff Accounts | 9 | 9 | 5 | [`spec-MFG-03.md`](specs/spec-MFG-03.md) |
 | MFG-04 | Product Catalog | 17 | 17 | 9 | [`spec-MFG-04.md`](specs/spec-MFG-04.md) |
-| MFG-05 | Product Design | 22 | 19 | 5 | [`spec-MFG-05.md`](specs/spec-MFG-05.md) |
+| MFG-05 | Product Design | 24 | 21 | 5 | [`spec-MFG-05.md`](specs/spec-MFG-05.md) |
 | MFG-06 | Order & Payment | 8 | 8 | 2 | [`spec-MFG-06.md`](specs/spec-MFG-06.md) |
 | MFG-07 | Order Management | 7 | 7 | 3 | [`spec-MFG-07.md`](specs/spec-MFG-07.md) |
 | MFG-08 | Sales | 10 | 10 | 3 | [`spec-MFG-08.md`](specs/spec-MFG-08.md) |
@@ -75,7 +75,7 @@ Payment is a classroom simulation on S40 ("Simulate success" / "Simulate failure
 | MFG-10 | Order Optimization (Merge) — Batch | 7 | 7 | 4 | [`spec-MFG-10.md`](specs/spec-MFG-10.md) |
 | MFG-11 | Data Analytics | 5 | 5 | 3 | [`spec-MFG-11.md`](specs/spec-MFG-11.md) |
 | MFG-12 | System Operations | 8 | 5 | 3 (1 retired) | [`spec-MFG-12.md`](specs/spec-MFG-12.md) |
-| **Total** | | **120** | **114** | **53 (52 active)** | |
+| **Total** | | **122** | **116** | **53 (52 active)** | |
 
 Retired IDs keep their rows: F-DES-017, F-DES-018, F-DES-021 (in-website design review and replies, replaced by the offline design service), F-SYS-003..F-SYS-005 and UC-S10 (backup and restore, not offered). Use cases are counted once, under the module that owns most of their functions.
 
@@ -86,7 +86,7 @@ The approved release scope is defined in [`docs/prd.md`](../prd.md), which is th
 | Priority | Screens | Scope summary |
 |---|---:|---|
 | **Must** | 22 | End-to-end standard order path: Customer sign-up with email verification and login, staff login and recovery (MFG-01), in-app notifications (S13), Home, catalog browse/filter and product detail (MFG-04), self-design with no-print zones and the Saved designs gallery (MFG-05), quote, order, digital-design and physical-sample approval, contract generation and signing, simulated deposit and balance, cancellation and the order timer (MFG-06, MFG-07, MFG-09). Staff order work runs on the Sales Pipeline case page; S36/S37 redirect there. |
-| **Should** | 16 | Dony AI chat (compare, product advice, history; sign-in required) and AI virtual try-on; background removal and 3D/photo mockups; keyword search and Product Finder; profile and change password (MFG-02); product administration S16–S18, categories S52 and the Sales product list S53; payment list/reconciliation S41/S42; Contact S03 (S02 About removed); Batch choice S31; analytics Overview (S47). |
+| **Should** | 16 | Dony AI chat (compare, product advice, history; sign-in required) and AI virtual try-on; background removal, vector logo, crop and erase, and 3D/photo mockups; keyword search and Product Finder; profile and change password (MFG-02); product administration S16–S18, categories S52 and the Sales product list S53; payment list/reconciliation S41/S42; Contact S03 (S02 About removed); Batch choice S31; analytics Overview (S47). |
 | **Could** | 17 | Design-rules editor (S19), offline design service (S24, S25 Requested, S26, S29, S57), Sales Pipeline, case page and customer CRM (MFG-08: S27, S28, S54–S56), contract template administration (S43–S45), staff accounts, invitation acceptance and Customer accounts (MFG-03: S48, S51), analytics journey/AI/export, Production Planning batches (S46) and the legacy terms page S32. |
 | **Won't** | 2 | System operations (MFG-12): S49 configuration and S50 system logs were excluded from the release scope but are built on the website; backup and restore are not offered. |
 
