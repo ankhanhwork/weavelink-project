@@ -90,7 +90,7 @@ Cycle 4 (2026-12-21) opened BUG-34 to BUG-38 from the Staff interface and access
 
 ### Staff fixes on 2026-12-22
 
-Developer regression on the local production build using Edge, 360 × 800 and 1440 × 900. The [Playwright suite](../../../tests/e2e/staff-accessibility.e2e.mjs) uses demo sessions with `RUN_STAFF_UI=1`. All three cases passed. The original failures above remain the basis for independent retesting.
+Developer regression on the local production build using Edge, 360 × 800 and 1440 × 900. The [Playwright suite](../../../../tests/e2e/staff-accessibility.e2e.mjs) uses demo sessions with `RUN_STAFF_UI=1`. All three cases passed. The original failures above remain the basis for independent retesting.
 
 | Defect | Cause and fix in `a61d533c` | Developer check |
 |---|---|---|

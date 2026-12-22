@@ -153,6 +153,7 @@ Automated cases group `tests/*.test.mjs` files as mapped in [`tools/aut_cases.mj
 | MFG-01 | FR-004–006 | T01-2 | SYS-AUT-002 → auth, auth-http, auth-session-change, database; SYS-AUT-003 → scaffold, telemetry | SF-INT-001 PASS; SF-SEC-001 PASS; ST-SEC-002 PASS; ST-UI-006 PASS; ST-UI-001 PASS; SF-UAT-001 PASS (local, acceptance pending), ST-UAT-001–004 PASS (hosted, SHA unconfirmed); SF-REL-001 FAIL, ST-REL-001 developer PASS; SQL `identity_session`, `login_limits` |
 | MFG-01 | FR-007–011 | T01-3 | SYS-AUT-002 → auth-recovery-http | SF-UI-003 FAIL; ST-UI-006 PASS |
 | MFG-01 | FR-012–013 | T01-4 | SYS-AUT-002 → notifications | SF-UI-006 FAIL; SQL `design_notification_inbox` |
+| MFG-01 | FR-014 | — (no own task; `apps/storefront/src/app/activate`) | — (no test) | SYS-E2E-004 NOT RUN; SQL `add_lead_form` (creates the unactivated account) |
 | MFG-02 | FR-001–003 | T02-1 | ST-AUT-007 → staff-profile | SF-UI-006 FAIL; SF-E2E-002 PASS |
 | MFG-02 | FR-004–005 | T02-2 | ST-AUT-007 → staff-profile | SF-UI-006 FAIL |
 | MFG-03 | FR-001, FR-005 | T03-1 | ST-AUT-007 → staff-accounts, staff-menu | ST-UI-005 NOT RUN; SQL `staff_accounts`, `staff_role_sets` |
@@ -189,6 +190,7 @@ Automated cases group `tests/*.test.mjs` files as mapped in [`tools/aut_cases.mj
 | MFG-08 | FR-006–008 | T08-3 | ST-AUT-003 → sales-pipeline | ST-INT-003 PASS; SQL `sales_pipeline_stage_rules` |
 | MFG-08 | FR-009 | T08-4 | ST-AUT-003 → sales-pipeline | ST-UI-002 developer PASS |
 | MFG-08 | FR-010 | T08-5 | ST-AUT-009 → customer-summary | ST-SEC-001 PASS |
+| MFG-08 | FR-011 | — (no own task; `apps/staff/src/lib/quote-requests.ts`) | — (no test) | SYS-E2E-003 NOT RUN; SQL `dony_quote_requests` |
 | MFG-09 | FR-001, FR-003, FR-004 | T09-1 | ST-AUT-004 → contract-pdf; SYS-AUT-002 → storage | SYS-INT-002 PASS; SQL `contract_design_fee` |
 | MFG-09 | FR-002, FR-006 | T09-2 | SYS-AUT-005 → contract-template | ST-UI-003 developer PASS; SQL `contract_templates` |
 | MFG-09 | FR-007 | T09-3 | ST-AUT-004 → contract-regeneration | SQL `contract_templates` |
@@ -198,6 +200,7 @@ Automated cases group `tests/*.test.mjs` files as mapped in [`tools/aut_cases.mj
 | MFG-10 | FR-002–005, FR-007 | T10-2 | ST-AUT-005 → batch-policy; ST-AUT-005 → production-planning (v4.2 merge rules, kept for old orders) | ST-UI-004 developer PASS; SQL `individual_plan_capacity`, `production_risk_notices`, `production_wait_notices` (v4.2) |
 | MFG-10 | FR-006 | T10-3 | ST-AUT-005 → batch-panel | — |
 | MFG-10 | FR-008 | T10-4 | ST-AUT-005 → batch-policy | — |
+| MFG-10 | FR-009 | — (no own task; `packages/domain/production/batch-store.ts`) | — (no test) | — |
 | MFG-10 | BR-012 (policy text, not built; no FR) | T10-5 | — (not built) | — |
 | MFG-11 | FR-001–002 | T11-1 | ST-AUT-006 → analytics-http, analytics-overview, analytics-reporting-window, analytics-records | ST-INT-001 PASS; SYS-INT-003 PASS; ST-UI-004 developer PASS; SQL `analytics_results` |
 | MFG-11 | FR-003 | T11-2 | ST-AUT-006 → analytics-export, analytics-export-http, analytics-export-request, analytics-funnel-export, analytics-worker, analytics-maintenance, analytics-xlsx | — |
