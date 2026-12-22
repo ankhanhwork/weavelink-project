@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-05` |
 | Module name | Product Design |
-| Spec version | v1.7 (synced with website 2026-12-22; spec sync 2, 2026-12-22, Claude for Long: pay-then-confirm request cancellation, accepted fee ends free cancellation, Sales owner sets the due date, print boundary, file check before ordering, 3D models for every style) |
+| Spec version | v1.8 (v1.7: design tool synced with the website 2026-12-22; v1.8: spec sync 2, 2026-12-22, Claude for Long: pay-then-confirm request cancellation, accepted fee ends free cancellation, Sales owner sets the due date, print boundary, file check before ordering, 3D models for every style) |
 | Author (team member) | Group B |
 | Date | 2026-09-27 |
 | Status | Final Group B demo specification; client operating approval not claimed |
@@ -15,9 +15,9 @@
 
 ## 1. Purpose and scope (mandatory)
 
-Customers configure, preview and save versioned made-to-order garment designs and may request Dony design assistance with assessment-based pricing. For a Business Buyer, the design commonly represents uniforms or garments for internal use; for an Individual buyer, garments for personal use. Both may supply their own artwork or ask Dony to design. Legacy Reseller Shop records keep CustomerProvided artwork only. Dony does not supply ready-made resale inventory. MVP priority (see [MVP scope](../../prd.md)): self-design/upload/preview/save is Must; background removal, multi-angle mockups and AI virtual try-on are Should; assessed design service and staff design collaboration are Could.
+Customers configure, preview and save versioned made-to-order garment designs and may request Dony design assistance with assessment-based pricing. For a Business Buyer, the design commonly represents uniforms or garments for internal use; for an Individual buyer, garments for personal use. Both may supply their own artwork or ask Dony to design. Legacy Reseller Shop records keep CustomerProvided artwork only. Dony does not supply ready-made resale inventory. MVP priority (see [MVP scope](../../prd.md)): self-design/upload/preview/save is Must; background removal, vector logo, crop and erase, multi-angle mockups and AI virtual try-on are Should; assessed design service and staff design collaboration are Could.
 
-**In scope:** background removal with reversible review; multi-angle mockups (3D model for selected styles, calibrated photos otherwise) and an approval PDF; session-only AI virtual try-on; validate product options/assets and no-print zones; save immutable design versions; list owned designs; create/cancel requests; assess complexity and accept deferred fees; assign via MFG-08; publish the agreed final design (design service), import unchanged customer sources, and notify authorized participants.
+**In scope:** background removal with reversible review, by automatic AI, a description, painting or a solid colour; turning a logo into a vector (SVG); cropping and erasing artwork by hand; multi-angle mockups (3D model for selected styles, calibrated photos otherwise) and an approval PDF; session-only AI virtual try-on; validate product options/assets, the garment outline and no-print zones; save immutable design versions; list owned designs; create/cancel requests; assess complexity and accept deferred fees; assign via MFG-08; publish the agreed final design (design service), import unchanged customer sources, and notify authorized participants.
 
 **Design service is agreed outside the website (owner decision 2026-12-19/20).** Submit request → the lead's Sales owner or a Sales Admin assesses (Simple, fee 0; or Complex, proposed fee the Customer accepts) → the request follows the lead's Sales owner → Sales and the Customer agree the design by phone or Zalo → Sales or Sales Admin publishes one final design → the request and design become Delivered and the design is orderable. In-website draft sharing, customer revision feedback, staff replies and owner approval are retired; existing records are kept.
 
@@ -38,14 +38,14 @@ Customers configure, preview and save versioned made-to-order garment designs an
 
 ### US-1 (Must): Design product
 
-Customer configures product-supported colour, material and print method, then edits artwork on the existing 2D front/back garment canvas. Size is deliberately not part of a design; the Customer selects one or more sizes and quantities later on S30. Each supported side has its own printable area; the customer may upload up to five safe PNG/JPEG/WebP assets (10 MiB each), place and resize each asset using X/Y/width/height in millimetres relative to that area's top-left, and preview/save the configuration. Every placement must fit wholly inside its selected printable area and, when the product version stores a "Print boundary" outline for that side (MFG-04 BR-007), inside that outline ("The artwork must stay on the garment."). At S30, all selected order sizes must support the design and printable-area geometry; if size-specific product rules make any placed asset invalid, reject the quote with 422 and require an adjusted/new design before order submission. Saving creates an immutable Saved version; edits create a new version and never overwrite an ordered snapshot. Incompatible or stale rules return actionable 422/409 and persist nothing. Only Saved/Delivered versions are orderable. Artwork that touches a no-print zone (buttons, zips, pockets drawn in S19, else the style's built-in zones) is rejected at Design, Save and ordering for new designs; already approved versions keep their geometry. When a design saved on an earlier product version is reopened, each placement keeps its distance from the garment's centre line if the print-area width changed.
+Customer configures product-supported colour, material and print method, then edits artwork on the existing 2D front/back garment canvas. Size is deliberately not part of a design; the Customer selects one or more sizes and quantities later on S30. Each supported side has its own printable area; the customer may upload up to five safe PNG/JPEG/WebP assets (10 MiB each), place and resize each asset using X/Y/width/height in millimetres relative to that area's top-left, and preview/save the configuration. Every placement must fit wholly inside its selected printable area and, when the product version stores a "Print boundary" outline for that side (MFG-04 BR-007), inside that outline ("The artwork must stay on the garment."; BR-016). At S30, all selected order sizes must support the design and printable-area geometry; if size-specific product rules make any placed asset invalid, reject the quote with 422 and require an adjusted/new design before order submission. Saving creates an immutable Saved version; edits create a new version and never overwrite an ordered snapshot. Incompatible or stale rules return actionable 422/409 and persist nothing. Only Saved/Delivered versions are orderable. Artwork that touches a no-print zone (buttons, zips, pockets drawn in S19, else the style's built-in zones) is rejected at Design, Save and ordering for new designs; already approved versions keep their geometry. When a design saved on an earlier product version is reopened, each placement keeps its distance from the garment's centre line if the print-area width changed.
 
 **Acceptance criteria (S20 editor)**
 
 1. **Given** the editor, **when** the Text tool is used, **then** the text is drawn to a transparent PNG in the browser and placed like an uploaded artwork; it counts toward the five-artwork limit and cannot be retyped after the design is saved and reopened.
 2. **Given** a placed artwork, **when** the Customer drags or resizes it into a no-print zone, **then** it stays at its last allowed place; arrow keys move it 1 mm (Shift: 10 mm) and never past the print area.
 3. **Given** Quick placement, **when** a preset (for example Centre chest) is chosen, **then** the artwork moves there and may keep its size; if that spot lands on a no-print zone (pocket, placket), the artwork moves to the nearest free height in the same column. Each artwork can be locked, and Mockups opens with every artwork locked.
-4. **Given** an image whose pixels give under 150 dpi at its print size, **when** it is placed, **then** the editor shows a low-resolution warning but allows saving; ordering stops at the file check until an uploaded logo reaches 150 dpi (AC 5).
+4. **Given** an image whose pixels give under 150 dpi at its print size, **when** it is placed, **then** the editor shows the resolution in dpi and a low-resolution warning with a "Turn into a vector logo" button (US-9), but allows saving; ordering stops at the file check until an uploaded logo reaches 150 dpi (AC 5).
 5. **Given** Save, **when** it succeeds, **then** the Customer stays in the editor on the saved design. "Save & order" (and "Order" on a self-design in S25) saves and opens the file check "Check your files before ordering": front and back garment views and each logo file with its pixel size and dpi at its largest print size. A logo the Customer uploaded that gives under 150 dpi is marked "This image is too small for its print size" with the pixels needed across, and "Continue to order" stays disabled until it passes (owner decision 2026-12-22); "Upload another file" replaces it at the same place and size (same shape within 5%) and saves a new version. Dony-made artwork is not checked. "Continue to order" opens S30; order creation re-checks the logo resolution and returns 422 `LOW_RESOLUTION_LOGO` below 150 dpi.
 6. **Given** the ruler, **when** the pointer moves over the canvas, **then** a crosshair shows the position in millimetres; the tools and properties panels can be closed and resized.
 
@@ -82,11 +82,24 @@ For legacy Reseller Shop leads, design_source is CustomerProvided only. Business
 
 ### US-6 (Should): Remove artwork background
 
-On S20, Customer selects one artwork and opens S21. For a solid background, remove only border-connected pixels within the chosen tolerance, preserving disconnected matching colours inside the artwork. For complex subject backgrounds, provide subject segmentation. Show original and transparent result on a checkerboard before applying. Apply preserves asset ID, selected side and physical X/Y/width/height; it changes only the artwork pixels and increments the draft revision. Cancel leaves the draft unchanged. Restore original is available within the current draft session. Transparent PNG output retains detail and alpha; an already transparent upload is accepted. No operation automatically saves a design.
+On S20, Customer selects one artwork and opens S21. There are four ways to choose the part to keep:
+
+- **Automatic (AI):** keep the main subject and remove the background.
+- **Describe it (AI):** the Customer writes, in Vietnamese or English, which part to keep (at most 200 characters).
+- **Paint over it (AI):** the Customer roughly paints the part to keep; the AI finds its real edges.
+- **Solid background:** remove only border-connected pixels within the chosen tolerance, preserving disconnected matching colours inside the artwork. Runs in the browser.
+
+The AI only decides which part to keep. Its reply may be moved or resized, so the system finds that part again in the original and takes every pixel and colour from the original. If the reply does not match the artwork, the Customer sees a message instead of a wrong result. Show original and transparent result on a checkerboard before applying; the result can be touched up with "Bring back" and "Erase" brushes without another AI edit. Apply preserves the selected side and physical X/Y/width/height; it changes only the artwork pixels and increments the draft revision. Cancel leaves the draft unchanged. Restore original is available in the draft and after a saved design is reopened. Transparent PNG output retains detail and alpha; an already transparent upload is accepted. No operation automatically saves a design. AI edits count toward the daily limit (BR-017).
+
+**Acceptance criteria**
+
+1. **Given** a logo with a word mark and smaller text lines on white, **when** the Customer describes or paints only the word mark, **then** only the word mark remains, in its original place, shape and colours.
+2. **Given** an AI reply that does not match the artwork, **when** it is received, **then** the draft is unchanged and the Customer is told to describe the part differently, paint it, or use Crop & erase.
+3. **Given** ten AI edits already used today, **when** another is requested, **then** it is refused with the daily-limit message and the browser tools stay available.
 
 ### US-7 (Should): Preview every supported angle
 
-S22 (Mockups) shares the current S20 draft. Every style with a turntable set has a 3D model since 2026-12-22 (crew-neck T-shirt, sports top, fold-over and band-collar polo, short- and long-sleeve office shirt, workwear shirt, uniform jacket, windbreaker, reflective vest with two silver bands, apron and baseball cap; the apron and cap have a front print area only; only the fold-over polo has separate collar and cuff parts). These styles are drawn from the model: a 360° turn (play/stop or drag) and four Shaped views (front, back, right side, left side), with prints pressed onto the cloth as decals and collar/cuff parts coloured separately; "Download approval PDF" exports the four views with every artwork and text, its printed position and size, part colours and the print method. Other styles use the calibrated photos (flat front/back and the 360° photo turntable where available). Thumbnail selection displays a large matching preview; the artwork panel stays beside Mockups so placement can be adjusted while viewing. Render the same physical print coordinates across views; the centre follows the collar/placket-to-torso curve, chest logos follow the selected wearer side, and back views contain only back artwork. Use calibrated per-template surfaces, perspective, clipping, occlusion and fabric shading to attach ink to the garment. Never call image-generation AI on angle changes. Unsupported template/colour/material combinations must be clearly unavailable rather than illustrated with another product. Mockups show appearance, not measured colour, fit or manufacturing proof.
+S22 (Mockups) shares the current S20 draft. Every style with a turntable set has a 3D model since 2026-12-22 (crew-neck T-shirt, sports top, fold-over and band-collar polo, short- and long-sleeve office shirt, workwear shirt, uniform jacket, windbreaker, reflective vest with two silver bands, apron and baseball cap; the apron and cap have a front print area only; only the fold-over polo has separate collar and cuff parts). These styles are drawn from the model: a 360° turn (play/stop or drag) and four Shaped views (front, back, right side, left side), with prints pressed onto the cloth as decals and collar/cuff parts coloured separately; "Download approval PDF" exports the four views with every artwork and text, its printed position and size, part colours and the print method. Other styles use the calibrated photos (flat front/back and the 360° photo turntable where available). Thumbnail selection displays a large matching preview; the artwork panel stays beside Mockups so placement can be adjusted while viewing. For polo, the chosen collar and cuff colours are shown on the flat photos and on the model photos, each with a mask fitted to that photo. Render the same physical print coordinates across views; the centre follows the collar/placket-to-torso curve, chest logos follow the selected wearer side, and back views contain only back artwork. Use calibrated per-template surfaces, perspective, clipping, occlusion and fabric shading to attach ink to the garment. Never call image-generation AI on angle changes. Unsupported template/colour/material combinations must be clearly unavailable rather than illustrated with another product. Mockups show appearance, not measured colour, fit or manufacturing proof.
 
 ### US-8 (Should): Try the designed polo on a person
 
@@ -94,8 +107,31 @@ S23 offers labelled synthetic male, female and child presets immediately, and a 
 
 The Customer may also take the photo with the device camera. Several photos and results can be kept and browsed while the workspace is open (also across Mockups, design edits and Save); a result made from an older design revision is labelled "Earlier design", the current one "Current design". The Customer can download a result or their photo. Personal uploads, try-on inputs/results and removal review buffers are not stored by WeaveLink: no localStorage, sessionStorage, database, object store or server file persistence. They are cleared when the page is left or reloaded. Provider processing/retention is separate and disclosed before consent; do not promise remote deletion at browser close. Consent is unchecked initially and revoked when the photo is replaced or removed. A changed design/photo/session invalidates pending results. Failed or cancelled generation preserves the design and must not trigger automatic paid retries.
 
+### US-9 (Should): Turn a logo into a vector
+
+A logo, text or flat drawing can be turned into a vector (SVG) so that it stays sharp at any print size. The Customer opens it from the artwork's buttons or from the low-resolution warning.
+
+1. **Given** a selected artwork, **when** the dialog opens, **then** the browser traces it without AI, suggests the number of colours, and shows original and vector side by side. The Customer can choose 1 to 8 colours.
+2. **Given** a blurry logo, **when** the Customer chooses "Redraw with AI", **then** the AI draws a clean copy without its background, the result is traced, and colours close to the original return to the original colour. This uses one AI edit (BR-017).
+3. **Given** a photo, **when** the dialog opens, **then** the Customer is told that a vector turns it into flat patches, that AI cannot bring back real detail, and that a larger image or a smaller print is better.
+4. **Given** a vector result, **when** the Customer has not ticked "I compared the letters, shapes and colours with my original.", **then** Apply stays disabled.
+5. **Given** Apply, **when** the design is saved, **then** the garment, previews and orders use a PNG made from the vector (3,000 px on the long side), the SVG is stored with it, and Dony staff can download the SVG from the design and from the order. The original stays available through Restore original.
+
+### US-10 (Should): Crop and erase artwork
+
+The Customer edits a selected artwork by hand in the browser, without AI and without using an AI edit.
+
+1. **Given** the Crop tool, **when** the Customer drags a box and confirms, **then** only that part remains, at the same place and scale on the garment.
+2. **Given** "Erase an area" or the Erase brush, **when** it is used, **then** those pixels become transparent; the Restore brush brings them back, also after Apply and reopening, and does not bring back a background that was removed.
+3. **Given** a cropped artwork, **when** the Customer wants the cut-off part again, **then** Restore original brings back the whole first upload; the Restore brush cannot.
+4. **Given** several steps, **when** Undo is used, **then** the last step is reversed. Apply is disabled until something changed and refused when nothing is left to print.
+
 ### Edge cases
 
+- AI cut-outs and logo redraws are limited together to ten per Customer and day; failed attempts count (BR-017).
+- When the part to keep touches the part to remove, or the same part appears twice, the AI result may need the brushes.
+- Background removal, vector and Crop & erase are not offered for text added with the text tool.
+- Background removal starts from the first upload, unless the artwork was cropped; then it starts from the cropped artwork.
 - Another customer or unassigned consultant receives 404/403 without data leakage.
 - Requests do not expire automatically; obsolete request AwaitingPayment/Paid/Expired states are removed. Payment-attempt expiry remains in MFG-06.
 - Submitted/UnderReview fee is null; stale fee acceptance or assessment after cancellation returns 409 without side effects.
@@ -111,6 +147,8 @@ flowchart LR
   Product[S15 Product] --> Workspace[S20 Design]
   Workspace --> Remove[S21 Remove background]
   Remove --> Workspace
+  Workspace --> Edit[S20 Vector logo / Crop and erase]
+  Edit --> Workspace
   Workspace --> Preview[S22 Multi-angle mockups]
   Workspace --> TryOn[S23 Optional AI try-on]
   TryOn --> Workspace
@@ -245,7 +283,7 @@ sequenceDiagram
 | FR-011 | F-DES-011 | Notify the Customer after publication and staff after confirmation events; link Customer to S26 and staff to the case page. | System | Could |
 | FR-012 | F-DES-012 | Accept the exact current proposed fee/version for an owned FeeProposed request and atomically record acceptance and Approved. | Customer | Could |
 | FR-013 | F-DES-013 | Cancel an owned unassigned Submitted/UnderReview/FeeProposed/Approved request with no accepted fee without fee; after assignment or fee acceptance and before an order, take a reason: with no fee due cancel at once, with a fee due record it as paid (simulated) and wait for a Sales Admin to confirm the payment before cancelling; notify Sales Admins; replay repeated cancellation. | Customer / Sales Admin | Could |
-| FR-014 | F-DES-014 | Remove a selected artwork background with before/after review, apply, cancel and session restore; preserve physical placement. | Customer | Should |
+| FR-014 | F-DES-014 | Remove a selected artwork background automatically, by description, by painting (AI) or by solid colour, with before/after review, touch-up brushes, apply, cancel and restore; take all pixels from the original and preserve physical placement. | Customer | Should |
 | FR-015 | F-DES-015 | Render mockups from the current validated draft: a 3D model with 360° turn and four Shaped views for modelled styles, calibrated photos otherwise; export a four-view approval PDF for modelled styles. | Customer | Should |
 | FR-016 | F-DES-016 | Provide synthetic presets and consent-gated AI try-on for an uploaded or camera photo; label results of older design revisions, allow download, and keep personal images in the open page only. | Customer | Should |
 | FR-017 | F-DES-017 | Retired 2026-12-20 (design agreed outside the website). Existing feedback records are kept read-only. | Customer | — |
@@ -253,7 +291,9 @@ sequenceDiagram
 | FR-019 | F-DES-019 | Import unchanged customer-provided artwork into an owned immutable version with source/uploader/channel evidence. | Assigned Sales / Sales Admin | Could |
 | FR-020 | F-DES-020 | Record customer-source confirmation for an unchanged import in S29 or S26, separate from approval of Dony changes. | Assigned Sales / Sales Admin / Customer owner | Could |
 | FR-021 | F-DES-021 | Retired 2026-12-20 (no in-website staff replies). Existing replies are kept read-only. | Assigned Sales / Sales Admin | — |
-| FR-022 | F-DES-022 (DBIZ3 extension) | Reject artwork placed on a no-print zone at Design, Save and ordering for new designs. | Customer / System | Must |
+| FR-022 | F-DES-022 (DBIZ3 extension) | Reject artwork placed on a no-print zone, or outside the garment outline where the product version stores one, at Design, Save and ordering for new designs. | Customer / System | Must |
+| FR-023 | F-DES-023 (DBIZ3 extension) | Turn a selected artwork into a vector logo of 1–8 colours, traced in the browser with an optional AI redraw, after the Customer confirms the comparison; store the SVG with its print PNG and let Dony staff download it. | Customer / Sales / Sales Admin | Should |
+| FR-024 | F-DES-024 (DBIZ3 extension) | Crop a selected artwork and erase or restore parts of it by hand in the browser, with undo; keep the remaining part at its place and scale on the garment. | Customer | Should |
 
 ### 5.1.1 Field-level input / output contract
 
@@ -274,7 +314,7 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | FR-011 | committed publication/confirmation event | Internal event | Yes | notification ID | UUID | Deduplicate per recipient; reauthorize deep links; omit private CRM data. |
 | FR-012 | request_id, proposal_version, accepted_fee_vnd, expected_version, key | UUID / integers / key | Yes | Approved/automatically Assigned request and acceptance evidence | Object | Owner; FeeProposed only; exact amount/version; repeat key replays; stale/state 409 |
 | FR-013 | request_id, expected_version (unassigned, no accepted fee); request_id, reason, due_vnd (assigned or fee accepted); cancellation_id (Sales Admin confirmation) | UUID / version / text / integer VND / UUID | Yes | Cancelled request, or cancellation record with status Paid (fee due) then Approved with the request Cancelled after confirmation | Object | Owner; free cancellation only while unassigned and no fee accepted (else 409 `REQUEST_CONFLICT`); with a fee: reason 1–500, due_vnd equals the accepted fee shown (else 409 `CANCELLATION_CONFLICT`), recorded as paid (simulated); confirmation by Sales Admin only (other roles 403); repeated cancellation no-op; state conflict 409; direct cancellation needs an Idempotency-Key header |
-| FR-014 | selected asset, mode, tolerance, draft revision | Asset / enum / integer / version | Yes | transparent PNG review; applied draft revision | Image / version | Solid tolerance 5–100, default 35; subject failure offers solid mode; original immutable in session. |
+| FR-014 | selected asset, mode (automatic, describe, paint, solid), description?, painted area?, tolerance?, draft revision | Asset / enum / text / image / integer / version | By mode | transparent PNG review; applied draft revision | Image / version | Description 1–200 characters, treated as data and never as instructions; solid tolerance 5–100, default 35; prepared image ≤4 MiB; AI failure offers solid mode; 429 `DAILY_LIMIT` after ten AI edits; original kept unchanged. |
 | FR-015 | product/template version, options, side placements, view ID or angle, revision | IDs / object / integer | Yes | current angle preview; approval PDF | Image/view model / PDF | Validated product templates; unsupported views disabled; no paid AI call; PDF only for modelled styles. |
 | FR-016 | person image, derived polo image, explicit external consent, design revision, session/job token | Images / boolean / versions | Yes for generation | generated result, matching design revision, safe error | Session image/object | <=10 MiB/image and <=16 million pixels; server-only API key; no image/secret logging; no automatic paid retry. |
 | FR-017 | — | — | — | — | — | Retired; no write endpoint is offered. |
@@ -283,6 +323,8 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | FR-020 | exact unchanged imported version, original channel/source evidence, expected_version, key | IDs / text / key | Yes | CustomerProvidedConfirmation, Saved design | Object | Staff evidence 1–500 chars or explicit owner confirmation; source cannot be Dony-created/changed; stale 409. |
 | FR-021 | — | — | — | — | — | Retired; no write endpoint is offered. |
 | FR-022 | placements, product no-print zones (S19 shapes or built-in style zones) | Object / geometry | Yes | accepted or 422 | Object | Checked in the editor, on Save and at order creation; approved snapshots keep their geometry. |
+| FR-023 | selected asset, source (own image or AI redraw), colour count, comparison confirmed | Asset / enum / integer / boolean | Yes | print PNG and SVG; staff SVG download | Images / file | 1–8 colours; SVG ≤2 MiB and only in the shape the tool writes (no scripts, links or other content); an SVG is accepted only together with its PNG and the same owner; staff access follows the design or order. |
+| FR-024 | selected asset, crop box, erased and restored areas | Asset / box / image | By action | transparent PNG; new placement size after a crop | Image / object | Browser only; crop at least 8 × 8 pixels; result PNG ≤10 MiB and not empty. |
 
 ### 5.3 Business rules
 
@@ -303,6 +345,9 @@ Each comma-separated item below is a named field. `Optional` means the field may
 | BR-013 | Artwork may not cover a no-print zone (buttons, zips, pockets); zones come from the product's S19 shapes or, when none are drawn, the style's built-in zones. Artwork must also stay inside the product version's "Print boundary" outline for that side when one is stored (MFG-04 BR-007); otherwise the style's model outline applies where one exists. | Protect production quality. |
 | BR-014 | A final design can be published only while the request is Assigned/InProgress and the lead is at Assigned, Contacted or Design & Spec Alignment; assessment is offered from Design & Spec Alignment. | Keep design work inside the sales stage where it is agreed. |
 | BR-015 | A self-design needs a re-save when its product version changes; a Dony-made design stays orderable on the current Published version and is re-checked at ordering. | Customers cannot edit Dony-made designs. |
+| BR-016 | Printable areas reach the hem on every product. Where a product version stores a garment outline ("Print boundary"), the whole artwork must stay inside it; the outline is enforced but not drawn on the canvas. Versions without an outline keep their earlier limits. When an area changes width, reopened artwork keeps its place on the garment. | Use the whole garment without printing past its edge; accepted designs are not judged again. |
+| BR-017 | A Customer has ten AI artwork edits per calendar day (Vietnam time), shared by AI background removal and AI logo redraw; one runs at a time and failed attempts count. Browser tools (solid background, touch-up, tracing, crop and erase) are not limited (owner decision 2026-12-22). | Control provider cost. |
+| BR-018 | An AI edit never supplies the final pixels of a background removal, and an AI-redrawn logo is used only after the Customer confirms the comparison. The first upload is always kept. | Protect brand marks from AI changes. |
 
 ### 5.4 Final design publication and imports (owner decision 2026-12-19/20)
 
@@ -332,7 +377,7 @@ Eligible Approved requests follow the classified lead's current Sales owner atom
 | CustomerProvidedConfirmation | design_version_id, confirmer/time, original channel, source evidence/key | Unchanged imports only; separate from approval of Dony work. |
 | Consultation | customer_id, buyer_organization_id?, sales_user_id, notes, related IDs, CRM status | Internal notes visible only to assigned Sales and Sales Admin. |
 | Notification | event/recipient/type/payload/delivery state | Deduplicated; in-app only |
-| DesignAsset variant | Original/processed artwork reference, side, X/Y/width/height mm, processing method | Owned scanned asset on explicit save; preserves original artwork lineage. |
+| DesignAsset variant | Original/processed artwork reference, side, X/Y/width/height mm, processing method (Original, SolidBackgroundRemoval, SubjectSegmentation, VectorLogo), linked SVG for a vector logo | Owned scanned asset on explicit save; preserves original artwork lineage. Hand edits of an AI cut-out keep SubjectSegmentation; other hand edits are stored as SolidBackgroundRemoval. |
 | ProductMockupTemplate | Product/version, view ID, base image, calibrated surface grid, masks, material/colour support | Per-product rendering assets; no personal data. |
 | TryOn session job | Session/job token, design revision, consent, processing state, transient photo/result | Open page only; no persisted personal photo/result entity. |
 
@@ -341,7 +386,7 @@ Eligible Approved requests follow the classified lead's current Sales owner atom
 | Screen ID | Screen name | Priority | Screen Spec file |
 | --- | --- | --- | --- |
 | S15 | Product detail and design entry | Must | `screens/S15-product-detail.md` |
-| S20 | Product design workspace | Must | `screens/S20-design-tool.md` |
+| S20 | Product design workspace, with the vector logo and Crop & erase dialogs (Should) | Must | `screens/S20-design-tool.md` |
 | S25 | Customer design gallery | Must (saved self-design) | `screens/S25-design-gallery.md` |
 | S24 | Design service request | Could | `screens/S24-design-service-request.md` |
 | S27 | Sales Admin assessment / commitment within pipeline | Could | `screens/S27-admin-sales-pipeline.md` |
@@ -366,6 +411,8 @@ Eligible Approved requests follow the classified lead's current Sales owner atom
 | SC-006 | Personal images and secrets do not enter persistent application storage or client credentials. | Inspect save payloads/storage/logs; test no-consent, quota/failure, stale result and reload disposal paths. |
 | SC-007 | Artwork on a no-print zone cannot be saved or ordered. | Place a logo over a placket in S20; expect it to stop at the zone edge; send a crafted save/order with that geometry and expect 422. |
 | SC-008 | "Add final design" and assessment appear only in the allowed request states and lead stages. | Check the case page at each lead stage; call the publish API outside them and expect rejection. |
+| SC-009 | Describing or painting one part of a logo returns that part unchanged in place, shape and colour, even when the AI reply moved or resized it. | Use a logo with a word mark and text lines; compare the result with the original. |
+| SC-010 | A vector logo keeps its SVG through save and order, and only the owner's design or order gives staff access to it. | Save and order a vector logo; download the SVG as Sales; try another customer's asset and expect 404. |
 
 ## 9. Assumptions
 
@@ -394,7 +441,8 @@ The repository DBIZ2 baseline is [`docs/spec/docs/function-list.md`](../docs/fun
 | Service request/delivery | UC-C04, UC-S03; F-DES-005..013 | S24, S27, S28, S29, S26; SD-05B/05C; sections 3 and 5 |
 | Design add-ons | User-approved 2026-09-27 extension of UC-C01; F-DES-014..016 (new, not historical DBIZ2 IDs) | S20, S21, S22, S23; US-6..8; FR-014..016 |
 | Website collaboration | User-confirmed 2026-09-27 extension; F-DES-017..021 (F-DES-017, 018, 021 retired 2026-12-20) | S25 gallery, S27/S28 pipeline, S29 staff workspace, S26 customer request; section 5.4 |
-| No-print zones | DBIZ3 extension; F-DES-022 (FR-022) | S19, S20, S30 |
+| No-print zones and garment outline | DBIZ3 extension; F-DES-022 (FR-022) | S19, S20, S30 |
+| Vector logo; crop and erase | DBIZ3 extension, owner decision 2026-12-22; F-DES-023, F-DES-024 (new, not historical DBIZ2 IDs) | S20, S54, S56; US-9, US-10; FR-023, FR-024 |
 
 ## Completion checklist
 

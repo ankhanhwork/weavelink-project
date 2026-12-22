@@ -31,7 +31,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | 1 | Print options | List | PrintMethod / PrintSide options with labels and surcharges | Yes | As S17. |
 | 2 | Garment surface | Selector | "Select a calibrated surface for each garment side." per side (Front, Back, …), "Add garment surface", "Select calibrated template" | Yes | Template must exist for the sub-category. |
 | 3 | Garment surface by size (mm) | Read-only | Calibrated surface width × height in mm with origin marker | Yes | From the template. Since 2026-12-22 the print areas of the 12 Published products reach close to the hem (MFG-04 BR-007). |
-| 4 | Drawn print shapes (no-print zones) | Drawing canvas | Tools: Select / edit, Rectangle and other shapes; Name; Line thickness (mm); Delete shape; Fit to view; "Start from machine proposal" / "Reset to machine proposal"; note "This side uses the garment style's standard exclusions." when none are drawn | No | Shapes stay inside the surface; saved with the product version. |
+| 4 | Drawn print shapes (no-print zones) | Drawing canvas | Tools: Select / edit, Rectangle and other shapes; Name; Line thickness (mm); Delete shape; Fit to view; "Start from machine proposal" / "Reset to machine proposal"; note "This side uses the garment style's standard exclusions." when none are drawn | No | Shapes stay inside the surface; saved with the product version. A stored garment outline ("Print boundary") limits where artwork may be placed (MFG-05 BR-016). |
 | 5 | Save changes | Action | Save with `expected_version` | Yes | 409 on a stale version. The stored "Print boundary" outline of each side (MFG-04 BR-007) is not shown here and is kept unchanged when the zones are saved. |
 
 ## 4. States

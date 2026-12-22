@@ -37,3 +37,19 @@ test("Private signed uploads bind the owner; forged tickets fail before Safe met
  assert.equal((await designImages(req({action:"start",files:Array(6).fill({mime:"image/png",size:1})}))).status,422);
  const count=fetches;assert.equal((await designImage(new Request(process.env.STOREFRONT_ORIGIN,{headers:{Cookie:cookie}}),crypto.randomUUID())).status,404);assert.equal(fetches,count);
 });
+test("A vector file is accepted only with the PNG made from it, and only in the shape the tool writes",async t=>{
+ const png=await sharp({create:{width:2,height:2,channels:4,background:"transparent"}}).png().toBuffer();
+ const good='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path fill="#ff0000" stroke="#ff0000" fill-rule="evenodd" stroke-linejoin="round" d="M 0 0 L 5 5 Z"/></svg>',calls=[];let svg=good;
+ t.mock.method(Pool.prototype,"connect",async()=>({async query(sql){return {rows:sql.includes("resolve_session")?[{user_id:actor,capability:"Customer"}]:[]};},release(){}}));
+ t.mock.method(globalThis,"fetch",async url=>String(url).includes("/upload/sign/")?Response.json({url:new URL(url).pathname.replace("/storage/v1","")+"?token=synthetic"}):new Response(String(url).endsWith(".svg")?svg:png));
+ const start=files=>designImages(req({action:"start",files})),image={mime:"image/png",size:png.length},vector=n=>({mime:"image/svg+xml",size:good.length,vector_for:n});
+ for(const files of [[vector(0)],[image,{mime:"image/svg+xml",size:9}],[image,vector(5)],[image,vector(0),vector(0)],[{mime:"image/jpeg",size:9},vector(0)],[image,{...vector(0),size:2097153}],[{...image,vector_for:0}]])assert.equal((await start(files)).status,422,JSON.stringify(files));
+ const response=await start([image,vector(0)]);assert.equal(response.status,200);const {uploads:[a,b]}=await response.json();
+ const client={async query(sql,args){calls.push({sql,args});return {rows:[]};}};
+ await assert.rejects(registerUploads(client,actor,[b.ticket],[a.id]),{code:"INVALID_UPLOAD"});
+ await assert.rejects(registerUploads(client,actor,[a.ticket,b.ticket],[b.id]),{code:"INVALID_UPLOAD"});
+ svg=good.replace("<path ","<path onclick=").padEnd(good.length).slice(0,good.length);
+ await assert.rejects(registerUploads(client,actor,[a.ticket,b.ticket],[a.id]),{code:"INVALID_IMAGE"});assert.equal(calls.length,0);
+ svg=good;await registerUploads(client,actor,[a.ticket,b.ticket],[a.id]);
+ assert.deepEqual(calls.map(c=>c.args[0]),[b.id,a.id]);assert.equal(calls[1].args[5],b.id);
+});

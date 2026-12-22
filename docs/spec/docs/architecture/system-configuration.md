@@ -18,7 +18,7 @@ flowchart TD
     StaffAPI --> Storage
     Cron["pg_cron jobs in the database"] --> DB
     StoreAPI --> ShopAI["n8n: Dony AI workflow"]
-    StoreAPI --> Segment["n8n: background-removal workflow"]
+    StoreAPI --> Segment["n8n: background-removal and logo-redraw workflow"]
     StoreAPI --> TryOn["n8n: personal try-on workflow<br/>only when turned on"]
     StaffAPI --> Explainer["n8n: Analytics Explainer workflow"]
     ShopAI --> Models["OpenAI models;<br/>Pinecone policy index"]

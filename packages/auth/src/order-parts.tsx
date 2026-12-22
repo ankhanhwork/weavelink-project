@@ -35,7 +35,7 @@ export function NextActionCard({ title, text, actions, tone }: { title: string; 
   );
 }
 
-export type OrderImage = { id?: string; url: string };
+export type OrderImage = { id?: string; url: string; vectorUrl?: string };
 /** The image code shown to Customer and Staff, derived from the stored file. */
 export const imageCode = (id: string) => `IMG-${id.slice(0, 8).toUpperCase()}`;
 export type DesignSpecData = { material?: string | null; color?: string | null; print_method?: string | null; sides?: readonly string[] };
@@ -60,6 +60,7 @@ export function DesignFiles({ front, back, left, right, logos, drawing, others =
           <a href={file.url} target="_blank" rel="noreferrer"><img src={file.url} alt={name} loading="lazy" onError={e=>e.currentTarget.parentElement!.classList.add("is-file")} /></a>
           <span>{name}</span>
           {file.id && <code>{imageCode(file.id)}</code>}
+          {file.vectorUrl && <a href={file.vectorUrl} download>Download SVG</a>}
         </li>
       ))}
     </ul>

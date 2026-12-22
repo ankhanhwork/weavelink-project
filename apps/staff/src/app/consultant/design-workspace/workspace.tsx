@@ -34,13 +34,15 @@ export function DesignWorkspace({initial,embedded=false}:{embedded?:boolean;init
  // What the Customer told us, so Staff need not go back to the case while filling in the final design.
  const [asked,setAsked]=useState<LeadRequest>();
  useEffect(()=>{const lead=data?.lead_id??initial.lead_id??initial.lead,request=data?.request_id;if(!lead||!request)return;
-  fetch(`/api/sales/pipeline/${lead}${safeReturn(initial.return)?.startsWith("/admin")?"":"?scope=sales"}`,{cache:"no-store"}).then(r=>r.ok?r.json():undefined).then(b=>setAsked(b?.design_requests?.find((r:LeadRequest)=>r.request_id===request))).catch(()=>{});},[data?.lead_id,data?.request_id]);
+  fetch(`/api/sales/pipeline/${lead}${(safeReturn(initial.return)??location.pathname).startsWith("/consultant/pipeline")?"?scope=sales":""}`,{cache:"no-store"}).then(r=>r.ok?r.json():undefined).then(b=>setAsked(b?.design_requests?.find((r:LeadRequest)=>r.request_id===request))).catch(()=>{});},[data?.lead_id,data?.request_id]);
  useEffect(()=>{const back=safeReturn(initial.return),id=back?.match(/\/case\/([a-f0-9-]{36})/i)?.[1];if(!id)return;
   fetch(`/api/sales/pipeline/case/${id}${back!.startsWith("/consultant")?"?scope=sales":""}`,{cache:"no-store"}).then(r=>r.ok?r.json():undefined).then(setCaseInfo).catch(()=>{});},[initial.return]);
  // Start from the latest version choice, else the first offered fabric/colour/method.
  useEffect(()=>{const o=data?.options;if(!o||proofMaterial)return;const last=data?.versions?.[0]?.configuration,m=o.materials.find(x=>x.label===last?.material)??o.materials[0];setProofMaterial(m?.label??"");setProofColor(m?.colors.find(c=>c.name===last?.color)?.name??m?.colors[0]?.name??"");setProofMethod(o.methods.find(x=>x.id===last?.print_method)?.id??o.methods[0]?.id??"");},[data]);
  const fabric=data?.options?.materials.find(m=>m.label===proofMaterial),methodProblem=(m:PrintRule)=>printProblem(m,fabric,fabric?.colors.find(c=>c.name===proofColor)?.light,data?.options?.overrides??[]);
- async function load(id=designId){const q=id?`design_id=${id}`:`lead_id=${initial.lead_id??initial.lead}&${initial.request_id?`request_id=${initial.request_id}`:""}`;const r=await fetch(`/api/consultant/design-workspace?${q}`,{cache:"no-store"});const b=await r.json();
+ async function load(id=designId){
+  if(!id&&!initial.lead_id&&!initial.lead)throw Error("Open a design or lead from the pipeline to continue.");
+  const q=id?`design_id=${id}`:`lead_id=${initial.lead_id??initial.lead}&${initial.request_id?`request_id=${initial.request_id}`:""}`;const r=await fetch(`/api/consultant/design-workspace?${q}`,{cache:"no-store"});const b=await r.json();
   if(r.status===401){location.assign(`/staff/login?return_to=${encodeURIComponent(location.pathname+location.search)}`);return;}
   if(r.status===403||r.status===404)throw Error("This design or lead is no longer in your scope (it may have been reassigned or closed). Go back to the pipeline.");
   if(!r.ok)throw Error(b.error?.message??"Workspace unavailable");if(id&&b.lead_id){const contextResponse=await fetch(`/api/consultant/design-workspace?lead_id=${b.lead_id}`,{cache:"no-store"});if(contextResponse.ok){const context=await contextResponse.json();b.customer_model=context.customer_model;b.product_interest=context.product_interest;b.designs=context.designs;}}setData(b);if(b.design_id){setDesignId(b.design_id);if(!embedded)history.replaceState(null,"",`/consultant/design-workspace/${b.design_id}${safeReturn(initial.return)?`?return=${encodeURIComponent(initial.return!)}`:""}`);}}

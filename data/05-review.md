@@ -56,6 +56,8 @@ Coverage means that the CSV package contains the persistent data prerequisites a
 | MFG-05 US-4 Request design service | DesignRequest lifecycle states from Submitted through Rejected, including Approved and Assigned | Yes (Could) |
 | MFG-05 US-5 Send design to customer | shared versions, feedback, replies and approvals | Yes (Could) |
 | MFG-05 US-6 Remove background | original/processed Asset metadata and placement preservation fields | Yes for data prerequisites (Should); transient processing is intentionally not seeded |
+| MFG-05 US-9 Vector logo | model fields `assets.vector_asset_id` and method `VectorLogo` | No seed row yet (Should); the seed predates the fields (C-19) |
+| MFG-05 US-10 Crop and erase | original/processed Asset metadata and placement fields | Yes for data prerequisites (Should); editing runs in the browser and is not seeded |
 | MFG-05 US-7 Preview supported angles | Front/Back `product_mockup_templates` | Yes (Should) |
 | MFG-05 US-8 Virtual try-on | valid design/product/assets exist | Yes for data prerequisites (Should); personal photos/jobs are intentionally session-only |
 | MFG-06 US-1 Create order/digital approval | Quote, size quantities, Order, cycle and timeline rows | Yes (Must) |

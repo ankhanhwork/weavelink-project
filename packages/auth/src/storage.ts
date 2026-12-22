@@ -12,12 +12,17 @@ export async function storageRequest(path:string,init:RequestInit={}) {
   return fetch(`${origin}/storage/v1${path}`,{...init,headers:requestHeaders,signal:AbortSignal.timeout(15000),redirect:"error",cache:"no-store"});
 }
 export async function readStorageImage(key:string) {
-  if(!/^(product-images\/[a-f0-9-]{36}\.(png|jpg|webp)|design-images\/[a-f0-9-]{36}\.(png|jpg|webp|pdf))$/.test(key))throw new Error("Invalid object key");
+  if(!/^(product-images\/[a-f0-9-]{36}\.(png|jpg|webp)|design-images\/[a-f0-9-]{36}\.(png|jpg|webp|pdf|svg))$/.test(key))throw new Error("Invalid object key");
   const response=await storageRequest(`/object/authenticated/${key}`);
   if(!response.ok||!response.body)throw new Error("Object unavailable");
   const parts:Uint8Array[]=[];let length=0;const reader=response.body.getReader();
   try{for(;;){const r=await reader.read();if(r.done)break;length+=r.value.length;if(length>10485760){await reader.cancel();throw new Error("Image too large");}parts.push(r.value);}}finally{reader.releaseLock();}
   return Buffer.concat(parts);
+}
+/** A logo SVG for Staff: always a sandboxed download, never rendered as a page. */
+export async function vectorDownload(key:string,size:number|string){
+  const data=await readStorageImage(key);if(!key.endsWith(".svg")||data.length!==Number(size))throw new Error("Stored vector mismatch");
+  return new Response(new Uint8Array(data),{headers:{"Content-Type":"image/svg+xml","Content-Disposition":'attachment; filename="weavelink-logo.svg"',"X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; sandbox","Cache-Control":"private, no-store"}});
 }
 const contractKey=/^contracts\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.pdf$/i;
 export async function writeContractPdf(key:string,data:Buffer){if(!contractKey.test(key)||data.length<8||data.length>10485760||!data.subarray(0,5).equals(Buffer.from("%PDF-")))throw new Error("Invalid contract PDF");const path=key.slice("contracts/".length),r=await storageRequest(`/object/contracts/${path}`,{method:"POST",headers:{"Content-Type":"application/pdf","x-upsert":"false"},body:new Uint8Array(data)});if(!r.ok)throw new Error("Contract PDF storage failed");}

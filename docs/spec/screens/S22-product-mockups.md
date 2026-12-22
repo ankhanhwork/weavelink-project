@@ -18,7 +18,7 @@
 
 - **3D model** for every style with a turntable set (since 2026-12-22: crew-neck T-shirt, sports top, fold-over and band-collar polo, short- and long-sleeve office shirt, workwear shirt, uniform jacket, windbreaker, reflective vest, apron and baseball cap): drag or use the slider/arrow keys to turn 360°, plus four "Shaped" views (Front, Back, Left side, Right side · Shaped). The apron and cap print on the front only; the reflective vest shows its two silver bands; only the fold-over polo has separately coloured collar and cuffs (pilot, C-08). Prints are pressed only onto the outward-facing cloth. Artworks are locked by default; unlocking one lets the Customer drag or resize it on the model.
 - **360° photos** for a style with a spin photo set but no 3D model (since 2026-12-22 every style with a spin set also has a model).
-- **Calibrated photos** for other styles ("Deterministic 2D photo mockup: appearance only, not colour, size, fit or manufacturing proof. No AI request.").
+- **Calibrated photos** for other styles ("Deterministic 2D photo mockup: appearance only, not colour, size, fit or manufacturing proof. No AI request."). Polo collar and cuff colours are shown on these photos too.
 
 **The user leaves this screen when:** They switch to Design or Try on, or save from the header.
 
