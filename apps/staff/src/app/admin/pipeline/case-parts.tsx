@@ -38,11 +38,12 @@ export function EditText({value,display,type="text",label,disabled,multiline,onS
   const [draft,setDraft]=useState<string|null>(null);
   if(disabled)return <>{display??(value||"—")}</>;
   if(draft===null)return <button type="button" className="cd-value" title={`Edit ${label}`} onClick={()=>setDraft(value)}>{display??(value||<span className="cd-empty">Add</span>)}</button>;
-  const done=async()=>{if(draft.trim()===value){setDraft(null);return;}if(await onSave(draft.trim()))setDraft(null);};
+  const changed=draft.trim()!==value;
+  const done=async()=>{if(!changed){setDraft(null);return;}if(await onSave(draft.trim()))setDraft(null);};
   const keys=(e:{key:string;preventDefault:()=>void})=>{if(e.key==="Escape")setDraft(null);else if(e.key==="Enter"&&!multiline){e.preventDefault();void done();}};
   return multiline
-    ?<textarea className="cd-input" aria-label={label} autoFocus rows={3} maxLength={200} value={draft} onChange={e=>setDraft(e.target.value)} onBlur={()=>void done()} onKeyDown={keys}/>
-    :<input className="cd-input" aria-label={label} autoFocus type={type} min={type==="number"?1:undefined} value={draft} onChange={e=>setDraft(e.target.value)} onBlur={()=>void done()} onKeyDown={keys}/>;
+    ?<textarea className="cd-input" data-unsaved-lead-edit={changed} aria-label={label} autoFocus rows={3} maxLength={200} value={draft} onChange={e=>setDraft(e.target.value)} onBlur={()=>void done()} onKeyDown={keys}/>
+    :<input className="cd-input" data-unsaved-lead-edit={changed} aria-label={label} autoFocus type={type} min={type==="number"?1:undefined} value={draft} onChange={e=>setDraft(e.target.value)} onBlur={()=>void done()} onKeyDown={keys}/>;
 }
 
 export type Step={label:string;state:"done"|"now"|"todo";run?:()=>void;why?:string};
