@@ -1,6 +1,6 @@
 # SF-UAT-007 · run-002 · An individual orders 10 polos and cancels
 
-- Completes [run-001](../run-001_2026-12-22/result.md), 04_uat, test plan §2.1 step 7. 22:43–22:49 on 2026-12-22 (+07:00). Quốc Anh (QA) typed the invented citizen ID and pressed Place order; Claude Code did the other steps with a temporary script and read every screen. **A member still has to review the evidence and accept or reject the result.**
+- Completes [run-001](../run-001_2026-12-22/result.md), 04_uat, test plan §2.1 step 7. 22:43–22:49 on 2026-12-22 (+07:00). Quốc Anh (QA) typed the invented citizen ID and pressed Place order; Claude Code did the other steps with a temporary script and read every screen. **Accepted by Quốc Anh (QA) on 2026-12-22, 23:32 (+07:00).**
 - Local Storefront (:3000) on the shared class database, branch `dev-qa-cycle5-storefront` at `ae495c86` (same application code as `c3ad2778`; the later merge `0f04b8a7` in `dev` is not included). macOS, Playwright Chromium, English, 1440 × 900 for steps 1 to 3 and 1280 × 733 after that.
 - Demo Customer as an individual buyer. Case revision 1. PRD §6 criterion 5; S33, S35.
 - **PASS.**
