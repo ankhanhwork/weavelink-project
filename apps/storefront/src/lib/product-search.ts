@@ -12,7 +12,7 @@ type Field={type:string;label:string;weight:number;words:string[];phrases:Set<st
 const audienceLabel:Record<string,string>={unisex:"unisex nam nữ",male:"nam",female:"nữ"};
 const reasonTypes=["colour","category","material","feature","subcategory","industry","audience","style"];
 function fields(p:SearchProduct):Field[]{
-  return [["sku",p.sku,12],["name",p.name,9],["category",p.category,7],["subcategory",p.subcategory??"",7],["feature",p.keywords??"",6],...p.colors.map(c=>["colour",c,6]),
+  return [["sku",p.sku,12],["name",p.name,9],["name",String(p.name_en??""),9],["category",p.category,7],["subcategory",p.subcategory??"",7],["feature",p.keywords??"",6],["feature",String(p.keywords_en??""),6],...p.colors.map(c=>["colour",c,6]),
     ...(p.industries??[]).map(i=>["industry",i,6]),...p.materials.map(m=>["material",m,5]),["audience",p.audience?audienceLabel[p.audience]??p.audience:"",5],
     ...(p.styles??[]).map(s=>["style",s,5]),...(p.sizes??[]).map(s=>["size",s,4])].map(([type,label,weight])=>{
     const words=normalize(String(label)).split(" ").filter(Boolean),phrases=new Set<string>();
