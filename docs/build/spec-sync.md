@@ -11,7 +11,7 @@ Nguyên tắc: code hiện tại là chuẩn. Chỗ code có vẻ là lỗi thì
 | 1 | Spec MFG-01 đến MFG-12 | Xong (2026-12-22) | Mỗi module một commit `docs: sync spec MFG-0X with the website` (MFG-05 thêm `docs: keep idempotency keys in spec MFG-05`); FR/BR đổi ghi ở mục 6; câu hỏi mới C-10 đến C-14 |
 | 2 | Screen spec S01–S50, thêm S51+ | Xong (2026-12-22) | Commit `17f92dee` (S01–S15), `bacf3eab` (S16–S19, S52–S53), `563793a5` (S20–S26, S29, S57), `41c09730` (S27–S28, S54–S56), `ff09f8b2` (S30–S37), `5d2c3406` (S38–S42), `d60259ac` (S43–S46), `3b8b27cf` (S47–S50, S51), `ce2cd835` (dọn S25, thêm checklist). Kết quả ở mục 4.4; câu hỏi mới C-15 |
 | 3 | Ảnh màn hình | Xong (2026-12-22) | Commit `a1ccdc8f`; danh sách ảnh chưa chụp ở mục 7; câu hỏi mới C-16 |
-| 4 | screen-list và function-list | Chưa làm | |
+| 4 | screen-list và function-list | Xong (2026-12-22) | Commit `docs: sync screen-list and function-list (spec-sync step 4)`. Kết quả ở mục 4.5; câu hỏi mới C-17 |
 | 5 | Architecture, README spec, PRD | Chưa làm | |
 | 6 | ERD và data model | Chưa làm | |
 | 7 | Development plan | Chưa làm | |
@@ -174,6 +174,18 @@ Không cần spec: `/auth/callback` (trang kỹ thuật nhận phiên), staff `/
 - Mục "Owner decision …" cũ đã gộp vào thân spec rồi xoá. Màn hình mới chưa có ảnh (để bước 3).
 - Chưa sửa `docs/spec/docs/screen-list.md` (bước 4).
 
+### 4.5 Kết quả bước 4 (2026-12-22)
+
+- `docs/spec/docs/screen-list.md`: 57 màn hình S01–S57, route và nhãn MVP lấy từ trường Route/Priority của screen spec bước 2. Theo nhãn: Must 22, Should 16, Could 17, Won't 2. 54 màn hình có trang, mục, chế độ hoặc hộp thoại trên web; S02 đã bỏ, S36/S37 chỉ chuyển hướng. Thêm mục "Totals" cuối file.
+- `docs/spec/docs/function-list.md`: viết lại mọi dòng theo FR và bảng Input/Output của spec MFG bước 1 (thanh toán mô phỏng, thông báo chỉ trong app, Supabase Auth gửi email, pipeline mới, Batch v5.2). Tổng 120 mã chức năng (trước là 111): thêm 9 mã DBIZ3 `F-ACC-009`, `F-PROD-015..017`, `F-DES-022`, `F-PAY-007`, `F-PAY-008`, `F-SALES-009`, `F-SALES-010`; 6 mã giữ dòng nhưng ghi Retired (`F-DES-017`, `018`, `021`, `F-SYS-003..005`); còn 114 mã đang dùng. Bảng tổng ở cuối file.
+- Mã mới được ghi vào cột "DBIZ2 Subfunction ID" của FR tương ứng và bảng truy vết trong MFG-03, 04, 05, 06, 08. MFG-10 không có cột này: thêm dòng "FR to function" ở mục 11 (F-MER-001..007 giữ ID, đổi nội dung sang Batch).
+- Use case cho mã mới: dùng use case có sẵn gần nhất (F-PROD-015 → UC-G05, F-PROD-016 → UC-C23, F-PROD-017 → UC-G01, F-DES-022 → UC-C01, F-PAY-007 → UC-C07, F-PAY-008 → UC-S04, F-SALES-009 → UC-S02, F-SALES-010 → UC-S01). `F-ACC-009` (Customer accounts) chưa có use case phù hợp, ghi "—". Priority High/Medium/Low của mã mới do bước 4 xếp (chỉ là mức quan trọng trong module, không phải quyết định phát hành).
+
+Việc cho bước sau (chưa sửa ở bước 4):
+
+- Bước 5: `architecture/use-case.md` chưa có 9 mã mới và chưa ghi 6 mã retired; cần quyết định có tạo use case cho Customer accounts (`F-ACC-009`) không. PRD còn số cũ: S31 là Could (C-8) trong khi screen spec là Should; SH-1 cho Guest xem so sánh; SH-5 "front/back views first"; M-10 VNPay; C-8 còn S32 và "Order merge"; M-2 "no invitation acceptance". `docs/build/development-plan.md` dòng 115 còn "111 chức năng, 50 màn hình" (bước 7).
+- Bước 8: S40, S41, S42 ghi "Belongs to module MFG-07" (đổi ở `5d2c3406`) nhưng MFG-06 mục 7 và FR-004/005 sở hữu thanh toán; screen-list ghi MFG-06. Bảng màn hình MFG-04 ghi S03 là Must, screen spec S03 và screen-list ghi Should. MFG-05 dùng `UC-C02` cho "Design product" (mục 4.2, 11) trong khi function-list và use-case.md dùng `UC-C01`. MFG-03 FR-004 vẫn còn chữ "outbox event" dù mục 6 ghi đã bỏ outbox; function-list ghi theo bảng Input/Output (không outbox).
+
 ## 5. Tài liệu tổng hợp và dữ liệu
 
 - `docs/spec/docs/screen-list.md`: route S32, S36, S37, S38, S46 sai; S02 còn Should; S31/S32 ghi Could theo v4; thiếu các trang ở 4.2.
@@ -296,3 +308,4 @@ Giới hạn của ảnh đã chụp:
 | C-14 | S49 (System configuration) mục "Fixed policies (read-only)" vẫn hiện chính sách flexible-order v4.2 đã bỏ: ưu đãi 5% tối đa 250.000 VND và "7 ngày chờ + 8–14 ngày sản xuất". Batch v5 (MFG-10) không còn các giá trị này. Ngoài ra S49 vẫn cho sửa SMTP/VNPay reference dù không gửi email nghiệp vụ và thanh toán là mô phỏng. Spec MFG-12 ghi đúng hiện trạng và để câu hỏi mở. | `apps/staff/src/lib/system-ops.ts:12-19`, `packages/domain/production/planning.ts` (`POLICY_VERSION`) | Mở |
 | C-15 | Bộ lọc Purpose ở `/admin/payments` (S41) chỉ có DEPOSIT và BALANCE, trong khi API nhận cả SERVICE_FEE và khách trả phí dịch vụ qua S40. Có vẻ là thiếu lựa chọn trong menu. | `apps/staff/src/app/admin/payments/payments.tsx:26`, `apps/staff/src/lib/payments.ts:22` | Mở |
 | C-16 | Cơ sở dữ liệu dùng chung có tài khoản mang tên, email, số điện thoại trông như thật và ảnh người thật do người kiểm thử tải lên (yêu cầu thiết kế, ảnh thử đồ). Ảnh bước 3 đã che trên màn hình. Có cần dọn hoặc thay bằng dữ liệu giả không? | Bảng `users`, `design_requests` và ảnh trong storage (Supabase) | Mở |
+| C-17 | Chính sách Batch hiển thị cho khách ghi "nếu batch thiếu khi tới ngày đóng, chúng tôi sẽ thông báo cho bạn", nhưng code không tạo thông báo nào cho sự kiện batch (Shortfall, Cancelled); khách chỉ thấy chữ trên trang đơn. Spec MFG-10 (US-4.1) và function-list (F-MER-007) ghi đúng hiện trạng "không gửi thông báo". Sửa lời chính sách hay làm thêm thông báo? | `packages/domain/production/batch-policy.ts:44`, `packages/domain/production/batch-store.ts` | Mở |

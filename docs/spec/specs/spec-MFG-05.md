@@ -252,7 +252,7 @@ sequenceDiagram
 | FR-019 | F-DES-019 | Import unchanged customer-provided artwork into an owned immutable version with source/uploader/channel evidence. | Assigned Sales / Sales Admin | Could |
 | FR-020 | F-DES-020 | Record customer-source confirmation for an unchanged import in S29 or S26, separate from approval of Dony changes. | Assigned Sales / Sales Admin / Customer owner | Could |
 | FR-021 | F-DES-021 | Retired 2026-12-20 (no in-website staff replies). Existing replies are kept read-only. | Assigned Sales / Sales Admin | — |
-| FR-022 | DBIZ3 extension | Reject artwork placed on a no-print zone at Design, Save and ordering for new designs. | Customer / System | Must |
+| FR-022 | F-DES-022 (DBIZ3 extension) | Reject artwork placed on a no-print zone at Design, Save and ordering for new designs. | Customer / System | Must |
 
 ### 5.1.1 Field-level input / output contract
 
@@ -393,7 +393,7 @@ The repository DBIZ2 baseline is [`docs/spec/docs/function-list.md`](../docs/fun
 | Service request/delivery | UC-C04, UC-S03; F-DES-005..013 | S24, S27, S28, S29, S26; SD-05B/05C; sections 3 and 5 |
 | Design add-ons | User-approved 2026-09-27 extension of UC-C02; F-DES-014..016 (new, not historical DBIZ2 IDs) | S20, S21, S22, S23; US-6..8; FR-014..016 |
 | Website collaboration | User-confirmed 2026-09-27 extension; F-DES-017..021 (F-DES-017, 018, 021 retired 2026-12-20) | S25 gallery, S27/S28 pipeline, S29 staff workspace, S26 customer request; section 5.4 |
-| No-print zones | DBIZ3 extension; FR-022 | S19, S20, S30 |
+| No-print zones | DBIZ3 extension; F-DES-022 (FR-022) | S19, S20, S30 |
 
 ## Completion checklist
 

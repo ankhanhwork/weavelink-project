@@ -163,8 +163,8 @@ sequenceDiagram
 | FR-006 | F-SALES-006 | Return authorized lead context and chronological Activity, including system events and manual interactions, without exposing unassigned leads or staff-only data to customers. | Assigned Sales / Sales Admin | Could |
 | FR-007 | F-SALES-007 | Show canonical `pipeline_stage`, Design & Spec Alignment summary/readiness, Internal Notes, Admin Reviews and linked-record summaries to authorized staff; MFG-05 design projection remains read-only. | Assigned Sales / Sales Admin | Could |
 | FR-008 | F-SALES-008 | Apply valid pipeline moves/gates (section 5.3), Closed Lost, Admin-only reopen, lead profile and design-route edits, external interaction logging, Internal Notes, lead–design scope changes and Admin Review lifecycle with version checks/audit/idempotency as specified by S27/S28. | Assigned Sales / Sales Admin | Could |
-| FR-009 | DBIZ3 extension | Provide one case page per lead or order (`/admin/pipeline/case/{id}`, `/consultant/pipeline/case/{id}`) with Customer and Lead profile and the Design, Order and Internal tabs; old request/order links open the matching case. | Assigned Sales / Sales Admin | Could |
-| FR-010 | DBIZ3 extension | Provide read-only CRM customer list and profile pages (`/admin/customers`, `/consultant/customers` and their `{id}` pages) scoped like the pipeline. | Sales Admin / assigned Sales | Could |
+| FR-009 | F-SALES-009 (DBIZ3 extension) | Provide one case page per lead or order (`/admin/pipeline/case/{id}`, `/consultant/pipeline/case/{id}`) with Customer and Lead profile and the Design, Order and Internal tabs; old request/order links open the matching case. | Assigned Sales / Sales Admin | Could |
+| FR-010 | F-SALES-010 (DBIZ3 extension) | Provide read-only CRM customer list and profile pages (`/admin/customers`, `/consultant/customers` and their `{id}` pages) scoped like the pipeline. | Sales Admin / assigned Sales | Could |
 
 ### 5.1 Input / Output contract
 
@@ -286,7 +286,7 @@ The repository DBIZ2 baseline is [`docs/spec/docs/function-list.md`](../docs/fun
 | 1–2 Scope and actors | MFG-08 Function List MFG-08 | `F-SALES-001`–`F-SALES-008`; module-qualified namespace |
 | 3 Scenarios | UC-S01, UC-S02, UC-C19 | Updated Sales Pipeline presentation while retaining the eight DBIZ2 function slots |
 | 4 Flow | Assignment and consultation lifecycle | S27/S28 canonical pipeline; linked MFG-05/MFG-06 events |
-| 5–6 FRs and entities | `F-SALES-001`–`F-SALES-008` | Function List MFG-08; always use the module-qualified ID |
+| 5–6 FRs and entities | `F-SALES-001`–`F-SALES-008`; `F-SALES-009`, `F-SALES-010` (DBIZ3 extension) | Function List MFG-08; always use the module-qualified ID; FR-009 and FR-010 are F-SALES-009 and F-SALES-010 |
 | 7 Screens | S27, S28, S29, S13 | S27/S28 active CRM including design-service assessment; S29 MFG-05 integration |
 
 ## Completion checklist

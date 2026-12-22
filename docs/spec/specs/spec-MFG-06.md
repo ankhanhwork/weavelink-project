@@ -198,8 +198,8 @@ sequenceDiagram
 | FR-004 | F-PAY-004 | Initiate one payable DEPOSIT, BALANCE or SERVICE_FEE attempt only when the matching order gate is satisfied, and settle it as Succeeded or Failed through the simulated outcome. | Customer | Must |
 | FR-005 | F-PAY-005 | Settle each attempt once by purpose, let Sales Admin reconcile a Pending attempt with a note (S41/S42), request a refund for each captured payment of a cancelled order, and record each refund's simulated outcome. | Customer / Sales Admin / System | Must |
 | FR-006 | F-PAY-006 | Show the owner authoritative workflow, payment, receipt, refund, cancellation-request and outstanding-balance state, the order's design files and the next action. | Customer | Must |
-| FR-007 | DBIZ3 extension | Let the Customer cancel an order directly when nothing chargeable has happened, otherwise file one cancellation request; let Sales Admin approve or reject it; collect owed fees as SERVICE_FEE or retain them from the deposit refund (BR-013). | Customer / Sales Admin | Must |
-| FR-008 | DBIZ3 extension | Run the order timer every 5 minutes: auto-confirm receipt 3 days after verified delivery evidence, send one sample-response overdue notice and one balance overdue notice, and expire unpaid approved cancellation requests. | System | Must |
+| FR-007 | F-PAY-007 (DBIZ3 extension) | Let the Customer cancel an order directly when nothing chargeable has happened, otherwise file one cancellation request; let Sales Admin approve or reject it; collect owed fees as SERVICE_FEE or retain them from the deposit refund (BR-013). | Customer / Sales Admin | Must |
+| FR-008 | F-PAY-008 (DBIZ3 extension) | Run the order timer every 5 minutes: auto-confirm receipt 3 days after verified delivery evidence, send one sample-response overdue notice and one balance overdue notice, and expire unpaid approved cancellation requests. | System | Must |
 
 ### 5.1 Input / Output contract
 
@@ -339,7 +339,7 @@ The repository DBIZ2 baseline is [`docs/spec/docs/function-list.md`](../docs/fun
 | Scope and actors | MFG-06 Function List MFG-06 | `F-PAY-001`–`F-PAY-006`; expanded with the confirmed sample/deposit/balance flow. |
 | Scenarios | UC-C05, UC-C12 | Order finalization and payment, now expressed as three payment purposes. |
 | Flow | SD-07 and SD-09 | Sections 4.1–4.3; companion architecture sequences require the same lifecycle. |
-| Requirements/entities | `F-PAY-001`–`F-PAY-006` | Sections 5–6 preserve all six historical function IDs. |
+| Requirements/entities | `F-PAY-001`–`F-PAY-006`; `F-PAY-007`, `F-PAY-008` (DBIZ3 extension) | Sections 5–6 preserve all six historical function IDs; FR-007 and FR-008 are F-PAY-007 and F-PAY-008. |
 | Screens | S30, S31, S32, S33, S34, S35, S36, S37, S39, S38, S40, S41, S42, S13 | Section 7. |
 
 ## Completion checklist

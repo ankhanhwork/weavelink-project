@@ -253,9 +253,9 @@ sequenceDiagram
 | FR-023 | F-PROD-013 / F-PROD-014 | When the question concerns print suitability or multi-colour/fine-detail execution, compare `PrintMethod` data against the target product `material_label`, and if the selected method is unsuitable, warn the user and suggest a replacement method. | Guest/Member | Should |
 | FR-024 | F-PROD-013 / F-PROD-014 | Reuse the existing `capacity` / MOQ fields from `Product` to answer feasibility questions about quantities and timing without introducing a new factory-capacity-by-month concept. | Guest/Member | Should |
 | FR-025 | F-PROD-013 / F-PROD-014 | Ground every AI conclusion (price, material, durability, printing, etc.) in `MaterialProfile`, `PrintMethod`, and `Product` data; if required data is missing, return the fixed fallback: "Chưa đủ dữ liệu, Dony sẽ liên hệ trực tiếp." | System | Should |
-| FR-026 | DBIZ3 extension | Store Dony AI conversations per Customer account, list them, start a new conversation and reopen an earlier one; return suggested follow-up questions. | Member | Should |
-| FR-027 | DBIZ3 extension | Let a Sales Admin create and edit catalogue categories and sub-categories (names, sort order, compare group, price key) without deleting them. | Sales Admin | Should |
-| FR-028 | DBIZ3 extension | Show Sales a read-only paginated list of Published products. | Sales | Should |
+| FR-026 | F-PROD-015 (DBIZ3 extension) | Store Dony AI conversations per Customer account, list them, start a new conversation and reopen an earlier one; return suggested follow-up questions. | Member | Should |
+| FR-027 | F-PROD-016 (DBIZ3 extension) | Let a Sales Admin create and edit catalogue categories and sub-categories (names, sort order, compare group, price key) without deleting them. | Sales Admin | Should |
+| FR-028 | F-PROD-017 (DBIZ3 extension) | Show Sales a read-only paginated list of Published products. | Sales | Should |
 
 ### 5.1.1 Field-level input / output contract
 
@@ -535,6 +535,7 @@ The repository DBIZ2 baseline is [`docs/spec/docs/function-list.md`](../docs/fun
 | Search | UC-G02; F-PROD-003 | S14; sections 3 and 5 |
 | Keyword search and suggestions | New in DBIZ 3; `F-PROD-012` (no DBIZ2 predecessor) | S14; US-8, sections 4.3, 5.1–5.4 |
 | AI Compare / advisory | New in DBIZ3; F-PROD-013/014, UC-G04/G05 (no asserted DBIZ2 predecessor) | S14, S15; US-9/10, FR-018..025, BR-014..017, section 5.5 |
+| Dony AI history, categories, Sales product list | DBIZ3 extension; F-PROD-015 (FR-026), F-PROD-016 (FR-027), F-PROD-017 (FR-028) | S14, S15, S52, S53; US-9..12 |
 | Administration | UC-C24..UC-C27; F-PROD-004..011 | S16, S17, S18, S20, S19; sections 3 and 5 |
 
 ## Completion checklist

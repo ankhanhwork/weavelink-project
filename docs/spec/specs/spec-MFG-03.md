@@ -9,7 +9,7 @@
 | Date | 2026-09-23 |
 | Status | Final Group B demo specification; client operating approval not claimed |
 | Approved by (Client role) | Client approved, 2026-09-30 |
-| DBIZ2 source | Historical IDs retained: Function List MFG-03; `F-ACC-001` .. `F-ACC-008`; `UC-S06` .. `UC-S08`; current staff sign-in is S08 and staff administration is S48. DBIZ3 extension: FR-009 read-only Customer accounts list (`/system/customers`). |
+| DBIZ2 source | Historical IDs retained: Function List MFG-03; `F-ACC-001` .. `F-ACC-008`; `UC-S06` .. `UC-S08`; current staff sign-in is S08 and staff administration is S48. DBIZ3 extension: FR-009 / `F-ACC-009` read-only Customer accounts list (`/system/customers`). |
 
 ---
 
@@ -125,7 +125,7 @@ sequenceDiagram
 | FR-006 | F-ACC-006 | Update allowlisted staff fields, role or status with expected-version checks, last-admin protection and audit. | System Admin | Could |
 | FR-007 | F-ACC-007 | Show identity, role and operational consequences before staff deactivation or deletion. | System Admin | Could |
 | FR-008 | F-ACC-008 | Soft-delete or deactivate an eligible employee, revoke sessions and retain historical references. | System Admin | Could |
-| FR-009 | DBIZ3 extension | List Customer accounts read-only with search, status filter and pagination. | System Admin | Could |
+| FR-009 | F-ACC-009 (DBIZ3 extension) | List Customer accounts read-only with search, status filter and pagination. | System Admin | Could |
 
 ### 5.1 Input / Output contract
 
@@ -203,7 +203,7 @@ The repository DBIZ2 baseline is [`docs/spec/docs/function-list.md`](../docs/fun
 | --- | --- | --- |
 | Scope and actors | Function List MFG-03 | Function entries; reinterpreted as Dony employee accounts using the confirmed business model. |
 | Scenarios | UC-S06, UC-S07, UC-S08 | Add, update and delete Dony staff accounts. |
-| Requirements and entities | F-ACC-001..008 | Sections 5–6 preserve the eight historical function IDs. |
+| Requirements and entities | F-ACC-001..008; F-ACC-009 (DBIZ3 extension) | Sections 5–6 preserve the eight historical function IDs; F-ACC-009 is FR-009. |
 | Screens | S08, S48 | Invitation acceptance and Dony staff administration. |
 
 ## Completion checklist

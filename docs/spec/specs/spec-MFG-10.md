@@ -295,6 +295,7 @@ MFG-11 may report batch fill rate, early-close rate, shortfall rate, signing con
 | Section | Source |
 | --- | --- |
 | 1–6 | `F-MER-001`–`F-MER-007`, UC-C06, UC-C16, UC-C17, UC-C18; owner decisions 2026-12-16/17 |
+| FR to function | FR-001 → F-MER-001, F-MER-002, F-MER-003; FR-002 → F-MER-003, F-MER-004; FR-003 → F-MER-004; FR-004, FR-005, FR-007 → F-MER-006; FR-006 → F-MER-007; FR-008 → F-MER-005 (function-list §X) |
 | 7 | Screens listed in section 7 |
 
 ## Completion checklist
