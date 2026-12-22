@@ -2795,7 +2795,7 @@ p.cd-block.cd-empty{margin:0;padding:1rem}
 .sales-pipeline .cd-drow{display:grid;grid-template-columns:6.5rem minmax(0,1fr) 8rem 3rem 5.5rem 9rem;align-items:center;gap:.6rem;cursor:pointer}
 .sales-pipeline div.cd-drow:not(.is-head){padding:.25rem .5rem;font-size:.82rem}
 .sales-pipeline div.cd-drow:not(.is-head):hover{background:#f1f5f9}
-.pipeline-case-page .cd-drow .cd-open{width:auto;min-height:0;padding:0;border:0;background:none;color:#12233d;font-weight:800;text-align:left;box-shadow:none}
+.pipeline-case-page .cd-drow .cd-open{width:auto;min-height:28px;padding:0;border:0;background:none;color:#12233d;font-weight:800;text-align:left;box-shadow:none}
 :root body .pipeline-case-page .cd-drow select.cd-todo:not([multiple]):not([size]){border-color:#f59e0b;background-color:#fffaf0;color:#92400e}
 .cd-todo{color:#b45309;font-weight:700}
 .pipeline-case-page .cd-design-body{padding:.4rem .6rem .6rem}

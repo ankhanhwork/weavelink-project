@@ -177,6 +177,19 @@ for (const role of ["Sales", "Sales Admin"]) {
       const activity = page.getByRole("region", { name: "Activity history" });
       await expect(activity).toHaveAttribute("tabindex", "0");
       await checkLayout(page, activity, "y");
+      // BUG-72: the last design request used to sit too close to Show all.
+      if (role === "Sales Admin") {
+        const requests = page.locator(".cd-drow .cd-open");
+        await expect(requests.first()).toBeVisible();
+        for (const width of widths) {
+          await page.setViewportSize({ width, height: 900 });
+          const sizes = await requests.evaluateAll(buttons => buttons.map(button => {
+            const { width, height } = button.getBoundingClientRect();
+            return Math.min(width, height);
+          }));
+          expect(Math.min(...sizes)).toBeGreaterThanOrEqual(24);
+        }
+      }
       const field = page.getByTitle("Edit phone", { exact: true });
       await expect(field).toBeVisible({ timeout: 15000 });
       const before = new URL(page.url());
