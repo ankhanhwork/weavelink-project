@@ -59,3 +59,14 @@ test("a saved unit cost blocks any tier below a 30% margin", async()=>{
   assert.throws(()=>productInput(priced(85000),config),{status:422});
   assert.equal(productInput({...draft(),tiers:[]},config).unit_cost_vnd,null);
 });
+
+
+test("English product copy is optional and validated independently of Vietnamese copy",()=>{
+  assert.equal(productInput(draft(),config).english,undefined);
+  const product=productInput({...draft(),name:"Áo mẫu",english:{name:" Sample shirt ",description:" Made to order. "}},config);
+  assert.equal(product.name,"Áo mẫu");
+  assert.deepEqual(product.english,{name:"Sample shirt",description:"Made to order."});
+  for(const english of [null,[],{name:10},{sku:"foreign"},{description:"x".repeat(10001)}]){
+    assert.throws(()=>productInput({...draft(),english},config),{status:422});
+  }
+});

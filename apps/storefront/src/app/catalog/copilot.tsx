@@ -78,8 +78,8 @@ function ComparisonProduct({product,language}:{product:Candidate;language:"en"|"
   </>;
 }
 
-export function CopilotCompareButton({productId}:{productId?:string}) {
-  return <button type="button" className="copilot-entry" onClick={()=>window.dispatchEvent(new CustomEvent("dony-compare",{detail:productId}))}><span aria-hidden="true">✦</span>{productId?"Compare products":"Shop with Dony AI"}</button>;
+export function CopilotCompareButton({productId,lang="en"}:{productId?:string;lang?:"vi"|"en"}) {
+  return <button type="button" className="copilot-entry" onClick={()=>window.dispatchEvent(new CustomEvent("dony-compare",{detail:productId}))}><span aria-hidden="true">✦</span>{productId?(lang==="vi"?"So sánh sản phẩm":"Compare products"):(lang==="vi"?"Mua sắm cùng Dony AI":"Shop with Dony AI")}</button>;
 }
 
 export function Copilot({language}:{language:"en"|"vi"}) {

@@ -1,0 +1,2 @@
+export const sideLabel=(side:string,lang:"en"|"vi")=>lang==="vi"?(side==="Front"?"Mặt trước":side==="Back"?"Mặt sau":side):side;
+export const colourLabel=(colour:string,lang:"en"|"vi")=>lang==="vi"?({White:"Trắng",Black:"Đen",Navy:"Xanh navy",Grey:"Xám",Burgundy:"Đỏ đô","Royal blue":"Xanh hoàng gia",Yellow:"Vàng",Orange:"Cam",Green:"Xanh lá","Khaki grey":"Xám kaki"} as Record<string,string>)[colour]??colour:colour;
