@@ -47,8 +47,9 @@ Branch `dev-qa-storefront-uat`, target `dev` `477efc14`, local apps. Results in 
 | UAT-3 | Finish SF-UAT-007: a member types 12 invented digits, places the order and cancels it at once | ⏸ needs a member |
 | UAT-4 | SF-UAT-002: sign-up and password reset with a real mailbox | ⏸ needs a member |
 | UAT-5 | A member reviews the evidence and accepts or rejects each result | ⏸ needs a member |
-| UAT-6 | Owner decision on BUG-61 (sample revision) | ⏸ owner |
-| UAT-7 | Fix and retest BUG-61 to BUG-71 | ⬜ |
+| UAT-6 | Decision on BUG-61 (sample revision) | ✅ 2026-12-22: the Customer talks to Dony outside the website; closed, not a defect |
+| UAT-7 | Fix and retest BUG-62 to BUG-71 | ✅ 2026-12-22 on `dev-qa-uat-fixes`: [fix check](test_evidence/storefront/04_uat/UAT-fix-check_2026-12-22/result.md), SF-UAT-005 run-002 PASS |
+| UAT-8 | Merge the fixes; the reviewer confirms BUG-62 to BUG-71 | ⬜ |
 
 ## Cycle 3 plan (2026-12-17, done)
 

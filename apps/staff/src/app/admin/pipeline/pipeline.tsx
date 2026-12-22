@@ -1,7 +1,7 @@
 "use client";
 import {CaseDialog,CaseTabs,EditText,initialTab,Properties,StageTrack,type OrderSlots,type Step} from "./case-parts";
 import {QuoteHistory,useQuoteRequests} from "./quote-cards";
-import {BOARD,nextStep,type StepFacts} from "../../../lib/pipeline-card";
+import {BOARD,nextStep,place,type StepFacts} from "../../../lib/pipeline-card";
 import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import {useCallback,useEffect,useRef,useState,type ReactNode} from "react";
 import { LeadRequests, type LeadRequest ,ComplexityCell } from "./lead-requests";
@@ -159,7 +159,8 @@ function LeadPanel({id,requestId,salesView,admin,converted,header,order,facts,co
 
  const reopen=l.pipeline_stage==="CLOSED_LOST"&&admin;
  const complete=!!(l.product_interest&&l.estimated_quantity&&l.requested_deadline);
- const at=l.pipeline_stage==="CLOSED_WON"?6:column==="lost"?-1:column==="lead"?(l.pipeline_stage==="CONTACTED"?1:0):BOARD.findIndex(c=>c.key===column)+1;
+ // The bar follows the order, like the board: its lead is already Closed Won from the deposit on.
+ const stage=facts.order_id||l.pipeline_stage==="CLOSED_WON"?place(facts).col:column,at=stage==="lost"?-1:stage==="lead"?(l.pipeline_stage==="CONTACTED"?1:0):BOARD.findIndex(c=>c.key===stage)+1;
  const follows="This step follows the order; it moves by itself.";
  const step=(label:string,i:number,need:string,run:()=>void):Step=>({label,state:i<at?"done":i===at?"now":"todo",
   run:converted?undefined:reopen&&i>=1&&i<=3?run:!shut&&!need?run:undefined,why:converted?follows:need});

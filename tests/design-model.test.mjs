@@ -57,6 +57,9 @@ test("S21 removes connected border pixels but preserves matching disconnected in
 test("Customer login returns to the exact allowlisted workspace without open redirects",()=>{
  const path=`/designs/new?${new URLSearchParams({product_id:product,return_to:`/products/${product}?q=polo`})}`;
  assert.equal(safeReturnTo(path,"Customer"),path);
+ const picked=`${path}&${new URLSearchParams({material:"Cá sấu",color:"Navy"})}`;
+ assert.equal(safeReturnTo(picked,"Customer"),picked);
+ assert.equal(safeReturnTo(`${path}&color=${"x".repeat(121)}`,"Customer"),"/catalog");
  assert.equal(safeReturnTo(`/designs?tab=saved&page=2&product_id=${product}`,"Customer"),`/designs?tab=saved&page=2&product_id=${product}`);
  for(const path of ["/designs?tab=requested","/designs?tab=saved&page=2&page_size=10","/designs?tab=saved&status=Ready"])assert.equal(safeReturnTo(path,"Customer"),path);
  for(const value of ["/designs?tab=private","/designs?page=0","/designs?page=10001","/designs?status=Draft","/designs?page_size=13","/designs?tab=requested&page_size=10","/designs?status=Saved","/designs?return_to=//evil.invalid"])assert.equal(safeReturnTo(value,"Customer"),"/catalog");

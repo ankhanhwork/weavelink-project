@@ -1346,6 +1346,7 @@ form.profile-card { max-width: 30rem; }
 .dr-hint { color: var(--muted); font-size: .78rem; }
 .dr-page input:not([type=file]), .dr-page textarea { width: 100%; margin: 0; padding: .7rem .85rem; border: 1px solid #c9d2df; border-radius: .6rem; background: #fff; color: var(--navy); font: inherit; }
 .dr-page input:focus, .dr-page textarea:focus { border-color: var(--navy-700); outline: none; box-shadow: 0 0 0 3px #15345f1f; }
+.dr-page :is(input, select, textarea)[aria-invalid=true] { border-color: var(--danger); }
 .dr-textarea { position: relative; display: block; }
 .dr-textarea textarea { padding-bottom: 1.8rem; resize: vertical; }
 .dr-textarea small { position: absolute; right: .8rem; bottom: .55rem; color: var(--muted); font-size: .75rem; }
@@ -1375,7 +1376,7 @@ form.profile-card { max-width: 30rem; }
 .dr-page .dr-btn.dr-danger { border-color: #f1c4c4; color: #b42318; }
 .dr-page .dr-btn.dr-small { min-height: 2.1rem; padding: 0 .8rem; font-size: .8rem; }
 .dr-page .dr-btn:disabled { opacity: .55; cursor: default; }
-.dr-side { display: grid; gap: 1rem; }
+.dr-side { display: grid; gap: 1rem; align-self: start; }
 .dr-steps { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; counter-reset: s; }
 .dr-steps li { display: grid; grid-template-columns: 2rem 1fr; column-gap: .8rem; counter-increment: s; }
 .dr-steps li::before { content: counter(s); grid-row: span 2; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: #eaf0f8; color: var(--navy); font-weight: 800; font-size: .85rem; }

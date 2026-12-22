@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
-import {requestInput,requestPrefill,canCancelRequest} from "../packages/domain/design/request.ts";
+import {requestFieldErrors,requestInput,requestPrefill,canCancelRequest} from "../packages/domain/design/request.ts";
 import {submitRequest,cancelRequest,readRequest,listRequests,reviewSharedDesign} from "../apps/storefront/src/lib/design-requests.ts";
 import {triageRequests} from "../apps/staff/src/lib/design-request-triage.ts";
 import {safeReturnTo} from "../packages/auth/src/security.ts";
@@ -121,6 +121,13 @@ test("The phone number is required, other contact fields are validated and a com
  assert.equal(requestInput({...input,preferred_contact_time:"Evening"},"2026-10-31").preferred_contact_time,"Evening");
  assert.throws(()=>requestInput({...input,preferred_contact_time:"Midnight"},"2026-10-31"),{status:422});
  for(const bad of [{estimated_quantity:0},{estimated_quantity:1.5},{contact_phone:"abc"},{contact_phone:12345678},{company_name:"x".repeat(201)}])assert.throws(()=>requestInput({...input,...bad},"2026-10-31"),{status:422});
+});
+test("The form marks every missing or invalid field at once, by the server's own rules",()=>{
+ const good={buyer_type:"Individual",contact_phone:"0901 234 567",contact_email:" buyer@synthetic.invalid ",estimated_quantity:"",requirements:"Logo on the chest",requested_deadline:""},today="2026-10-31";
+ assert.deepEqual(requestFieldErrors(good,today),{});
+ assert.deepEqual(Object.keys(requestFieldErrors({...good,buyer_type:"",contact_phone:"",contact_email:"",requirements:" "},today)),["buyer_type","contact_phone","contact_email","requirements"]);
+ assert.deepEqual(requestFieldErrors({...good,requested_deadline:"2026-11-03",estimated_quantity:"120"},today),{});
+ for(const [field,value] of [["requested_deadline","2026-11-02"],["estimated_quantity","0"],["estimated_quantity","1.5"],["contact_phone","abc"],["contact_email","not-an-email"]])assert.deepEqual(Object.keys(requestFieldErrors({...good,[field]:value},today)),[field]);
 });
 test("Order pre-fill takes the source request first and never carries buyer identity to another buyer",()=>{
  const last={buyer_legal_name:"Old Co",buyer_tax_id:"123",billing_address:"Old street",phone:"0900000000",ward:"W1"};

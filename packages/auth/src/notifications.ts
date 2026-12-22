@@ -20,7 +20,7 @@ async function recipient(request:Request,portal:Portal,operation:(client:PoolCli
 // Only news the reader did not cause or has to act on is shown; everything else stays stored but hidden (old rows too).
 const lateEvents=["Thiết kế số đã được duyệt.","Khách hàng đã xác nhận hợp đồng demo.","Đã ghi nhận xác nhận nhận hàng.","Yêu cầu hoàn tiền mô phỏng đã được tạo.","Thanh toán mô phỏng chưa thành công.","Đơn hàng của bạn vừa được cập nhật."];
 const customerHidden={titles:["Design request review"],types:["SalesAssignment","SystemConfigActivated"],bodies:[...lateEvents,
-  "Đơn hàng mới đã được tạo.","Dony bắt đầu chuẩn bị mẫu vật.","Mẫu vật đã được gửi.","Mẫu vật đã được duyệt.","Khách hàng yêu cầu chỉnh sửa mẫu.","Báo giá mẫu mới đã được xác nhận.","Thanh toán mô phỏng đã thành công.",
+  "Đơn hàng mới đã được tạo.","Dony bắt đầu chuẩn bị mẫu vật.","Mẫu vật đã được duyệt.","Khách hàng yêu cầu chỉnh sửa mẫu.","Báo giá mẫu mới đã được xác nhận.","Thanh toán mô phỏng đã thành công.",
   "Dony đã lên lịch sản xuất cho đơn hàng của bạn.","Kế hoạch sản xuất của đơn hàng đã được chốt.","Dony đã duyệt kế hoạch sản xuất riêng cho đơn hàng của bạn.","Khách hàng gửi yêu cầu huỷ đơn.","Khách hàng đã rút yêu cầu huỷ đơn."]};
 const staffHiddenTypes=["DesignRequestCancelled","SystemConfigActivated"];
 // Cancel notices written by the database point at a screen that does not exist; the order or request screen holds the action.

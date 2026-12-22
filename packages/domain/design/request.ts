@@ -9,36 +9,53 @@ export const savedStates={Ready:"Ready to order",Updated:"Product updated",Unava
 export const contactTimes={Anytime:"Any time",Morning:"Morning (8:00–12:00)",Afternoon:"Afternoon (13:00–17:00)",Evening:"Evening (18:00–21:00)"} as const;
 export type ContactTime=keyof typeof contactTimes;
 
+const phonePattern=/^\+?\d{8,15}$/,cleanPhone=(value:unknown)=>typeof value==="string"?value.replace(/[\s.-]/g,""):"";
+const emailOk=(email:string)=>email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+const requirementsOk=(text:string)=>!!text.trim()&&[...text.trim()].length<=5000;
+const quantityOk=(quantity:unknown)=>Number.isSafeInteger(quantity)&&Number(quantity)>=1&&Number(quantity)<=100000;
+function deadlineOk(deadline:unknown,today:string){
+  const time=typeof deadline==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(deadline)?Date.parse(deadline+"T00:00:00Z"):NaN;
+  return Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===deadline&&!(time<Date.parse(today+"T00:00:00Z")+3*86400000);
+}
+/** S24 scenario 1: every field the Customer still has to correct, so the form can mark them all at once. Same rules as requestInput. */
+export function requestFieldErrors(b:{buyer_type:string;contact_phone:string;contact_email:string;estimated_quantity:string;requirements:string;requested_deadline:string},today:string){
+  const errors:Partial<Record<keyof typeof b,string>>={};
+  if(!["BusinessBuyer","Individual"].includes(b.buyer_type))errors.buyer_type="Choose company or individual.";
+  if(!phonePattern.test(cleanPhone(b.contact_phone)))errors.contact_phone="Use 8–15 digits, optionally starting with +.";
+  if(!emailOk(b.contact_email.trim()))errors.contact_email="Enter an email such as name@company.com.";
+  if(b.estimated_quantity&&!quantityOk(Number(b.estimated_quantity)))errors.estimated_quantity="Use a whole number from 1 to 100,000.";
+  if(!requirementsOk(b.requirements))errors.requirements="Describe your requirements in at most 5000 characters.";
+  if(b.requested_deadline&&!deadlineOk(b.requested_deadline,today))errors.requested_deadline="Choose a date at least 3 calendar days ahead.";
+  return errors;
+}
+
 export function requestInput(value:unknown,today:string){
   const b=object(value,["product_id","requirements","attachment_ids","requested_deadline","upload_tickets","buyer_type","estimated_quantity","contact_phone","contact_email","company_name","preferred_contact_time"]);
   // Owner decision 2026-12-16: the Customer declares who the garments are for; Sales Admin may reclassify the lead.
   // Owner decision 2026-12-17: Reseller Shop is retired; existing records keep their stored type.
   if(!["BusinessBuyer","Individual"].includes(b.buyer_type as string))throw new DesignError(422,"INVALID_BUYER_TYPE","Choose who the garments are for.",{buyer_type:"Choose company or individual."});
   if(typeof b.product_id!=="string"||!uuid.test(b.product_id))throw new DesignError(422,"INVALID_PRODUCT","Choose a Published product.");
-  if(typeof b.requirements!=="string"||!b.requirements.trim()||[...b.requirements.trim()].length>5000)throw new DesignError(422,"INVALID_REQUIREMENTS","Describe your requirements (at most 5000 characters).",{requirements:"Required; at most 5000 characters."});
+  if(typeof b.requirements!=="string"||!requirementsOk(b.requirements))throw new DesignError(422,"INVALID_REQUIREMENTS","Describe your requirements (at most 5000 characters).",{requirements:"Required; at most 5000 characters."});
   const ids=b.attachment_ids??[];
   if(!Array.isArray(ids)||ids.length>5||ids.some(id=>typeof id!=="string"||!uuid.test(id))||new Set(ids).size!==ids.length)throw new DesignError(422,"INVALID_ATTACHMENTS","Choose up to five distinct private image references.");
   const deadline=b.requested_deadline??null;
-  if(deadline!==null){
-    const time=typeof deadline==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(deadline)?Date.parse(deadline+"T00:00:00Z"):NaN;
-    if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==deadline||time<Date.parse(today+"T00:00:00Z")+3*86400000)throw new DesignError(422,"INVALID_DEADLINE","Choose a valid date at least three calendar days ahead.",{requested_deadline:"At least three calendar days ahead; not guaranteed."});
-  }
+  if(deadline!==null&&!deadlineOk(deadline,today))throw new DesignError(422,"INVALID_DEADLINE","Choose a valid date at least three calendar days ahead.",{requested_deadline:"At least three calendar days ahead; not guaranteed."});
   const tickets=b.upload_tickets??[];
   if(!Array.isArray(tickets)||tickets.length>5)throw new DesignError(422,"INVALID_ATTACHMENTS","Submit at most five reference uploads.");
   const quantity=b.estimated_quantity??null;
-  if(quantity!==null&&(!Number.isSafeInteger(quantity)||Number(quantity)<1||Number(quantity)>100000))throw new DesignError(422,"INVALID_QUANTITY","Enter the expected quantity as a whole number.",{estimated_quantity:"Use a whole number from 1."});
-  const phone=typeof b.contact_phone==="string"?b.contact_phone.replace(/[\s.-]/g,"")||null:b.contact_phone??null;
+  if(quantity!==null&&!quantityOk(quantity))throw new DesignError(422,"INVALID_QUANTITY","Enter the expected quantity as a whole number.",{estimated_quantity:"Use a whole number from 1."});
+  const phone=cleanPhone(b.contact_phone);
   // Owner decision 2026-12-19: Staff discuss the design by phone, so the number is required.
-  if(typeof phone!=="string"||!/^\+?\d{8,15}$/.test(phone))throw new DesignError(422,"INVALID_PHONE","Enter a phone or Zalo number of 8–15 digits.",{contact_phone:"Use 8–15 digits, optionally starting with +."});
+  if(!phonePattern.test(phone))throw new DesignError(422,"INVALID_PHONE","Enter a phone or Zalo number of 8–15 digits.",{contact_phone:"Use 8–15 digits, optionally starting with +."});
   // Owner decision 2026-12-21: Staff also write to the Customer, and the Sales Pipeline card shows this address.
   const email=typeof b.contact_email==="string"?b.contact_email.trim():"";
-  if(!email||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new DesignError(422,"INVALID_EMAIL","Enter a valid email address.",{contact_email:"Enter an email such as name@company.com."});
+  if(!emailOk(email))throw new DesignError(422,"INVALID_EMAIL","Enter a valid email address.",{contact_email:"Enter an email such as name@company.com."});
   const time=b.preferred_contact_time??"Anytime";
   if(typeof time!=="string"||!Object.hasOwn(contactTimes,time))throw new DesignError(422,"INVALID_CONTACT_TIME","Choose when we should contact you.",{preferred_contact_time:"Choose one from the list."});
   const rawCompany=b.company_name??null;
   if(rawCompany!==null&&(typeof rawCompany!=="string"||rawCompany.trim().length>200))throw new DesignError(422,"INVALID_COMPANY","Use a company name of at most 200 characters.",{company_name:"At most 200 characters."});
   const company=b.buyer_type==="BusinessBuyer"&&typeof rawCompany==="string"?rawCompany.trim()||null:null;
-  return {preferred_contact_time:time as ContactTime,estimated_quantity:quantity as number|null,contact_phone:phone as string,contact_email:email,company_name:company,buyer_type:b.buyer_type as string,product_id:b.product_id,requirements:b.requirements.trim(),attachment_ids:ids as string[],requested_deadline:deadline as string|null,upload_tickets:tickets};
+  return {preferred_contact_time:time as ContactTime,estimated_quantity:quantity as number|null,contact_phone:phone,contact_email:email,company_name:company,buyer_type:b.buyer_type as string,product_id:b.product_id,requirements:b.requirements.trim(),attachment_ids:ids as string[],requested_deadline:deadline as string|null,upload_tickets:tickets};
 }
 type Declared={buyer_type:string;contact_phone:string|null;contact_email?:string|null;company_name:string|null};
 /** S30 pre-fill for a design that came from a request: that request wins over the latest order. */
