@@ -8476,3 +8476,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Increased the three mobile button diameters by 20% in `apps/storefront/src/app/globals.css` (vertical stack) and `apps/storefront/src/app/orders/checkout.css` (horizontal row). Reserved the additional width beside the quote action. Icon sizes stayed the same. This log records the follow-up.
 - Edge on localhost at 320, 360, 384, 390 and 700 px measured 39.2 px stacked and 50.9 px horizontal buttons, a centred star and a 13.8 px gap from the quote button at the default position. At 701 and 1280 px all circles stayed at 54.4 px. Drag, tap and `git diff --check` passed.
 - Used Home and a simulated checkout with the actual stylesheet and English and Vietnamese button labels. No physical phone, signed-in checkout, AI message, workflow run or deployment.
+
+## 2026-12-22 — na — dev-na-contract-no-preview — contract section: buttons instead of an embedded preview
+
+- Task: at the owner's request, the customer order page no longer shows the contract PDF inline; it shows "View contract" (opens the PDF in a new tab) and "Download contract PDF".
+- Changed files:
+  - `apps/storefront/src/app/orders/[id]/detail.tsx`: removed the PDF iframe; renamed "Open in a new tab" to "View contract".
+  - `apps/storefront/src/app/globals.css`: removed the iframe style; gave the button row its own top spacing.
+  - `packages/auth/src/vi-dictionary.ts`: "View contract" → "Xem hợp đồng" (replaces the unused "Open in a new tab" entry).
+- Checks: `npm run typecheck` clean. Localhost SO-2026-0065: no iframe, both links return 200, signing panel unchanged.
+- Service usage: none. Remaining work: none.

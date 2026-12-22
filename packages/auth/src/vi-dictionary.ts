@@ -570,7 +570,7 @@ export const viMessages: Record<string, string> = {
   "Sign the contract": "Ký hợp đồng",
   "Signing takes two steps: confirm your password to get a one-time signing code (valid for 10 minutes), then sign.": "Ký hợp đồng gồm hai bước: nhập mật khẩu để nhận mã ký dùng một lần (hiệu lực 10 phút), sau đó bấm ký.",
   "I have read this contract and agree to its terms.": "Tôi đã đọc hợp đồng này và đồng ý với các điều khoản.",
-  "Open in a new tab": "Mở trong thẻ mới",
+  "View contract": "Xem hợp đồng",
   "Contract fingerprint (SHA-256)": "Mã xác thực hợp đồng (SHA-256)",
   "Dony records this code with your signature, so the signed text can be checked later.": "Dony lưu mã này cùng chữ ký của bạn để sau này có thể đối chiếu đúng văn bản đã ký.",
   "Physical sample": "Mẫu thực tế",
