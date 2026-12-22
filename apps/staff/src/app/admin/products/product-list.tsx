@@ -17,7 +17,7 @@ export function ProductList({readOnly=false}:{readOnly?:boolean}) {
   const base=readOnly?"/consultant/products":"/admin/products";
   const [data,setData]=useState<Result|null>(null), [error,setError]=useState(""), [query,setQuery]=useState(""), [status,setStatus]=useState(""), [category,setCategory]=useState("");
   const [busy,setBusy]=useState(false),[origin,setOrigin]=useState(base),attempts=useRef<Record<string,string>>({});
-  const [sort,setSort]=useState(""),[pageSize,setPageSize]=useState(""),[thumbs,setThumbs]=useState<Record<string,string|null>>({});
+  const [sort,setSort]=useState(""),[pageSize,setPageSize]=useState("");
   const [search,setSearch]=useState<string|null>(null);
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search);
@@ -37,13 +37,6 @@ export function ProductList({readOnly=false}:{readOnly?:boolean}) {
   useEffect(()=>{
     if(search===null)return;const t=setTimeout(()=>{const next=new URL(link(),window.location.origin).search;if(next!==search){history.replaceState(null,"",`${base}${next}`);setSearch(next);}},400);return()=>clearTimeout(t);
   },[query,category,sort]);
-  // Same cover as the storefront: the front white variant photo first, else the first selected image.
-  // shortcut: the read-only list role cannot read product_images, so cover images load per row from the detail API (3 at a time); grant it read access and return the cover id in the list when the owner approves a migration.
-  useEffect(()=>{
-    if(!data)return;if(readOnly){setThumbs(Object.fromEntries(data.products.map(p=>[p.product_id,p.cover_asset_id??null])));return;}const c=new AbortController(),queue=data.products.map(p=>p.product_id);
-    const worker=async()=>{for(let id=queue.shift();id;id=queue.shift()){try{const r=await fetch(`/api${base}/${id}`,{signal:c.signal,cache:"no-store"});const b=await r.json();const asset=b.photos?.[0]?.asset_id??b.product?.image_asset_ids?.[0]??null;setThumbs(t=>({...t,[id!]:asset}));}catch{}}};
-    void Promise.all([worker(),worker(),worker()]);return()=>c.abort();
-  },[data]);
   // Close an open row menu when the user clicks elsewhere.
   useEffect(()=>{const close=(e:PointerEvent)=>{document.querySelectorAll<HTMLDetailsElement>("details.pl-menu[open]").forEach(d=>{if(!d.contains(e.target as Node))d.open=false;});};document.addEventListener("pointerdown",close);return()=>document.removeEventListener("pointerdown",close);},[]);
   function link(over:Record<string,string>={}){const values:Record<string,string>={q:query.trim(),status,category,sort,page_size:pageSize,...over};const params=new URLSearchParams();for(const [k,v] of Object.entries(values))if(v)params.set(k,v);return `${base}${params.size?`?${params}`:""}`;}
@@ -78,7 +71,7 @@ export function ProductList({readOnly=false}:{readOnly?:boolean}) {
     {data.products.map(product=>{const label=product.name??product.sku;const items=product.status==="Published"?["hide","archive"]:product.status==="Hidden"?["publish","archive"]:product.status==="Draft"?["publish","delete"]:[];
       const edit=`${base}/${product.product_id}${readOnly?"":"/edit"}?from=${encodeURIComponent(origin)}`;
       // The whole row (card on small screens) opens the product; the name link keeps it reachable by keyboard.
-      return <tr key={product.product_id} className="pl-row" onClick={e=>{if(!(e.target as Element).closest("a,button,details"))window.location.assign(edit);}}><td><div className="admin-product">{thumbs[product.product_id]?<img className="admin-product-thumb" src={`/api${base}/images/${thumbs[product.product_id]}`} alt="" loading="lazy"/>:<span className="admin-product-icon" aria-hidden="true">◇</span>}<span><a className="pl-open" href={edit}><strong>{product.name??"Unnamed draft"}</strong></a><small>{product.sku}</small></span></div></td>
+      return <tr key={product.product_id} className="pl-row" onClick={e=>{if(!(e.target as Element).closest("a,button,details"))window.location.assign(edit);}}><td><div className="admin-product">{product.cover_asset_id?<img className="admin-product-thumb" src={`/api${base}/images/${product.cover_asset_id}`} alt="" loading="lazy"/>:<span className="admin-product-icon" aria-hidden="true">◇</span>}<span><a className="pl-open" href={edit}><strong>{product.name??"Unnamed draft"}</strong></a><small>{product.sku}</small></span></div></td>
       <td>{product.category??"—"}</td><td className="num">{product.price_from==null?(product.base_unit_price_vnd===null?"—":number.format(product.base_unit_price_vnd)):<>{number.format(product.price_from)}<small className="pl-price-parts"><span>tier</span> {number.format(product.price_tier??0)} + <span>fabric</span> {number.format(product.price_material??0)}</small></>}</td><td className="num">{product.max_units_per_order===null?"—":number.format(product.max_units_per_order)}</td><td className="num">{product.min_order_quantity??"—"}</td>
       <td><span className={`admin-badge status-${product.status.toLowerCase()}`}><i aria-hidden="true"/>{product.status}</span></td>{!readOnly&&<><td className="num">{product.current_version}</td><td>{stamp(product.updated_at)}</td>
       <td className="pl-actions"><details className="pl-menu"><summary aria-label={`Actions for ${label}`}><span aria-hidden="true">•••</span></summary><div className="pl-menu-panel">

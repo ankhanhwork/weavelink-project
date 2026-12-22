@@ -1515,7 +1515,8 @@ select::-ms-expand { display: none; }
 .staff-app-shell .tb-toolbar.tb-toolbar { display: flex !important; flex-wrap: wrap; align-items: center; gap: .6rem !important; margin: 0 0 1rem !important; padding: .75rem !important; border: 1px solid #e3e8f0 !important; border-radius: 1rem !important; background: #fff !important; box-shadow: 0 1px 2px #10234a0a !important; }
 .staff-app-shell .tb-toolbar.tb-toolbar > * { width: auto !important; min-width: 0 !important; margin: 0 !important; }
 .staff-app-shell .tb-toolbar.tb-toolbar > label { position: relative; display: inline-flex !important; align-items: center; gap: .4rem; color: #52627a; font-size: .85rem !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; }
-.staff-app-shell .tb-toolbar.tb-toolbar .tb-label { white-space: nowrap; }
+.staff-app-shell .tb-toolbar.tb-toolbar .tb-label { white-space: nowrap; color: #52627a; }
+.staff-app-shell .notification-list small { color: #52627a; }
 .staff-app-shell .tb-toolbar.tb-toolbar > .tb-search { flex: 1 1 16rem !important; color: #687b99; }
 .staff-app-shell .tb-toolbar.tb-toolbar > .tb-search > .tb-label, .staff-app-shell .tb-toolbar.tb-toolbar > .tb-chip:not(.tb-prefix) > .tb-label { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .staff-app-shell .tb-toolbar.tb-toolbar > .tb-search::before { content: ""; position: absolute; left: .9rem; width: 18px; height: 18px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 15a6 6 0 100-12 6 6 0 000 12zM18 18l-4.5-4.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 15a6 6 0 100-12 6 6 0 000 12zM18 18l-4.5-4.5'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
@@ -1802,7 +1803,7 @@ a.cust-name:hover strong { color: #2b5aa0; text-decoration: underline; }
 .cust-hero-main { flex: 1; min-width: 0; }
 .cust-hero h1 { margin: 0; font-size: 1.85rem; letter-spacing: -.03em; line-height: 1.15; }
 .cust-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; max-width: none; margin: .4rem 0 0; color: var(--muted); line-height: 1.4; }
-.cust-hero-meta a { color: #31537f; }
+.cust-hero-meta a { color: #31537f; overflow-wrap: anywhere; }
 .cust-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .22rem .6rem; border-radius: 999px; background: var(--info-bg); color: #1c4685; font-size: .76rem; font-weight: 700; }
 .cust-chip.is-ordered { justify-self: start; background: var(--success-bg); color: var(--success); }
 .cust-hero-facts { display: grid; grid-template-columns: repeat(4, minmax(0, auto)); justify-content: start; gap: .4rem 2.4rem; margin: 1rem 0 0; }

@@ -8615,3 +8615,14 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Hosted sites read the same database but run the older code until this branch is released: they use the new sizes without the photo-accurate outline or the sideways fix, so release soon.
 - To undo: set `products.current_version` back by one for the 12 SKUs. Photo frames are not versioned: divide the vest `u`/`v` by 1.28 and add 0.14 × the old `u` to `origin[0]`; restore `e42f239d…` to origin [0.565,0.2207], u 0.1842, v 0.2455 and `0c9d096d…` to origin [0.2966,0.2311], u 0.3036, v 0.4048.
 - Remaining: Dony to confirm printing near the hem per size; try-on with a customer photo; review and release.
+
+## 2026-12-22 17:14 +07:00 · Thanh / Codex · dev-thanh-staff-regression · ST-E2E-003
+
+- Based on merged dev `e325b44d`. [Initial run](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-001_2026-12-22/result.md) found BUG-51–55. Local fix `493814dc` updates contracts.tsx and contract-templates.ts for service errors and read retry, cases.tsx for browser Back, staff-catalog.ts and product-list.tsx for batched covers, globals.css for contact wrapping and contrast, and vi-dictionary.ts for contract messages.
+- playwright.config.mjs now honors the selected channel. Extended staff-accessibility.e2e.mjs, staff-catalog.test.mjs and staff-order-scope.test.mjs. The new catalog and contract assertions failed before the fixes. Workspace typecheck, both builds, 532/532 tests, 6/6 local browser cases and 26 role/screen checks at both widths passed. The existing product image tracing warning remains.
+- Updated Staff test_cases.md, bug_report.md, test_report.md, two result.md records and TX-2/3/8. [Retest and pending screenshots](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md) covers seven earlier fixes and five new ones. Developer regression only. Independent review, hosted retest and deployment are pending.
+- Local demo sessions, read-only business data, PDF preview and intercepted errors. One initial Admin logout returned 503. All final walkthrough logouts returned 200. No business changes, migrations, n8n, AI, email or external release.
+
+## 2026-12-22 17:17 +07:00 · Thanh / Codex · dev-thanh-staff-regression · Integration into dev
+
+- Integrated origin/dev at c70de048 for the Staff regression PR. Preserved both log additions. The 11 catalog and order scope tests and whitespace checks passed. No service changes or release. Screenshots and independent verification remain pending.

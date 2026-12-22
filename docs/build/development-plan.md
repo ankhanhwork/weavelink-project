@@ -135,13 +135,13 @@ Last full automated run in the build log: `npm test` 498/498, typecheck and both
 | T12-2 | MFG-12 · FR-006–008 | Configuration S49 with re-authentication and notices | Done, open items | `apps/staff/src/app/system/configuration` · 2026-11-11 | C-14 v4.2 text and unused references |
 | — | MFG-12 · FR-003–005 | Backup and restore | Retired | Spec MFG-12 v1.4 | — |
 | TX-1 | Cross-cutting | Health routes, request IDs, logs, local monitoring, hosted read-only watch | Done, open items | `apps/*/src/app/api/health`, `monitoring/` · 2026-12-21 `dev-thanh-monitoring-tests` | SYS-MON-004 FAIL; ST-E2E-001 FAIL, ST-E2E-002 not run |
-| TX-2 | Cross-cutting | Fix accessibility defects BUG-25 to BUG-38 | Partial | [Staff BUG-34–38](../testing/test_evidence/staff/bug_report.md) addressed locally on `dev-thanh-staff-bugs` | Repeat ST-UI-002–004 independently. Storefront BUG-25–33 remain separate. |
-| TX-3 | Cross-cutting | Fix reliability defects BUG-39 to BUG-44 | Partial | [Staff BUG-40](../testing/test_evidence/staff/bug_report.md) addressed locally for expired Pipeline edits | Repeat ST-REL-001 independently. BUG-39 and BUG-41–44 remain separate. BUG-44 needs C-06 / C-10 decision. |
+| TX-2 | Cross-cutting | Fix accessibility defects BUG-25 to BUG-38 | Partial | [Staff BUG-34–38](../testing/test_evidence/staff/bug_report.md) merged in #201. Related BUG-54–55 fixed locally in `493814dc`. | Repeat ST-UI-002–004 independently. Storefront BUG-25–33 remain separate. |
+| TX-3 | Cross-cutting | Fix reliability defects BUG-39 to BUG-44 | Partial | [Staff BUG-40](../testing/test_evidence/staff/bug_report.md) merged in #201. Related BUG-51–53 fixed locally in `493814dc`. | Repeat ST-REL-001 independently. BUG-39 and BUG-41–44 remain separate. BUG-44 needs C-06 / C-10 decision. |
 | TX-4 | Cross-cutting | Fix AI defects BUG-45 to BUG-48 | Not started | Defect registers | — |
 | TX-5 | Cross-cutting | Bring repo migrations and the live database into line | Not started | spec-sync §4.7 | C-21 |
 | TX-6 | Cross-cutting | Regenerate seed, SQLite schema and data checker for 102 tables, or keep the 2026-11 package | Not started | `check_data_package.py` FAIL | C-19 |
 | TX-7 | Cross-cutting | Update `tools/aut_cases.mjs` and the case registers to current tests | Not started | `node tools/aut_cases.mjs --check` fails (6 files unmapped) | C-24 |
-| TX-8 | Cross-cutting | UAT and final regression on the release commit (R10) | Partial | [Staff UAT](../testing/test_evidence/staff/test_report.md#staff-uat-on-2026-12-22). ST-UAT-001–004 PASS. ST-UAT-005 hosted reads restored, local 503 recovery PASS. | Deploy and independently verify the BUG-50 UI fix. SF-UAT-001, independent acceptance and C3-13 rerun on the release SHA remain open. |
+| TX-8 | Cross-cutting | UAT and final regression on the release commit (R10) | Partial | [Staff UAT](../testing/test_evidence/staff/test_report.md#staff-uat-on-2026-12-22). ST-UAT-001–004 PASS. ST-UAT-005 hosted reads restored. [ST-E2E-003 local regression](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md) PASS. | Add screenshots and independently verify the Staff fixes on a build containing them. BUG-50 UI deployment, SF-UAT-001, independent acceptance and C3-13 rerun on the release SHA remain open. |
 
 ## 0.5 Traceability: module → FR → task → test case
 
