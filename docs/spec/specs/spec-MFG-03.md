@@ -203,7 +203,7 @@ The repository DBIZ2 baseline is [`docs/spec/docs/function-list.md`](../docs/fun
 | --- | --- | --- |
 | Scope and actors | Function List MFG-03 | Function entries; reinterpreted as Dony employee accounts using the confirmed business model. |
 | Scenarios | UC-S06, UC-S07, UC-S08 | Add, update and delete Dony staff accounts. |
-| Requirements and entities | F-ACC-001..008; F-ACC-009 (DBIZ3 extension) | Sections 5–6 preserve the eight historical function IDs; F-ACC-009 is FR-009. |
+| Requirements and entities | F-ACC-001..008; F-ACC-009 (DBIZ3 extension, use case UC-S12 View customer accounts) | Sections 5–6 preserve the eight historical function IDs; F-ACC-009 is FR-009. |
 | Screens | S08, S48 | Invitation acceptance and Dony staff administration. |
 
 ## Completion checklist

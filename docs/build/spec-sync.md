@@ -12,7 +12,7 @@ Nguyên tắc: code hiện tại là chuẩn. Chỗ code có vẻ là lỗi thì
 | 2 | Screen spec S01–S50, thêm S51+ | Xong (2026-12-22) | Commit `17f92dee` (S01–S15), `bacf3eab` (S16–S19, S52–S53), `563793a5` (S20–S26, S29, S57), `41c09730` (S27–S28, S54–S56), `ff09f8b2` (S30–S37), `5d2c3406` (S38–S42), `d60259ac` (S43–S46), `3b8b27cf` (S47–S50, S51), `ce2cd835` (dọn S25, thêm checklist). Kết quả ở mục 4.4; câu hỏi mới C-15 |
 | 3 | Ảnh màn hình | Xong (2026-12-22) | Commit `a1ccdc8f`; danh sách ảnh chưa chụp ở mục 7; câu hỏi mới C-16 |
 | 4 | screen-list và function-list | Xong (2026-12-22) | Commit `docs: sync screen-list and function-list (spec-sync step 4)`. Kết quả ở mục 4.5; câu hỏi mới C-17 |
-| 5 | Architecture, README spec, PRD | Chưa làm | |
+| 5 | Architecture, README spec, PRD | Xong (2026-12-22) | Commit `docs: sync architecture, spec README and PRD (spec-sync step 5)`. Kết quả ở mục 4.6; câu hỏi mới C-18 |
 | 6 | ERD và data model | Chưa làm | |
 | 7 | Development plan | Chưa làm | |
 | 8 | Kiểm tra chéo | Chưa làm | |
@@ -186,6 +186,19 @@ Việc cho bước sau (chưa sửa ở bước 4):
 - Bước 5: `architecture/use-case.md` chưa có 9 mã mới và chưa ghi 6 mã retired; cần quyết định có tạo use case cho Customer accounts (`F-ACC-009`) không. PRD còn số cũ: S31 là Could (C-8) trong khi screen spec là Should; SH-1 cho Guest xem so sánh; SH-5 "front/back views first"; M-10 VNPay; C-8 còn S32 và "Order merge"; M-2 "no invitation acceptance". `docs/build/development-plan.md` dòng 115 còn "111 chức năng, 50 màn hình" (bước 7).
 - Bước 8: S40, S41, S42 ghi "Belongs to module MFG-07" (đổi ở `5d2c3406`) nhưng MFG-06 mục 7 và FR-004/005 sở hữu thanh toán; screen-list ghi MFG-06. Bảng màn hình MFG-04 ghi S03 là Must, screen spec S03 và screen-list ghi Should. MFG-05 dùng `UC-C02` cho "Design product" (mục 4.2, 11) trong khi function-list và use-case.md dùng `UC-C01`. MFG-03 FR-004 vẫn còn chữ "outbox event" dù mục 6 ghi đã bỏ outbox; function-list ghi theo bảng Input/Output (không outbox).
 
+### 4.6 Kết quả bước 5 (2026-12-22)
+
+- `architecture/use-case.md`: thêm 9 mã DBIZ3 vào use case như bước 4 đã gán; ghi 6 mã retired; thêm **UC-S12 View customer accounts** cho `F-ACC-009` (MFG-03, System Admin); UC-S10 Backup & restore ghi Retired. Đổi tên (giữ ID, ghi "formerly"): UC-C03, UC-S03 (thiết kế offline), UC-C06, UC-C16, UC-C17, UC-C18 (Batch). UC-G04 actor chính là Member (Dony AI cần đăng nhập). Thêm bảng tổng: 53 use case (52 đang dùng, 1 retired). `function-list.md` đổi cột Use Case ID/Function name cho khớp (F-ACC-009 → UC-S12); MFG-03 mục truy vết ghi UC-S12.
+- `context.md`, `system-configuration.md`: vẽ lại theo hiện trạng: hai app Next.js trên Vercel, Supabase PostgreSQL/Auth/Storage, pg_cron (order timer 5 phút), bốn workflow n8n (Dony AI, tách nền, thử đồ, Analytics Explainer) gọi OpenAI và Pinecone; thanh toán mô phỏng, không VNPay; chỉ Supabase Auth gửi email; Business Buyer và Individual, bỏ Reseller Shop cho bản ghi mới; không có sao lưu/khôi phục.
+- `usage-flow.md`: luồng mới (dịch vụ thiết kế offline qua lead, S31 Order alone/Join a batch, mẫu bắt buộc từ 50 áo, ký hợp đồng có mật khẩu và mã 10 phút, thanh toán mô phỏng, xác nhận nhận hàng tự động 3 ngày, huỷ và yêu cầu huỷ, batch); thao tác đơn của staff ở S54.
+- `sequence.md`: viết lại SD-02, SD-03, SD-05A, SD-05B, SD-05C (đăng thiết kế cuối, thay cho vòng duyệt phiên bản đã retired), SD-07 đến SD-12, SD-14 (bỏ backup/restore); thêm SD-04A Dony AI; SD-13A ghi I-01 đã giải quyết. 23 khối Mermaid đều parse và render được bằng mermaid 11 (Chromium của Playwright).
+- `docs/spec/README.md`, `docs/prd.md`: thêm vấn đề, người dùng mục tiêu, giá trị cốt lõi, phạm vi MVP. Số liệu: 12 module, 53 use case (52 đang dùng), 120 mã chức năng (114 đang dùng), 57 màn hình (54 có trên web); theo nhãn Must 22, Should 16, Could 17, Won't 2, khớp `screen-list.md`. PRD: M-1..M-11 viết lại theo web (thanh toán mô phỏng, ký có mật khẩu và mã, thông báo chỉ trong app, S36/S37 chuyển hướng vào S54); mục 2.1 ghi MFG-06 BR-019 đã retired; SH-1 (Dony AI cần đăng nhập), SH-5 (3D/ảnh), SH-10 (S02 đã bỏ); thêm SH-12 (S31); C-6 giữ ID, ghi đã chuyển vào M-7; C-8 thành Production Planning; mục 5 ghi S49/S50 đã có trên web; thêm mục 7 "Label changes after approval". Bảng baseline 1.2 giữ nguyên làm lịch sử.
+- Mỗi mã chức năng đang dùng đều nằm trong ít nhất một dòng PRD.
+
+Việc cho bước sau (chưa sửa ở bước 5):
+
+- Bước 8: `F-CONTR-005` vẫn nằm trong cả UC-C10 và UC-C14 (có từ trước). Các mục cũ ở bước 4.5 (S40–S42 ghi MFG-07, S03 Must/Should, MFG-05 dùng UC-C02 cho "Design product", MFG-03 FR-004 còn "outbox event") vẫn còn.
+
 ## 5. Tài liệu tổng hợp và dữ liệu
 
 - `docs/spec/docs/screen-list.md`: route S32, S36, S37, S38, S46 sai; S02 còn Should; S31/S32 ghi Could theo v4; thiếu các trang ở 4.2.
@@ -309,3 +322,4 @@ Giới hạn của ảnh đã chụp:
 | C-15 | Bộ lọc Purpose ở `/admin/payments` (S41) chỉ có DEPOSIT và BALANCE, trong khi API nhận cả SERVICE_FEE và khách trả phí dịch vụ qua S40. Có vẻ là thiếu lựa chọn trong menu. | `apps/staff/src/app/admin/payments/payments.tsx:26`, `apps/staff/src/lib/payments.ts:22` | Mở |
 | C-16 | Cơ sở dữ liệu dùng chung có tài khoản mang tên, email, số điện thoại trông như thật và ảnh người thật do người kiểm thử tải lên (yêu cầu thiết kế, ảnh thử đồ). Ảnh bước 3 đã che trên màn hình. Có cần dọn hoặc thay bằng dữ liệu giả không? | Bảng `users`, `design_requests` và ảnh trong storage (Supabase) | Mở |
 | C-17 | Chính sách Batch hiển thị cho khách ghi "nếu batch thiếu khi tới ngày đóng, chúng tôi sẽ thông báo cho bạn", nhưng code không tạo thông báo nào cho sự kiện batch (Shortfall, Cancelled); khách chỉ thấy chữ trên trang đơn. Spec MFG-10 (US-4.1) và function-list (F-MER-007) ghi đúng hiện trạng "không gửi thông báo". Sửa lời chính sách hay làm thêm thông báo? | `packages/domain/production/batch-policy.ts:44`, `packages/domain/production/batch-store.ts` | Mở |
+| C-18 | Nhãn phát hành trong spec đã khác PRD được duyệt 2026-09-30: S31 (chọn batch) Could → Should; huỷ đầy đủ, hoàn tiền, xác nhận nhận hàng tự động, nhắc quá hạn (MFG-06 FR-007/FR-008, trước là C-6 Could) → Must vì BR-019 đã retired; các màn hình/chức năng DBIZ3 mới có nhãn do bước 1–4 đặt. PRD mục 7 ghi theo spec hiện tại. Chủ dự án xác nhận các nhãn này hay giữ nhãn cũ? Ngoài ra M-8 (Must) chạy trên case page S54 có nhãn Could. | `docs/prd.md` mục 7, `docs/spec/screens/S31-production-option.md`, `docs/spec/specs/spec-MFG-06.md` FR-007/FR-008 | Mở |

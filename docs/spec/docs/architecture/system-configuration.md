@@ -1,40 +1,46 @@
 # 1.3b System Overall Configuration
 
-This system provides services via the Web in a client-server format. The diagram shows logical boundaries; they may be deployed as one modular application.
+This system provides services via the Web in a client-server format. Synced with the website as of 2026-12-22 (spec-sync step 5).
 
 ```mermaid
 flowchart TD
-    PublicUI["Storefront"] --> Edge["HTTPS API: session, CSRF, authorization"]
-    StaffUI["Staff and operations UI"] --> Edge
-    Edge --> Identity["MFG-01 / 02 / 03"]
-    Edge --> Business["MFG-04 through 10"]
-    Edge --> Analytics["MFG-11: shared authorized metric layer"]
-    Edge --> Ops["MFG-12"]
-    Identity --> DB[("Transactional database")]
-    Business --> DB
-    Analytics -->|Read authoritative facts and validated events| DB
-    Analytics --> Results["Protected analytics results; seven-day expiry"]
-    Analytics --> AI["Constrained AI adapter; no direct data access"]
-    AI --> Model["Model runtime/provider: Plan decision"]
-    Model -->|Structured plan or explanation| AI
-    AI -->|Validate facts and evidence| Analytics
-    Edge --> Collector["Validate Customer session and explicit entry/intent; deduplicate"]
-    Collector --> DB
-    Ops --> DB
-    Business --> Assets["Private designs and PDFs"]
-    Business --> CatalogAI["MFG-04 catalogue-grounded workflow; runtime contract at Plan"]
-    Business --> TryOn["MFG-05 consent-gated AI image edits (provider selected at Plan); session-only buffers"]
-    DB --> Worker["Durable outbox and scheduled worker"]
-    Worker --> Mail["SMTP / email sink"]
-    Business --> VNPay["VNPay adapter"]
-    VNPay --> Journal["Durable payment-event journal"]
-    Journal --> Worker
-    Worker -->|Process outbox and project committed events idempotently| DB
-    Ops --> Backups["Encrypted database and asset backups"]
-    Ops --> Journal
+    Browser["Web browser"] --> StoreApp["Storefront website<br/>Next.js app apps/storefront<br/>Vercel project"]
+    Browser --> StaffApp["Staff CRM website<br/>Next.js app apps/staff<br/>Vercel project"]
+    StoreApp --> StoreAPI["Storefront route handlers<br/>session, ownership and input checks"]
+    StaffApp --> StaffAPI["Staff route handlers<br/>session and role checks"]
+    StoreAPI --> Shared["Shared packages<br/>packages/auth and packages/domain"]
+    StaffAPI --> Shared
+    Shared --> DB[("Supabase PostgreSQL<br/>business tables, timeline and outbox events,<br/>in-app notifications, audit log")]
+    StoreAPI --> DB
+    StaffAPI --> DB
+    Shared --> Auth["Supabase Auth<br/>passwords, sessions, verification,<br/>reset, email change and invitation email"]
+    StoreAPI --> Storage["Supabase Storage<br/>private artwork, design files,<br/>contract PDFs, analytics exports"]
+    StaffAPI --> Storage
+    Cron["pg_cron jobs in the database"] --> DB
+    StoreAPI --> ShopAI["n8n: Dony AI workflow"]
+    StoreAPI --> Segment["n8n: background-removal workflow"]
+    StoreAPI --> TryOn["n8n: personal try-on workflow<br/>only when turned on"]
+    StaffAPI --> Explainer["n8n: Analytics Explainer workflow"]
+    ShopAI --> Models["OpenAI models;<br/>Pinecone policy index"]
+    Segment --> Models
+    TryOn --> Models
+    Explainer --> Models
 ```
 
+| Part | What runs there | Modules |
+|---|---|---|
+| Storefront website | Customer pages: Home, catalog and Dony AI, design tool, design requests, orders, contract signing, simulated payment, profile, notifications | MFG-01, 02, 04, 05, 06, 07, 09, 10, 11 (event collection) |
+| Staff CRM website | Staff pages: Sales Pipeline and case page, customers, products and categories, design workspace, contracts and templates, payments, Production Planning, Analytics, staff and customer accounts, configuration, logs | MFG-01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12 |
+| Shared packages | Sign-in and session handling (`packages/auth`); pricing, design, order, batch and analytics rules used by both websites (`packages/domain`) | All |
+| Supabase PostgreSQL | All business records, versions and order timeline; outbox events and in-app notifications written in the same transaction as the business change; audit events | All |
+| Supabase Auth | Customer and staff passwords and sessions; the only sender of email | MFG-01, 02, 03 |
+| Supabase Storage | Private uploads and generated files, served through authorized routes or short-lived links | MFG-04, 05, 06, 09, 11 |
+| pg_cron | Every 5 minutes: the order timer (receipt auto-confirmation, sample-response and balance-overdue notices, expiry of unpaid approved cancellation requests) and notices kept for older MFG-10 v4.2 orders; every minute: expiry of old Dony AI context | MFG-04, 06, 10 |
+| n8n workflows | AI processing only, called by the application server with a shared header secret; no database access and no business writes | MFG-04, 05, 11 |
 
-
-
-MFG-11 chart, export and AI paths share metric definitions, role checks, unit/cohort filters and result snapshots. The collector cannot assert payments or business approvals; the worker projects authoritative timeline/outbox facts. Neither analytics nor the model is on the synchronous checkout/payment path. These are logical boundaries, not selected services, database technology or dependencies. MFG-12 remains deferred. MFG-11 5.3 defines authenticated-only entry/intent identity; 5.7 defines the 12-month reporting window and retention. No guest collector or persistent chat store is required. The current dashboard page holds transient AI conversation; its metric-source results have a separate seven-day lifetime. Provider activation follows Plan item I-01 in MFG-11 section 10.
+- **No payment gateway.** Payment attempts and their simulated outcomes are recorded by the Storefront and Staff route handlers (MFG-06). Nothing contacts a bank or VNPay.
+- **No business email.** Order, design, contract, batch and configuration events become in-app notifications. Supabase Auth sends only account email (MFG-01, MFG-02, MFG-03).
+- **Batches have no scheduler.** The system opens, counts, closes and rolls over batches when a batch page or the S31 option list is read; Sales Admin confirms, extends or cancels a batch, and production never starts automatically (MFG-10).
+- **Analytics.** The Storefront records signed-in Customer product-entry and intent events; committed order events come from the timeline. S47 reads these through one shared metric layer that keeps result snapshots with their definitions and coverage; exports and the AI explanation use the same saved result. Neither analytics nor AI is on the order or payment path (MFG-11).
+- **Backup and restore are not offered** on the current Supabase plan (MFG-12 FR-003..FR-005 retired); S49 says so.
+- Both Vercel projects deploy from the same repository with their own root directory, domain and environment variables. Secrets live only in environment variables, never in the repository.
