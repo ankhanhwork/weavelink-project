@@ -8845,3 +8845,10 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Owner checked both test emails in the mailbox; images were broken because `main` has no `public/email` files (Production 404) and the first email pointed at localhost.
 - Owner approved: push this update to PR #213, merge it into `dev`, then merge `dev` into `main`.
+
+## 2026-12-22 20:18 +07:00 · Thanh / Codex · dev-thanh-staff-retest-supplement · Independent Staff follow-up
+
+- From dev a693748a. Reviewed the supplemental ZIP from N.A. using Claude Code, dated 19:53–20:13 ICT. GitHub recorded a successful Staff deployment for 91f94c12 at 17:55 ICT. The build identification is indirect. Confirmed that fix a61d533c is in that release.
+- [ST-E2E-004 run-004](../testing/test_evidence/staff/03_e2e/ST-E2E-004_production-release/run-004_2026-12-22/result.md) records all five supplemental passes. Checked CRCs for 22 entries and inspected all 21 screenshots. Retained 20 unchanged images for the product, keyboard, Analytics and expiry evidence. Kept the payment details and identifying TXT private. The report indexes the original files by SHA-256.
+- Updated Staff bug_report.md for the five transitions, test_cases.md for the fourth run, test_report.md for the combined 12/12 result and development-plan.md for remaining work. No closure by the lead. Review the separate draft-expiry and date-focus observations. BUG-56–60 still require release and independent retesting.
+- Evidence and repository checks only. No new browser run, deployment, data mutation, n8n execution or AI workflow call.
