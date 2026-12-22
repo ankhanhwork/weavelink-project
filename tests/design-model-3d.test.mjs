@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync,existsSync} from "node:fs";
+import {gunzipSync} from "node:zlib";
 import {flatAlignment,modelProjection,projectY,unprojectY} from "../apps/storefront/src/lib/design-preview/flat-alignment.ts";
 
 // A style's 3D model spec (public/design-templates/<folder>/model.json) drives where prints land on the model.
@@ -18,8 +19,13 @@ test("polo 3D model spec has the model file and an orthonormal frame for every p
   assert.deepEqual(spec.parts,{collar:["collar"],cuffs:["cuff_left","cuff_right"]});
 });
 
-for (const folder of ["tee-spin-v1", "shirt-short-spin-v1", "sport-top-spin-v1"])
-test(`${folder} 3D model projects front and back prints onto the garment body`, () => {
+const frontOnly = ["apron-spin-v1", "cap-baseball-spin-v1"];
+for (const folder of [
+  "tee-spin-v1", "shirt-short-spin-v1", "sport-top-spin-v1", "shirt-office-spin-v1",
+  "jacket-single-spin-v1", "jacket-windbreaker-spin-v1", "polo-band-spin-v1",
+  "ppe-top-spin-v1", "ppe-vest-spin-v1", ...frontOnly,
+])
+test(`${folder} 3D model declares the expected print faces on the body mesh`, () => {
   const dir = new URL(`../apps/storefront/public/design-templates/${folder}/`, import.meta.url);
   const spec = JSON.parse(readFileSync(new URL("model.json", dir), "utf8"));
   const glb = readFileSync(new URL(spec.model, dir));
@@ -27,9 +33,9 @@ test(`${folder} 3D model projects front and back prints onto the garment body`, 
   const document = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)));
   assert.ok(document.nodes.some(node => node.name === "body" && Number.isInteger(node.mesh)));
   assert.ok(Number.isFinite(spec.mm_per_unit) && spec.mm_per_unit > 0);
-  assert.deepEqual(Object.keys(spec.areas).sort(), ["back", "front"]);
+  assert.deepEqual(Object.keys(spec.areas).sort(), frontOnly.includes(folder) ? ["front"] : ["back", "front"]);
   assert.deepEqual(spec.areas.front.dir, [0, 0, -1]);
-  assert.deepEqual(spec.areas.back.dir, [0, 0, 1]);
+  if (spec.areas.back) assert.deepEqual(spec.areas.back.dir, [0, 0, 1]);
 });
 
 test("polo uses the selected Flat photo frame to align a front print on the 3D garment", () => {
@@ -47,4 +53,15 @@ test("polo uses the selected Flat photo frame to align a front print on the 3D g
   assert.ok(Math.abs(projectY(model,placket)-marks[4])<1e-9);
   for(const mm of [y,placket,placket+100])assert.ok(Math.abs(unprojectY(model,projectY(model,mm))-mm)<1e-9);
   assert.deepEqual(flatAlignment({front:{...front,asset_id:"missing"}}),{});
+});
+
+test("homepage tee model file is complete: every triangle points at an existing vertex", () => {
+  const file = gunzipSync(readFileSync(new URL("../apps/storefront/public/garments-3d/tee-model.bin", import.meta.url)));
+  const vertices = file.readUInt32LE(0), indices = file.readUInt32LE(4), start = 20 + vertices * 10;
+  assert.ok(vertices < 65536 && indices % 3 === 0);
+  assert.equal(file.length, start + indices * 2);
+  let top = 0;
+  for (let i = 0; i < indices; i++) top = Math.max(top, file.readUInt16LE(start + i * 2));
+  assert.equal(top, vertices - 1);
+  assert.ok(existsSync(new URL("../apps/storefront/public/garments-3d/tee-model-white.webp", import.meta.url)));
 });

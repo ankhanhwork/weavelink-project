@@ -24,6 +24,14 @@ const eligibleAccount = `select u.user_id, u.auth_user_id
     (($2='Customer' and u.customer_capability and u.verified_at is not null) or ($2='Staff' and s.status='Active'))
   for update of u`;
 const invalidToken = () => failure(409, "INVALID_TOKEN", "This link or code is invalid or expired. Request a new reset email.");
+
+/** Added from the Sales pipeline and never activated: signing up or asking for a reset sends the way in again. */
+export async function sendPendingActivation(email: string): Promise<boolean> {
+  const pending = await withAuthConnection(async client => (await client.query(
+    "select 1 from app_private.users where email=$1 and customer_capability and active and closed_at is null and invited_at is not null and verified_at is null", [email])).rows.length > 0);
+  if (pending) await recoverSupabase(email, new URL("/activate", originFor("Customer")).href);
+  return pending;
+}
 class RecoveryDeliveryError extends Error {}
 
 export async function requestPasswordReset(request: Request, portal: Portal): Promise<Response> {
@@ -39,6 +47,11 @@ export async function requestPasswordReset(request: Request, portal: Portal): Pr
       return Boolean(limit.rows[0].allowed);
     });
     if (!allowed) return failure(429, "RATE_LIMITED", "Too many requests. Try again later.");
+
+    if (portal === "Customer" && await sendPendingActivation(email).catch(error => { log("error", "activation delivery unavailable"); if (error instanceof SupabaseRateLimitError) throw error; return true; })) {
+      await ensureMinimumResponseTime(startedAt);
+      return accepted();
+    }
 
     await withAuthConnection(async client => {
       const account = (await client.query(eligibleAccount, [email, portal])).rows[0];
@@ -122,5 +135,48 @@ export async function resetPassword(request: Request, portal: Portal): Promise<R
     return unavailable();
   } finally {
     if (accessToken) await signOutSupabase(accessToken, changed ? "global" : "local").catch(() => {});
+  }
+}
+
+/** A customer added from the Sales pipeline proves the emailed link (or code) and chooses their own password. */
+export async function activateAccount(request: Request): Promise<Response> {
+  let accessToken: string | null = null;
+  const stale = () => failure(409, "INVALID_TOKEN", "This link or code is invalid or expired. Ask Dony to send a new one.");
+  try {
+    if (!sameOrigin(request.headers.get("origin"), originFor("Customer"))) return denied();
+    let body: Record<string, unknown>;
+    try { body = await readBody(request, 10_240); } catch { return malformed(); }
+    const password = body.password;
+    if (typeof password !== "string" || password !== body.confirmation || [...password].length < 12 || [...password].length > 128) return invalid();
+    let identity: Awaited<ReturnType<typeof getSupabaseUser>>;
+    if (typeof body.access_token === "string" && body.access_token.length <= 8192) {
+      identity = await getSupabaseUser(body.access_token);
+      accessToken = identity ? body.access_token : null;
+    } else {
+      if (!validEmail(body.email) || typeof body.code !== "string" || !/^\d{6}$/.test(body.code)) return invalid();
+      const email = body.email.trim().toLowerCase();
+      const verified = (await verifySupabaseOtp(email, body.code, "invite")) ?? (await verifySupabaseOtp(email, body.code, "email")) ?? (await verifySupabaseOtp(email, body.code, "recovery"));
+      identity = verified?.user ?? null;
+      accessToken = verified?.accessToken ?? null;
+    }
+    if (!identity || !accessToken) return stale();
+    const done = await withAuthConnection(async client => {
+      const user = (await client.query(
+        `select user_id from app_private.users where auth_user_id=$1 and email=$2 and customer_capability and active
+         and closed_at is null and invited_at is not null and verified_at is null for update`, [identity.id, identity.email])).rows[0];
+      if (!user) return false;
+      await updateSupabasePassword(accessToken!, password);
+      await client.query("update app_private.users set verified_at=clock_timestamp(), version=version+1, updated_at=clock_timestamp() where user_id=$1", [user.user_id]);
+      return true;
+    });
+    if (!done) return stale();
+    return Response.json({ email: identity.email }, { headers });
+  } catch (error) {
+    if (error instanceof SupabaseAuthError && [400, 401].includes(error.status)) return stale();
+    if (error instanceof SupabaseAuthError && error.status === 422) return invalid();
+    if (error instanceof SupabaseRateLimitError) return failure(429, "RATE_LIMITED", "Too many requests. Try again later.");
+    return unavailable();
+  } finally {
+    if (accessToken) await signOutSupabase(accessToken).catch(() => {});
   }
 }

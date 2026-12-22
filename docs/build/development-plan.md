@@ -1,10 +1,24 @@
 # WeaveLink — Kế hoạch phát triển toàn hệ thống
 
+**Storefront checkout · 2026-12-22.** S30, the batch quotation, large-order quote requests, S33 and the PendingContract view use the My orders header and cards. The form shows the base price for the selected quantity. Quotation and summary share the fee breakdown from the server. Summary includes sleeve print sides and skips sample instructions when the order skips a sample. Approved for integration into `dev`. Pricing, signing and payment rules are unchanged.
+
+**Three catalog colours restored · 2026-12-22.** The owner withdrew the palette expansion. Migration `20261221175944` restored White, Black and Navy on the shared class project across 12 Published products and 27 product/material listings, with prior snapshots retained. The temporary colour preview and swatch changes were reverted. The reflective vest retains both silver bands in 3D.
+
+**Reflective vest and eight catalog colours · 2026-12-22.** The owner approved Grey, Burgundy, Royal blue, Green and Orange for every fabric in the synthetic catalog. The shared class database has eight colours on each of 27 material listings across 12 Published products. Migration `20261221175232` creates new product versions and preserves previous snapshots. The new shades render in 3D and use a labelled white reference when an exact Flat photo is unavailable. The vest has two silver bands on the 3D garment. Localhost verified selection, design save and an Orange vest quote. Production fabric approval and colour-specific Flat images remain open.
+
 **Chuyển n8n · 20/12/2026.** Localhost và các tích hợp đang dùng trên Vercel đã chuyển sang `group-b-final`. Preview nhánh `dev` đạt kiểm thử Dony AI v2 và Analytics trên commit `44b6615e`. Hai domain Production tiếp tục dùng commit `main` `e362d228` và đạt kiểm thử Copilot v1, Personal-photo Try-on và Analytics. Subject Segmentation dùng trên localhost. Synthetic Try-on giữ inactive. [Danh sách workflow đích](../../integrations/n8n/README.md#destination-drafts--20-december-2026)
+
+**Homepage hero T-shirt · 2026-12-21.** The hero T-shirt (white, navy, black) now uses the real 3D tee model instead of the turntable photos, and the other hero garments no longer show a double edge while turning (branch `dev-thanh-home-tee-3d`). It runs on the shared `spin-controller.ts` from PR #175. The owner approved the turn on 2026-12-22. Open: the Miora/Hy3D commercial terms now also cover the homepage.
+
+**Homepage studio 3D · 2026-12-22.** On branch dev-ak-home-design-3d, the nine product choices load the GLB assets used by Design, with White, Black and Navy fabric. The demo uses DONY artwork and retains a centre-chest choice for T-shirt and Polo. The own-logo link opens Catalog for product selection and design. Product changes retain the previous 3D frame until the next is ready, then crossfade. Logo size and placement are tuned per style. The Design photos serve as the fallback. Open before release: confirm Miora/Hy3D commercial terms and coordinate the overlapping assets with dev-ak-remaining-3d.
+
+**My designs filters · 2026-12-21.** The Saved tab filters by Product and Status (Ready to order, Product updated, Not available to order), the same rule as the card and its Order button (branch `dev-thanh-design-filter`).
 
 **Polo sleeves, part colours and approval PDF · 2026-12-21.** Owner request on branch `dev-ak-polo-sleeve-design`, pilot on the `polo` style only. S20 adds Left sleeve and Right sleeve tabs (90 × 90 mm area per order size, artwork or text, rotation −180° to 180°), collar and sleeve-cuff colours chosen from the fabric's own colours, a warning under 150 dpi, and in Mockups a two-page "Download approval PDF" (front, back, left side, right side, then each artwork with side, X/Y, print size, rotation and dpi). A fitted sleeve and collar model (`polo-spin-v1/rig.json`) hides chest prints behind a sleeve turned toward the camera. Before, they showed on top of the sleeve and looked like they floated. Sleeve prints and part colours are stored in the design configuration, not in `design_placements`, so order pricing and order checks ignore them. Open: Dony must confirm the sleeve print area, part colours and sleeve print method before other styles or orders use them; logo vectorisation is not built; text reopens as an image; no production build was run. **Update 3D (same day):** the polo's 360° view, its Shaped thumbnails and the approval PDF now come from a real 3D model (Tencent Hy3D, made by the owner on Miora) with collar and cuffs as separate parts and prints as decals on the cloth (`polo-spin-v1/model.json` + `model.glb`, `model-view.tsx`, three.js 0.187.0). Other styles keep the photos until they get a `model.json`; the uncommitted AI how-to is `prototypes/mockup-3d/hy3d/HUONG-DAN-AI-3D.md`. Open: confirm Miora/Hy3D commercial terms before release.
 
 **Short-sleeve shirt and sports top 3D · 2026-12-21.** `shirt_short` and `sport_top` now use real 3D models for 360°, shaped views and the approval PDF, with front and back prints aligned to the Flat photos. Localhost passed with unsaved Black drafts. Open: no garment-edge outline for these two styles yet, and Miora/Hy3D commercial terms.
+
+**Remaining spin templates in 3D · 2026-12-22.** On `dev-ak-remaining-3d`, the owner supplied eight geometry-only GLBs for the apron, baseball cap, two jackets, band-collar polo, workwear top, reflective vest and office shirt. Each is paired with a print projection calibrated from its turntable. The apron and cap have front print projections. The office shirt template also serves the long-sleeve shirt key. Flat-photo landmark alignment remains open for these eight templates. The vest's 3D model shows the garment shape without reflective colours. Miora/Hy3D commercial terms remain open before release.
 
 **Crew-neck tee 3D · 2026-12-21.** The owner supplied a Miora GLB for `tee_crew_short` and asked to add it on the current `dev-ak-polo-sleeve-design` branch. S20 Mockups now uses the model in `tee-spin-v1` for 360° rotation and shaped views, with front and back prints calibrated to the existing tee template. Localhost passed a full rotation with distinct artwork on both sides. The sleeve and trim pilot remains scoped to polo. Confirm Miora/Hy3D commercial terms before release.
 
@@ -381,6 +395,10 @@ Nhóm có thể làm quen tài liệu/test case từ R0; quyền sửa code chí
 Lỗi ghi source FR/BR hoặc màn hình, role, fixture ID, bước tái hiện, expected/actual, ảnh/log đã bỏ dữ liệu nhạy cảm và severity. Mỗi lỗi một issue/nhánh; đổi giao diện không được thay nghiệp vụ ngầm. Shared code, migration và layout chung do integration owner điều phối; không sửa DB trực tiếp ngoài migration. Các fix ảnh hưởng module khác phải chạy lại luồng giao nhau và được reviewer kiểm tra.
 
 ## 10. Hoàn tất và bước kế tiếp
+
+**Quyết định chủ dự án 2026-12-22 — kiểm tra file logo khi đặt đơn.** Bấm "Save & order" ở màn thiết kế mở popup gồm hình áo trước, sau (chưa lấy ảnh tay áo, chủ dự án sẽ sửa sau) và file logo; logo dưới 150 dpi ở cỡ in thì không tạo được đơn cho đến khi thay file đạt. Không có bước Sales duyệt; Sales có thể thay file logo trên đơn sau khi trao đổi ngoài hệ thống. Bỏ ô Print side trên form đặt đơn. Mỗi tay áo có in tính phụ phí như một mặt in (dùng mức phụ phí mặt trước); in tay áo vẫn là thử nghiệm áo polo, Dony chưa xác nhận vùng in.
+
+**Quyết định chủ dự án 2026-12-22 — bỏ bước duyệt thiết kế số.** Đơn mới (tự thiết kế hoặc từ design service) bắt đầu ngay ở bước mẫu thử, hoặc ở hợp đồng nếu không có mẫu; bản sửa mẫu được chấp nhận cũng đi thẳng sang mẫu mới. Quyết định này thay cho bước duyệt số trong `docs/spec/specs/spec-MFG-06.md`, S35 và `docs/prd.md` (các tệp đó chưa sửa). Đơn cũ đang `AwaitingDigitalApproval` vẫn duyệt như trước.
 
 Hoàn tất toàn hệ thống khi coverage không thiếu chức năng đã định nghĩa, tất cả BR/scenario trong scope có bằng chứng, hai portal hoạt động theo quyền, provider integration đã kiểm chứng, R10 pass và nhóm đã UAT. Không lấy số màn hình render được làm tiêu chí hoàn thành.
 
@@ -773,3 +791,9 @@ Các số §11–63 là số cũ, không phải thứ tự task mới. Hai mục
 - Staff được thay bản chốt ghi nhầm; đơn đã đặt giữ bản cũ.
 - Sau khi đã làm thiết kế/sample, khách muốn huỷ phải gửi yêu cầu → Sales Admin báo số tiền → khách thanh toán mô phỏng → Sales Admin duyệt. Bỏ nút yêu cầu sửa sample.
 - Khác với `docs/spec/` hiện tại (chưa sửa spec). Migration `20261219090000` chưa chạy trên database nào.
+
+## Quyết định 2026-12-22 — định dạng mã số thuế (S30)
+
+- Theo yêu cầu của thành viên nhóm (Ngọc Anh): mã số thuế của khách công ty phải là 10 chữ số, hoặc 10 chữ số + "-" + 3 chữ số với chi nhánh (`0101234567-001`). Dấu cách và dấu chấm được bỏ; 13 chữ số liền được tự thêm dấu gạch.
+- Kiểm tra cả trên form S30 và server (`packages/domain/orders/buyer-input.ts`). Không kiểm tra chữ số kiểm tra (checksum) và không tra cứu cơ quan thuế.
+- Khác với `docs/spec/screens/S30-create-order.md` (1–50 ký tự); spec chưa sửa. Đơn cũ không bị đổi; MST cũ sai định dạng được điền sẵn sẽ báo lỗi để khách sửa.

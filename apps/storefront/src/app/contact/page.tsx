@@ -5,8 +5,8 @@ import { LANG_COOKIE, toLang } from "@weavelink/auth/language";
 import { contact } from "../home/content";
 import { copy } from "../home/copy";
 
-// Contact page (S03): a read-only page of Dony's public contacts. No enquiry form and no map pin (S03-001, S03-003):
-// a photo card with the details and two direct actions, what to prepare, then the workshop with its address card.
+// Contact page (S03): a read-only page of Dony's public contacts. No enquiry form (S03-001): a photo card with the
+// details and two direct actions, what to prepare, then the workshop on Google Maps with its address card.
 // Motion is kept to a few quiet entrances (see .contact-* in home/story.css); none under reduced motion.
 const lang = async () => toLang((await cookies()).get(LANG_COOKIE)?.value);
 export async function generateMetadata(): Promise<Metadata> { return { title: copy(await lang()).contact.meta }; }
@@ -83,25 +83,10 @@ export default async function Contact() {
           <p className="max-w-md text-ink-muted lg:text-right">{t.visitLead}</p>
         </div>
         <div className="relative overflow-hidden rounded-[2rem] border border-ink/10 bg-mist lg:h-[32rem]">
-          {/* No map and no pin until the location is confirmed (S03-003): a neutral, district-level illustration. The
-              district is a stitched patch west of the city centre, joined to it by a running thread. Not to scale. On small screens the card sits below and the small labels are hidden. */}
-          <figure className="relative m-0 h-64 bg-[radial-gradient(60%_80%_at_40%_45%,#0B1A8A,#06104A_60%,#030723)] lg:absolute lg:inset-0 lg:h-auto">
-            <svg viewBox="0 0 1280 512" role="img" aria-label={t.area.alt} preserveAspectRatio="xMidYMid slice" className="h-full w-[40rem] min-w-full max-w-none lg:w-full">
-              <defs><pattern id="area-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#ffffff1f" /></pattern></defs>
-              <rect width="1280" height="512" fill="url(#area-dots)" />
-              {[90, 170, 250, 330].map(r => <circle key={r} cx="600" cy="220" r={r} fill="none" stroke="#ffffff1a" strokeDasharray="4 8" />)}
-              <g className="area-patch">
-                <path d="M188 300c22-46 92-64 146-50 50 13 92 4 112 34 22 32-6 74-40 96-38 25-98 30-146 18-50-12-92-52-72-98z" fill="#FFF1102e" />
-                <path className="area-stitch" d="M188 300c22-46 92-64 146-50 50 13 92 4 112 34 22 32-6 74-40 96-38 25-98 30-146 18-50-12-92-52-72-98z" fill="none" stroke="#FFF110" strokeWidth="2.5" strokeDasharray="9 7" strokeLinecap="round" />
-              </g>
-              <path className="area-stitch" d="M600 220C530 232 490 266 452 288" fill="none" stroke="#FFF110" strokeOpacity=".8" strokeWidth="2" strokeDasharray="6 8" strokeLinecap="round" />
-              <circle cx="600" cy="220" r="7" fill="#EEF0FA" /><circle cx="600" cy="220" r="15" fill="none" stroke="#EEF0FA66" />
-              <text className="max-lg:hidden" x="626" y="214" fill="#EEF0FAcc" fontSize="16" fontWeight="600">{t.area.centre}</text>
-              <text x="317" y="342" textAnchor="middle" fill="#FFF110" fontSize="34" fontWeight="800" letterSpacing="-1">{t.area.district}</text>
-              <text className="max-lg:hidden" x="317" y="444" textAnchor="middle" fill="#EEF0FAd9" fontSize="15">{t.area.note}</text>
-              <g transform="translate(64 64)" fill="none" stroke="#EEF0FA99" strokeWidth="2"><path d="M0 18 8 -6 16 18 8 12z" fill="#EEF0FA33" /><text x="3" y="40" fill="#EEF0FA99" stroke="none" fontSize="14" fontWeight="700">N</text></g>
-            </svg>
-            <figcaption className="absolute bottom-2 left-4 rounded-full bg-[#030723b3] px-4 py-1.5 text-xs text-paper/75 backdrop-blur lg:bottom-5 lg:left-6">{t.area.caption}</figcaption>
+          {/* Dony's own Google Maps listing, pinned by its place id (owner, 2026-12-21: the location is Dony's listing,
+              which confirms it for S03-003). The embed needs no key; it loads only when scrolled near. */}
+          <figure className="relative m-0 h-72 lg:absolute lg:inset-0 lg:h-auto">
+            <iframe title={t.mapTitle} src={`https://maps.google.com/maps?cid=${c.placeCid}&z=17&hl=${l}&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="absolute inset-0 size-full border-0" />
           </figure>
           <div className="contact-card relative overflow-hidden bg-paper lg:absolute lg:top-6 lg:right-6 lg:w-[24rem] lg:rounded-[1.5rem] lg:shadow-[0_30px_60px_-24px_#0B103088] lg:ring-1 lg:ring-ink/5">
             <div className="relative h-28">

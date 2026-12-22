@@ -6,6 +6,7 @@ export async function recordOrderEvent(client:PoolClient,actor:string,orderId:st
  const event=(await client.query("insert into app_private.order_events(order_id,actor_user_id,event_type,details) values($1,$2,$3,$4) returning event_id",[orderId,actor,type,JSON.stringify(details)])).rows[0];
  const analyticsType=type==="ContractGenerated"?"contract_ready":type==="ContractSigned"?"contract_signed":type.replace(/[A-Z]/g,(c,i)=>`${i?"_":""}${c.toLowerCase()}`);
  const outbox=(await client.query("insert into app_private.outbox_events(source_module,source_entity_type,source_entity_id,event_type,payload_json) values('MFG-06','OrderEvent',$1,$2,$3) returning outbox_event_id",[event.event_id,analyticsType,JSON.stringify({order_id:orderId,event_type:type,details})])).rows[0];
+ if(details.auto===true)return; // recorded for reporting only: nobody approved anything
  const notice=notices[type]??"Đơn hàng của bạn vừa được cập nhật.";
  await client.query(`insert into app_private.notifications(recipient_user_id,source_event_id,type,title,body,target_route)
   select o.customer_id,$2::uuid,'OrderUpdated','Cập nhật đơn hàng', $3,'/orders/'||o.order_id::text from app_private.orders o where o.order_id=$1

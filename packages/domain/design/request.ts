@@ -2,6 +2,9 @@ import {DesignError,object,uuid} from "./model.ts";
 
 export const requestStates:readonly string[]=["Submitted","UnderReview","FeeProposed","Approved","Assigned","InProgress","Delivered","Cancelled","Rejected"];
 
+// My designs, Saved tab: what the Customer can do with a design. The stored Saved/Delivered status only says who made it.
+export const savedStates={Ready:"Ready to order",Updated:"Product updated",Unavailable:"Not available to order"} as const;
+
 // Owner decision 2026-12-19: the Customer says when Staff should call. Vietnam time.
 export const contactTimes={Anytime:"Any time",Morning:"Morning (8:00–12:00)",Afternoon:"Afternoon (13:00–17:00)",Evening:"Evening (18:00–21:00)"} as const;
 export type ContactTime=keyof typeof contactTimes;

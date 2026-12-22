@@ -91,6 +91,8 @@ main.orders-page .table-footer, main.dg-page .table-footer { border-radius: 1rem
 /* My designs (2026-12-21): Saved / Requested as two labelled cards that say what each tab holds (S25 provenance),
    cards with the version on the preview, a coloured state, and an "Open" cue that appears on hover. */
 /* Saved / Requested and the layout switch on the dark band: a see-through frame, the chosen one solid white. */
+/* Wide enough for the longest choice, so a selected value is not cut. */
+main.dg-page .list-hero .list-filters label:not(.list-filters-grow) { min-width: 15rem; }
 main.dg-page .list-hero .dg-toolbar { align-items: center; margin: 1.6rem 0 0; border: 0; }
 main.dg-page .list-hero .dg-tabs { gap: .35rem; padding: .35rem; border: 1px solid #FFFFFF2E; border-radius: 1.1rem; background: #FFFFFF12; box-shadow: none; }
 main.dg-page .list-hero .dg-tabs a { display: grid; gap: .1rem; padding: .6rem 1.15rem; border: 0; border-radius: .8rem; color: #FFFFFFD9; transition: background-color .2s, color .2s; }
