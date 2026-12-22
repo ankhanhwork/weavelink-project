@@ -1,17 +1,18 @@
-import {useEffect,useState} from "react";
+import {useState} from "react";
 import {Meter} from "./overview";
-import {LABEL,advice,attention,day,live,money,tone,when,type Act,type Batch} from "./shared";
+import {LABEL,attention,live,tone,when,type Act,type Batch} from "./shared";
 
-const FILTERS=[["live","Live"],["attention","Needs attention"],["open","Open"],["signing","Signing"],["confirmed","Confirmed"],["closed","Closed"]] as const;
-type Filter=typeof FILTERS[number][0];
-const MATCH:Record<Filter,(b:Batch)=>boolean>={live,attention,open:b=>b.status==="Open",signing:b=>b.status==="Signing",confirmed:b=>b.status==="Confirmed",closed:b=>!live(b)};
+// Same board, cards and list as Sales Pipeline, so staff read one visual language.
+export const COLUMNS=[["Open","col-lead",(b:Batch)=>b.status==="Open"],["Below floor","col-lost",(b:Batch)=>b.status==="Shortfall"],["Signing","col-closing",(b:Batch)=>b.status==="Signing"],["Confirmed","col-completed",(b:Batch)=>b.status==="Confirmed"],["Closed","col-closed",(b:Batch)=>!live(b)]] as const;
+const sharing=(b:Batch)=>b.sew_together.filter(o=>o.fits).length;
+const QUICK={attention:attention,share:(b:Batch)=>sharing(b)>0} as const;
 const SORTS={closing:"Closing soonest",fill:"Most filled",size:"Largest"} as const;
 type Sort=keyof typeof SORTS;
-const VIEWS=[["board","Board"],["cards","Cards"],["table","Table"]] as const;
-type View=typeof VIEWS[number][0];
-const COLUMNS:[string,(b:Batch)=>boolean][]=[["Open",b=>b.status==="Open"],["Below floor",b=>b.status==="Shortfall"],["Signing",b=>b.status==="Signing"],["Confirmed",b=>b.status==="Confirmed"]];
+const COLOURS=["#2563eb","#7c3aed","#0891b2","#d97706","#16a34a","#db2777"];
+const avatar=(name:string)=>({background:COLOURS[[...name].reduce((n,c)=>n+c.charCodeAt(0),0)%COLOURS.length]});
+const initials=(name:string)=>name.split(/\s+/).slice(0,2).map(w=>w[0]??"").join("").toUpperCase();
 
-function Actions({b,act,busy}:{b:Batch;act:Act;busy:string}){
+export function Actions({b,act,busy}:{b:Batch;act:Act;busy:string}){
  if(!(b.can_confirm||b.can_extend||b.can_cancel))return null;
  return <div className="pp-actions">
   {b.can_confirm&&<button type="button" className="pp-btn is-primary" disabled={!!busy} onClick={()=>act(b.batch_id,"confirm")}>Confirm run</button>}
@@ -19,69 +20,42 @@ function Actions({b,act,busy}:{b:Batch;act:Act;busy:string}){
   {b.can_cancel&&<button type="button" className="pp-btn is-quiet" disabled={!!busy} onClick={()=>act(b.batch_id,"cancel")}>Cancel batch</button>}
  </div>;
 }
-const Pill=({b}:{b:Batch})=><span className={`pp-pill ${tone(b)}`}>{LABEL[b.status]??b.status}</span>;
 
-function Card({b,open,compact}:{b:Batch;open:(id:string)=>void;compact?:boolean}){
- const note=advice(b);
- return <button type="button" className={`pp-card ${tone(b)}`} onClick={()=>open(b.batch_id)}>
-  <header><span><strong>{b.name}</strong><em>{b.fabric_color}{b.material?` · ${b.material}`:""}</em></span>{!compact&&<Pill b={b}/>}</header>
+function Card({b,open}:{b:Batch;open:(id:string)=>void}){
+ return <article className={`pb-card${b.status==="Shortfall"?" is-overdue":""}`} onClick={()=>open(b.batch_id)}>
+  <div className="pb-card-head"><span className="pb-avatar" style={avatar(b.name)} aria-hidden="true">{initials(b.name)}</span>
+   <div><h3><button type="button" onClick={e=>{e.stopPropagation();open(b.batch_id);}}>{b.name}</button></h3><small>{b.fabric_color}{b.material?` · ${b.material}`:""}</small></div></div>
   <Meter b={b}/>
-  <p className="pp-fig"><strong>{b.ready}</strong> / {b.target}{b.reserved?<>{" · "}<span>{`+${b.reserved} waiting`}</span></>:null}</p>
-  <p className="pp-when">{when(b)}{b.extended?" · extended":""}</p>
-  {note&&!compact&&<p className="pp-note">{note}</p>}
- </button>;
+  <p className="pp-fig"><strong>{b.ready}</strong> / {b.target}{b.reserved?<>{" · "}<span>{`+${b.reserved} waiting`}</span></>:null} · <span>{`${b.members.length} orders`}</span></p>
+  <footer className="pb-card-foot"><span className="pp-when">{when(b)}</span>{sharing(b)>0&&<span className="pb-foot-right pp-pill is-attention">{`${sharing(b)} can share`}</span>}</footer>
+ </article>;
 }
 
-export function Batches({rows,act,busy,open}:{rows:Batch[];act:Act;busy:string;open:(id:string)=>void}){
- const[view,setView]=useState<View>("board"),[filter,setFilter]=useState<Filter>("live"),[sort,setSort]=useState<Sort>("closing"),[q,setQ]=useState("");
- useEffect(()=>{const v=localStorage.getItem("pp-view");if(v==="board"||v==="cards"||v==="table")setView(v);},[]);
- const pick=(v:View)=>{setView(v);localStorage.setItem("pp-view",v);};
+export function Batches({rows,open,view,setView}:{rows:Batch[];open:(id:string)=>void;view:"board"|"list";setView:(v:"board"|"list")=>void}){
+ const[sort,setSort]=useState<Sort>("closing"),[q,setQ]=useState(""),[quick,setQuick]=useState<keyof typeof QUICK|"">("");
  const text=q.trim().toLowerCase();
- const shown=rows.filter(b=>MATCH[filter](b)&&(!text||`${b.name} ${b.sku} ${b.fabric_color} ${b.material??""}`.toLowerCase().includes(text)))
+ const shown=rows.filter(b=>(!quick||QUICK[quick](b))&&(!text||`${b.name} ${b.sku} ${b.fabric_color} ${b.material??""}`.toLowerCase().includes(text)))
   .sort((a,b)=>sort==="closing"?a.closes_on.localeCompare(b.closes_on):sort==="fill"?b.ready/b.target-a.ready/a.target:b.target-a.target);
- const board=view==="board";
  return <>
-  <div className="pp-toolbar">
-   <div className="pp-seg" role="group" aria-label="View">{VIEWS.map(([k,t])=><button key={k} type="button" aria-pressed={view===k} onClick={()=>pick(k)}>{t}</button>)}</div>
-   {!board&&<div className="pp-chips" role="group" aria-label="Filter">{FILTERS.map(([k,t])=><button key={k} type="button" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{t}<em>{rows.filter(MATCH[k]).length}</em></button>)}</div>}
-   <span className="pp-grow"/>
-   <input type="search" placeholder="Search product or colour" value={q} onChange={e=>setQ(e.target.value)} aria-label="Search batches"/>
-   <select value={sort} onChange={e=>setSort(e.target.value as Sort)} aria-label="Sort">{Object.entries(SORTS).map(([k,t])=><option key={k} value={k}>{t}</option>)}</select>
+  <div className="pb-bar">
+   <div className="pb-views" role="group" aria-label="Layout">{([["board","Board"],["list","List"]] as const).map(([k,t])=><button key={k} type="button" aria-pressed={view===k} onClick={()=>setView(k)}>{t}</button>)}</div>
+   <label className="pb-search"><span className="visually-hidden">Search</span><input type="search" placeholder="Search product or colour" value={q} onChange={e=>setQ(e.target.value)}/></label>
+   <select className="pp-sort" value={sort} onChange={e=>setSort(e.target.value as Sort)} aria-label="Sort">{Object.entries(SORTS).map(([k,t])=><option key={k} value={k}>{t}</option>)}</select>
+  </div>
+  <div className="pb-alerts" role="group" aria-label="Quick filters">
+   {([["attention","is-unassigned","Needs your decision"],["share","is-dony","Can share a run"]] as const).map(([k,cls,label])=>{const n=rows.filter(QUICK[k]).length;
+    return <button key={k} type="button" className={cls} aria-pressed={quick===k} disabled={!n&&quick!==k} onClick={()=>setQuick(quick===k?"":k)}><b>{n}</b><span>{label}</span></button>;})}
   </div>
   {!rows.length?<p className="pp-empty">No batches yet. One opens when a customer joins a batch while creating an order.</p>
-   :board?<div className="pp-board">{COLUMNS.map(([title,test])=>{const col=shown.filter(b=>live(b)&&test(b));return <section key={title} className="pp-col"><h3>{title}<em>{col.length}</em></h3>{col.length?col.map(b=><Card key={b.batch_id} b={b} open={open} compact/>):<p className="pp-muted">Empty</p>}</section>;})}</div>
+   :view==="board"?<div className="pb-board">{COLUMNS.map(([title,cls,test])=>{const col=shown.filter(test);return <section key={title} className={`pb-col ${cls}`} aria-label={title}><h2><i/><b>{title}</b><span>{col.length}</span></h2>
+     <div className="pb-col-body">{col.length?col.map(b=><Card key={b.batch_id} b={b} open={open}/>):<p className="pp-muted">No batches</p>}</div></section>;})}</div>
    :!shown.length?<p className="pp-empty">No batch matches.</p>
-   :view==="cards"?<div className="pp-grid">{shown.map(b=><div key={b.batch_id} className="pp-cardwrap"><Card b={b} open={open}/><Actions b={b} act={act} busy={busy}/></div>)}</div>
-   :<div className="pp-tablewrap"><table className="pp-table"><thead><tr><th>Batch</th><th>Status</th><th>Progress</th><th>Signed</th><th>Closes</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>
-    {shown.map(b=><tr key={b.batch_id} className={tone(b)}>
-     <td><button type="button" className="pp-link" onClick={()=>open(b.batch_id)}><strong>{b.name}</strong> <span>{b.fabric_color}</span></button></td>
-     <td><Pill b={b}/></td>
+   :<div className="pipeline-table-wrap"><table className="pipeline-table"><thead><tr><th>Batch</th><th>Status</th><th>Progress</th><th>Orders</th><th>Signed</th><th>Closes</th><th>Can share</th></tr></thead><tbody>
+    {shown.map(b=><tr key={b.batch_id} className="is-clickable" onClick={()=>open(b.batch_id)}>
+     <td><button type="button" className="pp-link" onClick={e=>{e.stopPropagation();open(b.batch_id);}}><strong>{b.name}</strong> <span>{b.fabric_color}</span></button></td>
+     <td><span className={`pp-pill ${tone(b)}`}>{LABEL[b.status]??b.status}</span></td>
      <td><div className="pp-cellmeter"><Meter b={b}/><small>{b.ready}/{b.target}</small></div></td>
-     <td>{b.signed}</td><td>{when(b)}</td><td><Actions b={b} act={act} busy={busy}/></td></tr>)}
+     <td>{b.members.length}</td><td>{b.signed}</td><td>{when(b)}</td><td>{sharing(b)||"—"}</td></tr>)}
    </tbody></table></div>}
  </>;
-}
-
-export function Drawer({b,act,busy,close}:{b:Batch;act:Act;busy:string;close:()=>void}){
- useEffect(()=>{const k=(e:KeyboardEvent)=>{if(e.key==="Escape")close();};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k);},[close]);
- const revenue=b.members.reduce((n,m)=>n+m.batch_subtotal_vnd,0),saving=b.members.reduce((n,m)=>n+m.alone_subtotal_vnd-m.batch_subtotal_vnd,0),note=advice(b);
- return <div className="pp-overlay" onClick={close}><aside className="pp-drawer" role="dialog" aria-modal="true" aria-label={b.name} onClick={e=>e.stopPropagation()}>
-  <header><div><Pill b={b}/><h2>{b.name}</h2><p>{b.sku} · {b.fabric_color}{b.material?` · ${b.material}`:""}</p></div><button type="button" className="pp-x" onClick={close} aria-label="Close">×</button></header>
-  {note&&<p className={`pp-note ${tone(b)}`}>{note}</p>}
-  <Actions b={b} act={act} busy={busy}/>
-  <Meter b={b}/>
-  <dl className="pp-facts">
-   <div><dt>Ready</dt><dd>{b.ready}<small>/ {b.target}</small></dd></div><div><dt>Floor</dt><dd>{b.floor}</dd></div><div><dt>Signed</dt><dd>{b.signed}</dd></div>
-   <div><dt>Waiting for sample</dt><dd>{b.reserved}</dd></div><div><dt>Maximum</dt><dd>{b.maximum}</dd></div><div><dt>Orders</dt><dd>{b.members.length}</dd></div>
-  </dl>
-  <dl className="pp-dates">
-   <div><dt>{b.status==="Open"?"Closes":"Closed"}</dt><dd>{day(b.closed_on??b.closes_on)}{b.extended?" · extended":""}</dd></div>
-   {b.signing_deadline&&<div><dt>Sign by</dt><dd>{day(b.signing_deadline)}</dd></div>}
-   {b.earliest_needed_by&&<div><dt>Earliest needed</dt><dd>{day(b.earliest_needed_by)}</dd></div>}
-  </dl>
-  <h3>Orders in this batch</h3>
-  {!b.members.length?<p className="pp-muted">No active orders.</p>:<table className="pp-table is-small"><thead><tr><th>Order</th><th>Qty</th><th>State</th><th>Needed by</th></tr></thead><tbody>
-   {b.members.map(m=><tr key={m.order_id}><td><a className="pp-orderlink" href={`/admin/pipeline/case/${m.order_id}?view=board`}>{m.order_number}</a></td><td>{m.quantity}</td><td>{m.state==="Reserved"?"Waiting for sample":m.state}</td><td>{day(m.needed_by)}</td></tr>)}</tbody></table>}
-  {!!b.members.length&&<dl className="pp-dates"><div><dt>Revenue</dt><dd>{money(revenue)} VND</dd></div><div><dt>Customer savings</dt><dd>{money(saving)} VND</dd></div></dl>}
- </aside></div>;
 }

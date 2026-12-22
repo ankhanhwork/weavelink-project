@@ -1,7 +1,9 @@
 // Shared types and wording for the Production planning screens (spec MFG-10 S46).
-export type Member={order_id:string;order_number:string;quantity:number;state:string;needed_by:string;batch_subtotal_vnd:number;alone_subtotal_vnd:number};
+export type Member={order_id:string;order_number:string;order_status:string;quantity:number;state:string;needed_by:string;batch_subtotal_vnd:number;alone_subtotal_vnd:number};
 export type Batch={batch_id:string;sku:string;name:string;material:string|null;fabric_color:string;target:number;floor:number;maximum:number;status:string;closes_on:string;closed_on:string|null;signing_deadline:string|null;extended:boolean;
- reserved:number;ready:number;signed:number;earliest_needed_by:string|null;can_confirm:boolean;can_extend:boolean;can_cancel:boolean;members:Member[]};
+ reserved:number;ready:number;signed:number;earliest_needed_by:string|null;can_confirm:boolean;can_extend:boolean;can_cancel:boolean;members:Member[];
+ value:{orders:number;revenue_vnd:number;customer_saving_vnd:number;avoided_setups:number;setup_saving_vnd:number;fabric_saving_vnd:number;coordination_cost_vnd:number;dony_saving_vnd:number};
+ sew_together:{order_id:string;order_number:string;quantity:number;due:string;run_delivery:string;fits:boolean}[]};
 export type Value={revenue_vnd:number;customer_saving_vnd:number;orders:number;avoided_setups:number;dony_saving_vnd:number;fabric_saving_vnd:number};
 export type Act=(id:string,action:"confirm"|"extend"|"cancel")=>void;
 
