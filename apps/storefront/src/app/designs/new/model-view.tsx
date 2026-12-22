@@ -40,11 +40,22 @@ function knit(){
   for(let j=0;j<256;j++)for(let i=0;i<256;i++){const v=128+50*Math.sin(i*Math.PI/2)*Math.sin(j*Math.PI/4+(i%8<4?0:Math.PI/2))+((i*7919+j*104729)%97/97-.5)*40,q=(j*256+i)*4;d.data[q]=d.data[q+1]=d.data[q+2]=v;d.data[q+3]=255;}
   x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(60,60);return t;
 }
+let modelRenderer:{renderer:THREE.WebGLRenderer;environment:THREE.Texture}|undefined;
+function renderResources(){
+  if(modelRenderer)return modelRenderer;
+  const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true});
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.setPixelRatio(1);
+  const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment();
+  const environment=pmrem.fromScene(room,0.04).texture;
+  room.dispose();pmrem.dispose();
+  modelRenderer={renderer,environment};
+  return modelRenderer;
+}
 function stage(spec:ModelSpec){
   let p=stages.get(spec.model);
   if(!p){p=new GLTFLoader().loadAsync(spec.model).then(g=>{
-    const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true});renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.setPixelRatio(1);
-    const scene=new THREE.Scene();scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=0.42;
+    const {renderer,environment}=renderResources();
+    const scene=new THREE.Scene();scene.environment=environment;scene.environmentIntensity=0.42;
     const sun=new THREE.DirectionalLight(0xffffff,1.25),fill=new THREE.DirectionalLight(0xffffff,0.3);scene.add(sun,fill);
     const bump=knit(),fabric=()=>new THREE.MeshPhysicalMaterial({roughness:0.92,sheen:0.15,sheenRoughness:0.85,bumpMap:bump,bumpScale:0.8,side:THREE.DoubleSide});
     const parts={body:fabric(),collar:fabric(),cuffs:fabric()},cuffs:THREE.Mesh[]=[];let body:THREE.Mesh|null=null;
