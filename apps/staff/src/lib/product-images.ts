@@ -55,10 +55,13 @@ export async function productImages(request:Request) {
     });
   }catch(error){return errorResponse(error);}
 }
-export async function productImage(request:Request,id:string){
+// Sales may open only images that belong to a Published product.
+const publishedImage=`and (exists(select 1 from app_private.product_images i join app_private.product_versions v using(product_version_id) join app_private.products p on p.product_id=v.product_id and p.current_version=v.version where i.asset_id=a.asset_id and p.status='Published')
+  or exists(select 1 from app_private.product_variant_images vi join app_private.products p using(product_id) where vi.asset_id=a.asset_id and p.status='Published'))`;
+export async function productImage(request:Request,id:string,publishedOnly=false){
   try{
     if(!uuid.test(id))return failure(404,"NOT_FOUND","Image not found.");
-    const asset=await authorized(request,async client=>(await client.query("select storage_key,size_bytes,mime_type from app_private.assets where asset_id=$1",[id])).rows[0]);
+    const asset=await authorized(request,async client=>(await client.query(`select a.storage_key,a.size_bytes,a.mime_type from app_private.assets a where a.asset_id=$1 ${publishedOnly?publishedImage:""}`,[id])).rows[0],publishedOnly?["Sales","SalesAdmin"]:undefined);
     if(!asset)return failure(404,"NOT_FOUND","Image not found.");
     let data:Buffer;
     if(/^demo-assets\/[a-f0-9-]{36}\.png$/.test(asset.storage_key)){

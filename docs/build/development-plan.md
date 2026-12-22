@@ -1,5 +1,7 @@
 # WeaveLink — Kế hoạch phát triển toàn hệ thống
 
+**Sales Product view · 2026-12-22.** On branch `dev-ak-sales-product-view`, the owner approved a read-only Product area for Sales that follows the Sales Admin layout: list with photos, search, category filter and sorting, plus a detail page at `/consultant/products/{id}`. Sales sees Published products only. Unit cost, production settings, version data and every edit action stay with Sales Admin, enforced on the server. No migration. Localhost passed on both areas with a multi-role account, in English and Vietnamese, on desktop and phone width. Open: a browser check with a Sales-only account.
+
 **Storefront checkout · 2026-12-22.** S30, the batch quotation, large-order quote requests, S33 and the PendingContract view use the My orders header and cards. The form shows the base price for the selected quantity. Quotation and summary share the fee breakdown from the server. Summary includes sleeve print sides and skips sample instructions when the order skips a sample. Approved for integration into `dev`. Pricing, signing and payment rules are unchanged.
 
 **Three catalog colours restored · 2026-12-22.** The owner withdrew the palette expansion. Migration `20261221175944` restored White, Black and Navy on the shared class project across 12 Published products and 27 product/material listings, with prior snapshots retained. The temporary colour preview and swatch changes were reverted. The reflective vest retains both silver bands in 3D.

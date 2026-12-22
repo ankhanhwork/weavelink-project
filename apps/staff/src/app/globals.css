@@ -2819,4 +2819,9 @@ p.cd-block.cd-empty{margin:0;padding:1rem}
 .pipeline-case-page .design-spec dd{font-size:.82rem;font-weight:600}
 .pipeline-case-page .design-changes,.pipeline-case-page .design-files li,.pipeline-case-page .design-files li span{font-size:.75rem;font-weight:400}
 .pipeline-case-page .design-files code{font-size:.68rem}
-
+/* Sales read-only product page */
+.pe-card-title { margin:0 0 .8rem; color:var(--navy); font-size:1.05rem; font-weight:800; }
+.pe-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(14rem,1fr)); gap:.9rem 1.5rem; margin:0; } .pe-facts dt { color:var(--muted); font-size:.8rem; } .pe-facts dd { margin:.15rem 0 0; font-weight:600; overflow-wrap:anywhere; }
+.pe-tag { display:inline-flex; align-items:center; gap:.45rem; padding:.4rem .85rem; border:1px solid var(--border-strong); border-radius:.55rem; background:#fff; font-weight:600; }
+.products-v2 #product-panel, .products-v2 #product-panel + .pe-side { min-width:0; } .products-v2 #product-panel .admin-table-wrap { min-height:0; border-radius:.6rem; } .products-v2 #product-panel .pe-tile { margin:0; font-size:.8rem; }
+.products-v2 #product-panel .admin-table { min-width:0; } @media (max-width: 600px) { .products-v2 #product-panel .admin-table :is(th,td) { padding:.6rem .5rem; } }
