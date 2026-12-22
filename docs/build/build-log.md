@@ -8536,3 +8536,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Committed the Staff UI, translation and Playwright regression as `23781c89` on top of `dev` at `5c1a8a66`. Linked the fix in the Staff defect register. The accompanying documentation includes the initial UAT, the failed history check and the retest across six run records and 42 screenshots.
 - GitHub target is `dev`. The Production UI release and independent verification remain separate. No further database or workflow operation.
+
+## 2026-12-22 16:35 +07:00 · ak / Claude Code · dev · Analytics chat history per account (T11-4)
+
+- Merged `origin/dev` (PRs 199 and 200) and kept both sets of log entries. 530 tests and typecheck passed on the merge.
+- Owner decision: Analytics chats are saved per account with Chat history and New chat, like Storefront Dony AI. This replaces the page-memory-only rule in spec-MFG-11 §5.7 and D-04. The approved spec files were not edited and still state the old rule.
+- Added migration `20261222230000_analytics_conversations.sql` and its SQL test: one row per account and chat, row-level security limited to the signed-in Sales Admin's own rows, no access for public roles. `analytics-conversations.ts` saves and lists chats; `GET /api/admin/analytics/explain` restores the latest or a chosen chat.
+- Only final answers are saved, with the redacted question. Proposals, errors and unsent text are not. If saving fails, the answer still appears with a notice. Follow-ups now use the last three questions of the chat, even when the open report has changed. Saved chats have no expiry, as in Dony AI, so answer figures outlive the seven-day report links.
+- Checks: 531 tests, typecheck and the Staff build passed. In the browser, restore, list, open an older chat, New chat and list update worked against mocked responses on desktop; the list also at 375 px. With the table missing, the real endpoint returned 503, as expected.
+- Not done: the migration is not applied and its SQL test has not run, because the Supabase connection needs sign-in. No real save or restore has been tested. No AI, n8n or deployment use.

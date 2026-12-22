@@ -133,6 +133,26 @@ test('invalid plans, long histories and roles lost during the model call read no
  reads=start(planned(),['SalesAdmin','Sales']);assert.equal((await ask('Đơn tháng trước?')).status,403);
  reads=start(planned(),['Sales']);assert.equal((await ask('Đơn tháng trước?',{plan:planned()})).status,403);assert.equal(reads.length,0);
 });
+test('answers are saved to the asker\'s own chat; proposals are not, and a failed save still answers',async t=>{
+ const {analyticsConversations}=await import('../apps/staff/src/lib/analytics-conversations.ts'),chat='00000000-0000-4000-8000-0000000000aa',saves=[];let broken=false;
+ const start=p=>{t.mock.restoreAll();db(t);const connect=Pool.prototype.connect;t.mock.method(Pool.prototype,'connect',async()=>{const c=await connect();return {release(){},async query(sql,args){
+  if(sql.includes('analytics_conversations')){if(broken)throw Error('missing table');if(sql.startsWith('insert')){saves.push(args);return {rows:[]};}
+   assert.equal(args[0],'synthetic-admin');return {rows:sql.includes('title')?[{conversation_id:chat,title:'Q',updated_at:'x'}]:args[1]&&args[1]!==chat?[]:[{conversation_id:chat,exchanges:[{question:'Q'}]}]};}
+  return c.query(sql,args);}};});model(t,p);};
+ start(planned());const question='Đơn tháng trước của a@b.vn?',offer=await (await ask(question,{conversation_id:chat})).json();
+ assert.equal(offer.answer_status,'proposal');assert.equal(saves.length,0);
+ const body=await (await ask(question,{conversation_id:chat,plan:offer.proposal.plan})).json();
+ assert.equal(body.saved,true);assert.deepEqual(saves[0].slice(0,2),['synthetic-admin',chat]);
+ const [stored]=JSON.parse(saves[0][2]);assert.equal(stored.question,'Đơn tháng trước của [redacted]');assert.equal(stored.answer.source.href,`/admin/analytics?result_id=${rid}`);assert.deepEqual(stored.answer.findings,body.findings);
+ broken=true;const unsaved=await (await ask(question,{conversation_id:chat,plan:offer.proposal.plan})).json();assert.equal(unsaved.answer_status,'answered');assert.equal(unsaved.saved,false);
+ assert.equal((await ask(question,{conversation_id:'x'})).status,422);
+ const get=(query='',cookie=`__Host-weavelink_staff=${'a'.repeat(64)}`)=>analyticsConversations(new Request(`http://localhost:3001/api/admin/analytics/explain${query}`,{headers:{cookie}}));
+ assert.equal((await get()).status,503);broken=false;
+ assert.deepEqual(await (await get()).json(),{conversation_id:chat,exchanges:[{question:'Q'}],conversations:[{conversation_id:chat,title:'Q',updated_at:'x'}]});
+ const fresh='00000000-0000-4000-8000-0000000000bb';assert.deepEqual((({conversation_id,exchanges})=>({conversation_id,exchanges}))(await (await get(`?conversation_id=${fresh}`)).json()),{conversation_id:fresh,exchanges:[]});
+ assert.equal((await get('?conversation_id=x')).status,422);assert.equal((await get('','')).status,401);
+ t.mock.restoreAll();db(t,['Sales']);assert.equal((await get()).status,403);
+});
 test('portable workflow routes contract v3 to its own planner and checks the response shape',()=>{
  const flow=JSON.parse(readFileSync(new URL('../integrations/n8n/weavelink-mfg11-analytics-explainer.json',import.meta.url),'utf8'));
  const run=(name,input,source)=>Function('$input','$',flow.nodes.find(n=>n.name===name).parameters.jsCode)({first:()=>({json:input})},()=>({first:()=>({json:source})}))[0].json;
