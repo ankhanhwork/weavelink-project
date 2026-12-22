@@ -40,19 +40,19 @@ export type OrderImage = { id?: string; url: string };
 export const imageCode = (id: string) => `IMG-${id.slice(0, 8).toUpperCase()}`;
 export type DesignSpecData = { material?: string | null; color?: string | null; print_method?: string | null; sides?: readonly string[] };
 /** Fabric, colour, print method and print side as recorded with the design. Read-only everywhere. */
-const CHANGED: Record<string, string> = { material: "Fabric", color: "Fabric colour", print_method: "Print method", sides: "Print side", front: "Front", back: "Back", logo: "Logo file" };
+const CHANGED: Record<string, string> = { material: "Fabric", color: "Fabric colour", print_method: "Print method", sides: "Print side", front: "Front", back: "Back view", logo: "Logo file" };
 /** What the Customer changed on the order form, so the shop checks it before production. */
 export function CustomerChanges({ changed }: { changed?: string[] | null }) {
   return changed?.length ? <p className="design-changes"><strong>Changed by the customer on the order form:</strong> {changed.map((key, i) => <span key={key}>{i ? ", " : ""}<span>{CHANGED[key] ?? key}</span></span>)}</p> : null;
 }
 export function DesignSpec({ spec }: { spec?: DesignSpecData | null }) {
-  const rows: [string, string | null | undefined][] = [["Fabric", spec?.material], ["Fabric colour", spec?.color], ["Print method", spec?.print_method], ["Print side", spec?.sides?.length === 2 && !spec.sides.some(s => s.endsWith("Sleeve")) ? "Both" : spec?.sides?.map(s => ({ LeftSleeve: "Left sleeve", RightSleeve: "Right sleeve" } as Record<string, string>)[s] ?? s).join(", ")]];
+  const rows: [string, string | null | undefined][] = [["Fabric", spec?.material], ["Fabric colour", spec?.color], ["Print method", spec?.print_method], ["Print side", spec?.sides?.length === 2 && !spec.sides.some(s => s.endsWith("Sleeve")) ? "Both" : spec?.sides?.map(s => ({ Back: "Back view", LeftSleeve: "Left sleeve", RightSleeve: "Right sleeve" } as Record<string, string>)[s] ?? s).join(", ")]];
   if (!rows.some(([, value]) => value)) return null;
   return <dl className="design-spec">{rows.map(([name, value]) => value && <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>;
 }
 /** The files of one order: garment front, garment back and logo(s), plus the technical drawing on the Staff side. */
 export function DesignFiles({ front, back, logos, drawing, others = [] }: { front?: OrderImage | null; back?: OrderImage | null; logos: readonly OrderImage[]; drawing?: OrderImage | null; others?: readonly OrderImage[] }) {
-  const files: [string, OrderImage | null | undefined][] = [["Front", front], ["Back", back], ...logos.map((logo): [string, OrderImage] => ["Logo file", logo]), ["Technical drawing", drawing], ...others.map((other): [string, OrderImage] => ["Other file", other])];
+  const files: [string, OrderImage | null | undefined][] = [["Front", front], ["Back view", back], ...logos.map((logo): [string, OrderImage] => ["Logo file", logo]), ["Technical drawing", drawing], ...others.map((other): [string, OrderImage] => ["Other file", other])];
   return (
     <ul className="design-files">
       {files.map(([name, file], i) => file && (

@@ -1,5 +1,6 @@
 "use client";
 import {Breadcrumbs} from "../../breadcrumbs";
+import {CheckoutHeader} from "../checkout";
 import {ReorderAction} from "../reorder";
 import {BatchPanel} from "./batch-panel";
 import { StatusBadge } from "@weavelink/auth/status-badge";
@@ -65,9 +66,11 @@ export function OrderDetail({id}:{id:string}){const[inBatch,setInBatch]=useState
   default:return null;}})();
 
  const file=(asset:string|null)=>asset?{id:asset,url:`/api/orders/${o.order_id}/images/${asset}`}:null;
- return <main className="order-detail">
+ const reviewing=o.status==="PendingContract";
+ return <main className={reviewing?"orders-page checkout order-detail":"order-detail"}>
+  {reviewing?<CheckoutHeader title="Review the contract">{o.order_number} · {o.product_name_snapshot} · {qty} pcs · <span>Placed on</span> {day(o.created_at)} <StatusBadge status={o.status}/></CheckoutHeader>:<>
   <Breadcrumbs trail={[["My orders","/orders"],[`Order #${o.order_number}`]]}/>
-  <div className="order-detail-head"><span/><h1>Order #{o.order_number} <StatusBadge status={o.status}/></h1><p>Placed on {day(o.created_at)} <i>|</i> {o.sku_snapshot} {o.product_name_snapshot} <i>|</i> {qty} pcs</p></div>
+  <div className="order-detail-head"><span/><h1>Order #{o.order_number} <StatusBadge status={o.status}/></h1><p>Placed on {day(o.created_at)} <i>|</i> {o.sku_snapshot} {o.product_name_snapshot} <i>|</i> {qty} pcs</p></div></>}
   <OrderStepper className="order-stepper" steps={shown} current={current} cancelled={o.status==="Cancelled"} skipped={noSample?sampleSteps:[]}/>
   {error&&<p role="alert" className="order-alert">{error}</p>}
   {cr&&o.status!=="Cancelled"&&["Pending","Approved","Rejected","Expired"].includes(cr.status)&&<section className="order-card order-panel" aria-label="Cancellation request"><h2>Cancellation request</h2>
@@ -90,7 +93,7 @@ export function OrderDetail({id}:{id:string}){const[inBatch,setInBatch]=useState
      <iframe className="order-contract-view" src={`/api/orders/${id}/contracts/${c.contract_id}/pdf#navpanes=0&view=FitH`} title={`Contract for order ${o.order_number}`}/>
      <p className="order-contract-actions"><a className="order-outline" href={`/api/orders/${id}/contracts/${c.contract_id}/pdf`} target="_blank" rel="noopener">Open in a new tab</a><a className="order-link" href={`/api/orders/${id}/contracts/${c.contract_id}/pdf`} download>Download contract PDF</a></p>
      <details className="order-contract-tech"><summary>Contract fingerprint (SHA-256)</summary><code>{c.content_sha256}</code><small>Dony records this code with your signature, so the signed text can be checked later.</small></details>
-     {c.status==="Ready"&&o.status==="PendingContract"&&<div className="order-sign"><h3>Sign the contract</h3><p className="order-muted">Signing takes two steps: confirm your password to get a one-time signing code (valid for 10 minutes), then sign.</p>
+     {c.status==="Ready"&&o.status==="PendingContract"&&<div className="order-sign"><h3>Sign the contract</h3><p className="order-muted">Confirm your identity first. You can then sign this contract within 10 minutes.</p>
      <label className="demo-consent"><input type="checkbox" checked={consent} disabled={!!signing} onChange={e=>setConsent(e.target.checked)}/> <span>I have read this contract and agree to its terms.</span></label>
      <label>Your full name (as in your profile)<input aria-label="Your full name as in your profile" value={name} autoComplete="off" disabled={!!signing} aria-describedby="sign-name-hint" onChange={e=>setName(e.target.value)}/><small id="sign-name-hint">Type your full name, not your email address.</small></label>
      {!signing||signing.contract_id!==c.contract_id?<><label>Current password<input type="password" aria-label="Current password" value={password} autoComplete="current-password" onChange={e=>setPassword(e.target.value)}/><small>Confirming your password issues a one-time signing code for this contract version, valid for 10 minutes.</small></label>
