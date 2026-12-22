@@ -1,0 +1,2 @@
+staff_reply_id,design_version_id,author_staff_id,reply_text,created_at,idempotency_key
+cc949862-c8cd-56b9-b31a-68f87cf9a368,de19844a-3ebd-5f96-9ab8-5cb16d8e1301,b8c0deb3-118f-5bca-9b2c-b919fc03dc6a,Synthetic reply from the retired review loop.,2026-11-04T07:00:00Z,19a3328d-6543-5494-a42e-41333104c224

@@ -84,24 +84,24 @@ Deliberate snapshots, JSON columns and asset-ID arrays are recorded in `data/04-
 
 ## 7. Schema and seed evidence
 
-The authoritative schema is `supabase/migrations/` (schema `app_private`). The seed in `data/seed/` and the SQLite validation schema in `data/schema/` still follow the 2026-11 logical model and were not regenerated in spec sync (C-19 in `docs/build/spec-sync.md`).
+The authoritative schema is `supabase/migrations/` (schema `app_private`). The synthetic seed in `data/seed/` and the generated script `data/schema/current-schema.sql` use the same table and column names; regenerated on 2026-12-22 (C-19).
 
 | Table | Seed CSV in `data/seed/` |
 |---|---|
-| `batch_registrations` | None yet (C-19). |
-| `batch_settings` | None yet (C-19). |
-| `batch_ship_together` | None yet (C-19). |
-| `batches` | None yet (C-19). |
-| `production_capacity_profiles` | `31_production_capacity_profiles.csv` |
-| `production_holidays` | None yet (C-19). |
-| `batch_memberships` | `47_batch_memberships.csv` |
-| `flexible_preferences` | `64_flexible_preferences.csv` |
-| `individual_production_plans` | `66_individual_production_plans.csv` |
-| `production_batches` | `43_production_batches.csv` |
-| `production_notice_settings` | None yet (C-19). |
-| `production_readiness` | `74_production_readiness.csv` |
-| `production_risk_notices` | None yet (C-19). |
-| `production_wait_notices` | None yet (C-19). |
+| `batch_registrations` | `69_batch_registrations.csv` |
+| `batch_settings` | `16_batch_settings.csv` |
+| `batch_ship_together` | `70_batch_ship_together.csv` |
+| `batches` | `52_batches.csv` |
+| `production_capacity_profiles` | `49_production_capacity_profiles.csv` |
+| `production_holidays` | `06_production_holidays.csv` |
+| `batch_memberships` | No CSV (legacy v4.2 batch assignment). |
+| `flexible_preferences` | `82_flexible_preferences.csv` |
+| `individual_production_plans` | No CSV (legacy v4.2 fallback plan). |
+| `production_batches` | No CSV (legacy v4.2 production run). |
+| `production_notice_settings` | No CSV (legacy v4.2 waiting-notice setting). |
+| `production_readiness` | No CSV (legacy v4.2 readiness calendar). |
+| `production_risk_notices` | No CSV (legacy v4.2 risk notices). |
+| `production_wait_notices` | No CSV (legacy v4.2 waiting notices). |
 
 ## 8. End-to-end traceability
 
@@ -109,7 +109,7 @@ The authoritative schema is `supabase/migrations/` (schema `app_private`). The s
 
 ## 9. Validation record
 
-On 2026-12-22 the migrations were replayed in filename order and the tables, columns, constraints and foreign keys above were read from the result; the ERD was parsed and rendered with Mermaid 11.17.2. `uv run data/tools/check_data_package.py` reports a count mismatch against the 75-table seed until C-19 is resolved; after the seed is regenerated, `uv run data/seed/generate_seed.py` and `uv run data/schema/load_seed.py --database data/schema/weavelink-midterm.db` must both pass.
+On 2026-12-22 the migrations were replayed in filename order and the tables, columns, constraints and foreign keys above were read from the result; the ERD was parsed and rendered with Mermaid 11.17.2. After the seed regeneration (C-19) `uv run data/seed/generate_seed.py`, `uv run data/tools/check_data_package.py` and `uv run data/tools/check_end_to_end_traceability.py` pass; no load into a PostgreSQL server has been run.
 
 ## 10. Source and scope control
 

@@ -70,12 +70,9 @@ test("Router can ask for product selection without generating an answer",async t
 test("The fourth consecutive outside request includes Dony's public contact",async t=>{
  const outside={question:"Unrelated question",answer:"Outside scope",outOfScope:true};
  db(t,products,true,[outside,outside,outside]);router(t,"outside");
- const email=process.env.WEAVELINK_PUBLIC_CONTACT_EMAIL;
- t.after(()=>{if(email===undefined)delete process.env.WEAVELINK_PUBLIC_CONTACT_EMAIL;else process.env.WEAVELINK_PUBLIC_CONTACT_EMAIL=email;});
- process.env.WEAVELINK_PUBLIC_CONTACT_EMAIL="public@example.invalid";
  const result=await copilot(request({mode:"chat",question:"Another unrelated question"},"__Host-weavelink_customer="+"b".repeat(64)));
  assert.equal(result.status,200);
- assert.match((await result.json()).answer,/\+84901893234.*public@example\.invalid/);
+ assert.match((await result.json()).answer,/\+84902977756.*dongphuc@dony\.vn/);
 });
 
 test("Policy route reports unavailable evidence without inventing a policy",async t=>{

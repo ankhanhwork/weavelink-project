@@ -178,15 +178,15 @@ erDiagram
     ORDERS ||--o{ PAYMENT_ATTEMPTS : "has payment attempts"
     %% payment_attempts.customer_id -> users; 20261107005429_mfg06_order_payment_core.sql; spec-MFG-06.md §6 PaymentTransaction
     USERS ||--o{ PAYMENT_ATTEMPTS : "pays"
-    %% quote_request_prices.quote_request_id -> quote_requests; 20261222180000_quote_history.sql; spec-MFG-08.md §6 QuoteRequestPrice
+    %% quote_request_prices.quote_request_id -> quote_requests; 20261222180000_quote_history.sql; spec-MFG-06.md §6 QuoteRequestPrice
     QUOTE_REQUESTS ||--o{ QUOTE_REQUEST_PRICES : "keeps each price"
-    %% quote_requests.customer_id -> users; 20261222120000_dony_quote_requests.sql; spec-MFG-08.md §6 QuoteRequest
+    %% quote_requests.customer_id -> users; 20261222120000_dony_quote_requests.sql; spec-MFG-06.md §6 QuoteRequest
     USERS ||--o{ QUOTE_REQUESTS : "asks Dony for a price"
-    %% quote_requests.design_id -> designs; 20261222120000_dony_quote_requests.sql; spec-MFG-08.md §6 QuoteRequest
+    %% quote_requests.design_id -> designs; 20261222120000_dony_quote_requests.sql; spec-MFG-06.md §6 QuoteRequest
     DESIGNS ||--o{ QUOTE_REQUESTS : "price asked for design"
-    %% quote_requests.design_version_id -> design_versions; 20261222120000_dony_quote_requests.sql; spec-MFG-08.md §6 QuoteRequest
+    %% quote_requests.design_version_id -> design_versions; 20261222120000_dony_quote_requests.sql; spec-MFG-06.md §6 QuoteRequest
     DESIGN_VERSIONS ||--o{ QUOTE_REQUESTS : "price asked for version"
-    %% quote_requests.product_version_id -> product_versions; 20261222120000_dony_quote_requests.sql; spec-MFG-08.md §6 QuoteRequest
+    %% quote_requests.product_version_id -> product_versions; 20261222120000_dony_quote_requests.sql; spec-MFG-06.md §6 QuoteRequest
     PRODUCT_VERSIONS ||--o{ QUOTE_REQUESTS : "snapshots product"
 
     %% MFG-08 Sales

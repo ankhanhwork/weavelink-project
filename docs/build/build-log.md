@@ -8870,3 +8870,40 @@ Verification on the integrated branch: workspace typecheck and production builds
 - apps/staff/src/app/admin/pipeline/case-parts.tsx marks changed inline edits. pipeline.tsx handles concurrent 401s once and preserves the return path. Only the unsaved flag reaches login. No draft contact data is persisted. apps/staff/src/app/globals.css gives the two date inputs the existing solid 3 px outline and keeps the design request grid from widening a 360 px case page to 598 px.
 - Extended tests/e2e/staff-accessibility.e2e.mjs and updated development-plan.md TX-2/TX-3. Chrome on the built localhost:3001 app passed all 7 Staff accessibility cases. Tab reached From and Through at 360 and 1440 px. Real demo logout followed by the normal timer showed the unsaved notice. Reverting before refresh showed only expiry. The browser blocked edit requests and neither new logout case attempted one. Staff build and typecheck passed. npm test passed 560/560. Existing Turbopack product image tracing warning remains.
 - Demo session login/logout and read-only business data via the local app. No schema, workflow, email or Production changes. Release and independent retest of these follow-ups remain pending.
+
+## 2026-12-22 21:17 +07:00 · ak / Claude Code · dev-ak-spec-sync-3 · Incremental spec sync to 4a17a2ec
+
+- Compared the code `1ae5be3d..4a17a2ec` (up to PR #222, 3 new migrations) with the specs. Vector logo, crop/erase, AI cut-out and order emails were already documented by the team; this entry covers the rest.
+- Updated: MFG-05, MFG-06 v2.4, MFG-10 v5.4; S13, S15, S20, S24, S29, S30, S31, S33, S35, S54, S59; PRD M-7 and section 6; usage flow, spec README, function list, screen list; entity dictionary, data model and MFG-05/06 data files (`order_design_files` sleeve images); migration count in the development plan (206); spec-sync section 10.
+- PRD and MFG-06 now follow the BUG-61 decision: no form to request a changed sample; the Customer talks to Dony outside the website. Owner confirmation and the leftover website texts are question C-42. C-27 is closed. The owner's answers to C-01 and C-03 are recorded but not applied yet.
+- Checks: relative links in the changed Markdown 0 broken; `check_end_to_end_traceability.py` PASS; changed Mermaid files parse; `check_data_package.py` still FAIL (C-19); `aut_cases.mjs --check` still FAIL for `order-emails` (C-24). No application code, seed, database or workflow change; app tests not run because only documents changed.
+- Remaining: answers to the open questions in [spec-sync](spec-sync.md#8-cần-hỏi); screenshots listed in spec-sync sections 9 and 10; live migration history not compared again (C-21, C-41).
+
+## 2026-12-22 21:44 +07:00 · ak / Claude Code · dev-ak-spec-sync-3 · Apply owner answers to the spec-sync questions
+
+- Applied C-01, C-03, C-05, C-07, C-08, C-09, C-14, C-16, C-19, C-22–C-25, C-34, C-35, C-38 and C-39 to code, specs and data. Results per question: [spec-sync sections 8 and 11](spec-sync.md#8-cần-hỏi).
+- Staff: Reseller Shop removed from options and messages; `/admin/design-requests` redirects to the case page, which now confirms Customer cancellations; `review`, `review_decide`, `link_design` commands removed; S49 drops the SMTP/VNPay references and gains an optional Public email.
+- Storefront: phone, email and address on Home, Contact, footer, Dony AI and the floating hotline button come from S49; the unused contact form is deleted; "Make yours" says 10 pieces.
+- Migration `20261222252000_public_company_email.sql` is written but NOT applied to the shared database. Apply it before deploying: until then saving S49 fails. It also replaces the first phone and address (`+84901893234`, Quách Điêu) with the ones the old Contact page showed, if nobody has edited them.
+- Data: new seed, generated schema and checkers for 107 tables; the 2026-11 package moved to `data/archive/2026-11/`; `tools/check_catalog_seed.py` reads the archive. Constitution 2.0.0 (its PR needs two reviewers) and AGENTS.md updated.
+- Checks: typecheck and build of both apps; `npm test`; `check_data_package.py`; `check_end_to_end_traceability.py`; `aut_cases.mjs --check`; Home and Contact opened on localhost. The migration ran twice in a temporary Postgres (PGlite) against a stub configuration table; the generated schema and all 86 CSV files loaded there too. Staff pages behind sign-in were not opened in a browser, and `supabase/tests/system_configuration.sql` was not run.
+- Remaining: align the live migration history (C-21, C-41; the `supabase-weavelink` connection was not available in this session); test gaps in C-24; open questions C-28–C-33, C-36, C-37, C-40, C-42.
+
+## 2026-12-22 22:01 +07:00 · ak / Claude Code · dev-ak-spec-sync-3 · Owner answers for orders, payment and batches
+
+- Applied C-28, C-29, C-30, C-31, C-33, C-36, C-37, C-40 and C-42. C-32 (a paid cancellation can only be confirmed) is confirmed as intended, so its code is unchanged. Results per question: [spec-sync section 8](spec-sync.md#8-cần-hỏi).
+- Staff: "Make a new sample" on the case page (`order-operations.ts`, `orders/[id]/detail.tsx`); refund buttons renamed; a SERVICE_FEE is never offered for refund (`payments.ts`). A new sample keeps the design and price; no extra fee is added.
+- Storefront: "Contact Dony" beside the sample approval; the `request-sample-revision` command is removed; cancelling a design request also tells the lead's Sales owner.
+- Batch: the official delivery date counts orders added to the run and a signed contract keeps its date (`batch-store.ts`); policy `batch-2026-12-22.2`.
+- Migration `20261222253000_order_owner_answers.sql` is written but NOT applied to the shared database. Apply it with `20261222252000` before deploying: without it, official batch dates and design request cancellation fail. It adds a SERVICE_FEE payment for fees already paid on cancelled orders, so past cash totals in S41 and S47 change.
+- Specs and data: MFG-05, 06 (v2.5), 07, 08, 10 (v5.5); S13, S31, S35, S41, S42, S46, S54; usage flow, sequence, function list, screen list; entity dictionary, CRUD matrix, ERD, data model (208 migrations).
+- Checks: `npm test` 566/566 (new `order-owner-answers`), both typechecks and builds, data package, traceability, test-case mapping, links and Mermaid pass. The migration ran on the full schema and seed in a temporary Postgres (PGlite): free-sample fee, SERVICE_FEE record, backfill, owner notice and extra quantity. Database roles were not exercised there.
+- Not run: `SYS-INT-002` and `SYS-INT-003` (updated for the new sample flow, syntax checked only; they write to the shared database) and Staff pages behind sign-in.
+- Remaining: apply both migrations and align the live history (C-21, C-41); test gaps in C-24.
+
+## 2026-12-22 22:12 +07:00 · ak / Claude Code · dev-ak-spec-sync-3 · Missing tests of C-24
+
+- New `tests/customer-accounts.test.mjs` (MFG-03 FR-009), `tests/contract-regeneration.test.mjs` (MFG-09 FR-007, renders the real PDF with a fake database and Storage) and `tests/batch-panel.test.mjs` (MFG-10 FR-006); `tests/staff-catalog.test.mjs` now also covers the Sales product detail and images (MFG-04 FR-028). `tools/aut_cases.mjs` maps the new files.
+- `tests/e2e/sys-e2e-002.e2e.mjs` rewritten for the current journey: request, fee, final design published and replaced by Staff, no in-app review round.
+- Checks: `npm test` 579/579; test-case mapping valid (102 files). No application code changed.
+- Remaining: run SYS-E2E-002, SYS-INT-002 and SYS-INT-003 on localhost (they write synthetic data to the shared database) after the migration history work of C-21/C-41, which runs in its own session.

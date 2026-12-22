@@ -39,7 +39,7 @@ test("configuration reports secrets as status only and backup as unavailable",as
  mockDb(t);
  const body=await (await readConfiguration(request("/api/system/configuration"))).json();
  assert.equal(body.backup.available,false);
- assert.deepEqual(body.providers.map(p=>p.status)[0],"Not configured");
+ assert.ok(!("providers" in body)&&!("references" in body),"no provider bindings");
  assert.ok(!Object.hasOwn(body.policies,"shipping_vnd"));
  assert.ok(!JSON.stringify(body).includes("re_"),"no provider key material");
 });
@@ -74,12 +74,11 @@ test("log search defaults to 30 days and rejects unsupported filters and ranges 
   assert.equal((await searchLogs(request(`/api/system/logs?${q}`))).status,422,q);
 });
 
-test("S49 accepts zero shipping and only existing provider-specific reference names",()=>{
- process.env.WEAVELINK_SMTP_REF_TEST="synthetic";
- try {
-   assert.equal(configValues({...values,shipping_vnd:0}).shipping_vnd,0);
-   assert.equal(configValues({...values,smtp_secret_reference:"WEAVELINK_SMTP_REF_TEST"}).smtp_secret_reference,"WEAVELINK_SMTP_REF_TEST");
-   for(const name of ["synthetic","DATABASE_URL","WEAVELINK_SMTP_REF_MISSING"])assert.throws(()=>configValues({...values,smtp_secret_reference:name}));
-   assert.equal(configValues({...values,vnpay_secret_reference:null}).vnpay_secret_reference,null);
- }finally{delete process.env.WEAVELINK_SMTP_REF_TEST}
+test("S49 accepts zero shipping and an optional public email, and no provider references",async t=>{
+ assert.equal(configValues({...values,shipping_vnd:0}).shipping_vnd,0);
+ assert.equal(configValues({...values,company_email:" public@example.invalid "}).company_email,"public@example.invalid");
+ assert.equal(configValues({...values,company_email:""}).company_email,null);
+ for(const company_email of ["public","a b@example.invalid",`${"x".repeat(250)}@a.vn`,5])assert.throws(()=>configValues({...values,company_email}),e=>"company_email" in e.fields);
+ mockDb(t);
+ assert.equal((await saveConfiguration(request("/api/system/configuration",{method:"PUT",body:{expected_version:1,values:{...values,smtp_secret_reference:null},current_password:"current password"}}))).status,422);
 });

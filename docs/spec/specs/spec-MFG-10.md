@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-10` |
 | Module name | Order Optimization (Merge) — Batch |
-| Spec version | v5.3 (synced with website 2026-12-22, spec sync 2) |
+| Spec version | v5.5 (owner answers 2026-12-22, C-29, C-42); v5.4 (spec sync 3 (code at `4a17a2ec`, 2026-12-22)) |
 | Author (team member) | Group B |
 | Date | 2026-12-20 |
 | Status | Owner-agreed Group B policy (2026-12-17); classroom figures, not Dony-measured operating data |
@@ -29,6 +29,10 @@ Small orders are expensive because Dony cuts and sews each one separately. A **B
   - Sales Admin edits batch sizes, minimums, windows, holidays, capacity and the Dony cost estimates in **Production planning → Settings**; no code change is needed.
 
 v5.1 (2026-12-20) adds the minimum order count (BR-016), the customer price share (BR-017), editable settings and the full economics formula with a coordination cost (§5.4). v5.0 replaces the v4.2 flexible-order model entirely: the 5% / 250,000 VND incentive, the 7 + 8–14 working-day calendar, S32 production terms and human-approved merge recommendations are retired. S31 (`/orders/merge`) is reused as the "Order alone or join a batch" step. Orders created under v4.2 keep their stored terms.
+
+v5.5 (owner answers 2026-12-22, C-29, C-42): the official delivery date also counts orders added to the run, and a signed contract keeps its date; Batch policy `batch-2026-12-22.2` says "contact Dony" instead of "ask for a revision".
+
+v5.4 (spec sync 3 (code at `4a17a2ec`, 2026-12-22)): Batch policy `batch-2026-12-22.1` drops the sample-registration (T − 5 / T − 6) and sample-revision (T − 1) deadlines, which the system never checked.
 
 v5.3 (2026-12-22, Claude (spec sync 2, for Long)) syncs the website: Sales Admin can add paid orders to a batch's run (US-5, FR-009, BR-018–BR-020); the official delivery date after close (US-3.3, §5.3); in-app notices for Shortfall and Cancelled batches (US-4); Batch policy `batch-2026-12-22` with the new sample no-answer wording (US-2.4); the S46 board and batch page; S32 removed (`/orders/merge/terms` redirects to `/orders`).
 
@@ -55,15 +59,15 @@ The commercial principle is **a better quantity tier in exchange for waiting for
 2. Each listed batch shows the batch price, the order-alone price, progress as "Ready / Waiting for sample / Target", the closing date T and an **estimated** delivery date.
 3. Given no fitting open batch, the system offers **Start a new batch** with any target the order may join, its price, T and estimated date.
 4. Given a needed-by date earlier than the estimated delivery date of every batch option, only Order alone is offered ("No batch can deliver by this date. Order alone, or choose a later date.").
-5. Given the Customer chooses a batch, joining requires ticking "I have read and agree to the Batch policy" (current version `batch-2026-12-22`); otherwise 422 `POLICY_NOT_ACCEPTED`. A batch that is no longer available returns 409 `BATCH_UNAVAILABLE`.
+5. Given the Customer chooses a batch, joining requires ticking "I have read and agree to the Batch policy" (current version `batch-2026-12-22.2`); otherwise 422 `POLICY_NOT_ACCEPTED`. A batch that is no longer available returns 409 `BATCH_UNAVAILABLE`.
 
 ### US-2: Register and prepare the sample
 
 1. Registration is free; it reserves a place and adds the order to the batch progress.
 2. If the order requires or requests a sample (MFG-06 sample rules), Dony makes and ships it while the batch is open. The order counts as **Ready** only after the sample is approved; an order without a sample is Ready on registration.
-3. Not built yet: the rule that registering with a sample is allowed only until T − 5 working days (T − 6 outside Dony's city). It is still stated in the Batch policy text (`batch-2026-12-22`) but registration does not check it (Open question 3).
-4. The Customer should approve or request a revision within 1 working day after receiving the sample. If the Customer does not answer, the order timer sends one overdue warning, and Sales Admin may then close the order; the sample fee is kept (MFG-06 BR-020). The order never closes automatically. The Batch policy (`batch-2026-12-22`) says the same; it no longer mentions a 30-day sample validity.
-5. Not built yet: limiting a revision to one that can finish before T − 1 working day (still stated in the Batch policy text; Open question 3). Today a registration still Reserved when the batch closes simply moves to the next batch (US-3.2).
+3. There is no separate deadline for registering with a sample or for changing one; a batch never waits for a sample (Batch policy `batch-2026-12-22.2`).
+4. The Customer should approve the sample within 1 working day after receiving it; a changed sample is agreed with Dony outside the website (MFG-06 US-2.6). If the Customer does not answer, the order timer sends one overdue warning, and Sales Admin may then close the order; the sample fee is kept (MFG-06 BR-020). The order never closes automatically. The Batch policy (`batch-2026-12-22.2`) says the same: approve the sample, or contact Dony if it is not right (C-42); it no longer mentions a 30-day sample validity.
+5. There is no deadline for making a new sample. A registration still Reserved when the batch closes simply moves to the next batch (US-3.2).
 
 ### US-3: Close the batch, sign and run
 
@@ -234,7 +238,7 @@ stateDiagram-v2
 
 - Sewing days = ceil(batch garments ÷ daily capacity); finishing days per profile (+1 for embroidery).
 - Estimated delivery (shown before close) = T + 1 signing day + sewing days + finishing days.
-- Official delivery is computed the same way from the actual close date and the batch's Ready garments. It exists once the batch is Signing, Confirmed or Completed, is shown on the order page (S35) for Ready and Signed registrations and is printed in the contract under "Batch production terms" (S38). Garments of orders added to the run before close are not counted (Open question 5).
+- Official delivery is computed the same way from the actual close date and the batch's Ready garments plus the garments of paid orders added to the run ("Extra orders", US-5; C-29). A signed contract keeps the date printed in it, even if the run changes later. The date exists once the batch is Signing, Confirmed or Completed, is shown on the order page (S35) for Ready and Signed registrations and is printed in the contract under "Batch production terms" (S38).
 - Default capacity profiles (classroom figures, Staff-editable):
 
 | Garment type | Garments per working day | Finishing working days | Maximum batch |
@@ -309,9 +313,9 @@ MFG-11 may report batch fill rate, early-close rate, shortfall rate, signing con
 | --- | --- | --- | --- |
 | 1 | Measured Dony throughput and setup, cutting and fabric costs | Before operational use | Open; classroom values in use; defaults raised on 2026-12-20 to web-researched estimates |
 | 2 | The Batch policy promises an official delivery date in the contract, but it is not computed after close nor printed (`docs/build/spec-sync.md` C-11) | No | Resolved 2026-12-22: computed at close, shown on S35 and printed in the contract |
-| 3 | The Batch policy text still says an unanswered sample closes the order automatically and states the T − 5 sample cut-off; the system only warns and does not check the cut-off (`docs/build/spec-sync.md` C-12) | No | Partly resolved 2026-12-22: the no-answer wording now matches the system (warning, then staff may close and keep the fee; no auto-close). The owner said the sample-registration (T − 5 / T − 6) and sample-revision (T − 1) deadlines were removed from the policy, but `batch-2026-12-22` still states both and the system checks neither. Open |
-| 4 | Should the order notice for a delivered sample (MFG-06) stop saying the order closes automatically if not answered in 1 working day, to match C-12? | No | Open |
-| 5 | The official delivery date counts only the members' Ready garments. Orders added to the run before close can add sewing days that this date does not include. Should added garments count? | No | Open |
+| 3 | The Batch policy text still says an unanswered sample closes the order automatically and states the T − 5 sample cut-off; the system only warns and does not check the cut-off (`docs/build/spec-sync.md` C-12) | No | Partly resolved 2026-12-22: the no-answer wording now matches the system (warning, then staff may close and keep the fee; no auto-close). The owner said the sample-registration (T − 5 / T − 6) and sample-revision (T − 1) deadlines were removed from the policy, and `batch-2026-12-22.1` no longer states them. Closed (spec-sync C-27) |
+| 4 | Should the order notice for a delivered sample (MFG-06) stop saying the order closes automatically if not answered in 1 working day, to match C-12? | No | Resolved 2026-12-22 (owner answer C-28): reworded |
+| 5 | The official delivery date counts only the members' Ready garments. Orders added to the run before close can add sewing days that this date does not include. Should added garments count? | No | Resolved 2026-12-22 (owner answer C-29): yes; a signed contract keeps its date |
 
 ## 11. Traceability to DBIZ2
 

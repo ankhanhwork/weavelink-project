@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-05](../specs/spec-MFG-05.md) |
 | Route | `/design-requests/{request_id}[?return_to=/designs…]`; Dony technical adjustment review `/designs/{design_id}` |
 | Mockup image | img/S26-01-design-request-detail.png |
-| Status | Resolved implementation specification; synced with the website 2026-12-22 (in-website feedback/approval rounds retired 2026-12-20); spec sync 2 (2026-12-22, Claude for Long): pay-then-confirm cancellation; accepted fee ends free cancellation |
+| Status | Resolved implementation specification; synced with the website 2026-12-22 (in-website feedback/approval rounds retired 2026-12-20); spec sync 2 (2026-12-22, Claude for Long): pay-then-confirm cancellation; accepted fee ends free cancellation; owner answers 2026-12-22 (C-05) |
 
 
 ## 1. Purpose
@@ -56,7 +56,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
 | 1 | Accept this fee | Confirm | Record acceptance; request becomes Approved and follows the lead owner. | S26 |
-| 2 | Cancel request / Pay and send request | Confirm | Cancel per MFG-05 FR-013: with no fee the request is cancelled at once; with a fee it is recorded as paid (simulated) and the request is cancelled after a Sales Admin confirms the payment ("Confirm payment and cancel" on `/admin/design-requests?request_id=…`). Sales Admins are notified. | S26 |
+| 2 | Cancel request / Pay and send request | Confirm | Cancel per MFG-05 FR-013: with no fee the request is cancelled at once; with a fee it is recorded as paid (simulated) and the request is cancelled after a Sales Admin confirms the payment ("Confirm payment and cancel" on the request's case page, [S54](S54-sales-case-page.md) Design service tab). Sales Admins are notified. | S26 |
 | 3 | Place order from this design | Activate | Navigate. | S30 |
 | 4 | Approve this design (`/designs/{id}`) | Confirm | Approve the Dony technical adjustment. | `/designs/{id}` |
 

@@ -90,14 +90,17 @@ export async function leaveBatch(client:PoolClient,orderId:string,state:"Left"|"
 async function activeRegistration(client:PoolClient,orderId:string){
  return (await client.query("select r.state,r.batch_id,b.status,b.signing_deadline::text from app_private.batch_registrations r join app_private.batches b on b.batch_id=r.batch_id where r.order_id=$1 and r.state = any($2)",[orderId,ACTIVE])).rows[0] as {state:string;batch_id:string;status:BatchStatus;signing_deadline:string|null}|undefined;
 }
-/** The date promised once a batch has closed; null while the order is not in a closed batch. */
+/** The date promised once a batch has closed; null while the order is not in a closed batch. A signed contract keeps its date. */
 export async function officialDelivery(client:PoolClient,orderId:string):Promise<string|null>{
+ const signed=(await client.query("select content from app_private.order_contracts where order_id=$1 and status='Signed' order by version desc limit 1",[orderId])).rows[0];
+ if(signed)try{const date=JSON.parse(signed.content).productionTerms?.officialDate;if(date)return date;}catch{/* older contracts are plain text */}
  const b=(await client.query(`select b.batch_id,b.closed_on::text,c.daily_output_capacity daily,coalesce(c.finishing_workdays,0) finishing
   from app_private.batch_registrations r join app_private.batches b on b.batch_id=r.batch_id join app_private.production_capacity_profiles c on c.capacity_profile_id=b.capacity_profile_id
   where r.order_id=$1 and r.state in ('Ready','Signed') and b.status in ('Signing','Confirmed','Completed') and b.closed_on is not null`,[orderId])).rows[0];
  if(!b)return null;
- const p=await progress(client,b.batch_id);
- return batchDelivery(b.closed_on,p.ready,Number(b.daily),Number(b.finishing),await loadRules(client));
+ // Paid orders that staff added to the run take sewing time too (C-29).
+ const p=await progress(client,b.batch_id),extra=Number((await client.query("select app_private.batch_extra_quantity($1) as n",[b.batch_id])).rows[0].n);
+ return batchDelivery(b.closed_on,p.ready+extra,Number(b.daily),Number(b.finishing),await loadRules(client));
 }
 
 /** BR-007: no contract before the batch closes, and only for a Ready registration. */

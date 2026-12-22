@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-01](../specs/spec-MFG-01.md) |
 | Route | `/notifications?return_to={route}` on both portals; the same panel also opens as a popover from the bell in the header account menu |
 | Mockup image | img/S13-01-notifications.png |
-| Status | Resolved implementation specification; synced with the website 2026-12-22. Updated 2026-12-22 by Claude (spec sync 2, for Long): batch shortfall and cancellation notices, pay-then-confirm cancellation notices, no notice for the automatic digital approval. |
+| Status | Resolved implementation specification; synced with the website 2026-12-22. Updated 2026-12-22 by Claude (spec sync 2, for Long): batch shortfall and cancellation notices, pay-then-confirm cancellation notices, no notice for the automatic digital approval. spec sync 3 (code at `4a17a2ec`, 2026-12-22): the Customer sees the sample-shipped notice; notices follow the header language. Owner answers 2026-12-22 applied (C-28, C-36, C-42). |
 
 
 ## 1. Purpose
@@ -32,9 +32,9 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | 2 | Close | Icon button / link | "Close notifications" | Yes | Popover: closes and returns focus to the bell. Page: goes to `return_to` (allowlisted) or `/`. |
 | 3 | Filter | Toggle buttons | All / Unread | Yes | Switching resets to page 1. |
 | 4 | Mark all read | Action | Shown when unread > 0; "Saving…" while pending | Conditional | Idempotent; marks every owned unread notification read. |
-| 5 | Notification row | Link or button | Unread dot; "{reference} · {title}"; body; time (vi-VN, Asia/Ho_Chi_Minh); "Earlier updates: {n}" when grouped | Yes | Reference is the order number (MFG-06 BR-017) or another business reference, never a UUID. |
+| 5 | Notification row | Link or button | Unread dot; "{reference} · {title}"; body; time (vi-VN, Asia/Ho_Chi_Minh); "Earlier updates: {n}" when grouped. Stored notices are shown in the chosen header language (Vietnamese or English) | Yes | Reference is the order number (MFG-06 BR-017) or another business reference, never a UUID. |
 | 6 | Grouping (staff) | Server rule | One row per order for a staff member's updates; `earlier` counts the hidden older updates | Yes | MFG-01 BR-010. |
-| 7 | Hidden events | Server rule | Events the reader caused, or routine for the reader, are not listed (they stay stored) | Yes | MFG-01 BR-010. |
+| 7 | Hidden events | Server rule | Events the reader caused, or routine for the reader, are not listed (they stay stored). The Customer does see the notice that the sample was shipped | Yes | MFG-01 BR-010. |
 | 8 | Pagination | Pager | "‹ Page {n} of {pages} ›", 20 rows per page | Conditional | Shown when more than one page. |
 | 9 | Open notification | Row action | `/api/notifications/{id}/open` marks read, reauthorizes the target and redirects | Yes | A row with no reachable target is a button that only marks read in place. |
 | 10 | Error | Alert | "{code}: {message} · {request_id}" with Retry and "Sign in again" | Conditional | Read failure or expired session. |
@@ -61,7 +61,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 ### Notification sources (current website)
 
 - **Customer**: order lifecycle events of their own orders (quote, sample, contract ready, payment results, shipment, cancellation request decisions, batch status), design-request decisions and final design delivery. When a batch falls short or is cancelled, each Customer with a reserved, ready or signed place gets one notice: "Your batch is short" ("The batch did not reach its quantity. Open your order to wait or to order alone.") or "Your batch was cancelled" ("Open your order to order alone or to cancel it."), opening the order, or My orders when the order is unknown (owner answer C-17). When Sales Admin confirms a paid cancellation the Customer gets "Your cancel request was updated". The digital approval recorded automatically when an order is placed sends no notice (MFG-06 BR-010). Payloads omit CRM notes and internal discussion.
-- **Sales / Sales Admin**: lead assignment, new design requests, order events grouped per order, cancellation requests, design-service events; active Sales Admins are told of a pay-then-confirm cancellation: "Cancellation fee paid" ("Check the payment, then confirm the cancellation.") or "Customer cancelled" ("The customer cancelled. No fee was due."), opening the case page (MFG-06 BR-013); Sales Admin also receives refund-required and system configuration activation notices (MFG-12 FR-008).
+- **Sales / Sales Admin**: lead assignment, new design requests, order events grouped per order, cancellation requests, design-service events; active Sales Admins are told of a pay-then-confirm cancellation: "Cancellation fee paid" ("Check the payment, then confirm the cancellation.") or "Customer cancelled" ("The customer cancelled. No fee was due."), opening the case page (MFG-06 BR-013); when the cancellation is of a design request, the lead's Sales owner gets the same notice, opening the lead (C-36); Sales Admin also receives refund-required and system configuration activation notices (MFG-12 FR-008).
 - **System Admin**: system configuration activation notices.
 
 An old notification never bypasses current ownership or assignment checks. Marking a notification read does not approve a design, accept a fee, approve a cancellation or change a stage.

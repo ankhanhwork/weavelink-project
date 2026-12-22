@@ -1,0 +1,2 @@
+confirmation_id,design_version_id,confirmed_by_user_id,confirmed_at,original_channel,staff_note,sales_interaction_id,idempotency_key,created_at,confirmation_channel
+127d755a-be39-511b-8cfe-cb315981e50f,de19844a-3ebd-5f96-9ab8-5cb16d8e1301,7cfeb498-15ec-584b-b9ce-ec4ca07c5bfa,2026-11-04T05:00:00Z,Email,Customer confirmed the unchanged imported file (synthetic).,fb2973c0-cfaa-5f12-8e4b-19259d7197e7,3b312f64-f1bf-5711-9b95-f7fe967d7f5a,2026-11-04T05:00:00Z,Zalo

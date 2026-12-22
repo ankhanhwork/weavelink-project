@@ -58,14 +58,12 @@ try {
   run.step(`ORDER-F: ${QTY} garments with a requested sample → created; the total includes one garment as sample fee (BUG-19)`, `${code(r)} ${r.json?.order_number}, total ${vnd(r.json?.total_vnd ?? 0)} (expected ${vnd(total)}), fee ${vnd(q.sample_fee_vnd)}`, r.status === 201 && Number(r.json.total_vnd) === total && Number(q.sample_fee_vnd) === fee);
   if (!F) throw new Error("No order");
   const number = r.json.order_number, sample = async () => { for (const x of [await act({ action: "approve-digital" }), await staffAct({ action: "begin-sample" }), await staffAct({ action: "dispatch-sample", carrier: "GHN", tracking_number: `SAMPLE-${uid().slice(0, 8)}` })]) ok(x, "sample"); };
-  await sample(); ok(await act({ action: "request-sample-revision", reason: "Cho áo mẫu màu khác giúp em nhé." }), "revision");
-  const approve = page.getByRole("button", { name: "Approve digital design" }), revise = page.getByRole("link", { name: "Revise design" });
-  await page.goto(`${store}/orders/${F}`); await revise.waitFor(); const hidden = await approve.count();
-  await save(colors[1]); const rq = ok(await shop("POST", "/api/orders/quote", { ...buyer, order_id: F }), "revision quote"); r = await shop("POST", "/api/orders", { quote_id: rq.quote_id });
-  await page.reload(); await approve.waitFor().catch(() => {}); const shown = await approve.count(), stillRevise = await revise.count(), shot1 = await shot(page, "revision-accepted");
-  if (shown) { await approve.click(); await page.getByText("Dony is preparing your sample").waitFor(); }
-  const s1 = (await order()).order;
-  run.step("Revision on screen: the page first offers only Revise design; after the replacement quote is accepted it offers approval, and approving moves the order on (BUG-18)", `Before: approve button ${hidden}. Accepting ${code(r)}, total ${vnd(r.json?.total_vnd ?? 0)}. After: approve button ${shown}, revise link ${stillRevise}; then ${s1.status}`, hidden === 0 && r.status === 200 && Number(r.json.total_vnd) === total && shown === 1 && stillRevise === 0 && s1.status === "DigitalDesignApproved", shot1);
+  await sample(); ok(await staffAct({ action: "record-sample-delivered" }), "sample delivered");
+  await page.goto(`${store}/orders/${F}`); await page.getByRole("button", { name: "Approve received sample" }).waitFor();
+  const contact = await page.locator(".order-detail-main").getByRole("link", { name: "Contact Dony" }).count(), revise = await page.getByRole("link", { name: "Revise design" }).count();
+  ok(await staffAct({ action: "remake-sample", reason: "Cho áo mẫu màu khác theo trao đổi với khách." }), "new sample");
+  await page.reload(); await page.getByText("Dony is preparing your sample").waitFor(); const shot1 = await shot(page, "sample-remake"), s1 = (await order()).order;
+  run.step("New sample on screen: the Customer sees Contact Dony, not a revision form; after Sales Admin makes a new sample the page says Dony is preparing it and the total is unchanged (C-42)", `Contact link ${contact}, revise link ${revise}; then ${s1.status}, cycle ${s1.current_sample_cycle}, total ${vnd(s1.total_vnd)}`, contact === 1 && revise === 0 && s1.status === "DigitalDesignApproved" && Number(s1.current_sample_cycle) === 2 && Number(s1.total_vnd) === total, shot1);
   ok(await staffAct({ action: "begin-sample" }), "sample 2"); ok(await staffAct({ action: "dispatch-sample", carrier: "GHN", tracking_number: `SAMPLE-${uid().slice(0, 8)}` }), "dispatch 2"); ok(await act({ action: "confirm-sample" }), "approve sample");
 
   // --- Contract and deposit
