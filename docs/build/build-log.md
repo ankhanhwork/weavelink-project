@@ -9037,3 +9037,10 @@ Verification on the integrated branch: workspace typecheck and production builds
 - 23:32: Quốc Anh accepted the seven latest results. The system test report lost its Draft label and got a table of the latest result of all 110 case IDs (71 pass, 10 fail, 1 blocked, 27 not run, 1 N/A), counted from both registers, and a status section. The recommendation is unchanged and the decision row is still empty.
 - Checks: counts recomputed from the registers, relative links and whitespace. No tests rerun.
 - Remaining: the release decision by the lead or the owner, owner answers for BUG-73 and BUG-74, reviewer confirmation of BUG-62 to BUG-71, and the P0 cases listed in the system report.
+
+## 2026-12-22 23:35 +07:00 · Thanh / Codex · dev-thanh-staff-uat-followup · Staff Cycle 5 follow-up
+
+- [Staff results](../testing/test_evidence/staff/test_report.md#staff-follow-up-on-9bbd7c8c) on 9bbd7c8c. 27 PASS, 1 FAIL, 2 BLOCKED over 30 selected IDs. Both builds, typecheck, 581/581 tests, 17 mapped groups, five developer UAT journeys and 24 viewport checks passed. S57 now redirects. ST-INT-005 passed in isolated PostgreSQL. No application changes.
+- Updated both case registers, Staff report and bug register, system report, QA tracker, development plan and this log. Added 30 result files, 25 masked screenshots and one scan summary.
+- Supabase connector read-only project and login-window checks. Demo logins, report reads and saved Analytics chat via local apps. No shared product, category, order or payment writes. Local category and conversation test transactions rolled back. Stopped local test servers. User approved Analytics AI. Initial 12 days, 145/1000 executions used, USD 0.68 left. Ten provider-bound prompts including one repeat, exact billed executions and credit unknown. No workflow changes.
+- Open BUG-75 after one failed stage-count check and a passing repeat. Preserve BUG-72 Resolved for the independent tester. Complete ST-SEC-003 fixtures and ST-AI-002 with a second Sales Admin. Lead to confirm ST-UI-005. Shared cases and member acceptance are tracked separately.

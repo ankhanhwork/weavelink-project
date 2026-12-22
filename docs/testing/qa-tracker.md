@@ -13,8 +13,8 @@ Thanh / Codex started the [Staff subset](test_report.md#cycle-5-staff-local-chec
 | C5-1 | Revise the test plan and registers for `dev` `4a17a2ec`; map `order-emails` to SYS-AUT-005 | ✅ 2026-12-22 on `dev-ak-test-plan-update` |
 | C5-2 | Assign the tester; freeze the target SHA in the [system report](test_report.md) | 🔄 Staff target recorded 2026-12-22 |
 | C5-3 | Update the outdated scripts ([plan §10](test_plan.md#10-known-gaps-and-outdated-scripts)) | ⬜ |
-| C5-4 | Run the baseline, then the P0 money and access cases | 🔄 2026-12-22 baseline passed, ST-SEC-003 partial, shared money cases pending |
-| C5-5 | Run the remaining new and rewritten cases; retest BUG-56 to BUG-60 and BUG-62 to BUG-71 | 🔄 2026-12-22 ST-INT-006 passed, ST-UI-007 passed on retest (BUG-72 Resolved, independent review pending) |
+| C5-4 | Run the baseline, then the P0 money and access cases | 🔄 2026-12-22 baseline passed again at 9bbd7c8c (581/581). ST-SEC-003 partial including Customer and cross-assignment checks. Shared money cases pending |
+| C5-5 | Run the remaining new and rewritten cases; retest BUG-56 to BUG-60 and BUG-62 to BUG-71 | 🔄 2026-12-22 ST-INT-005/006 and ST-UI-007 passed. BUG-72 Resolved pending independent review. ST-AI-001 failed (BUG-75). ST-AI-002 needs a second Sales Admin. ST-UI-005 awaits scope confirmation. [Staff follow-up](test_evidence/staff/test_report.md#staff-follow-up-on-9bbd7c8c) |
 | C5-6 | Retest BUG-30 and BUG-44 against the owner's answers (spec-sync C-06); BUG-30 still has "30 pieces" text on Home (C-34) | ⬜ |
 | C5-7 | UAT by members, final regression and release review | ⬜ |
 

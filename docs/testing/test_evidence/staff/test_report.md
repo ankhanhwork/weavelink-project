@@ -20,6 +20,16 @@ The seven earlier fixes (BUG-34–38, BUG-40, BUG-50) and five new fixes (BUG-51
 
 ## Staff UAT on 2026-12-22
 
+### Staff follow-up on 9bbd7c8c
+
+**9bbd7c8c · 22 December 2026 · 23:15–23:35 UTC+7.** Developer regression on localhost. 30 selected IDs, 27 PASS, 1 FAIL, 2 BLOCKED. Pass rate 27/28 (96.4%). Execution coverage 28/30 (93.3%). The 20 automated IDs include both builds, the repository suite and its 17 mapped groups. These are overlapping gates, not extra tests. 581/581 tests passed once counted by test. No release decision.
+
+- All five developer UAT journeys passed. [ST-UAT-001](04_uat/ST-UAT-001_staff-orders-login/run-003_2026-12-22/result.md) · [ST-UAT-002](04_uat/ST-UAT-002_sales/run-003_2026-12-22/result.md) · [ST-UAT-003](04_uat/ST-UAT-003_sales-admin/run-003_2026-12-22/result.md) · [ST-UAT-004](04_uat/ST-UAT-004_system-admin/run-003_2026-12-22/result.md) · [ST-UAT-005](04_uat/ST-UAT-005_quote-history/run-005_2026-12-22/result.md). Independent member acceptance and BUG-72 review remain separate.
+- [ST-UI-007](05_ui_accessibility/ST-UI-007_staff-new-screens/run-003_2026-12-22/result.md) passed 24/24 sampled checks at two widths including both S57 redirect destinations. [ST-INT-005](02_integration/ST-INT-005_category-tree/run-001_2026-12-22/result.md) passed with isolated writes and rollback. [SYS-AUT-001](01_automated/SYS-AUT-001_repository-test-suite/run-008_2026-12-22/result.md) contains the mapped results.
+- [ST-AI-001](09_ai/ST-AI-001_analytics-grounding/run-001_2026-12-22/result.md) failed once on stage counts. [BUG-75](bug_report.md#bug-75--analytics-stage-counts--open) remains open despite one successful repeat. [ST-AI-002](09_ai/ST-AI-002_analytics-chat/run-001_2026-12-22/result.md) needs a second live Sales Admin. [ST-SEC-003](06_security/ST-SEC-003_staff-role-matrix/run-002_2026-12-22/result.md) needs additional isolated fixtures. ST-UI-005 still awaits lead confirmation. Shared order, mailbox and release runs are outside this selection.
+
+### Earlier Cycle 5 target
+
 **Cycle 5 · 22:18–22:36 UTC+7** · **5/5 Staff UAT journeys passed in developer regression** at `c29e8ba1`. This is separate from independent member acceptance. ST-INT-006 matched all four reference balances. ST-UI-007 failed at both widths on the S54 design request button (BUG-72). ST-SEC-003 has partial read evidence only. The full matrix requires additional fixtures.
 
 [ST-UAT-001](04_uat/ST-UAT-001_staff-orders-login/run-002_2026-12-22/result.md) · [ST-UAT-002](04_uat/ST-UAT-002_sales/run-002_2026-12-22/result.md) · [ST-UAT-003](04_uat/ST-UAT-003_sales-admin/run-002_2026-12-22/result.md) · [ST-UAT-004](04_uat/ST-UAT-004_system-admin/run-002_2026-12-22/result.md) · [ST-UAT-005](04_uat/ST-UAT-005_quote-history/run-004_2026-12-22/result.md) · [Cycle 5 summary](../../test_report.md#cycle-5-staff-local-checks)
