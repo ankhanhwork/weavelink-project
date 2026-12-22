@@ -8870,3 +8870,10 @@ Verification on the integrated branch: workspace typecheck and production builds
 - apps/staff/src/app/admin/pipeline/case-parts.tsx marks changed inline edits. pipeline.tsx handles concurrent 401s once and preserves the return path. Only the unsaved flag reaches login. No draft contact data is persisted. apps/staff/src/app/globals.css gives the two date inputs the existing solid 3 px outline and keeps the design request grid from widening a 360 px case page to 598 px.
 - Extended tests/e2e/staff-accessibility.e2e.mjs and updated development-plan.md TX-2/TX-3. Chrome on the built localhost:3001 app passed all 7 Staff accessibility cases. Tab reached From and Through at 360 and 1440 px. Real demo logout followed by the normal timer showed the unsaved notice. Reverting before refresh showed only expiry. The browser blocked edit requests and neither new logout case attempted one. Staff build and typecheck passed. npm test passed 560/560. Existing Turbopack product image tracing warning remains.
 - Demo session login/logout and read-only business data via the local app. No schema, workflow, email or Production changes. Release and independent retest of these follow-ups remain pending.
+
+## 2026-12-22 · ak / Claude Code · dev-ak-test-plan-update · Test plan revision 2
+
+- Updated the test plan, both case registers, the app and system test reports, the QA tracker and the development plan to `dev` `4a17a2ec`: screens S51–S59, removed S02 and S32, new features and changed cancellation, ordering and design-publication rules.
+- 21 new cases; SYS-INT-002, SYS-INT-003, SYS-E2E-001, SYS-E2E-002 and ST-UI-005 rewritten (NOT RUN). `order-emails` mapped to SYS-AUT-005 in `tools/aut_cases.mjs`.
+- Checks on the unchanged application code: typecheck, both builds, `npm test` 562/562, `node tools/aut_cases.mjs --check` valid (98 files, 17 cases). No functional case, integration script, database, AI, n8n or deployment use.
+- Remaining: assign a tester for Cycle 5 (test plan §2.1); rewrite the four outdated scripts listed in test plan §10 before running them.
