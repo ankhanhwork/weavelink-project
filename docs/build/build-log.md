@@ -8960,3 +8960,14 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Based on dev aa93efa7. [ST-E2E-003 run-005](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-005_2026-12-22/result.md) records the supplied 21:04–21:21 ICT localhost run by N.A. with Claude Code. Verified both fixes are ancestors of 4a17a2ec. Checked ZIP CRCs, reviewed 34 images and indexed their SHA-256 values in result.md. Stored 30 unique files. The two Playwright images reconstruct the command output. Kept the source ZIP and identifying TXT private.
 - Updated the Staff defect register, case history, app and system reports and development plan. All seven items passed. BUG-56–60 moved to Verified. BUG-37 and BUG-40 retain their status. Sales had no desktop overflow to exercise. The order 401 was simulated.
 - Evidence review only. No new service calls to the apps, n8n, Supabase or AI workflows. Lead closure and release checks remain open. Review the calendar icon and Escape behavior. Track any recurrence of the isolated Sales 503.
+
+## 2026-12-22 22:38 +07:00 · ak / Claude Code · dev-ak-spec-sync-3 · Migration history, assessment fix and merge of dev
+
+- Database (`weavelink-database`, done in a separate session after a backup): the live migration history now matches the 209 repo files; `20261222252000` and `20261222253000` are applied. `20261107013300` was brought into the repo, and two files with a shared number became `20261216041910` and `20261218131000`. This supersedes "NOT applied" in the 22:01 entry.
+- Fixed: assessing, rejecting or reviewing a design request always returned 503 (SQLSTATE 42501), because the lookup read `staff_accounts.user_id` as `weavelink_design_admin`. `design-request-triage.ts` now finds the actor's staff account as `weavelink_auth` first; no new database right. The bug is also on `main` and `dev`. Test: `design-assessment-access`.
+- `supabase/tests/order_refunds.sql`, `payment_reconciliation.sql` and `system_configuration.sql` corrected; the same edits passed on the live database, rolled back.
+- SYS-INT-002 and SYS-INT-003 follow the current flow (no separate digital approval; SYS-INT-002 cancels by pay-then-confirm).
+- Merged `origin/dev` at `542d5631`. Checks after the merge: `npm test` 581/581, both type checks, both builds, data package check, traceability check.
+- Browser journey SYS-E2E-002: run-005 stopped at step 2 (the script expected a retired 20-character rule); run-006 passed steps 1 to 4 and stopped at step 5 on the 503 above. Not rerun after the fix.
+- Not run, on the owner's instruction: SYS-E2E-002 after the fix, SYS-INT-002, SYS-INT-003. The fix has not been checked in a browser.
+- Left in the shared database, synthetic: design request `d18323f4` Submitted (from an interrupted run) and `d5f5e36b` Cancelled, both on the demo Customer.
