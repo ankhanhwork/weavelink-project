@@ -158,7 +158,6 @@ body:has(.admin-shell) .staff-header nav button { min-height: 2.4rem; padding: .
 @media(max-width:1100px){.editor-body{grid-template-columns:1fr;}.editor-preview{position:static;}.editor-preview img{max-width:15rem;}}
 .admin-table td:last-child>a{display:block;margin:.3rem 0;}.row-actions{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem;}.row-actions button{min-height:1.8rem;font-size:.75rem;padding:.35rem .5rem;background:var(--navy-700);color:#fff;border:1px solid var(--navy-700);border-radius:.2rem;}
 /* Standalone request triage shares the staff palette and stacks on phones. */
-.design-triage{max-width:76rem;margin:auto;padding:2rem 1.25rem;color:var(--navy)}.design-triage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.design-triage article{padding:1.25rem;background:white;border:1px solid #c8d3e2;border-top:3px solid #e9ae00;border-radius:.3rem}.design-triage-text{white-space:pre-wrap;overflow-wrap:anywhere}.design-triage dd{margin:.3rem 0 1rem}.design-triage nav{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;margin:1.5rem 0}.design-triage button{min-height:2.75rem;padding:.5rem 1rem}.design-triage a{color:var(--navy-700)}@media(max-width:700px){.design-triage-grid{grid-template-columns:1fr}}
 
 .design-workspace { width: 100%; max-width: 88rem; margin: 0 auto; padding: 2rem clamp(1rem, 3vw, 3rem) 5rem; }
 .design-workspace h1 { margin: .5rem 0; font-size: 2rem; letter-spacing: -.03em; }
@@ -184,13 +183,13 @@ input, select, textarea { border-radius: .5rem; }
 .staff-header { box-shadow: 0 4px 18px #0c285410; }
 .admin-sidebar { background: linear-gradient(180deg, #102d59, #0b2144); }
 .admin-products { max-width: 96rem; }
-.admin-table-wrap, .product-editor fieldset, .design-workspace article, .design-triage article { border-radius: .65rem; box-shadow: 0 8px 28px #10234a0b; }
+.admin-table-wrap, .product-editor fieldset, .design-workspace article { border-radius: .65rem; box-shadow: 0 8px 28px #10234a0b; }
 .admin-table thead th { position: sticky; top: 0; z-index: 1; }
 .admin-table tbody tr { transition: background-color 120ms ease; }
 .admin-table tbody tr:hover { background: #f3f7fc; }
 .admin-badge { border-radius: 999px; }
 .admin-filters input, .admin-filters select, .product-editor input, .product-editor select, .design-workspace input, .design-workspace select, .design-workspace textarea { border-radius: .5rem; }
-.design-workspace button, .product-editor button, .admin-filters button, .design-triage button { border-radius: .5rem; }
+.design-workspace button, .product-editor button, .admin-filters button { border-radius: .5rem; }
 :focus-visible { outline: 3px solid var(--navy-700); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
 
@@ -257,7 +256,6 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
 :is(.staff-toolbar, .staff-header) .staff-account-menu .store-account-dropdown :is(a, button):hover { background: var(--surface); }
 .staff-main-column > main { width: 100%; max-width: 100%; min-height: calc(100vh - 4.25rem); margin: 0; padding: 2rem clamp(1rem,3vw,2.5rem) 4rem; }
 .staff-main-column .admin-products { max-width: 100%; padding: 2rem clamp(1rem,3vw,2.5rem) 4rem; }
-.staff-main-column .design-triage { max-width: none; padding: 2rem clamp(1rem,3vw,2.5rem) 4rem; }
 .staff-main-column .design-workspace { max-width: none; padding: 2rem clamp(1rem,3vw,2.5rem) 4rem; }
 .staff-main-column h1 { margin: .4rem 0 1.2rem; color: var(--text); font-size: clamp(1.8rem,3vw,2.35rem); letter-spacing: -.035em; }
 .staff-main-column h2 { color: #203756; }
@@ -700,9 +698,6 @@ body:has(.staff-app-shell) > .staff-header { display: none; }
 .staff-planning-table td, .staff-planning-table th { overflow-wrap: normal; word-break: normal; }
 .staff-planning-table th, .staff-planning-table td a, .staff-planning-table td:has(> .staff-status-chip) { white-space: nowrap; }
 /* Design-request cards: labels read as labels. */
-.design-triage dl { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: .8rem 0 0; font-size: .85rem; }
-.design-triage dt { color: var(--muted); }
-.design-triage dd { margin: 0; font-weight: 600; }
 /* Language toggle (EN/VN). */
 .language-toggle { display: inline-flex; flex-shrink: 0; padding: 2px; border: 1px solid var(--border); border-radius: 999px; background: #fff; }
 .language-toggle button { min-height: 2rem; min-width: 2.6rem; padding: 0 .6rem; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: .75rem; font-weight: 800; letter-spacing: .04em; }
@@ -781,7 +776,7 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
   .staff-main-column h1 { font-size: 1.65rem; letter-spacing: -.02em; }
   .staff-main-column .admin-eyebrow, .staff-orders > p:first-child { color: var(--muted); font-size: .78rem; font-weight: 600; }
   /* Cards: one soft style for every panel */
-  .staff-order-card, .admin-table-wrap, .design-triage article, .sales-pipeline form, .pipeline-lead-card, .staff-payments-filters, .detail-panel, .product-editor fieldset, .login-card { border: 1px solid #e6eaf1 !important; border-radius: .85rem !important; background: #fff; box-shadow: 0 1px 2px #10234a0a, 0 4px 16px #10234a06 !important; }
+  .staff-order-card, .admin-table-wrap, .sales-pipeline form, .pipeline-lead-card, .staff-payments-filters, .detail-panel, .product-editor fieldset, .login-card { border: 1px solid #e6eaf1 !important; border-radius: .85rem !important; background: #fff; box-shadow: 0 1px 2px #10234a0a, 0 4px 16px #10234a06 !important; }
   .pipeline-column { border-radius: .85rem; background: #eef2f8; border: 0; }
   /* Tables */
   .admin-table thead th, table[data-cards] thead th, .staff-planning-table thead th { background: #f8fafc; color: var(--muted); font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid #e6eaf1; }
@@ -980,10 +975,6 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
   .is-collapsed .staff-sidebar nav a[aria-current=page]::before { left: -.6rem; }
 }
 
-.staff-accounts-card .provider-reference { min-inline-size: 0; margin: 0; }
-.provider-reference input:not([type="checkbox"]) { width: 100%; min-width: 0; }
-.staff-accounts-card .provider-remove { display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; }
-.provider-remove input[type="checkbox"] { width: 1.125rem; height: 1.125rem; min-height: 0; margin: 0; }
 /* Order detail: phased progress tracker. */
 .order-progress { margin: 1.25rem 0 1.5rem; padding: 1.25rem 1.5rem 1.5rem; border: 1px solid #e1e7f0; border-radius: .75rem; background: #fff; box-shadow: 0 8px 28px #10234a0b; }
 .order-progress-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(10rem, 18rem) auto; align-items: center; gap: 1.25rem; margin-bottom: 1.25rem; }
@@ -1190,7 +1181,7 @@ html[lang=vi] h1, html[lang=vi] h2, html[lang=vi] h3 { line-height: 1.3; letter-
 .pe-suffix:focus-within b { border-color: var(--navy-700, #15345f); }
 
 /* Keep keyboard focus visible inside scrolling containers. */
-.staff-app-shell :is([role=region][tabindex="0"], select):focus-visible,
+.staff-app-shell :is([role=region][tabindex="0"], select, .s36-pop input[type=date]):focus-visible,
 .staff-app-shell iframe.staff-template-pdf:is(:focus, [data-focused]) {
   outline: 3px solid #1859a5 !important;
   outline-offset: -3px;
@@ -1346,10 +1337,6 @@ select::-ms-expand { display: none; }
   /* Fields with a leading icon (Analytics filters) keep room for it after the phone select padding reset. */
   :root body svg ~ select:not([multiple]):not([size]) { padding-left: 38px !important; }
 }
-/* Design request cards (grid view): breathing room between facts and actions, and between actions. */
-.staff-app-shell .design-triage-grid article dl { margin: .75rem 0 0; }
-.staff-app-shell .design-triage-grid article > button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 2.6rem; margin: .5rem 0 0; text-align: center; }
-.staff-app-shell .design-triage-grid article > dl + button { margin-top: 1rem; }
 
 .status-badge.tone-muted { background: #eef0f3; color: #5b6472; }
 .status-badge.tone-ship { background: #dcf3f3; color: #0f5f63; }
@@ -2790,6 +2777,8 @@ p.cd-block.cd-empty{margin:0;padding:1rem}
   background-position:right .3rem center!important;background-size:.65rem .65rem!important;font-size:.8rem!important;font-weight:600}
 :root body .pipeline-case-page select.cd-select:not([multiple]):not([size]):hover{border-color:#cbd5e1;background-color:#f1f5f9}
 /* Design request table and its compact detail */
+.pipeline-case-page .cd-block:has(> .cd-drow){min-width:0;overflow-x:auto}
+.pipeline-case-page .cd-drow{min-width:46rem}
 .sales-pipeline .cd-drow{display:grid;grid-template-columns:6.5rem minmax(0,1fr) 8rem 3rem 5.5rem 9rem;align-items:center;gap:.6rem;cursor:pointer}
 .sales-pipeline div.cd-drow:not(.is-head){padding:.25rem .5rem;font-size:.82rem}
 .sales-pipeline div.cd-drow:not(.is-head):hover{background:#f1f5f9}

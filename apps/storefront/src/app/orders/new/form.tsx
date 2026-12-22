@@ -25,6 +25,8 @@ class QuoteError extends Error{fields:Record<string,string>;constructor(message:
 async function requestQuote(body:Details,journey:string|null){
   const r=await fetch("/api/orders/quote",{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":crypto.randomUUID(),...(journey?{"X-WeaveLink-Journey":journey}:{})},body:JSON.stringify(body)}),b=await r.json();
   if(!r.ok)throw new QuoteError(problem(b.error?.code),b.error?.field_errors??{});
+  // Back from the quote reopens this form with the quote's own inputs instead of an empty one.
+  const here=new URL(location.href);here.searchParams.set("quote_id",b.quote_id);history.replaceState(history.state,"",here);
   const keep=journey?`&journey_id=${encodeURIComponent(journey)}`:"";
   location.assign(b.batch_eligible?`/orders/merge?design_id=${b.design_id}&quote_id=${b.quote_id}${keep}`:`/orders/summary?quote_id=${b.quote_id}${keep}`);
 }

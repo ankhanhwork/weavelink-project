@@ -33,7 +33,7 @@ async function checkLayout(page, target, axis) {
 
 async function withSession(page, role, check) {
   page.setDefaultTimeout(25000);
-  const row = readFileSync(new URL("../../weavelink-guideline.md", import.meta.url), "utf8")
+  const row = readFileSync(new URL("../../docs/weavelink-guideline.md", import.meta.url), "utf8")
     .split(/\r?\n/).map(line => line.split("|").map(cell => cell.trim())).find(cells => cells[2] === role);
   const login = await page.request.post(origin + "/api/auth/login", { headers, data: { email: row[3], password: row[4] } });
   expect(login.status()).toBe(200);
@@ -91,6 +91,64 @@ test("Sales Admin can navigate catalog, filters and contract previews with the k
     expect(detailRequests).toBe(0);
   });
 });
+
+test("Analytics date fields have a solid keyboard outline at both widths", async ({ page }) => {
+  await withSession(page, "Sales Admin", async () => {
+    const trigger = await visit(page, "/admin/analytics", ".s36-dates summary");
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 800 });
+      await trigger.focus();
+      await page.keyboard.press("Enter");
+      const fields = page.locator(".s36-pop input[type=date]");
+      await expect(fields).toHaveCount(2);
+      for (const field of await fields.all()) {
+        // A native date control has several tab stops, depending on the browser.
+        for (let i = 0; i < 6 && !await field.evaluate(el => el === document.activeElement); i++) {
+          await page.keyboard.press("Tab");
+        }
+        await expect(field).toBeFocused();
+        await expect(field).toBeInViewport({ ratio: 1 });
+        await expect(field).toHaveCSS("outline-style", "solid");
+        await expect(field).toHaveCSS("outline-width", "3px");
+        await expect(field).toHaveCSS("outline-color", "rgb(24, 89, 165)");
+      }
+      await page.keyboard.press("Escape");
+      await expect(fields.first()).toBeHidden();
+    }
+  });
+});
+
+for (const changed of [true, false]) {
+  test(`Case refresh after logout with a ${changed ? "changed" : "reverted"} phone draft`, async ({ page }) => {
+    await withSession(page, "Sales Admin", async () => {
+      let writes = 0;
+      await page.route("**/api/sales/pipeline**", route => {
+        if (route.request().method() === "GET") return route.continue();
+        writes++;
+        return route.abort();
+      });
+      const link = await visit(page, "/admin/pipeline?view=list", ".pipeline-link");
+      await link.click();
+      await page.getByTitle("Edit phone", { exact: true }).click();
+      const before = new URL(page.url());
+      const input = page.getByRole("textbox", { name: "phone", exact: true });
+      const original = await input.inputValue();
+      await input.fill(original + "1");
+      if (!changed) await input.fill(original);
+      // Revoke this browser's session without blurring the field or pressing Save.
+      expect((await page.request.post(origin + "/api/auth/logout", { headers })).ok()).toBe(true);
+      if (!changed) await page.evaluate(() => window.dispatchEvent(new Event("lead:refresh")));
+      await page.waitForURL("**/staff/login?**", { timeout: 25000 });
+      const params = new URL(page.url()).searchParams;
+      expect(params.get("return_to")).toBe(before.pathname + before.search);
+      expect(writes).toBe(0);
+      expect(params.get("reason")).toBe(changed ? "unsaved" : "expired");
+      await expect(page.locator('.staff-login [role="alert"]')).toHaveText(changed
+        ? "Your session has ended. Your changes were not saved. Sign in again."
+        : "Your session has ended. Sign in again.");
+    });
+  });
+}
 
 for (const role of ["Sales", "Sales Admin"]) {
   test(`${role} can scroll the pipeline and understands an expired session`, async ({ page }) => {

@@ -9,14 +9,14 @@
 | Belongs to module | [MFG-04](../specs/spec-MFG-04.md) |
 | Route | `/` |
 | Mockup image | img/S01-01-home-page.png |
-| Status | Resolved implementation specification; synced with the website 2026-12-22; spec sync 2 (2026-12-22, Claude for Long): minimum 10 (C-06), 3D T-shirt and studio models, belief arrows, phone menu |
+| Status | Resolved implementation specification; synced with the website 2026-12-22; spec sync 2 (2026-12-22, Claude for Long): minimum 10 (C-06), 3D T-shirt and studio models, belief arrows, phone menu; owner answers 2026-12-22 (C-07) |
 
 
 ## 1. Purpose
 
-**Shown when:** Anyone opens `/` on the storefront. The Home page is a bilingual (English / Vietnamese, from the header language toggle) storytelling page, concept "One Thread", that introduces Dony and leads the visitor to the catalogue (S14) or to Contact (S03). Its text, facts, reviews, project list and contacts are fixed content in the website (`apps/storefront/src/app/home/content.ts`, `copy.ts`); photos come from Dony's own site (garment.dony.vn) with Dony's permission. The page does not query products, prices or any account data.
+**Shown when:** Anyone opens `/` on the storefront. The Home page is a bilingual (English / Vietnamese, from the header language toggle) storytelling page, concept "One Thread", that introduces Dony and leads the visitor to the catalogue (S14) or to Contact (S03). Its text, facts, reviews and project list are fixed content in the website (`apps/storefront/src/app/home/content.ts`, `copy.ts`); photos come from Dony's own site (garment.dony.vn) with Dony's permission. The phone, address and email come from System configuration (S49), with built-in fallback values when the configuration cannot be read; other contact content is fixed. The page does not query products, prices or any account data.
 
-The shared storefront header (brand, Home / Catalog / Contact, plus My designs and My orders when signed in, language toggle, account menu with sign-in or the user's menu and notifications; the signed-in links follow the session checked in the browser, and on phones up to 700 px wide a signed-in Customer's links fold into a "Main menu" button that closes on Escape or a click outside) and the footer (company name, address and phone from system configuration, Product catalog and Contact us links) frame every storefront page. The Dony AI chat button (S14 §Dony AI) floats on every storefront page.
+The shared storefront header (brand, Home / Catalog / Contact, plus My designs and My orders when signed in, language toggle, account menu with sign-in or the user's menu and notifications; the signed-in links follow the session checked in the browser, and on phones up to 700 px wide a signed-in Customer's links fold into a "Main menu" button that closes on Escape or a click outside) and the footer (company name, and address, phone and public email from system configuration, Product catalog and Contact us links) frame every storefront page. The Dony AI chat button (S14 §Dony AI) floats on every storefront page.
 
 **The user leaves this screen when:** They follow a call to action (S14 or S03) or a header/footer link.
 
@@ -38,8 +38,8 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | 6 | 02 Inside the factory | Section | Torn-paper chapter break, "Your order never leaves Dony's hands.", example order and a numbered workflow of Dony's floors with facts ("Orders from 10 pieces"), embroidery badges ("From 10 pieces") | Yes | Fixed content. |
 | 7 | Proof | Section | Google Maps rating (score and review count), customer review field (original language shown on request), Recognition with Dony's certificate photos | Yes | Fixed content; no live review fetch. |
 | 8 | 03 Who we sew for | Carousel | Curved carousel of real projects (Partner today / Past client), previous/next and drag | Yes | Keyboard operable. |
-| 9 | Make yours (studio) | Interactive demo | 1 · Garment (9 garments, drawn from the same 3D models as S22, with the Design photo as poster while loading and as fallback), 2 · Fabric colour (Navy, White, Black), 3 · Logo: the "DONY logo (demo)" only, with Logo position where the garment has more than one (Chest / Centre chest); preview summary "{garment} in {colour} with the DONY logo · {position}"; link "Design a uniform with your logo" → `/catalog` | Yes | The visitor cannot upload a logo here (removed 2026-12-22); their own logo is added in S20 after choosing a product. Loaded when the visitor scrolls near. The lead text still says "from 30 pieces" (see open question 2). |
-| 10 | Next step cards | Links | "01 · Design it yourself — Choose from the catalogue" → `/catalog`; "02 · Let Dony help — Talk to the uniform team" with the first hotline → `/contact` | Yes | Public routes. |
+| 9 | Make yours (studio) | Interactive demo | 1 · Garment (9 garments, drawn from the same 3D models as S22, with the Design photo as poster while loading and as fallback), 2 · Fabric colour (Navy, White, Black), 3 · Logo: the "DONY logo (demo)" only, with Logo position where the garment has more than one (Chest / Centre chest); preview summary "{garment} in {colour} with the DONY logo · {position}"; link "Design a uniform with your logo" → `/catalog` | Yes | The visitor cannot upload a logo here (removed 2026-12-22); their own logo is added in S20 after choosing a product. Loaded when the visitor scrolls near. The lead text says "from 10 pieces". |
+| 10 | Next step cards | Links | "01 · Design it yourself — Choose from the catalogue" → `/catalog`; "02 · Let Dony help — Talk to the uniform team" with the public phone number → `/contact` | Yes | Public routes. |
 
 ## 4. States
 
@@ -49,7 +49,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | Reduced motion | Sections appear without scroll-driven animation. | `prefers-reduced-motion` |
 | Signed in | Same page; the header adds My designs, My orders and the account menu. | Customer session |
 
-The page has no data request that can fail; images load lazily.
+If the configuration cannot be read, the fallback contacts are shown; images load lazily.
 
 ## 5. Interactions and navigation
 
@@ -68,7 +68,7 @@ Portal: Guest and all authenticated roles. Route: `/`.
 | Rule ID | Rule | Source |
 |---|---|---|
 | SR-001 | The page shows no product price, stock, order or account data. | MFG-04 FR-001 |
-| SR-002 | Contacts on this page are fixed content (`home/content.ts`); the footer uses the configured company contacts (MFG-12). See spec-sync C-07. | Implementation |
+| SR-002 | The phone, address and email on this page and in the footer come from System configuration (S49); an empty public email hides it, and built-in fallback values are shown when the configuration cannot be read. Opening hours, social links, Zalo, map, website, the additional overseas phone and secondary emails with their labels are fixed page content. | MFG-12; owner answers 2026-12-22 (C-07) |
 | SR-003 | The studio shows only the DONY demo logo; it has no logo upload, so no visitor file is read or sent. | Implementation |
 | SR-004 | Use only Dony's own photos and facts; do not invent company facts. | Project baseline |
 
@@ -95,7 +95,7 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
 | 1 | No unresolved screen behavior questions remain; routes, fields, permissions, and defaults are resolved in this specification and its linked module requirements. | No | Resolved |
-| 2 | The "Make yours" lead text (EN and VI) still says the minimum is 30 pieces, while the hero, factory facts and Contact now say 10 (owner answer to C-06). Fix the wording to 10? | No | Open |
+| 2 | The "Make yours" lead text (EN and VI) still says the minimum is 30 pieces, while the hero, factory facts and Contact now say 10 (owner answer to C-06). Fix the wording to 10? | No | Closed 2026-12-22: the text now says 10 (spec-sync C-34) |
 
 ## Completion checklist
 

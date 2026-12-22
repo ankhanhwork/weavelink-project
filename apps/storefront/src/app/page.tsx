@@ -2,7 +2,8 @@ import "./home/story.css";
 import { Fragment } from "react";
 import { cookies } from "next/headers";
 import { LANG_COOKIE, toLang } from "@weavelink/auth/language";
-import { contact, facts, rating } from "./home/content";
+import { facts, rating } from "./home/content";
+import { companyContacts, displayPhone } from "../lib/company-contacts";
 import { copy } from "./home/copy";
 import { OutfitDisplay } from "./home/outfit-display";
 import { ReviewField } from "./home/review-field";
@@ -81,6 +82,7 @@ const badges = [
 
 export default async function Home() {
   const lang = toLang((await cookies()).get(LANG_COOKIE)?.value), vi = lang === "vi", t = copy(lang), f = facts(lang);
+  const { phone } = await companyContacts();
   const steps = [...f.floors].reverse();
   return <main data-no-translate className="story font-[family-name:var(--font-sans)] text-ink">
     <StoryMotion /><ChapterRail lang={lang} />
@@ -248,7 +250,7 @@ export default async function Home() {
             <span className="font-mono text-sm tracking-[.14em] text-thread uppercase">02 · {t.end.contact.kicker}</span>
             <span className="text-3xl font-extrabold tracking-[-.025em]">{t.end.contact.title}</span>
             <span className="max-w-md leading-relaxed text-paper/85">{t.end.contact.text}</span>
-            <span className="text-paper/85"><strong className="text-xl text-paper">{contact.phones[0].display}</strong> · {t.end.contact.hotline}</span>
+            {phone && <span className="text-paper/85"><strong className="text-xl text-paper">{displayPhone(phone)}</strong> · {t.end.contact.hotline}</span>}
             <span className="mt-4 inline-flex min-h-12 w-fit items-center gap-2 rounded-full bg-paper px-6 font-extrabold text-dony transition-colors group-hover:bg-thread group-hover:text-ink">{t.end.contact.cta} <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></span>
           </a>
         </div>

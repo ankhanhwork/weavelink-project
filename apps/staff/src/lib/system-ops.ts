@@ -9,16 +9,11 @@ import {POLICY_VERSION} from "../../../../packages/domain/production/planning.ts
 
 // S49/S50 (MFG-12, reopened 2026-11-11). Backup/restore is not offered: the current Supabase plan has no point-in-time recovery.
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers});
-// Provider credentials remain in their provider environments. S49 reports stored bindings only.
-const providers=(refs:{smtp?:boolean;vnpay?:boolean}={})=>[
-  {key:"smtp",label:"SMTP reference",status:refs.smtp?"Reference configured":"Not configured"},
-  {key:"vnpay",label:"VNPay reference (simulated payments)",status:refs.vnpay?"Reference configured":"Not configured"},
-];
 const policies=()=>({policy_version:POLICY_VERSION,flexible_incentive:"min(floor(merchandise subtotal × 5%), 250,000 VND); standard batching adds no incentive",
   waiting:"Up to 7 Monday–Friday waiting days, then 8–14 production working days (15–21 at full wait); the readiness date is day 1, weekend readiness rolls forward; nothing starts automatically at expiry"});
 
 export async function readConfiguration(request:Request){try{
-  return await asSystemAdmin(request,async(client,actor)=>{const config=(await client.query("select app_private.system_config_read($1) r",[actor])).rows[0].r;return json({...config,providers:providers(config.references),policies:policies(),
+  return await asSystemAdmin(request,async(client,actor)=>{const config=(await client.query("select app_private.system_config_read($1) r",[actor])).rows[0].r;delete config.references;return json({...config,policies:policies(),
     backup:{available:false,reason:"Backups and restore are not available: the current Supabase plan has no point-in-time recovery (MFG-12 FR-003–005)."}});});
 }catch(e){return staffError(e);}}
 
@@ -36,13 +31,10 @@ export function configValues(input:Record<string,unknown>){
     if(typeof shipping!=="number"||!Number.isSafeInteger(shipping)||shipping<0||shipping>9999999999)errors.shipping_vnd="Enter a whole amount from 0 to 9,999,999,999 VND.";
     else extra.shipping_vnd=shipping;
   }
-  for(const provider of ["smtp","vnpay"]){
-    const key=provider+"_secret_reference";
-    if(!(key in input))continue;
-    const reference=input[key];
-    if(reference===null)extra[key]=null;
-    else if(typeof reference==="string"&&new RegExp("^WEAVELINK_"+provider.toUpperCase()+"_REF_[A-Z][A-Z0-9_]{0,39}$").test(reference)&&process.env[reference])extra[key]=reference;
-    else errors[key]="Choose an existing environment reference for this provider.";
+  if("company_email" in input){
+    const email=typeof input.company_email==="string"?input.company_email.trim():input.company_email;
+    if(!(email===null||email===""||(typeof email==="string"&&email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))))errors.company_email="Enter an email such as name@company.com.";
+    else extra.company_email=email||null;
   }
   if(Object.keys(errors).length)throw fail(422,"INVALID_INPUT",errors);
   return {...extra,design_service_fee_vnd:Number(fee),company_phone:phone||null,company_address:address||null};
@@ -51,7 +43,7 @@ export function configValues(input:Record<string,unknown>){
 export async function saveConfiguration(request:Request){try{
   if(!sameOrigin(request.headers.get("origin"),originFor("Staff")))throw new ProductError(403,"ORIGIN_DENIED","This request is not allowed.");
   let b:Record<string,unknown>;try{b=await readBody(request);}catch{throw new ProductError(400,"MALFORMED_REQUEST","Send a valid JSON request.");}
-  const fields=["shipping_vnd","smtp_secret_reference","vnpay_secret_reference","design_service_fee_vnd","company_phone","company_address"];
+  const fields=["shipping_vnd","design_service_fee_vnd","company_phone","company_email","company_address"];
   if(Object.keys(b).some(k=>!["expected_version","values","current_password"].includes(k))||!b.values||typeof b.values!=="object"||Array.isArray(b.values)||Object.keys(b.values).some(k=>!fields.includes(k)))throw fail(422,"INVALID_INPUT");
   if(!Number.isSafeInteger(b.expected_version)||Number(b.expected_version)<1)throw fail(422,"INVALID_INPUT",{expected_version:"Reload the configuration."});
   const values=configValues(b.values as Record<string,unknown>),password=typeof b.current_password==="string"?b.current_password:"";

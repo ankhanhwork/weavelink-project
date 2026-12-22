@@ -45,7 +45,7 @@ export function safeReturnTo(value: unknown, portal: Portal): string {
     const pipelineOk=!!caseRoute&&(!caseRoute[2]||uuid.test(caseRoute[2]))&&once(caseParams)
       &&["lead","case","order","owner"].every(key=>!q.has(key)||uuid.test(q.get(key)??""))
       &&["awaiting","due_missing"].every(key=>!q.has(key)||q.get(key)==="1")
-      &&(!q.has("model")||["b2b","b2b2c","b2c","unclassified","BusinessBuyer","ResellerShop","Individual","Unclassified"].includes(q.get("model")??""))
+      &&(!q.has("model")||["b2b","b2c","unclassified","BusinessBuyer","Individual","Unclassified"].includes(q.get("model")??""))
       &&(!q.has("view")||["board","list"].includes(q.get("view")??""))
       &&(!q.has("page")||/^[1-9]\d{0,4}$/.test(q.get("page")??""))
       &&["from","to"].every(key=>!q.has(key)||/^\d{4}-\d{2}-\d{2}$/.test(q.get(key)??""))
@@ -94,13 +94,14 @@ export function safeReturnTo(value: unknown, portal: Portal): string {
     }
     if(url.origin==="https://return.example.invalid"&&!url.hash&&url.pathname==="/design-requests/new"&&[...url.searchParams.keys()].length===1&&url.searchParams.getAll("product_id").length===1&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.searchParams.get("product_id")??""))return url.pathname+url.search;
     if(url.origin==="https://return.example.invalid"&&url.pathname==="/designs/new"&&!url.hash){
-      const keys=["product_id","design_id","return_to","mode","dialog","asset_id"];
+      const keys=["product_id","design_id","return_to","mode","dialog","asset_id","material","color"];
       const mode=url.searchParams.get("mode"),dialog=url.searchParams.get("dialog"),asset=url.searchParams.get("asset_id");
       const removalLink=dialog==="remove-background"&&url.searchParams.has("design_id")&&(mode===null||mode==="design")&&
         /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(asset??"");
       if([...url.searchParams.keys()].every(k=>keys.includes(k)&&url.searchParams.getAll(k).length===1)&&
         /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.searchParams.get("product_id")??"")&&
         (mode===null||["design","mockups","try-on"].includes(mode))&&
+        ["material","color"].every(k=>(url.searchParams.get(k)?.length??0)<=120)&&
         ((dialog===null&&asset===null)||removalLink)&&
         (!url.searchParams.has("design_id")||/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(url.searchParams.get("design_id")??""))&&
         (!url.searchParams.has("return_to")||safeReturnTo(url.searchParams.get("return_to"),portal)===url.searchParams.get("return_to")))return url.pathname+url.search;

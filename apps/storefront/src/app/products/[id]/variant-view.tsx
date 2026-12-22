@@ -8,7 +8,7 @@ import {Turntable} from "./turntable";
 export type Variant={material:string;color:string;hex?:string};
 export const VARIANT_EVENT="weavelink-variant";
 export function announceVariant(v:Variant){window.dispatchEvent(new CustomEvent<Variant>(VARIANT_EVENT,{detail:v}));}
-function useVariant(){const [v,setV]=useState<Variant>();useEffect(()=>{const on=(e:Event)=>setV((e as CustomEvent<Variant>).detail);window.addEventListener(VARIANT_EVENT,on);return()=>window.removeEventListener(VARIANT_EVENT,on);},[]);return v;}
+export function useVariant(){const [v,setV]=useState<Variant>();useEffect(()=>{const on=(e:Event)=>setV((e as CustomEvent<Variant>).detail);window.addEventListener(VARIANT_EVENT,on);return()=>window.removeEventListener(VARIANT_EVENT,on);},[]);return v;}
 
 // Owner request 2026-11-24: every material × colour photo is listed; clicking one selects that material and colour, and picking a material/colour highlights its photo.
 export const SELECT_EVENT="weavelink-variant-select";
@@ -49,11 +49,12 @@ export function ModelPhotos({name,images,lang}:{lang:"vi"|"en";name:string;image
 
 export function StickySummary({materialNames,name,thumb,price,sizes,customizeHref,lang}:{lang:"vi"|"en";materialNames:Record<string,string>;name:string;thumb:string|null;price:string|null;sizes:string[];customizeHref:string}){
   const v=useVariant(),[show,setShow]=useState(false);
+  const customize=v?`${customizeHref}&${new URLSearchParams({material:v.material,color:v.color})}`:customizeHref;
   useEffect(()=>{const target=document.getElementById("product-name");if(!target)return;const o=new IntersectionObserver(([e])=>setShow(!e.isIntersecting&&e.boundingClientRect.top<0));o.observe(target);return()=>o.disconnect();},[]);
   return <div className={`detail-sticky${show?" is-shown":""}`} aria-hidden={!show}>
     <div className="detail-sticky-product">{thumb&&<img src={thumb} alt=""/>}<div><strong>{name}</strong>{price&&<span>{lang==="vi"?"Từ":"From"} {price}</span>}</div></div>
     {v&&<div className="detail-sticky-group"><small>{lang==="vi"?"Màu sắc":"Colour"}</small><span className="detail-sticky-colour"><i style={{background:v.hex??"#ddd"}}/>{colourLabel(v.color,lang)}</span><small>{materialNames[v.material]??v.material}</small></div>}
     <div className="detail-sticky-group"><small>{lang==="vi"?'Kích cỡ':'Sizes'}</small><span>{sizes.join(" · ")}</span><a href="#size-guide">{lang==="vi"?'Bảng size':'Size guide'}</a></div>
-    <a className="detail-sticky-cta" href={customizeHref} tabIndex={show?0:-1}>{lang==="vi"?'Tùy chỉnh và nhận báo giá':'Customize & get a quote'}</a>
+    <a className="detail-sticky-cta" href={customize} tabIndex={show?0:-1}>{lang==="vi"?'Tùy chỉnh và nhận báo giá':'Customize & get a quote'}</a>
   </div>;
 }

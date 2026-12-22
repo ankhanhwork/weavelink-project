@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-03` |
 | Module name | Dony Staff Accounts |
-| Spec version | v1.3 (synced with website 2026-12-22) |
+| Spec version | v1.3 (synced with website 2026-12-22); owner answers 2026-12-22 (C-03) |
 | Author (team member) | Group B |
 | Date | 2026-09-23 |
 | Status | Final Group B demo specification; client operating approval not claimed |
@@ -54,7 +54,7 @@ Dony is one made-to-order garment factory. A company buying uniforms (Business B
 1. The confirmation view identifies the employee by work email, roles and status, lists open-work counts and requires the System Admin to type the employee's work email; a mismatch returns 422 `CONFIRMATION_MISMATCH`.
 2. An employee with active customer assignments, design requests, orders, payment reconciliation or production exceptions must have that work reassigned or resolved first.
 3. Successful removal is a soft delete, revokes sessions and preserves historical records.
-4. Deleting a Dony employee never deletes a Customer, Business Buyer, Individual buyer, legacy Reseller Shop record, design, contract or order.
+4. Deleting a Dony employee never deletes a Customer, Business Buyer, Individual buyer, design, contract or order.
 
 ### US-4 (Could): Manage Dony staff accounts
 
@@ -151,7 +151,7 @@ sequenceDiagram
 | BR-004 | Public registration creates only a Customer identity; an internal role requires a System Admin invitation. | Prevent privilege self-enrolment. |
 | BR-005 | The last active System Admin is protected and operational work must be reassigned before staff suspension or removal. | Preserve continuity and accountability. |
 | BR-006 | Deletion is soft; sessions are revoked and historical assignments, actions and business records remain. | Preserve audit and transaction history. |
-| BR-007 | A Customer account (Business Buyer, Individual buyer or legacy Reseller Shop) is customer data and cannot be created, activated, suspended or deleted through MFG-03; the System Admin sees it read-only. | Keep account administration aligned with Dony's business model. |
+| BR-007 | A Customer account (Business Buyer or Individual buyer) is customer data and cannot be created, activated, suspended or deleted through MFG-03; the System Admin sees it read-only. | Keep account administration aligned with Dony's business model. |
 
 ## 6. Key entities (mandatory)
 
@@ -185,7 +185,7 @@ sequenceDiagram
 
 - Dony is the only manufacturer and system operator represented by WeaveLink.
 - A Business Buyer orders made-to-order uniforms or garments for internal use.
-- An Individual buyer orders garments for personal use. Reseller Shop is no longer offered for new records since 2026-12-17; older records keep the label.
+- An Individual buyer orders garments for personal use.
 - Legal, organization and contact values used in the classroom demo are fictional samples.
 - Sales Admin owns the operational order path; System Admin manages staff accounts and system operations. Full MFG-03 is released in the current website.
 

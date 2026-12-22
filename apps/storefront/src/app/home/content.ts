@@ -96,21 +96,21 @@ const vi: typeof en = {
 export const facts = (lang: Lang) => (lang === "vi" ? vi : en);
 
 // Contact details, checked against dony.vn/lien-he, dongphuc.dony.vn, garment.dony.vn/contact and Google Maps.
+// The public phone, email and address come from System configuration (lib/company-contacts.ts).
 export const contact = {
-  address: { en: "F5/2B Liên Ấp 2-6, Vĩnh Lộc, Bình Chánh, Ho Chi Minh City", vi: "F5/2B Liên Ấp 2-6, Vĩnh Lộc, Bình Chánh, TP. Hồ Chí Minh" },
   hours: { en: "Monday–Saturday, 8:00–18:00", vi: "Thứ Hai – Thứ Bảy, 8:00–18:00" },
   map: "https://maps.app.goo.gl/2NzhLwSha6f2FrBo6",
   mapQuery: "F5/2B Liên Ấp 2-6, Vĩnh Lộc, Bình Chánh, Hồ Chí Minh",
   // Google place id (cid) of Dony's listing "CHI NHÁNH CÔNG TY TNHH DONY VIỆT NAM", 2B Liên ấp 2-6, Vĩnh Lộc A, Bình Chánh,
   // which the `map` link above opens (ftid 0x2e6955f144a44d41:0x25a6d1145cf083e1, checked 21 Dec 2026).
   placeCid: "2713085710926119905",
+  mainPhone: { en: "Uniform hotline · Zalo", vi: "Đồng phục · Zalo" },
   phones: [
-    { label: { en: "Uniform hotline · Zalo", vi: "Đồng phục · Zalo" }, number: "0902977756", display: "0902 977 756" },
     { label: { en: "Hotline · Zalo", vi: "Hotline · Zalo" }, number: "0901893234", display: "0901 893 234" },
     { label: { en: "Export · WhatsApp", vi: "Xuất khẩu · WhatsApp" }, number: "0985310123", display: "098 531 0123" },
   ],
+  mainEmail: { en: "Uniform orders", vi: "Đơn đồng phục" },
   emails: [
-    { label: { en: "Uniform orders", vi: "Đơn đồng phục" }, address: "dongphuc@dony.vn" },
     { label: { en: "Export", vi: "Xuất khẩu" }, address: "info@dony.vn" },
   ],
   zalo: "https://zalo.me/0902977756",

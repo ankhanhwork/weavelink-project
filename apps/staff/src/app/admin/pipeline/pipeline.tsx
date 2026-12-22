@@ -1,7 +1,7 @@
 "use client";
 import {CaseDialog,CaseTabs,EditText,initialTab,Properties,StageTrack,type OrderSlots,type Step} from "./case-parts";
 import {QuoteHistory,useQuoteRequests} from "./quote-cards";
-import {BOARD,nextStep,type StepFacts} from "../../../lib/pipeline-card";
+import {BOARD,nextStep,place,type StepFacts} from "../../../lib/pipeline-card";
 import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import {useCallback,useEffect,useRef,useState,type ReactNode} from "react";
 import { LeadRequests, type LeadRequest ,ComplexityCell } from "./lead-requests";
@@ -29,9 +29,15 @@ const closed=(s:string)=>s==="CLOSED_WON"||s==="CLOSED_LOST";
 const modelLabel=(v:string|null|undefined)=>v==="BusinessBuyer"?"Business Buyer":v==="ResellerShop"?"Reseller Shop":v==="Individual"?"Individual (B2C)":"Unclassified";
 const when=(t?:string|null)=>t?new Date(t).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
 const day=(t?:string|null)=>t?new Date(`${t.slice(0,10)}T00:00:00+07:00`).toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
+let redirectingToLogin=false;
 /** Expired session: sign in again and return to this exact board/lead (the login API validates return_to). */
 export function signInAfterExpiry(unsaved=false){
- const params=new URLSearchParams({return_to:location.pathname+location.search,reason:unsaved?"unsaved":"expired"});
+ // Both case and lead refreshes can detect logout before the inline editor submits.
+ if(redirectingToLogin)return;
+ redirectingToLogin=true;
+ window.addEventListener("pageshow",()=>{redirectingToLogin=false;},{once:true});
+ const hasDraft=document.querySelector('[data-unsaved-lead-edit="true"]');
+ const params=new URLSearchParams({return_to:location.pathname+location.search,reason:unsaved||hasDraft?"unsaved":"expired"});
  location.assign(`/staff/login?${params}`);
 }
 /** Stages where Sales works the customer by hand (the later ones follow the order). */
@@ -153,7 +159,8 @@ function LeadPanel({id,requestId,salesView,admin,converted,header,order,facts,co
 
  const reopen=l.pipeline_stage==="CLOSED_LOST"&&admin;
  const complete=!!(l.product_interest&&l.estimated_quantity&&l.requested_deadline);
- const at=l.pipeline_stage==="CLOSED_WON"?6:column==="lost"?-1:column==="lead"?(l.pipeline_stage==="CONTACTED"?1:0):BOARD.findIndex(c=>c.key===column)+1;
+ // The bar follows the order, like the board: its lead is already Closed Won from the deposit on.
+ const stage=facts.order_id||l.pipeline_stage==="CLOSED_WON"?place(facts).col:column,at=stage==="lost"?-1:stage==="lead"?(l.pipeline_stage==="CONTACTED"?1:0):BOARD.findIndex(c=>c.key===stage)+1;
  const follows="This step follows the order; it moves by itself.";
  const step=(label:string,i:number,need:string,run:()=>void):Step=>({label,state:i<at?"done":i===at?"now":"todo",
   run:converted?undefined:reopen&&i>=1&&i<=3?run:!shut&&!need?run:undefined,why:converted?follows:need});
@@ -233,7 +240,7 @@ function LeadPanel({id,requestId,salesView,admin,converted,header,order,facts,co
       :picked.why&&!(picked.why===follows&&order?.actionable)&&<p className="cd-empty"><span>{picked.label}</span>: <span>{picked.why}</span></p>)}
     {route&&<div className="cd-route"><b>Who makes the design?</b>
      <button type="button" disabled={busy} onClick={()=>{setRoute(false);setPopup(null);void onMove(l,"DESIGN_CONSULTATION",{design_source:"CustomerProvided"});}}>The customer</button>
-     {l.customer_model!=="ResellerShop"&&<button type="button" disabled={busy} onClick={()=>{setRoute(false);setPopup(null);void onMove(l,"DESIGN_CONSULTATION",{design_source:"DonySupportRequired"});}}>Dony</button>}</div>}
+     <button type="button" disabled={busy} onClick={()=>{setRoute(false);setPopup(null);void onMove(l,"DESIGN_CONSULTATION",{design_source:"DonySupportRequired"});}}>Dony</button></div>}
     {!order&&l.pipeline_stage==="DESIGN_CONSULTATION"&&gaps.map(g=><p key={g} className="cd-warn" role="alert">{g}</p>)}
     {l.technical_adjustment_required&&editable&&<p className="cd-line"><button type="button" className="is-secondary" disabled={busy} onClick={()=>void act({...base,action:"set_technical",required:false,reason:""})}>Mark as not required</button></p>}
     {order?.action}

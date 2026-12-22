@@ -1,0 +1,4 @@
+audit_event_id,actor_id,buyer_organization_context,target_type,target_id,action,outcome,severity,request_id,occurred_at,redacted_details_json,buyer_organization_id
+50c2a54e-28ef-51e4-8354-00541b935bc8,f2a48478-cf95-5a4c-8914-242e2187b4d7,,SystemConfig,42545ff6-cdea-56b8-a291-081cae23b116,ConfigUpdate,Succeeded,INFO,demo-request-1,2026-11-26T01:00:00Z,"{""version"":1}",
+a5eacb53-e906-5645-8a56-ca2d50befae1,a665a2e5-2dbb-56ec-8336-85275742d2d3,,StaffAccount,70e63737-be5d-5349-b9fc-a026e47e6ae9,StaffSuspend,Succeeded,WARN,demo-request-2,2026-11-26T02:00:00Z,"{""version"":1}",
+c83e1fea-427f-5a0c-8c1b-869c00b50afd,f2a48478-cf95-5a4c-8914-242e2187b4d7,,SystemConfig,42545ff6-cdea-56b8-a291-081cae23b116,ConfigUpdate,Failed,ERROR,demo-request-7,2026-11-26T07:00:00Z,"{""version"":1}",

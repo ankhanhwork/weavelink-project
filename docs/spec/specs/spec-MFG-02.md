@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-02` |
 | Module name | Profile & Settings |
-| Spec version | v1.1 (synced with website 2026-12-22) |
+| Spec version | v1.1 (synced with website 2026-12-22); owner answers 2026-12-22 (C-09) |
 | Author (team member) | Group B |
 | Date | 2026-09-19 |
 | Status | Final Group B demo specification; client operating approval not claimed |
@@ -21,7 +21,7 @@ Authenticated active members (Customers and Dony employees) view and maintain th
 
 **In scope:** view profile; edit full name; request a verified email change (staff portal only); change password after current-password verification; sign out from the Security card.
 
-**Current limitation:** a Customer cannot change their email on the storefront; the email is shown read-only. Email change is offered only to Dony employees, because the email swap after verification is applied only to staff identities.
+**Decision (owner answers 2026-12-22, C-09):** a Customer cannot change the account email on the website; they contact Dony. The storefront shows the email read-only. Email change is offered only to Dony employees.
 
 **Out of scope:** recovery without a current password is MFG-01; role/membership management is MFG-03.
 
@@ -160,7 +160,7 @@ sequenceDiagram
 
 - This is a DBIZ 3 classroom demo by Group B approved by Group B, with no client approver.
 - Demo identity/contact data are fictional labeled samples.
-- Supabase Auth sends the email-change confirmation; customers cannot change email in the current website.
+- Supabase Auth sends the email-change confirmation; customers cannot change the account email on the website; they contact Dony (C-09).
 
 ## 10. Open questions
 
@@ -168,6 +168,7 @@ sequenceDiagram
 | --- | --- | --- | --- | --- |
 | 1 | Administrative project inputs | No | Group B | Group B; DBIZ 3; approved by Group B; no client approver; classroom demo with fictional labeled data. |
 | 2 | Profile and settings behavior | No | Group B | Resolved — no remaining open questions; editable fields, verification, password and concurrency rules are specified in sections 3, 5 and 9. |
+| 3 | Can a Customer change the account email on the website? Owner answers 2026-12-22 (C-09): no, by decision; they contact Dony. | No | Group B | Resolved |
 
 ## 11. Traceability to DBIZ2
 

@@ -1,556 +1,660 @@
-# Nhật ký sử dụng AI — WeaveLink Final
+# AI Usage Log — WeaveLink Final
 
-**DBIZ 3 · Group B · Phạm vi Final · Đối chiếu đến `dev@093a1e72` (22/12/2026)**
+**DBIZ 3 · Group B · Final only · Repository evidence through `dev@c29e8ba1` (22 December 2026)**
 
-Nhật ký ghi lại những lượt giao việc chính từ khi nhóm chuyển đặc tả thành hai website đến lúc kiểm thử và hoàn thiện bản demo. Các prompt được **tái dựng** từ nhiệm vụ, quyết định và kết quả trong hồ sơ dự án. Spec Midterm là đầu vào của các lượt build Final. Tên người chạy và review lấy từ checkpoint, báo cáo hoặc commit được dẫn. Khi hồ sơ chỉ ghi agent hoặc chưa ghi reviewer, mục tương ứng giữ nguyên mức độ xác nhận đó.
+This retrospective follows the work that turned the approved project specification into the Storefront and Staff CRM. The prompts are reconstructions from the development plan, build log, test reports and Git history. Outputs describe the recorded checkpoints. For F-01A–F-01F and F-03–F-05, An Khánh's attribution comes from the project owner's retrospective confirmation. Where an independent reviewer or a test result is unavailable, the entry gives the level of confirmation in the sources.
 
-Nguồn đối chiếu gồm [PRD](prd.md), [roadmap R0–R10](build/development-plan.md#6-roadmap-theo-phụ-thuộc-và-bằng-chứng-hoàn-tất), [build log](build/build-log.md) và [báo cáo kiểm thử](testing/test_report.md).
+### Inputs for reproducing the Final build
 
- Phần mở rộng bên trong các prompt bổ sung đầu vào và bước kiểm tra để có thể dùng lại. Output bên dưới mỗi prompt vẫn phản ánh bằng chứng lịch sử của checkpoint, kể cả khi phạm vi prompt được làm rõ rộng hơn.
+Use the [current plan sections 0.1–0.6](build/development-plan.md#01-document-map-spec-kit-equivalents) alongside the [PRD](prd.md), [module specifications](spec/specs/), [function list](spec/docs/function-list.md), [screen catalogue and mockups](spec/docs/screen-list.md), [data package](../data/README.md), and [build log](build/build-log.md). Use the older R0–R10 labels below as the historical sequence. When revisions differ, apply the current plan and recorded owner decisions.
 
-### Đầu vào để chạy lại các prompt
+Start with the [repository setup](../README.md). Use the lockfile, checked-in migrations and assets, and approved synthetic data. PR #228 refreshed the synthetic seed to match the repository migrations. Use the current data package and keep the archived November seed with its historical schema. Configure both application origins and approved test credentials via the environment, and restore product AI from the [n8n runbook](../integrations/n8n/README.md). Pin each deployment, workflow and test run to its own recorded revision. Hosted Production checks below refer to their recorded builds, which can differ from the latest dev code.
 
-Dùng commit `dev@093a1e72` làm mốc đối chiếu giao diện và hành vi. Đọc [PRD](prd.md), [danh sách chức năng MFG-01–12](spec/docs/function-list.md), [bản đồ màn hình S01–S50](spec/docs/screen-list.md), [module specs](spec/specs/), [screen specs và mockup](spec/screens/) và [gói dữ liệu](../data/README.md). Đối chiếu các thay đổi Final trong [Development Plan](build/development-plan.md) và các checkpoint mới nhất trước khi áp dụng quy tắc cũ.
+## 1. Initial build
 
-Để tái hiện đúng bản Final, dùng các migration, dữ liệu tổng hợp, lockfile, ảnh/font, bộ mẫu và model 3D có trong revision đã chốt. Khôi phục workflow từ [runbook n8n](../integrations/n8n/README.md), cấu hình riêng hai môi trường ứng dụng từ `.env.example` và dùng credential được cấp cho môi trường kiểm thử. Prompt mô tả công việc tái dựng. Chất lượng ảnh, số liệu và trạng thái tích hợp phải đối chiếu với các đầu vào và bằng chứng này.
-
-## 1. Build lần đầu
-
-Phần build đi theo R0–R9. R10 là mốc tích hợp và bàn giao, được ghi ở phần kiểm thử.
-
-| Mốc | Phạm vi theo Development Plan | Mục chính |
+| Milestone | Module scope | Key entries |
 | --- | --- | --- |
-| R0 | Kiến trúc, phạm vi và roadmap chung | F-01A |
-| R1 | Hai app, deployment, dữ liệu, phiên và outbox | F-01B–F-01F |
-| R2 | MFG-01/02/03 và catalog public/admin của MFG-04 | F-02 |
-| R3 | MFG-05 tự thiết kế, gallery và phiên bản | F-03 |
-| R4 | MFG-06/07/09, luồng đơn tiêu chuẩn | F-04 |
-| R5 | MFG-08 CRM và MFG-05 thiết kế dịch vụ | F-05 |
-| R6 | MFG-06/07/09, hoàn thiện thương mại | F-10 |
-| R7 | MFG-10 sản xuất và ghép đơn | F-11 |
-| R8 | MFG-04 AI Catalog, MFG-05 preview/try-on và MFG-11 Analytics | F-12 và các đợt mở rộng ở phần 3 |
-| R9 | MFG-12 vận hành, S49/S50 triển khai một phần | F-13 |
-| R10 | Tích hợp, regression và bàn giao | F-19 ở phần 2 |
+| R0 | Architecture and scope across MFG-01–12 | F-01A, F-20 |
+| R1 | App roots, deployments, database, sessions and outbox | F-01B–F-01F |
+| R2 | Identity, profile, Staff accounts and catalog (MFG-01–04) | F-02, F-21 |
+| R3 | Customer self-design (MFG-05) | F-03, F-23 |
+| R4 | Order lifecycle, payment and contracts (MFG-06/07/09) | F-04, F-24 |
+| R5 | Sales CRM and design service (MFG-05/08) | F-05, F-14, F-14A |
+| R6 | Expanded commercial rules (MFG-06/07/09) | F-10, F-24 |
+| R7 | Production and batching (MFG-10) | F-11, F-11A, F-11B, F-24 |
+| R8 | Catalog AI, mockups and Analytics (MFG-04/05/11) | F-12, F-12A, F-15–F-17, F-22, F-23 |
+| R9 | Operations (MFG-12) | F-13, F-18, F-26 |
+| R10 | Integration, evidence and release review | F-19, F-20, F-25, F-26 |
 
-### F-01A · R0 · F01 — Chốt kiến trúc và roadmap
+### F-01A · R0 · Architecture and implementation roadmap
 
-**Ngày:** 27/10/2026
+**Date:** 27/10/2026
 
-**MFG:** Toàn hệ thống, kiến trúc cho MFG-01–12.
+**MFG:** Shared · MFG-01–12.
 
-**Người chạy và review:** An Khánh (ak) chạy với Codex và duyệt stack, hai app và roadmap.
+**Runner and review:** An Khánh ran Codex and approved the stack, roadmap and separate deployments.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Đọc PRD, Spec Document và mô hình dữ liệu. Đưa các module vào roadmap theo phụ thuộc, ghi rõ phạm vi và tiêu chí nghiệm thu. Lưu quyết định Next.js, Supabase, n8n, Vercel và hai deployment riêng. Cập nhật quy tắc repo, mẫu PR và checklist để mỗi thay đổi truy ngược được về đặc tả. Lập bảng FR/BR/SC → MFG → màn S01–S50 → vai trò → route/API → dữ liệu → test. Ghi phiên bản spec và quyết định Final áp dụng. Khi có quyết định mới, lưu thứ tự thay thế và bằng chứng để lần dựng lại chọn đúng hành vi.
+> Read the PRD, specs and data model. Map requirements and acceptance criteria to MFGs, screens, roles, APIs and tests. Sequence the work by dependency and record the approved stack, release scope and review process.
 
-**Output và kiểm tra:** Roadmap, quyết định kiến trúc và hướng dẫn review được hợp nhất. Diff triển khai khi đó còn chờ review.
+**Output and verification:** The roadmap and repository review guidance were consolidated. The implementation diff was awaiting review.
 
-[Build log, dòng 52](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L52) · [Build log, dòng 65](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L65) · [Build log, dòng 78](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L78)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L52) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L65) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L78)
 
-### F-01B · R1 · F02 — Workspace, app roots và cấu hình build
+### F-01B · R1 · Two application roots and shared workspace
 
-**Ngày:** 27/10/2026
+**Date:** 27/10/2026
 
-**MFG:** Nền workspace dùng chung cho MFG-01–12.
+**MFG:** Shared · MFG-01–12.
 
-**Người chạy và review:** An Khánh chạy với Codex và duyệt việc tách hai app.
+**Runner and review:** An Khánh ran Codex and approved the two-app layout.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Dựng apps/storefront và apps/staff bằng Next.js App Router và TypeScript. Tạo npm workspace và lockfile dùng chung, script và cấu hình riêng cho từng root. Thêm shell, metadata và CSS responsive tối thiểu cho mỗi app. Giữ chung package dùng cho domain và auth khi hai app dùng cùng nghiệp vụ. Dựng navigation, footer, layout public và shell Staff có menu theo vai trò. Dùng bộ asset, CSS và lockfile tại commit bàn giao để tái hiện giao diện.
+> Create independent Next.js App Router and TypeScript roots for Storefront and Staff CRM, with a shared npm lockfile. Build separate responsive shells, with public navigation and role-based Staff menus. Share domain and auth code where the rules match.
 
-**Output và kiểm tra:** Hai root và workspace độc lập về entry point. Typecheck và production build từng app đạt tại checkpoint.
+**Output and verification:** Both application roots passed typecheck and production build.
 
-[Build log, dòng 78](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L78)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L78)
 
-### F-01C · R1 · F03 — Kiểm tra build và CI
+### F-01C · R1 · CI and HTTP smoke tests
 
-**Ngày:** 27/10/2026
+**Date:** 27/10/2026
 
-**MFG:** CI dùng chung cho MFG-01–12.
+**MFG:** Shared · MFG-01–12.
 
-**Người chạy và review:** An Khánh chạy với Codex. Kết quả chạy local có trong log; review diff còn chờ tại checkpoint.
+**Runner and review:** An Khánh ran the local checks with Codex. Diff review was pending.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Tạo CI cài dependency theo lockfile rồi chạy typecheck, build và smoke test. Khởi động bản build của mỗi app qua HTTP, xác nhận trả đúng HTML theo portal và đường dẫn chưa mở trả 404. Dùng clean checkout, npm ci, npm run typecheck, npm run build rồi npm test. Verify root lockfile, build độc lập hai root, các route lỗi và kiểm thử tích hợp không phụ thuộc context từ lần chạy trước.
+> From a clean checkout run npm ci, typecheck, build and tests. Add CI to reproduce these steps. Serve each production build, assert the correct portal HTML and check 404 behavior for unavailable routes.
 
-**Output và kiểm tra:** Hai smoke test chạy local đạt 2/2. GitHub CI và chạy trên macOS/Linux chưa được xác minh ở mốc này.
+**Output and verification:** Both local HTTP smoke tests passed. GitHub CI and macOS/Linux execution were still unverified at this checkpoint.
 
-[Build log, dòng 78](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L78)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L78)
 
-### F-01D · R1 · F04 — Quickstart và hai deployment
+### F-01D · R1 · Quickstart and separate deployments
 
-**Ngày:** 27–31/10/2026
+**Date:** 27–31/10/2026
 
-**MFG:** Deployment hai portal; MFG-01 ở ca đăng nhập.
+**MFG:** Shared deployment · MFG-01 sign-in.
 
-**Người chạy và review:** An Khánh chạy với Codex, duyệt hai root/domain và tham gia xác minh triển khai.
+**Runner and review:** An Khánh ran Codex and approved the root directories and domains.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Viết quickstart cho clean clone và ghi Vercel Root Directory riêng. Kiểm tra từng Preview có đúng commit và biến môi trường theo scope. Xác nhận điều hướng và ảnh trên hai Preview, rồi thử đăng nhập demo với origin chính xác. Lấy danh sách biến từ .env.example và cấu hình theo từng môi trường. Đặt đúng origin và phạm vi Preview/Production cho mỗi app. Ghi commit, phiên bản migration và workflow theo deployment để có thể tái hiện hoặc rollback.
+> Document clean checkout setup, environment-variable names and exact origins. Set separate Vercel roots and environment scopes. Record deployed commits and test public images, navigation and demo sign-in on each portal.
 
-**Output và kiểm tra:** F04 ban đầu bàn giao hướng dẫn và cấu hình. Các checkpoint sau ghi hai Preview Ready, ảnh trang đầu tải được và đăng nhập Customer được khôi phục sau khi chỉnh origin.
+**Output and verification:** Both Previews became Ready. The first-page images loaded and Customer sign-in recovered after the origin configuration was corrected.
 
-[Build log, dòng 78](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L78) · [Build log, dòng 852](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L852) · [Build log, dòng 918](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L918)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L78) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L852) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L918)
 
-### F-01E · R1 · Nền PostgreSQL, migration và dữ liệu demo
+### F-01E · R1 · Database migrations and synthetic data
 
-**Ngày:** 28/10/2026
+**Date:** 28/10/2026
 
-**MFG:** MFG-01/02/03 và dữ liệu catalog MFG-04.
+**MFG:** MFG-01–04.
 
-**Người chạy và review:** An Khánh chạy với Codex, xác nhận dự án Supabase và hỗ trợ kết nối lại.
+**Runner and review:** An Khánh ran Codex and confirmed the Supabase target.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Xác minh kết nối chỉ đọc vào đúng dự án. Dùng mô hình dữ liệu đã duyệt để tạo bảng identity/session rồi bổ sung cấu trúc catalog, kiểu áo, vật liệu và tuỳ chọn. Nhập dữ liệu tổng hợp và xác nhận danh mục Published đọc được từ app. Đọc data/README.md, dùng seed tổng hợp đã duyệt. Áp migrations theo thứ tự vào môi trường cô lập, kiểm tra UUID, quan hệ FK, vòng tham chiếu, kiểu JSON/thời gian/VND và lượng dữ liệu nhập. Nối private Storage, quyền dữ liệu và audit theo từng vai trò. Giữ lịch sử và dữ liệu UAT đã phát sinh.
+> Confirm the target read-only. Apply the identity/session and catalog migrations in order in an isolated environment. Import synthetic data, preserving IDs and relations, and verify Published catalog reads, data types, restricted roles and private Storage.
 
-**Output và kiểm tra:** Có migration identity và catalog, dữ liệu demo và API/screens đọc catalog. Entry 14 ghi 29 test, typecheck và hai build đạt.
+**Output and verification:** The database foundation and demo catalog supported the first public pages and APIs. Entry 14 records 29 passing tests and both builds.
 
-[Build log, dòng 157](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L157) · [Build log, dòng 175](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L175) · [Build log, dòng 307](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L307) · [Build log, dòng 325](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L325) · [Build log, dòng 349](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L349)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L157) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L175) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L307) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L325) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L349)
 
-### F-01F · R1 · Phiên, quyền và outbox có retry
+### F-01F · R1 · Sessions, access and retryable outbox
 
-**Ngày:** 28–29/10/2026
+**Date:** 28–29/10/2026
 
-**MFG:** MFG-01/02/03 và outbox vận hành MFG-12.
+**MFG:** MFG-01/02/03/12.
 
-**Người chạy và review:** An Khánh chạy với Codex và duyệt giới hạn đăng ký được ghi trong log.
+**Runner and review:** An Khánh ran Codex and approved the registration limit recorded in the log.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Nối login, session và logout vào hai portal. Kiểm tra Customer và Staff vào đúng ứng dụng, từ chối phiên sai vai trò. Đưa yêu cầu xác minh vào outbox, thử gửi bằng simulator và kiểm tra retry. Khi nối n8n/Storage, kiểm tra job thử và ghi rõ phần nào dùng provider thật. Thử callback, session hết hạn, logout lặp, truy cập chéo portal và session sai vai trò. Với outbox kiểm tra tạo job, retry và chống trùng. Lưu kết quả theo simulator hay nhà cung cấp thật.
+> Wire login, session callbacks and logout for both portals. Test expiry, wrong-role and cross-portal denial. Create verification jobs in an outbox and exercise retry and deduplication with a simulator. Record any real Storage or n8n checks separately.
 
-**Output và kiểm tra:** Có đăng nhập qua pooler và SQL checks cho đăng ký/worker. Đợt sau ghi kiểm tra Storage và n8n thật cho tác vụ đã chọn. Việc gửi email thật và chạy lịch n8n còn mở tại checkpoint outbox.
+**Output and verification:** Portal sign-in and SQL checks for signup and the worker passed. Selected Storage and n8n operations were checked later. Real email and scheduling were open at this checkpoint.
 
-[Build log, dòng 203](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L203) · [Build log, dòng 259](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L259) · [Build log, dòng 281](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L281) · [Build log, dòng 349](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L349) · [Build log, dòng 727](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L727)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L203) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L259) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L281) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L349) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L727)
 
-### F-02 · R2 · Từ spec Identity và Catalog đến hai portal
+### F-02 · R2 · Identity, account management and catalog
 
-**Ngày:** 29/10–15/11/2026
+**Date:** 29/10–15/11/2026
 
-**MFG:** MFG-01/02/03 và catalog MFG-04.
+**MFG:** MFG-01/02/03/04.
 
-**Người chạy và review:** Ngọc Anh (Tester 1) và Claude Code kiểm tra đợt catalog theo kiểu áo. An Khánh và Claude Code phụ trách đợt chuyển Supabase Auth.
+**Runner and review:** Ngọc Anh checked the garment-style catalog with Claude Code. An Khánh led the Supabase Auth transition with Claude Code.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Đọc MFG-01–04 và các màn S01–S19. Nối luồng đăng nhập, xác minh và khôi phục với Supabase Auth, kể cả người dùng cũ. Đưa catalog lên Storefront theo kiểu áo, có bộ lọc thủ công và ảnh theo kiểu. Kiểm tra luồng trên hai portal và ghi các trường hợp còn mở. Dựng S01–S19 và S48: Home, Contact, xác thực Customer/Staff, hồ sơ, đổi mật khẩu, thông báo và quản lý tài khoản Staff. Giữ quyết định Final về About. Bổ sung S14/S15 tìm kiếm, bộ lọc, chất liệu/màu/kỹ thuật in và giá theo lượng; S16–S19 quản lý danh mục, tạo/sửa/phát hành/lưu trữ sản phẩm và vùng in. Khi chỉnh catalog, kiểm tra thiết kế và đơn lịch sử giữ snapshot.
+> Implement sign-in, signup, verification, recovery, profile, password, notifications and Staff accounts. Add catalog search, filters, fabric/colour/print choices and quantity pricing. Build Staff catalog editing, publishing and print rules, preserving historical snapshots. Use current spec decisions for retired routes.
 
-**Output và kiểm tra:** Có luồng Auth và catalog theo kiểu áo. Nhật ký ghi riêng việc liên kết tài khoản cũ và kiểm tra luồng catalog.
+**Output and verification:** Auth migration and catalog checks were recorded separately, including legacy account linking and the garment-style catalog flow.
 
-[Build log, dòng 3942](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3942) · [Build log, dòng 3878](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3878) · [Commit cfc4d8b5](https://github.com/ankhanhwork/weavelink-project/commit/cfc4d8b5)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3942) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3878) · [Commit cfc4d8b5](https://github.com/ankhanhwork/weavelink-project/commit/cfc4d8b5)
 
-### F-03 · R3 · Từ bản vẽ S20/S25 đến trình thiết kế
+### F-03 · R3 · Self-design editor and gallery
 
-**Ngày:** 31/10/2026
+**Date:** 31/10/2026
 
-**MFG:** MFG-05 tự thiết kế và gallery.
+**MFG:** MFG-05.
 
-**Người chạy và review:** An Khánh chạy và đối chiếu kết quả cùng agent theo checkpoint. Reviewer độc lập chưa được ghi.
+**Runner and review:** An Khánh ran the work and checked the output with the agent. No independent reviewer is recorded.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Dùng mockup S20/S25 và quy tắc MFG-05 để dựng canvas theo mm. Cho khách đặt artwork, lưu phiên bản bất biến và mở lại thiết kế thuộc tài khoản. Kiểm tra chỉnh kích thước, zoom, upload và màn hình 360 px. Nối artwork với upload/read riêng tư, kiểm tra dữ liệu ảnh, số artwork, vùng in và các size đã chọn. Thử lịch sử, mở lại, khôi phục, sửa phiên bản và Save & order. Dùng thiết kế đã lưu để checkout lấy đúng phiên bản và báo trường hợp cấu hình catalog đã thay đổi. Nối remove-background, Mockups và Try-on theo các mục R8 và kiểm tra riêng Flat/3D.
+> Build the S20 editor in millimetres from garment calibration, with private upload/read, artwork and size limits, print zones, versioned saving, S25 gallery and restore. Check narrow screens and exact version handoff to checkout. Use the later R8 entries for background removal, mockups and try-on.
 
-**Output và kiểm tra:** Có editor, gallery và API. 77/77 test đạt. Kiểm tra trình duyệt dùng fixture tổng hợp. Nghiệm thu Storage và RLS của checkpoint này còn mở.
+**Output and verification:** The editor, gallery and API were built. All 77 tests passed. The browser run used synthetic fixtures and full Storage/RLS acceptance remained open.
 
-[Build log, dòng 930](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L930) · [Commit 29a7441e](https://github.com/ankhanhwork/weavelink-project/commit/29a7441e)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L930) · [Commit 29a7441e](https://github.com/ankhanhwork/weavelink-project/commit/29a7441e)
 
-### F-04 · R4 · Nối thiết kế với đơn, hợp đồng và thanh toán
+### F-04 · R4 · Order, sample, contract and payment lifecycle
 
-**Ngày:** 06–07/11/2026
+**Date:** 06–07/11/2026
 
-**MFG:** MFG-06/07/09, luồng đơn tiêu chuẩn.
+**MFG:** MFG-06/07/09.
 
-**Người chạy và review:** An Khánh chạy kiểm tra qua phiên Customer và Staff. Reviewer độc lập chưa được ghi.
+**Runner and review:** An Khánh ran Customer and Staff verification. No independent reviewer is recorded.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Từ MFG-06/07/09, nối bản thiết kế đã lưu với báo giá và vòng đời đơn. Đi hết luồng qua duyệt mẫu, PDF hợp đồng, thử cọc thất bại rồi thanh toán lại thành công, sản xuất, giao hàng và thanh toán phần còn lại. Đối chiếu lại trạng thái trên cơ sở dữ liệu. Dựng tạo đơn và summary S30/S33, My orders và chi tiết S34/S35, Staff Orders S36/S37, Customer/Staff contract S38/S39 và thanh toán S40. Giữ snapshot buyer, giá, phí, vùng in, artwork và hợp đồng. Thử luồng có mẫu, bỏ qua mẫu theo chính sách hiện hành, sửa mẫu, xác nhận hợp đồng, thất bại và retry cọc, giao hàng và tất toán. Dùng mô phỏng theo cấu hình Final và kiểm tra quyền đọc của Sales được phân công.
+> Implement S30 and S33–S40 across both portals, preserving price, fees, files and contract snapshots. Exercise sample-required and sample-skipped flows, signing, failed deposit and retry, production, delivery and balance. Verify assigned Sales access and confirm settlement against the database using the Final demo payment mode.
 
-**Output và kiểm tra:** Đơn tổng hợp đi tới Completed trên Preview. Xác nhận giao dịch mô phỏng và sửa đường tải PDF riêng tư. Typecheck, 130/130 test và build cả hai app đạt sau sửa.
+**Output and verification:** A synthetic Preview order reached Completed. The private PDF path was corrected and 130 tests plus both builds passed. Payments were simulated.
 
-[Build log, dòng 1311](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L1311) · [Build log, dòng 1410](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L1410) · [Commit 3601bfc5](https://github.com/ankhanhwork/weavelink-project/commit/3601bfc5)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L1311) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L1410) · [Commit 3601bfc5](https://github.com/ankhanhwork/weavelink-project/commit/3601bfc5)
 
-### F-05 · R5 · Nối yêu cầu thiết kế với CRM
+### F-05 · R5 · CRM and design-service foundation
 
-**Ngày:** 08/11/2026
+**Date:** 08/11/2026
 
-**MFG:** MFG-05/08, dịch vụ thiết kế và CRM.
+**MFG:** MFG-05/08.
 
-**Người chạy và review:** An Khánh chạy với Codex và xác minh qua phiên Customer và Staff. Reviewer độc lập chưa được ghi.
+**Runner and review:** An Khánh ran Codex and verified Customer and Staff sessions. No independent reviewer is recorded.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Từ MFG-05/08 và S24–S29, đưa yêu cầu vào CRM, phân công Sales và cho Staff chia sẻ phiên bản để khách phản hồi và duyệt. Bảo đảm phí đã chấp nhận chỉ được phân bổ một lần vào đơn đúng nguồn thiết kế. Dựng S24–S29 với danh sách, chi tiết, Kanban và Design Workspace theo vai trò. Giữ liên kết từ lead đến hồ sơ và đơn đầu tiên, bảo toàn phân công, phí và file thiết kế. Sau khi tái lập baseline, áp các quyết định Final về trao đổi qua điện thoại/Zalo, bản chốt và file in theo F-14/F-14A.
+> Implement S24–S29, role-scoped pipeline and design workspace. Preserve assignment, design versions, approval and one-time fee allocation to the originating order. Apply the later decisions in F-14 and F-14A when reproducing Final.
 
-**Output và kiểm tra:** Có phân công, báo giá phí và luồng cộng tác. Preview có walkthrough phản hồi/chỉnh sửa và Customer duyệt V3. Đây là luồng ban đầu trước thay đổi dịch vụ thiết kế tháng 12.
+**Output and verification:** The initial Preview walkthrough covered collaboration and Customer approval of version 3. Later Final decisions changed how the parties exchange design feedback.
 
-[Build log, dòng 2735](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L2735) · [Build log, dòng 2833](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L2833) · [Build log, dòng 2843](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L2843) · [Commit 5a5a5d4a](https://github.com/ankhanhwork/weavelink-project/commit/5a5a5d4a)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L2735) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L2833) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L2843) · [Commit 5a5a5d4a](https://github.com/ankhanhwork/weavelink-project/commit/5a5a5d4a)
 
-### F-10 · R6 · Hoàn thiện nghiệp vụ thương mại
+### F-10 · R6 · Commercial completion and contract versions
 
-**Ngày:** 08–11/11/2026
+**Date:** 08–11/11/2026
 
-**MFG:** MFG-06/07/09, nghiệp vụ thương mại đầy đủ.
+**MFG:** MFG-06/07/09.
 
-**Người chạy và review:** Quốc Anh (Dev 1) triển khai và kiểm tra localhost. Checkpoint tích hợp trên dev ghi Codex kiểm tra lại.
+**Runner and review:** Quốc Anh implemented and tested locally. Codex recorded the integrated dev check.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Đọc các quy tắc sau MVP của MFG-06/07/09. Bổ sung hủy và hoàn tiền trước sản xuất, tự xác nhận đã nhận hàng, trạng thái quá hạn, mẫu hợp đồng theo phiên bản, xác thực khi ký và đối soát. Kiểm tra đơn và hợp đồng cũ giữ dữ liệu đã lưu. Thêm S41/S42 cho giao dịch, hoàn tiền và đối soát; S43–S45 tạo, sửa, phát hành và lưu trữ mẫu hợp đồng theo phiên bản. Kiểm tra xác thực khi ký, hợp đồng ký rồi giữ nguyên, hẹn giờ chạy lặp không tạo trùng, hủy theo tiến độ và hoàn tiền một phần khi có phí áp dụng theo quyết định Final.
+> Add cancellation and refunds, receipt timers, overdue balance, S41/S42 transactions and reconciliation, and S43–S45 versioned contract templates. Verify signing challenges, timer idempotency, preservation of signed records and current fee/partial-refund rules.
 
-**Output và kiểm tra:** R6 có các checkpoint triển khai và test từng phần. Các khoản thanh toán và hoàn tiền thuộc phạm vi mô phỏng.
+**Output and verification:** Implementation and local checks were recorded separately for each slice. Settlement and refunds used the demo simulation.
 
-[Build log, dòng 3036](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3036) · [Build log, dòng 3135](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3135) · [Build log, dòng 3675](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3675) · [Build log, dòng 3690](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3690) · [Build log, dòng 3722](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3722) · [Build log, dòng 3742](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3742) · [Commit 0c156b00](https://github.com/ankhanhwork/weavelink-project/commit/0c156b00)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3036) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3135) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3675) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3690) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3722) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3742) · [Commit 0c156b00](https://github.com/ankhanhwork/weavelink-project/commit/0c156b00)
 
-### F-11 · R7 · Lập kế hoạch sản xuất và ghép đơn
+### F-11 · R7 · Production planning and batching
 
-**Ngày:** 10/11/2026
+**Date:** 10/11/2026
 
-**MFG:** MFG-10, S31/S32/S46 và tích hợp báo giá/hợp đồng.
+**MFG:** MFG-10, with MFG-04/06/09 integration.
 
-**Người chạy và review:** Quốc Anh (Dev 1) chạy và kiểm tra trên nhánh sản xuất. Checkpoint sau pull ghi Codex kiểm tra lại trên dev.
+**Runner and review:** Quốc Anh ran the production branch checks. Codex recorded the post-pull dev verification.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Từ MFG-10 và S31/S32/S46, hiện phương án ghép hoặc chờ linh hoạt theo điều kiện và công suất. Cho Sales Admin duyệt, khóa hoặc chọn sản xuất riêng. Kiểm thử khi có đợt mở phù hợp và khi hạn chờ sắp hết. Dựng S31/S32 phía Customer và S46 phía Staff. Đi qua đợt có sẵn, nhóm linh hoạt và sản xuất riêng; kiểm tra lịch làm việc, công suất, cọc, chiết khấu, snapshot điều khoản và hạn chờ. Áp phần Long/Hải Minh bổ sung ở F-11A/F-11B; scheduler chỉ nhắc hạn theo phạm vi đã duyệt.
+> Implement S31 and S46 with existing runs, flexible groups and individual plans. Check calendar, capacity, discount, lead time and policy snapshots. Add scoped warnings and leave approval/start to Staff. Apply later batch rules in F-11A and F-11B and use the current replacement behavior for S32.
 
-**Output và kiểm tra:** Có thiết lập công suất, điều khoản khách, console S46 và nhắc hạn. Plan ghi cảnh báo cho kế hoạch đã duyệt có nguy cơ trễ là phần còn thiếu.
+**Output and verification:** The planning console, capacity settings and waiting warnings were recorded. Warning coverage for approved plans at risk remained open at that checkpoint.
 
-[Build log, dòng 3081](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3081) · [Build log, dòng 3092](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3092) · [Build log, dòng 3103](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3103) · [Build log, dòng 3123](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3123) · [Commit 08a4ff99](https://github.com/ankhanhwork/weavelink-project/commit/08a4ff99)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3081) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3092) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3103) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3123) · [Commit 08a4ff99](https://github.com/ankhanhwork/weavelink-project/commit/08a4ff99)
 
-### F-12 · R8 · Analytics S47 từ mockup đến báo cáo có AI
+### F-12 · R8 · Analytics, reports and initial AI explanation
 
-**Ngày:** 15–27/11/2026
+**Date:** 15–27/11/2026
 
-**MFG:** MFG-11, S47 và Analyze with AI.
+**MFG:** MFG-11, with linked R8 scope in MFG-04/05.
 
-**Người chạy và review:** Thành và Claude Code thực hiện đợt giao diện. Thành chạy đối chiếu báo cáo. An Khánh (chủ dự án) chốt hành vi nút Apply.
+**Runner and review:** Thành ran the S47 work with Claude Code and reconciled reports. An Khánh approved the Apply behavior.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Dựng S47 Overview và Journey theo mockup. Lưu bộ lọc và số liệu theo báo cáo, chỉ cập nhật khi Apply. Giới hạn Analyze with AI vào số liệu hợp lệ của bản báo cáo đang mở. Thử với Sales Admin trên localhost. Chạy thêm các lượt R8 ở F-12A/F-15/F-16: Finder/Compare/Advisory và FAQ từ dữ liệu catalog/policy, S21 xử lý nền, S22 Flat/Shaped/360° và S23 ảnh mẫu hoặc ảnh cá nhân theo consent, quota và cấu hình môi trường. Với S47, dùng chung report snapshot cho bộ lọc, biểu đồ, bảng, export và AI; đối chiếu tổng với truy vấn độc lập.
+> Build S47 Overview and Journey. Scope filters, charts, tables, export and AI to the report data and compare totals against independent SQL. Apply the later chat history, ranking and cross-period requirements in F-22. Use F-12A, F-15, F-16 and F-23 for other R8 features.
 
-**Output và kiểm tra:** Giao diện và bộ lọc theo tab được kiểm tra. Luồng AI S47 được đối chiếu qua n8n trên localhost. Đối chiếu kỳ với đơn và giao dịch được ghi thành checkpoint riêng.
+**Output and verification:** The team verified tab filters, S47 explanations via n8n and an order/transaction reconciliation on localhost.
 
-[Build log, dòng 3913](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3913) · [Build log, dòng 4173](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4173) · [Build log, dòng 4196](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4196) · [Build log, dòng 4267](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4267) · [Build log, dòng 4601](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4601) · [Commit eb561a5f](https://github.com/ankhanhwork/weavelink-project/commit/eb561a5f)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3913) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4173) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4196) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4267) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4601) · [Commit eb561a5f](https://github.com/ankhanhwork/weavelink-project/commit/eb561a5f)
 
-### F-13 · R9 · Settings, audit log và giám sát
+### F-13 · R9 · Settings, audit and monitoring
 
-**Ngày:** 11/11–21/12/2026
+**Date:** 11/11–21/12/2026
 
-**MFG:** MFG-12, S49/S50 và giám sát.
+**MFG:** MFG-12.
 
-**Người chạy và review:** Thành (DEV2) làm S49/S50 và xác minh đợt settings. Thành và Claude chạy ca monitoring và chạy lại trên dev sau merge.
+**Runner and review:** Thành ran the S49/S50 work and monitoring checks, with Claude on the monitoring work.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Triển khai phần được duyệt của S49/S50, gồm phí vận chuyển và bộ lọc audit. Thêm health check, request ID và cảnh báo có thể diễn tập trên máy cục bộ. Kiểm tra lại sau merge. Nối S49 với cấu hình đã duyệt, phí vận chuyển và snapshot phí trên đơn mới; S50 với audit/filter có quyền System Admin. Kiểm tra log, request ID, health và cảnh báo bằng dữ liệu tổng hợp. Ghi giới hạn của backup/restore và các chức năng MFG-12 còn mở.
+> Implement approved S49 settings and S50 audit filters, with role checks and shipping-fee snapshots. Add health checks, request IDs, metrics and alerts, then rehearse a failure in isolation. Record the backup/restore limits.
 
-**Output và kiểm tra:** S49/S50 được triển khai một phần. Sáu ca monitoring đạt trên môi trường cô lập và khi chạy lại. MFG-12 và restore chưa được nghiệm thu toàn bộ.
+**Output and verification:** S49/S50 were partly implemented and six monitoring cases passed on the isolated setup and after merge. Full MFG-12 acceptance remained open.
 
-[Build log, dòng 3665](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3665) · [Build log, dòng 4196](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4196) · [Build log, dòng 7274](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7274) · [Build log, dòng 7286](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7286) · [Commit 55b3f7ad](https://github.com/ankhanhwork/weavelink-project/commit/55b3f7ad)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3665) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4196) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7274) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7286) · [Commit 55b3f7ad](https://github.com/ankhanhwork/weavelink-project/commit/55b3f7ad)
 
-## 2. Test rồi sửa
+## 2. Testing and fixes
 
-Các ca theo thứ tự mốc R chính từ R2 đến R10. Kiểm tra nền tảng R1 được ghi cùng F-01C–F-01F.
+Tests are grouped by their primary roadmap milestone. R1 setup checks are recorded with the build entries.
 
-### F-06B · R2 · Long kiểm lại Catalog và Lighthouse
+### F-06B · R2 · Catalog layout and Lighthouse retest
 
-**Thời gian:** Tháng 12/2026
+**Date:** December 2026
 
-**MFG:** MFG-04, catalog.
+**MFG:** MFG-04.
 
-**Người chạy và review:** Vũ Bảo Long chạy và sửa bản ghi kiểm tra theo commit. Review độc lập chưa được ghi.
+**Runner and review:** Long ran the checks and corrected the Lighthouse record. No independent reviewer is recorded.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Rà S14 sau khi đổi giao diện. Chạy typecheck và build. Mở catalog trên localhost ở tiếng Anh và tiếng Việt, kiểm tra kích thước, thao tác bộ lọc và đường đến Contact. Ghi số đo Lighthouse đúng với lần chạy đã lưu.
+> Retest catalog design in English and Vietnamese, check filters and Contact navigation, and run the production build and Lighthouse on localhost. Record measurements from the saved run.
 
-**Output và kiểm tra:** Build log ghi ảnh kiểm tra UI và kết quả Lighthouse localhost. Commit đính chính kết quả cung cấp dấu vết của lần rà lại.
+**Output and verification:** The build log contains UI captures and Lighthouse evidence. The correction is traceable in Git.
 
-[Build log, dòng 6779](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6779) · [Build log, dòng 6791](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6791) · [Commit dc4a31de](https://github.com/ankhanhwork/weavelink-project/commit/dc4a31de)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6779) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6791) · [Commit dc4a31de](https://github.com/ankhanhwork/weavelink-project/commit/dc4a31de)
 
-### F-06 · R2–R5 · Phase A UAT theo vai trò
+### F-06 · R2–R5 · Phase A role-based UAT
 
-**Ngày:** 10–11/11/2026
+**Date:** 10–11/11/2026
 
-**MFG:** MFG-01–09, theo các kịch bản Phase A.
+**MFG:** MFG-01–09.
 
-**Người chạy và review:** Ngọc Anh (Tester 1) và Hải Minh (Tester 3) chạy và rà kết quả phần được giao với Claude Code. An Khánh (chủ dự án) review các thay đổi giao diện được ghi trong log.
+**Runner and review:** Ngọc Anh and Hải Minh ran their assigned cases with Claude Code. An Khánh reviewed documented UI changes.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Chạy localhost bằng các vai trò trong kịch bản Phase A. So sánh màn hình và hành động với spec. Ghi bước tái hiện, kết quả mong đợi và thực tế. Sửa lỗi đã xác nhận rồi chạy lại đúng kịch bản bị lỗi.
+> Walk through Customer and Staff scenarios by role. Compare expected and observed results, reproduce failures and rerun the affected scenarios after fixes.
 
-**Output và kiểm tra:** Có các vòng UAT và nhánh sửa riêng. Tester 1 xử lý lỗi giao diện và trạng thái rỗng. Tester 3 rà luồng đơn và hợp đồng, rồi sửa các lỗi đã lưu.
+**Output and verification:** Ngọc Anh addressed UI and empty states. Hải Minh exercised order and contract scenarios and addressed saved findings.
 
-[Build log, dòng 3620](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3620) · [Build log, dòng 3642](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3642) · [Build log, dòng 3781](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3781) · [Build log, dòng 3811](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3811) · [Commit 27927d57](https://github.com/ankhanhwork/weavelink-project/commit/27927d57)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3620) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3642) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3781) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3811) · [Commit 27927d57](https://github.com/ankhanhwork/weavelink-project/commit/27927d57)
 
-### F-06A · R2–R5 · Hải Minh rà UI hai portal
+### F-06A · R2–R5 · Bilingual Storefront and Staff UI checks
 
-**Ngày:** 18–19/11/2026
+**Date:** 18–19/11/2026
 
-**MFG:** MFG-04/05/06/08, giao diện hai portal.
+**MFG:** MFG-04/05/06/08.
 
-**Người chạy và review:** Nguyễn Hải Minh (hm) thực hiện và kiểm tra hai portal theo log. An Khánh cung cấp ảnh tham chiếu cho vòng desktop.
+**Runner and review:** Hải Minh ran the two-portal checks. An Khánh supplied desktop references.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Từ mockup, thống nhất shell EN/VN, trạng thái đơn và thành phần chung. Rà từng chặng S14/S15, S20, S30/S33/S40 và danh sách Staff. Kiểm tra bản tiếng Việt trên desktop và mobile, tương phản, nhãn thao tác và nút gọi thiết kế.
+> Check S14/S15, the S20 editor, checkout and CRM lists against mockups. Verify EN/VI, focus, contrast, responsive layout, status labels and shared controls.
 
-**Output và kiểm tra:** Có nền giao diện navy/gold/white, toggle EN/VN, trạng thái và bảng Staff dùng chung. Log ghi 340/340 test cho đợt dịch UI và còn giới hạn với chuỗi động.
+**Output and verification:** The UI foundation, bilingual controls and Staff tables were checked. The translation checkpoint recorded 340 passing tests and limitations for dynamic strings.
 
-[Build log, dòng 3954](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3954) · [Build log, dòng 3986](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3986) · [Build log, dòng 3993](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3993) · [Build log, dòng 4029](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4029) · [Commit bb5d2f1d](https://github.com/ankhanhwork/weavelink-project/commit/bb5d2f1d)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3954) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3986) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L3993) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4029) · [Commit bb5d2f1d](https://github.com/ankhanhwork/weavelink-project/commit/bb5d2f1d)
 
-### F-07 · R4/R6/R8 · Integration và đối chiếu số liệu
+### F-07 · R4/R6/R8 · Integration and independent KPI reconciliation
 
-**Ngày:** 15–17/12/2026
+**Date:** 15–17/12/2026
 
-**MFG:** MFG-06/07/09 và đối chiếu S47 của MFG-11.
+**MFG:** MFG-06/07/09/11.
 
-**Người chạy và review:** Quốc Anh chạy và rà kết quả QA. Thành thực hiện lượt kiểm tra chéo đơn, tiền và kỳ S47 được ghi riêng.
+**Runner and review:** Quốc Anh ran QA. Thành separately cross-checked orders, transactions and the S47 reporting period.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Chạy bộ test hai app và các case integration trên localhost. Với S47, tính lại số từ truy vấn SQL độc lập rồi đối chiếu báo cáo đã lưu. Khi lỗi do môi trường, ghi nguyên nhân và kết quả chạy lại.
+> Run the integration cases on localhost. Reconcile S47 Overview against an independent SQL query, and record environment blockers and retest outcomes.
 
-**Output và kiểm tra:** ST-INT-001 đối chiếu Overview với truy vấn độc lập và đạt. Báo cáo tích hợp cũng lưu lượt Thành đối chiếu đơn và tiền của Long.
+**Output and verification:** ST-INT-001 passed against independent SQL. The team also recorded a separate cross-check of Long’s order and payment evidence.
 
-[Build log, dòng 5730](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L5730) · [Build log, dòng 4601](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4601) · [Commit 81708df4](https://github.com/ankhanhwork/weavelink-project/commit/81708df4)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L5730) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4601) · [Commit 81708df4](https://github.com/ankhanhwork/weavelink-project/commit/81708df4)
 
-### F-08 · R4–R7/R10 · Cycle 3, sửa lỗi và regression
+### F-08 · R4–R7/R10 · Cycle 3 fixes and regression
 
-**Ngày:** 17–19/12/2026
+**Date:** 17–19/12/2026
 
-**MFG:** MFG-04/05/06/07/08/09 ở các ca sửa lỗi, MFG-10 thuộc phạm vi hồi quy.
+**MFG:** MFG-04/05/06/07/08/09/10.
 
-**Người chạy và review:** Quốc Anh chạy và tổng hợp. Quyết định release thuộc lead theo báo cáo.
+**Runner and review:** Quốc Anh ran and summarized the cycle. Release decisions belonged to An Khánh.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Chạy hành trình đơn từ báo giá đến cọc, hoàn tất và hủy. Kiểm tra sửa mẫu, phí mẫu, báo giá bị thay thế và quyền Sales. Với lỗi đã tái hiện, sửa rồi chạy lại đúng case trước khi chạy regression.
+> Test order completion, cancellation, sample fees, stale quotes and assigned Sales access. Reproduce each defect, verify the fix, then rerun regression against a pinned commit.
 
-**Output và kiểm tra:** Các sửa lỗi được ghi theo BUG-17–24. C3-13 đạt 32/32 trên dev b68bc51. Sau các PR tiếp theo, chỉ automated được lặp lại tại d09cd3c với 464/464. Release review yêu cầu lặp regression trên commit phát hành.
+**Output and verification:** C3-13 passed 32/32 on b68bc51. A later baseline ran 464 automated checks. The release review required another regression on the release commit.
 
-[Build log, dòng 6008](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6008) · [Build log, dòng 6416](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6416) · [Commit 8ee420fb](https://github.com/ankhanhwork/weavelink-project/commit/8ee420fb)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6008) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6416) · [Commit 8ee420fb](https://github.com/ankhanhwork/weavelink-project/commit/8ee420fb)
 
-### F-09 · R8/R10 · Cycle 4 về giao diện, reliability và AI
+### F-09 · R8/R10 · Cycle 4 UI, reliability and AI checks
 
-**Ngày:** 21/12/2026
+**Date:** 21/12/2026
 
-**MFG:** MFG-04/05/11 ở các ca AI và giao diện hai portal.
+**MFG:** MFG-04/05/11 and shared portal UI.
 
-**Người chạy và review:** Quốc Anh chạy và rà kết quả. Lead giao phạm vi; các quyết định về lỗi nghiệp vụ và release còn chờ theo báo cáo.
+**Runner and review:** Quốc Anh ran and reviewed the cycle. An Khánh owned the outstanding business and release decisions.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Rà bàn phím, khả năng đọc và trạng thái lỗi khi phiên hết hạn, gửi form thất bại hoặc AI offline. Chạy các ca Copilot ưu tiên sau khi kiểm tra hạn mức. Ghi riêng ca không chạy và lỗi cần người phụ trách quyết định.
+> Check keyboard use, accessibility, form failure, expired sessions and behavior when AI is unavailable. Spend the shared allowance on priority Copilot cases and log deferred cases.
 
-**Output và kiểm tra:** 22 ca gồm 3 pass, 14 fail, 1 N/A, 4 chưa chạy. Mở 24 lỗi. Ba ca AI hoãn để tiết kiệm credit. Tại checkpoint này các lỗi mới còn mở.
+**Output and verification:** There were 22 cases: 3 passed, 14 failed, 1 was N/A and 4 were unrun. The checkpoint recorded 24 defects and three AI cases deferred for budget.
 
-[Build log, dòng 7156](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7156) · [Build log, dòng 7250](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7250) · [Build log, dòng 7266](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7266) · [Commit 1fd6a87e](https://github.com/ankhanhwork/weavelink-project/commit/1fd6a87e)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7156) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7250) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7266) · [Commit 1fd6a87e](https://github.com/ankhanhwork/weavelink-project/commit/1fd6a87e)
 
-### F-18 · R9 · Kiểm tra vận hành sau merge
+### F-18 · R9 · Monitoring after merge
 
-**Ngày:** 21/12/2026
+**Date:** 21/12/2026
 
-**MFG:** MFG-12 (monitoring và diễn tập lỗi).
+**MFG:** MFG-12.
 
-**Người chạy và review:** Trần Ngọc Thành chạy monitoring với Claude và lặp lại trên dev sau PR #154. Hồ sơ chưa ghi reviewer độc lập.
+**Runner and review:** Thành ran the checks with Claude and repeated them after PR #154. No separate reviewer is recorded.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Chạy lại sáu ca monitoring trên commit dev đã merge. Đối chiếu health check, request ID, log và cảnh báo trong môi trường cô lập. Với website hosted, chỉ đọc trạng thái.
+> Rerun the six isolated monitoring cases after merge. Check health, request IDs, log and alert evidence. Use read-only probes for hosted endpoints.
 
-**Output và kiểm tra:** Sáu ca pass trước và sau merge. Có thêm kiểm tra hosted chỉ đọc. Backup/restore vẫn có điều kiện nghiệm thu riêng.
+**Output and verification:** The six isolated cases passed before and after merge. Separate hosted checks followed, as recorded in F-26.
 
-[Build log](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7286) · [Commit chạy lại monitoring](https://github.com/ankhanhwork/weavelink-project/commit/721e71bd)
+[Build log](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7286) · [Monitoring rerun commit](https://github.com/ankhanhwork/weavelink-project/commit/721e71bd)
 
-### F-19 · R10 · Rà điều kiện bàn giao
+### F-19 · R10 · Release gate review
 
-**Ngày:** 19–21/12/2026
+**Date:** 19–21/12/2026
 
-**MFG:** Rà xuyên module, gồm thương mại MFG-06/07/09, AI MFG-04/05/11 và vận hành MFG-12.
+**MFG:** Cross-module · MFG-01–12.
 
-**Người chạy và review:** Vũ Quốc Anh tổng hợp QA và đưa ra khuyến nghị. Quyết định phát hành thuộc An Khánh, chủ dự án.
+**Runner and review:** Quốc Anh prepared the QA recommendation. The release decision belonged to An Khánh.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Đối chiếu kết quả automated, integration và E2E với đúng commit đã chạy. Ghi lỗi còn mở, ca chưa chạy và điều kiện demo. Nếu dev nhận thêm PR sau regression, ghi phần đã chạy lại và phần cần lặp trên commit phát hành.
+> Reconcile build, integration and E2E results with the tested commit. List open, deferred and unrun cases. Specify which checks need repeating on the next candidate.
 
-**Output và kiểm tra:** Báo cáo khuyến nghị demo lớp có điều kiện và chưa phát hành cho người dùng thật. Regression 32/32 thuộc C3-13. Cycle 4 bổ sung lỗi còn mở và các ca AI hoãn.
+**Output and verification:** The recorded recommendation was a conditional classroom demo and no real-user release. Cycle 4 added unresolved issues; see F-25 and F-26 for later evidence.
 
-[Build log](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6534) · [Commit tổng hợp Cycle 4](https://github.com/ankhanhwork/weavelink-project/commit/1fd6a87e) · [Release review](testing/test_report.md#release-review)
+[Build log](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6534) · [Cycle 4 report commit](https://github.com/ankhanhwork/weavelink-project/commit/1fd6a87e) · [Release review](testing/test_report.md#release-review)
 
-## 3. Bổ sung và hoàn thiện tính năng
+### F-25 · R2–R10 · Storefront and Staff UAT follow-up
 
-Các mục ghi các đợt mở rộng hoặc điều chỉnh sau khi luồng nền đã có trên website.
+**Date:** 22 December 2026
 
-### F-12A · R2/R8 · Hải Minh cập nhật dữ liệu Catalog và Copilot
+**MFG:** Cross-module UAT and regression.
 
-**Ngày:** 23/11/2026
+**Runner and review:** Quốc Anh ran and fixed Storefront UAT with Claude Code. Ngọc Anh supplied an independent Staff localhost run. Thành reviewed its evidence and implemented separate Staff accessibility and session fixes.
 
-**MFG:** MFG-04, catalog và Copilot.
+**Reconstructed prompt**
 
-**Người chạy và review:** Nguyễn Hải Minh chạy migration, kiểm tra hai lượt Copilot và review trên localhost theo log.
+> Rerun browser journeys by role and record each finding. Check quote Back behavior, selected variants through sign-in, field validation, notifications, responsive layout, keyboard focus and expired sessions. Preserve defect IDs, confirm business decisions and distinguish author checks from independent retests.
 
-**Prompt tái dựng**
+**Output and verification:** Storefront BUG-62–71 were addressed and BUG-61 was closed by team decision. The fix branch recorded 562/562 tests after merging dev, with independent review still required. In the later Staff evidence review, seven items passed and BUG-56–60 moved to Verified. Release checks remained open.
 
-> Từ MFG-04 §5.6, tổ chức lại catalog theo nhóm và kiểu áo. Áp giá Dony theo bậc, màu theo vải và lý do chặn kỹ thuật in không phù hợp. Cập nhật prompt compare/advisory để tra đúng dữ liệu mới. Thử tìm polo, so sánh hai mẫu và tư vấn cho nhà hàng nóng.
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/c29e8ba1/docs/build/build-log.md#L8826) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/c29e8ba1/docs/build/build-log.md#L8865) · [Commit 3a508ebf](https://github.com/ankhanhwork/weavelink-project/commit/3a508ebf) · [Commit e5212451](https://github.com/ankhanhwork/weavelink-project/commit/e5212451) · [Commit 6655c0e0](https://github.com/ankhanhwork/weavelink-project/commit/6655c0e0) · [Commit 65f1fe0e](https://github.com/ankhanhwork/weavelink-project/commit/65f1fe0e) · [Commit 90bb4962](https://github.com/ankhanhwork/weavelink-project/commit/90bb4962) · [Commit 89ea13a3](https://github.com/ankhanhwork/weavelink-project/commit/89ea13a3) · [Staff independent retest](testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-005_2026-12-22/result.md)
 
-**Output và kiểm tra:** Migration tạo phiên bản sản phẩm mới. Kiểm tra localhost ghi kết quả tìm kiếm, giá theo vải và chặn in không phù hợp. Typecheck và 346/346 test đạt tại checkpoint; còn chờ Dony xác nhận dữ liệu vải và phụ phí.
+### F-26 · R9/R10 · Main-only deployment and hosted retests
 
-[Build log, dòng 4279](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4279) · [Build log, dòng 4289](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4289) · [Build log, dòng 4298](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4298) · [Commit 609b5bb6](https://github.com/ankhanhwork/weavelink-project/commit/609b5bb6)
+**Date:** 22 December 2026
 
-### F-14 · R5 · Sửa luồng dịch vụ thiết kế theo quyết định cuối
+**MFG:** MFG-12, with MFG-05 segmentation evidence.
 
-**Ngày:** 19–22/12/2026
+**Runner and review:** An Khánh authored the deployment rule. Thành ran and reviewed the hosted monitoring retests with Codex.
 
-**MFG:** MFG-05/08, thiết kế dịch vụ và MFG-06/07, file theo đơn và hủy.
+**Reconstructed prompt**
 
-**Người chạy và review:** Ngọc Anh thực hiện và kiểm tra theo log. An Khánh (chủ dự án) quyết định luồng trao đổi, phí và trường Print side.
+> Restrict automatic Vercel deployment to main. Repeat public uptime and recovery probes, then verify signed-in segmentation and protected Staff reads on the pinned production deployment. Compare request exports, runtime logs and function memory with the raw evidence.
 
-**Prompt tái dựng**
+**Output and verification:** SYS-MON-003 passed 120 site checks, with serving SHA unconfirmed. SYS-MON-004 passed on 91f94c12, including the segmentation response and no 404/5xx in the sampled requests. All eight monitoring cases passed within scope. Continuous coverage and release-specific retests remain separate.
 
-> Cho Sales và khách thống nhất thiết kế qua điện thoại hoặc Zalo. Staff đăng file thiết kế cuối để khách xem trước khi đặt. Giữ file trên đơn cùng thông số đã chốt. Áp dụng quyết định mới nhất về hủy và Print side.
+[Commit 77e2f8bc](https://github.com/ankhanhwork/weavelink-project/commit/77e2f8bc) · [Commit 426c4308](https://github.com/ankhanhwork/weavelink-project/commit/426c4308) · [Commit 868ae277](https://github.com/ankhanhwork/weavelink-project/commit/868ae277) · [SYS-MON-003 run-002](testing/test_evidence/staff/10_monitoring/SYS-MON-003_hosted-sites/run-002_2026-12-22/result.md) · [SYS-MON-004 run-005](testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-005_2026-12-22/result.md)
 
-**Output và kiểm tra:** Luồng dịch vụ và file theo đơn được triển khai. Các checkpoint ghi thứ tự thay đổi quyết định, gồm giữ lại Print side ở Staff.
+## 3. Feature expansion and Final handoff
 
-[Build log, dòng 6938](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6938) · [Build log, dòng 6981](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6981) · [Build log, dòng 7053](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7053) · [Commit 3e61c923](https://github.com/ankhanhwork/weavelink-project/commit/3e61c923)
+### F-12A · R2/R8 · Catalog data and grounded Copilot
 
-### F-14A · R5 · Hải Minh hoàn thiện hồ sơ Sales và báo giá
+**Date:** 23/11/2026
 
-**Ngày:** 22/12/2026
+**MFG:** MFG-04.
 
-**MFG:** MFG-08, Sales Pipeline và MFG-06, báo giá và MFG-05, file in.
+**Runner and review:** Hải Minh ran the catalog migration and reviewed Copilot on localhost.
 
-**Người chạy và review:** Nguyễn Hải Minh đứng tên commit. Reviewer độc lập chưa được xác nhận trong bằng chứng được dẫn.
+**Reconstructed prompt**
 
-**Prompt tái dựng**
+> Restructure the catalog around garment groups, fabric colours, Dony price breaks and compatible printing rules. Ground Compare and Advisory on these facts. Test search, a two-polo comparison and a restaurant recommendation.
 
-> Dựng màn hồ sơ riêng cho Pipeline, yêu cầu báo giá và lời mời khách từ lead. Giữ quyền xem theo phạm vi Sales. Khi khách đặt thiết kế, kiểm tra chất lượng file in và cho xem trạng thái trước khi gửi đơn.
+**Output and verification:** Versioned catalog data and a published Copilot prompt were checked. The checkpoint records 346 passing tests. Dony confirmation of some data and surcharges remained open.
 
-**Output và kiểm tra:** Commit thêm case screens, quote requests, lead invites, kiểm tra file đặt hàng, migrations và ca SQL/đơn vị tương ứng. Sự hiện diện của test trong commit chưa xác nhận kết quả chạy độc lập.
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4279) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4289) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L4298) · [Commit 609b5bb6](https://github.com/ankhanhwork/weavelink-project/commit/609b5bb6)
+
+### F-14 · R5 · Final design-service workflow
+
+**Date:** 19–22/12/2026
+
+**MFG:** MFG-05/06/07/08.
+
+**Runner and review:** Ngọc Anh ran local checks. An Khánh reviewed business decisions on contact, fees and print side.
+
+**Reconstructed prompt**
+
+> Move design discussions to phone or Zalo. Publish the agreed design files and print specifications for Customer review, then snapshot them on the order. Use the current cancellation and file rules, including the later changes in F-24.
+
+**Output and verification:** The app gained final-design publishing and order-owned files. The log records successive policy decisions, including retention of Print side.
+
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6938) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6981) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7053) · [Commit 3e61c923](https://github.com/ankhanhwork/weavelink-project/commit/3e61c923)
+
+### F-14A · R5 · Sales case, quotes and invites
+
+**Date:** 22/12/2026
+
+**MFG:** MFG-05/06/08.
+
+**Runner and review:** Hải Minh authored the changes. An independent reviewer is not identified in the cited commit.
+
+**Reconstructed prompt**
+
+> Add a role-scoped Sales case, quote requests and lead activation. Show the customer quote view and validate print assets before ordering. Check assigned lead, quote and file access in both portals.
+
+**Output and verification:** Git records the routes, workflow changes, migrations and tests. The commit establishes implementation and test coverage.
 
 [Commit ff97fccc](https://github.com/ankhanhwork/weavelink-project/commit/ff97fccc) · [Commit c153acbc](https://github.com/ankhanhwork/weavelink-project/commit/c153acbc) · [Build log](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L8002)
 
-### F-11A · R7 · Long kiểm tra S31/S46 và sổ công suất
+### F-11A · R7 · Individual plan capacity and S31/S46 parity
 
-**Ngày:** 30/11/2026
+**Date:** 30/11/2026
 
-**MFG:** MFG-10, đợt mở và sổ công suất.
+**MFG:** MFG-10.
 
-**Người chạy và review:** Vũ Bảo Long và Claude Code chạy đợt merge review. Log ghi phần được An Khánh cherry-pick và phần Long dựng lại trên nhánh mới.
+**Runner and review:** Long ran merge review with Claude Code. An Khánh integrated the Staff changes documented in the log.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> So sánh điều kiện có đợt mở giữa S31 và S46. Khi duyệt kế hoạch riêng, ghi công suất vào sổ để các báo giá sau dùng cùng số liệu. Đối chiếu các SQL checks với bộ dữ liệu và quyền đang dùng.
+> Align open-run eligibility between customer quoting and staff planning. Book capacity when individual plans are approved. Check rules against the current rows and role grants.
 
-**Output và kiểm tra:** Có sửa điều kiện đợt mở và ghi công suất cho kế hoạch riêng được duyệt. Checkpoint migration vẫn ghi một số ca SQL chưa chạy.
+**Output and verification:** The capacity fix and SQL coverage were added. The migration checkpoint listed several SQL cases still to run.
 
-[Build log, dòng 5264](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L5264) · [Build log, dòng 5273](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L5273) · [Build log, dòng 5312](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L5312) · [Commit 2196fe18](https://github.com/ankhanhwork/weavelink-project/commit/2196fe18) · [Commit 41fdd283](https://github.com/ankhanhwork/weavelink-project/commit/41fdd283)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L5264) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L5273) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L5312) · [Commit 2196fe18](https://github.com/ankhanhwork/weavelink-project/commit/2196fe18) · [Commit 41fdd283](https://github.com/ankhanhwork/weavelink-project/commit/41fdd283)
 
-### F-11B · R6–R7 · Hải Minh hoàn thiện giao diện và chính sách ghép đơn
+### F-11B · R6–R7 · Batch planning UI and quotation safeguards
 
-**Thời gian:** Tháng 12/2026
+**Date:** December 2026
 
-**MFG:** MFG-10 và báo giá MFG-06.
+**MFG:** MFG-06/10.
 
-**Người chạy và review:** Nguyễn Hải Minh đứng tên commit triển khai. Hồ sơ commit xác nhận phần thay đổi, chưa xác nhận reviewer độc lập.
+**Runner and review:** Hải Minh authored the changes. An independent reviewer is not identified in the cited commits.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Tách màn Production Planning thành tổng quan và chi tiết từng đợt. Hiển thị số Dony tiết kiệm và chiết khấu khách thành hai dòng. Áp dụng yêu cầu đồng ý điều khoản ghép đơn và trả thông báo khi báo giá theo đợt đã hết hiệu lực.
+> Build planning overview and batch detail, show Dony savings separately from the customer discount, require agreement where applicable, and reject stale batch quotes.
 
-**Output và kiểm tra:** Git lưu màn điều hành mới, thông số kinh tế chỉnh được và sửa báo giá ghép đã cũ. Bằng chứng này xác nhận triển khai; kết quả release dùng báo cáo kiểm thử.
+**Output and verification:** Git records the UI, adjustable economics and stale-quote fix. Later staff-initiated batching is covered in F-24.
 
 [Commit 9862bebd](https://github.com/ankhanhwork/weavelink-project/commit/9862bebd) · [Commit fbd8f56b](https://github.com/ankhanhwork/weavelink-project/commit/fbd8f56b) · [Commit fe8a4a24](https://github.com/ankhanhwork/weavelink-project/commit/fe8a4a24)
 
-### F-15 · R8 · Chuyển workflow AI sang tài khoản bàn giao
+### F-15 · R8 · n8n migration for product AI
 
-**Ngày:** 20/12/2026
+**Date:** 20/12/2026
 
-**MFG:** MFG-04/05/11, workflow AI.
+**MFG:** MFG-04/05/11.
 
-**Người chạy và review:** Commit migration được ghi dưới tài khoản An Khánh. Runbook ghi kết quả theo môi trường, chưa nêu reviewer độc lập.
+**Runner and review:** An Khánh led the migration. The runbook records environment checks; no independent reviewer is listed.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Kiểm tra tài khoản n8n đích. Khôi phục workflow từ repo, cấu hình credential ở đích và chạy bộ kiểm tra tối thiểu. Ghi phiên bản của Dony AI, Try-on và Analytics theo môi trường.
+> Confirm the target account. Restore portable workflows, rebind credentials and run the minimum acceptance checks. Record the active workflow and application environment for each capability.
 
-**Output và kiểm tra:** Preview có bằng chứng Dony AI v2 và Analytics. Production ở commit được ghi chạy Copilot v1, personal-photo Try-on và Analytics. Segmentation dùng trên localhost, synthetic Try-on giữ inactive.
+**Output and verification:** The migration recorded Preview Dony AI v2 and Analytics, Production Copilot v1, personal-photo Try-on and Analytics, and localhost segmentation. Synthetic Try-on remained inactive at that checkpoint.
 
-[Runbook chuyển n8n](../integrations/n8n/README.md#destination-drafts--20-december-2026) · [Commit migration](https://github.com/ankhanhwork/weavelink-project/commit/eaa0ad8d)
+[n8n migration runbook](../integrations/n8n/README.md#destination-drafts--20-december-2026) · [Migration commit](https://github.com/ankhanhwork/weavelink-project/commit/eaa0ad8d)
 
-### F-16 · R3/R8 · Mockup 3D và PDF duyệt mẫu
+### F-16 · R3/R8 · Garment mockups and approval PDF
 
-**Ngày:** 21/12/2026
+**Date:** 21/12/2026
 
-**MFG:** MFG-05, mockup 3D và PDF duyệt.
+**MFG:** MFG-05.
 
-**Người chạy và review:** An Khánh chạy các đợt Claude/Codex. An Khánh (chủ dự án) tạo model polo trên Miora. Log ghi các kiểm tra localhost theo từng thay đổi.
+**Runner and review:** An Khánh ran Claude/Codex, supplied the Miora polo model and checked selected cases locally.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Đưa model polo vào Mockups, giữ cổ và bo tay chỉnh màu riêng. Căn vị trí artwork giữa Flat và 3D bằng mốc trên áo. Cho thử in tay áo polo, đánh dấu vùng cấm in và xuất PDF duyệt có góc nhìn và thông số artwork.
+> Align Flat and 3D garment landmarks so placement stays consistent. Add real garment mockups, the polo sleeve pilot and editable collar/cuff colours. Export approval views and artwork measurements. Preserve the material and print-area rules.
 
-**Output và kiểm tra:** Có pilot polo và PDF duyệt. Vị trí in được căn theo mốc Flat/3D. Phạm vi áp dụng in tay và điều khoản thương mại của Miora/Hy3D còn mở.
+**Output and verification:** The 3D editor and approval PDF landed. Wider sleeve-print approval and Miora/Hy3D commercial terms still needed confirmation.
 
-[Build log, dòng 7790](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7790) · [Commit 3D và PDF](https://github.com/ankhanhwork/weavelink-project/commit/a4212f09)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7790) · [3D and PDF commit](https://github.com/ankhanhwork/weavelink-project/commit/a4212f09)
 
-### F-16A · R2/R3/R8 · Long hoàn thiện Storefront từ trang chủ đến thư viện
+### F-16A · R2/R3/R8 · Storefront homepage, studio and account views
 
-**Thời gian:** Tháng 12/2026
+**Date:** December 2026
 
-**MFG:** MFG-04/05/07 và trang chủ Storefront.
+**MFG:** MFG-04/05/07 and shared Storefront UI.
 
-**Người chạy và review:** Vũ Bảo Long đứng tên commit. Log ghi các lượt kiểm tra localhost, desktop/mobile và reduced motion cho đợt homepage.
+**Runner and review:** Long authored the work and logged browser, reduced-motion and performance checks.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> Dựng homepage theo mạch kể chuyện của Dony. Dùng engine xoay 360° chung cho hero và studio để khi đổi mẫu luôn có hình. Đưa phong cách catalog vào My designs/My orders, hiển thị tiến độ và bước tiếp theo trên thẻ đơn. Kiểm tra cả EN/VI và điện thoại màn hình nhỏ.
+> Build the Dony homepage and a shared hero/studio rotation engine. Keep an image during garment swaps and support reduced motion. Carry the catalog styling into My designs and My orders, including status and next step.
 
-**Output và kiểm tra:** Có homepage, studio 360°, catalog đồng bộ và thẻ đơn có tiến độ. Log ghi typecheck, build và các lần đo Lighthouse với kết quả mobile dao động; một số kiểm tra thiết bị còn mở.
+**Output and verification:** The homepage, studio rotation and redesigned account views landed. Lighthouse mobile results varied between runs.
 
-[Build log, dòng 6654](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6654) · [Build log, dòng 6670](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6670) · [Commit 64ccf558](https://github.com/ankhanhwork/weavelink-project/commit/64ccf558) · [Commit fb8456ad](https://github.com/ankhanhwork/weavelink-project/commit/fb8456ad) · [Commit e2273f4d](https://github.com/ankhanhwork/weavelink-project/commit/e2273f4d) · [Commit 6b33155f](https://github.com/ankhanhwork/weavelink-project/commit/6b33155f)
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6654) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L6670) · [Commit 64ccf558](https://github.com/ankhanhwork/weavelink-project/commit/64ccf558) · [Commit fb8456ad](https://github.com/ankhanhwork/weavelink-project/commit/fb8456ad) · [Commit e2273f4d](https://github.com/ankhanhwork/weavelink-project/commit/e2273f4d) · [Commit 6b33155f](https://github.com/ankhanhwork/weavelink-project/commit/6b33155f)
 
-### F-17 · R8/R10 · Hoàn thiện vòng quay trang chủ và bàn giao
+### F-17 · R8/R10 · Homepage spin follow-up
 
-**Ngày:** 21–22/12/2026
+**Date:** 21–22/12/2026
 
-**MFG:** MFG-04/05, trình bày sản phẩm và mockup 360°. R10 kiểm tra sau tích hợp.
+**MFG:** MFG-04/05 and R10 integration.
 
-**Người chạy và review:** Thành chạy và review với Claude. An Khánh (chủ dự án) duyệt chuyển động. Quốc Anh tổng hợp khuyến nghị release ở checkpoint QA riêng.
+**Runner and review:** Thành ran and reviewed with Claude. An Khánh approved the motion.
 
-**Prompt tái dựng**
+**Reconstructed prompt**
 
-> So sánh hero với Make yours khi xoay áo. Đo thay đổi hình giữa hai frame và chạy thử khi CPU chậm. Giữ điều khiển bàn phím, reduced motion và fallback. Sau merge với bộ quay chung, chạy lại kiểm tra để biết bản tích hợp có giữ kết quả.
+> Compare hero and studio frame changes under CPU throttling. Correct stutter, retain keyboard controls, reduced motion and photo fallback, then rerun checks after merging the shared controller.
 
-**Output và kiểm tra:** Bản tích hợp hero có 499/499 test, typecheck và build Storefront đạt. Safari và điện thoại còn chưa kiểm tra. Release review vẫn ghi demo lớp có điều kiện và chưa phát hành cho người dùng thật.
+**Output and verification:** The follow-up recorded 499 passing tests, typecheck and Storefront build. Safari and phones had not been checked in that run.
 
 [Commit hero](https://github.com/ankhanhwork/weavelink-project/commit/79d31027) · [Release review](testing/test_report.md#release-review) · [Build log](https://github.com/ankhanhwork/weavelink-project/blob/093a1e72/docs/build/build-log.md#L7967)
 
-### Đối chiếu màn hình trước khi bàn giao
+### F-20 · R0/R10 · Synchronize the specs, data model and test plan
 
-Dùng bảng này sau khi chạy các lượt build và mở rộng. Với mỗi nhóm màn, lưu route đã mở, vai trò thử, dữ liệu tổng hợp, kết quả và commit. Nếu một màn đã đổi hoặc gộp trong Final, ghi màn thay thế và quyết định liên quan. Nếu còn gate, ghi trạng thái thực tế trong báo cáo kiểm thử.
+**Date:** 22 December 2026
 
-| Màn theo spec | Phạm vi phải rà | Prompt |
+**MFG:** MFG-01–12 · S01–S59.
+
+**Runner and review:** Long coordinated the spec sync with Claude Code. An Khánh updated test plan revision 2.
+
+**Reconstructed prompt**
+
+> Compare the website and migrations with the module specs, screen catalogue, mockups, PRD, architecture and ERD. Record mismatches and owner decisions. Update requirements-to-test traceability, recapture changed screens and expand the case registers.
+
+**Output and verification:** The plan now uses sections 0.1–0.6 for current status and retains R0–R10 as historical milestones. The inventory records 59 screen IDs and 55 rendered experiences. Revision 2 added 21 cases. At 4a17a2ec both builds, typecheck and 562 tests passed; rewritten functional cases and Cycle 5 were still unrun.
+
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/c29e8ba1/docs/build/build-log.md#L8421) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/c29e8ba1/docs/build/build-log.md#L8799) · [Commit 71444cb4](https://github.com/ankhanhwork/weavelink-project/commit/71444cb4) · [Commit 358f3f5b](https://github.com/ankhanhwork/weavelink-project/commit/358f3f5b) · [Commit fdf56317](https://github.com/ankhanhwork/weavelink-project/commit/fdf56317) · [Test plan revision 2](testing/test_plan.md)
+
+### F-21 · R2 · Bilingual catalog and read-only Sales access
+
+**Date:** 22 December 2026
+
+**MFG:** MFG-04 · S14–S19/S52–S53.
+
+**Runner and review:** An Khánh implemented and logged the bilingual catalog verification. Independent review is not identified in the cited commits.
+
+**Reconstructed prompt**
+
+> Localize product content for English and Vietnamese. Give Sales read-only access to Published product list and detail. Keep category and product editing scoped to authorized Staff. Check both locales and the Sales role without edit actions.
+
+**Output and verification:** Git records bilingual catalog content, the read-only Sales product routes and a bilingual catalog verification checkpoint.
+
+[Commit b2ebc777](https://github.com/ankhanhwork/weavelink-project/commit/b2ebc777) · [Commit 2d483468](https://github.com/ankhanhwork/weavelink-project/commit/2d483468) · [Commit 441dd8fa](https://github.com/ankhanhwork/weavelink-project/commit/441dd8fa)
+
+### F-22 · R8 · Analytics assistant and saved chats
+
+**Date:** 22 December 2026
+
+**MFG:** MFG-11 · S47.
+
+**Runner and review:** An Khánh ran Claude Code and logged history and assistant checks.
+
+**Reconstructed prompt**
+
+> Extend S47 to answer rankings, journey and follow-up questions, and allow explicit requests for another period or filter. Store chat history per account with New chat and preserve report scope. Check history persistence and account isolation.
+
+**Output and verification:** The assistant gained follow-up queries and per-account chat history. The team's checks and later spec/data sync are recorded separately.
+
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/c29e8ba1/docs/build/build-log.md#L8516) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/c29e8ba1/docs/build/build-log.md#L8567) · [Commit 13d6faad](https://github.com/ankhanhwork/weavelink-project/commit/13d6faad) · [Commit 8416a5c7](https://github.com/ankhanhwork/weavelink-project/commit/8416a5c7) · [Commit 97ef5c19](https://github.com/ankhanhwork/weavelink-project/commit/97ef5c19)
+
+### F-23 · R3/R8 · Expand 3D and artwork preparation
+
+**Date:** 22 December 2026
+
+**MFG:** MFG-05/06 · S20–S23/S30.
+
+**Runner and review:** An Khánh ran and checked the design work with Claude Code. Independent review is not identified in the cited checkpoints.
+
+**Reconstructed prompt**
+
+> Use the supplied 3D models in the Design and Home studios. Align print areas and garment parts. Add vector logos, crop/erase and subject cut-out by words or brush. Keep positions and colours through preview and save, including small coloured text in JPEG logos. Snapshot vector files as private order assets.
+
+**Output and verification:** The 3D and artwork tools, vector files on orders and JPEG colour fix landed. The log records the applied order vector migration. AI and asset release gates remain tracked separately.
+
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/c29e8ba1/docs/build/build-log.md#L8674) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/c29e8ba1/docs/build/build-log.md#L8738) · [Commit 7d390769](https://github.com/ankhanhwork/weavelink-project/commit/7d390769) · [Commit ba371111](https://github.com/ankhanhwork/weavelink-project/commit/ba371111) · [Commit 4ec74852](https://github.com/ankhanhwork/weavelink-project/commit/4ec74852) · [Commit 97ab2e36](https://github.com/ankhanhwork/weavelink-project/commit/97ab2e36) · [Commit 125f6910](https://github.com/ankhanhwork/weavelink-project/commit/125f6910)
+
+### F-24 · R4–R7 · Ordering, batch operations and customer communications
+
+**Date:** 22 December 2026
+
+**MFG:** MFG-01/05/06/07/08/09/10 · S27–S46/S54/S58/S59.
+
+**Runner and review:** Hải Minh authored the batching, cancellation and sample work. Ngọc Anh authored contract and email changes. An Khánh recorded the email decision and checks.
+
+**Reconstructed prompt**
+
+> Implement Staff-side batching, ship-together suggestions and silent merge per the latest approved rules. Apply pay-then-confirm cancellation, sleeve images, logo deselection and current sample policy. Provide contract view/download, lead activation, and approved order-placed and delivery emails. Keep existing order/contract snapshots and test synthetic recipient flows.
+
+**Output and verification:** The cited changes landed. The PRD now allows the two order emails; the build log records local and release evidence for those messages. The current plan tracks remaining cancellation and end-to-end checks.
+
+[Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/c29e8ba1/docs/build/build-log.md#L8348) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/c29e8ba1/docs/build/build-log.md#L8837) · [Build log checkpoint](https://github.com/ankhanhwork/weavelink-project/blob/c29e8ba1/docs/build/build-log.md#L8853) · [Commit b46b8a74](https://github.com/ankhanhwork/weavelink-project/commit/b46b8a74) · [Commit 39113a05](https://github.com/ankhanhwork/weavelink-project/commit/39113a05) · [Commit 6833a62d](https://github.com/ankhanhwork/weavelink-project/commit/6833a62d) · [Commit 41ca86fb](https://github.com/ankhanhwork/weavelink-project/commit/41ca86fb) · [Commit ec011ab4](https://github.com/ankhanhwork/weavelink-project/commit/ec011ab4) · [Commit ca0c38c8](https://github.com/ankhanhwork/weavelink-project/commit/ca0c38c8)
+
+### Screen coverage for a replay
+
+Use the current [screen catalogue](spec/docs/screen-list.md) and record the route, role, synthetic fixture, expected outcome, result and commit for each scenario. S02 and S32 are retired. S36 and S37 now redirect into S27/S28/S54. S38 is a section within S35, and S21–S23 are dialog or editor modes. The latest catalogue lists 58 screens and 54 rendered experiences. It keeps S02 as historical evidence. The coverage table below includes that retired ID for traceability.
+
+| Screen IDs | Scope | Key entries |
 | --- | --- | --- |
-| S01–S03 | Home, Contact và quyết định Final về About | F-02, F-16A, F-17 |
-| S04–S13, S48 | Tài khoản Customer/Staff, xác minh và khôi phục, hồ sơ, mật khẩu, thông báo, tài khoản Staff | F-01F, F-02 |
-| S14–S19 | Catalog, sản phẩm, quy tắc in, tìm kiếm và tư vấn sản phẩm | F-02, F-06B, F-12A |
-| S20–S23, S25 | Editor, remove-background, mockup/try-on và gallery | F-03, F-12, F-15, F-16 |
-| S24, S26–S29 | Yêu cầu thiết kế, chi tiết, CRM và Design Workspace, bán hàng theo phân công | F-05, F-14, F-14A |
-| S30, S33–S40 | Tạo đơn, summary, danh sách và chi tiết hai portal, hợp đồng và thanh toán | F-04, F-07, F-08 |
-| S31–S32, S46 | Phương án sản xuất, điều khoản linh hoạt, sổ công suất và kế hoạch | F-11, F-11A, F-11B |
-| S41–S45 | Giao dịch, đối soát và vòng đời mẫu hợp đồng | F-10 |
-| S47 | Analytics Overview, Journey, export và AI theo bản báo cáo | F-07, F-12 |
-| S49–S50 | Settings và audit log theo phạm vi đã triển khai | F-13, F-18 |
+| S01–S03 | Home, Contact and the retired About route | F-02, F-16A, F-17 |
+| S04–S13, S48, S51, S59 | Auth, profile, notifications, Staff and Customer accounts, activation | F-01F, F-02, F-14A, F-20, F-24 |
+| S14–S19, S52–S53 | Public catalog, Staff products, categories and read-only Sales views | F-02, F-12A, F-21 |
+| S20–S23, S25 | Editor, cut-out, mockups, try-on and gallery | F-03, F-15, F-16, F-23 |
+| S24, S26–S29, S54–S57 | Design-service requests, triage, CRM cases and customer directory/profile | F-05, F-14, F-14A, F-20, F-24 |
+| S30, S33–S40, S58 | Order, checkout, contracts, payment and large-order quotes | F-04, F-14A, F-24, F-25 |
+| S31–S32, S46 | Production choices and Staff planning, including the retired standalone terms route | F-11, F-11A, F-11B, F-24 |
+| S41–S45 | Transaction reconciliation and contract templates | F-10 |
+| S47 | Reports, assistant and saved chats | F-07, F-12, F-22 |
+| S49–S50 | Settings and audit log within the delivered scope | F-13, F-18, F-26 |
 
-Lượt kiểm tra cuối theo F-19: chạy lại hai app từ clean checkout, mở các hành trình bằng Customer, Sales, Sales Admin và System Admin theo quyền, rồi đi hết một đơn tổng hợp từ chọn sản phẩm đến Completed. Thử thêm dịch vụ thiết kế qua Staff, một phương án ghép hoặc sản xuất riêng và truy vấn S47 trên cùng nhóm đơn. Dùng [test plan](testing/test_plan.md) và [system test report](testing/test_report.md) để ghi rõ kết quả, phiên bản và các gate còn mở. Kiểm tra email thật, thanh toán thật, quyền sử dụng asset 3D và backup/restore theo điều kiện đã ghi trong roadmap.
+Use the [test plan](testing/test_plan.md) and [system report](testing/test_report.md) for final acceptance. Exercise Customer, Sales, Sales Admin and System Admin access. Run a synthetic order through completion, a Staff-assisted design, a batch or individual plan, and S47 on the resulting cohort. Record partial, blocked or unrun checks against the tested revision. Keep simulated payment, the two approved order emails, AI allowances, 3D asset rights and backup/restore scope separate in the release record.

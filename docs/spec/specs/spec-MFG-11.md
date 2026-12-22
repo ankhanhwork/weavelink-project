@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-11` |
 | Module name | Data Analytics |
-| Spec version | v1.8 (AI analysis and saved chats synced with the code 2026-12-22; spec sync 2, 2026-12-22, Claude for Long: C-13 sample-skipped orders and SERVICE_FEE cash) |
+| Spec version | v1.8 (AI analysis and saved chats synced with the code 2026-12-22; spec sync 2, 2026-12-22, Claude for Long: C-13 sample-skipped orders and SERVICE_FEE cash); owner answers 2026-12-22 (C-03) |
 | Author (team member) | Group B |
 | Date | 2026-09-26 |
 | Status | Product decisions resolved; built on the website (Overview, Journey & conversion, exports, AI analysis with saved chats) |
@@ -157,7 +157,7 @@ For unchanged context, analysis reuses the source result or a reproducible query
 | --- | --- | --- | --- | --- | --- | --- |
 | FR-001/002 | `start_date`, `end_date` | Local date, exclusive end date | Yes | `available_start`, `available_end_exclusive` | Local dates | Must be within the rolling 12-month window and span no more than 366 days; invalid range is rejected. |
 | FR-001/002 | `product_id` | UUID | Optional | normalized product filter | UUID / null | Must be an authorized historical product reference; archived products remain reportable. |
-| FR-001/002 | buyer segment / organization filter | Allowlisted enum (`BusinessBuyer`, `Individual`, legacy `ResellerShop`) / UUID | Optional | normalized buyer filter | Enum / UUID / null | Organization is descriptive, never a tenancy boundary; other values return 422 `INVALID_BUYER_TYPE`. |
+| FR-001/002 | buyer segment / organization filter | Allowlisted enum (`BusinessBuyer`, `Individual`) / UUID | Optional | normalized buyer filter | Enum / UUID / null | Organization is descriptive, never a tenancy boundary; other values return 422 `INVALID_BUYER_TYPE`. |
 | FR-001/002 | `metric` | Allowlisted enum | Yes | metric values, units and series | Typed object / array | Revenue, cash, orders, cancellations, new customers and design fees preserve their documented definitions. |
 | FR-001/002 | `page`, `page_size` | Positive integers | Optional | result page | Paginated object | Bounded paging; omitted values use the documented default. |
 | FR-001/002 | session | Authenticated Sales Admin session | Yes | `result_id`, `expires_at`, filters, timezone, definition version, refreshed time, watermark and coverage | Result metadata object | Other roles cannot access the result; unknown coverage is not returned as zero. |

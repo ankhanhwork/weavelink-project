@@ -8741,6 +8741,15 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checked: all 20 files of existing orders are still readable, the SVG fields are back and the grants are unchanged. No existing order has a vector logo yet.
 - Remaining: a full order with a vector logo and Staff "Download SVG" in a browser. Service usage: Supabase only.
 
+## 2026-12-22 11:43 +07:00 · ak / Claude Code · dev-ak-limit-vercel-deploys · Automatic Vercel deployments only from main
+
+- Task: the owner asked to turn off automatic deployments on every branch except `main`, including `dev`, to save the daily Vercel deployment allowance.
+- Changed files: `apps/storefront/vercel.json`, `apps/staff/vercel.json` (`git.deploymentEnabled`: `**` off, `main` on); `docs/build/development-plan.md` §0.3 Hosting row.
+- Effect: `dev` and pull requests no longer get a new Preview; existing Previews stay on their last commit. Test on localhost. A branch created earlier needs this change from `dev` before it stops deploying.
+- Checks: both files parse as JSON; the branch patterns were checked with minimatch. Application code is unchanged, so the application tests were not repeated locally.
+- Service usage: none.
+- Remaining: after this reaches `main`, confirm that Production still deploys.
+
 ## 2026-12-22 16:41 +07:00 — na / Claude Code — dev-na-activate-link — keep the activation link across a reload
 
 - Bug: on `/activate`, switching EN/VN or reloading dropped the emailed link, because the token was removed from the address bar and kept only in memory. The page then asked for the email and 6-digit code instead.
@@ -8845,3 +8854,149 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Owner checked both test emails in the mailbox; images were broken because `main` has no `public/email` files (Production 404) and the first email pointed at localhost.
 - Owner approved: push this update to PR #213, merge it into `dev`, then merge `dev` into `main`.
+
+## 2026-12-22 20:18 +07:00 · Thanh / Codex · dev-thanh-staff-retest-supplement · Independent Staff follow-up
+
+- From dev a693748a. Reviewed the supplemental ZIP from N.A. using Claude Code, dated 19:53–20:13 ICT. GitHub recorded a successful Staff deployment for 91f94c12 at 17:55 ICT. The build identification is indirect. Confirmed that fix a61d533c is in that release.
+- [ST-E2E-004 run-004](../testing/test_evidence/staff/03_e2e/ST-E2E-004_production-release/run-004_2026-12-22/result.md) records all five supplemental passes. Checked CRCs for 22 entries and inspected all 21 screenshots. Retained 20 unchanged images for the product, keyboard, Analytics and expiry evidence. Kept the payment details and identifying TXT private. The report indexes the original files by SHA-256.
+- Updated Staff bug_report.md for the five transitions, test_cases.md for the fourth run, test_report.md for the combined 12/12 result and development-plan.md for remaining work. No closure by the lead. Review the separate draft-expiry and date-focus observations. BUG-56–60 still require release and independent retesting.
+- Evidence and repository checks only. No new browser run, deployment, data mutation, n8n execution or AI workflow call.
+
+## 2026-12-22 20:38 +07:00 · Quốc Anh / Claude Code · dev-qa-uat-fixes · Storefront UAT fixes
+
+- Task: fix the 3 Medium and 7 Low defects of the Storefront UAT. BUG-61 is closed without a change: the team had settled that a Customer who is unhappy with the sample talks to Dony outside the website. The PRD, MFG-06, S35 and some texts still describe a revision request.
+- BUG-62: the Customer is told when the sample is shipped (`notifications.ts`). BUG-63: browser Back from the quote reopens the order form with its details (`orders/new/form.tsx`). BUG-64: fabric and colour chosen on the product page reach the design tool, also through sign-in (`products/[id]/variant-view.tsx`, `design-link.tsx`, `designs/new/page.tsx`, `workspace.tsx`, `security.ts`).
+- BUG-65: the design request form marks every missing or wrong field and moves to the first (`design/request.ts`, `request-form.tsx`, `globals.css`, `vi-dictionary.ts`). BUG-66: its right column keeps its natural height. BUG-67: the status label has normal letter spacing (`status-badge.css`). BUG-68: sizes are listed S, M, L, XL (`orders/model.ts`, `order-format.ts`, both order pages, `contract-pdf.ts`; stored contracts are unchanged).
+- BUG-69: stored notices are shown in English on both sites (`en-labels.ts`, `vi-translate.ts`). BUG-70: pages with the dark header no longer move sideways (`account-lists.css`). BUG-71: the Staff stage bar follows the order (`pipeline.tsx`).
+- Checks: typecheck, both builds (53/53 and 45/45 pages) and `npm test` 558/558 pass; after merging `dev` `9a1a8a17` all three pass again (562/562). Browser checks on localhost, before that merge: [fix check](../testing/test_evidence/storefront/04_uat/UAT-fix-check_2026-12-22/result.md); SF-UAT-005 run-002 PASS. The same agent fixed and checked, so the reviewer has to confirm.
+- Documents: Storefront and Staff registers, Storefront cases and report, system report, QA tracker, the plan and this log.
+- Data left, synthetic: one quote that expires by itself, one cancelled design request. Shared Supabase through the local apps; no migration, n8n, AI or email.
+- Remaining: merge and review, SF-UAT-002, the end of SF-UAT-007, member acceptance; the owner may align the PRD and the texts with the BUG-61 decision.
+
+## 2026-12-22 20:44 +07:00 · Thanh / Codex · dev-thanh-staff-expiry-date-focus · Staff follow-up to ST-E2E-004 run-004
+
+- Based on dev 9a1a8a17. Reproduced missing focus (BUG-37 follow-up) and the expired-only notice for an edited phone before Save (BUG-40 follow-up). The original 12 independent results remain unchanged.
+- apps/staff/src/app/admin/pipeline/case-parts.tsx marks changed inline edits. pipeline.tsx handles concurrent 401s once and preserves the return path. Only the unsaved flag reaches login. No draft contact data is persisted. apps/staff/src/app/globals.css gives the two date inputs the existing solid 3 px outline and keeps the design request grid from widening a 360 px case page to 598 px.
+- Extended tests/e2e/staff-accessibility.e2e.mjs and updated development-plan.md TX-2/TX-3. Chrome on the built localhost:3001 app passed all 7 Staff accessibility cases. Tab reached From and Through at 360 and 1440 px. Real demo logout followed by the normal timer showed the unsaved notice. Reverting before refresh showed only expiry. The browser blocked edit requests and neither new logout case attempted one. Staff build and typecheck passed. npm test passed 560/560. Existing Turbopack product image tracing warning remains.
+- Demo session login/logout and read-only business data via the local app. No schema, workflow, email or Production changes. Release and independent retest of these follow-ups remain pending.
+
+## 2026-12-22 21:17 +07:00 · ak / Claude Code · dev-ak-spec-sync-3 · Incremental spec sync to 4a17a2ec
+
+- Compared the code `1ae5be3d..4a17a2ec` (up to PR #222, 3 new migrations) with the specs. Vector logo, crop/erase, AI cut-out and order emails were already documented by the team; this entry covers the rest.
+- Updated: MFG-05, MFG-06 v2.4, MFG-10 v5.4; S13, S15, S20, S24, S29, S30, S31, S33, S35, S54, S59; PRD M-7 and section 6; usage flow, spec README, function list, screen list; entity dictionary, data model and MFG-05/06 data files (`order_design_files` sleeve images); migration count in the development plan (206); spec-sync section 10.
+- PRD and MFG-06 now follow the BUG-61 decision: no form to request a changed sample; the Customer talks to Dony outside the website. Owner confirmation and the leftover website texts are question C-42. C-27 is closed. The owner's answers to C-01 and C-03 are recorded but not applied yet.
+- Checks: relative links in the changed Markdown 0 broken; `check_end_to_end_traceability.py` PASS; changed Mermaid files parse; `check_data_package.py` still FAIL (C-19); `aut_cases.mjs --check` still FAIL for `order-emails` (C-24). No application code, seed, database or workflow change; app tests not run because only documents changed.
+- Remaining: answers to the open questions in [spec-sync](spec-sync.md#8-cần-hỏi); screenshots listed in spec-sync sections 9 and 10; live migration history not compared again (C-21, C-41).
+
+## 2026-12-22 21:44 +07:00 · ak / Claude Code · dev-ak-spec-sync-3 · Apply owner answers to the spec-sync questions
+
+- Applied C-01, C-03, C-05, C-07, C-08, C-09, C-14, C-16, C-19, C-22–C-25, C-34, C-35, C-38 and C-39 to code, specs and data. Results per question: [spec-sync sections 8 and 11](spec-sync.md#8-cần-hỏi).
+- Staff: Reseller Shop removed from options and messages; `/admin/design-requests` redirects to the case page, which now confirms Customer cancellations; `review`, `review_decide`, `link_design` commands removed; S49 drops the SMTP/VNPay references and gains an optional Public email.
+- Storefront: phone, email and address on Home, Contact, footer, Dony AI and the floating hotline button come from S49; the unused contact form is deleted; "Make yours" says 10 pieces.
+- Migration `20261222252000_public_company_email.sql` is written but NOT applied to the shared database. Apply it before deploying: until then saving S49 fails. It also replaces the first phone and address (`+84901893234`, Quách Điêu) with the ones the old Contact page showed, if nobody has edited them.
+- Data: new seed, generated schema and checkers for 107 tables; the 2026-11 package moved to `data/archive/2026-11/`; `tools/check_catalog_seed.py` reads the archive. Constitution 2.0.0 (its PR needs two reviewers) and AGENTS.md updated.
+- Checks: typecheck and build of both apps; `npm test`; `check_data_package.py`; `check_end_to_end_traceability.py`; `aut_cases.mjs --check`; Home and Contact opened on localhost. The migration ran twice in a temporary Postgres (PGlite) against a stub configuration table; the generated schema and all 86 CSV files loaded there too. Staff pages behind sign-in were not opened in a browser, and `supabase/tests/system_configuration.sql` was not run.
+- Remaining: align the live migration history (C-21, C-41; the `supabase-weavelink` connection was not available in this session); test gaps in C-24; open questions C-28–C-33, C-36, C-37, C-40, C-42.
+
+## 2026-12-22 22:01 +07:00 · ak / Claude Code · dev-ak-spec-sync-3 · Owner answers for orders, payment and batches
+
+- Applied C-28, C-29, C-30, C-31, C-33, C-36, C-37, C-40 and C-42. C-32 (a paid cancellation can only be confirmed) is confirmed as intended, so its code is unchanged. Results per question: [spec-sync section 8](spec-sync.md#8-cần-hỏi).
+- Staff: "Make a new sample" on the case page (`order-operations.ts`, `orders/[id]/detail.tsx`); refund buttons renamed; a SERVICE_FEE is never offered for refund (`payments.ts`). A new sample keeps the design and price; no extra fee is added.
+- Storefront: "Contact Dony" beside the sample approval; the `request-sample-revision` command is removed; cancelling a design request also tells the lead's Sales owner.
+- Batch: the official delivery date counts orders added to the run and a signed contract keeps its date (`batch-store.ts`); policy `batch-2026-12-22.2`.
+- Migration `20261222253000_order_owner_answers.sql` is written but NOT applied to the shared database. Apply it with `20261222252000` before deploying: without it, official batch dates and design request cancellation fail. It adds a SERVICE_FEE payment for fees already paid on cancelled orders, so past cash totals in S41 and S47 change.
+- Specs and data: MFG-05, 06 (v2.5), 07, 08, 10 (v5.5); S13, S31, S35, S41, S42, S46, S54; usage flow, sequence, function list, screen list; entity dictionary, CRUD matrix, ERD, data model (208 migrations).
+- Checks: `npm test` 566/566 (new `order-owner-answers`), both typechecks and builds, data package, traceability, test-case mapping, links and Mermaid pass. The migration ran on the full schema and seed in a temporary Postgres (PGlite): free-sample fee, SERVICE_FEE record, backfill, owner notice and extra quantity. Database roles were not exercised there.
+- Not run: `SYS-INT-002` and `SYS-INT-003` (updated for the new sample flow, syntax checked only; they write to the shared database) and Staff pages behind sign-in.
+- Remaining: apply both migrations and align the live history (C-21, C-41); test gaps in C-24.
+
+## 2026-12-22 22:12 +07:00 · ak / Claude Code · dev-ak-spec-sync-3 · Missing tests of C-24
+
+- New `tests/customer-accounts.test.mjs` (MFG-03 FR-009), `tests/contract-regeneration.test.mjs` (MFG-09 FR-007, renders the real PDF with a fake database and Storage) and `tests/batch-panel.test.mjs` (MFG-10 FR-006); `tests/staff-catalog.test.mjs` now also covers the Sales product detail and images (MFG-04 FR-028). `tools/aut_cases.mjs` maps the new files.
+- `tests/e2e/sys-e2e-002.e2e.mjs` rewritten for the current journey: request, fee, final design published and replaced by Staff, no in-app review round.
+- Checks: `npm test` 579/579; test-case mapping valid (102 files). No application code changed.
+- Remaining: run SYS-E2E-002, SYS-INT-002 and SYS-INT-003 on localhost (they write synthetic data to the shared database) after the migration history work of C-21/C-41, which runs in its own session.
+
+## 2026-12-22 21:32 +07:00 · Thanh / Codex · dev-thanh-grafana-retest
+
+- Recorded [SYS-MON-003 run-002](../testing/test_evidence/staff/10_monitoring/SYS-MON-003_hosted-sites/run-002_2026-12-22/result.md) on the public Production domains. All 120 site checks passed in 30 rounds. The six expected rehearsal 404s triggered HostedDown after about 49 s. It cleared on recovery. No site alert fired.
+- Saved result.md, dashboard.jpg, samples.csv and alerts.csv. Updated the Staff test_cases.md, both app test_report.md files, the system test_report.md, development-plan.md TX-1 and this log. Kept run-001 and SYS-MON-004 unchanged.
+- Compared live Grafana panels with raw Prometheus samples and k6 logs. The probe exited normally after 150 requests. Two additional public login reads checked deployment metadata. No sign-in, business writes, n8n, AI or deployments.
+- Both Vercel checks completed for 91f94c12. Deployment attempts for 3fd1fe08 were rate limited. The serving SHA remains unconfirmed. Repeat after the next successful release for release-specific evidence. SYS-MON-004 still needs the signed-in segmentation retest and Vercel logs.
+
+## 2026-12-22 · ak / Claude Code · dev-ak-test-plan-update · Test plan revision 2
+
+- Updated the test plan, both case registers, the app and system test reports, the QA tracker and the development plan to `dev` `4a17a2ec`: screens S51–S59, removed S02 and S32, new features and changed cancellation, ordering and design-publication rules.
+- 21 new cases; SYS-INT-002, SYS-INT-003, SYS-E2E-001, SYS-E2E-002 and ST-UI-005 rewritten (NOT RUN). `order-emails` mapped to SYS-AUT-005 in `tools/aut_cases.mjs`.
+- Checks on the unchanged application code: typecheck, both builds, `npm test` 562/562, `node tools/aut_cases.mjs --check` valid (98 files, 17 cases). No functional case, integration script, database, AI, n8n or deployment use.
+- Remaining: assign a tester for Cycle 5 (test plan §2.1); rewrite the four outdated scripts listed in test plan §10 before running them.
+
+## 2026-12-22 21:45 +07:00 · Thanh / Codex · dev-thanh-bug49-retest
+
+- [SYS-MON-004 run-005](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-005_2026-12-22/result.md) started with BUG-49. A signed-in Production AI preview returned 200 in 17.013 s. Verified transparent background and intact artwork, cancelled without saving and signed out. The preflight and test sessions both ended with logout 200 and session 401.
+- Stored result.md and segmentation.png. Updated the Storefront bug_report.md, Staff test_cases.md, system test_report.md, development-plan.md TX-1 and this log. No code, workflow or deployment changes.
+- Checked the published workflow and allowance before one request. The shared reservation count rose from 13 to 14. Exact AI spend and billed n8n executions are unknown. Confirm deployment details and collect Staff activity, request exports, error-level runtime logs and Functions metrics before assessing the whole case.
+
+## 2026-12-22 21:51 +07:00 · Thanh / Codex · dev-thanh-bug49-retest
+
+- Added three supplied Staff editor captures to [SYS-MON-004 run-005](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-005_2026-12-22/result.md#staff-product-covers). Verified each copy against its original. WL-WORK-005 and DEMO-PANTS-006 showed the expected placeholders. WL-POLO-002 showed the white polo.
+- Updated result.md, the Staff case register, system report, development plan and this log. No live service calls or data changes for this review. The screenshots do not establish list behavior or HTTP status. Check both apps' request exports, runtime logs, Functions metrics and deployment details before deciding the overall result.
+
+## 2026-12-22 21:59 +07:00 · Thanh / Codex · dev-thanh-bug49-retest
+
+- Completed [SYS-MON-004 run-005](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-005_2026-12-22/result.md) on Production `91f94c12`. The 101 Storefront and 204 Staff requests had no 404 or 5xx. The segmentation POST matched the browser request and returned 200. All 20 Staff image requests returned 200. Both runtime views showed zero errors during the test. Peak memory was 237 and 231 MB of 2,048 MB.
+- Matched both CSV deployment IDs to the successful GitHub statuses and the Ready screenshots. Stored sanitized requests.csv and two Functions screenshots with result.md. Transcribed four screenshots containing account details. Updated the Staff case register, both app reports, the Storefront BUG-49 evidence, the system report, TX-1 and this log. Preserved run-004 and the pending bug review.
+- All eight monitoring cases now pass within their respective scopes. The 12-hour charts include earlier errors. No new Production or AI calls for this evidence review. Continuous coverage, longer retention and SLO approval remain separate.
+
+## 2026-12-22 22:15 +07:00 · Quốc Anh / Claude Code · dev-qa-noprint-drag · Logo dragged over a no-print zone
+
+- Report (screen recording): the design tool jumped up and down while a logo was dragged against a red zone. The "no-print area" message was inserted above the canvas on each blocked move and pushed the page down.
+- `apps/storefront/src/app/designs/new/workspace.tsx`: on the Design canvas a dragged or resized logo now follows the pointer and its part on a no-print zone or off the garment is hidden. Dropped there, it returns to its last allowed place with the message. The saved-design rule is unchanged: artwork never overlaps a no-print zone. `globals.css`: the message floats at the bottom and no longer moves the layout.
+- Checks: typecheck, Storefront build and `npm test` 562/562 pass. Browser on localhost (Workwear shirt, demo Customer): canvas position constant through edge, inside, past and drop; the logo is cut at the edge, hidden inside and visible again past the pocket. Nothing was saved; session signed out.
+- Not checked: touch, sleeves. Dragging on Mockups still stops at the zone edge.
+
+## 2026-12-22 22:10 +07:00 · Thanh / Codex · dev-thanh-staff-local-retest · Independent Staff evidence review
+
+- Based on dev aa93efa7. [ST-E2E-003 run-005](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-005_2026-12-22/result.md) records the supplied 21:04–21:21 ICT localhost run by N.A. with Claude Code. Verified both fixes are ancestors of 4a17a2ec. Checked ZIP CRCs, reviewed 34 images and indexed their SHA-256 values in result.md. Stored 30 unique files. The two Playwright images reconstruct the command output. Kept the source ZIP and identifying TXT private.
+- Updated the Staff defect register, case history, app and system reports and development plan. All seven items passed. BUG-56–60 moved to Verified. BUG-37 and BUG-40 retain their status. Sales had no desktop overflow to exercise. The order 401 was simulated.
+- Evidence review only. No new service calls to the apps, n8n, Supabase or AI workflows. Lead closure and release checks remain open. Review the calendar icon and Escape behavior. Track any recurrence of the isolated Sales 503.
+
+## 2026-12-22 22:38 +07:00 · ak / Claude Code · dev-ak-spec-sync-3 · Migration history, assessment fix and merge of dev
+
+- Database (`weavelink-database`, done in a separate session after a backup): the live migration history now matches the 209 repo files; `20261222252000` and `20261222253000` are applied. `20261107013300` was brought into the repo, and two files with a shared number became `20261216041910` and `20261218131000`. This supersedes "NOT applied" in the 22:01 entry.
+- Fixed: assessing, rejecting or reviewing a design request always returned 503 (SQLSTATE 42501), because the lookup read `staff_accounts.user_id` as `weavelink_design_admin`. `design-request-triage.ts` now finds the actor's staff account as `weavelink_auth` first; no new database right. The bug is also on `main` and `dev`. Test: `design-assessment-access`.
+- `supabase/tests/order_refunds.sql`, `payment_reconciliation.sql` and `system_configuration.sql` corrected; the same edits passed on the live database, rolled back.
+- SYS-INT-002 and SYS-INT-003 follow the current flow (no separate digital approval; SYS-INT-002 cancels by pay-then-confirm).
+- Merged `origin/dev` at `542d5631`. Checks after the merge: `npm test` 581/581, both type checks, both builds, data package check, traceability check.
+- Browser journey SYS-E2E-002: run-005 stopped at step 2 (the script expected a retired 20-character rule); run-006 passed steps 1 to 4 and stopped at step 5 on the 503 above. Not rerun after the fix.
+- Not run, on the owner's instruction: SYS-E2E-002 after the fix, SYS-INT-002, SYS-INT-003. The fix has not been checked in a browser.
+- Left in the shared database, synthetic: design request `d18323f4` Submitted (from an interrupted run) and `d5f5e36b` Cancelled, both on the demo Customer.
+
+## 2026-12-22 22:40 +07:00 · Quốc Anh / Claude Code · dev-qa-noprint-drag · Storefront UAT on the current build
+
+- Scope set by the member: only the Storefront UAT cases of the test plan. [SF-UAT-001](../testing/test_evidence/storefront/04_uat/SF-UAT-001_customer-sign-in/run-002_2026-12-22/result.md), [003](../testing/test_evidence/storefront/04_uat/SF-UAT-003_find-product-and-price/run-002_2026-12-22/result.md), [004](../testing/test_evidence/storefront/04_uat/SF-UAT-004_design-with-logo/run-002_2026-12-22/result.md) and [005](../testing/test_evidence/storefront/04_uat/SF-UAT-005_ask-dony-to-design/run-003_2026-12-22/result.md) PASS at `c3ad2778`; no new defect. Run by an AI agent, member acceptance pending.
+- Updated the Storefront register and report and the QA tracker. No application code changed.
+- Data: design `a1837d0a` saved and request YC-EAF0519D cancelled on the demo Customer. An unfinished Staff integration run, stopped by the member and not recorded as a result, left SO-2026-0135 to SO-2026-0137 Cancelled with two simulated service fees (245,000 and 490,000 VND) in the December figures.
+- Services: shared Supabase through the local app, plus read-only MCP queries. No n8n, AI, email or Vercel.
+- Remaining: SF-UAT-006 (owner approval for a Completed order), SF-UAT-002 (real mailbox), SF-UAT-007 (a member types the invented citizen ID), member acceptance. `tests/integration/SYS-INT-002.mjs` and `lib.mjs` have an uncommitted, unverified update for the new order flow.
+
+## 2026-12-22 22:27 +07:00 — Group B / Codex — dev — English Final submission refresh
+
+- Updated docs/team-sheet.md with the latest work for all six members and commit evidence. Translated docs/ai-usage-log.md into English and added seven entries for the spec sync, feature updates, UAT and monitoring through dev c29e8ba1.
+- Verified 38 entries, three sections, 59 screen IDs, the six roster rows, local links, referenced commit ancestry and whitespace. Service usage: Git fetch/pull only. No application, spec, data, workflow or release changes.
+
+## 2026-12-22 22:39 +07:00 — Group B / Codex — dev — Final submission entry points
+
+- Rewrote the root README for project setup and assessment navigation. Moved and updated the user guide under docs, preserving the four owner-approved grading-account rows. Added docs/video.md with the team Drive link.
+- Updated the three tests that read the moved guide and the current development-plan reference. Verified local Markdown links, exact account-row preservation, test path resolution, Node syntax and whitespace.
+- Reviewed generated shopping PDFs and build drafts as archive candidates. No cleanup files removed. No hosted login, video access, provider calls or deployment.
+
+## 2026-12-22 22:45 +07:00 — ak / Codex — dev-ak-final-submission — Final submission package
+
+- Fast-forwarded dev, retained both sets of build log checkpoints and prepared the submission documents on a separate branch. Removed the two generated shopping guide PDFs and the two superseded Pipeline drafts with owner approval. Kept the homepage walkthrough video.
+- Verified the README and guide links, the four existing grading account rows, updated guide paths in the three tests, and staged whitespace. Service usage: GitHub only.
+
+## 2026-12-22 22:49 +07:00 — ak / Codex — dev-ak-final-submission — PR 230 merge refresh
+
+- Resolved README and development plan conflicts after PR #228 reached dev. Kept its updated constitution, screen inventory and migration-backed seed status, and retained the submission README and moved guide link.
+- Updated the English AI usage log to distinguish its historical snapshot from the current screen catalogue and seed. Verified the merge diff and checked for unresolved markers.
