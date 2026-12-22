@@ -8476,3 +8476,12 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Increased the three mobile button diameters by 20% in `apps/storefront/src/app/globals.css` (vertical stack) and `apps/storefront/src/app/orders/checkout.css` (horizontal row). Reserved the additional width beside the quote action. Icon sizes stayed the same. This log records the follow-up.
 - Edge on localhost at 320, 360, 384, 390 and 700 px measured 39.2 px stacked and 50.9 px horizontal buttons, a centred star and a 13.8 px gap from the quote button at the default position. At 701 and 1280 px all circles stayed at 54.4 px. Drag, tap and `git diff --check` passed.
 - Used Home and a simulated checkout with the actual stylesheet and English and Vietnamese button labels. No physical phone, signed-in checkout, AI message, workflow run or deployment.
+
+## 2026-12-22 15:55 +07:00 · ak / Claude Code · dev · n8n settings on Vercel (BUG-49) and AI call caps
+
+- Compared the local `.env`, the connected n8n account (`group-b-final`) and both Vercel projects. Readable webhook URLs matched the published workflows. Storefront Production had no `MFG05_SEGMENT_*` settings, the leading cause of BUG-49.
+- Added `MFG05_SEGMENT_URL` and `MFG05_SEGMENT_REQUEST_BUDGET` to Storefront Production. The owner entered `MFG05_SEGMENT_SECRET`. Vercel hides secret values, so their contents were not compared.
+- The owner asked to remove the AI call limits. The application accepts 1 to 1000, so the chat, segmentation, try-on and per-customer try-on caps are now 1000 in Storefront Production and the local `.env`. The Preview `dev` chat cap is also 1000 from its next deployment. Recorded use before the change: chat 66, try-on 2, segmentation 1. The n8n trial allowance and AI credit are now the effective limit.
+- Redeployed Storefront Production from the same `main` commit `24f9fac3` as `dpl_DfY2bYncaUU6QKmHL33WVuuDa8V2`. It is Ready on the Production domain. Home and the catalog API returned 200, and segmentation without sign-in returned 401.
+- Service usage: one n8n request with an empty payload, rejected with 400 before any model call. No migration or workflow change.
+- Remaining: a signed-in segmentation test on Production before closing BUG-49. Policy retrieval on Production and segmentation/try-on on Preview are unchanged.
