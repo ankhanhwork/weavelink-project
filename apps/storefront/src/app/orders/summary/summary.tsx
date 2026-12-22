@@ -1,22 +1,25 @@
 "use client";
 import {CheckoutHeader,QuotePrices} from "../checkout";
 import { DesignFiles, DesignSpec, type DesignSpecData } from "@weavelink/auth/order-parts";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {buyerLabel,sizesLabel} from "../../../lib/order-format";
 import {citizenIdOk,cleanCitizenId,fullAddress} from "../../../../../../packages/domain/orders/buyer-input";
 type Quote=QuotePrices&{design_spec?:DesignSpecData|null;quote_id:string;design_version_id:string;mockup?:{front:string|null;back:string|null;request_id:string};request_json:Record<string,any>;order_id?:string;quote_purpose?:string;merge_opt_in?:boolean;merge_policy_version?:string|null};
 export function QuoteSummary({quoteId}:{quoteId:string}){
-  const [q,setQ]=useState<Quote|null>(null),[account,setAccount]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[citizenId,setCitizenId]=useState(""),[idError,setIdError]=useState("");
-  useEffect(()=>{fetch(`/api/orders/quote/${quoteId}`,{cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(`${b.error.code}: ${b.error.message}`);setAccount(b.account_name??"");setQ(b.quote);}).catch(e=>setError(e.message));},[quoteId]);
-  if(!q)return <main className="order-create"><h1 className="visually-hidden">Order Summary</h1><p role={error?"alert":"status"}>{error||"Loading your server quote…"}</p><a href="/orders">My orders</a></main>;
+  const [q,setQ]=useState<Quote|null>(null),[account,setAccount]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[citizenId,setCitizenId]=useState(""),[idError,setIdError]=useState(""),[placed,setPlaced]=useState<{order_id:string;order_number:string}|null>(null);
+  // One key per page: pressing Place order again after a lost answer returns the same order (BUG-42).
+  const key=useRef("");
+  function failed(error:{code:string;message:string;fields?:{order_id:string;order_number:string}}){if(error.code==="ORDER_ALREADY_PLACED"&&error.fields?.order_id){setPlaced(error.fields);return Error(error.message);}return Error(`${error.code}: ${error.message}`);}
+  useEffect(()=>{fetch(`/api/orders/quote/${quoteId}`,{cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw failed(b.error);setAccount(b.account_name??"");setQ(b.quote);}).catch(e=>setError(e.message));},[quoteId]);
+  if(!q)return <main className="order-create"><h1 className="visually-hidden">Order Summary</h1><p role={error?"alert":"status"}>{error||"Loading your server quote…"}</p>{placed&&<p><a href={`/orders/${placed.order_id}`}>Open order {placed.order_number}</a></p>}<a href="/orders">My orders</a></main>;
   const b=q.request_json,revision=q.quote_purpose==="SampleRevision",company=b.buyer_type==="BusinessBuyer",needsId=!revision&&!company;
   const journey=typeof window!=="undefined"?new URLSearchParams(window.location.search).get("journey_id"):null;
   const edit=`/orders/new?design_id=${b.design_id}${q.order_id?`&order_id=${q.order_id}`:`&quote_id=${q.quote_id}`}${journey?`&journey_id=${encodeURIComponent(journey)}`:""}`;
   const self=(company?account:b.buyer_legal_name)===b.recipient_name&&b.contact_phone===b.phone;
   async function submit(){
     if(needsId&&!citizenIdOk(cleanCitizenId(citizenId))){setIdError("Enter the 12 digits on your citizen ID card.");document.getElementById("buyer_citizen_id")?.focus();return;}
-    setBusy(true);setError("");
-    try{const r=await fetch("/api/orders",{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({quote_id:quoteId,...(needsId?{buyer_citizen_id:cleanCitizenId(citizenId)}:{})})}),x=await r.json();if(!r.ok)throw Error(`${x.error.code}: ${x.error.message}`);location.assign(`/orders/${x.order_id}`);}
+    setBusy(true);setError("");key.current||=crypto.randomUUID();
+    try{const r=await fetch("/api/orders",{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":key.current},body:JSON.stringify({quote_id:quoteId,...(needsId?{buyer_citizen_id:cleanCitizenId(citizenId)}:{})})}),x=await r.json();if(!r.ok)throw failed(x.error);location.assign(`/orders/${x.order_id}`);}
     catch(e){setError(e instanceof Error?e.message:"Could not submit order.");}finally{setBusy(false);}
   }
   const quantity=Object.values(b.size_quantities as Record<string,number>).reduce((n,v)=>n+Number(v),0);
@@ -49,6 +52,6 @@ export function QuoteSummary({quoteId}:{quoteId:string}){
         {q.sample_choice!=="Skipped"&&<li>Receive and approve sample</li>}
         {b.batch?<li>When the batch closes, sign the contract and pay the deposit</li>:<><li>Sign the contract</li><li>Pay the deposit</li></>}
       </ol>
-    {error&&<p role="alert" className="order-quote-error">{error}{error.startsWith("QUOTE_STALE")&&<> <a href={edit}>Refresh quote</a> (open your order details and continue to get a new one).</>}</p>}
+    {error&&<p role="alert" className="order-quote-error">{error}{error.startsWith("QUOTE_STALE")&&<> <a href={edit}>Refresh quote</a> (open your order details and continue to get a new one).</>}{placed&&<> <a href={`/orders/${placed.order_id}`}>Open order {placed.order_number}</a></>}</p>}
     <button className="order-primary" disabled={busy} onClick={submit}>{busy?"Submitting…":revision?"Accept revised quote":"Place order"}</button><a className="order-back" href={edit}>Edit order details</a></aside></div></main>;
 }

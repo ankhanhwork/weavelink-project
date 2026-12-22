@@ -141,6 +141,12 @@ export function Copilot({language,hotline}:{language:"en"|"vi";hotline:{number:s
       const history=await response.json();
       if(controller.signal.aborted)return;
       await restoreChat(history,controller.signal);
+      // BUG-48: the products in the link (Compare products, then sign in) win over the saved chat.
+      const linked=[...new Set((new URLSearchParams(window.location.hash.slice(1)).get("compare")??"").split(",").filter(id=>/^[a-f0-9-]{36}$/i.test(id)))].slice(0,3);
+      if(linked.length&&!controller.signal.aborted){
+        const items=(await Promise.all(linked.map(id=>fetch(`/api/catalog/${id}`,{signal:controller.signal}).then(r=>r.ok?r.json():null)))).filter(Boolean);
+        if(items.length&&!controller.signal.aborted){setCatalog(old=>[...old,...items]);setSelected(items.map(p=>p.product_id));setMode("compare");setTopic("chat");}
+      }
       if(!controller.signal.aborted)setMember(true);
     }).catch(()=>{if(!controller.signal.aborted)setHistoryError(true);})
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
