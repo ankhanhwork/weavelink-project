@@ -79,6 +79,6 @@ The specification came first (`docs/spec/`, 24 September 2026) and the first app
 | Specification and screens | [Spec Document](docs/spec/README.md) · [Screen catalogue](docs/spec/docs/screen-list.md) |
 | Data model and ERD | [Data package](data/README.md) · [ERD source](data/03-erd.mmd) |
 | AI-native process and traceability | [Agent instructions](AGENTS.md) · [Constitution](.specify/memory/constitution.md) · [Development plan, tasks and requirement coverage](docs/build/development-plan.md) · [Build log](docs/build/build-log.md) |
-| Testing and validation | [Test plan](docs/testing/test_plan.md) · [System test report](docs/testing/test_report.md) |
+| Testing and validation | [Test plan](docs/testing/test_plan.md) · [System test report](docs/testing/test_report.md) · [User feedback](docs/testing/test_report.md#exploratory-feedback-from-users) |
 | AI usage and contributions | [Final AI usage log](docs/ai-usage-log.md) · [Team sheet](docs/team-sheet.md) |
 | Demo and instructions | [User guide](docs/weavelink-guideline.md) · [Demo videos](docs/video.md) |
