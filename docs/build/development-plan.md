@@ -1,5 +1,7 @@
 # WeaveLink — Kế hoạch phát triển toàn hệ thống
 
+**Storefront checkout · 2026-12-22.** S30, the batch quotation, large-order quote requests, S33 and the PendingContract view use the My orders header and cards. The form shows the base price for the selected quantity. Quotation and summary share the fee breakdown from the server. Summary includes sleeve print sides and skips sample instructions when the order skips a sample. Approved for integration into `dev`. Pricing, signing and payment rules are unchanged.
+
 **Three catalog colours restored · 2026-12-22.** The owner withdrew the palette expansion. Migration `20261221175944` restored White, Black and Navy on the shared class project across 12 Published products and 27 product/material listings, with prior snapshots retained. The temporary colour preview and swatch changes were reverted. The reflective vest retains both silver bands in 3D.
 
 **Reflective vest and eight catalog colours · 2026-12-22.** The owner approved Grey, Burgundy, Royal blue, Green and Orange for every fabric in the synthetic catalog. The shared class database has eight colours on each of 27 material listings across 12 Published products. Migration `20261221175232` creates new product versions and preserves previous snapshots. The new shades render in 3D and use a labelled white reference when an exact Flat photo is unavailable. The vest has two silver bands on the 3D garment. Localhost verified selection, design save and an Orange vest quote. Production fabric approval and colour-specific Flat images remain open.
@@ -392,6 +394,10 @@ Lỗi ghi source FR/BR hoặc màn hình, role, fixture ID, bước tái hiện,
 
 ## 10. Hoàn tất và bước kế tiếp
 
+**Quyết định chủ dự án 2026-12-22 — kiểm tra file logo khi đặt đơn.** Bấm "Save & order" ở màn thiết kế mở popup gồm hình áo trước, sau (chưa lấy ảnh tay áo, chủ dự án sẽ sửa sau) và file logo; logo dưới 150 dpi ở cỡ in thì không tạo được đơn cho đến khi thay file đạt. Không có bước Sales duyệt; Sales có thể thay file logo trên đơn sau khi trao đổi ngoài hệ thống. Bỏ ô Print side trên form đặt đơn. Mỗi tay áo có in tính phụ phí như một mặt in (dùng mức phụ phí mặt trước); in tay áo vẫn là thử nghiệm áo polo, Dony chưa xác nhận vùng in.
+
+**Quyết định chủ dự án 2026-12-22 — bỏ bước duyệt thiết kế số.** Đơn mới (tự thiết kế hoặc từ design service) bắt đầu ngay ở bước mẫu thử, hoặc ở hợp đồng nếu không có mẫu; bản sửa mẫu được chấp nhận cũng đi thẳng sang mẫu mới. Quyết định này thay cho bước duyệt số trong `docs/spec/specs/spec-MFG-06.md`, S35 và `docs/prd.md` (các tệp đó chưa sửa). Đơn cũ đang `AwaitingDigitalApproval` vẫn duyệt như trước.
+
 Hoàn tất toàn hệ thống khi coverage không thiếu chức năng đã định nghĩa, tất cả BR/scenario trong scope có bằng chứng, hai portal hoạt động theo quyền, provider integration đã kiểm chứng, R10 pass và nhóm đã UAT. Không lấy số màn hình render được làm tiêu chí hoàn thành.
 
 Trạng thái bàn giao hiện hành (tổng hợp checkpoint §57 và §61–63, chưa kiểm tra lại dịch vụ trong lần dọn tài liệu này):
@@ -783,3 +789,9 @@ Các số §11–63 là số cũ, không phải thứ tự task mới. Hai mục
 - Staff được thay bản chốt ghi nhầm; đơn đã đặt giữ bản cũ.
 - Sau khi đã làm thiết kế/sample, khách muốn huỷ phải gửi yêu cầu → Sales Admin báo số tiền → khách thanh toán mô phỏng → Sales Admin duyệt. Bỏ nút yêu cầu sửa sample.
 - Khác với `docs/spec/` hiện tại (chưa sửa spec). Migration `20261219090000` chưa chạy trên database nào.
+
+## Quyết định 2026-12-22 — định dạng mã số thuế (S30)
+
+- Theo yêu cầu của thành viên nhóm (Ngọc Anh): mã số thuế của khách công ty phải là 10 chữ số, hoặc 10 chữ số + "-" + 3 chữ số với chi nhánh (`0101234567-001`). Dấu cách và dấu chấm được bỏ; 13 chữ số liền được tự thêm dấu gạch.
+- Kiểm tra cả trên form S30 và server (`packages/domain/orders/buyer-input.ts`). Không kiểm tra chữ số kiểm tra (checksum) và không tra cứu cơ quan thuế.
+- Khác với `docs/spec/screens/S30-create-order.md` (1–50 ký tự); spec chưa sửa. Đơn cũ không bị đổi; MST cũ sai định dạng được điền sẵn sẽ báo lỗi để khách sửa.
