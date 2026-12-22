@@ -72,7 +72,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
 | SR-003 | Only the order owner can open the order; others get 404. | MFG-06 |
 | SR-004 | The deposit unlocks only after the contract is signed. The balance is due 7 calendar days after receipt (confirmed by the Customer or automatically); there is no late fee. | MFG-07 |
-| SR-005 | Payments and refunds are simulated; notices are in-app only. | Project baseline |
+| SR-005 | Payments and refunds are simulated; notices are in-app, plus one email when the order is placed and one when delivery is verified (owner decision 2026-12-22). | Project baseline |
 
 ### Acceptance scenarios
 

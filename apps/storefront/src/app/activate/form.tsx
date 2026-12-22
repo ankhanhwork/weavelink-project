@@ -4,10 +4,14 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { PasswordInput } from "@weavelink/auth/password-input";
 
+const LINK_KEY = "weavelink-activation-link";
+
 export function ActivateForm() {
   const [token, setToken] = useState(""), [ready, setReady] = useState(false), [pending, setPending] = useState(false), [error, setError] = useState("");
   useEffect(() => {
-    const value = new URLSearchParams(window.location.hash.slice(1)).get("access_token");
+    let value = new URLSearchParams(window.location.hash.slice(1)).get("access_token");
+    // The token leaves the address bar, so this tab keeps it for a reload; switching language reloads the page.
+    try { if (value) sessionStorage.setItem(LINK_KEY, value); else value = sessionStorage.getItem(LINK_KEY); } catch { /* storage blocked: a reload asks for the code */ }
     window.history.replaceState(null, "", window.location.pathname);
     if (value) setToken(value);
     setReady(true);
@@ -19,6 +23,7 @@ export function ActivateForm() {
     setPending(true);
     try {
       const response = await fetch("/api/auth/activate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(token ? { ...data, access_token: token } : data) });
+      if (response.ok || response.status === 409) try { sessionStorage.removeItem(LINK_KEY); } catch { /* storage blocked */ }
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message);
       try { sessionStorage.setItem("weavelink-verified-email", body.email); } catch { /* storage blocked: the notice is skipped */ }

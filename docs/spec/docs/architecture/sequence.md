@@ -1,4 +1,4 @@
-Sequence diagrams synced with the website as of 2026-12-22 (spec-sync step 5). Payment is simulated; business notifications are in-app only; only Supabase Auth sends email.
+Sequence diagrams synced with the website as of 2026-12-22 (spec-sync step 5). Payment is simulated; business notifications are in-app; Supabase Auth sends account emails, and the project mailbox sends the order-placed and delivery-verified emails (owner decision 2026-12-22).
 
 # UC-G01: View product catalog — SD-01: Browse Product Catalog (Guest)
 

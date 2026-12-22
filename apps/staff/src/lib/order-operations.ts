@@ -13,6 +13,7 @@ import {ProductError,uuid} from "./product-input.ts";
 import {headers,originFor,readBody,failure} from "@weavelink/auth/server";
 import {sameOrigin} from "@weavelink/auth/security";
 import {recordOrderEvent} from "../../../../packages/domain/orders/events.ts";
+import {queueOrderEmail} from "../../../../packages/domain/orders/emails.ts";
 import {cancelOrder,cancellationReason,requestRefunds,settleRefund} from "../../../../packages/domain/orders/cancellation.ts";
 import {DesignError} from "../../../../packages/domain/design/model.ts";
 import {sampleResponseDue,today} from "../../../../packages/domain/production/batch.ts";
@@ -88,7 +89,7 @@ export async function staffOrderAction(request:Request,id:string){try{
   else if(b.action==="cancel-order")return Response.json(await cancelOrder(client,actor,o,cancellationReason(b.reason),b.charge_service_fee===true),{headers});
   else if((b.action==="request-refunds"||b.action==="settle-refund")&&status==="Cancelled"){if(b.action==="settle-refund")await settleRefund(client,actor,id,b.refund_id,b.outcome,b.failure_reason);else if(!(await requestRefunds(client,actor,id)).length)throw new ProductError(409,"NO_REFUND_DUE","No captured payment is waiting for a refund request.");await client.query("update app_private.orders set version=version+1,updated_at=now() where order_id=$1",[id]);return Response.json({order_id:id,status,version:Number(o.version)+1},{headers});}
   else throw new ProductError(409,"ORDER_ACTION_NOT_ALLOWED","This action is unavailable for the current order state or required fields.");
-  const eventType:Record<string,string>={"begin-sample":"SampleStarted","dispatch-sample":"SampleDispatched","record-sample-delivered":"SampleDelivered","start-production":"ProductionStarted","ship-order":"OrderShipped","record-delivery-evidence":"DeliveryEvidenceRecorded","confirm-receipt":"CustomerReceiptConfirmed"};await recordOrderEvent(client,actor,id,eventType[b.action]??b.action,{status,...(b.evidence?{evidence:b.evidence}:{}),...(b.carrier?{carrier:b.carrier,tracking_number:b.tracking_number}:{})});return Response.json({order_id:id,status,version:Number(o.version)+1},{headers});
+  const eventType:Record<string,string>={"begin-sample":"SampleStarted","dispatch-sample":"SampleDispatched","record-sample-delivered":"SampleDelivered","start-production":"ProductionStarted","ship-order":"OrderShipped","record-delivery-evidence":"DeliveryEvidenceRecorded","confirm-receipt":"CustomerReceiptConfirmed"};await recordOrderEvent(client,actor,id,eventType[b.action]??b.action,{status,...(b.evidence?{evidence:b.evidence}:{}),...(b.carrier?{carrier:b.carrier,tracking_number:b.tracking_number}:{})});if(b.action==="record-delivery-evidence")queueOrderEmail("delivered",id,actor,role);return Response.json({order_id:id,status,version:Number(o.version)+1},{headers});
  });
  }catch(e){return orderFailure(e);}}
 

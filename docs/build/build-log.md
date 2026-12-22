@@ -8652,3 +8652,27 @@ Verification on the integrated branch: workspace typecheck and production builds
 - 2026-12-22 (Hai Minh, dev-nhm-sleeve-order-images): owner asked for sleeve images on orders. A polo design with a sleeve print now captures left and right sleeve images from the 3D model, saves them on order_design_files and shows them on the order form, summary and both order pages. Migration 20261222250000 written, NOT yet applied (rolled-back dry run). Checks: typecheck, npm test 537/537, build, sleeve images viewed on localhost with synthetic artwork. Not exercised: a real order end to end.
 - 2026-12-22 later: migration 20261222250000 applied to the shared project (owner approved). Verified columns, function and grants; Staff order detail loads on localhost.
 - 2026-12-22 (Hai Minh): Design and Mockup views now drop the artwork selection (blue outline) on a press outside a logo; panels and buttons keep it. Typecheck and npm test 537/537; not yet tried in the browser (Customer sign-in needed).
+## 2026-12-22 16:41 +07:00 — na / Claude Code — dev-na-activate-link — keep the activation link across a reload
+
+- Bug: on `/activate`, switching EN/VN or reloading dropped the emailed link, because the token was removed from the address bar and kept only in memory. The page then asked for the email and 6-digit code instead.
+- Changed files: `apps/storefront/src/app/activate/form.tsx` keeps the token in `sessionStorage` (this tab only) and removes it once the account is activated or the server rejects the link (409).
+- Checks on localhost with an invalid test token: the two-field link form stayed after a language switch and after a reload; after the rejected link, a reload showed the email and code form. Typecheck and both builds passed. The full test run passed 514 of 517; the three failures were in `tests/copilot-workflow.test.mjs` (one confirmed as its 300 ms script timeout, with a dev server running alongside), and that file passed 7 of 7 when run again.
+- Service usage: three rejected activation attempts sent to Supabase Auth (two before the fix, one after); no email, account or lead created. Remaining: activation with a real invitation email (see the next entry).
+
+## 2026-12-22 18:10 +07:00 — na / Claude Code — dev-na-activate-link — first real customer invitation, end to end
+
+- Localhost, with the owner's own mailbox and approval: a Sales Admin session used "+ Add lead" with a new email (`invited: true`); the lead CRM-324EFF84 "Khách thử kích hoạt" appeared in Lead as "Not activated". The owner opened the emailed link, set the password and signed in (`POST /api/auth/activate` 200, `POST /api/auth/login` 200). After a reload the pipeline no longer showed "Not activated" or "Resend link".
+- Changed files: this log only.
+- Not covered: the 6-digit code from a real email, and a language switch with a real link (checked with an invalid token only; the server log shows no reload of the page during this run).
+- Service usage: one Supabase invitation email. Remaining: the test lead and its Customer account are still in the class database; the "Invite user" email template still needs a customer version.
+
+## 2026-12-22 18:22 +07:00 — na / Claude Code — dev-na-customer-emails — three Dony customer emails
+
+- Branch: `dev-na-activate-link` was renamed to this one and moved to the latest `dev`; it also carries the activation-link fix above.
+- Owner decision (chat, 2026-12-22): order placed and delivery verified now also send an email, from the project Gmail. This changes the earlier "no business email" rule; the owner asked for the matching `docs/spec` edits. `docs/prd.md` M-11 still says "no business email" (not edited, no request for that file).
+- Code: `packages/domain/orders/emails.ts` (both bilingual emails, data read after commit, one attempt, failure only logged); `packages/auth/src/mailer.ts` (SMTP through the new dependency `nodemailer`, off without `SMTP_USER`/`SMTP_PASSWORD`, skips reserved demo domains); hooks in Storefront `lib/orders.ts` (new order only, not a sample revision or a replay) and Staff `lib/order-operations.ts` (`record-delivery-evidence`); images in `apps/storefront/public/email/`; `.env.example`; `tests/order-emails.test.mjs`.
+- Activation email: `supabase/templates/customer-activation.html` with install steps in `README.vi.md`. Supabase shares one invitation template between staff and customers, so the file tells them apart by the `/activate` redirect. It is NOT installed yet.
+- The approved design was adapted to the current flow: no digital approval step (owner decision 2026-12-22), the next step follows sample/no sample/batch, and the delivery email asks to confirm receipt first because the balance opens at receipt.
+- Docs: spec MFG-01, 06, 07, 12; screens S13, S35, S54; function list; context and sequence; development plan §0.3.
+- Checks: typecheck, both builds and 541 tests passed. With a local fake mailbox: emails rendered from real class orders (read only) for sample, no-sample, batch and delivered cases, at 660 and 375 px; the after-response send worked inside a running Staff server through a temporary route (removed). Not checked: placing an order or recording delivery through the screens with email on, a real inbox, and the Supabase template in a real invitation.
+- Service usage: read-only database queries; no email left the computer. Remaining: set the two SMTP variables in both apps (local and Vercel), install the Supabase template, deploy the Storefront so the images load.

@@ -179,7 +179,7 @@ MFG-11 analytics events/results are not the general audit log. Its confirmed rol
 | 1 | Resolved decisions: Group B; course DBIZ 3; approved by Group B; no client approver; course/demo use only; MVP priority Won't. | No | Group B | Resolved |
 | 2 | No remaining open questions. | No | Group B | Resolved |
 | 3 | The read-only fixed policy text on S49 still shows the retired v4.2 flexible-order policy (`docs/build/spec-sync.md` C-14). | No | Group B | Open |
-| 4 | The SMTP and VNPay references are still editable but unused (no business email; simulated payments). Keep or remove them? | No | Group B | Open |
+| 4 | The SMTP and VNPay references are still editable but unused (the order emails read the mailbox from server environment variables; payments are simulated). Keep or remove them? | No | Group B | Open |
 
 ## 11. Traceability to DBIZ2
 

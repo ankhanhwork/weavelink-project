@@ -55,7 +55,7 @@ Browser ──► Storefront (Next.js, apps/storefront, Vercel)      Staff CRM (
 | Database | Supabase PostgreSQL, 183 migration files in `supabase/migrations/`; 42 rollback-only SQL checks in `supabase/tests/` (run by hand, results in the build log). The live database and the repo migrations differ (C-21). | `supabase/` |
 | Pages | 72 `page.tsx` and 105 API `route.ts` across both apps; staff `/` redirects by role; `/mockup-3d` is a prototype | `apps/*/src/app` |
 | Payment | Simulated inside the app (`Simulate success / failure`); no VNPay or bank call | MFG-06 |
-| Email | Supabase Auth only (verification, recovery, email change, staff invitation). Business events are in-app notifications | MFG-01, MFG-12 |
+| Email | Supabase Auth: verification, recovery, email change, staff invitation, customer activation. Project mailbox over SMTP: order placed and delivery verified (owner decision 2026-12-22; off until `SMTP_USER`/`SMTP_PASSWORD` are set). Other business events are in-app notifications | MFG-01, MFG-06, MFG-07, MFG-12 |
 | Scheduled work | pg_cron order timer (receipt auto-confirmation, sample-response and overdue notices, expiry of unpaid approved cancellations). Batches open, count, close and roll over when read; no scheduler | MFG-06, MFG-10 |
 | Backup and restore | Not offered (no point-in-time recovery on the current plan); MFG-12 FR-003..005 retired | MFG-12 |
 | Hosting | Two Vercel projects (root `apps/storefront`, `apps/staff`); Preview from `dev`, Production from `main` | §8 |

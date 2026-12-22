@@ -103,7 +103,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | SR-003 | A Sales sees only cases currently assigned to them; Sales Admin sees all. | MFG-08 FR-009, BR-003 |
 | SR-004 | Internal notes, interactions and Admin Reviews are staff-only. | MFG-08 BR-003, BR-004 |
 | SR-005 | Fulfilment, sample, refund and assessment actions are Sales Admin only. | MFG-05, MFG-06, MFG-07 |
-| SR-006 | Payments are simulated. Customer notices are in-app only. | Project baseline |
+| SR-006 | Payments are simulated. Customer notices are in-app, plus the order-placed and delivery-verified emails (owner decision 2026-12-22). | Project baseline |
 
 ### Acceptance scenarios
 
