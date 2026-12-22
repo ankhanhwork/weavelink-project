@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-11](../specs/spec-MFG-11.md) |
 | Route | Overview `/admin/analytics` (menu "Analytics"); Journey & conversion `/admin/analytics/journey` (order cohorts) and `/admin/analytics/intents` (journey-intent and product-entry cohorts) |
 | Mockup image | img/S47-01-analytics.png (Overview); img/S47-02-ai-analysis.png (view 02); img/S47-03-journey-conversion.png (view 03) |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2). |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2); AI panel updated for MFG-11 v1.7 on 2026-12-22. |
 
 
 ## 1. Purpose
@@ -26,7 +26,7 @@
 
 ![S47 Journey and conversion mockup](img/S47-03-journey-conversion.png)
 
-Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence. The AI analysis image (view 02) predates Chat history, New chat and proposed figures.
 
 ## 3. Element inventory and layout
 
@@ -36,7 +36,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 |---|---|---|---|---|---|
 | 1 | Header | Heading | "Dony Analytics"; timezone "Asia/Ho_Chi_Minh (GMT+7)" | Yes | — |
 | 2 | Report tabs | Tabs | Overview / Journey & conversion | Yes | Filters are remembered per tab. |
-| 3 | Analyze with AI | Drawer | Question box "Ask about these metrics…", Suggested questions, answer with "Source:" and "Caveats", "From a previous report" | Could | Uses only the saved report result. |
+| 3 | Analyze with AI | Drawer | "Chat history" ("Saved conversations"), "New chat"; question box "Ask about these metrics…", Suggested questions, chat of questions and answers with "Source:" and "Caveats", "From a previous report"; proposed periods and filters with "Show these figures" | Could | Question 3–500 characters. Every figure comes from a saved result; supported questions and limits in MFG-11 §5.5. |
 | 4 | Export this report | Panel | Dataset, Format (CSV / Excel (.xlsx)), "Download file"; "Uses this saved report’s dates and data, even with unapplied filter changes." | Could | "Load a report before exporting."; "Export failed ({code}). Retry the same request for a temporary failure." |
 
 ### 3.2 Overview
@@ -69,6 +69,10 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | Old saved result | "Unavailable in this older saved result. Refresh to create a new result." | Result format changed |
 | Saved result | "Reports cover the rolling last 12 calendar months… This saved result expires {time}." | Result shown |
 | Error | Message with "Retry" | Read failure |
+| AI proposal | "This needs figures outside the open report:" with periods, filters and "Show these figures" | Question needs another period, product or buyer group |
+| No saved chats | "No saved conversations yet." | Chat history opened before any saved answer |
+| Chat not saved | "This answer could not be saved to your chat history." | Save failure; the answer is still shown |
+| History unavailable | "Chat history could not be loaded. Close and reopen the chat to retry." | History read failure; questions still work |
 
 ## 5. Interactions and navigation
 
@@ -76,7 +80,10 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 |---|---|---|---|---|
 | 1 | Apply | Activate | Creates a saved report result for the filters | S47 |
 | 2 | Tab | Activate | Switch report | S47 |
-| 3 | Analyze with AI | Open, ask | Answer from the saved result | S47 |
+| 3 | Analyze with AI | Open, ask | Restores the chat in use or the account's latest chat; answers from the saved result or proposes other figures | S47 |
+| 3a | Show these figures | Activate | Runs the proposed query as new saved results and shows the answer; the report on screen does not change | S47 |
+| 3b | Chat history | Activate, choose a chat | Lists the account's saved chats, newest activity first; opens the chosen chat | S47 |
+| 3c | New chat | Activate | Starts an empty chat; it is listed after its first saved answer | S47 |
 | 4 | Download file | Activate | Export job, then download | — |
 | 5 | View order | Activate | Pipeline case | S54 |
 
@@ -88,19 +95,22 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
 | SR-003 | Sales Admin only. Guest behaviour is not collected. | MFG-11 |
 | SR-004 | Pending payment attempts are never revenue; payments and refunds are simulated. | MFG-07, MFG-11 |
-| SR-005 | Exports and AI answers use the saved result, not unapplied filters. | MFG-11 |
+| SR-005 | Exports and AI answers use saved results, not unapplied filters. Figures outside the open report are queried only after the Sales Admin confirms them. | MFG-11 |
+| SR-006 | AI chats are saved per Sales Admin account; no other account can read them. Proposals and errors are not saved. | MFG-11 D-04 |
 
 ### Acceptance scenarios
 
 1. A period longer than 366 days is refused with `INVALID_FILTER`.
 2. Refunds larger than revenue show "Net negative" and no shares.
 3. Exporting after changing filters without Apply still exports the saved result.
+4. After a page reload, opening Analyze with AI shows the latest saved chat; New chat starts empty and the earlier chat stays in Chat history.
+5. A question about another period shows the proposed period first and returns figures only after "Show these figures".
 
 ## 7. Linked requirements
 
 | FR ID (from the module spec) | What this screen does for it |
 |---|---|
-| MFG-11 | Overview, journey and conversion, AI panel, exports. |
+| MFG-11 | Overview, journey and conversion, AI panel with saved chats, exports. |
 
 ## 8. Responsive and accessibility notes
 

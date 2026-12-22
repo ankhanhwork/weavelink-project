@@ -2,13 +2,14 @@
 
 ## 1. Scope
 
-This module index assigns data ownership for MFG-11 Data Analytics, synced with `supabase/migrations/` on 2026-12-22 (spec-sync step 6). The full catalogue is `data/04-data-model.md`; this file lists the tables MFG-11 owns, their column types, the migrations that create and change them, and the foreign keys that cross the module boundary.
+This module index assigns data ownership for MFG-11 Data Analytics, synced with `supabase/migrations/` on 2026-12-22 (spec-sync step 6; `analytics_conversations` added the same day). The full catalogue is `data/04-data-model.md`; this file lists the tables MFG-11 owns, their column types, the migrations that create and change them, and the foreign keys that cross the module boundary.
 
 ## 2. Owned entities
 
 | Table | Kind | Specification entity | Canonical attributes and constraints |
 |---|---|---|---|
 | `analytics_checkouts` | Business | JourneyIntent (checkout) | [`data/04-data-model.md`](04-data-model.md) |
+| `analytics_conversations` | Business | AnalyticsConversation | [`data/04-data-model.md`](04-data-model.md) |
 | `analytics_design_attribution` | Business | JourneyIntent (design) | [`data/04-data-model.md`](04-data-model.md) |
 | `analytics_export_requests` | Business | ExportRequest | [`data/04-data-model.md`](04-data-model.md) |
 | `analytics_journeys` | Business | JourneyIntent | [`data/04-data-model.md`](04-data-model.md) |
@@ -22,6 +23,7 @@ This module index assigns data ownership for MFG-11 Data Analytics, synced with 
 | Table | Persisted attributes (column type) | Trace source |
 |---|---|---|
 | `analytics_checkouts` | `journey_id uuid`, `design_id uuid`, `occurred_at timestamptz` | `20261110130841_mfg11_checkout_attribution.sql`; spec-MFG-11.md §5.3 |
+| `analytics_conversations` | `user_id uuid`, `conversation_id uuid`, `exchanges jsonb`, `updated_at timestamptz` | `20261222230000_analytics_conversations.sql`; spec-MFG-11.md §6 AnalyticsConversation; §5.7 |
 | `analytics_design_attribution` | `design_id uuid`, `journey_id uuid`, `first_version_id uuid`, `occurred_at timestamptz` | `20261110084215_mfg11_journey_attribution.sql`; spec-MFG-11.md §5.3 |
 | `analytics_export_requests` | `export_id uuid`, `actor_user_id uuid`, `idempotency_key uuid`, `result_id uuid`, `dataset text`, `format text`, `request_hash text`, `state text`, `source_projection jsonb`, `storage_key text`, `row_count integer`, `safe_error_code text`, `attempt integer`, `lease_id uuid`, `lease_expires_at timestamptz`, `created_at timestamptz`, `started_at timestamptz`, `finished_at timestamptz`, `file_expires_at timestamptz` | `20261109093516_mfg11_analytics_exports.sql`; spec-MFG-11.md §6 ExportRequest; FR-003 |
 | `analytics_journeys` | `journey_id uuid`, `customer_id uuid`, `product_id uuid`, `template text`, `product_entry_id uuid`, `origin_design_id uuid`, `occurred_at timestamptz`, `dataset text` | `20261110084215_mfg11_journey_attribution.sql`; spec-MFG-11.md §6; §5.3 |
@@ -36,6 +38,7 @@ This module index assigns data ownership for MFG-11 Data Analytics, synced with 
 |---|---|---|
 | `analytics_checkouts.journey_id` | `analytics_journeys.journey_id` | Foreign key in `supabase/migrations/20261110130841_mfg11_checkout_attribution.sql`. |
 | `analytics_checkouts.design_id` | `designs.design_id` | Foreign key in `supabase/migrations/20261110130841_mfg11_checkout_attribution.sql`. |
+| `analytics_conversations.user_id` | `users.user_id` | Foreign key in `supabase/migrations/20261222230000_analytics_conversations.sql`. |
 | `analytics_design_attribution.design_id` | `designs.design_id` | Foreign key in `supabase/migrations/20261110084215_mfg11_journey_attribution.sql`. |
 | `analytics_design_attribution.journey_id` | `analytics_journeys.journey_id` | Foreign key in `supabase/migrations/20261110084215_mfg11_journey_attribution.sql`. |
 | `analytics_design_attribution.first_version_id` | `design_versions.design_version_id` | Foreign key in `supabase/migrations/20261110084215_mfg11_journey_attribution.sql`. |
@@ -55,7 +58,7 @@ This module index assigns data ownership for MFG-11 Data Analytics, synced with 
 
 ## 5. Diagram check
 
-The canonical Mermaid ERD is `data/03-erd.mmd`; `data/04-data-model.md` embeds a verbatim copy. This module's business tables appear as entities: `ANALYTICS_CHECKOUTS`, `ANALYTICS_DESIGN_ATTRIBUTION`, `ANALYTICS_EXPORT_REQUESTS`, `ANALYTICS_JOURNEYS`, `ANALYTICS_ORDER_ATTRIBUTION`, `ANALYTICS_PRODUCT_ENTRIES`, `ANALYTICS_QUOTE_ATTRIBUTION`, `ANALYTICS_RESULTS`. Who-did-it foreign keys and extra file links are listed in section 4 but not drawn. The ERD was checked with Mermaid 11.17.2 on 2026-12-22.
+The canonical Mermaid ERD is `data/03-erd.mmd`; `data/04-data-model.md` embeds a verbatim copy. This module's business tables appear as entities: `ANALYTICS_CHECKOUTS`, `ANALYTICS_CONVERSATIONS`, `ANALYTICS_DESIGN_ATTRIBUTION`, `ANALYTICS_EXPORT_REQUESTS`, `ANALYTICS_JOURNEYS`, `ANALYTICS_ORDER_ATTRIBUTION`, `ANALYTICS_PRODUCT_ENTRIES`, `ANALYTICS_QUOTE_ATTRIBUTION`, `ANALYTICS_RESULTS`. Who-did-it foreign keys and extra file links are listed in section 4 but not drawn. The ERD was checked with Mermaid 11.17.2 on 2026-12-22.
 
 ## 6. Normalization and rule enforcement
 
@@ -68,6 +71,7 @@ The authoritative schema is `supabase/migrations/` (schema `app_private`). The s
 | Table | Seed CSV in `data/seed/` |
 |---|---|
 | `analytics_checkouts` | None yet (C-19). |
+| `analytics_conversations` | None yet (C-19). |
 | `analytics_design_attribution` | None yet (C-19). |
 | `analytics_export_requests` | `17_export_requests.csv` (seeded under the old name `export_requests`) |
 | `analytics_journeys` | `29_journey_intents.csv` (seeded under the old name `journey_intents`) |

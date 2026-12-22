@@ -1,7 +1,8 @@
 import {test} from "node:test";
+import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import {region,regionProblem} from "../packages/domain/design/shapes.ts";
-import {validateConfiguration} from "../packages/domain/design/model.ts";
+import {printRegion,recentre,validateConfiguration} from "../packages/domain/design/model.ts";
 import {productInput} from "../apps/staff/src/lib/product-input.ts";
 const logo=(x,y,w=60,h=60)=>({x_mm:x,y_mm:y,width_mm:w,height_mm:h});
 // A 200 mm wide body (centre-relative -100..100) with a 20 mm placket down the middle, in a 300×400 mm area.
@@ -38,4 +39,43 @@ test("Staff input accepts drawn shapes only for a side with a print area and rej
   assert.deepEqual(productInput(base,allowed).shapes,[]);
   for(const bad of [{...shapes[0],side:"Back"},{...shapes[0],points:[[0,0],[1,1]]},{...shapes[0],points:[[0,0],[1,1],[2,"x"]]},{...shapes[0],mode:"maybe"},{...shapes[0],extra:1}])
     assert.throws(()=>productInput({...base,shapes:[bad]},allowed),{code:"INVALID_PRODUCT"});
+});
+test("a versioned print boundary keeps artwork on the garment; earlier versions keep their own limits",()=>{
+  const boundary={side:"Front",mode:"allow",label:"Print boundary",points:[[-100,0],[100,0],[150,100],[150,400],[-150,400],[-150,100]]};
+  const area={side:"Front",width_mm:300,height_mm:400},rules={style:"polo",shapes:[boundary,shapes[1]]};
+  const r=printRegion(rules,area);
+  assert.deepEqual(r.outline[0],[50,0]);
+  assert.equal(regionProblem(logo(100,335),r),null,"close to the hem");
+  assert.notEqual(regionProblem(logo(0,0),r),null,"off the shoulder");
+  assert.equal(r.block[0].label,"Placket");
+  assert.notDeepEqual(printRegion({style:"polo",shapes},area).outline,r.outline);
+  assert.equal(printRegion({style:"shirt_office",shapes},area).outline,undefined);
+});
+test("the hem migration only holds boundaries and zones that fit their print areas",()=>{
+  const sql=readFileSync(new URL("../supabase/migrations/20261222231000_print_area_to_hem.sql",import.meta.url),"utf8");
+  const rows=[...sql.matchAll(/^ {2}\('(WL-[A-Z0-9-]+)','(\[.*?\])','(\[.*?\])','(\[[\s\S]*?\}\])'\)/gm)];
+  assert.equal(rows.length,12);
+  for(const [,sku,,areas,drawn] of rows){
+    const list=JSON.parse(drawn);
+    for(const [side,width,height] of JSON.parse(areas)){
+      const own=list.filter(s=>s.side===side),outline=own.filter(s=>s.mode==="allow");
+      assert.deepEqual(outline.map(s=>s.label),["Print boundary"],`${sku} ${side}`);
+      for(const s of own){assert.ok(s.label.length<=60&&s.points.length>=3&&s.points.length<=200);for(const [x,y] of s.points)assert.ok(Math.abs(x)<=width/2+1&&y>=-1&&y<=height+1,`${sku} ${side} ${s.label} ${x},${y}`);}
+      // A 60 mm chest logo (30 mm on the cap) still has somewhere to go.
+      const size=sku.includes("CAP")?30:60,r=printRegion({style:"",shapes:list},{side,width_mm:width,height_mm:height});
+      let free=false;for(let y=0;y+size<=height&&!free;y+=10)for(let x=0;x+size<=width&&!free;x+=10)free=!regionProblem({x_mm:x,y_mm:y,width_mm:size,height_mm:size},r);
+      assert.ok(free,`${sku} ${side} has no free spot`);
+    }
+  }
+});
+test("every calibrated polo photo has its own collar and cuff mask",()=>{
+  const {size,photos}=JSON.parse(readFileSync(new URL("../apps/storefront/src/lib/design-preview/polo-flat-trims.json",import.meta.url),"utf8"));
+  assert.equal(Object.keys(photos).length,30); // 18 flat photos and 12 model photos
+  for(const m of Object.values(photos)){assert.equal(m.cuffs.length,2);assert.ok(m.collar.length);for(const p of [...m.collar,...m.cuffs].flat())assert.ok(p.every(v=>v>=0&&v<=size));}
+});
+
+test("artwork saved on an older product version keeps its place on a wider print area",()=>{
+  const at=(side,x_mm)=>({asset_id:side,side,x_mm,y_mm:10,width_mm:100,height_mm:50});
+  const moved=recentre([at("Front",170),at("Back",0),at("LeftSleeve",30)],[{side:"Front",width_mm:440},{side:"Back",width_mm:510}],[{side:"Front",width_mm:480},{side:"Back",width_mm:456},{side:"LeftSleeve",width_mm:360}]);
+  assert.deepEqual(moved.map(p=>p.x_mm),[190,-27,30]);
 });

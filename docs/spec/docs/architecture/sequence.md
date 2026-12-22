@@ -563,34 +563,40 @@ sequenceDiagram
     participant UI as S47 AI panel
     participant Metrics as Shared authorized metric layer
     participant AI as n8n Analytics Explainer
-    participant Results as Protected facts and result snapshots
+    participant Results as Protected facts, result snapshots and saved chats
     Admin->>UI: Ask about active result and selected stage
     UI->>Metrics: Prompt and original context result ID
-    Metrics->>Metrics: Recheck role and sanitize prompt
-    Metrics->>AI: Allowed metric schema and sanitized intent
-    AI-->>Metrics: Typed query proposal or clarification
-    alt Ambiguous or unsupported plan
-        Metrics-->>UI: Clarification or unsupported state#59; no arbitrary query
-    else Changed context
-        Metrics-->>UI: Proposed context for explicit Apply
-        Admin->>UI: Apply proposed context
-        UI->>Metrics: Validated proposed context
+    Metrics->>Results: Recheck role and read the unexpired saved result
+    Results-->>Metrics: Original result or unavailable
+    Metrics->>AI: Redacted question, recent questions, context and allowed topics
+    AI-->>Metrics: Selected topics, typed query plan or clarification
+    Metrics->>Metrics: Validate the choice and recheck role before a new query
+    alt Ambiguous or unsupported
+        Metrics->>Metrics: Prepare clarification or unsupported answer#59; no arbitrary query
+    else Supported
+        opt Context differs from the open report
+            Metrics-->>UI: Proposed periods and filters
+            Admin->>UI: Show these figures
+            UI->>Metrics: Confirmed plan
+            Metrics->>Metrics: Revalidate role, source and plan
+            Metrics->>Results: Run the plan as new saved results
+            Results-->>Metrics: Aggregate results, definitions, cutoff and coverage
+        end
+        Metrics->>Metrics: Compute figures and word the answer
     end
-    opt Validated and explicitly applied context
-        Metrics->>Results: Execute bounded authorized metric query
-        Results-->>Metrics: Aggregate result, definitions, cutoff and coverage
-        Metrics->>AI: Minimum aggregate facts with opaque evidence IDs
-        AI-->>Metrics: Structured findings, references and labeled hypotheses
-        Metrics->>Metrics: Validate numeric fields, claims and evidence links
-        Metrics-->>UI: Grounded answer or safe insufficient/unavailable state
-    end
+    Metrics->>Results: Save the final answer to the account's own chat
+    Metrics-->>UI: Answer with source links and saved status
+    Admin->>UI: Open Chat history or New chat
+    UI->>Metrics: Read own chats
+    Metrics->>Results: Fresh authorization#59; load only this account's chats
+    Metrics-->>UI: Chosen or latest chat and chat list
     Admin->>UI: Open answer source after filters change
     UI->>Metrics: Original source result ID and stage
     Metrics->>Results: Fresh authorization#59; load original result
     Metrics-->>UI: Original context or explicit snapshot unavailable
 ```
 
-For unchanged valid context, the existing applied dashboard context satisfies the Apply condition. Model failure does not disable deterministic charts or exports. The workflow calls an OpenAI chat model with an 18-second timeout, and each Staff instance runs at most 3 explanations at a time (MFG-11 I-01, resolved). The model has no database access. Prompt/answer conversation is transient processing plus memory in the active page, not a persistent history. Closing/reloading/leaving that page or losing the session clears it; source results that expire are not silently refreshed.
+For unchanged valid context, the open report answers without a confirmation step. Model failure does not disable deterministic charts or exports. The workflow calls an OpenAI chat model with an 18-second timeout, and each Staff instance runs at most 3 requests at a time (MFG-11 I-01, resolved). The model has no database access and receives no metric values. Final answers are saved to the asking Sales Admin's account, with no expiry yet (MFG-11 D-04 and open question 5); proposals and errors are not saved. Losing the session clears the chat from the screen, not from the account. Source results that expire are not silently refreshed.
 
 # MFG-12: System configuration and audit logs — SD-14
 

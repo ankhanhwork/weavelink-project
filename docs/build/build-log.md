@@ -8554,6 +8554,13 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Fixed the panel being cut on the left by the page scrollbar on windows up to 900 px wide.
 - Service usage: two n8n executions with one model call each; remaining allowance not checked. Two test chats remain in the Sales Admin demo account. Production is not deployed.
 
+## 2026-12-22 16:53 +07:00 · ak / Claude Code · dev · Spec MFG-11 v1.7 synced with the Analytics assistant (T11-4)
+
+- At the owner's request, updated `docs/spec/specs/spec-MFG-11.md` to v1.7: chats saved per account with Chat history and New chat (US-4.7, US-4.8, 5.7, D-04, entities, SC-002, SC-009); supported plan reports and their limits (5.5); proposal confirmation, follow-ups and the FR-005 contract (5.1); the model selects topics or proposes a plan and receives no metric values (section 1, 4.1, 4.2, 5.5).
+- Added open question 5: saved chats have no expiry or delete action. Recorded that redaction covers only email addresses and phone-like numbers.
+- Checks: compared with the current code; both Mermaid diagrams parse; table column counts match. Documentation only, so application tests were not rerun. No service usage.
+- Remaining: `S47-analytics.md`, `architecture/sequence.md`, `architecture/context.md`, `architecture/system-configuration.md`, `function-list.md` and the data model still describe the earlier behavior or omit `analytics_conversations`; they were outside this request.
+
 ## 2026-12-22 16:48 +07:00 · Thanh / Codex · dev-thanh-staff-bugs · Staff BUG-34–38 and BUG-40
 
 - From `dev` at `e4f50ea3`, local fix `a61d533c` updates Staff `globals.css` for contrast, contained scrolling and keyboard focus. Pipeline `cases.tsx` and `pipeline.tsx` provide named scroll regions and convey why sign-in is needed. Staff `login/page.tsx` and auth `vi-dictionary.ts` distinguish rejected changes from expired reads.
@@ -8566,9 +8573,56 @@ Verification on the integrated branch: workspace typecheck and production builds
 
 - Integrated origin/dev at 39637c88 before the PR to dev. Preserved both additions to the shared log. The Staff fixes and regression tests are unchanged from a61d533c. Workspace typecheck, Staff build, 531/531 tests and whitespace checks passed. The existing product image tracing warning remains. No service changes or Production release.
 
+## 2026-12-22 17:04 +07:00 · ak / Claude Code · dev · Related documents synced with spec MFG-11 v1.7 (T11-4)
+
+- Merged `origin/dev` (PR 201) and kept both sets of log entries.
+- At the owner's request, updated the remaining documents for saved Analytics chats, proposed queries and the model receiving no metric values: `S47-analytics.md`, `sequence.md`, `context.md`, `system-configuration.md`, `function-list.md`, `screen-list.md` and one retention sentence in `spec-MFG-12.md`.
+- Added `analytics_conversations` to the ERD and its embedded copy, the logical model, entity dictionary, CRUD matrix, MFG-01 and MFG-11 module models, edge-case register, traceability, review and data README. Seed files and the SQLite schema are unchanged.
+- Checks: 531/531 tests, typecheck and the Staff build passed after the merge. All Mermaid diagrams in the changed files parse, the ERD copy is identical, table columns match and the end-to-end traceability check passes. `check_data_package.py` still fails as before on the 75-table seed (C-19), now reporting 103.
+- Remaining: `quote_requests`, `quote_request_prices` and columns from other migrations after `20261222090000` are not in the data model; this is noted there. The S47 AI image predates Chat history and New chat. No n8n, database or deployment use.
+
+## 2026-12-22 16:45 +07:00 · ak / Claude Code · dev-ak-design-ai-tools · Design tool batch 1: trims, try-on, print area to the hem
+
+- Task (owner request): collar and cuff colours must fit the fabric; Try on must show them; the printable area must reach the hem on all 12 products while no-print zones stay strict. Vector logo, AI background selection and photo styles are later batches, not started.
+- Changed files:
+  - `packages/domain/design/shapes.ts`, `model.ts`: an allow shape labelled "Print boundary" is the enforced garment outline of that product version; older versions keep their previous limits, so accepted designs are not re-judged.
+  - `apps/storefront/src/app/designs/new/workspace.tsx`: draws the boundary on the canvas (left out of the PNG export).
+  - `apps/storefront/src/lib/design-preview/polo-flat-trims.json`, `render.js`: one collar/cuff mask per photo (18 flat, 12 model photos) instead of six shared shapes; white trims keep their folds.
+  - `integrations/n8n/weavelink-mfg05-tryon-personal.json`, `.sdk.ts`: the prompt tells the model to keep collar and cuff colours.
+  - `supabase/migrations/20261222231000_print_area_to_hem.sql`: new version of 12 products with larger areas, boundary and no-print zones; two photo frames corrected; vest photo scale corrected by 1.28 (prints could be larger than the vest). Stops if Staff changed the areas since measuring. **Not applied.**
+  - `tests/design-shapes.test.mjs`: boundary, migration data and mask coverage. `.claude/launch.json`: `staff-3002` entry.
+- Checks: `npm test` 520/520, typecheck clean, Storefront build passed. An earlier run had one connection reset in `scaffold.test.mjs` while a build ran at the same time; it passed when rerun alone. Outlines and masks were checked on overlays of the product photos. Localhost with the new rules simulated in the browser: polo text stops 1 mm above the 640 mm limit and cannot leave the garment; Try on shows white collar and cuffs on the four model views; vest, cap, apron and office shirt show the expected limits.
+- Not checked: the migration has not run on any database (no local Postgres; Supabase connector needs sign-in), so rehearse it in a rolled-back transaction first. AI try-on with a customer photo was not run. Staff build not run (no Staff file changed; shared geometry is covered by typecheck and tests).
+- Service usage: n8n read-only lookup, 0 executions, no AI credit; no database write.
+- Remaining: owner approval, then rehearse and apply the migration and update the live try-on workflow. Applying creates new product versions, so self-saved designs must be saved again before ordering. Dony to confirm printing near the hem per size (photos are about 14% longer than the demo size chart) and collar/cuff colours. Office shirt, work top and jacket photos are calibrated smaller than the size chart, so their real maximum print is smaller than the garment.
+
+## 2026-12-22 16:49 +07:00 · ak / Claude Code · dev-ak-design-ai-tools · Boundary line removed, live try-on prompt updated
+
+- Task (owner request): remove the dashed blue outline from the design canvas, update the live try-on prompt, extend the ruler and print area to the hem.
+- Changed files: `apps/storefront/src/app/designs/new/workspace.tsx` no longer draws the garment outline (this replaces the drawing described in the previous entry). The limit is still enforced; the red no-print zones stay visible. Until the migration is applied, polo keeps its old outline, traced from the 3D model, which does not match the photo.
+- n8n `group-b-final`: workflow `wWc4JMsrYgvUntdu`, node "One garment edit", prompt only; published version `77479978`. The portable JSON and SDK copies already had the same prompt.
+- Checks: `npm test` 520/520, typecheck clean, localhost polo canvas shows no outline.
+- Service usage: 0 n8n executions, no AI credit, no database operation. AI try-on not run with the new prompt.
+- Remaining: `20261222231000_print_area_to_hem.sql` is not applied, so the ruler and print area are unchanged. The Supabase MCP plugin still reports that sign-in is needed; after sign-in, rehearse with rollback, then apply.
+
+## 2026-12-22 17:04 +07:00 · ak / Claude Code · dev-ak-design-ai-tools · Print areas to the hem applied
+
+- Owner approved applying the print-area migration to the shared database `teuzimpjbapkmovepmlc` and reconnected the Supabase MCP plugin.
+- Renamed the file to `20261222231000_print_area_to_hem.sql`; `20261222230000` was taken by `analytics_conversations`. Rehearsed in a transaction and rolled back, then applied as `20261222100052 print_area_to_hem`. The 12 published products each moved up one version. Row counts of the copied child tables match the previous versions, and checksums of all stored outlines match the file.
+- Found on localhost and fixed: placements are stored from the left edge of the area, so older designs moved sideways when an area changed width (20 mm on polo). `recentre()` in `packages/domain/design/model.ts`, used by `designs/new/workspace.tsx` with the saved version's area widths from `design-server.ts`, keeps them in place. Gallery, orders and Staff read the areas of the saved version and are unaffected. One test added in `tests/design-shapes.test.mjs`.
+- Checks: `npm test` 521/521, typecheck clean, Storefront build passed. Localhost with live data: polo ruler 480×640 mm, text dragged to the hem stops inside the garment, an existing polo design reopens with its logo in place; 8 of the 12 products were read through the API with the new areas. No design was saved and no order placed.
+- Service usage: Supabase migration and read queries; no n8n execution or AI credit.
+- Hosted sites read the same database but run the older code until this branch is released: they use the new sizes without the photo-accurate outline or the sideways fix, so release soon.
+- To undo: set `products.current_version` back by one for the 12 SKUs. Photo frames are not versioned: divide the vest `u`/`v` by 1.28 and add 0.14 × the old `u` to `origin[0]`; restore `e42f239d…` to origin [0.565,0.2207], u 0.1842, v 0.2455 and `0c9d096d…` to origin [0.2966,0.2311], u 0.3036, v 0.4048.
+- Remaining: Dony to confirm printing near the hem per size; try-on with a customer photo; review and release.
+
 ## 2026-12-22 17:14 +07:00 · Thanh / Codex · dev-thanh-staff-regression · ST-E2E-003
 
 - Based on merged dev `e325b44d`. [Initial run](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-001_2026-12-22/result.md) found BUG-51–55. Local fix `493814dc` updates contracts.tsx and contract-templates.ts for service errors and read retry, cases.tsx for browser Back, staff-catalog.ts and product-list.tsx for batched covers, globals.css for contact wrapping and contrast, and vi-dictionary.ts for contract messages.
 - playwright.config.mjs now honors the selected channel. Extended staff-accessibility.e2e.mjs, staff-catalog.test.mjs and staff-order-scope.test.mjs. The new catalog and contract assertions failed before the fixes. Workspace typecheck, both builds, 532/532 tests, 6/6 local browser cases and 26 role/screen checks at both widths passed. The existing product image tracing warning remains.
 - Updated Staff test_cases.md, bug_report.md, test_report.md, two result.md records and TX-2/3/8. [Retest and pending screenshots](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-002_2026-12-22/result.md) covers seven earlier fixes and five new ones. Developer regression only. Independent review, hosted retest and deployment are pending.
 - Local demo sessions, read-only business data, PDF preview and intercepted errors. One initial Admin logout returned 503. All final walkthrough logouts returned 200. No business changes, migrations, n8n, AI, email or external release.
+
+## 2026-12-22 17:17 +07:00 · Thanh / Codex · dev-thanh-staff-regression · Integration into dev
+
+- Integrated origin/dev at c70de048 for the Staff regression PR. Preserved both log additions. The 11 catalog and order scope tests and whitespace checks passed. No service changes or release. Screenshots and independent verification remain pending.
