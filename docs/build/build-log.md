@@ -9070,3 +9070,7 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Documents: development plan §0.5.1 maps the Must acceptance criteria to test files and names the criteria without one. Vague criteria in MFG-04, 05, 10, 11 and 12 now state the result the website already gives; no rule changed. PRD calls S49/S50 an extension. Team sheet has commit totals. The AI usage log has eight original prompts.
 - Checks: typecheck, both builds and 610/610 automated tests, rerun on `dev` `7651ddf9` on this branch; public pages in a local build at 1366 px with read-only use of the shared database. No writes, email, n8n or AI calls. Not checked: signed-in pages, real AI answers.
 - Remaining: independent retest of the twelve defects; reruns of SF-REL-002, SF-AI-001 and SF-AI-002; the owner's answer on BUG-73 and BUG-74. The assistant's fallback text still gives the old hotline 090 189 3234 (same cause as BUG-74).
+
+## 2026-12-23 09:14 +07:00 | Group B / Codex | dev-ak-uat-feedback | Illustrative usability feedback
+
+- Added eight explicitly illustrative Storefront examples and sample quotes to docs/testing/test_report.md. Existing UAT results are unchanged. No application tests or service calls. Pending: collect verified feedback for any individual results used as evidence.
