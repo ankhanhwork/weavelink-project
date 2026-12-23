@@ -94,40 +94,6 @@ The team reports that friends of team members tried WeaveLink. They responded po
 
 The available feedback is a qualitative team summary. Individual responses, participant counts, and a mapping from each comment to a fix were not retained in this record. Examples of related changes with documented checks include preserving product options through sign-in, returning from a quote without losing order details, and making missing fields easier to find. The [AI usage log, F-25](../ai-usage-log.md#f-25--r2r10--storefront-and-staff-uat-follow-up) and [Storefront QA report](test_evidence/storefront/test_report.md#storefront-uat-on-2026-12-22) record those changes and their verification separately.
 
-### Dữ liệu minh họa — U1–U8
-
-Toàn bộ bảng, thời gian, điểm hài lòng và câu trích dẫn dưới đây là dữ liệu minh họa cách trình bày. Các mục này không được tính vào kết quả UAT hay bằng chứng phản hồi người dùng thực tế. Mỗi người trong ví dụ được giao tìm mẫu áo, đặt logo và lưu thiết kế, rồi tạo đơn demo với dữ liệu giả. Thời gian ghi theo phút:giây.
-
-| Người thử | Tìm mẫu | Đặt logo và lưu | Tạo đơn demo | Quan sát minh họa và đối chiếu | Hài lòng |
-|---|---|---|---|---|---|
-| U1 · Từng đặt áo lớp | Tự làm · 0:55 | Tự làm · 1:45 | Tự làm · 2:05 | Màu và chất vải đã chọn được giữ qua đăng nhập sang Design Tool (BUG-64). | 5/5 |
-| U2 · Từng đặt áo CLB | Tự làm · 1:15 | Tự làm · 1:55 | Tự làm · 2:40 | Quay lại từ báo giá để bổ sung hai áo size L, thông tin đã nhập vẫn còn (BUG-63). | 4/5 |
-| U3 · Lần đầu đặt áo nhóm | Tự làm · 1:40 | Tự làm · 2:50 | Cần gợi ý · 3:35 | Phần logo đè túi bị che và canvas giữ nguyên vị trí. Sau khi lưu, người thử khó tìm nút đặt đơn. | 4/5 |
-| U4 · Từng đặt đồng phục công ty | Tự làm · 0:50 | Tự làm · 2:05 | Tự làm · 1:55 | Dony AI gợi ý mẫu. Thứ tự S, M, L, XL giúp rà tổng số lượng (BUG-68). | 5/5 |
-| U5 · Dùng điện thoại | Tự làm · 1:45 | Tự làm · 3:10 | Tự làm · 2:40 | Căn logo bằng tay hơi lâu. Danh sách đơn hiển thị trạng thái mà không phải vuốt ngang (BUG-70). | 4/5 |
-| U6 · Ít dùng công cụ thiết kế | Tự làm · 1:25 | Cần gợi ý · 3:45 | Tự làm · 2:30 | Ở nhánh thử thêm Nhờ Dony thiết kế, form đánh dấu lỗi và cuộn tới ô thiếu đầu tiên (BUG-65). | 3/5 |
-| U7 · Đặt áo cho nhóm bạn | Tự làm · 1:05 | Tự làm · 2:20 | Tự làm · 2:10 | Dony AI giúp thu hẹp lựa chọn. Người thử tự so chất vải và giá, thích xem logo trực tiếp trên áo. | 4/5 |
-| U8 · Dùng điện thoại | Tự làm · 1:55 | Tự làm · 2:55 | Bỏ dở · sau 4:15 | Dừng ở tổng kết vì chưa rõ nút tiếp theo sẽ tạo đơn hay mở bước xác nhận. Đây là vướng mắc giả định cần kiểm chứng. | 3/5 |
-
-#### Câu nhận xét minh họa
-
-> **U1:** “Lúc chưa đăng nhập mình lỡ chọn sẵn màu với chất vải rồi, cứ đinh ninh đăng nhập xong phải chọn lại từ đầu. Ai ngờ vào phần thiết kế thấy nó vẫn giữ nguyên y hệt, đỡ mất công ghê.”
-
-> **U2:** “Ra tới bảng báo giá mới sực nhớ nhóm thiếu 2 cái size L. May mà bấm quay lại dữ liệu cũ vẫn còn nguyên xi, sửa mỗi số lượng là xong chứ không phải ngồi gõ lại từ đầu.”
-
-> **U3:** “Mình thử kéo logo đè lên túi áo thì thấy phần lẹm vào bị che khuất luôn, nhìn phát biết ngay chỗ đó không in được. Chỉ có điều lưu mẫu xong mình hơi ngơ, tìm mãi không thấy nút đặt đơn nằm góc nào.”
-
-> **U4:** “Anh hỏi Dony AI thì nó lọc ra cho vài mẫu khá sát nhu cầu, đỡ phải lướt tìm. Đến bước điền số lượng, các size xếp đúng thứ tự từ S đến XL nên anh rà lại tổng số áo rất lẹ, không sợ nhầm.”
-
-> **U5:** “Dùng điện thoại nên lúc căn chỉnh logo bằng tay hơi tốn thời gian một chút. Bù lại lúc vào xem danh sách đơn hàng thì mọi thứ gọn gàng, nhìn thấy ngay trạng thái đơn mà không phải vuốt ngang vuốt dọc.”
-
-> **U6:** “Mình không rành mấy công cụ kéo thả nên bấm qua mục nhờ Dony thiết kế cho lẹ. Lúc gửi form mình điền thiếu mấy chỗ, web tự báo đỏ rồi nhảy thẳng lên đúng ô bị thiếu nên sửa cũng dễ.”
-
-> **U7:** “Nhìn giao diện khá thoáng, thích nhất là lúc gắn logo lên áo nhìn trực quan hẳn so với xem file ảnh rời. AI giúp mình khoanh vùng mẫu nhanh hơn, còn giá cả chi tiết thì mình vẫn muốn tự bấm vào xem cho chắc.”
-
-> **U8:** “Mình lưu được áo rồi, nhưng tới màn hình cuối thấy nút bấm tiếp theo hơi mập mờ. Không rõ bấm vào là hệ thống lên đơn luôn hay còn một bước xác nhận nữa nên mình hơi rén, chưa dám bấm.”
-
-
 ## Historical evidence and methods
 
 The [build log](../build/build-log.md) records type checks, builds, automated assertions, local browser checks, controlled API tests, database reconciliation, provider checks and staged Finder load. The [acceptance matrix](#integration-review) covers screen handoffs and operational gaps. [Tester 1 findings](test_evidence/storefront/bug_report.md) and [later checks](#tester-1-baseline) retain both defects and follow-up observations. Classify each actual run before extending this summary.
