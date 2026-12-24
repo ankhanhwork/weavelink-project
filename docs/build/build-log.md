@@ -9074,3 +9074,49 @@ Verification on the integrated branch: workspace typecheck and production builds
 ## 2026-12-23T14:57+07:00 | Group B / Codex | dev-ak-uat-feedback | User feedback translation
 
 - Updated docs/testing/test_report.md with the team compilation, English translations and Phase 2–3 traceability. Verified all 30 original Vietnamese feedback cells. No application tests or service calls. Session dates, tested SHA and participant retests were not supplied.
+
+## 2026-12-24 15:28 +07:00 | Thanh / Codex | dev-thanh-tryon-qr | S23 phone download
+
+Fast-forwarded dev from 7651ddf9 to 6be3785b. The customer can open a QR code to the left of Try on again for the visible AI result. The code carries a browser-generated key in the URL fragment. Anyone with the code can receive the preview during the two-minute window. Closing the dialog or leaving the page stops the sender. The phone can download the PNG without signing in. No original photo, design or account credentials are sent through this channel.
+
+| File | Change |
+|---|---|
+| `apps/storefront/src/app/designs/new/personal-tryon.tsx` | Show the QR button beside the retry button only for a displayed result. |
+| `apps/storefront/src/app/designs/new/preview-qr.tsx` | Open a modal with a locally rendered QR, privacy notice and transfer status. |
+| `apps/storefront/src/lib/preview-transfer.ts` | Encrypt and relay bounded chunks through Supabase Realtime Broadcast, verify the PNG and disconnect. |
+| `apps/storefront/src/app/try-on-download/page.tsx` | Clear the URL fragment and display an in-memory preview with a download link. |
+| `apps/storefront/src/app/globals.css` | Fit both actions, the QR dialog and phone preview on narrow screens. |
+| `apps/storefront/next.config.mjs` | Provide the Supabase origin and publishable key to the browser at build time. |
+| `apps/storefront/package.json` | Pin qrcode.react and @supabase/realtime-js. |
+| `package-lock.json` | Lock the new packages and their dependencies. |
+| `packages/auth/src/vi-dictionary.ts` | Translate QR actions, notices and states into Vietnamese. |
+| `tests/design-tryon-http.test.mjs` | Cover round trips, session isolation, malformed codes, damaged data and invalid PNGs. |
+| `docs/build/development-plan.md` | Update T05-8 and its remaining device check. |
+| `docs/build/build-log.md` | Record implementation and test evidence. |
+
+- Checks passed. Workspace typecheck, both production builds, 611/611 automated tests after rebuild (earlier Staff scaffold timeout), git diff --check. The QR test first failed with the transfer module missing.
+- Local Chrome, production build, demo customer and separate signed-out 375px browser. Decoded the on-screen QR, verified the received PNG matched all 535,892 bytes, triggered download, checked Show original hides QR, Escape, Close, invalid reload and button order at 1440px and 360px without horizontal overflow. Used synthetic catalog and AI images and reused the workspace response after dev reloads and intermittent template reads. Signed out and stopped local servers.
+- Supabase MCP verified weavelink-database. Local demo sessions and reads, encrypted Realtime tests including a separate 2,143,017-byte synthetic PNG round trip. No database schema, Storage, workflow or deployment changes. No n8n or AI calls. Still to check on a physical phone over reachable HTTPS. This does not close SF-AI-003.
+
+## 2026-12-24 15:34 +07:00 | Thanh / Codex | dev-thanh-tryon-qr | Desktop QR only
+
+- Updated apps/storefront/src/app/globals.css to hide the QR trigger at widths up to 760px and on coarse pointers without hover, including landscape phones. Updated docs/build/development-plan.md T05-8 and recorded the follow-up in docs/build/build-log.md.
+- Storefront build passed. Local Chrome showed QR left of retry at 1280 and 1440px and hid it at 360 and 760px and on touch at 390, 844 and 1024px. Direct download and retry stayed visible. Downloaded the PNG at 390px. The floating Zalo shortcut slightly overlaps the right edge of retry at that scroll position.
+- Supabase MCP target verified. Local demo sign-in, workspace read and sign-out with synthetic images. No AI, n8n, Realtime transfer or deployment. Stopped the local server. Physical phone check still open.
+
+## 2026-12-24 15:36 +07:00 | Thanh / Codex | dev-thanh-tryon-qr | S23 QR button wording
+
+- Changed apps/storefront/src/app/designs/new/personal-tryon.tsx to use “Download via QR” as the visible and accessible button name. Added “Tải qua mã QR” in packages/auth/src/vi-dictionary.ts. Updated this build log.
+- Storefront build passed. Local Chrome verified both languages beside retry at 1440, 1280 and 1024px and hidden at 360px with direct download visible. Supabase MCP target verified, demo sign-in, workspace read and sign-out. Used fixture images, stopped localhost. No n8n, AI, Realtime transfer or deployment. Physical phone check remains open.
+
+## 2026-12-24 15:38 +07:00 | Thanh / Codex | dev-thanh-tryon-qr | Gold QR button
+
+- Updated apps/storefront/src/app/globals.css to use brand gold, a darker hover shade and bold navy text for the desktop QR button. Recorded the checks in this log.
+- Storefront build passed. Local Chrome verified English and Vietnamese at 1440, 1280 and 1024px, hidden QR at 360px and direct download visible. Navy contrast was 8.36:1 on gold and 6.78:1 on hover. Verified Supabase target via MCP, used demo sign-in, workspace read and sign-out with fixture images, then stopped localhost. No AI, n8n, Realtime transfer or deployment. Physical phone check remains open.
+
+## 2026-12-24 15:50 +07:00 | Thanh / Codex | dev-thanh-mockup-alignment | S20 to S22 work shirt chest placement
+
+- Branched from updated dev cdafbecc. Reproduced collar overlap on the black two-pocket work shirt with a 70 mm square at X 320, Y 15. Missing landmarks caused fallback to the turntable projection.
+- Calibrated the front in `apps/storefront/public/design-templates/ppe-top-spin-v1/model.json` and matched all 12 front photos in `apps/storefront/src/lib/design-preview/flat-landmarks.json`. The fifth reference on this style is the top of the chest pockets. `tests/design-model-3d.test.mjs` checks clearance and reverse mapping. Updated T05-7 in `docs/build/development-plan.md` and recorded evidence here.
+- Regression failed before the fix. All 48 targeted design checks and Storefront build passed. Local Chrome at 720px showed the print move from [422,126]–[461,165] to [457,149]–[513,201], clear of collar and pocket. Checked four material combinations across black, navy and white, both chest positions, 12 frame calculations, approval PDF download and return to Design. A separate drag in 3D returned X 329.747, Y 24.04 with the original 70 × 70 mm size.
+- Supabase MCP target and read-only catalogue check, demo sign-ins, localhost reads and sign-outs. Stopped local servers. No saved design, Storage upload, migration, n8n, AI or deployment. Back and other styles unchanged. Recheck if photos or mesh change.
