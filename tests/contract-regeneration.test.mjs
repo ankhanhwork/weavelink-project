@@ -23,6 +23,7 @@ function world(t,{row=order,sample={sample_id:sampleId,cycle:1,design_version_id
   if(sql.startsWith("select sample_id,cycle"))return {rows:sample?[sample]:[]};
   if(sql.includes("max(version)"))return {rows:[{v:1}]};
   if(sql.includes("contract_templates t"))return {rows:[{template_id:templateId,status:"Active",active_version:2,language:"vi",name:"Mẫu chuẩn",body:"Hợp đồng {{order.id}}"}]};
+  if(sql.includes("public_company_contacts"))return {rows:[{c:{phone:"+84900000009",address:"1 Seller Street, Ho Chi Minh City"}}]};
   if(sql.startsWith("select full_name"))return {rows:[{full_name:"Sample Person"}]};
   if(sql.startsWith("insert into app_private.order_contracts")&&failInsert)throw Object.assign(new Error("synthetic"),{code:"23514"});
   if(sql.includes("returning event_id"))return {rows:[{event_id:orderId}]};
@@ -39,6 +40,9 @@ test("Replacing an unsigned contract stores version 2 first, then supersedes ver
  const insert=calls[at("insert into app_private.order_contracts")],replaced=calls[at("update app_private.order_contracts set status='Superseded'")];
  assert.ok(at("storage POST")<at("insert into app_private.order_contracts")&&at("insert into app_private.order_contracts")<at("update app_private.order_contracts set status='Superseded'"));
  assert.match(replaced.sql,/status='Ready' and contract_id<>\$2/);assert.deepEqual(replaced.args,[orderId,body.contract_id]);
+ // BUG-74: Party B follows System configuration, and the orders role is back before anything is written.
+ assert.deepEqual(JSON.parse(insert.args[3]).seller,{address:"1 Seller Street, TP. Hồ Chí Minh",phone:"090 000 0009"});
+ assert.ok(at("set local role weavelink_orders")>at("set local role weavelink_catalog")&&at("set local role weavelink_orders")<at("storage POST"));
  // The amounts come from the order, not from the request, and stay as agreed.
  assert.equal(insert.args[2],2);for(const amount of [5180000,150000])assert.ok(insert.args.includes(amount));assert.ok(insert.args.includes(sampleId));
  assert.ok(!/_fee_vnd|total_vnd=total/.test(calls[at("update app_private.orders set contract_total_vnd")].sql));
