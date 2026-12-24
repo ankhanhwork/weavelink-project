@@ -9113,3 +9113,10 @@ Fast-forwarded dev from 7651ddf9 to 6be3785b. The customer can open a QR code to
 
 - Updated apps/storefront/src/app/globals.css to use brand gold, a darker hover shade and bold navy text for the desktop QR button. Recorded the checks in this log.
 - Storefront build passed. Local Chrome verified English and Vietnamese at 1440, 1280 and 1024px, hidden QR at 360px and direct download visible. Navy contrast was 8.36:1 on gold and 6.78:1 on hover. Verified Supabase target via MCP, used demo sign-in, workspace read and sign-out with fixture images, then stopped localhost. No AI, n8n, Realtime transfer or deployment. Physical phone check remains open.
+
+## 2026-12-24 15:50 +07:00 | Thanh / Codex | dev-thanh-mockup-alignment | S20 to S22 work shirt chest placement
+
+- Branched from updated dev cdafbecc. Reproduced collar overlap on the black two-pocket work shirt with a 70 mm square at X 320, Y 15. Missing landmarks caused fallback to the turntable projection.
+- Calibrated the front in `apps/storefront/public/design-templates/ppe-top-spin-v1/model.json` and matched all 12 front photos in `apps/storefront/src/lib/design-preview/flat-landmarks.json`. The fifth reference on this style is the top of the chest pockets. `tests/design-model-3d.test.mjs` checks clearance and reverse mapping. Updated T05-7 in `docs/build/development-plan.md` and recorded evidence here.
+- Regression failed before the fix. All 48 targeted design checks and Storefront build passed. Local Chrome at 720px showed the print move from [422,126]–[461,165] to [457,149]–[513,201], clear of collar and pocket. Checked four material combinations across black, navy and white, both chest positions, 12 frame calculations, approval PDF download and return to Design. A separate drag in 3D returned X 329.747, Y 24.04 with the original 70 × 70 mm size.
+- Supabase MCP target and read-only catalogue check, demo sign-ins, localhost reads and sign-outs. Stopped local servers. No saved design, Storage upload, migration, n8n, AI or deployment. Back and other styles unchanged. Recheck if photos or mesh change.
