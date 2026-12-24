@@ -68,6 +68,37 @@ test("the hem migration only holds boundaries and zones that fit their print are
     }
   }
 });
+test("work shirt pockets follow the selected photo and the saved checkout geometry",()=>{
+  const sql=readFileSync(new URL("../supabase/migrations/20261222231000_print_area_to_hem.sql",import.meta.url),"utf8");
+  const shapes=JSON.parse(sql.match(/\('WL-WORK-104','.*?','.*?','(\[[\s\S]*?\}\])'\)/)[1]);
+  const outlines=JSON.parse(readFileSync(new URL("../packages/domain/design/work-shirt-pockets.json",import.meta.url),"utf8"));
+  const photos=Object.keys(outlines).map((asset_id,i)=>({asset_id,side:"Front",material:"Fabric "+Math.floor(i/3),color:["Black","Navy","White"][i%3]}));
+  assert.equal(photos.length,12);
+  const area={side:"Front",size:"M",width_mm:420,height_mm:588};
+  const rules={style:"ppe_top",shapes,photos,areas:[area],colors:["Black","Navy","White"],materials:photos.map(p=>p.material),methods:[{id:"test",compatible_materials:photos.map(p=>p.material),sides:["Front"]}]};
+  const original=structuredClone(shapes);
+  for(const {color,material,asset_id} of photos){
+    const draft={color,material,print_method:"test",placements:[]};
+    const saved=validateConfiguration(draft,rules);
+    assert.deepEqual(saved.shapes.filter(s=>s.label==="Chest pocket").map(s=>s.points),outlines[asset_id]);
+    const [buttons,left,right]=printRegion(saved,area).block;
+    assert.deepEqual(buttons,printRegion(rules,area).block[0]);
+    for(const pocket of [left,right]){
+      const top=Math.min(...pocket.points.map(p=>p[1])),x=pocket.points[0][0]+35;
+      assert.ok(top>102&&pocket.points.length>4);
+      const at=y=>({...draft,placements:[{side:"Front",...logo(x,y,30,30)}]});
+      validateConfiguration(at(top-31),rules);
+      assert.throws(()=>validateConfiguration(at(top-30),rules),{code:"NO_PRINT_ZONE"});
+      assert.deepEqual(regionProblem(logo(x,top,30,30),printRegion(saved,area)),{blocked:"Chest pocket"});
+    }
+  }
+  assert.deepEqual(shapes,original);
+  const draft={...photos[0],print_method:"test",placements:[]};
+  const custom=shapes.map(s=>s.label==="Chest pocket"?{...s,points:[[30,100],[100,100],[100,200]]}:s);
+  for(const other of [{...rules,photos:[]},{...rules,shapes:custom}]){
+    assert.deepEqual(validateConfiguration(draft,other).shapes,other.shapes.filter(s=>s.mode==="block"));
+  }
+});
 test("every calibrated polo photo has its own collar and cuff mask",()=>{
   const {size,photos}=JSON.parse(readFileSync(new URL("../apps/storefront/src/lib/design-preview/polo-flat-trims.json",import.meta.url),"utf8"));
   assert.equal(Object.keys(photos).length,30); // 18 flat photos and 12 model photos

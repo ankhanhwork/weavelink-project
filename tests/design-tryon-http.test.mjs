@@ -2,7 +2,8 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {tryOn} from "../apps/storefront/src/lib/design-tryon.ts";
-import {previewSession,sealPreview,openPreview} from "../apps/storefront/src/lib/preview-transfer.ts";
+import {RealtimeClient} from "@supabase/realtime-js";
+import {previewSession,sealPreview,openPreview,transferPreview} from "../apps/storefront/src/lib/preview-transfer.ts";
 
 test("S23 QR transfers only an authenticated PNG and isolates each scan session",async()=>{
   const sender=await previewSession(),phone=await previewSession(sender.code),other=await previewSession();
@@ -16,6 +17,62 @@ test("S23 QR transfers only an authenticated PNG and isolates each scan session"
   await assert.rejects(openPreview(other.key,sealed));
   await assert.rejects(openPreview(phone.key,sealed.slice(1)));
   await assert.rejects(openPreview(phone.key,await sealPreview(sender.key,new ArrayBuffer(40))));
+});
+test("S23 keeps one QR for simultaneous, mid-transfer and later scans until expiry",{timeout:5000},async t=>{
+  globalThis.window=new EventTarget();
+  globalThis.location={origin:"https://store.example.invalid"};
+  process.env.NEXT_PUBLIC_TRYON_REALTIME=location.origin;
+  process.env.NEXT_PUBLIC_TRYON_KEY="synthetic";
+  const clients=new Map(),midway=Promise.withResolvers(),joined=Promise.withResolvers(),resume=Promise.withResolvers();
+  let broadcasts=0;
+  const bytes=Buffer.concat([Buffer.from(await img("png"),"base64"),Buffer.alloc(400000)]);
+  const preview=URL.createObjectURL(new Blob([bytes]));
+  t.after(()=>{
+    window.dispatchEvent(new Event("pagehide"));
+    URL.revokeObjectURL(preview);
+    delete globalThis.window;delete globalThis.location;
+    delete process.env.NEXT_PUBLIC_TRYON_REALTIME;delete process.env.NEXT_PUBLIC_TRYON_KEY;
+  });
+  t.mock.timers.enable({apis:["setTimeout","Date"]});
+  t.mock.method(RealtimeClient.prototype,"disconnect",function(){clients.delete(this);});
+  t.mock.method(RealtimeClient.prototype,"channel",function(){
+    const handlers={},self=this;
+    clients.set(self,handlers);
+    return {
+      on(_,filter,fn){handlers[filter.event]=fn;},
+      subscribe(fn){fn("SUBSCRIBED");},
+      async send({event,payload}){
+        if(event==="start")broadcasts++;
+        for(const [peer,listeners] of clients)if(peer!==self)listeners[event]?.({payload});
+        if(event==="ready"&&clients.size===4)joined.resolve();
+        if(event==="chunk"){midway.resolve();await resume.promise;}
+        return "ok";
+      }
+    };
+  });
+  const updates=[],ready=Promise.withResolvers();
+  transferPreview({preview},state=>{updates.push(state);ready.resolve(state.qr);});
+  const qr=await ready.promise,code=new URL(qr).hash.slice(1);
+  async function scan(){
+    const {png}=await new Promise(resolve=>transferPreview({code},resolve));
+    assert.deepEqual(Buffer.from(await png.arrayBuffer()),bytes);
+  }
+  const first=scan();
+  await midway.promise;
+  assert.deepEqual(updates,[{qr}]);
+  const second=scan(),third=scan();
+  await joined.promise;
+  resume.resolve();
+  await Promise.all([first,second,third]);
+  assert.equal(broadcasts,2);
+  t.mock.timers.tick(90000);
+  await scan();
+  assert.equal(broadcasts,3);
+  assert.deepEqual(updates,[{qr}]);
+  assert.equal(clients.size,1);
+  t.mock.timers.tick(30000);
+  assert.match(updates.at(-1).message,/expired/);
+  assert.equal(clients.size,0);
 });
 const require=createRequire(new URL("../packages/auth/package.json",import.meta.url)),{Pool}=require("pg");
 const sharp=createRequire(new URL("../apps/storefront/package.json",import.meta.url))("sharp");

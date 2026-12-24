@@ -9120,3 +9120,37 @@ Fast-forwarded dev from 7651ddf9 to 6be3785b. The customer can open a QR code to
 - Calibrated the front in `apps/storefront/public/design-templates/ppe-top-spin-v1/model.json` and matched all 12 front photos in `apps/storefront/src/lib/design-preview/flat-landmarks.json`. The fifth reference on this style is the top of the chest pockets. `tests/design-model-3d.test.mjs` checks clearance and reverse mapping. Updated T05-7 in `docs/build/development-plan.md` and recorded evidence here.
 - Regression failed before the fix. All 48 targeted design checks and Storefront build passed. Local Chrome at 720px showed the print move from [422,126]–[461,165] to [457,149]–[513,201], clear of collar and pocket. Checked four material combinations across black, navy and white, both chest positions, 12 frame calculations, approval PDF download and return to Design. A separate drag in 3D returned X 329.747, Y 24.04 with the original 70 × 70 mm size.
 - Supabase MCP target and read-only catalogue check, demo sign-ins, localhost reads and sign-outs. Stopped local servers. No saved design, Storage upload, migration, n8n, AI or deployment. Back and other styles unchanged. Recheck if photos or mesh change.
+
+## 2026-12-24 16:14 +07:00 | Thanh / Codex | dev-thanh-qr-multi-scan | Multiple downloads from one S23 QR
+
+The same QR stays visible through scans until the dialog closes or the original two minutes expire. Anyone with the code during that window can download the displayed preview.
+
+| File | Change |
+|---|---|
+| `apps/storefront/src/lib/preview-transfer.ts` | Keep the sender open, reuse the encrypted PNG, and repeat the broadcast for phones joining mid-transfer. |
+| `apps/storefront/src/app/designs/new/preview-qr.tsx` | Explain multiple scans and how to stop sharing. |
+| `apps/storefront/src/app/try-on-download/page.tsx` | Release the previous preview and receive a new scan when a scanner reuses a tab. |
+| `packages/auth/src/vi-dictionary.ts` | Translate sharing guidance and remove the two obsolete status messages. |
+| `tests/design-tryon-http.test.mjs` | Check simultaneous and later scans, unchanged QR, complete files and original expiry. |
+| `docs/build/development-plan.md` | Update T05-8 with the shared QR lifetime. |
+| `docs/build/build-log.md` | Record the changes and checks. |
+
+- Reproduced the sending message in the failing regression. Storefront build and 4/4 S23 tests passed. One initial browser run timed out at 22 seconds. Retest exposed same-tab reuse, now handled. Final local Chrome run decoded one QR and matched four 755,221-byte downloads across three mobile contexts including concurrent scans. Verified the QR and text stayed unchanged. Another 122,331-byte preview downloaded correctly in a reused tab. Closing the dialog disconnected the sender.
+- Supabase MCP verified the project. Local demo sessions and workspace reads, encrypted Realtime broadcasts with synthetic fixtures. Signed out and stopped localhost. No Storage, database schema change, n8n, AI generation or deployment. Physical phone verification on HTTPS remains open.
+
+## 2026-12-24 16:23 +07:00 — Thanh — dev-thanh-pocket-zones — Fit both work shirt pockets
+
+Owner requested separate exclusions for each material and colour of WL-WORK-104. Only the two stock front pocket rectangles are refined. Staff changes, other garments, the placket and previously saved checkout snapshots retain their rules.
+
+| File | Change |
+|---|---|
+| `packages/domain/design/work-shirt-pockets.json` | Trace both pocket seams from each of 12 calibrated front photos in millimetres from the top centre. |
+| `packages/domain/design/model.ts` | Resolve the selected photo's pockets and return the validated exclusions for checkout. |
+| `apps/storefront/src/app/designs/new/workspace.tsx` | Use the same outlines for red guides, drag masks and placement checks. |
+| `apps/storefront/src/lib/design-server.ts` | Save the validated exclusions with each new design version. |
+| `tests/design-shapes.test.mjs` | Check both pockets on all variants, edge contact, clear space, the placket and fallbacks. |
+| `docs/build/development-plan.md` | Record the T05-9 photo-specific decision. |
+| `docs/build/build-log.md` | Record verification and remaining work. |
+
+- Storefront production build and 166/166 design and order tests passed. Compared the traces against all 12 photos. Local Chrome checked the Design SVG against both outlines and the unchanged placket for all four fabrics while switching between Black, Navy and White. Checked screenshots of the black shirts.
+- Verified the connected Supabase project and read the published v18 catalog rules. Used localhost demo sessions, signed out and stopped the server. No catalog writes, saved designs, orders, n8n, AI generation or deployment. Review and release pending. Replacement images use the S19 defaults until traced.
