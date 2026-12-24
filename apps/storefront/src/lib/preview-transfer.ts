@@ -59,32 +59,41 @@ export function transferPreview(source: Source, update: (state: Update) => void)
     }
     if ("preview" in source) {
       const { preview } = source;
-      let claimed = false;
+      let sending = false, pending = false;
+      let data: ArrayBuffer | undefined;
       async function share() {
-        if (claimed || stopped || Date.now() >= deadline) return;
-        claimed = true;
-        update({ message: "Sending preview…" });
-        const png = await (await fetch(preview)).arrayBuffer();
-        const data = await sealPreview(key, png);
-        for (let i = 0; i < data.byteLength; i += chunkSize) {
-          await send("chunk", data.slice(i, i + chunkSize));
-        }
-        await send("end");
+        if (stopped || Date.now() >= deadline) return;
+        if (sending) { pending = true; return; }
+        sending = true;
+        data ??= await sealPreview(key, await (await fetch(preview)).arrayBuffer());
+        // One broadcast serves all waiting phones. Replay once for anyone joining mid-stream.
+        do {
+          pending = false;
+          await send("start");
+          for (let i = 0; i < data.byteLength; i += chunkSize) {
+            await send("chunk", data.slice(i, i + chunkSize));
+          }
+          await send("end");
+        } while (pending);
+        sending = false;
       }
       channel.on("broadcast", { event: "ready" }, () => void share().catch(fail));
-      channel.on("broadcast", { event: "received" }, () => {
-        if (claimed) finish({ message: "Preview received on your phone." });
-      });
     } else {
       const chunks: ArrayBuffer[] = [];
       let size = 0;
+      let phase: "waiting" | "receiving" | "complete" = "waiting";
+      channel.on("broadcast", { event: "start" }, () => {
+        if (phase === "waiting") phase = "receiving";
+      });
       channel.on("broadcast", { event: "chunk" }, ({ payload }) => {
+        if (phase !== "receiving") return;
         if (!(payload instanceof ArrayBuffer) || !payload.byteLength || (size += payload.byteLength) > maxSize) return fail();
         chunks.push(payload);
       });
       async function receive() {
+        if (phase !== "receiving") return;
+        phase = "complete";
         const png = await openPreview(key, await new Blob(chunks).arrayBuffer());
-        await send("received");
         finish({ png: new Blob([png], { type: "image/png" }) });
       }
       channel.on("broadcast", { event: "end" }, () => void receive().catch(fail));

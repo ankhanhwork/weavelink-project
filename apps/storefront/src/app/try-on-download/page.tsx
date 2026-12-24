@@ -9,17 +9,31 @@ export default function DownloadPreview() {
   const [message, setMessage] = useState("Receiving preview…");
 
   useEffect(() => {
-    code.current ??= location.hash.slice(1);
-    history.replaceState(history.state, "", location.pathname);
     let local = "";
-    const stop = transferPreview({ code: code.current }, state => {
-      if ("message" in state) setMessage(state.message);
-      if ("png" in state) {
-        local = URL.createObjectURL(state.png);
-        setUrl(local);
-      }
-    });
-    return () => { stop(); if (local) URL.revokeObjectURL(local); };
+    let stop: (() => void) | undefined;
+    function clear() {
+      stop?.();
+      if (local) URL.revokeObjectURL(local);
+      local = "";
+    }
+    function receive() {
+      clear();
+      code.current = location.hash.slice(1) || code.current || "";
+      history.replaceState(history.state, "", location.pathname);
+      setUrl("");
+      setMessage("Receiving preview…");
+      stop = transferPreview({ code: code.current }, state => {
+        if ("message" in state) setMessage(state.message);
+        if ("png" in state) {
+          local = URL.createObjectURL(state.png);
+          setUrl(local);
+        }
+      });
+    }
+    receive();
+    // A scanner can reuse this tab and change only the URL fragment.
+    window.addEventListener("hashchange", receive);
+    return () => { window.removeEventListener("hashchange", receive); clear(); };
   }, []);
 
   return <main className="tryon-download">

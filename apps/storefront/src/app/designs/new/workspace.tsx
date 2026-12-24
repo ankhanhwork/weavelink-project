@@ -3,7 +3,7 @@ import {problemText} from "../../../lib/problem";
 import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import {useEffect,useRef,useState,useMemo} from "react";
 import type {CSSProperties,PointerEvent} from "react";
-import {configuration,checkPlacement,isSleeve,pilotStyles,printRegion,recentre,rotatedBox,shortcut,trimColours,validateConfiguration} from "../../../../../../packages/domain/design/model";
+import {configuration,checkPlacement,isSleeve,pilotStyles,printRegion,recentre,rotatedBox,rulesForPhoto,shortcut,trimColours,validateConfiguration} from "../../../../../../packages/domain/design/model";
 import type {Configuration,Placement,PrintSide,Rules,Side,Trims} from "../../../../../../packages/domain/design/model";
 import {artworkMime} from "../../../../../../packages/domain/design/image-type";
 import {calibratedRules,previewSupport,previewTrimColours,surfaceFor} from "../../../../../../packages/domain/design/calibration";
@@ -206,7 +206,8 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
   const viewBox=background?background:area?{x:-ruler*1.6,y:-ruler*1.6,width:area.width_mm+ruler*1.6,height:area.height_mm+ruler*1.6}:null;
   // Handles are drawn in millimetres: scaled down on the small sleeve area so they do not cover the artwork.
   const u=area?Math.min(1,Math.max(area.width_mm,area.height_mm)/300):1;
-  const zones:ReturnType<typeof printRegion>=rules&&area?printRegion(rules,area):{block:[]};
+  const placementRules=rules&&rulesForPhoto(rules,draft);
+  const zones:ReturnType<typeof printRegion>=placementRules&&area?printRegion(placementRules,area):{block:[]};
   // Keyboard placement: arrows move the selected artwork 1 mm (Shift: 10 mm) and never past the print area.
   function removePlacement(id:string){change({...draft,placements:draft.placements.filter(p=>p.asset_id!==id)});setSelected(null);}
   // Owner request 2026-11-25: remove an image from the library; it also leaves the garment if it was placed.
@@ -256,9 +257,9 @@ export function DesignWorkspace({materialVariants=[],productId,designId,back,ini
   // Owner request 2026-12-17: a logo cannot be moved or resized into a no-print zone (Design canvas, Mockups and the
   // panel alike); it stays at its last allowed place. A logo already on a zone (an older draft) can still be moved off it.
   function zoneOf(p:Placement){
-    if(!rules)return null;
-    const surface=rules.areas.filter(a=>a.side===p.side).sort((a,b)=>b.width_mm*b.height_mm-a.width_mm*a.height_mm)[0];
-    return surface?checkPlacement(p,rules,[surface.size]):null;
+    if(!placementRules)return null;
+    const surface=placementRules.areas.filter(a=>a.side===p.side).sort((a,b)=>b.width_mm*b.height_mm-a.width_mm*a.height_mm)[0];
+    return surface?checkPlacement(p,placementRules,[surface.size]):null;
   }
   function initialPlacement(p:Placement){
     if(!area||!zoneOf(p))return p;

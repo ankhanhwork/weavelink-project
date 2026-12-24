@@ -25,8 +25,8 @@ export default function PreviewQR({ preview, onClose }: { preview: string; onClo
     <div role="status">
       {qr ? <>
         <QRCodeSVG value={qr} size={244} marginSize={4} level="M" title="Download preview via QR"/>
-        <p>Scan with your camera within 2 minutes. Keep this window open until the transfer finishes.</p>
-        <p>Anyone who scans this code can receive this preview. Keep it private.</p>
+        <p>Multiple phones can scan this code for 2 minutes. Keep this window open while sharing.</p>
+        <p>Anyone who scans can download this preview. Close this window to stop sharing.</p>
       </> : <p>{message}</p>}
     </div>
     <button type="button" className="dt-btn" onClick={() => dialog.current?.close()}>Close</button>
