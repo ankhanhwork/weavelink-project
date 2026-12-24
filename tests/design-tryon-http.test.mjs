@@ -2,6 +2,21 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {tryOn} from "../apps/storefront/src/lib/design-tryon.ts";
+import {previewSession,sealPreview,openPreview} from "../apps/storefront/src/lib/preview-transfer.ts";
+
+test("S23 QR transfers only an authenticated PNG and isolates each scan session",async()=>{
+  const sender=await previewSession(),phone=await previewSession(sender.code),other=await previewSession();
+  assert.equal(sender.topic,phone.topic);
+  assert.notEqual(sender.topic,other.topic);
+  assert.ok(!sender.topic.includes(sender.code));
+  await assert.rejects(previewSession("invalid"));
+  const png=Uint8Array.from(Buffer.from(await img("png"),"base64"));
+  const sealed=await sealPreview(sender.key,png.buffer);
+  assert.deepEqual(new Uint8Array(await openPreview(phone.key,sealed)),png);
+  await assert.rejects(openPreview(other.key,sealed));
+  await assert.rejects(openPreview(phone.key,sealed.slice(1)));
+  await assert.rejects(openPreview(phone.key,await sealPreview(sender.key,new ArrayBuffer(40))));
+});
 const require=createRequire(new URL("../packages/auth/package.json",import.meta.url)),{Pool}=require("pg");
 const sharp=createRequire(new URL("../apps/storefront/package.json",import.meta.url))("sharp");
 process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
