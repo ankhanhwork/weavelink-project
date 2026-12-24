@@ -54,10 +54,14 @@ async function policyReply(question:string,language:unknown) {
         const source=language==="vi"?"Nguồn":"Source";
         return `${response.answer.trim()}\n\n${source}: Dony Shopping Guide (WeaveLink demo).`;
       }
+      const status=response?.policy_status;
+      const reason=status==="provider_failure"||status==="invalid_citations"||status==="insufficient_evidence"
+        ?status:Array.isArray(response?.sources)&&response.sources.length===0?"insufficient_evidence":"invalid_response";
+      log("info","policy answer unavailable",{reason});
     } catch {
-      // An unavailable provider cannot supply verified policy facts.
+      log("error","policy answer unavailable",{reason:"provider_failure"});
     }
-  }
+  } else log("info","policy answer unavailable",{reason:"disabled"});
   return noPolicySource(language);
 }
 
