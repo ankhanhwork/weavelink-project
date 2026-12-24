@@ -4,6 +4,128 @@ import {createRequire} from "node:module";
 import {tryOn} from "../apps/storefront/src/lib/design-tryon.ts";
 import {RealtimeClient} from "@supabase/realtime-js";
 import {previewSession,sealPreview,openPreview,transferPreview} from "../apps/storefront/src/lib/preview-transfer.ts";
+import {boothFrames,drawFrame,frames} from "../apps/storefront/src/app/designs/new/booth-frame.ts";
+
+test("S23 booth defaults to Polo and shows Replay and Studio immediately after Sakura",()=>{
+  assert.deepEqual(boothFrames,["Polo","Stitch","VJCBI","LMS","New Year","Sakura","Replay","Studio","Matcha","Dusk"]);
+});
+
+test("S23 booth frames keep the whole try-on inside the mat and include the local thank-you",t=>{
+  globalThis.document={documentElement:{lang:"en"}};
+  globalThis.Path2D=class {};
+  t.after(()=>{delete globalThis.document;delete globalThis.Path2D;});
+  const noop=()=>{};
+  for(const frame of frames)for(const [w,h,lang] of [[1024,1536,"en"],[1536,1024,"vi"]]){
+    document.documentElement.lang=lang;
+    const photo={naturalWidth:w,naturalHeight:h},labels=[];
+    let image;
+    const canvas={getContext:()=>({
+      scale:noop,clip:noop,setLineDash:noop,beginPath:noop,roundRect:noop,fill:noop,stroke:noop,save:noop,translate:noop,rotate:noop,ellipse:noop,restore:noop,
+      createLinearGradient:()=>({addColorStop:noop}),createRadialGradient:()=>({addColorStop:noop}),
+      strokeText:noop,measureText:()=>({width:300}),
+      drawImage:(...args)=>{image=args;},fillText:value=>labels.push(value.toLowerCase())
+    })};
+    drawFrame(canvas,photo,frame,{fontFamily:"sans-serif",fontWeight:400});
+    const [source,x,y,width,height]=image;
+    assert.equal(source,photo);
+    assert.equal(image.length,5);
+    assert.ok(x>0&&y>0&&x+width<1000&&y+height<1000*canvas.height/canvas.width);
+    assert.ok(Math.abs(width/height-w/h)<.001);
+    const copy=labels.join(" ");
+    if(frame==="Stitch"){
+      const mascot={naturalWidth:472,naturalHeight:760},layers=[],ctx=canvas.getContext();
+      ctx.drawImage=(...args)=>layers.push(args);
+      drawFrame({getContext:()=>ctx},photo,frame,{fontFamily:"sans-serif"},true,mascot);
+      assert.deepEqual(layers.map(([source])=>source),[photo,mascot]);
+      assert.ok(copy.includes("dony"));
+    }
+    if(frame==="Polo"){
+      const polo={naturalWidth:941,naturalHeight:1672},mascot={naturalWidth:620,naturalHeight:766},layers=[];
+      const ctx=canvas.getContext();
+      const text=[];
+      ctx.fillText=(value,x)=>text.push([value,x]);
+      ctx.drawImage=(...args)=>layers.push(args);
+      drawFrame({getContext:()=>ctx},photo,frame,{fontFamily:"sans-serif"},true,polo,mascot);
+      assert.deepEqual(text[0],["DONY  •  GROUP B",500]);
+      assert.deepEqual(layers.map(([source])=>source),[polo,polo,polo,polo,photo,mascot]);
+      for(const [,,,sw,sh,,,dw,dh] of [layers[0],layers[2]])assert.ok(Math.abs(sw/sh-dw/dh)<.001);
+      assert.equal(layers[3][7],x);
+      const [,mx,,mw,mh]=layers[5];
+      assert.ok(mx+mw<400&&Math.abs(mw/mh-620/766)<.001);
+    }
+    if(frame==="Replay"||frame==="Studio"){
+      const art={naturalWidth:941,naturalHeight:1672},ctx=canvas.getContext(),layers=[];
+      ctx.drawImage=(...args)=>layers.push(args);
+      drawFrame({getContext:()=>ctx},photo,frame,{fontFamily:"sans-serif",fontWeight:400},true,art);
+      assert.deepEqual(layers.map(([source])=>source),[art,art,art,photo]);
+      for(const [,,,sw,sh,,,dw,dh] of [layers[0],layers[2]])assert.ok(Math.abs(sw/sh-dw/dh)<.001);
+      assert.equal(layers[1][6],y);
+      assert.equal(layers[1][8],height);
+      assert.equal(layers[2][6],y+height);
+      assert.deepEqual(layers[3],image);
+    }
+    if(frame==="New Year"){
+      assert.ok(labels.includes("2027"));
+      assert.ok(copy.includes(lang==="vi"?"chúc mừng năm mới":"happy new year"));
+      const art={naturalWidth:941,naturalHeight:1672},ctx=canvas.getContext(),layers=[];
+      ctx.drawImage=(...args)=>layers.push(args);
+      const titles=[];
+      ctx.fillText=(value,x)=>titles.push([value,x]);
+      drawFrame({getContext:()=>ctx},photo,frame,{fontFamily:"sans-serif",fontWeight:400},false,art);
+      assert.deepEqual(layers.map(([source])=>source),[art,art,art,art,art,photo]);
+      for(const [, , ,sw,sh, , ,dw,dh] of [layers[0],layers[2]])assert.ok(Math.abs(sw/sh-dw/dh)<.001);
+      assert.equal(layers[1][8],height);
+      assert.deepEqual(titles.slice(0,2),[["2027",500],[lang==="vi"?"CHÚC MỪNG NĂM MỚI":"HAPPY NEW YEAR",500]]);
+    }
+    const tile=["Amalfi","Tennis","Vinyl","Sakura","Coast","Matcha","Dusk","Club","Hạ Long"].indexOf(frame);
+    if(tile>=0){
+      const sheet={naturalWidth:1024,naturalHeight:tile>=8?768:1536},ctx=canvas.getContext(),layers=[];
+      ctx.drawImage=(...args)=>layers.push(args);
+      drawFrame({getContext:()=>ctx},photo,frame,{fontFamily:"sans-serif",fontWeight:400},true,sheet);
+      assert.equal(layers.pop()[0],photo);
+      assert.equal(layers.length,frame==="Club"?4:3);
+      assert.equal(layers.at(-2)[8],height);
+      const left=tile%2*512,top=Math.floor(tile%4/2)*768;
+      for(const [source,sx,sy,sw,sh] of layers){
+        assert.equal(source,sheet);
+        assert.ok(sx>=left&&sx+sw<=left+512&&sy>=top&&sy+sh<=top+768);
+        assert.ok(sw>0&&sh>0);
+      }
+      for(const [,,,sw,sh,,,dw,dh] of [layers[0],layers.at(-1)])assert.ok(Math.abs(sw/sh-dw/dh)<.001);
+      const drawnHeight=layers.reduce((sum,layer)=>sum+layer[8],0);
+      assert.ok(Math.abs(drawnHeight-1000*canvas.height/canvas.width)<4);
+      assert.equal(layers.at(-1)[5]+layers.at(-1)[7],1000);
+    }
+    if(frame==="Flight")assert.ok(copy.includes("boarding pass"));
+    if(frame==="LMS"){
+      assert.ok(labels.includes("group b")&&!copy.includes("vjcbi"));
+      const badge={naturalWidth:192},ctx=canvas.getContext();
+      const layers=[];
+      ctx.drawImage=(...args)=>layers.push(args);
+      drawFrame({getContext:()=>ctx},photo,frame,{fontFamily:"sans-serif",fontWeight:400},false,badge);
+      assert.deepEqual(layers.map(([source])=>source),[photo,badge]);
+      const [,left,top,w,h]=layers[1];
+      assert.ok(w===h&&left>=0&&top>=0&&left+w<250&&top+h<250);
+    }
+    if(frame==="VJCBI"){
+      assert.ok(labels.includes("vjcbi"));
+      assert.doesNotMatch(copy,/trường kinh doanh|vietnam - japan/);
+      const banner={naturalWidth:973},sources=[];
+      const ctx=canvas.getContext();
+      ctx.drawImage=(source,sx,sy,sw,sh,x,y,w,h)=>{
+        sources.push(source);
+        if(source===banner){
+          assert.ok(sx+sw<205&&sy+sh<83);
+          assert.equal(x+w/2,500);
+          assert.equal(w*sh,h*sw);
+        }
+      };
+      drawFrame({getContext:()=>ctx},photo,frame,{fontFamily:"sans-serif",fontWeight:400},false,banner);
+      assert.deepEqual(sources,[banner,photo]);
+    }
+    for(const label of ["weavelink","group b",lang==="vi"?"cảm ơn bạn đã trải nghiệm booth!":"thank you for visiting our booth!"])assert.ok(copy.includes(label));
+  }
+});
 
 test("S23 QR transfers only an authenticated PNG and isolates each scan session",async()=>{
   const sender=await previewSession(),phone=await previewSession(sender.code),other=await previewSession();

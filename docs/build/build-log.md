@@ -9186,3 +9186,268 @@ Requested by Ngọc Anh: correct the contract text and regenerate the unsigned c
 
 - Rendered the order placed, delivered and activation emails locally: all show the current address and phone, none the old ones. Typecheck, both builds and all tests passed. No email was sent and the database was not changed.
 - Remaining: paste the activation template into Supabase (`supabase/templates/README.vi.md`); review and merge. The Dony AI fallback was left alone (not requested).
+
+## 2026-12-24 22:47 +07:00 | Thanh / Codex | dev-thanh-booth-frames | S23 Booth Moments
+
+| File | Change |
+|---|---|
+| `apps/storefront/src/app/designs/new/personal-tryon.tsx` | Open Booth Moments from the displayed result on desktop and mobile. Keep the plain download icon. |
+| `apps/storefront/src/app/designs/new/booth-frame.ts` | Draw Heritage, Petal, Analog and Wave with Group B / WeaveLink branding and a localized thank-you around the full photo. |
+| `apps/storefront/src/app/designs/new/booth-moments.tsx` | Preview and download the selected in-memory PNG, optionally without a frame. Reuse the desktop QR dialog for the same image. |
+| `apps/storefront/src/app/globals.css` | Fit the controls and frame picker to desktop, narrow phones and landscape touch screens. |
+| `packages/auth/src/vi-dictionary.ts` | Translate the picker and download controls. |
+| `tests/design-tryon-http.test.mjs` | Check the photo bounds, proportions, branding and both languages. |
+| `docs/build/development-plan.md` | Update T05-8 and the physical phone check. |
+| `docs/build/build-log.md` | Record the changes and local checks. |
+
+- Storefront production build including TypeScript passed. All 141 design tests and git diff --check passed.
+- Chrome on localhost used the synthetic model preset and isolated database, AI and Realtime fixtures. Checked English and Vietnamese, 320–1440 px including touch landscape, four mobile PNG downloads, rapid changes, no frame, Show original, Escape and the selected PNG URL read by the QR sender. Changing frames made no additional try-on requests.
+- No live Supabase, n8n, AI credit or deployment. Remaining work includes an actual phone download and scan on reachable HTTPS, review and release.
+
+## 2026-12-24 22:49 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Desktop QR only in Booth Moments
+
+- `apps/storefront/src/app/designs/new/booth-moments.tsx` makes QR the primary desktop action and disables it when the relay is unconfigured. `apps/storefront/src/app/globals.css` shows one action per layout. The separate plain download icon is unchanged.
+- `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records the checks.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Chrome on localhost showed only QR at 761, 1024 and 1440 px and only direct download at 760 px and touch widths 390, 844 and 1024 px. Verified the selected Analog image at the simulated QR sender and downloaded Petal on emulated mobile.
+- Isolated fixtures only. No live Supabase, n8n, AI or deployment. Physical phone verification and release remain pending.
+
+## 2026-12-24 22:52 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Vietnamese booth captions
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` shortens the Vietnamese thank-you to “Cảm ơn bạn đã trải nghiệm booth!” and uses the storefront's upright typeface with room for accents across all four frames. English styling is unchanged.
+- `tests/design-tryon-http.test.mjs` checks the complete caption in both languages. `docs/build/build-log.md` records the verification.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Downloaded all four Vietnamese PNGs using Chrome on localhost with synthetic fixtures. Inspected the captions and checked that each line uses upright type and fits without horizontal compression.
+- No live Supabase, n8n, AI or deployment. Physical phone verification and release remain pending.
+
+## 2026-12-24 22:57 +07:00 | Thanh / Codex | dev-thanh-booth-frames | New booth artwork and typography
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` replaces the four earlier designs with Cherry, Cosmic, Pop and Luna. Each uses different lettering and original canvas decorations. Both thank-you messages and the full photo aspect ratio are preserved.
+- `apps/storefront/src/app/designs/new/booth-moments.tsx` loads Lobster, Coiny, Bungee and Playfair Display through Next.js and waits for the fonts before drawing the thumbnails or export.
+- `tests/design-tryon-http.test.mjs` covers the new canvas operations with the existing copy and geometry assertions. `docs/build/build-log.md` records verification.
+- The first build could not reach Google Fonts. The network-enabled build and subsequent Storefront build passed, along with 141/141 design tests and git diff --check. On localhost, inspected English and Vietnamese PNGs with a synthetic model, refined the spacing and rechecked all four Vietnamese downloads, the four distinct heading fonts, desktop QR with a simulated receiver and direct downloads on touch layouts.
+- No live Supabase, n8n, AI generation or deployment. Physical phone checks, review and release remain pending.
+
+## 2026-12-24 23:08 +07:00 | Thanh / Codex | dev-thanh-booth-frames | VJCBI booth frame
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` adds the fifth frame with a purple mortarboard, gold tassel, diploma, connected stars and VJCBI lettering inspired by the supplied reference.
+- `apps/storefront/src/app/designs/new/booth-moments.tsx` reuses Lobster for VJCBI. `apps/storefront/src/app/globals.css` fits all five choices on desktop and touch screens.
+- `tests/design-tryon-http.test.mjs` checks the VJCBI text. `docs/build/development-plan.md` lists the five choices in T05-8. `docs/build/build-log.md` records the checks.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Local Chrome checked the English desktop QR source with a simulated receiver and Vietnamese mobile PNG download, including layout checks from 320 to 1440 px. A separate export of the artwork with the photo area cleared passed the alpha check. It is outside the repo.
+- No live Supabase, n8n, AI generation or deployment. Physical phone verification and release remain pending.
+
+## 2026-12-24 23:13 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Campus booth frame
+
+- `apps/storefront/public/brand/vjcbi.png` contains the supplied bilingual banner. `apps/storefront/public/brand/vjcbi-campus.png` supplies the building in the lower corner. Both files match the original uploads.
+- `apps/storefront/src/app/designs/new/booth-frame.ts` adds Campus with blue curves, white stars and a red WeaveLink badge. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads both assets for the preview and export. `apps/storefront/src/app/globals.css` fits six choices on desktop and touch layouts.
+- `tests/design-tryon-http.test.mjs` checks the image layers and fallback name. `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records the checks.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Local Chrome checked the desktop QR source with a simulated receiver, downloaded the Vietnamese PNG, and checked six choices at widths from 320 to 1440 px. A separate 1185 × 2010 PNG outside the repo passed center transparency and opaque border checks.
+- Synthetic local fixtures only. No live Supabase, n8n, AI generation or deployment. Physical phone checks, review and release remain pending.
+
+## 2026-12-24 23:17 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Campus and VJCBI frame details
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` fills the lower right Campus corner with the red from the left and centers GROUP B alone on the purple badge. `apps/storefront/src/app/designs/new/booth-moments.tsx` no longer loads the building image. The supplied file remains untouched.
+- `tests/design-tryon-http.test.mjs` checks the standalone badge and the two remaining Campus image layers. `docs/build/build-log.md` records verification.
+- Storefront production build and 5/5 S23 tests passed. Downloaded both samples using synthetic fixtures in Chrome on localhost. Verified the red corner pixel (#cc1327) and the clear center of both separate PNG overlays. No live services, AI generation or deployment. Physical phone verification and release remain pending.
+
+## 2026-12-24 23:22 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Redesign the four non-school frames
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` replaces Cherry, Cosmic, Pop and Luna with Muse, Film, Cobalt and Sumi. Each uses its own margins and keeps the complete photo. `apps/storefront/src/app/designs/new/booth-moments.tsx` maps the new typefaces and keeps the school font.
+- `docs/build/development-plan.md` updates the six choices in T05-8. `docs/build/build-log.md` records the checks.
+- The first build could not reach Google Fonts. A network-enabled build fetched the fonts. The final Storefront production build, 141/141 design tests and git diff --check passed.
+- On localhost with synthetic fixtures, inspected English and Vietnamese downloads and verified the VJCBI and Campus PNGs matched the previous samples byte for byte. Chrome checked the selected Cobalt QR source with a simulated receiver and direct download on touch layouts. Verified center transparency and opaque corners for all four separate overlays outside the repo.
+- No live Supabase, n8n, AI generation or deployment. Physical phone checks, review and release remain pending.
+
+## 2026-12-24 23:25 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Campus logo only
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` centers the supplied VJCBI wordmark in a smaller white header and uses only VJCBI as fallback. `tests/design-tryon-http.test.mjs` checks the crop, centering, proportions and fallback. `docs/build/build-log.md` records the checks.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Local Chrome checked the desktop QR source with a simulated receiver and the mobile download across 320–1440 px layouts. Verified the center of the standalone PNG is transparent and the pixels below the header match the previous export.
+- Synthetic fixtures only. No live services, AI or deployment. Physical phone verification and release remain pending.
+
+## 2026-12-24 23:27 +07:00 | Thanh / Codex | dev-thanh-booth-frames | VJCBI round badge
+
+- `apps/storefront/public/brand/vjcbi-round.png` preserves the supplied PNG byte for byte. `apps/storefront/src/app/designs/new/booth-moments.tsx` selects the matching school logo for each thumbnail and export. `apps/storefront/src/app/designs/new/booth-frame.ts` draws the round badge in the upper left of the purple frame and keeps the illustrated cap as fallback.
+- `tests/design-tryon-http.test.mjs` checks the badge layer, proportions and position. `docs/build/build-log.md` records the results.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Local Chrome checked the desktop QR source with a simulated receiver and Vietnamese mobile download. Verified that Campus stayed byte-identical and the separate transparent VJCBI overlay kept the same pixels below the header.
+- Synthetic local fixtures only. No live services, AI generation or deployment. Physical phone verification and release remain pending.
+
+## 2026-12-24 23:35 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Illustrated booth collection
+
+- Used Photo Time and Life4cuts for visual references. One original image generation supplies the four backgrounds in `apps/storefront/public/brand/booth-illustrations.webp`. `apps/storefront/src/app/designs/new/booth-frame.ts` draws Azure, Denim, Flora and Lune with localized captions. Denim rounds the corners and Lune masks the upper corners under an arch. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads the shared sheet and the matching fonts for previews and exports.
+- `tests/design-tryon-http.test.mjs` checks the tile for each frame and the layer order. `docs/build/development-plan.md` lists the current choices. `docs/build/build-log.md` records this check.
+- Storefront production build, 141/141 design tests and git diff --check passed. Local Chrome verified four EN and VI mobile PNG downloads, the desktop QR source with a simulated receiver, and touch/desktop behavior from 390 to 1440 px. Both school exports matched the previous files byte for byte. Four standalone VI transparent overlays passed center and corner alpha checks outside the repository.
+- Synthetic try-on only. No live try-on, Supabase, n8n or deployment. Physical phone download and real QR scan remain open.
+
+## 2026-12-24 23:36 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Campus upper corner
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` reuses the Campus footer red for the upper-right accent. `docs/build/build-log.md` records verification.
+- Storefront production build and all five S23 tests passed. Local Chrome verified the thumbnail and mobile PNG using a synthetic fixture. Only pixels in the upper-right corner differed from the previous Campus export.
+- No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-24 23:41 +07:00 | Thanh / Codex | dev-thanh-booth-frames | New Year 2027 booth frame
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` draws the cream and red 2027 print with fireworks and an EN/VI greeting. `apps/storefront/src/app/designs/new/booth-moments.tsx` uses the existing Fraunces face and exports weavelink-new-year.png. `apps/storefront/src/app/globals.css` accommodates the featured first choice and six existing options.
+- `tests/design-tryon-http.test.mjs` covers both greetings and the year. `docs/build/development-plan.md` records seven choices. `docs/build/build-log.md` records verification.
+- Production storefront build, 5/5 S23 tests and git diff --check passed. Local Chrome checked EN desktop QR with a simulated receiver, VI mobile PNG and layout from 320 to 1440 px. The six previous downloads matched their reference PNGs byte for byte. A standalone VI overlay outside the repo passed center and corner alpha checks.
+- Synthetic local fixtures only. No live services or deployment. Physical phone verification remains open. The featured year is fixed for this edition.
+
+## 2026-12-24 23:44 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Midnight silver New Year
+
+- `apps/storefront/public/brand/booth-new-year.webp` contains one original generated backdrop. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads it for the picker and export. `apps/storefront/src/app/designs/new/booth-frame.ts` keeps the header and footer proportional, adapts the sides to the photo, and draws the localized captions and fallback year.
+- `tests/design-tryon-http.test.mjs` checks the artwork layers, aspect ratios and year fallback for portrait and landscape inputs. `docs/build/build-log.md` records this change.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Local Chrome checked EN desktop QR with a simulated receiver, VI mobile download, 320–1440 px layouts and standalone overlay transparency. All six other PNGs matched their previous samples byte for byte.
+- One image generation for the artwork. Synthetic fixtures only, no live try-on, Supabase, n8n or deployment. Physical phone verification remains open.
+
+## 2026-12-24 23:51 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Chrome year alignment and four fashion prints
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` levels and centers just the chrome numerals over the localized greeting. It preserves the aspect ratio of the decorative ends across five prints and fits captions between the accessories. `apps/storefront/public/brand/booth-illustrations.webp` replaces the four backgrounds with pool pearls, silver denim, silk orchids and opalescent planets. `apps/storefront/src/app/designs/new/booth-moments.tsx` drops two unused font loads.
+- `tests/design-tryon-http.test.mjs` covers header, side and footer draws with portrait and landscape fixtures. `docs/build/build-log.md` records the results.
+- Storefront production build, 141/141 design tests and git diff --check passed. Local Chrome verified the English Lune QR source with a simulated receiver, Vietnamese downloads, and five standalone overlays with transparent centers. Both school PNGs matched their prior downloads byte for byte.
+- One original generated artwork sheet. Synthetic fixtures only. No live try-on, Supabase, n8n or deployment. Physical phone verification remains open.
+
+## 2026-12-24 23:58 +07:00 | Thanh / Codex | dev-thanh-booth-frames | DONY kangaroo booth frame
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` adds a DONY print with the home page's navy, blue and yellow thread, stitched edging and localized thanks. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads the existing DONY mark and thumbs-up kangaroo for thumbnails and exports. `apps/storefront/src/app/globals.css` pairs DONY with New Year and fits eight options in landscape.
+- `tests/design-tryon-http.test.mjs` covers the fallback name, mark and mascot placement, proportions and layering. `docs/build/development-plan.md` lists eight choices. `docs/build/build-log.md` records verification.
+- Storefront production build, 141/141 design tests and git diff --check passed. Local Chrome checked 320–1440 px layouts, EN desktop QR with a simulated receiver, VI mobile download and the standalone overlay's transparency. The other seven downloads matched their reference files byte for byte.
+- Synthetic fixtures and existing artwork only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:02 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Centered DONY frame header
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` centers WeaveLink above DONY and Group B, replacing the square badge and cross. `apps/storefront/src/app/designs/new/booth-moments.tsx` skips the unused badge load. `tests/design-tryon-http.test.mjs` verifies both lines share a center and the mascot follows the photo. `docs/build/build-log.md` records the checks.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Local Chrome verified the EN desktop QR source with a simulated receiver, VI mobile PNG and overlay transparency. Pixels below the header and all seven other downloads matched the prior samples.
+- Synthetic fixtures only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:05 +07:00 | Thanh / Codex | dev-thanh-booth-frames | DONY shirt buttons
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` replaces the two header glints with gold four-hole shirt buttons sewn with blue thread. `docs/build/build-log.md` records the checks.
+- Storefront production build and 5/5 S23 tests passed. Local Chrome verified VI download, EN desktop QR with a simulated receiver, and transparent overlay export. Pixel differences were confined to the two button areas. All seven other frame downloads were unchanged.
+- Synthetic fixtures only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:08 +07:00 | Thanh / Codex | dev-thanh-booth-frames | DONY side buttons
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` restores the header glints and places three smaller gold shirt buttons on each vertical border at 20%, 50% and 80% of the photo height. `docs/build/build-log.md` records the checks.
+- Storefront production build and 5/5 S23 tests passed. Local Chrome verified the mobile PNG, transparent overlay and desktop QR source with a simulated receiver. Comparing the export with the pre-button sample found changes only in the six side regions. The other seven frame downloads matched their references.
+- Synthetic fixtures only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:11 +07:00 | Thanh / Codex | dev-thanh-booth-frames | DONY polo placket
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` groups two pearl buttons on a navy placket along the right seam, darkens the blue surround, removes the side flourishes and softens the stitching. `docs/build/build-log.md` records verification.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Local Chrome verified VI PNG download, overlay transparency and EN desktop QR with a simulated receiver. The portrait interior matched the previous export and all seven other PNGs matched their reference files.
+- Synthetic fixtures only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:15 +07:00 | Thanh / Codex | dev-thanh-booth-frames | DONY embroidered polo print
+
+- `apps/storefront/public/brand/booth-dony.webp` contains an original generated piqué polo backdrop with a ribbed collar, embroidered wordmark, pearl buttons and striped hem. `apps/storefront/src/app/designs/new/booth-frame.ts` fits it around the portrait, adds the existing kangaroo and draws the localized caption. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads both assets for the thumbnail and export.
+- `tests/design-tryon-http.test.mjs` checks the layer order and proportions of the collar, buttons, hem and mascot on 2:3 and 3:2 fixtures. `docs/build/build-log.md` records the checks.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Local Chrome checked portrait and landscape previews, VI mobile PNG, transparent overlay and EN desktop QR with a simulated receiver. All seven other downloads matched their previous samples byte for byte.
+- One generated artwork. Synthetic try-on fixtures only. No live try-on, Supabase, n8n or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:21 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Separate DONY and Polo frames
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` restores the original six-button DONY design and adds Polo with plain mirrored seams, an embroidered collar, a wider photo and the heart pose above the hem. `apps/storefront/public/brand/booth-heart.webp` contains the new transparent mascot pose adapted from the showroom kangaroo. `apps/storefront/src/app/designs/new/booth-moments.tsx` maps the artwork and download names. `apps/storefront/src/app/globals.css` fits the nine choices in three columns.
+- `tests/design-tryon-http.test.mjs` checks both designs and their layer ordering. `docs/build/development-plan.md` lists both frames. `docs/build/build-log.md` records the checks.
+- Storefront production build, 141/141 design tests and git diff --check passed. Local Chrome checked 320–1440 px layouts, EN desktop Polo QR with a simulated receiver, VI PNG downloads and the center transparency of both standalone overlays. DONY matched the six-button reference byte for byte. The other seven frames matched their prior downloads.
+- One image generation for the mascot. Local synthetic try-on only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:30 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Four featured frames
+
+- `apps/storefront/src/app/designs/new/booth-moments.tsx` offers DONY by default, Polo, Campus, VJCBI and the existing No frame option. It skips the unused artwork and font for the five hidden designs. `apps/storefront/src/app/globals.css` arranges the four previews in two columns.
+- `docs/build/development-plan.md` records the selection in T05-8. `docs/build/build-log.md` records verification.
+- Storefront production build, 141/141 design tests and git diff --check passed. Chrome on localhost at 320–1440 px verified the four choices, the unframed download link, desktop QR with a simulated receiver and mobile downloads. All four Vietnamese PNGs matched their previous exports byte for byte. The hidden frame backgrounds were not requested.
+- Local synthetic try-on only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:40 +07:00 | Thanh / Codex | dev-thanh-booth-frames | New Year 2027 and five everyday frames
+
+- `apps/storefront/public/brand/booth-2027.webp` adds the festive red and gold artwork. `apps/storefront/public/brand/booth-postcards.webp` supplies the Amalfi, Tennis, Vinyl and Sakura backgrounds.
+- `apps/storefront/src/app/designs/new/booth-frame.ts` renders those five designs and the Flight ticket, including bilingual lettering. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads the new assets and shares the ten-frame list. `apps/storefront/src/app/globals.css` fits the choices in two desktop columns or two phone rows.
+- `tests/design-tryon-http.test.mjs` checks the new artwork, centered New Year greeting and ticket. `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records verification.
+- Storefront production build, 141/141 design tests and git diff --check passed. Local Chrome at 320–1440 px checked the English and Vietnamese previews, desktop New Year QR with a simulated receiver, all ten Vietnamese PNG downloads and No frame. DONY, Polo, Campus and VJCBI matched their earlier downloads byte for byte.
+- Two artwork generations. Synthetic local try-on only. No live transfer, n8n or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:42 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Six selected booth frames
+
+- `apps/storefront/src/app/designs/new/booth-moments.tsx` keeps New Year and Sakura alongside DONY, Polo, Campus and VJCBI. The remaining four templates are hidden. `apps/storefront/src/app/globals.css` fits the choices in three columns and two rows.
+- `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records the checks.
+- Storefront production build, focused S23 booth test and git diff --check passed. Local Chrome at 320–1440 px checked the six choices, New Year QR with a simulated receiver, No frame and mobile downloads. All six Vietnamese PNGs matched the previous exports byte for byte.
+- Synthetic try-on only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:50 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Jade, Muse, Alps and Hội An
+
+- `apps/storefront/public/brand/booth-collection.webp` contains the four new backgrounds. `apps/storefront/src/app/designs/new/booth-frame.ts` adds their layouts, bilingual captions and proportional corners, and lists the ten selectable frames separately from the hidden templates.
+- `apps/storefront/src/app/designs/new/booth-moments.tsx` loads the artwork and typefaces. `apps/storefront/src/app/globals.css` fits ten choices in two columns on desktop or two rows on phones.
+- `tests/design-tryon-http.test.mjs` checks the selected set, image bounds, coverage and corner proportions. `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records verification.
+- Storefront production build, 142/142 design tests and git diff --check passed. Chrome on localhost at 320–1440 px checked English and Vietnamese previews, Hội An QR with a simulated receiver, No frame and ten mobile PNG downloads. The six earlier PNGs matched their prior exports byte for byte.
+- One artwork generation. Local synthetic try-on only. No live transfer or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:00 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Polo first and four replacement frames
+
+- `apps/storefront/public/brand/booth-collection.webp` supplies Coast, Matcha, Dusk and Club. `apps/storefront/src/app/designs/new/booth-frame.ts` puts Polo before DONY, replaces the four previous layouts and simplifies the artwork scaling. `apps/storefront/src/app/designs/new/booth-moments.tsx` maps the new artwork and fonts.
+- `tests/design-tryon-http.test.mjs` verifies the default, order, coverage and Club header. `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records verification.
+- Storefront production build, 142/142 design tests and git diff --check passed. Local Chrome at 320–1440 px checked Polo as the default on desktop and mobile, English and Vietnamese previews, desktop Polo QR with a simulated receiver, No frame and ten mobile PNG downloads. The six retained designs matched previous downloads byte for byte.
+- One artwork generation. Local synthetic try-on only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:06 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Hạ Long and Studio
+
+- `apps/storefront/public/brand/booth-bay-studio.webp` supplies Hạ Long and Studio. `apps/storefront/src/app/designs/new/booth-frame.ts` adds their layouts and replaces Coast and Club in the picker while retaining those templates. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads the artwork and maps the fonts.
+- `tests/design-tryon-http.test.mjs` checks the selection and both halves of the new sheet. `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records verification.
+- Storefront production build, 142/142 design tests and git diff --check passed. Local Chrome at 320–1440 px checked English and Vietnamese previews, desktop Hạ Long QR with a simulated receiver, No frame and all ten mobile downloads. The eight retained PNGs matched their previous exports byte for byte.
+- Three generated concept sheets, one used in the app. Synthetic local try-on only. No live transfer or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:11 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Replay booth frame
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` replaces Hạ Long in the picker with Replay, a static music player illustration with a winking headphone mascot. `apps/storefront/src/app/designs/new/booth-moments.tsx` maps the font and keeps the shared image for Studio.
+- `tests/design-tryon-http.test.mjs` checks the new selection. `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records verification.
+- Storefront production build, 142/142 design tests and git diff --check passed. Chrome on localhost at 320–1440 px checked both languages, desktop Replay QR with a simulated receiver, No frame and all ten mobile PNGs. The nine retained downloads matched their earlier exports byte for byte.
+- Synthetic local try-on only. No live transfer or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:16 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Pearl white Replay
+
+- `apps/storefront/public/brand/booth-replay.webp` supplies the white and silver player with the DONY kangaroo wearing headphones. `apps/storefront/src/app/designs/new/booth-frame.ts` fits the photo to the display and draws navy lettering. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads the new artwork and selects the typeface.
+- `tests/design-tryon-http.test.mjs` checks Replay layer order and proportions in portrait and landscape. `docs/build/build-log.md` records verification.
+- Storefront production build, 142/142 design tests and git diff --check passed. Local Chrome at 320–1440 px checked English and Vietnamese previews, desktop Replay QR with a simulated receiver, No frame and ten mobile PNGs. The nine other downloads matched their previous exports byte for byte.
+- Two artwork generations using the project mascot. Synthetic local try-on only. No live transfer or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:19 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Purple Replay
+
+- `apps/storefront/public/brand/booth-replay.webp` uses the supplied purple artwork. `apps/storefront/src/app/designs/new/booth-frame.ts` draws white and lilac lettering with a dark purple fallback. `docs/build/build-log.md` records verification.
+- Storefront production build and 142/142 design tests passed. Chrome on localhost checked both languages, mobile downloads at 390 px and desktop QR with a simulated receiver. The nine other PNGs matched their prior exports byte for byte.
+- Synthetic local try-on only. No external services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:22 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Remove Replay slider
+
+- `apps/storefront/public/brand/booth-replay.webp` removes the slider from the purple player. `docs/build/build-log.md` records the asset edit and checks.
+- Built-in ImageGen prompt — “Remove only the horizontal neon progress bar, its round silver slider and their glow below the heart. Fill their exact area with seamless matching purple texture. Preserve everything else exactly, including the heart, all five buttons, kangaroo, CD, blank display, highlights, canvas size and positions. No text.”
+- Local Chrome at 320–1440 px verified the English and Vietnamese previews, QR with a simulated receiver and mobile PNG exports. Replay has no slider. Nine other exports matched the previous PNGs byte for byte.
+- Synthetic test only. No live transfer or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:27 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Camera Studio and larger Replay caption
+
+- `apps/storefront/public/brand/booth-studio.webp` supplies the instant camera and photographer mascot. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads it in place of the old shared artwork. `apps/storefront/src/app/designs/new/booth-frame.ts` fits Studio to the photo, preserves the ear tip and enlarges both Replay caption lines.
+- `tests/design-tryon-http.test.mjs` checks Studio as standalone artwork for portrait and landscape photos. `docs/build/build-log.md` records verification.
+- Storefront build and 142/142 design tests passed. Local Chrome at 320–1440 px checked English and Vietnamese, desktop Studio QR with a simulated receiver and ten mobile PNGs. Eight unchanged frames matched the previous files byte for byte.
+- One built-in ImageGen run using the existing DONY mascot. Synthetic local try-on, no live transfer or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:30 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Studio 35 mm
+
+- `apps/storefront/public/brand/booth-studio.webp` replaces the cream camera with a film border, light leaks and DONY photographer. `apps/storefront/src/app/designs/new/booth-frame.ts` fits the aperture and moves the caption to the right. `apps/storefront/src/app/designs/new/booth-moments.tsx` selects the script face. `docs/build/build-log.md` records verification.
+- Storefront build and 142/142 design tests passed. Local Chrome at 320–1440 px checked English and Vietnamese, desktop Studio QR with a simulated receiver and ten mobile downloads. Nine other PNGs matched the prior exports byte for byte.
+- One built-in ImageGen run using the existing DONY mascot. Synthetic local try-on only. No live transfer or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:33 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Booth picker order
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` places Replay and Studio immediately after Sakura in both layouts. Polo remains the default. `tests/design-tryon-http.test.mjs` checks the complete order. `docs/build/development-plan.md` aligns T05-8 with the picker and `docs/build/build-log.md` records verification.
+- Storefront production build, 142/142 design tests and git diff --check passed. Local Chrome checked English desktop QR for Replay and Studio with a simulated receiver and Vietnamese mobile downloads. All ten PNGs matched the prior exports by frame name, byte for byte.
+- Local synthetic try-on only. No external services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:37 +07:00 | Thanh / Codex | dev-thanh-booth-frames | VJCBI and LMS picker names
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` names the campus design VJCBI and the purple graduation design LMS. `apps/storefront/src/app/designs/new/booth-moments.tsx` keeps the original logos and fonts associated with the renamed frames. DONY keeps its current name.
+- `tests/design-tryon-http.test.mjs` checks the new names and artwork mappings. `docs/build/development-plan.md` updates T05-8 and `docs/build/build-log.md` records verification.
+- Storefront production build, 142/142 design tests and git diff --check passed. Local Chrome tested desktop QR with a simulated receiver for both renamed frames and verified all ten mobile download filenames and byte-identical PNGs against their previous designs.
+- Local synthetic try-on only. No external services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:39 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Stitch frame name
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` renames the second frame to Stitch while retaining the DONY branding on the image. `apps/storefront/src/app/designs/new/booth-moments.tsx` maps Stitch to its existing font and mascot.
+- `tests/design-tryon-http.test.mjs` checks the renamed frame and its position. `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records verification.
+- Storefront production build and 142/142 design tests passed. Local Chrome checked desktop QR with a simulated receiver and verified all ten mobile filenames, including `weavelink-stitch.png`. All PNGs matched the prior exports byte for byte.
+- Synthetic local try-on only. No external services or deployment. Physical phone verification remains open.
