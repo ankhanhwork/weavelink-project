@@ -9187,6 +9187,62 @@ Requested by Ngọc Anh: correct the contract text and regenerate the unsigned c
 - Rendered the order placed, delivered and activation emails locally: all show the current address and phone, none the old ones. Typecheck, both builds and all tests passed. No email was sent and the database was not changed.
 - Remaining: paste the activation template into Supabase (`supabase/templates/README.vi.md`); review and merge. The Dony AI fallback was left alone (not requested).
 
+## 2026-12-24 23:48 +07:00 | Codex | dev | Dony AI triage and repair plan
+
+- Fast-forwarded dev to 92a127f6, launched Storefront with npm run dev:storefront and opened localhost:3000/catalog. Catalog returned HTTP 200.
+- Read-only n8n MCP review verified both published Copilot definitions. Local configuration selects Local test and enables policy retrieval. Local test uses Pinecone and a policy LLM chain with GPT-6 Luna text nodes. The main workflow has no policy retrieval lane. The screenshot's exact cause has not been reproduced.
+- Changed development-plan.md to record the R10 sequence for policy diagnosis, an AI Agent node, catalog choices, model evaluation and localhost acceptance. Updated this log with the checks and remaining work. No workflow executions, model calls, source changes or deployment.
+
+## 2026-12-25 | Codex | dev | Dony policy PDF
+
+- Created output/pdf/Dony-Shopping-Guide-WeaveLink-EN.pdf as a 12-page searchable English reference for Pinecone, citing WeaveLink specifications, contract templates and Dony public policies. Verified page count, extracted titles and the shipping fallback, and rendered the shipping page. No Pinecone upload, n8n run or model calls.
+
+## 2026-12-25 | Codex | dev | Local Copilot execution capture
+
+- Enabled successful and failed production-webhook execution recording on the published Catalogue Copilot Local test workflow and verified its active settings through MCP. Updated the portable JSON and SDK node parameters to match the live workflow. The n8n dashboard showed 10 trial days left and 194/1,000 executions used. Current applicable AI credit could not be verified, so no question was submitted and no execution was consumed. The shipping node trace is pending.
+
+## 2026-12-25 | Codex | dev | Local shipping policy trace
+
+- With owner-confirmed USD 0.30 trial AI credit and purchased credit, sent one signed-in localhost policy request using a synthetic Customer and signed out. Storefront HTTP 200 route policy returned a cited answer. n8n Local test execution 200 succeeded in 6.13 seconds. Pinecone retrieval, excerpt preparation, policy answer and citation validation ran. The prior fallback did not reproduce. One execution consumed; exact provider charge unknown. No workflow or application changes.
+
+## 2026-12-25 | Codex | Production | Dony AI policy rollout
+
+- Set Production MFG04_POLICY_RAG_ENABLED=true and pointed MFG04_AI_URL to the published group-b-final Local test webhook. Retained the existing protected webhook secret and verified acceptance through the live request. Redeployed the same main commit 087560a2 as dpl_4vDSWehNtT9UmQuzhLAXgnND4Br1, Ready and assigned to the Storefront production domain.
+- Sent one signed-in policy request through Production and signed out. HTTP 200, route policy, cited answer. n8n Local test execution 201 succeeded in 5.29 seconds. Vercel returned no runtime log for the request ID. One n8n execution consumed, exact AI charge unknown. No application code changes.
+
+## 2026-12-25 | Codex | dev | English Dony Shopping Guide
+
+- Created output/documents/Dony-Shopping-Guide-EN.docx from the approved customer-facing order and catalog requirements. Verified the Production home, Catalog and Contact pages returned HTTP 200. Reopened the generated Word file, verified its paragraph structure and checked the requested terminology exclusions. The packaged visual renderer could not run because LibreOffice was unavailable. No authenticated storefront, Pinecone, n8n or AI calls.
+
+## 2026-12-25 | Codex | dev | Dony guide Pinecone upload draft
+
+- Created and validated an inactive five-node n8n workflow. It uses English text extracted from the Word guide, source metadata, OpenAI text-embedding-3-small and the existing policy index with namespace clearing disabled. Saved credential-free portable JSON and SDK. No executions or vector writes. Next gate is identifying the old document vector IDs.
+
+## 2026-12-25 | AK / Codex | dev-ak-dony-ai | Product guidance and policy Agent draft
+
+- Branched from updated dev 92a127f6. Added Published category and product choices with prefilling for fabric, sizing and printing in copilot.tsx. Added sanitized reason logs in copilot.ts. Added the isolated Policy Agent Test JSON and SDK, validated the 30-node n8n draft and verified that the WeaveLink OpenAI credential lists GPT-5.4 mini. The draft binds that credential to four text nodes. Kept the existing Local test portable embedding and retrieval defaults explicit for compatibility.
+- Storefront typecheck and 31 Copilot tests passed. Local browser used the real Published catalog and a stub Copilot endpoint to verify category, product, editable prefill, and context ID. Policy verifier fixtures passed for valid citations, invalid citations, insufficient evidence and provider failure. The draft retains the existing routing layout, where multi-lane exits prevent collapsing all the routing nodes into a single valid group. No live workflow runs, provider spend or Production changes in this slice. Actual Agent tool execution, bilingual responses and latency remain to be verified once the test webhook and trial allowance are confirmed.
+- Storefront production build completed successfully, including generation of 46 pages.
+
+## 2026-12-25 | Codex | dev | English guide upload and retrieval check
+
+- Enabled manual run capture and synchronized both upload workflow backups. Executed upload once (202); Pinecone insertion succeeded. A single signed-in localhost policy request produced execution 203. The trace includes text from the new English guide and the older Vietnamese guide. The answer returned the correct VND 30,000 fallback but incorrectly denied automatic receipt confirmation after three calendar days of verified delivery. No deletions or repeated inserts. Two n8n runs, exact provider usage unknown.
+
+## 2026-12-25 | AK / Codex | dev-ak-dony-ai | Live policy Agent localhost trace
+
+- n8n dashboard before testing: 10 trial days left and 197/1,000 executions used. Published only the isolated Policy Agent Test webhook. Storefront localhost targeted it through process-scoped configuration. Used the synthetic Customer and signed out.
+- Execution 204 returned the expected fallback. The isolated embedding credential received OpenAI 429 (no credits). Rebound the isolated embedding node to the WeaveLink OpenAI credential already used by the text models. Updated retrieval-failure classification and synchronized the portable SDK and inactive JSON without credential bindings.
+- Retried once. Execution 205 succeeded in 9.675 seconds; localhost returned HTTP 200 in 12.324 seconds. Pinecone prepared four excerpts, the Agent invoked Approved policy excerpts, and the verifier accepted source 4. The two text calls consumed 1,279 tokens (1,043 input and 236 output). Embedding usage and exact charge unknown. The answer described production, transit and receipt but omitted the shipping fee and contained Russian and Armenian fragments. Two n8n executions. No Production changes.
+
+## 2026-12-25 | Codex | Local | Receipt policy retest after Pinecone cleanup
+
+- After the owner reported completing removal of the old Vietnamese records, submitted one signed-in localhost receipt-policy question and signed out. Isolated Policy Agent Test execution 206 completed. Four retrieved excerpts contained neither the three-calendar-day rule nor the prior Vietnamese guide wording. Agent answer was empty and verification returned insufficient_evidence. Storefront HTTP 200 showed the Vietnamese fallback. One execution, provider usage unknown. No workflow or application changes in this retest.
+
+## 2026-12-25 | Codex | dev-ak-dony-ai | Targeted receipt policy retrieval
+
+- Published the isolated Policy Agent Test workflow with an English query for automatic receipt questions, wider Pinecone search for that intent and evidence ranking before choosing four excerpts. Synchronized its portable JSON and SDK. SDK validation passed.
+- One signed-in localhost policy request returned HTTP 200 and the correct three-calendar-day rule from verified delivery. n8n execution 207 succeeded in 6.761 seconds, with the English guide excerpt retrieved and cited. Signed out. One workflow execution, exact AI charge unknown. No Production changes.
+
 ## 2026-12-24 22:47 +07:00 | Thanh / Codex | dev-thanh-booth-frames | S23 Booth Moments
 
 | File | Change |
@@ -9451,3 +9507,9 @@ Requested by Ngọc Anh: correct the contract text and regenerate the unsigned c
 - `tests/design-tryon-http.test.mjs` checks the renamed frame and its position. `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records verification.
 - Storefront production build and 142/142 design tests passed. Local Chrome checked desktop QR with a simulated receiver and verified all ten mobile filenames, including `weavelink-stitch.png`. All PNGs matched the prior exports byte for byte.
 - Synthetic local try-on only. No external services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:43 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Approved Booth Moments set
+
+- Owner confirmed all ten designs and their order. Integrated dev at `1cec8526` with feature commit `a95d18c5`. Preserved both histories in `docs/build/build-log.md`. The 17-file feature diff includes only the picker, renderer, try-on entry point, styles, localization, nine referenced assets, tests and build documentation.
+- Storefront production build, 616/616 repository tests and git diff --check passed after integration. No new provider runs. The previous localhost checks used a synthetic portrait and simulated QR receiver.
+- Submit dev for main review. Physical phone verification on HTTPS remains open.

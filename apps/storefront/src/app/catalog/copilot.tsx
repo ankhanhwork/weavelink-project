@@ -6,7 +6,8 @@ import {useEffect,useRef,useState} from "react";
 import {catalogImageSrc} from "../../lib/catalog-presentation";
 import {displayName,styleName} from "../../lib/catalog-styles";
 import {printMethodLabel} from "../../../../../packages/domain/catalog/print-rules";
-type Candidate={product_id:string;name:string;category:string;branch:string;sku?:string;image_id?:string|null;image_ids?:string[];catalog_image_url?:string;price_from?:number};
+type Candidate={product_id:string;name:string;name_en?:string;category:string;branch:string;sku?:string;image_id?:string|null;image_ids?:string[];catalog_image_url?:string;price_from?:number};
+type CatalogCategory={code:string;parent_code:string|null;name_vi:string;name_en?:string;count:number};
 type Profile=Record<string,unknown>|null;
 type Fact={product_id:string;product_version:number;branch:string;facts:{name:string;category:string;sku?:string;min_order_quantity:number;max_units_per_order:number;tiers:{from:number;to:number|null;unit_price_vnd:number}[];materials:{label:string;surcharge_vnd:number;profile:Profile}[];print_methods:{option:string;surcharge_vnd:number;method:Record<string,unknown>|null}[];industries?:string[]}};
 type Intent={industries:string[];criteria:string[];season:"hot"|"cold"|null;searched?:number;matched?:number};
@@ -94,6 +95,7 @@ export function Copilot({language,hotline}:{language:"en"|"vi";hotline:{number:s
   const [failedQuestion,setFailedQuestion]=useState("");
   const [suggestions,setSuggestions]=useState<string[]>([]);
   const [entryProduct,setEntryProduct]=useState<string>();
+  const [advisoryProduct,setAdvisoryProduct]=useState<Candidate>();
   const transcriptBottom=useRef<HTMLDivElement>(null);
   const limit=4;
   const dialog=useRef<HTMLDialogElement>(null),abort=useRef<AbortController|null>(null), composer=useRef<HTMLInputElement>(null);
@@ -120,6 +122,7 @@ export function Copilot({language,hotline}:{language:"en"|"vi";hotline:{number:s
   },[]);
   useEffect(()=>{if(opened&&!dialog.current?.open)dialog.current?.showModal();if(!opened&&dialog.current?.open)dialog.current?.close();},[opened]);
   async function restoreChat(history:ChatHistory,signal:AbortSignal){
+    setAdvisoryProduct(undefined);
     setChatId(history.conversation_id);setPast(history.exchanges);
     if(history.conversations)setChats(history.conversations);
     const action=history.exchanges.findLast(turn=>turn.action)?.action;
@@ -226,7 +229,8 @@ export function Copilot({language,hotline}:{language:"en"|"vi";hotline:{number:s
     setFailedQuestion("");
     abort.current?.abort();const c=new AbortController();abort.current=c;setBusy(true);setError("");setAnswer(undefined);
     setAsked(q|| (language==="vi"?"So sánh sản phẩm đã chọn":"Compare selected products"));
-    try{const r=await fetch("/api/catalog/copilot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:q?(mode==="compare"&&selected.length>=2?"compare":topic):"compare",...(mode==="compare"&&selected.length>=2&&topic!=="policy"?{product_ids:selected}:{candidate_limit:limit,...(contextId&&topic!=="policy"?{context_product_id:contextId}:{})}),question:q,language,conversation_id:chatId}),signal:c.signal});const b=await r.json();if(r.status===401){setMember(false);setPast([]);}
+    const productContext=advisoryProduct?.product_id??contextId;
+    try{const r=await fetch("/api/catalog/copilot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:q?(mode==="compare"&&selected.length>=2?"compare":topic):"compare",...(mode==="compare"&&selected.length>=2&&topic!=="policy"?{product_ids:selected}:{candidate_limit:limit,...(productContext&&topic!=="policy"?{context_product_id:productContext}:{})}),question:q,language,conversation_id:chatId}),signal:c.signal});const b=await r.json();if(r.status===401){setMember(false);setPast([]);}
       // Customers see a plain message; codes and request ids stay out of the UI.
       if(!r.ok)throw new Error(b.error?.message??"AI Copilot is unavailable right now.");setAnswer(b);if(b.route==="compare")setMode("compare");if(b.exchange)recordChat(b.conversation_id,b.exchange);setAsked("");}
     catch(e){if((e as Error).name!=="AbortError"){setError(problemText(e,"AI Copilot is unavailable right now."));setFailedQuestion(q);}}finally{if(abort.current===c)setBusy(false);}
@@ -251,6 +255,7 @@ export function Copilot({language,hotline}:{language:"en"|"vi";hotline:{number:s
       recordChat(exchange.conversation_id,{question:exchange.question,answer:exchange.answer,action});setAsked("");setSearch("");
       setMode(action==="start_compare"?"compare":"advisory");
       setTopic(action==="start_policy"?"policy":action==="start_product"?"advisory":"chat");
+      setAdvisoryProduct(undefined);
       if(action==="start_compare"){
         setSelected(ids);
         const items=await Promise.all(ids.map(id=>fetch(`/api/catalog/${id}`,{signal:controller.signal}).then(r=>r.ok?r.json():null)));
@@ -300,6 +305,7 @@ export function Copilot({language,hotline}:{language:"en"|"vi";hotline:{number:s
         </div>
         {(answer?.exchange?past.slice(0,-1):past).map((x,i)=><div key={i} className="copilot-past"><div className="copilot-bubble is-user">{x.question}</div>{x.comparison&&<ComparisonTable comparison={x.comparison} language={language}/>}
           {x.comparison?<div className="copilot-verdict"><p className="copilot-verdict-title">✦ AI verdict</p><ReplyText text={x.answer} language={language}/></div>:<div className="copilot-bubble is-ai"><ReplyText text={x.answer} language={language}/></div>}</div>)}
+        {mode==="advisory"&&topic==="advisory"&&!contextId&&<AdvisoryPicker key={chatId} language={language} product={advisoryProduct} onProduct={setAdvisoryProduct} onPrompt={text=>{setQuestion(text);composer.current?.focus();}} disabled={busy}/>}
         {mode==="compare"&&<fieldset className="detail-compare-options">
           <legend>{group?`Comparing in ${group}`:"Choose a product to set the category"} · {selected.length}/3</legend>
           <input type="search" aria-label="Find products to compare" placeholder="Find products to compare" value={search} maxLength={100} onChange={e=>setSearch(e.target.value)}/>
@@ -335,6 +341,38 @@ export function Copilot({language,hotline}:{language:"en"|"vi";hotline:{number:s
       <footer className="copilot-foot" hidden={member&&showHistory}>{member?<form onSubmit={e=>{e.preventDefault();void send(true);}}><div className="copilot-input"><input ref={composer} aria-label={mode==="compare"?"Follow-up question":"Describe what you need"} placeholder={topic==="policy"?"Ask about shopping policies…":mode==="compare"?"Ask a follow-up about these products…":"Ask about fabric, fit or printing…"} value={question} required onChange={e=>setQuestion(e.target.value)}/><button disabled={busy||!question.trim()} type="submit" aria-label="Send question">➤</button></div><p>Shopping answers use Dony’s catalog and verified policy sources.</p></form>
         :!loading&&!historyError&&<div className="copilot-guest"><p><strong>{language==="vi"?"Đăng nhập để dùng Dony AI.":"Sign in to use Dony AI."}</strong></p><a href={`/login?return_to=${encodeURIComponent(returnTo)}`}>{language==="vi"?"Đăng nhập":"Sign in"}</a></div>}</footer>
     </dialog>;}
+}
+
+function AdvisoryPicker({language,product,onProduct,onPrompt,disabled}:{language:"vi"|"en";product?:Candidate;onProduct:(product?:Candidate)=>void;onPrompt:(text:string)=>void;disabled:boolean}) {
+  const [category,setCategory]=useState("");
+  const [data,setData]=useState<{category:string;tree:CatalogCategory[];products:Candidate[]}>();
+  const [failed,setFailed]=useState<string>();
+  const [attempt,setAttempt]=useState(0);
+  const vi=language==="vi";
+  useEffect(()=>{
+    const controller=new AbortController();
+    const params=new URLSearchParams({page_size:"4",...(category?{cat:category}:{})});
+    fetch(`/api/catalog?${params}`,{signal:controller.signal})
+      .then(response=>{if(!response.ok)throw new Error();return response.json();})
+      .then(result=>{if(!controller.signal.aborted)setData({category,tree:result.tree,products:result.products});})
+      .catch(()=>{if(!controller.signal.aborted)setFailed(category);});
+    return()=>controller.abort();
+  },[category,attempt]);
+  const label=(p:Candidate)=>vi?p.name:p.name_en??shown(p.name);
+  const name=product&&label(product);
+  const prompts=vi?[`${name} có những chất liệu nào?`,`${name} có những kích cỡ nào?`,`${name} hỗ trợ những phương pháp in nào?`]:[`What fabrics are available for ${name}?`,`What sizes are available for ${name}?`,`Which printing methods work for ${name}?`];
+  return <div className="copilot-followups">
+    {product?<><p>{vi?"Đang hỏi về":"Asking about"} {name}</p>
+      {prompts.map(prompt=><button key={prompt} type="button" disabled={disabled} onClick={()=>onPrompt(prompt)}>{prompt}</button>)}
+      <button type="button" disabled={disabled} onClick={()=>onProduct(undefined)}>{vi?"Đổi sản phẩm":"Change product"}</button>
+    </>:<>
+      {category&&<button type="button" disabled={disabled} onClick={()=>{setCategory("");setFailed(undefined);}}>{vi?"Tất cả danh mục":"All categories"}</button>}
+      {failed===category?<><p role="status">{vi?"Chưa tải được catalog.":"Could not load the catalog."}</p><button type="button" onClick={()=>{setFailed(undefined);setAttempt(value=>value+1);}}>{vi?"Thử lại":"Retry"}</button></>
+        :data?.category!==category?<p role="status">{vi?"Đang tải catalog…":"Loading catalog…"}</p>
+        :category?<><p>{vi?"Chọn sản phẩm":"Choose a product"}</p>{data.products.length?data.products.map(item=><button key={item.product_id} type="button" disabled={disabled} onClick={()=>onProduct(item)}>{label(item)}</button>):<p>{vi?"Danh mục chưa có sản phẩm.":"No products in this category."}</p>}</>
+        :<><p>{vi?"Chọn danh mục":"Choose a category"}</p>{data.tree.filter(item=>!item.parent_code&&item.count>0).map(item=><button key={item.code} type="button" disabled={disabled} onClick={()=>{setCategory(item.code);setFailed(undefined);}}>{vi?item.name_vi:item.name_en??item.name_vi}</button>)}</>}
+    </>}
+  </div>;
 }
 
 // Floating launcher (S14-04): Copilot, hotline and Zalo; drag to move, position kept for this browser.
