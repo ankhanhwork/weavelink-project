@@ -3,8 +3,14 @@ import type {PoolClient} from "pg";
 import {ProductError,uuid} from "./product-input.ts";
 import type {TemplatePlaceholder} from "../../../../packages/domain/orders/contract-template.ts";
 import {depositDueVnd,BALANCE_DUE_DAYS,RECEIPT_AUTO_CONFIRM_DAYS} from "../../../../packages/domain/orders/model.ts";
+import {displayAddress,displayPhone,readContacts} from "../../../../packages/domain/company-contacts.ts";
 import {buyerTypeLabel,formatVnd,type ContractLanguage,type ContractSnapshot} from "./contract-pdf.ts";
 
+/** Party B details from the S49 contacts. Only the catalog role may read them, so this borrows it inside the open orders transaction (nesting a second connection can exhaust the pool). */
+export async function contractSeller(client:PoolClient,lang:ContractLanguage):Promise<ContractSnapshot["seller"]>{
+ await client.query("set local role weavelink_catalog");const {address,phone}=await readContacts(client);await client.query("set local role weavelink_orders");
+ return {address:displayAddress(address??"",lang),phone:displayPhone(phone??"")};
+}
 export const contractLanguage=(v:unknown):ContractLanguage=>v==="en"?"en":"vi";
 const DEPOSIT_PERCENT=50;
 
@@ -40,7 +46,7 @@ export async function activeTemplateVersion(client:PoolClient,templateId:unknown
 }
 
 /** The single mapping from an order row to the PDF snapshot, shared by contract generation and the template PDF preview. */
-export function orderContractSnapshot(o:Record<string,any>,sample:{cycle:unknown}|null|undefined,total:number,deposit:number,templateTerms:ContractSnapshot["templateTerms"],extra:{language:ContractLanguage;contractVersion?:number;representative?:string;citizenId?:string;preview?:boolean}={language:"vi"}):ContractSnapshot{
+export function orderContractSnapshot(o:Record<string,any>,sample:{cycle:unknown}|null|undefined,total:number,deposit:number,templateTerms:ContractSnapshot["templateTerms"],extra:Pick<ContractSnapshot,"seller"|"contractVersion"|"representative"|"citizenId"|"preview">&{language:ContractLanguage}):ContractSnapshot{
  return {orderNumber:o.order_number,buyerName:o.buyer_legal_name,buyerType:o.buyer_type,taxId:o.buyer_tax_id,billingAddress:o.billing_address,recipient:o.recipient_name,phone:o.phone,contactPhone:o.contact_phone??undefined,email:o.contact_email??undefined,signerPosition:o.signer_position??undefined,deliveryAddress:[o.address_line,o.ward,o.province,o.country].filter(Boolean).join(", "),product:o.product_name_snapshot,sku:o.sku_snapshot,designVersion:o.design_version_id,sampleCycle:Number(sample?.cycle??o.current_sample_cycle),quantities:o.size_quantities,merchandiseVnd:Number(o.merchandise_subtotal_vnd),designFeeVnd:Number(o.design_fee_vnd),sampleFeeVnd:Number(o.sample_fee_vnd??0),shippingVnd:Number(o.shipping_vnd),discountVnd:Number(o.merge_discount_vnd),taxVnd:Number(o.tax_vnd),totalVnd:total,depositPercent:deposit,productionTerms:o.merge_opt_in?{kind:"Flexible",policyVersion:String(o.merge_policy_version)}:{kind:"Standard"},templateTerms,generatedAt:new Date().toISOString(),...extra};
 }
 

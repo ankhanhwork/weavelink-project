@@ -45,7 +45,7 @@ ARTICLE 7. RIGHTS AND OBLIGATIONS OF THE PARTIES
 7.4. The party in breach is liable and compensates damage under the law.
 
 ARTICLE 8. CANCELLATION AND TERMINATION
-8.1. Party A may cancel before the order enters production. Party B refunds 100% of the amount paid to the original payment method, with no cancellation fee.
+8.1. Party A may request cancellation before the order enters production. Party A bears the fees already incurred: the design service fee, the sample fee and the cost of a free sample already sent (if any); sample delivery is not charged. These fees are deducted from the refund or collected separately on cancellation, and are never charged twice. Party B refunds the remaining amount to the original payment method and charges no other cancellation fee.
 8.2. Once production has started, Party A may not cancel only because they change their mind. All legal rights to terminate, receive a refund and claim damages remain.
 8.3. If Party B gives inaccurate or incomplete mandatory information, Party A may terminate within 30 days after the contract is made, free of charge except for goods already used. Party B refunds Party A within 30 days after the termination notice.
 8.4. If Party B cannot fulfill the order through its own fault, Party B refunds payments for the unperformed part and compensates damage under the law.

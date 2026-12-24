@@ -9154,3 +9154,35 @@ Owner requested separate exclusions for each material and colour of WL-WORK-104.
 
 - Storefront production build and 166/166 design and order tests passed. Compared the traces against all 12 photos. Local Chrome checked the Design SVG against both outlines and the unchanged placket for all four fabrics while switching between Black, Navy and White. Checked screenshots of the black shirts.
 - Verified the connected Supabase project and read the published v18 catalog rules. Used localhost demo sessions, signed out and stopped the server. No catalog writes, saved designs, orders, n8n, AI generation or deployment. Review and release pending. Replacement images use the S19 defaults until traced.
+
+## 2026-12-24 17:22 +07:00 | Ngọc Anh / Claude | dev-ngocanh-contract-text | Contract cancellation clause and company contact (BUG-73, BUG-74)
+
+Requested by Ngọc Anh: correct the contract text and regenerate the unsigned contracts. Signed contracts stay unchanged (MFG-09 BR-002).
+
+| File | Change |
+|---|---|
+| `packages/domain/company-contacts.ts` | Shared read and display of the S49 contacts, moved from the Storefront. |
+| `apps/storefront/src/lib/company-contacts.ts` | Use the shared module; same behavior. |
+| `apps/staff/src/lib/contract-pdf.ts`, `contract-terms.ts`, `contract-templates.ts`, `order-operations.ts` | Party B address and phone come from System configuration and are saved in the contract snapshot. |
+| `supabase/migrations/20261224102124_contract_cancellation_clause.sql` | New version of the four Active templates: fees already incurred are charged (MFG-06 BR-013). |
+| `docs/build/contract-templates/*.txt` | Source text of the new clause (13.1 business, 8.1 individual). |
+| `tests/contract-pdf.test.mjs`, `contract-regeneration.test.mjs`, `contract-template.test.mjs` | Cover the configured seller details and the new clause. |
+| `docs/build/development-plan.md`, `docs/build/build-log.md` | Record status and evidence. |
+
+- Typecheck and both production builds passed. All 614 tests passed, run in two parallel halves; two `copilot-workflow` tests first hit their 300 ms script limit under load and passed 7/7 twice when that file ran alone. Four watermarked previews checked for the new clause, address and phone.
+- Shared database (`weavelink-database`): migration applied through the Supabase MCP. Through the local Staff app as the demo Sales Admin, SO-2026-0055 (version 6) and SO-2026-0062 (version 2) were regenerated; the PDFs match their stored SHA-256 and the prior versions are Superseded. Three Customer account names were also changed at the member's request (no orders attached).
+- SO-2026-0065 was refused (ORDER_ACTION_NOT_ALLOWED: sample required, none approved). SO-2026-0022, 0029 and 0047 hold old Ready contracts on orders past the contract step, so they were left alone.
+- No n8n, AI or email usage. Remaining: review and merge; until the release, Production generates the new clause with the old address. Order emails, the activation email and the Dony AI fallback (with its n8n workflow) still show the old contact. The team should confirm whether the F5/2B address, listed by Google Maps as a branch, belongs in contracts.
+
+## 2026-12-24 17:31 +07:00 | Ngọc Anh / Claude | dev-ngocanh-contract-text | Company contact in emails (BUG-74)
+
+| File | Change |
+|---|---|
+| `packages/domain/orders/emails.ts` | The footer of both order emails reads address and phone from System configuration. |
+| `supabase/templates/customer-activation.html` | Correct the fixed address and phone in the footer. |
+| `packages/domain/company-contacts.ts` | Comment only: also used by the order emails. |
+| `tests/order-emails.test.mjs` | Check the configured contact and its escaping. |
+| `docs/build/development-plan.md`, `docs/build/build-log.md` | Record status and evidence. |
+
+- Rendered the order placed, delivered and activation emails locally: all show the current address and phone, none the old ones. Typecheck, both builds and all tests passed. No email was sent and the database was not changed.
+- Remaining: paste the activation template into Supabase (`supabase/templates/README.vi.md`); review and merge. The Dony AI fallback was left alone (not requested).

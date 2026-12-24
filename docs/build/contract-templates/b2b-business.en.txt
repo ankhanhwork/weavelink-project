@@ -78,7 +78,7 @@ ARTICLE 12. LATE DELIVERY AND LIABILITY FOR BREACH
 12.3. The party in breach is liable and compensates the other party's damage under the law.
 
 ARTICLE 13. CANCELLATION AND TERMINATION
-13.1. Party A may cancel before the order enters production. Party B refunds 100% of the amount paid to the original payment method, with no cancellation fee.
+13.1. Party A may request cancellation before the order enters production. Party A bears the fees already incurred: the design service fee, the sample fee and the cost of a free sample already sent (if any); sample delivery is not charged. These fees are deducted from the refund or collected separately on cancellation, and are never charged twice. Party B refunds the remaining amount to the original payment method and charges no other cancellation fee.
 13.2. Once production has started, Party A may not cancel only because its needs have changed. Party A's rights if Party B breaches the contract are not affected.
 13.3. If Party B cannot fulfill the order through its own fault, Party B refunds payments for the unperformed part and compensates damage under the law.
 13.4. The contract also ends when the parties agree in writing or in other cases provided by law.
