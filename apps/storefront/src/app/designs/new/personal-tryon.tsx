@@ -4,7 +4,7 @@ import {Spinner} from "./spinner";
 import {Info} from "./info";
 import dynamic from "next/dynamic";
 
-const PreviewQR=dynamic(()=>import("./preview-qr"));
+const BoothMoments=dynamic(()=>import("./booth-moments"));
 
 const MAX_FILE=10485760,MAX_PIXELS=16000000,MAX_SENT=3000000;
 const toBase64=async(blob:Blob)=>{const bytes=new Uint8Array(await blob.arrayBuffer());let s="";for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s);};
@@ -97,7 +97,7 @@ export function PersonalTryOn({session,revision,garment}:{session:TryOnSession;r
     if(blob)await addPhoto(new File([blob],"camera.jpg",{type:"image/jpeg"}));else setError("The camera photo could not be used. Try again.");
   }
   const photo=photos.find(p=>p.id===current),shown=results[Math.min(index,results.length-1)],shownPhoto=photos.find(p=>p.id===shown?.photoId);
-  const [qr,setQr]=useState(false);
+  const [booth,setBooth]=useState(false);
   const mine=results.filter(r=>r.photoId===current),label=!mine.length?"Try on me":mine.some(r=>r.revision===revision)?"Try on again":"Try on again with new design";
   return <section className="design-panel design-tryon" aria-label="Try on with your photo">
     <h3 className="dt-heading">Try on with your photo<Info align="end" label="About your photo">Optional. Your photos and previews stay in this page only: they are not saved to your account, the design or the order, and they disappear when you leave or reload this page.</Info></h3>
@@ -117,11 +117,11 @@ export function PersonalTryOn({session,revision,garment}:{session:TryOnSession;r
     {photo&&!photo.consent&&<label className="design-tryon-consent"><input type="checkbox" checked={false} disabled={busy} onChange={e=>setConsent(photo.id,e.target.checked)}/>
       <span>I am the person in this photo, or I have their permission. I agree that this photo and my design are sent to Dony&apos;s AI providers (n8n, then OpenAI) to create previews. Those providers may keep the data for a limited time under their own policies. Each try-on uses Dony&apos;s AI credit.</span></label>}
     {photo&&<div className="design-actions">{busy?<><span className="design-tryon-wait"><Spinner small label="Creating preview"/>Creating your preview. Please wait a moment.</span><button type="button" className="dt-btn" title="The provider may still finish and bill the request." onClick={cancel}>Cancel</button></>
-      :<>{shown&&!showOriginal&&process.env.NEXT_PUBLIC_TRYON_KEY&&<button type="button" className="dt-btn tryon-qr-button" aria-haspopup="dialog" title="Download preview via QR" onClick={()=>setQr(true)}>
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 13v4h4v4h4M14 20v2M20 13v3h2"/></svg>Download via QR
+      :<>{shown&&!showOriginal&&<button type="button" className="dt-btn booth-button" aria-haspopup="dialog" onClick={()=>setBooth(true)}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M15 5H9L7 8H3v12h18v-9"/><circle cx="12" cy="13.5" r="3.5"/><path d="m19 2 1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="currentColor"/></svg>Booth Moments
       </button>}
       <button type="button" className="dt-btn dt-primary" disabled={!photo.consent} onClick={()=>{setShowOriginal(false);void generate(garment,revision);}}>{label}</button></>}</div>}
-    {qr&&shown&&!showOriginal&&<PreviewQR key={shown.id} preview={shown.url} onClose={()=>setQr(false)}/>}
+    {booth&&shown&&!showOriginal&&<BoothMoments key={shown.id} preview={shown.url} onClose={()=>setBooth(false)}/>}
     {error&&<p role="alert">{error}</p>}
   </section>;
 }
