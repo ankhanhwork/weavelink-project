@@ -20,7 +20,7 @@ const vibes = Great_Vibes({ weight: "400", preload: false });
 const cherry = Cherry_Bomb_One({ weight: "400", preload: false });
 type BoothFrame = typeof frames[number];
 export const faces = {
-  Polo: dancing.style, Stitch: bangers.style, VJCBI: lobster.style, LMS: lobster.style,
+  Polo: pacifico.style, Stitch: bangers.style, VJCBI: lobster.style, LMS: lobster.style,
   "New Year": pattaya.style, Hanami: gothic.style,
   Black: oswald.style, Dots: pacifico.style, White: dancing.style, Bow: vibes.style, Meow: cherry.style,
 };

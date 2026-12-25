@@ -45,7 +45,7 @@ test("S23 booth frames keep the whole try-on inside the mat and include the loca
     const photo={naturalWidth:w,naturalHeight:h},labels=[];
     let image;
     const canvas={getContext:()=>({
-      scale:noop,clip:noop,setLineDash:noop,beginPath:noop,roundRect:noop,fill:noop,stroke:noop,save:noop,translate:noop,rotate:noop,ellipse:noop,restore:noop,
+      scale:noop,clip:noop,setLineDash:noop,beginPath:noop,roundRect:noop,fill:noop,stroke:noop,save:noop,translate:noop,rotate:noop,transform:noop,ellipse:noop,restore:noop,
       createLinearGradient:()=>({addColorStop:noop}),createRadialGradient:()=>({addColorStop:noop}),
       strokeText:noop,measureText:()=>({width:300}),
       drawImage:(...args)=>{image=args;},fillText:value=>labels.push(value.toLowerCase())
@@ -70,11 +70,16 @@ test("S23 booth frames keep the whole try-on inside the mat and include the loca
     if(frame==="Polo"){
       const polo={naturalWidth:941,naturalHeight:1672},mascot={naturalWidth:620,naturalHeight:766},layers=[];
       const ctx=canvas.getContext();
-      const text=[];
-      ctx.fillText=(value,x)=>text.push([value,x]);
+      const text=[],stitches=new Set(),thread={addColorStop:noop};
+      ctx.createLinearGradient=()=>thread;
+      ctx.strokeText=value=>stitches.add(value);
+      ctx.fillText=(value,x)=>text.push([value,x,ctx.font,ctx.fillStyle]);
       ctx.drawImage=(...args)=>layers.push(args);
-      drawFrame({getContext:()=>ctx},photo,frame,{fontFamily:"sans-serif"},true,polo,mascot);
-      assert.deepEqual(text[0],["DONY  •  GROUP B",500]);
+      drawFrame({getContext:()=>ctx},photo,frame,{fontFamily:"PoloScript",fontWeight:400},false,polo,mascot);
+      assert.deepEqual(text[0].slice(0,2),["DONY  •  GROUP B",500]);
+      const caption=lang==="vi"?["Cảm ơn bạn","đã trải nghiệm booth!"]:["Thank you","for visiting our booth!"];
+      assert.deepEqual([...stitches],caption);
+      assert.deepEqual(text.filter(([,,font,ink])=>font.includes("PoloScript")&&ink===thread).map(([value])=>value),caption);
       assert.deepEqual(layers.map(([source])=>source),[polo,polo,polo,polo,photo,mascot]);
       for(const [,,,sw,sh,,,dw,dh] of [layers[0],layers[2]])assert.ok(Math.abs(sw/sh-dw/dh)<.001);
       assert.equal(layers[3][7],125);
