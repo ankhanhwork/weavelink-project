@@ -4,10 +4,35 @@ import {createRequire} from "node:module";
 import {tryOn} from "../apps/storefront/src/lib/design-tryon.ts";
 import {RealtimeClient} from "@supabase/realtime-js";
 import {previewSession,sealPreview,openPreview,transferPreview} from "../apps/storefront/src/lib/preview-transfer.ts";
-import {boothFrames,drawFrame,frames} from "../apps/storefront/src/app/designs/new/booth-frame.ts";
+import {boothFrames,drawFrame,fitPhoto,frames,photoWindow} from "../apps/storefront/src/app/designs/new/booth-frame.ts";
 
-test("S23 booth defaults to Polo and shows Replay and Studio immediately after Sakura",()=>{
-  assert.deepEqual(boothFrames,["Polo","Stitch","VJCBI","LMS","New Year","Sakura","Replay","Studio","Matcha","Dusk"]);
+test("S23 booth defaults to Polo and offers the eleven approved frames in order",()=>{
+  assert.deepEqual(boothFrames,["Polo","Stitch","VJCBI","LMS","New Year","Hanami","Black","Dots","White","Bow","Meow"]);
+});
+
+test("S23 booth photo zoom and drag stay within the fixed window",()=>{
+  const start=fitPhoto(1536,1024);
+  assert.ok(start.w>=750&&start.h>=photoWindow.h-.01&&start.x===0&&start.y===0);
+  const far=fitPhoto(1536,1024,{zoom:9,x:1e5,y:-1e5});
+  assert.equal(far.zoom,3);
+  assert.equal(far.x,(far.w-750)/2);
+  assert.equal(far.y,-(far.h-photoWindow.h)/2);
+  const whole=fitPhoto(1536,1024,{zoom:0,x:0,y:0});
+  assert.ok(Math.abs(whole.w-750)<.01&&whole.h<photoWindow.h);
+});
+
+test("S23 every booth frame exports as a 1080x1920 story",t=>{
+  globalThis.document={documentElement:{lang:"en"}};
+  globalThis.Path2D=class {};
+  t.after(()=>{delete globalThis.document;delete globalThis.Path2D;});
+  const context=new Proxy({},{get:(_,key)=>key==="measureText"?()=>({width:300}):key==="createLinearGradient"?()=>({addColorStop(){}}):()=>{},set:()=>true});
+  for(const [w,h] of [[1024,1536],[1536,1024]]){
+    for(const frame of frames){
+      const canvas={getContext:()=>context};
+      drawFrame(canvas,{naturalWidth:w,naturalHeight:h},frame,{fontFamily:"sans-serif"});
+      assert.deepEqual([canvas.width,canvas.height],[1080,1920]);
+    }
+  }
 });
 
 test("S23 booth frames keep the whole try-on inside the mat and include the local thank-you",t=>{
@@ -29,7 +54,10 @@ test("S23 booth frames keep the whole try-on inside the mat and include the loca
     const [source,x,y,width,height]=image;
     assert.equal(source,photo);
     assert.equal(image.length,5);
-    assert.ok(x>0&&y>0&&x+width<1000&&y+height<1000*canvas.height/canvas.width);
+    const booth=boothFrames.includes(frame);
+    // Offered frames fill one fixed window (the overflow is clipped); the rest keep the photo whole.
+    if(booth)assert.ok(x<=125.01&&y<=285.01&&x+width>=874.99&&y+height>=1000*16/9-370.01);
+    else assert.ok(x>0&&y>0&&x+width<1000&&y+height<1000*canvas.height/canvas.width);
     assert.ok(Math.abs(width/height-w/h)<.001);
     const copy=labels.join(" ");
     if(frame==="Stitch"){
@@ -49,7 +77,7 @@ test("S23 booth frames keep the whole try-on inside the mat and include the loca
       assert.deepEqual(text[0],["DONY  •  GROUP B",500]);
       assert.deepEqual(layers.map(([source])=>source),[polo,polo,polo,polo,photo,mascot]);
       for(const [,,,sw,sh,,,dw,dh] of [layers[0],layers[2]])assert.ok(Math.abs(sw/sh-dw/dh)<.001);
-      assert.equal(layers[3][7],x);
+      assert.equal(layers[3][7],125);
       const [,mx,,mw,mh]=layers[5];
       assert.ok(mx+mw<400&&Math.abs(mw/mh-620/766)<.001);
     }
@@ -67,15 +95,6 @@ test("S23 booth frames keep the whole try-on inside the mat and include the loca
     if(frame==="New Year"){
       assert.ok(labels.includes("2027"));
       assert.ok(copy.includes(lang==="vi"?"chúc mừng năm mới":"happy new year"));
-      const art={naturalWidth:941,naturalHeight:1672},ctx=canvas.getContext(),layers=[];
-      ctx.drawImage=(...args)=>layers.push(args);
-      const titles=[];
-      ctx.fillText=(value,x)=>titles.push([value,x]);
-      drawFrame({getContext:()=>ctx},photo,frame,{fontFamily:"sans-serif",fontWeight:400},false,art);
-      assert.deepEqual(layers.map(([source])=>source),[art,art,art,art,art,photo]);
-      for(const [, , ,sw,sh, , ,dw,dh] of [layers[0],layers[2]])assert.ok(Math.abs(sw/sh-dw/dh)<.001);
-      assert.equal(layers[1][8],height);
-      assert.deepEqual(titles.slice(0,2),[["2027",500],[lang==="vi"?"CHÚC MỪNG NĂM MỚI":"HAPPY NEW YEAR",500]]);
     }
     const tile=["Amalfi","Tennis","Vinyl","Sakura","Coast","Matcha","Dusk","Club","Hạ Long"].indexOf(frame);
     if(tile>=0){
@@ -84,7 +103,7 @@ test("S23 booth frames keep the whole try-on inside the mat and include the loca
       drawFrame({getContext:()=>ctx},photo,frame,{fontFamily:"sans-serif",fontWeight:400},true,sheet);
       assert.equal(layers.pop()[0],photo);
       assert.equal(layers.length,frame==="Club"?4:3);
-      assert.equal(layers.at(-2)[8],height);
+      assert.equal(layers.at(-2)[8],boothFrames.includes(frame)?photoWindow.h:height);
       const left=tile%2*512,top=Math.floor(tile%4/2)*768;
       for(const [source,sx,sy,sw,sh] of layers){
         assert.equal(source,sheet);

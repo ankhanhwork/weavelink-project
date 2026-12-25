@@ -1,4 +1,5 @@
 "use client";
+import {Icon} from "@weavelink/auth/icon";
 import {problemText} from "../../../lib/problem";
 import {Problem} from "../../problem";
 import type {Lang} from "@weavelink/auth/language";
@@ -62,7 +63,7 @@ export function RequestForm({productId,card,lang}:{productId:string;card:Card|nu
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
           <b>{vi?`Kéo thả tối đa ${MAX_FILES} ảnh vào đây hoặc bấm để tải lên`:`Drag and drop up to ${MAX_FILES} images here or click to upload`}</b><small>{vi?`PNG, JPEG, WebP (tối đa 10 MiB mỗi tệp, tối đa ${MAX_FILES} tệp)`:`PNG, JPEG, WebP (max 10 MiB each, up to ${MAX_FILES} files)`}</small>
           <input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{pick(e.target.files);e.target.value="";}}/></label>
-        {files.length>0&&<ul className="dr-files">{files.map((f,i)=><li key={`${i}-${f.name}`}><span>{f.name}</span><small>{(f.size/1048576).toFixed(1)} MB</small><button type="button" aria-label={`Remove ${f.name}`} disabled={busy} onClick={()=>remove(i)}>×</button></li>)}</ul>}</div>
+        {files.length>0&&<ul className="dr-files">{files.map((f,i)=><li key={`${i}-${f.name}`}><span>{f.name}</span><small>{(f.size/1048576).toFixed(1)} MB</small><button type="button" aria-label={`Remove ${f.name}`} disabled={busy} onClick={()=>remove(i)}><Icon name="close" /></button></li>)}</ul>}</div>
       {error&&<Problem className="design-alert" text={error}/>}
       <p className="dr-hint">A design fee, if any, applies only after you confirm it.</p>
       <div className="dr-actions"><a className="dr-btn" href={`/products/${productId}`} onClick={e=>{if(!(requirements||files.length))return;e.preventDefault();const href=e.currentTarget.href;void confirmDialog("Discard this unsubmitted request?").then(ok=>{if(ok)window.location.assign(href);});}}>Cancel</a><button className="dr-btn dr-primary" disabled={busy||!name} type="submit">{busy?"Submitting…":"Submit request"}</button></div>

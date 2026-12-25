@@ -1,4 +1,5 @@
 "use client";
+import {Icon} from "@weavelink/auth/icon";
 import {CaseDialog,CaseTabs,EditText,initialTab,Properties,StageTrack,type OrderSlots,type Step} from "./case-parts";
 import {QuoteHistory,useQuoteRequests} from "./quote-cards";
 import {BOARD,nextStep,place,type StepFacts} from "../../../lib/pipeline-card";
@@ -107,7 +108,7 @@ export function AssignDialog({leads,sales,command,onClose}:{leads:Lead[];sales:S
  const q=filter.trim().toLowerCase(),shown=sales.filter(s=>!q||s.full_name.toLowerCase().includes(q)||(s.email??"").toLowerCase().includes(q));
  return <dialog ref={ref} className="pipeline-dialog assign-dialog" onClose={onClose} aria-labelledby="assign-title">
   <header className="assign-head"><h2 id="assign-title">{reassign?"Reassign lead":`Assign lead${leads.length>1?"s":""} to Sales`}</h2>
-   <button type="button" className="assign-x" aria-label="Close" onClick={()=>ref.current?.close()}>×</button></header>
+   <button type="button" className="assign-x" aria-label="Close" onClick={()=>ref.current?.close()}><Icon name="close" /></button></header>
   <ul className="assign-leads">{leads.map(l=><li key={l.consultation_id}>
    <div className="assign-who"><span className="pb-avatar" style={{background:avatarColour(l.full_name)}} aria-hidden="true">{initials(l.full_name)}</span><b>{l.full_name}</b><span className="assign-model">{modelLabel(l.customer_model)}</span></div>
    {l.requirement_summary&&<p className="assign-summary"><small>Requirement summary</small>{l.requirement_summary}</p>}

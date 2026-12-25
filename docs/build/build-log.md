@@ -9513,3 +9513,31 @@ Requested by Ngọc Anh: correct the contract text and regenerate the unsigned c
 - Owner confirmed all ten designs and their order. Integrated dev at `1cec8526` with feature commit `a95d18c5`. Preserved both histories in `docs/build/build-log.md`. The 17-file feature diff includes only the picker, renderer, try-on entry point, styles, localization, nine referenced assets, tests and build documentation.
 - Storefront production build, 616/616 repository tests and git diff --check passed after integration. No new provider runs. The previous localhost checks used a synthetic portrait and simulated QR receiver.
 - Submit dev for main review. Physical phone verification on HTTPS remains open.
+
+## 2026-12-25 | NHM / Claude | dev-nhm-booth-basic-frames | Basic photobooth frames
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` adds White, Black, Red and Blue one-colour frames. `booth-moments.tsx` lists their font. `apps/storefront/src/app/globals.css` fits fourteen frames on desktop, phone portrait and landscape. `tests/design-tryon-http.test.mjs` checks the new order. `docs/build/development-plan.md` updates T05-8.
+- Local browser check of the picker at 1280x800, 375x812 and 812x375 with a mascot image as the photo. QR transfer, real try-on output, Vietnamese layout and a physical phone were not checked.
+
+## 2026-12-25 | NHM / Claude | dev-nhm-booth-basic-frames | Frame motifs, Bow, Dots and Meow
+
+- Owner asked for minimal motifs instead of plain colour frames, plus bow, polka dot and cat frames. `booth-frame.ts` draws them on canvas with no new image assets. `booth-moments.tsx`, `vi-dictionary.ts`, `globals.css`, the booth test and T05-8 are updated.
+- Local browser check of all seven new frames and the picker at phone size with a mascot image. Real try-on output, QR transfer and a physical phone were not checked.
+- Follow-up on owner feedback: Bow uses four ribbon shapes on a pink lace mat and Dots drops its red bow. Booth tests (6/6) and typecheck passed. Cat photos for Meow remain open.
+- Bow redrawn after the owner reference (pink ribbons in several sizes). Meow now uses four cat photos supplied by the owner (`public/brand/booth-cat-1..4.webp`); their source and reuse rights are not confirmed.
+- Meow cats are now cut out along hand-traced outlines (local, no external service) with a white die-cut border. Added a Calico frame.
+- Cat cut-outs retraced to the cat only. Meow and Calico gained paw pads, tails, cat face icons and small speech bubbles.
+- Meow lost its tails and most paws, and the Bow and Meow thank-you text moved up. Every frame now exports at one size for a given photo; the try-on is neither cropped nor stretched, so margins differ by frame. New booth size test added.
+- Owner kept eleven frames; Replay, Studio, Matcha and Dusk left the picker (renderer code kept), and Red, Blue and Calico were removed. Every frame exports at 1080x1920 with the thank-you text raised from the bottom edge.
+- Every offered frame now shares Polo's photo window; Stitch, VJCBI, LMS and New Year (Tet 2027) were redesigned, a Hanami frame was added (owner wants new artwork for it), and each frame has its own thank-you typeface.
+- Hanami now uses booth-fuji.jpg, an illustration generated with Canva AI (1080x1920) after the owner asked for Fuji, a pagoda and sakura for a non-commercial class presentation. Service use: Canva image generations and one export.
+- Offered frames now use one fixed photo window whatever the upload shape; the customer can zoom with + / - buttons and drag the photo (mouse or touch) before downloading.
+- Owner feedback: stitched Polo thank-you; Stitch and the original VJCBI and LMS compositions restored (fitted to the fixed window); Hanami artwork raised with its lettering moved below the photo; Dots uses a tight white letter edge.
+- Polo thank-you redrawn as satin embroidery matching the sewn wordmark; zoom buttons moved clear of the preview. Checks: typecheck, booth tests 8/8, localhost view (full build and suite not rerun).
+- Polo thank-you now rendered as padded satin without outline; VJCBI larger mark, badge and outer border; LMS scroll overlaps the frame; New Year goat redrawn; Hanami brand moved above the photo. Checks: typecheck, booth tests, localhost view (full build and suite not rerun).
+- VJCBI back to the original background with logo and brand at the top and trim only around the photo; LMS scroll level with the badge; Hanami brand larger and centred above the photo. Checks: typecheck, booth tests, localhost view.
+- Sakura removed from the picker (eleven frames); slanted lighter Polo script; Stitch thank-you without outline; VJCBI smaller logo and one-line brand; smaller LMS scroll; larger New Year team name; wider Meow name bubble. Full build and test run on this state.
+- Polo thank-you now uses the same plain font as the DONY / GROUP B line; the embroidery renderer was removed. Full build and test rerun.
+- Stitch gold sweep now rises from the bottom-left corner, smaller thank-you, sparkle touching the text removed; VJCBI team name upright and uppercase. Checks: typecheck, booth tests, localhost view (full build and suite not rerun).
+- Icon-only buttons in Storefront, Staff and shared components now use centered SVG icons (packages/auth/src/icon.tsx) instead of text glyphs. Checks: typecheck, build, 618/618 tests, measured offsets on localhost with the built styles (signed-in screens not opened).
+- The cat cut-outs and the Hanami artwork (booth-cat-1..4.webp, booth-fuji.jpg) are kept out of the public repository by owner decision. Without them Meow has no cats and Hanami has a plain gradient background.
