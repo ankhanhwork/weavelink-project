@@ -393,10 +393,49 @@ export function drawFrame(canvas: HTMLCanvasElement, photo: HTMLImageElement, fr
       c.drawImage(mascot, 14, height - 96 - h, size, h);
       c.restore();
     }
-    // Same lettering as the "DONY • GROUP B" line.
-    label(thanks, bottom + 120, 76, 520, cream, undefined, 800, 631);
-    path(`M446 ${bottom + 172}C480 ${bottom + 148} 600 ${bottom + 146} 700 ${bottom + 146}C780 ${bottom + 146} 830 ${bottom + 132} 862 ${bottom + 112}C850 ${bottom + 150} 790 ${bottom + 168} 700 ${bottom + 167}C600 ${bottom + 166} 520 ${bottom + 160} 446 ${bottom + 172}Z`, "#ffc118");
-    label(message, bottom + 224, 36, 510, cream, undefined, 800, 631);
+    // Fine diagonal satin stitches merge into solid thread at picker size.
+    function satin(gold: boolean) {
+      if (thumbnail) return gold ? "#ffc118" : cream;
+      const thread = gold ? c.createLinearGradient(418, 24, 859, -42) : c.createLinearGradient(-95, -190, 95, 150);
+      const stitches = gold ? 156 : 138;
+      for (let i = 0; i < stitches; i++) {
+        thread.addColorStop(i / stitches, gold ? "#e9980a" : "#e2d6c6");
+        thread.addColorStop((i + .38) / stitches, gold ? "#ffd759" : "#fffef8");
+        thread.addColorStop((i + .8) / stitches, gold ? "#ffc118" : cream);
+      }
+      return thread;
+    }
+    const thread = satin(false);
+    function embroidered(value: string, y: number, size: number, max: number) {
+      c.save();
+      c.transform(1.1, -.018, -.19, 1, 625, y);
+      c.font = `${face.fontWeight} ${size}px ${face.fontFamily}, sans-serif`;
+      const width = c.measureText(value).width;
+      if (width > max) c.font = `${face.fontWeight} ${size * max / width}px ${face.fontFamily}, sans-serif`;
+      const rise = size * .028;
+      c.shadowColor = "#00072c";
+      c.shadowBlur = canvas.width * .005;
+      c.shadowOffsetY = canvas.width * .003;
+      c.lineWidth = rise * .8;
+      c.strokeStyle = "#978576";
+      c.strokeText(value, 0, rise);
+      c.shadowColor = "transparent";
+      c.strokeStyle = "#efe2d1";
+      c.strokeText(value, 0, 0);
+      c.fillStyle = thread;
+      c.fillText(value, 0, 0);
+      c.lineWidth = rise * 2;
+      c.strokeStyle = "#997e602b";
+      c.strokeText(value, 0, 0);
+      c.restore();
+    }
+    embroidered(thanks, bottom + 103, 80, 456);
+    place(0, bottom + (vi ? 143 : 150), 1, 0, () => {
+      c.shadowColor = "#00072c";
+      c.shadowOffsetY = canvas.width * .002;
+      path("M418 13C470 -13 594 -7 700 -10Q822 -13 859 -47Q839 -2 701 6Q510 6 418 13Z", satin(true));
+    });
+    embroidered(message, bottom + 205, 42, 472);
     return;
   }
 

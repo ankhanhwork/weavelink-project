@@ -9542,3 +9542,10 @@ Requested by Ngọc Anh: correct the contract text and regenerate the unsigned c
 - Icon-only buttons in Storefront, Staff and shared components now use centered SVG icons (packages/auth/src/icon.tsx) instead of text glyphs. Checks: typecheck, build, 618/618 tests, measured offsets on localhost with the built styles (signed-in screens not opened).
 - The cat cut-outs and the Hanami artwork (booth-cat-1..4.webp, booth-fuji.jpg) are kept out of the public repository by owner decision. Without them Meow has no cats and Hanami has a plain gradient background.
 - Owner then asked to include the cat cut-outs and the Hanami artwork; all five images are now committed, superseding the previous entry.
+
+## 2026-12-25 19:24 +07:00 | Thanh / Codex | dev-thanh-polo-embroidery | Polo embroidered caption
+
+- `apps/storefront/src/app/designs/new/booth-moments.tsx` reuses Pacifico for Polo. `apps/storefront/src/app/designs/new/booth-frame.ts` draws both localized lines in raised cream script with satin stitches and a gold underline. `tests/design-tryon-http.test.mjs` checks the caption text, font and thread fill in both languages. `docs/build/build-log.md` records the checks.
+- The new caption check failed on the old renderer. The updated Storefront production build, 618/618 tests and git diff --check passed. Inspected both languages on localhost using the frame renderer, built fonts, original assets and a blank photo. The top 1,533 rows of the Vietnamese 1080×1920 PNG matched the previous export pixel for pixel.
+- The build fetched Google Fonts. No AI try-on, Supabase or n8n runs and no deployment. Physical phone and QR checks remain open.
+- The owner approved the Polo artwork after reviewing both localized exports and requested a merge into `dev`.
