@@ -1,4 +1,5 @@
 'use client';
+import {Icon} from "@weavelink/auth/icon";
 import {useContext,useEffect,useRef,useState} from 'react';
 import {AnalyticsFilters} from './tab-filters';
 import styles from './overview.module.css';
@@ -69,7 +70,7 @@ export function ExplainPanel({open,resultId,stage,waitingState,chips,suggestions
  }
  const submit=()=>{const text=question.trim();if(text.length<3||busy)return;setQuestion('');void send(text);};
  return <>
-  <div className={styles.aiHead}><h2>Analyze with AI</h2><button type="button" className={styles.close} aria-label="Close AI panel" onClick={onClose}>×</button></div>
+  <div className={styles.aiHead}><h2>Analyze with AI</h2><button type="button" className={styles.close} aria-label="Close AI panel" onClick={onClose}><Icon name="close" /></button></div>
   <div className={styles.chatNav}>
    <button type="button" className={styles.historyToggle} aria-expanded={showHistory} aria-controls="analytics-chat-history" onClick={()=>setShowHistory(v=>!v)}>{showHistory?'← Back to chat':'Chat history'}</button>
    <button type="button" className={styles.newChat} disabled={busy} onClick={newChat}><span aria-hidden="true">+</span><span>New chat</span></button>
@@ -109,7 +110,7 @@ export function ExplainPanel({open,resultId,stage,waitingState,chips,suggestions
     <label className="visually-hidden" htmlFor="analytics-question">Question</label>
     {/* Stays enabled while waiting so focus and the next draft survive; isComposing protects Vietnamese input methods. */}
     <textarea id="analytics-question" value={question} maxLength={500} rows={1} onChange={e=>setQuestion(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();submit();}}} placeholder="Ask about these metrics…"/>
-    <button type="submit" aria-label="Send question" disabled={busy||question.trim().length<3}>➤</button>
+    <button type="submit" aria-label="Send question" disabled={busy||question.trim().length<3}><Icon name="send" /></button>
    </form>
    <p className={styles.muted}>{queries?'ⓘ You can name another period or product and ask follow-up questions. The report on screen does not change.':'ⓘ Answers use the period of the saved report.'}</p>
   </div>

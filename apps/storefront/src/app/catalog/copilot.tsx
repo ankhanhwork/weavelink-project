@@ -1,4 +1,5 @@
 "use client";
+import {Icon} from "@weavelink/auth/icon";
 import {problemText} from "../../lib/problem";
 import {contact} from "../home/content";
 import {chatActions,type ChatAction} from "../../lib/copilot-actions";
@@ -276,8 +277,8 @@ export function Copilot({language,hotline}:{language:"en"|"vi";hotline:{number:s
   return <><Launcher hotline={hotline} onOpen={()=>showChat()}/>{dialogEl()}</>;
   function dialogEl(){return <dialog ref={dialog} aria-label="AI Copilot" className={`copilot-dialog${wide?" is-wide":""}`} onCancel={close} onClose={()=>setOpened(false)}>
       <header className="copilot-head"><span className="copilot-spark" aria-hidden="true">✦</span><div><h2>Dony AI Copilot</h2><p>{mode==="compare"&&group?group:"Shopping assistant"}</p></div>
-        <button type="button" className="copilot-icon" aria-pressed={wide} aria-label={wide?(language==="vi"?"Thu hẹp khung chat":"Shrink chat"):(language==="vi"?"Mở rộng khung chat":"Expand chat")} title={wide?(language==="vi"?"Thu hẹp":"Shrink"):(language==="vi"?"Mở rộng":"Expand")} onClick={()=>setWide(v=>!v)}>{wide?"⤡":"⤢"}</button>
-        <button type="button" className="copilot-icon" aria-label="Close" onClick={close}>×</button></header>
+        <button type="button" className="copilot-icon" aria-pressed={wide} aria-label={wide?(language==="vi"?"Thu hẹp khung chat":"Shrink chat"):(language==="vi"?"Mở rộng khung chat":"Expand chat")} title={wide?(language==="vi"?"Thu hẹp":"Shrink"):(language==="vi"?"Mở rộng":"Expand")} onClick={()=>setWide(v=>!v)}><Icon name={wide?"shrink":"expand"} /></button>
+        <button type="button" className="copilot-icon" aria-label="Close" onClick={close}><Icon name="close" /></button></header>
       {member&&<div className="copilot-chat-nav">
         <div className="copilot-chat-nav-actions">
           <button type="button" className="copilot-history-toggle" aria-expanded={showHistory} aria-controls="dony-chat-history" onClick={()=>setShowHistory(value=>!value)}>{showHistory?(language==="vi"?"← Về cuộc trò chuyện":"← Back to chat"):(language==="vi"?"Lịch sử":"Chat history")}</button>
@@ -314,7 +315,7 @@ export function Copilot({language,hotline}:{language:"en"|"vi";hotline:{number:s
               const product=catalog.find(p=>p.product_id===id);
               return <li key={id}>
                 {product?<ComparisonProduct product={product} language={language}/>:<span role="status">{language==="vi"?"Đang tải sản phẩm đã chọn…":"Loading selected product…"}</span>}
-                <button type="button" className="copilot-remove-product" aria-label={`${language==="vi"?"Bỏ chọn":"Remove"} ${product?.sku??product?.name??id}`} onClick={()=>choose(selected.filter(x=>x!==id))}>×</button>
+                <button type="button" className="copilot-remove-product" aria-label={`${language==="vi"?"Bỏ chọn":"Remove"} ${product?.sku??product?.name??id}`} onClick={()=>choose(selected.filter(x=>x!==id))}><Icon name="close" /></button>
               </li>;
             })}
           </ul>}
@@ -338,7 +339,7 @@ export function Copilot({language,hotline}:{language:"en"|"vi";hotline:{number:s
         <div ref={transcriptBottom} aria-hidden="true"/>
         </>}
       </div>
-      <footer className="copilot-foot" hidden={member&&showHistory}>{member?<form onSubmit={e=>{e.preventDefault();void send(true);}}><div className="copilot-input"><input ref={composer} aria-label={mode==="compare"?"Follow-up question":"Describe what you need"} placeholder={topic==="policy"?"Ask about shopping policies…":mode==="compare"?"Ask a follow-up about these products…":"Ask about fabric, fit or printing…"} value={question} required onChange={e=>setQuestion(e.target.value)}/><button disabled={busy||!question.trim()} type="submit" aria-label="Send question">➤</button></div><p>Shopping answers use Dony’s catalog and verified policy sources.</p></form>
+      <footer className="copilot-foot" hidden={member&&showHistory}>{member?<form onSubmit={e=>{e.preventDefault();void send(true);}}><div className="copilot-input"><input ref={composer} aria-label={mode==="compare"?"Follow-up question":"Describe what you need"} placeholder={topic==="policy"?"Ask about shopping policies…":mode==="compare"?"Ask a follow-up about these products…":"Ask about fabric, fit or printing…"} value={question} required onChange={e=>setQuestion(e.target.value)}/><button disabled={busy||!question.trim()} type="submit" aria-label="Send question"><Icon name="send" /></button></div><p>Shopping answers use Dony’s catalog and verified policy sources.</p></form>
         :!loading&&!historyError&&<div className="copilot-guest"><p><strong>{language==="vi"?"Đăng nhập để dùng Dony AI.":"Sign in to use Dony AI."}</strong></p><a href={`/login?return_to=${encodeURIComponent(returnTo)}`}>{language==="vi"?"Đăng nhập":"Sign in"}</a></div>}</footer>
     </dialog>;}
 }

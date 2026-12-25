@@ -2855,3 +2855,7 @@ main.batch-main { max-width: none !important; padding: 0 clamp(1rem,3vw,2.5rem) 
 .pp-pair-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; } @media (max-width: 700px) { .pp-pair-cards { grid-template-columns: 1fr; } }
 .pp-sub { margin: .7rem 0 .35rem; color: var(--navy); font-size: .85rem; }
 .sales-pipeline .pp-btn.is-quiet:hover:not(:disabled) { background: #fff; border-color: var(--danger); color: var(--danger); }
+
+/* Icon-only buttons stay centered, even when their padding is wider than the icon. */
+button:where(:has(> .ui-icon:only-child)) { display: inline-grid; place-content: center; place-items: center; }
+.ui-icon { display: block; flex: none; }

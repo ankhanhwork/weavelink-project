@@ -1,4 +1,5 @@
 "use client";
+import {Icon} from "./icon";
 import "./table-footer.css";
 
 // Page numbers with gaps: 1 … 4 5 6 … 20
@@ -23,10 +24,10 @@ export function TableFooter({ page, pageSize, total, onPage, sizes, onSize, busy
         <span>{from}–{to} of {total}</span>
       </div>
       <nav className="table-pager" aria-label="Pages">
-        <button type="button" aria-label="Previous page" disabled={busy || page <= 1} onClick={() => onPage(page - 1)}>‹</button>
+        <button type="button" aria-label="Previous page" disabled={busy || page <= 1} onClick={() => onPage(page - 1)}><Icon name="prev" /></button>
         {pageList(page, pages).map((n, i) => n === "gap" ? <span key={`g${i}`} aria-hidden="true">…</span>
           : <button type="button" key={n} aria-current={n === page ? "page" : undefined} disabled={busy} onClick={() => onPage(n)}>{n}</button>)}
-        <button type="button" aria-label="Next page" disabled={busy || page >= pages} onClick={() => onPage(page + 1)}>›</button>
+        <button type="button" aria-label="Next page" disabled={busy || page >= pages} onClick={() => onPage(page + 1)}><Icon name="next" /></button>
       </nav>
     </div>
   );

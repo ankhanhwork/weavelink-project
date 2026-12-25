@@ -1,4 +1,5 @@
 "use client";
+import {Icon} from "@weavelink/auth/icon";
 import {Breadcrumbs} from "../breadcrumbs";
 import {Seam} from "../home/seam";
 import { TableFooter } from "@weavelink/auth/table-footer";
@@ -50,7 +51,7 @@ export function DesignGallery(){
     <header className="dg-heading"><div><p className="list-kicker"><span/>My account</p><h1>My designs</h1><p>Each design keeps every saved version; orders keep the exact version they used.</p></div><a className="dg-btn dg-primary" href="/catalog"><span className="dg-plus">+</span>New design</a></header>
     <div className="dg-toolbar">
       <nav className="dg-tabs" aria-label="Design provenance"><a href="/designs?tab=saved" aria-current={!requested?"page":undefined}><b>Saved</b><small>Your own designs, and finished designs Dony made for you</small></a><a href="/designs?tab=requested" aria-current={requested?"page":undefined}><b>Requested</b><small>Work you asked Dony to design</small></a></nav>
-      <div className="dg-view" role="group" aria-label="Layout"><button type="button" aria-pressed={layout==="grid"} aria-label="Card view" title="Card view" onClick={()=>chooseLayout("grid")}>▦</button><button type="button" aria-pressed={layout==="table"} aria-label="Table view" title="Table view" onClick={()=>chooseLayout("table")}>☰</button></div>
+      <div className="dg-view" role="group" aria-label="Layout"><button type="button" aria-pressed={layout==="grid"} aria-label="Card view" title="Card view" onClick={()=>chooseLayout("grid")}><Icon name="cards" /></button><button type="button" aria-pressed={layout==="table"} aria-label="Table view" title="Table view" onClick={()=>chooseLayout("table")}><Icon name="list" /></button></div>
     </div>
     <div className="list-filters">
       <label className="list-filters-grow">Product<select disabled={busy} value={product} onChange={e=>filter("product_id",e.target.value)}><option value="">All products</option>{products.map(p=><option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></label>

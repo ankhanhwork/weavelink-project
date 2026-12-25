@@ -1758,11 +1758,17 @@ form.profile-card { max-width: 30rem; }
 .booth-dialog > header button { font-size: 1.5rem; }
 .booth-body { display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: 1.25rem; }
 .booth-preview { height: min(32rem, 68dvh); display: grid; place-items: center; padding: 1rem; border-radius: .9rem; background: var(--surface); }
-.booth-preview img { display: block; max-width: 100%; max-height: min(30rem, 68dvh - 2rem); box-shadow: 0 5px 17px #10234a30; }
+.booth-preview img, .booth-live { display: block; max-width: 100%; max-height: min(30rem, 68dvh - 2rem); box-shadow: 0 5px 17px #10234a30; }
+.booth-preview { position: relative; }
+.booth-preview:has(.booth-zoom) { padding-right: 3.8rem; }
+.booth-live { cursor: grab; touch-action: none; user-select: none; }
+.booth-live:active { cursor: grabbing; }
+.booth-zoom { position: absolute; right: .7rem; bottom: .7rem; display: grid; gap: .3rem; }
+.design-page .booth-zoom button { display: grid; place-items: center; line-height: 0; width: 2.4rem; height: 2.4rem; min-height: 0; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: white; color: var(--navy); }
 .booth-heading .dt-link { font-size: .82rem; padding: .45rem 0 !important; }
 .booth-heading [aria-pressed=true] { font-weight: 800; text-decoration-thickness: 3px; text-decoration-color: var(--gold); }
-.booth-frames { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; margin: .65rem 0 1.2rem; }
-.design-page .booth-frames button { position: relative; display: flex; align-items: center; gap: .65rem; border: 2px solid var(--border); padding: .35rem .6rem; border-radius: .75rem; font-size: .8rem; font-weight: 700; }
+.booth-frames { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; margin: .65rem 0 1rem; }
+.design-page .booth-frames button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; border: 2px solid var(--border); padding: .35rem .1rem; border-radius: .75rem; font-size: .72rem; font-weight: 700; }
 .design-page .booth-frames button[aria-pressed=true] { background: #fff8e3; color: var(--navy); border-color: var(--gold); }
 .booth-frames [aria-pressed=true]::after { content: "✓"; position: absolute; top: .2rem; right: .2rem; width: 1.25rem; line-height: 1.25rem; border-radius: 50%; background: var(--gold); }
 .booth-frames canvas { width: 2.4rem; height: min(3.65rem, 7.4dvh); object-fit: contain; }
@@ -1778,8 +1784,8 @@ form.profile-card { max-width: 30rem; }
   .booth-dialog > header { margin-bottom: .7rem; }
   .booth-body { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
   .booth-preview { height: clamp(9rem, 100dvh - 23rem, 32rem); padding: .6rem; }
-  .booth-preview img { max-height: clamp(7.8rem, 100dvh - 24.2rem, 30.8rem); }
-  .booth-frames { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; margin: .25rem 0 .8rem; }
+  .booth-preview img, .booth-live { max-height: clamp(7.8rem, 100dvh - 24.2rem, 30.8rem); }
+  .booth-frames { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .3rem; margin: .25rem 0 .8rem; }
   .design-page .booth-frames button { flex-direction: column; justify-content: center; gap: .1rem; font-size: .71rem; padding: .25rem .1rem; }
   .booth-frames canvas { width: 1.6rem; height: 2.6rem; }
   .booth-frames [aria-pressed=true]::after { width: .9rem; line-height: .9rem; top: 0; right: 0; }
@@ -1796,8 +1802,8 @@ form.profile-card { max-width: 30rem; }
   .booth-dialog small { display: none; }
   .booth-body { grid-template-columns: 1fr 1.25fr; gap: .75rem; }
   .booth-preview { height: 64dvh; padding: .5rem; }
-  .booth-preview img { max-height: calc(64dvh - 1rem); }
-  .booth-frames { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .25rem; margin: .35rem 0 .65rem; }
+  .booth-preview img, .booth-live { max-height: calc(64dvh - 1rem); }
+  .booth-frames { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .25rem; margin: .35rem 0 .65rem; }
   .design-page .booth-frames button { flex-direction: column; justify-content: center; gap: .1rem; font-size: .64rem; padding: .15rem 0; }
   .booth-frames canvas { width: 1.35rem; height: 2.1rem; }
   .booth-frames [aria-pressed=true]::after { width: .9rem; line-height: .9rem; top: 0; right: 0; }
@@ -2210,3 +2216,7 @@ dl>div:not(.is-total){border-top:0!important;border-bottom:0!important}
 .file-check-logos em { font-style: normal; color: #1d7a3e; }
 .design-choices output { display: flex; flex-wrap: wrap; gap: .4rem; min-height: 2.4rem; align-items: center; }
 .file-check header button.order-link { background: none; border: 0; color: inherit; padding: .2rem .3rem; min-height: 0; text-decoration: underline; }
+
+/* Icon-only buttons stay centered, even when their padding is wider than the icon. */
+button:where(:has(> .ui-icon:only-child)) { display: inline-grid; place-content: center; place-items: center; }
+.ui-icon { display: block; flex: none; }
