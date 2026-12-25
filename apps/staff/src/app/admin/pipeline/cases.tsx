@@ -1,4 +1,5 @@
 "use client";
+import {Icon as UiIcon} from "@weavelink/auth/icon";
 
 import Link from "next/link";
 import {useRouter,useSearchParams} from "next/navigation";
@@ -350,11 +351,11 @@ export function SalesPipeline({salesView=false}:{salesView?:boolean}){
             onDrop={e=>{e.preventDefault();const card=dragging;setDragging(null);setOverStage("");if(card)void moveCard(card,key,(e.target as HTMLElement).closest<HTMLElement>("[data-sub]")?.dataset.sub);}}>
             {isFolded?strip(label,cards.length+asked.length,key):<>
               <h2><i aria-hidden="true"/><b>{label}</b><span>{cards.length+asked.length}</span>
-                {subs.length>0&&<button type="button" className="pb-tool" aria-pressed={isSplit} aria-label={`${isSplit?"Hide":"Show"} sub-columns of ${label}`} title={isSplit?"− Sub-columns":"+ Sub-columns"} onClick={()=>flip(setSplit,key)}>{isSplit?"⤡":"⤢"}</button>}
-                <button type="button" className="pb-tool" aria-label={`Collapse column ${label}`} title="Collapse" onClick={()=>flip(setFolded,key)}>⇤</button></h2>
+                {subs.length>0&&<button type="button" className="pb-tool" aria-pressed={isSplit} aria-label={`${isSplit?"Hide":"Show"} sub-columns of ${label}`} title={isSplit?"− Sub-columns":"+ Sub-columns"} onClick={()=>flip(setSplit,key)}><UiIcon name={isSplit?"shrink":"expand"} /></button>}
+                <button type="button" className="pb-tool" aria-label={`Collapse column ${label}`} title="Collapse" onClick={()=>flip(setFolded,key)}><UiIcon name="collapse" /></button></h2>
               {isSplit?<div className="pb-subs">{subs.map(name=>{const id=`${key}:${name}`,items=cards.filter(r=>place(r).sub===name),priced=asked.filter(x=>quoteColumn[x.status]===name);
                 return folded.has(id)?<div className="pb-sub is-folded" data-sub={name} key={name}>{strip(name,items.length+priced.length,id)}</div>
-                  :<div className="pb-sub" data-sub={name} key={name}><h3><span>{name}</span><b>{items.length+priced.length}</b><button type="button" className="pb-tool" aria-label={`Collapse column ${name}`} title="Collapse" onClick={()=>flip(setFolded,id)}>⇤</button></h3>{list(items,id,priced)}</div>;})}</div>:list(cards,key,asked)}
+                  :<div className="pb-sub" data-sub={name} key={name}><h3><span>{name}</span><b>{items.length+priced.length}</b><button type="button" className="pb-tool" aria-label={`Collapse column ${name}`} title="Collapse" onClick={()=>flip(setFolded,id)}><UiIcon name="collapse" /></button></h3>{list(items,id,priced)}</div>;})}</div>:list(cards,key,asked)}
             </>}
           </section>;})}
       </div>
@@ -490,7 +491,7 @@ function NoticeDialog({text,onClose}:{text:ReactNode;onClose:()=>void}){
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{ref.current?.showModal();},[]);
   return <dialog ref={ref} className="pipeline-dialog cd-notice" onClose={onClose} onClick={e=>{if(e.target===ref.current)ref.current?.close();}} aria-labelledby="notice-title">
-    <header><i aria-hidden="true">!</i><h2 id="notice-title">This card cannot go there</h2><button type="button" className="cd-notice-x" aria-label="Close" onClick={()=>ref.current?.close()}>×</button></header>
+    <header><i aria-hidden="true">!</i><h2 id="notice-title">This card cannot go there</h2><button type="button" className="cd-notice-x" aria-label="Close" onClick={()=>ref.current?.close()}><UiIcon name="close" /></button></header>
     <div className="cd-notice-body">{text}</div></dialog>;
 }
 

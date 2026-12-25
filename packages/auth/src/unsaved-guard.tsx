@@ -1,4 +1,5 @@
 "use client";
+import {Icon} from "./icon";
 import "./unsaved-guard.css";
 import { useEffect, useRef, useState } from "react";
 
@@ -61,7 +62,7 @@ export function UnsavedGuard({ dirty, onSave, canSave = true }: {
   const quickSave = !!onSave && canSave;
   return <div className="unsaved-modal" role="presentation" onClick={e => { if (e.target === e.currentTarget) setTarget(null); }}>
     <div className="unsaved-card" role="alertdialog" aria-modal="true" aria-labelledby="unsaved-title" aria-describedby="unsaved-text">
-      <div className="unsaved-head"><h2 id="unsaved-title">Leave this page?</h2><button type="button" className="unsaved-x" aria-label="Close and keep editing" onClick={() => setTarget(null)}>×</button></div>
+      <div className="unsaved-head"><h2 id="unsaved-title">Leave this page?</h2><button type="button" className="unsaved-x" aria-label="Close and keep editing" onClick={() => setTarget(null)}><Icon name="close" /></button></div>
       <p id="unsaved-text">You have unsaved changes. If you leave now, your recent edits will be lost.</p>
       <div className="unsaved-actions">
         <button type="button" className="unsaved-discard" onClick={() => { const to = target; setTarget(null); leaveTo(to); }}>Discard &amp; leave</button>
