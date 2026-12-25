@@ -9541,3 +9541,4 @@ Requested by Ngọc Anh: correct the contract text and regenerate the unsigned c
 - Stitch gold sweep now rises from the bottom-left corner, smaller thank-you, sparkle touching the text removed; VJCBI team name upright and uppercase. Checks: typecheck, booth tests, localhost view (full build and suite not rerun).
 - Icon-only buttons in Storefront, Staff and shared components now use centered SVG icons (packages/auth/src/icon.tsx) instead of text glyphs. Checks: typecheck, build, 618/618 tests, measured offsets on localhost with the built styles (signed-in screens not opened).
 - The cat cut-outs and the Hanami artwork (booth-cat-1..4.webp, booth-fuji.jpg) are kept out of the public repository by owner decision. Without them Meow has no cats and Hanami has a plain gradient background.
+- Owner then asked to include the cat cut-outs and the Hanami artwork; all five images are now committed, superseding the previous entry.
