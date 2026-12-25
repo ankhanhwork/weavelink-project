@@ -70,16 +70,19 @@ test("S23 booth frames keep the whole try-on inside the mat and include the loca
     if(frame==="Polo"){
       const polo={naturalWidth:941,naturalHeight:1672},mascot={naturalWidth:620,naturalHeight:766},layers=[];
       const ctx=canvas.getContext();
-      const text=[],stitches=new Set(),thread={addColorStop:noop};
-      ctx.createLinearGradient=()=>thread;
-      ctx.strokeText=value=>stitches.add(value);
-      ctx.fillText=(value,x)=>text.push([value,x,ctx.font,ctx.fillStyle]);
+      const text=[],poloCaption={naturalWidth:600,naturalHeight:504};
+      ctx.fillText=(value,x)=>text.push([value,x]);
       ctx.drawImage=(...args)=>layers.push(args);
-      drawFrame({getContext:()=>ctx},photo,frame,{fontFamily:"PoloScript",fontWeight:400},false,polo,mascot);
-      assert.deepEqual(text[0].slice(0,2),["DONY  •  GROUP B",500]);
-      const caption=lang==="vi"?["Cảm ơn bạn","đã trải nghiệm booth!"]:["Thank you","for visiting our booth!"];
-      assert.deepEqual([...stitches],caption);
-      assert.deepEqual(text.filter(([,,font,ink])=>font.includes("PoloScript")&&ink===thread).map(([value])=>value),caption);
+      for(const thumbnail of [true,false]){
+        layers.length=text.length=0;
+        drawFrame({getContext:()=>ctx},photo,frame,{fontFamily:"sans-serif"},thumbnail,polo,mascot,{poloCaption});
+        assert.deepEqual(text,[["DONY  •  GROUP B",500]]);
+        const [sheet,sx,sy,sw,sh,left,top,dw,dh]=layers.pop();
+        assert.deepEqual([sheet,sx,sy,sw,sh],[poloCaption,0,lang==="vi"?0:252,600,252]);
+        // Both rows include ten transparent pixels below the shadow.
+        assert.ok(left>340&&top>=photoWindow.y+photoWindow.h+18&&top+dh*(sh-10)/sh<16000/9-133);
+        assert.ok(Math.abs(dw/dh-sw/sh)<.001);
+      }
       assert.deepEqual(layers.map(([source])=>source),[polo,polo,polo,polo,photo,mascot]);
       for(const [,,,sw,sh,,,dw,dh] of [layers[0],layers[2]])assert.ok(Math.abs(sw/sh-dw/dh)<.001);
       assert.equal(layers[3][7],125);

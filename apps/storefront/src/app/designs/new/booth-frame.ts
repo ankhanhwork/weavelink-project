@@ -10,6 +10,7 @@ type Ink = string | CanvasGradient;
 type Face = { fontFamily: string; fontWeight?: number; fontStyle?: string };
 
 export type PhotoView = { zoom: number; x: number; y: number };
+export type BoothDetails = { cats?: HTMLImageElement[]; poloCaption?: HTMLImageElement };
 // Every offered frame shows the photo in this same window, whatever the upload's shape.
 export const photoWindow = { x: 125, y: 285, w: 750, h: 16000 / 9 - 655 };
 // Fills the window at zoom 1. Zoom can drop until the whole photo shows; panning never drags it away.
@@ -24,7 +25,7 @@ export function fitPhoto(naturalWidth: number, naturalHeight: number, view: Phot
 }
 
 // A 1000-unit artboard at 9:16: every frame exports as a 1080x1920 story. Keep text well above the bottom edge.
-export function drawFrame(canvas: HTMLCanvasElement, photo: HTMLImageElement, frame: Frame, face: Face, thumbnail = false, art?: HTMLImageElement, mascot?: HTMLImageElement, cats?: HTMLImageElement[], view?: PhotoView) {
+export function drawFrame(canvas: HTMLCanvasElement, photo: HTMLImageElement, frame: Frame, face: Face, thumbnail = false, art?: HTMLImageElement, mascot?: HTMLImageElement, details?: BoothDetails, view?: PhotoView) {
   // Every offered frame keeps the photo in Polo's window, so only the artwork around it changes.
   const booth = (boothFrames as readonly string[]).includes(frame);
   const [side, head, foot] = booth ? [125, 285, 370]
@@ -249,7 +250,7 @@ export function drawFrame(canvas: HTMLCanvasElement, photo: HTMLImageElement, fr
 
   // Die-cut cat stickers, placed by their centre.
   function catSticker(index: number, x: number, y: number, w: number, angle: number) {
-    const image = cats?.[index];
+    const image = details?.cats?.[index];
     if (!image?.naturalWidth) return;
     const h = w * image.naturalHeight / image.naturalWidth;
     place(x, y, 1, angle, () => {
@@ -393,49 +394,17 @@ export function drawFrame(canvas: HTMLCanvasElement, photo: HTMLImageElement, fr
       c.drawImage(mascot, 14, height - 96 - h, size, h);
       c.restore();
     }
-    // Fine diagonal satin stitches merge into solid thread at picker size.
-    function satin(gold: boolean) {
-      if (thumbnail) return gold ? "#ffc118" : cream;
-      const thread = gold ? c.createLinearGradient(418, 24, 859, -42) : c.createLinearGradient(-95, -190, 95, 150);
-      const stitches = gold ? 156 : 138;
-      for (let i = 0; i < stitches; i++) {
-        thread.addColorStop(i / stitches, gold ? "#e9980a" : "#e2d6c6");
-        thread.addColorStop((i + .38) / stitches, gold ? "#ffd759" : "#fffef8");
-        thread.addColorStop((i + .8) / stitches, gold ? "#ffc118" : cream);
-      }
-      return thread;
+    // The satin artwork is sized for a 1080px export, Vietnamese above English.
+    const caption = details?.poloCaption;
+    if (caption?.naturalWidth) {
+      const w = caption.naturalWidth, h = caption.naturalHeight / 2, px = 1000 / 1080;
+      // Leave room below the photo border while keeping the shadow above the hem.
+      const width = 570 * px;
+      c.drawImage(caption, 0, vi ? 0 : h, w, h, 625 - width / 2, height - 380 * px, width, width * h / w);
+    } else {
+      label(thanks, bottom + 110, 76, 456, cream, undefined, 0, 625);
+      label(message, bottom + 207, 40, 477, cream, undefined, 0, 625);
     }
-    const thread = satin(false);
-    function embroidered(value: string, y: number, size: number, max: number) {
-      c.save();
-      c.transform(1.1, -.018, -.19, 1, 625, y);
-      c.font = `${face.fontWeight} ${size}px ${face.fontFamily}, sans-serif`;
-      const width = c.measureText(value).width;
-      if (width > max) c.font = `${face.fontWeight} ${size * max / width}px ${face.fontFamily}, sans-serif`;
-      const rise = size * .028;
-      c.shadowColor = "#00072c";
-      c.shadowBlur = canvas.width * .005;
-      c.shadowOffsetY = canvas.width * .003;
-      c.lineWidth = rise * .8;
-      c.strokeStyle = "#978576";
-      c.strokeText(value, 0, rise);
-      c.shadowColor = "transparent";
-      c.strokeStyle = "#efe2d1";
-      c.strokeText(value, 0, 0);
-      c.fillStyle = thread;
-      c.fillText(value, 0, 0);
-      c.lineWidth = rise * 2;
-      c.strokeStyle = "#997e602b";
-      c.strokeText(value, 0, 0);
-      c.restore();
-    }
-    embroidered(thanks, bottom + 103, 80, 456);
-    place(0, bottom + (vi ? 143 : 150), 1, 0, () => {
-      c.shadowColor = "#00072c";
-      c.shadowOffsetY = canvas.width * .002;
-      path("M418 13C470 -13 594 -7 700 -10Q822 -13 859 -47Q839 -2 701 6Q510 6 418 13Z", satin(true));
-    });
-    embroidered(message, bottom + 205, 42, 472);
     return;
   }
 

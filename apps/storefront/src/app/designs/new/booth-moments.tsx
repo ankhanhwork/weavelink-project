@@ -4,7 +4,7 @@ import {Icon} from "@weavelink/auth/icon";
 import dynamic from "next/dynamic";
 import { Bangers, Cherry_Bomb_One, Dancing_Script, Dela_Gothic_One, Great_Vibes, Lobster, Oswald, Pacifico, Pattaya } from "next/font/google";
 import { useEffect, useRef, useState } from "react";
-import { drawFrame, fitPhoto, boothFrames as frames, type PhotoView } from "./booth-frame";
+import { drawFrame, fitPhoto, boothFrames as frames, type BoothDetails, type PhotoView } from "./booth-frame";
 import { Spinner } from "./spinner";
 
 const PreviewQR = dynamic(() => import("./preview-qr"));
@@ -28,7 +28,7 @@ export const faces = {
 export default function BoothMoments({ preview, onClose }: { preview: string; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const artwork = useRef<Partial<Record<BoothFrame | "heart", HTMLImageElement>>>({});
-  const catArt = useRef<HTMLImageElement[]>([]);
+  const details = useRef<BoothDetails>({});
   const [photo, setPhoto] = useState<HTMLImageElement>();
   const [frame, setFrame] = useState<BoothFrame | null>(frames[0]);
   const [png, setPng] = useState("");
@@ -44,9 +44,9 @@ export default function BoothMoments({ preview, onClose }: { preview: string; on
     const image = new Image();
     const banner = new Image(), badge = new Image();
     const mascot = new Image(), polo = new Image(), heart = new Image();
-    const fuji = new Image();
+    const fuji = new Image(), poloCaption = new Image();
     const cats = [1, 2, 3, 4].map(n => Object.assign(new Image(), { src: `/brand/booth-cat-${n}.webp` }));
-    catArt.current = cats;
+    poloCaption.src = "/brand/booth-polo-caption.webp";
     fuji.src = "/brand/booth-fuji.jpg";
     heart.src = "/brand/booth-heart.webp";
     polo.src = "/brand/booth-dony.webp";
@@ -56,9 +56,10 @@ export default function BoothMoments({ preview, onClose }: { preview: string; on
     let closed = false;
     image.onload = async () => {
       // Canvas exports are snapshots. Wait for the Vietnamese glyphs before drawing.
-      await Promise.allSettled([...cats.map(cat => cat.decode()), fuji.decode(), heart.decode(), polo.decode(), mascot.decode(), banner.decode(), badge.decode(), ...Array.from(new Set(Object.values(faces)), face =>
+      await Promise.allSettled([...cats.map(cat => cat.decode()), fuji.decode(), heart.decode(), polo.decode(), poloCaption.decode(), mascot.decode(), banner.decode(), badge.decode(), ...Array.from(new Set(Object.values(faces)), face =>
         document.fonts.load(`${face.fontStyle ?? "normal"} ${face.fontWeight} 96px ${face.fontFamily}`, "WeaveLink Cảm ơn bạn ありがとう桜"))]);
       if (closed) return;
+      details.current = { cats, poloCaption };
       artwork.current = {
         Stitch: mascot, Polo: polo, heart, VJCBI: banner, LMS: badge,
         Hanami: fuji,
@@ -66,7 +67,7 @@ export default function BoothMoments({ preview, onClose }: { preview: string; on
       try {
         modal.querySelectorAll<HTMLCanvasElement>(".booth-frames canvas").forEach((canvas, i) => {
           const name = frames[i];
-          drawFrame(canvas, image, name, faces[name], true, artwork.current[name], heart, cats);
+          drawFrame(canvas, image, name, faces[name], true, artwork.current[name], heart, details.current);
         });
         setView({ zoom: 1, x: 0, y: 0 });
         setPhoto(image);
@@ -82,7 +83,7 @@ export default function BoothMoments({ preview, onClose }: { preview: string; on
     if (!canvas || !photo || !frame) return;
     let cancelled = false, timer: number | undefined;
     try {
-      drawFrame(canvas, photo, frame, faces[frame], false, artwork.current[frame], artwork.current.heart, catArt.current, view);
+      drawFrame(canvas, photo, frame, faces[frame], false, artwork.current[frame], artwork.current.heart, details.current, view);
       // Encode once the dragging pauses; the canvas itself follows every move.
       timer = window.setTimeout(() => canvas.toBlob(blob => {
         if (cancelled) return;

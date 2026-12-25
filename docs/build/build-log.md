@@ -9549,3 +9549,16 @@ Requested by Ngọc Anh: correct the contract text and regenerate the unsigned c
 - The new caption check failed on the old renderer. The updated Storefront production build, 618/618 tests and git diff --check passed. Inspected both languages on localhost using the frame renderer, built fonts, original assets and a blank photo. The top 1,533 rows of the Vietnamese 1080×1920 PNG matched the previous export pixel for pixel.
 - The build fetched Google Fonts. No AI try-on, Supabase or n8n runs and no deployment. Physical phone and QR checks remain open.
 - The owner approved the Polo artwork after reviewing both localized exports and requested a merge into `dev`.
+
+## 2026-12-25 19:39 +07:00 | Thanh / Codex | dev-thanh-polo-stitches | Polo satin lettering and gold sweep
+
+- `apps/storefront/public/brand/booth-polo-caption.webp` stores two transparent 600×252 panels (Vietnamese above English). Rendered offline from Pacifico at 3× with stitches oriented across the strokes, padded edges, highlights and a curved gold sweep. Replace the artwork if either caption changes.
+- `apps/storefront/src/app/designs/new/booth-moments.tsx` loads the artwork for the picker and export. `apps/storefront/src/app/designs/new/booth-frame.ts` selects the language panel and retains plain localized script if the image fails. `tests/design-tryon-http.test.mjs` checks both crops, dimensions and placement. `docs/build/build-log.md` records the results.
+- The new crop check failed against the previous renderer. Storefront production build, 618/618 tests and git diff --check passed. Localhost canvas checks used a blank photo, both languages, thumbnails and zoom/pan. The 1080×1920 exports differed from the previous PNGs only in the caption area (x 442–938, y 1537–1773). Verified all four Meow sticker draws with a repeated test asset.
+- Google Fonts used for build. No AI try-on, n8n, Supabase or deployment. Physical phone and QR verification remain open.
+
+## 2026-12-25 19:42 +07:00 | Thanh / Codex | dev-thanh-polo-stitches | Polo caption spacing
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` lowers the top of the caption by 12 export pixels and scales it to 95% to clear the hem. `tests/design-tryon-http.test.mjs` checks the larger gap. `docs/build/build-log.md` records verification.
+- The spacing check failed before the adjustment. All 8 try-on tests, Storefront typecheck and git diff --check passed. Verified both 1080×1920 exports, thumbnails and zoom using a blank photo on localhost. No external services. Physical phone and QR checks remain open.
+- The owner approved the final satin artwork and lower caption placement for both languages and requested a merge into `dev`.
