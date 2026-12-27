@@ -123,7 +123,7 @@ const lang=form.contract_language==="en"?"en":"vi",ts=(data?.templates??[]).filt
  const production=<>
   {block("Production plan",<>{facts([["Production plan",plan],["Production started",o.production_started_at?when(o.production_started_at):null],["Latest due date",data.readiness?day(data.readiness.production_due_date):null],["Batch wait ends",o.merge_opt_in&&data.readiness?day(data.readiness.last_waiting_date):null]])}{o.merge_opt_in&&<p className="cd-empty">This order can be merged with others. <a href="/admin/production-planning">Production planning</a></p>}</>)}
   {block("Shipments",shipment??none("Nothing has been shipped yet."))}
-  {block("Delivery",facts([["Recipient",`${o.recipient_name} · ${o.phone}`],["Ship to",`${o.address_line}, ${o.ward}, ${o.province}`]]))}
+  {block("Delivery",facts([["Recipient",`${o.recipient_name} · ${o.phone}`],["Ship to",`${o.address_line}, ${o.ward}, ${o.province}`],["Needed by",o.needed_by?day(o.needed_by):null]]))}
  </>;
 
  const due=o.estimated_delivery_from?range(o.estimated_delivery_from,o.estimated_delivery_to):data.readiness?day(data.readiness.production_due_date):null;

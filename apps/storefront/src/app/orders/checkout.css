@@ -122,3 +122,4 @@ main.checkout { --navy: #0b1030; --gold: #fff110; --muted: #525d7b; --surface: #
 .checkout .checkout-price .order-money { margin-bottom: .4rem; }
 .checkout .checkout-price .order-next-steps { gap: .25rem; margin: .7rem 0; }
 @media (max-height: 720px) { .checkout .checkout-price { position: static; } }
+.checkout #delivery .bp-date { padding: 0 !important; }

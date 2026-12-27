@@ -9586,3 +9586,5 @@ Requested by Ngọc Anh: correct the contract text and regenerate the unsigned c
 - Order Summary shows a countdown of the 30-minute price hold, with a link to get a new quote after it expires.
 - The quote card no longer scrolls on its own; rows are compact and the expiry line spans the card. Checked on localhost at 1280x800.
 - Pre-commit: npm test 620/620, typecheck and production build pass; dev is up to date. 16 synthetic Open batches were added to the shared database for the 29/12 demo (8 of them for a design the demo account does not have).
+- Spec sync requested by the owner: S31 and MFG-10 now describe the 2026-12-27 batch choice screen and needed-by rule.
+- Owner asked for it now: orders.needed_by added (migration 20261227145935, applied to weavelink-database); asked on S30, prefilled on S31, shown on S33 and in Staff order detail. Checked on localhost up to Order Summary; placing an order and the Staff view were not run.

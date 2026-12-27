@@ -26,7 +26,7 @@ export function ProductionChoice({quoteId}:{quoteId:string}){
  const fail=(e:Error)=>{if(e.name!=="AbortError")setError(e.message);};
  // Every open batch loads without a date; the date is checked only for the batch the Customer picks.
  useEffect(()=>{const ctl=new AbortController();
-  load("",ctl.signal).then(b=>{setQ(b.quote);setBatch(b.batch);if(!b.batch?.eligible)leaveTo(`/orders/summary?quote_id=${quoteId}${keep()}`);}).catch(fail);
+  load("",ctl.signal).then(b=>{setNeededBy(String((b.quote as {request_json?:{needed_by?:string}}).request_json?.needed_by??""));setQ(b.quote);setBatch(b.batch);if(!b.batch?.eligible)leaveTo(`/orders/summary?quote_id=${quoteId}${keep()}`);}).catch(fail);
   return()=>ctl.abort();},[quoteId]);
  useEffect(()=>{if(!neededBy)return;const ctl=new AbortController();
   load(`?needed_by=${neededBy}`,ctl.signal).then(b=>setDated({date:neededBy,options:b.batch.options})).catch(fail);
@@ -41,7 +41,7 @@ export function ProductionChoice({quoteId}:{quoteId:string}){
  const chosen=!tooSoon&&picked&&dated&&dated.date===neededBy?dated.options.find(o=>key(o)===pick):undefined,shown=chosen??picked;
  const extras=q?Number(q.shipping_vnd)+Number(q.tax_vnd)+Number(q.design_fee_vnd)+Number(q.sample_fee_vnd):0;
  async function save(){setBusy(true);setError("");try{
-  const body=chosen?{choice:"batch",target:chosen.target,batch_id:chosen.batch_id,needed_by:neededBy,policy_version:BATCH_POLICY_VERSION}:{choice:"alone"};
+  const body=chosen?{choice:"batch",target:chosen.target,batch_id:chosen.batch_id,needed_by:neededBy,policy_version:BATCH_POLICY_VERSION}:{choice:"alone",needed_by:neededBy};
   const r=await fetch(`/api/orders/quote/${quoteId}/production-choice`,{method:"POST",headers:{"content-type":"application/json","Idempotency-Key":crypto.randomUUID()},body:JSON.stringify(body)}),b=await r.json();
   if(!r.ok)throw Error(b.error?.message??"Could not save your choice.");leaveTo(`/orders/summary?quote_id=${b.quote_id}${keep()}`);
  }catch(e){setError(problemText(e,"Could not save your choice."));}finally{setBusy(false);}}

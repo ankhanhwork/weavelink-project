@@ -3499,6 +3499,8 @@ export const viMessages: Record<string, string> = {
   "This price has expired.": "Giá này đã hết hạn.",
   "Get a new quote": "Lấy báo giá mới",
   "Price held for": "Giá được giữ trong",
+  "Needed by *": "Ngày cần hàng *",
+  "Enter the date you need the garments.": "Nhập ngày bạn cần nhận hàng.",
   "Start a new batch": "Tạo đợt may mới",
   "Open your own batch for others to join.": "Mở đợt may mới để người khác cùng tham gia.",
   "No open batch right now. Start a new batch or order alone.": "Hiện chưa có đợt may đang mở. Bạn có thể tạo đợt mới hoặc đặt riêng.",
