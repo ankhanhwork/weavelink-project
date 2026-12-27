@@ -9588,3 +9588,16 @@ Requested by Ngọc Anh: correct the contract text and regenerate the unsigned c
 - Pre-commit: npm test 620/620, typecheck and production build pass; dev is up to date. 16 synthetic Open batches were added to the shared database for the 29/12 demo (8 of them for a design the demo account does not have).
 - Spec sync requested by the owner: S31 and MFG-10 now describe the 2026-12-27 batch choice screen and needed-by rule.
 - Owner asked for it now: orders.needed_by added (migration 20261227145935, applied to weavelink-database); asked on S30, prefilled on S31, shown on S33 and in Staff order detail. Checked on localhost up to Order Summary; placing an order and the Staff view were not run.
+
+### 2026-12-27 23:10 - nhm - dev-nhm-order-mode-options - demo video re-recorded for the new order screens
+
+- Re-recorded scenes 5-11 on localhost: logo moved to the other chest side and no selection outline, Needed by on the order form, numbered batch choice with policy dialog, Order Summary countdown, signing and simulated deposit. Output: `demo-voice-moi.mp4` in the local video folder (outside the repository); the previous video is kept.
+- Edited, not live: the try-on scene replays an earlier AI result whose logo was moved by hand (the account's try-on allowance of 5 was used up). In the signing scene two frames with a transient error banner were cut and a signed-out header was covered with the signed-in one (database connection resets on this machine).
+- Shared database effects: design saved as versions 2 and 3; one real synthetic order SO-2026-0148 with signed contract and simulated deposit. No Copilot or try-on provider calls; no n8n executions from the try-on attempts (refused with 429 before reaching n8n).
+- Remaining: owner reviews the video. No code change, commit or push for this entry.
+
+### 2026-12-27 23:40 - nhm - dev-nhm-order-mode-options - video timing fix, countdown check, merge to dev
+
+- Video: scenes and subtitles from 35s to 80s re-timed to the pauses in the voice track; the quotation screen now stays on screen for its sentence.
+- Countdown check: the quote code sets `expires_at` to 30 minutes, and today's stored quotes hold 1800 seconds (one copied quote from a changed needed-by date keeps the earlier expiry, 1754 seconds, so the timer does not restart). A live re-check was not possible because the browser session had ended.
+- Owner asked to merge this branch and `dev-nhm-batch-product-layout` into `dev`.
