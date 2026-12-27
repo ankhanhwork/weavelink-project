@@ -1,4 +1,6 @@
 "use client";
+import {DateField} from "../merge/date-field";
+import {earliestNeededBy} from "../../../../../../packages/domain/production/batch";
 import {Icon} from "@weavelink/auth/icon";
 import {Problem} from "../../problem";
 import {CheckoutHeader,vnd} from "../checkout";
@@ -86,6 +88,8 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
   const [initial]=useState(()=>start(product,draft)),prefilled=!!(draft??product.last_order_details);
   const [type,setType]=useState(initial.type),[v,setV]=useState(initial.values),[billingSame,setBillingSame]=useState(initial.billingSame(initial.type)),[recipientSame,setRecipientSame]=useState(initial.recipientSame);
   const [sizes,setSizes]=useState<Record<string,string>>(()=>Object.fromEntries(product.sizes.map(s=>[s,String(draft?.size_quantities?.[s]||"")]))),[sample,setSample]=useState(draft?.sample_requested===true);
+  // Only a date from this draft or quote is kept, never one from an older order.
+  const [neededBy,setNeededBy]=useState(()=>String(draft?.needed_by??""));
   const [touched,setTouched]=useState<string[]>([]),[submitted,setSubmitted]=useState(false),[server,setServer]=useState<Record<string,string>>({}),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const design=useDesignFiles(product);
   // Prefilled from the design; the Customer may change them, and only what differs is sent.
@@ -101,8 +105,11 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
 
   const body={design_id:designId,country:"VN",buyer_type:type,buyer_legal_name:v.buyer_legal_name.trim(),buyer_tax_id:company?cleanTaxId(v.buyer_tax_id):"",billing_address:fullAddress(billingSame?v:billingOf(v)),...(company?{signer_position:v.signer_position.trim()}:{}),
     contact_phone:cleanPhone(v.contact_phone),contact_email:v.contact_email.trim(),recipient_name:(recipientSame?self:v.recipient_name).trim(),phone:cleanPhone(recipientSame?v.contact_phone:v.phone),address_line:v.address_line.trim(),ward:v.ward,province:v.province,
-    ...changes,sample_requested:sample&&qty<sampleFrom,size_quantities:Object.fromEntries(product.sizes.map(s=>[s,Number(sizes[s]||0)]))};
+    ...changes,...(neededBy?{needed_by:neededBy}:{}),sample_requested:sample&&qty<sampleFrom,size_quantities:Object.fromEntries(product.sizes.map(s=>[s,Number(sizes[s]||0)]))};
   const errors:Record<string,string>={...buyerInputErrors(body),...server};
+  const earliest=earliestNeededBy(sample||qty>=sampleFrom),tooSoon=!!neededBy&&neededBy<earliest;
+  if(!neededBy)errors.needed_by="Enter the date you need the garments.";
+  else if(tooSoon)errors.needed_by=`The earliest date you can choose is ${earliest.split("-").reverse().join("/")}. Need it sooner? Contact Dony directly.`;
   const invalidSizes=product.sizes.some(s=>!/^\d{0,5}$/.test(sizes[s])||Number(sizes[s])>10000);
   if(invalidSizes)errors.sizes="Enter whole numbers only.";
   else if(qty<min)errors.sizes=`Add ${min-qty} more pieces to reach the minimum of ${min}.`;
@@ -191,7 +198,10 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
     <section className="order-card" id="delivery"><h2><i>6</i> Delivery in Vietnam</h2>
       {address(deliveryNames)}
       <label className="order-check"><input type="checkbox" checked={recipientSame} onChange={e=>setRecipientSame(e.target.checked)}/> <span>I will receive the goods</span></label>
-      {!recipientSame&&<>{field("recipient_name","Recipient name *",{autoComplete:"off"})}{field("phone","Recipient phone *",{type:"tel",autoComplete:"off"})}</>}</section>
+      {!recipientSame&&<>{field("recipient_name","Recipient name *",{autoComplete:"off"})}{field("phone","Recipient phone *",{type:"tel",autoComplete:"off"})}</>}
+      <div className="bp-date"><label htmlFor="needed_by"><strong>Needed by *</strong></label>
+        <DateField id="needed_by" value={neededBy} min={earliest} invalid={!!shown("needed_by")||tooSoon} onBlur={()=>touch("needed_by")} onChange={v=>{setNeededBy(v);setServer(old=>Object.fromEntries(Object.entries(old).filter(([k])=>k!=="needed_by")));}}/>
+        {(shown("needed_by")||tooSoon)&&<p className="bp-warn" role="alert">{errors.needed_by}</p>}</div></section>
   </div>
   <aside className="order-card order-quote">
     <div className="quote-title"><h2>Your quote</h2><strong>{product.name}</strong></div>

@@ -55,10 +55,10 @@ The commercial principle is **a better quantity tier in exchange for waiting for
 
 ### US-1: Choose order alone or join a batch
 
-1. Given a quote of 10–299 garments on a batch-enabled product with a capacity profile, when the Customer continues from S30 to S31 (`/orders/merge?design_id=&quote_id=`) and enters "When do you need the garments?", then the system shows **Order alone** (own quantity tier, "Production starts right after your deposit") and **Join a batch**, listing for each eligible target the first open batch with the same batch key whose estimated delivery fits the needed-by date, or a new batch.
+1. Given a quote of 10–299 garments on a batch-enabled product with a capacity profile, when the Customer continues from S30 to S31 (`/orders/merge?design_id=&quote_id=`), then the system shows **Order alone** (own quantity tier, estimated delivery), **Start a new batch** (each eligible target) and **Join an opening batch** (every open batch with the same batch key, nearest closing date first). One required **Needed by** date applies to all three: at least 8 days ahead, or 12 when a sample is made first; open batches that cannot deliver by it are hidden.
 2. Each listed batch shows the batch price, the order-alone price, progress as "Ready / Waiting for sample / Target", the closing date T and an **estimated** delivery date.
 3. Given no fitting open batch, the system offers **Start a new batch** with any target the order may join, its price, T and estimated date.
-4. Given a needed-by date earlier than the estimated delivery date of every batch option, only Order alone is offered ("No batch can deliver by this date. Order alone, or choose a later date.").
+4. Given a needed-by date before the earliest allowed date, no choice can be completed ("The earliest date you can choose is {date}."). Given a date no open batch can deliver by, the list is empty ("No batch matches these dates.").
 5. Given the Customer chooses a batch, joining requires ticking "I have read and agree to the Batch policy" (current version `batch-2026-12-22.2`); otherwise 422 `POLICY_NOT_ACCEPTED`. A batch that is no longer available returns 409 `BATCH_UNAVAILABLE`.
 
 ### US-2: Register and prepare the sample
@@ -186,7 +186,7 @@ stateDiagram-v2
 
 | FR | Requirement |
 | --- | --- |
-| FR-001 | Compute eligibility and batch options server-side from quantity, product settings, capacity profile, needed-by date and open batches, and require acceptance of the current Batch policy to join |
+| FR-001 | Compute eligibility and batch options server-side from quantity, product settings, capacity profile, needed-by date and open batches; offer a new batch per eligible target even when one with the same target is open; refuse a needed-by date earlier than 8 days ahead (12 with a sample); require acceptance of the current Batch policy to join |
 | FR-002 | Create, list and close batches; keep one active registration per order |
 | FR-003 | Track progress as Reserved, Ready and Signed quantities |
 | FR-004 | Close early on Ready ≥ target; close at T otherwise; roll waiting-for-sample orders to the next batch |

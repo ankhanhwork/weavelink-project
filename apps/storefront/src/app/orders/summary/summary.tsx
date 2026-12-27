@@ -2,6 +2,7 @@
 import {problemText} from "../../../lib/problem";
 import {Problem} from "../../problem";
 import {CheckoutHeader,QuotePrices} from "../checkout";
+import {Countdown} from "./countdown";
 import { DesignFiles, DesignSpec, type DesignSpecData } from "@weavelink/auth/order-parts";
 import {useEffect,useRef,useState} from "react";
 import {buyerLabel,sizesLabel} from "../../../lib/order-format";
@@ -46,10 +47,11 @@ export function QuoteSummary({quoteId}:{quoteId:string}){
       <dl className="order-facts quote-facts"><div><dt>Buyer</dt><dd>{buyerLabel(b.buyer_type)}</dd></div><div><dt>{company?"Company name":"Full name"}</dt><dd>{b.buyer_legal_name}</dd></div>{company&&<div><dt>Tax ID</dt><dd>{b.buyer_tax_id}</dd></div>}<div><dt>{company?"Registered business address":"Contract address"}</dt><dd>{b.billing_address}</dd></div>{company&&b.signer_position&&<div><dt>Contract signer</dt><dd>{account} · {b.signer_position}</dd></div>}{b.contact_phone&&<div><dt>Phone or Zalo</dt><dd>{b.contact_phone}</dd></div>}{b.contact_email&&<div><dt>Email</dt><dd>{b.contact_email}</dd></div>}</dl>
       {needsId&&<div className="order-field"><label htmlFor="buyer_citizen_id">Citizen ID number (CCCD) *</label><input id="buyer_citizen_id" inputMode="numeric" autoComplete="off" maxLength={16} value={citizenId} onChange={e=>{setCitizenId(e.target.value);setIdError("");}} aria-required="true" aria-invalid={!!idError} aria-describedby={`hint_citizen_id${idError?" err_citizen_id":""}`}/><small id="hint_citizen_id" className="order-hint">12 digits, used only in your contract. No photo is needed.</small>{idError&&<small id="err_citizen_id" className="field-error">{idError}</small>}</div>}</section>
     <section className="order-card"><div className="order-card-head"><h2><i>3</i> Delivery</h2>{!revision&&<a href={`${edit}#delivery`}>Edit delivery details</a>}</div>
-      <dl className="order-facts quote-facts"><div><dt>Recipient</dt><dd><span>{b.recipient_name}</span>{self&&<> <span>(you)</span></>}</dd></div><div><dt>Recipient phone</dt><dd>{b.phone}</dd></div><div><dt>Delivery address</dt><dd>{fullAddress(b)}</dd></div></dl></section>
+      <dl className="order-facts quote-facts"><div><dt>Recipient</dt><dd><span>{b.recipient_name}</span>{self&&<> <span>(you)</span></>}</dd></div><div><dt>Recipient phone</dt><dd>{b.phone}</dd></div><div><dt>Delivery address</dt><dd>{fullAddress(b)}</dd></div>{b.needed_by&&<div><dt>Needed by</dt><dd>{String(b.needed_by).split("-").reverse().join("/")}</dd></div>}</dl></section>
     </div>
     <aside className="order-card quote-summary checkout-price">
       <QuotePrices quote={q} quantity={quantity}/>
+      <Countdown until={q.expires_at} refresh={edit}/>
       <ol className="order-next-steps" aria-label="What happens next">
         {q.sample_choice!=="Skipped"&&<li>Receive and approve sample</li>}
         {b.batch?<li>When the batch closes, sign the contract and pay the deposit</li>:<><li>Sign the contract</li><li>Pay the deposit</li></>}
