@@ -39,6 +39,6 @@ export function QuotePrices({quote:q, quantity, subtotal=Number(q.merchandise_su
       ["Design service fee",vnd(q.design_fee_vnd)],
       ...(q.sample_choice!=="Skipped"||Number(q.sample_fee_vnd)>0?[["Sample fee",Number(q.sample_fee_vnd)?vnd(q.sample_fee_vnd):"Free"] as const]:[])
     ]}/>
-    <p className="quote-expiry">Quote expires <time dateTime={q.expires_at}>{new Date(q.expires_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",dateStyle:"short",timeStyle:"short"})}</time></p>
+    <p className="quote-expiry">Quote expires <time dateTime={q.expires_at}>{new Date(q.expires_at).toLocaleString("en-GB",{timeZone:"Asia/Ho_Chi_Minh",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})}</time></p>
   </>;
 }

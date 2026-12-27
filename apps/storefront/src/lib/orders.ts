@@ -20,7 +20,7 @@ import {queueOrderEmail} from "../../../../packages/domain/orders/emails.ts";
 import {flexibleIncentiveVnd,POLICY_VERSION,quoteTotals} from "../../../../packages/domain/production/planning.ts";
 import {attributeQuote,attributeOrder} from "./analytics-checkout-attribution.ts";
 import {flexibleOffer} from "../../../../packages/domain/production/flexible-offer.ts";
-import {eligibleTargets,sharedGap} from "../../../../packages/domain/production/batch.ts";
+import {earliestNeededBy,eligibleTargets,sharedGap} from "../../../../packages/domain/production/batch.ts";
 import {batchOptions,batchProfile,loadRules,markBatchReady,orderAlone,orderBatch,registerBatch} from "../../../../packages/domain/production/batch-store.ts";
 import {BATCH_POLICY_VERSION} from "../../../../packages/domain/production/batch-policy.ts";
 import {cleanName} from "./catalog-presentation.ts";
@@ -169,7 +169,7 @@ async function quoteBatch(client:PoolClient,q:{quote_purpose:string;design_versi
  if(!prof||!eligibleTargets(n,prof.daily,rules).length)return none;
  const tierPrice=async(qty:number)=>Number((await client.query("select unit_price_vnd from app_private.volume_pricing_tiers where product_version_id=$1 and quantity_from<=$2 and (quantity_to is null or quantity_to>=$2) order by quantity_from desc limit 1",[q.product_version_id,qty])).rows[0]?.unit_price_vnd);
  const own=await tierPrice(n),alone=Number(q.merchandise_subtotal_vnd),key={product_id:d.product_id as string,material_profile_id:prof.material_profile_id,fabric_color:String(cfg.color)};
- const opts=neededBy&&/^\d{4}-\d{2}-\d{2}$/.test(neededBy)?await batchOptions(client,key,prof,n,neededBy):[];
+ const opts=await batchOptions(client,key,prof,n,neededBy&&/^\d{4}-\d{2}-\d{2}$/.test(neededBy)?neededBy:null);
  const options=[];for(const o of opts)options.push({...o,batch_subtotal_vnd:alone+sharedGap(((await tierPrice(o.target))-own)*n,rules)});
  return {eligible:true,quantity:n,alone_subtotal_vnd:alone,policy:{floorPercent:rules.floorPercent,minOrders:rules.minOrders,customerSharePct:rules.customerSharePct,openDays:rules.openDays},options};
 }
@@ -183,7 +183,9 @@ export async function chooseProductionTerms(request:Request,id:string){try{origi
  let result:Record<string,unknown>={quote_id:id,total_vnd:Number(q.total_vnd),batch:null};
  if(b.choice==="batch"){
   if(b.policy_version!==BATCH_POLICY_VERSION)throw new DesignError(422,"POLICY_NOT_ACCEPTED","Read and agree to the Batch policy before joining a batch.");
-  const info=await quoteBatch(client,q,b.needed_by as string),opt=(info.options as {target:number;batch_id:string|null;batch_subtotal_vnd:number;closes_on:string;estimated_delivery:string}[]).find(o=>o.target===Number(b.target)&&(b.batch_id?o.batch_id===b.batch_id:true));
+  const earliest=earliestNeededBy(q.sample_choice!=="Skipped");
+  if((b.needed_by as string)<earliest)throw new DesignError(422,"NEEDED_BY_TOO_SOON",`Choose a needed-by date from ${earliest}.`);
+  const info=await quoteBatch(client,q,b.needed_by as string),opt=(info.options as {target:number;batch_id:string|null;batch_subtotal_vnd:number;closes_on:string;estimated_delivery:string}[]).find(o=>o.target===Number(b.target)&&o.batch_id===(b.batch_id??null));
   if(!opt)throw new DesignError(409,"BATCH_UNAVAILABLE","This batch is no longer available for your quantity or date. Choose again.");
   const quoteId=randomUUID(),total=opt.batch_subtotal_vnd+Number(q.shipping_vnd)+Number(q.tax_vnd)+Number(q.design_fee_vnd)+Number(q.sample_fee_vnd),batch={target:opt.target,batch_id:opt.batch_id,needed_by:b.needed_by,policy_version:BATCH_POLICY_VERSION,policy_agreed_at:new Date().toISOString()};
   await client.query("insert into app_private.order_quotes(quote_id,customer_id,design_id,design_version_id,product_version_id,request_json,merchandise_subtotal_vnd,shipping_vnd,tax_vnd,design_fee_vnd,total_vnd,quote_purpose,merge_opt_in,merge_discount_vnd,replaces_quote_id,sample_choice,sample_fee_vnd,sample_cost_vnd) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'Initial',false,0,$12,$13,$14,$15)",

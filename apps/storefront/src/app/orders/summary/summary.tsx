@@ -2,6 +2,7 @@
 import {problemText} from "../../../lib/problem";
 import {Problem} from "../../problem";
 import {CheckoutHeader,QuotePrices} from "../checkout";
+import {Countdown} from "./countdown";
 import { DesignFiles, DesignSpec, type DesignSpecData } from "@weavelink/auth/order-parts";
 import {useEffect,useRef,useState} from "react";
 import {buyerLabel,sizesLabel} from "../../../lib/order-format";
@@ -50,6 +51,7 @@ export function QuoteSummary({quoteId}:{quoteId:string}){
     </div>
     <aside className="order-card quote-summary checkout-price">
       <QuotePrices quote={q} quantity={quantity}/>
+      <Countdown until={q.expires_at} refresh={edit}/>
       <ol className="order-next-steps" aria-label="What happens next">
         {q.sample_choice!=="Skipped"&&<li>Receive and approve sample</li>}
         {b.batch?<li>When the batch closes, sign the contract and pay the deposit</li>:<><li>Sign the contract</li><li>Pay the deposit</li></>}
