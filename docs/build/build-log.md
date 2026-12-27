@@ -8877,3 +8877,50 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Saved result.md, dashboard.jpg, samples.csv and alerts.csv. Updated the Staff test_cases.md, both app test_report.md files, the system test_report.md, development-plan.md TX-1 and this log. Kept run-001 and SYS-MON-004 unchanged.
 - Compared live Grafana panels with raw Prometheus samples and k6 logs. The probe exited normally after 150 requests. Two additional public login reads checked deployment metadata. No sign-in, business writes, n8n, AI or deployments.
 - Both Vercel checks completed for 91f94c12. Deployment attempts for 3fd1fe08 were rate limited. The serving SHA remains unconfirmed. Repeat after the next successful release for release-specific evidence. SYS-MON-004 still needs the signed-in segmentation retest and Vercel logs.
+## 2026-12-22 18:55 +07:00 · Hai Minh / Claude Code · dev-nhm-sleeve-order-images · Demo rehearsal, Customer side
+
+- Ran on localhost:3000 with the signed-in demo Customer: product page, AI comparison of two polos, design request form (not submitted), AI try-on on an owner-supplied photo, order form (30 pcs), quote, batch choice screen, Order alone, order summary.
+- Stopped before Place order (citizen ID is typed by the owner). No order created; Staff side and contract signing not exercised.
+- Observed: try-on about 40 s; Get quote about 27 s; one short `database connection failed` burst returned 503 on the order summary, and a reload worked. The first try-on request failed because another session's dev server stopped.
+- Changed files: this log only.
+- Service usage: shared database (quote, batch choice, order design image uploads); AI: one comparison and one try-on, remaining n8n allowance unknown.
+- Remaining: Place order, Staff steps, signing and deposit; time a full human run.
+- Later the same day: one more AI try-on, kept open in a second browser tab for the demo; SO-2026-0129 opened read-only as the finished-order example.
+- 2026-12-22 19:21 (Hai Minh, demo): owner placed synthetic polo order SO-2026-0131 (30 pcs, shared database); Staff contract v1 generated on localhost, waiting for the owner to sign. Deposit, production and delivery not yet run.
+
+## 2026-12-22 21:55 · Nguyễn Hải Minh · dev · Full demo recording
+
+- Recorded one take on localhost from `dev` at `35d74bce`: 2:59, `C:/Users/Dell/Videos/weavelink-demo/demo-144332.mp4` (outside the repository). All script steps finished without a logged failure; checked with contact sheets.
+- Synthetic order SO-2026-0134 (30 pieces, 3,930,000 VND): placed, contract generated, signed by the account owner, deposit simulated.
+- The try-on scene is a still of a result made earlier the same day, not a live run.
+- Shown read-only: completed order SO-2026-0129 and batch `ab70863b` (orders and value).
+- Service usage: one AI product comparison; no new try-on. n8n remaining allowance unknown.
+- Changed files: this log. Remaining: answers to C-28 to C-42 are proposed but not approved or implemented.
+
+## 2026-12-22 · Nguyễn Hải Minh · dev-nhm-batch-product-layout · Subtitled demo and Staff layout
+
+- Made `demo-phude.mp4` (about 3:10) and `.srt` from the 14:43 take with the owner-approved Vietnamese narration; checked one frame per subtitle. Both files stay outside the repository.
+- Voice-over postponed by the owner. `edge-tts` generated 13 of 16 clips before the service dropped connections; an ElevenLabs voice was requested instead.
+- `apps/staff/src/app/globals.css`: batch page uses the full width, batch buttons clear the meter, smaller product row menu. Not yet checked in a browser (no Staff session); no tests run.
+
+## 2026-12-23 · Nguyễn Hải Minh · dev-nhm-batch-product-layout · Demo open batch
+
+- Placed one synthetic order (30 white polo, turn-down collar) on localhost that opened Batch 100 (`05f6278a`, closes 2026-12-30) in the shared database, so the demo can show "Join Batch". Checked by read-only SQL: batch Open, registration Ready. No code or migration change.
+- Remaining: re-record the demo against the new voice-over.
+
+## 2026-12-23 · Nguyễn Hải Minh · dev-nhm-batch-product-layout · Demo recording paused
+
+- Recording against the new voice-over was stopped by the owner after scene 1; no order was created by the run. Recording and assembly scripts (session scratchpad, not in the repo) were reviewed; assembly was dry-run with blank clips (123.07 s, 30 subtitle cues).
+- `apps/staff/src/app/globals.css`: tightened the Products row-menu column; batch page fix seen on screen, the last row-menu tweak not yet. No tests run.
+
+## 2026-12-23 · Nguyễn Hải Minh · dev-nhm-batch-product-layout · Voiced demo recorded
+
+- Recorded all 16 scenes on localhost and assembled a 2:03 demo with voice-over and subtitles (file kept outside the repo). Try-on replays an earlier result; the AI comparison and follow-up were real calls (n8n allowance left: unknown).
+- Shared database: one more synthetic order `SO-2026-0145` (30 pcs, contract signed, deposit simulated, Confirmed).
+- Checked on screen: batch page width and buttons, Products row menu clear of the table edge. No automated tests run; CSS still uncommitted.
+
+## 2026-12-24 · Nguyễn Hải Minh · dev-nhm-batch-product-layout · Voiced demo re-recorded
+
+- Re-recorded all 16 scenes full screen: the previous export had wrong colour-range tags (washed-out whites) and a strip under the page. Now standard BT.709 video range, subtitles over the page. File kept outside the repo.
+- Shared database: one more synthetic order `SO-2026-0146` (30 pcs, contract signed, deposit simulated, Confirmed). Two real AI Copilot calls (n8n allowance left: unknown).
+- Checked one frame per subtitle; page colours match the real page in Chrome. No application code changed and no automated tests run.
