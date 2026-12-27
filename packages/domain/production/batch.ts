@@ -78,6 +78,9 @@ export function extendedClosing(closesOn: string, garments: number, dailyCapacit
 
 export const today = () => localDate(new Date());
 
+/** Owner decision 2026-12-27: the earliest needed-by date is 8 days ahead, or 12 when a sample is made first. */
+export const earliestNeededBy = (sample: boolean, on = today()) => plusDays(on, sample ? 12 : 8);
+
 export type LoneOrder = { order_id: string; order_number: string; quantity: number; key: string; due: string };
 /** Paid orders outside any batch that could be sewn in this batch's run (owner decision 2026-12-22). Staff advice only:
  *  the Customer's price and due date do not change, and nothing is joined automatically. */

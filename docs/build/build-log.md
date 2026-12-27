@@ -9562,3 +9562,42 @@ Requested by Ngọc Anh: correct the contract text and regenerate the unsigned c
 - `apps/storefront/src/app/designs/new/booth-frame.ts` lowers the top of the caption by 12 export pixels and scales it to 95% to clear the hem. `tests/design-tryon-http.test.mjs` checks the larger gap. `docs/build/build-log.md` records verification.
 - The spacing check failed before the adjustment. All 8 try-on tests, Storefront typecheck and git diff --check passed. Verified both 1080×1920 exports, thumbnails and zoom using a blank photo on localhost. No external services. Physical phone and QR checks remain open.
 - The owner approved the final satin artwork and lower caption placement for both languages and requested a merge into `dev`.
+
+## 2026-12-27 00:26 +07:00 | Nguyễn Hải Minh / Claude Code | dev-nhm-order-mode-options | S31 options always visible
+
+- Owner request: S31 shows Order alone, Start a new batch and the open batches ("Our opening batches") without first asking for a date. Open batches are sorted by closing date with a from/to filter; the needed-by date is asked for the picked batch only. Start a new batch always creates a new batch, even when one with the same target is open.
+- `apps/storefront/src/app/orders/merge/choice.tsx` (layout), `apps/storefront/src/app/orders/checkout.css` (list styles), `packages/domain/production/batch-store.ts` and `apps/storefront/src/lib/orders.ts` (all open batches, exact batch match), `packages/auth/src/vi-dictionary.ts` and `vi-translate.ts` (Vietnamese), `tests/batch-options.test.mjs`.
+- Checks: typecheck, production build, 619/619 tests, git diff --check. Localhost view used a temporary page with fake data (removed afterwards); the signed-in flow against the real database was not run. No n8n, AI or Supabase use.
+- Remaining: S31 spec and MFG-10 FR-001 still describe the previous date-first layout; signed-in end-to-end check.
+- Follow-up the same day: owner asked for smaller, equal-sized cards on S31. Changed `choice.tsx` and `checkout.css`; checked on localhost with fake data for targets 50, 100 and 300.
+- Second follow-up: the three choices are numbered 1-3, the third is "Join an opening batch" with its own needed-by date (hides batches that deliver later) and closing-date filter. Changed `choice.tsx`, `checkout.css`, `vi-dictionary.ts`; checked on localhost with fake data.
+- Third follow-up: radio marks and the Batch policy checkbox removed (a line under the button states that continuing accepts the policy; the policy text is still shown and its version still saved); open batches are one per row; new-batch cards show closing and delivery dates without a needed-by date.
+- Fourth follow-up: compact one-row date filters and one-line batch table on S31.
+- Fifth follow-up: the batch table shows Joined as registered/target (for example 17/50) instead of ready and waiting counts.
+- Sixth follow-up: one required Needed by field above the three choices (ordering alone needs at least 8 days: BR-011 plus one day; the date is not yet saved for single orders); batch table shows joined/target with the number awaiting sample.
+- Owner decision 2026-12-27: earliest needed-by date is 8 days ahead, 12 with a sample, for all three S31 choices (checked in the page and, for batches, on the server). Order alone shows that date as its estimate. The Batch policy needs the "I have read and agree" button again.
+- S31 dates are dd/mm/yyyy in a small field with a calendar button; the needed-by date turns red when skipped and new-batch cards stay empty until it is filled; chosen cards can be pressed again to clear; nothing is preselected.
+- Calendar icon is an outline drawing and the focus ring surrounds the whole date field. Joining an open batch now accepts any needed-by date the batch can deliver; the 8/12-day minimum applies to ordering alone and new batches.
+- Owner decision: one minimum date (8 days, 12 with a sample) for all three choices again, joining an open batch included.
+- Batch policy consent is a checkbox above the submit button, with the full text in a dialog; the quote summary shows a countdown to quote expiry.
+- Batch policy dialog has Decline/Accept; Accept and the consent checkbox unlock only after scrolling to the end.
+- No consent checkbox: a batch choice must go through the policy dialog (scroll to the end, Accept) before the continue button works.
+- Removed the quote countdown; the accepted-policy note sits on the same line as the chosen batch name.
+- Order Summary shows a countdown of the 30-minute price hold, with a link to get a new quote after it expires.
+- The quote card no longer scrolls on its own; rows are compact and the expiry line spans the card. Checked on localhost at 1280x800.
+- Pre-commit: npm test 620/620, typecheck and production build pass; dev is up to date. 16 synthetic Open batches were added to the shared database for the 29/12 demo (8 of them for a design the demo account does not have).
+- Spec sync requested by the owner: S31 and MFG-10 now describe the 2026-12-27 batch choice screen and needed-by rule.
+- Owner asked for it now: orders.needed_by added (migration 20261227145935, applied to weavelink-database); asked on S30, prefilled on S31, shown on S33 and in Staff order detail. Checked on localhost up to Order Summary; placing an order and the Staff view were not run.
+
+### 2026-12-27 23:10 - nhm - dev-nhm-order-mode-options - demo video re-recorded for the new order screens
+
+- Re-recorded scenes 5-11 on localhost: logo moved to the other chest side and no selection outline, Needed by on the order form, numbered batch choice with policy dialog, Order Summary countdown, signing and simulated deposit. Output: `demo-voice-moi.mp4` in the local video folder (outside the repository); the previous video is kept.
+- Edited, not live: the try-on scene replays an earlier AI result whose logo was moved by hand (the account's try-on allowance of 5 was used up). In the signing scene two frames with a transient error banner were cut and a signed-out header was covered with the signed-in one (database connection resets on this machine).
+- Shared database effects: design saved as versions 2 and 3; one real synthetic order SO-2026-0148 with signed contract and simulated deposit. No Copilot or try-on provider calls; no n8n executions from the try-on attempts (refused with 429 before reaching n8n).
+- Remaining: owner reviews the video. No code change, commit or push for this entry.
+
+### 2026-12-27 23:40 - nhm - dev-nhm-order-mode-options - video timing fix, countdown check, merge to dev
+
+- Video: scenes and subtitles from 35s to 80s re-timed to the pauses in the voice track; the quotation screen now stays on screen for its sentence.
+- Countdown check: the quote code sets `expires_at` to 30 minutes, and today's stored quotes hold 1800 seconds (one copied quote from a changed needed-by date keeps the earlier expiry, 1754 seconds, so the timer does not restart). A live re-check was not possible because the browser session had ended.
+- Owner asked to merge this branch and `dev-nhm-batch-product-layout` into `dev`.
