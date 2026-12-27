@@ -8741,6 +8741,15 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Checked: all 20 files of existing orders are still readable, the SVG fields are back and the grants are unchanged. No existing order has a vector logo yet.
 - Remaining: a full order with a vector logo and Staff "Download SVG" in a browser. Service usage: Supabase only.
 
+## 2026-12-22 11:43 +07:00 · ak / Claude Code · dev-ak-limit-vercel-deploys · Automatic Vercel deployments only from main
+
+- Task: the owner asked to turn off automatic deployments on every branch except `main`, including `dev`, to save the daily Vercel deployment allowance.
+- Changed files: `apps/storefront/vercel.json`, `apps/staff/vercel.json` (`git.deploymentEnabled`: `**` off, `main` on); `docs/build/development-plan.md` §0.3 Hosting row.
+- Effect: `dev` and pull requests no longer get a new Preview; existing Previews stay on their last commit. Test on localhost. A branch created earlier needs this change from `dev` before it stops deploying.
+- Checks: both files parse as JSON; the branch patterns were checked with minimatch. Application code is unchanged, so the application tests were not repeated locally.
+- Service usage: none.
+- Remaining: after this reaches `main`, confirm that Production still deploys.
+
 ## 2026-12-22 16:41 +07:00 — na / Claude Code — dev-na-activate-link — keep the activation link across a reload
 
 - Bug: on `/activate`, switching EN/VN or reloading dropped the emailed link, because the token was removed from the address bar and kept only in memory. The page then asked for the email and 6-digit code instead.
@@ -8871,12 +8880,728 @@ Verification on the integrated branch: workspace typecheck and production builds
 - Extended tests/e2e/staff-accessibility.e2e.mjs and updated development-plan.md TX-2/TX-3. Chrome on the built localhost:3001 app passed all 7 Staff accessibility cases. Tab reached From and Through at 360 and 1440 px. Real demo logout followed by the normal timer showed the unsaved notice. Reverting before refresh showed only expiry. The browser blocked edit requests and neither new logout case attempted one. Staff build and typecheck passed. npm test passed 560/560. Existing Turbopack product image tracing warning remains.
 - Demo session login/logout and read-only business data via the local app. No schema, workflow, email or Production changes. Release and independent retest of these follow-ups remain pending.
 
+## 2026-12-22 21:17 +07:00 · ak / Claude Code · dev-ak-spec-sync-3 · Incremental spec sync to 4a17a2ec
+
+- Compared the code `1ae5be3d..4a17a2ec` (up to PR #222, 3 new migrations) with the specs. Vector logo, crop/erase, AI cut-out and order emails were already documented by the team; this entry covers the rest.
+- Updated: MFG-05, MFG-06 v2.4, MFG-10 v5.4; S13, S15, S20, S24, S29, S30, S31, S33, S35, S54, S59; PRD M-7 and section 6; usage flow, spec README, function list, screen list; entity dictionary, data model and MFG-05/06 data files (`order_design_files` sleeve images); migration count in the development plan (206); spec-sync section 10.
+- PRD and MFG-06 now follow the BUG-61 decision: no form to request a changed sample; the Customer talks to Dony outside the website. Owner confirmation and the leftover website texts are question C-42. C-27 is closed. The owner's answers to C-01 and C-03 are recorded but not applied yet.
+- Checks: relative links in the changed Markdown 0 broken; `check_end_to_end_traceability.py` PASS; changed Mermaid files parse; `check_data_package.py` still FAIL (C-19); `aut_cases.mjs --check` still FAIL for `order-emails` (C-24). No application code, seed, database or workflow change; app tests not run because only documents changed.
+- Remaining: answers to the open questions in [spec-sync](spec-sync.md#8-cần-hỏi); screenshots listed in spec-sync sections 9 and 10; live migration history not compared again (C-21, C-41).
+
+## 2026-12-22 21:44 +07:00 · ak / Claude Code · dev-ak-spec-sync-3 · Apply owner answers to the spec-sync questions
+
+- Applied C-01, C-03, C-05, C-07, C-08, C-09, C-14, C-16, C-19, C-22–C-25, C-34, C-35, C-38 and C-39 to code, specs and data. Results per question: [spec-sync sections 8 and 11](spec-sync.md#8-cần-hỏi).
+- Staff: Reseller Shop removed from options and messages; `/admin/design-requests` redirects to the case page, which now confirms Customer cancellations; `review`, `review_decide`, `link_design` commands removed; S49 drops the SMTP/VNPay references and gains an optional Public email.
+- Storefront: phone, email and address on Home, Contact, footer, Dony AI and the floating hotline button come from S49; the unused contact form is deleted; "Make yours" says 10 pieces.
+- Migration `20261222252000_public_company_email.sql` is written but NOT applied to the shared database. Apply it before deploying: until then saving S49 fails. It also replaces the first phone and address (`+84901893234`, Quách Điêu) with the ones the old Contact page showed, if nobody has edited them.
+- Data: new seed, generated schema and checkers for 107 tables; the 2026-11 package moved to `data/archive/2026-11/`; `tools/check_catalog_seed.py` reads the archive. Constitution 2.0.0 (its PR needs two reviewers) and AGENTS.md updated.
+- Checks: typecheck and build of both apps; `npm test`; `check_data_package.py`; `check_end_to_end_traceability.py`; `aut_cases.mjs --check`; Home and Contact opened on localhost. The migration ran twice in a temporary Postgres (PGlite) against a stub configuration table; the generated schema and all 86 CSV files loaded there too. Staff pages behind sign-in were not opened in a browser, and `supabase/tests/system_configuration.sql` was not run.
+- Remaining: align the live migration history (C-21, C-41; the `supabase-weavelink` connection was not available in this session); test gaps in C-24; open questions C-28–C-33, C-36, C-37, C-40, C-42.
+
+## 2026-12-22 22:01 +07:00 · ak / Claude Code · dev-ak-spec-sync-3 · Owner answers for orders, payment and batches
+
+- Applied C-28, C-29, C-30, C-31, C-33, C-36, C-37, C-40 and C-42. C-32 (a paid cancellation can only be confirmed) is confirmed as intended, so its code is unchanged. Results per question: [spec-sync section 8](spec-sync.md#8-cần-hỏi).
+- Staff: "Make a new sample" on the case page (`order-operations.ts`, `orders/[id]/detail.tsx`); refund buttons renamed; a SERVICE_FEE is never offered for refund (`payments.ts`). A new sample keeps the design and price; no extra fee is added.
+- Storefront: "Contact Dony" beside the sample approval; the `request-sample-revision` command is removed; cancelling a design request also tells the lead's Sales owner.
+- Batch: the official delivery date counts orders added to the run and a signed contract keeps its date (`batch-store.ts`); policy `batch-2026-12-22.2`.
+- Migration `20261222253000_order_owner_answers.sql` is written but NOT applied to the shared database. Apply it with `20261222252000` before deploying: without it, official batch dates and design request cancellation fail. It adds a SERVICE_FEE payment for fees already paid on cancelled orders, so past cash totals in S41 and S47 change.
+- Specs and data: MFG-05, 06 (v2.5), 07, 08, 10 (v5.5); S13, S31, S35, S41, S42, S46, S54; usage flow, sequence, function list, screen list; entity dictionary, CRUD matrix, ERD, data model (208 migrations).
+- Checks: `npm test` 566/566 (new `order-owner-answers`), both typechecks and builds, data package, traceability, test-case mapping, links and Mermaid pass. The migration ran on the full schema and seed in a temporary Postgres (PGlite): free-sample fee, SERVICE_FEE record, backfill, owner notice and extra quantity. Database roles were not exercised there.
+- Not run: `SYS-INT-002` and `SYS-INT-003` (updated for the new sample flow, syntax checked only; they write to the shared database) and Staff pages behind sign-in.
+- Remaining: apply both migrations and align the live history (C-21, C-41); test gaps in C-24.
+
+## 2026-12-22 22:12 +07:00 · ak / Claude Code · dev-ak-spec-sync-3 · Missing tests of C-24
+
+- New `tests/customer-accounts.test.mjs` (MFG-03 FR-009), `tests/contract-regeneration.test.mjs` (MFG-09 FR-007, renders the real PDF with a fake database and Storage) and `tests/batch-panel.test.mjs` (MFG-10 FR-006); `tests/staff-catalog.test.mjs` now also covers the Sales product detail and images (MFG-04 FR-028). `tools/aut_cases.mjs` maps the new files.
+- `tests/e2e/sys-e2e-002.e2e.mjs` rewritten for the current journey: request, fee, final design published and replaced by Staff, no in-app review round.
+- Checks: `npm test` 579/579; test-case mapping valid (102 files). No application code changed.
+- Remaining: run SYS-E2E-002, SYS-INT-002 and SYS-INT-003 on localhost (they write synthetic data to the shared database) after the migration history work of C-21/C-41, which runs in its own session.
+
 ## 2026-12-22 21:32 +07:00 · Thanh / Codex · dev-thanh-grafana-retest
 
 - Recorded [SYS-MON-003 run-002](../testing/test_evidence/staff/10_monitoring/SYS-MON-003_hosted-sites/run-002_2026-12-22/result.md) on the public Production domains. All 120 site checks passed in 30 rounds. The six expected rehearsal 404s triggered HostedDown after about 49 s. It cleared on recovery. No site alert fired.
 - Saved result.md, dashboard.jpg, samples.csv and alerts.csv. Updated the Staff test_cases.md, both app test_report.md files, the system test_report.md, development-plan.md TX-1 and this log. Kept run-001 and SYS-MON-004 unchanged.
 - Compared live Grafana panels with raw Prometheus samples and k6 logs. The probe exited normally after 150 requests. Two additional public login reads checked deployment metadata. No sign-in, business writes, n8n, AI or deployments.
 - Both Vercel checks completed for 91f94c12. Deployment attempts for 3fd1fe08 were rate limited. The serving SHA remains unconfirmed. Repeat after the next successful release for release-specific evidence. SYS-MON-004 still needs the signed-in segmentation retest and Vercel logs.
+
+## 2026-12-22 · ak / Claude Code · dev-ak-test-plan-update · Test plan revision 2
+
+- Updated the test plan, both case registers, the app and system test reports, the QA tracker and the development plan to `dev` `4a17a2ec`: screens S51–S59, removed S02 and S32, new features and changed cancellation, ordering and design-publication rules.
+- 21 new cases; SYS-INT-002, SYS-INT-003, SYS-E2E-001, SYS-E2E-002 and ST-UI-005 rewritten (NOT RUN). `order-emails` mapped to SYS-AUT-005 in `tools/aut_cases.mjs`.
+- Checks on the unchanged application code: typecheck, both builds, `npm test` 562/562, `node tools/aut_cases.mjs --check` valid (98 files, 17 cases). No functional case, integration script, database, AI, n8n or deployment use.
+- Remaining: assign a tester for Cycle 5 (test plan §2.1); rewrite the four outdated scripts listed in test plan §10 before running them.
+
+## 2026-12-22 21:45 +07:00 · Thanh / Codex · dev-thanh-bug49-retest
+
+- [SYS-MON-004 run-005](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-005_2026-12-22/result.md) started with BUG-49. A signed-in Production AI preview returned 200 in 17.013 s. Verified transparent background and intact artwork, cancelled without saving and signed out. The preflight and test sessions both ended with logout 200 and session 401.
+- Stored result.md and segmentation.png. Updated the Storefront bug_report.md, Staff test_cases.md, system test_report.md, development-plan.md TX-1 and this log. No code, workflow or deployment changes.
+- Checked the published workflow and allowance before one request. The shared reservation count rose from 13 to 14. Exact AI spend and billed n8n executions are unknown. Confirm deployment details and collect Staff activity, request exports, error-level runtime logs and Functions metrics before assessing the whole case.
+
+## 2026-12-22 21:51 +07:00 · Thanh / Codex · dev-thanh-bug49-retest
+
+- Added three supplied Staff editor captures to [SYS-MON-004 run-005](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-005_2026-12-22/result.md#staff-product-covers). Verified each copy against its original. WL-WORK-005 and DEMO-PANTS-006 showed the expected placeholders. WL-POLO-002 showed the white polo.
+- Updated result.md, the Staff case register, system report, development plan and this log. No live service calls or data changes for this review. The screenshots do not establish list behavior or HTTP status. Check both apps' request exports, runtime logs, Functions metrics and deployment details before deciding the overall result.
+
+## 2026-12-22 21:59 +07:00 · Thanh / Codex · dev-thanh-bug49-retest
+
+- Completed [SYS-MON-004 run-005](../testing/test_evidence/staff/10_monitoring/SYS-MON-004_vercel-logs-cpu-memory/run-005_2026-12-22/result.md) on Production `91f94c12`. The 101 Storefront and 204 Staff requests had no 404 or 5xx. The segmentation POST matched the browser request and returned 200. All 20 Staff image requests returned 200. Both runtime views showed zero errors during the test. Peak memory was 237 and 231 MB of 2,048 MB.
+- Matched both CSV deployment IDs to the successful GitHub statuses and the Ready screenshots. Stored sanitized requests.csv and two Functions screenshots with result.md. Transcribed four screenshots containing account details. Updated the Staff case register, both app reports, the Storefront BUG-49 evidence, the system report, TX-1 and this log. Preserved run-004 and the pending bug review.
+- All eight monitoring cases now pass within their respective scopes. The 12-hour charts include earlier errors. No new Production or AI calls for this evidence review. Continuous coverage, longer retention and SLO approval remain separate.
+
+## 2026-12-22 22:15 +07:00 · Quốc Anh / Claude Code · dev-qa-noprint-drag · Logo dragged over a no-print zone
+
+- Report (screen recording): the design tool jumped up and down while a logo was dragged against a red zone. The "no-print area" message was inserted above the canvas on each blocked move and pushed the page down.
+- `apps/storefront/src/app/designs/new/workspace.tsx`: on the Design canvas a dragged or resized logo now follows the pointer and its part on a no-print zone or off the garment is hidden. Dropped there, it returns to its last allowed place with the message. The saved-design rule is unchanged: artwork never overlaps a no-print zone. `globals.css`: the message floats at the bottom and no longer moves the layout.
+- Checks: typecheck, Storefront build and `npm test` 562/562 pass. Browser on localhost (Workwear shirt, demo Customer): canvas position constant through edge, inside, past and drop; the logo is cut at the edge, hidden inside and visible again past the pocket. Nothing was saved; session signed out.
+- Not checked: touch, sleeves. Dragging on Mockups still stops at the zone edge.
+
+## 2026-12-22 22:10 +07:00 · Thanh / Codex · dev-thanh-staff-local-retest · Independent Staff evidence review
+
+- Based on dev aa93efa7. [ST-E2E-003 run-005](../testing/test_evidence/staff/03_e2e/ST-E2E-003_local-staff-regression/run-005_2026-12-22/result.md) records the supplied 21:04–21:21 ICT localhost run by N.A. with Claude Code. Verified both fixes are ancestors of 4a17a2ec. Checked ZIP CRCs, reviewed 34 images and indexed their SHA-256 values in result.md. Stored 30 unique files. The two Playwright images reconstruct the command output. Kept the source ZIP and identifying TXT private.
+- Updated the Staff defect register, case history, app and system reports and development plan. All seven items passed. BUG-56–60 moved to Verified. BUG-37 and BUG-40 retain their status. Sales had no desktop overflow to exercise. The order 401 was simulated.
+- Evidence review only. No new service calls to the apps, n8n, Supabase or AI workflows. Lead closure and release checks remain open. Review the calendar icon and Escape behavior. Track any recurrence of the isolated Sales 503.
+
+## 2026-12-22 22:38 +07:00 · ak / Claude Code · dev-ak-spec-sync-3 · Migration history, assessment fix and merge of dev
+
+- Database (`weavelink-database`, done in a separate session after a backup): the live migration history now matches the 209 repo files; `20261222252000` and `20261222253000` are applied. `20261107013300` was brought into the repo, and two files with a shared number became `20261216041910` and `20261218131000`. This supersedes "NOT applied" in the 22:01 entry.
+- Fixed: assessing, rejecting or reviewing a design request always returned 503 (SQLSTATE 42501), because the lookup read `staff_accounts.user_id` as `weavelink_design_admin`. `design-request-triage.ts` now finds the actor's staff account as `weavelink_auth` first; no new database right. The bug is also on `main` and `dev`. Test: `design-assessment-access`.
+- `supabase/tests/order_refunds.sql`, `payment_reconciliation.sql` and `system_configuration.sql` corrected; the same edits passed on the live database, rolled back.
+- SYS-INT-002 and SYS-INT-003 follow the current flow (no separate digital approval; SYS-INT-002 cancels by pay-then-confirm).
+- Merged `origin/dev` at `542d5631`. Checks after the merge: `npm test` 581/581, both type checks, both builds, data package check, traceability check.
+- Browser journey SYS-E2E-002: run-005 stopped at step 2 (the script expected a retired 20-character rule); run-006 passed steps 1 to 4 and stopped at step 5 on the 503 above. Not rerun after the fix.
+- Not run, on the owner's instruction: SYS-E2E-002 after the fix, SYS-INT-002, SYS-INT-003. The fix has not been checked in a browser.
+- Left in the shared database, synthetic: design request `d18323f4` Submitted (from an interrupted run) and `d5f5e36b` Cancelled, both on the demo Customer.
+
+## 2026-12-22 22:40 +07:00 · Quốc Anh / Claude Code · dev-qa-noprint-drag · Storefront UAT on the current build
+
+- Scope set by the member: only the Storefront UAT cases of the test plan. [SF-UAT-001](../testing/test_evidence/storefront/04_uat/SF-UAT-001_customer-sign-in/run-002_2026-12-22/result.md), [003](../testing/test_evidence/storefront/04_uat/SF-UAT-003_find-product-and-price/run-002_2026-12-22/result.md), [004](../testing/test_evidence/storefront/04_uat/SF-UAT-004_design-with-logo/run-002_2026-12-22/result.md) and [005](../testing/test_evidence/storefront/04_uat/SF-UAT-005_ask-dony-to-design/run-003_2026-12-22/result.md) PASS at `c3ad2778`; no new defect. Run by an AI agent, member acceptance pending.
+- Updated the Storefront register and report and the QA tracker. No application code changed.
+- Data: design `a1837d0a` saved and request YC-EAF0519D cancelled on the demo Customer. An unfinished Staff integration run, stopped by the member and not recorded as a result, left SO-2026-0135 to SO-2026-0137 Cancelled with two simulated service fees (245,000 and 490,000 VND) in the December figures.
+- Services: shared Supabase through the local app, plus read-only MCP queries. No n8n, AI, email or Vercel.
+- Remaining: SF-UAT-006 (owner approval for a Completed order), SF-UAT-002 (real mailbox), SF-UAT-007 (a member types the invented citizen ID), member acceptance. `tests/integration/SYS-INT-002.mjs` and `lib.mjs` have an uncommitted, unverified update for the new order flow.
+
+## 2026-12-22 22:37 +07:00 · Thanh / Codex · dev-thanh-staff-uat-cycle5 · Staff UAT
+
+- [Cycle 5](../testing/test_report.md#cycle-5-staff-local-checks) frozen at c29e8ba1. Mapping 98 files / 17 cases, workspace typecheck and builds, 562/562 tests after build. Chrome localhost 5/5 Staff UAT developer checks passed after the login limit expired. Independent acceptance remains open.
+- ST-INT-006 passed with four matched customer totals. ST-UI-007 found BUG-72 at 360 and 1440 px. ST-SEC-003 partial, closed fixture unavailable. No changes to app code, business records or schema. Supabase MCP checked project, aggregate payment balances and remaining login window only. No n8n, paid AI, invitation or order actions. Demo sessions signed out.
+- Updated both case registers, Staff defect and app reports, system report, QA tracker, development plan and log. Added 11 result records, masked captures and scanner measurements. Next work is BUG-72, outstanding access and shared checks, member acceptance and release regression.
+
+## 2026-12-22 22:46 +07:00 · Thanh / Codex · dev-thanh-fix-bug72 · Staff request targets
+
+- Integrated e37ae726 over dev 64c7a47b, preserving both UAT histories. Fixed globals.css in 4f210f54 and added the populated-case regression in staff-accessibility.e2e.mjs at a9e8177e.
+- [ST-UI-007 run-002](../testing/test_evidence/staff/05_ui_accessibility/ST-UI-007_staff-new-screens/run-002_2026-12-22/result.md) includes measurements and two masked captures. All 22 checks passed. The eighth button measured 104 × 28 px at both widths. All 36 expanded buttons met the minimum. Chrome keyboard and pointer checks passed. Staff build 53/53 and npm test 562/562 passed. Updated the Staff registers, Staff and system reports, QA tracker and plan.
+- Localhost demo sessions only. No business changes, n8n or paid AI. BUG-72 Resolved pending independent retest. ST-SEC-003 remains partial.
+
+- Integration check at 22:54 +07:00 on 0f17f669 after PR #228. Localhost Playwright BUG-72 passed at both widths (one demo login and logout). Preserved PR #230 guide relocation and submission notes during sync.
+
+## 2026-12-22 22:27 +07:00 — Group B / Codex — dev — English Final submission refresh
+
+- Updated docs/team-sheet.md with the latest work for all six members and commit evidence. Translated docs/ai-usage-log.md into English and added seven entries for the spec sync, feature updates, UAT and monitoring through dev c29e8ba1.
+- Verified 38 entries, three sections, 59 screen IDs, the six roster rows, local links, referenced commit ancestry and whitespace. Service usage: Git fetch/pull only. No application, spec, data, workflow or release changes.
+
+## 2026-12-22 22:39 +07:00 — Group B / Codex — dev — Final submission entry points
+
+- Rewrote the root README for project setup and assessment navigation. Moved and updated the user guide under docs, preserving the four owner-approved grading-account rows. Added docs/video.md with the team Drive link.
+- Updated the three tests that read the moved guide and the current development-plan reference. Verified local Markdown links, exact account-row preservation, test path resolution, Node syntax and whitespace.
+- Reviewed generated shopping PDFs and build drafts as archive candidates. No cleanup files removed. No hosted login, video access, provider calls or deployment.
+
+## 2026-12-22 22:45 +07:00 — ak / Codex — dev-ak-final-submission — Final submission package
+
+- Fast-forwarded dev, retained both sets of build log checkpoints and prepared the submission documents on a separate branch. Removed the two generated shopping guide PDFs and the two superseded Pipeline drafts with owner approval. Kept the homepage walkthrough video.
+- Verified the README and guide links, the four existing grading account rows, updated guide paths in the three tests, and staged whitespace. Service usage: GitHub only.
+
+## 2026-12-22 22:49 +07:00 — ak / Codex — dev-ak-final-submission — PR 230 merge refresh
+
+- Resolved README and development plan conflicts after PR #228 reached dev. Kept its updated constitution, screen inventory and migration-backed seed status, and retained the submission README and moved guide link.
+- Updated the English AI usage log to distinguish its historical snapshot from the current screen catalogue and seed. Verified the merge diff and checked for unresolved markers.
+
+## 2026-12-22 22:55 +07:00 · Quốc Anh / Claude Code · dev-qa-uat-007 · SF-UAT-007 finished
+
+- [SF-UAT-007 run-002](../testing/test_evidence/storefront/04_uat/SF-UAT-007_individual-order-and-cancel/run-002_2026-12-22/result.md) PASS at `ae495c86`: the member typed the invented citizen ID, SO-2026-0140 was created and cancelled at once with nothing charged. Member acceptance pending.
+- Updated the Storefront register and report, the QA tracker and the development plan. No application code changed. Services: shared Supabase through the local app and read-only MCP queries.
+- Remaining Storefront UAT: SF-UAT-002 (real mailbox), an optional rerun of SF-UAT-006 (owner approval for a Completed order) and member acceptance.
+
+## 2026-12-22 23:17 +07:00 · Vũ Bảo Long / Claude Code · dev-long-final-docs · Submission documents
+
+- README: what runs without a database, the long-path clone option on Windows, and how the September spec, the October code and the 22 December spec sync relate.
+- User guide: five screenshots (two new in `docs/images/guide/`, taken from a local build of `main` with demo data) and the current Sales menu name.
+- Development plan §0.5: rows for MFG-01 FR-014, MFG-08 FR-011 and MFG-10 FR-009. None has an automated test; SYS-E2E-003 and SYS-E2E-004 are not run.
+- Fixed one broken link in the Staff bug report. No application code, spec or data changed.
+
+## 2026-12-22 23:35 +07:00 · Quốc Anh / Claude Code · dev-qa-uat-002-006 · Storefront UAT cases 002 and 006
+
+- [SF-UAT-002 run-001](../testing/test_evidence/storefront/04_uat/SF-UAT-002_sign-up-and-password-reset/run-001_2026-12-22/result.md) PASS at `c8a56c52`: the member signed up with a real mailbox and reset the password. The sign-in meant for the old password succeeded on the first try, most likely because the new one was typed, and was refused on the repeat. Two observations, no defect.
+- [SF-UAT-006 run-002](../testing/test_evidence/storefront/04_uat/SF-UAT-006_company-order-to-completed/run-002_2026-12-22/result.md) PASS at `c8a56c52`: SO-2026-0141 Completed, 3.490.000 + 3.490.000 = 6.980.000 VND, with the member's go-ahead. Opened BUG-73 and BUG-74 (contract text). They were first noted as BUG-72 and BUG-73 and renumbered because `dev` already uses BUG-72.
+- All seven Storefront UAT cases pass on their latest run. Updated both defect and case registers, the Storefront report, the QA tracker and the development plan. No application code changed.
+- Services: shared Supabase through the local apps, read-only MCP queries and logs, and a few Supabase Auth emails to the member. No n8n or AI calls. The new account and SO-2026-0141 stay in the class database.
+- 23:32: Quốc Anh accepted the seven latest results. The system test report lost its Draft label and got a table of the latest result of all 110 case IDs (71 pass, 10 fail, 1 blocked, 27 not run, 1 N/A), counted from both registers, and a status section. The recommendation is unchanged and the decision row is still empty.
+- Checks: counts recomputed from the registers, relative links and whitespace. No tests rerun.
+- Remaining: the release decision by the lead or the owner, owner answers for BUG-73 and BUG-74, reviewer confirmation of BUG-62 to BUG-71, and the P0 cases listed in the system report.
+
+## 2026-12-22 23:39 +07:00 | Group B / Codex | dev-ak-final-evidence | Final assessment evidence refresh
+
+- Fast-forwarded dev to 1c055ba2 (PR #236). Storefront QA accepted 7/7 latest UAT results. CI passed typecheck, both builds and 581/581 automated tests on that SHA.
+- Updated README, docs/testing/test_report.md, docs/ai-usage-log.md, docs/video.md and the development plan. Recorded team-reported exploratory feedback, a labelled reconstructed brief, the two team-attested Constitution v2.0.0 reviewers, approval of completed submission evidence and the direct demo link. Distinguished historical passes from open current-rule runs.
+- Checks: verified GitHub CI, PR review list, edited Markdown links and git diff --check. GitHub and Git reads only. No deployment, database, email, AI workflow or application changes.
+- Remaining: independent Staff acceptance, open P0 regression and release decision. Team-reported video runtime and participant feedback were recorded as supplied.
+
+## 2026-12-22 23:35 +07:00 · Thanh / Codex · dev-thanh-staff-uat-followup · Staff Cycle 5 follow-up
+
+- [Staff results](../testing/test_evidence/staff/test_report.md#staff-follow-up-on-9bbd7c8c) on 9bbd7c8c. 27 PASS, 1 FAIL, 2 BLOCKED over 30 selected IDs. Both builds, typecheck, 581/581 tests, 17 mapped groups, five developer UAT journeys and 24 viewport checks passed. S57 now redirects. ST-INT-005 passed in isolated PostgreSQL. No application changes.
+- Updated both case registers, Staff report and bug register, system report, QA tracker, development plan and this log. Added 30 result files, 25 masked screenshots and one scan summary.
+- Supabase connector read-only project and login-window checks. Demo logins, report reads and saved Analytics chat via local apps. No shared product, category, order or payment writes. Local category and conversation test transactions rolled back. Stopped local test servers. User approved Analytics AI. Initial 12 days, 145/1000 executions used, USD 0.68 left. Ten provider-bound prompts including one repeat, exact billed executions and credit unknown. No workflow changes.
+- Open BUG-75 after one failed stage-count check and a passing repeat. Preserve BUG-72 Resolved for the independent tester. Complete ST-SEC-003 fixtures and ST-AI-002 with a second Sales Admin. Lead to confirm ST-UI-005. Shared cases and member acceptance are tracked separately.
+
+## 2026-12-22 23:51 +07:00 · Thanh / Codex · dev-thanh-fix-bug75 · Staff retests
+
+- Merged the local regression records with dev 1c055ba2. Preserved the owner questions on BUG-73/74 and assigned BUG-75 to the earlier local Analytics failure. [Staff evidence](../testing/test_evidence/staff/test_report.md#staff-uat-on-2026-12-22) includes seven original masked images for independent BUG-72 verification at 9bbd7c8c.
+- cafebb4d updated analytics-explain.ts, explain-query.ts, analytics-explain.test.mjs and the exact-count golden check. Reproduced the partial response before fixing. Typecheck, Staff build 54/54, analytics tests 24/24, npm test 582/582. Local Chrome and selector double returned both saved counts in three trials and kept the refusal. BUG-75 Resolved pending independent check.
+- Two isolated browser contexts and a local PostgreSQL 16 transaction completed missing chat and access fixtures. All temporary database tests rolled back. No shared pricing, cancellation or account mutations. Demo login and saved chat on localhost, signed out. No additional n8n or paid AI. Updated Staff registers, Staff and system reports, QA tracker, plan and this log. Remaining gates include ST-UI-005 scope, member acceptance and owner answers on contract content.
+
+## 2026-12-22 23:53 +07:00 · Thanh / Codex · dev-thanh-fix-bug75 · Staff scope
+
+- Removed ST-UI-005 from the current test plan, QA queue, development plan and active Staff case register at Thanh’s request. Staff report now counts six applicable UI cases. Kept earlier snapshots, the retired ID, ST-UAT-004 and access checks. No new test result or application change. Checked the active case count and diff. No service usage. Independent BUG-75 retest remains pending.
+
+## 2026-12-22 23:52 +07:00 | Long / Claude Code | dev-long-quality-fixes | Open Storefront defects, missing tests and documents
+
+- Fixed twelve Storefront defects: BUG-25, 26, 27, 31, 32, 39, 41, 42, 45, 46, 47, 48 (see the [register](../testing/test_evidence/storefront/bug_report.md)). Signed-out visitors of Staff pages go to sign-in and return to the page they asked for. Both sites have a plain not-found page. The account menu no longer causes a 401 in the console for guests. Removed the retired merge policy from S49 (C-14).
+- Packages: `unzipper` 0.12.5, `uuid` 11.1.1 (under `exceljs`) and `semver` 7.8.6; `npm audit` went to 0 findings. `exceljs` is now an external server package in the Staff build because the new `unzipper` names an optional AWS client that the app does not use.
+- Tests: new files for MFG-01 FR-014, MFG-08 FR-011, MFG-10 FR-009, the Batch v5 lifecycle, BUG-39/41/42 and the Staff redirect; more cases for BUG-45 to BUG-47. SYS-INT-001 and SYS-INT-002 follow the current rules and were not run.
+- Documents: development plan §0.5.1 maps the Must acceptance criteria to test files and names the criteria without one. Vague criteria in MFG-04, 05, 10, 11 and 12 now state the result the website already gives; no rule changed. PRD calls S49/S50 an extension. Team sheet has commit totals. The AI usage log has eight original prompts.
+- Checks: typecheck, both builds and 610/610 automated tests, rerun on `dev` `7651ddf9` on this branch; public pages in a local build at 1366 px with read-only use of the shared database. No writes, email, n8n or AI calls. Not checked: signed-in pages, real AI answers.
+- Remaining: independent retest of the twelve defects; reruns of SF-REL-002, SF-AI-001 and SF-AI-002; the owner's answer on BUG-73 and BUG-74. The assistant's fallback text still gives the old hotline 090 189 3234 (same cause as BUG-74).
+
+## 2026-12-23T14:57+07:00 | Group B / Codex | dev-ak-uat-feedback | User feedback translation
+
+- Updated docs/testing/test_report.md with the team compilation, English translations and Phase 2–3 traceability. Verified all 30 original Vietnamese feedback cells. No application tests or service calls. Session dates, tested SHA and participant retests were not supplied.
+
+## 2026-12-24 15:28 +07:00 | Thanh / Codex | dev-thanh-tryon-qr | S23 phone download
+
+Fast-forwarded dev from 7651ddf9 to 6be3785b. The customer can open a QR code to the left of Try on again for the visible AI result. The code carries a browser-generated key in the URL fragment. Anyone with the code can receive the preview during the two-minute window. Closing the dialog or leaving the page stops the sender. The phone can download the PNG without signing in. No original photo, design or account credentials are sent through this channel.
+
+| File | Change |
+|---|---|
+| `apps/storefront/src/app/designs/new/personal-tryon.tsx` | Show the QR button beside the retry button only for a displayed result. |
+| `apps/storefront/src/app/designs/new/preview-qr.tsx` | Open a modal with a locally rendered QR, privacy notice and transfer status. |
+| `apps/storefront/src/lib/preview-transfer.ts` | Encrypt and relay bounded chunks through Supabase Realtime Broadcast, verify the PNG and disconnect. |
+| `apps/storefront/src/app/try-on-download/page.tsx` | Clear the URL fragment and display an in-memory preview with a download link. |
+| `apps/storefront/src/app/globals.css` | Fit both actions, the QR dialog and phone preview on narrow screens. |
+| `apps/storefront/next.config.mjs` | Provide the Supabase origin and publishable key to the browser at build time. |
+| `apps/storefront/package.json` | Pin qrcode.react and @supabase/realtime-js. |
+| `package-lock.json` | Lock the new packages and their dependencies. |
+| `packages/auth/src/vi-dictionary.ts` | Translate QR actions, notices and states into Vietnamese. |
+| `tests/design-tryon-http.test.mjs` | Cover round trips, session isolation, malformed codes, damaged data and invalid PNGs. |
+| `docs/build/development-plan.md` | Update T05-8 and its remaining device check. |
+| `docs/build/build-log.md` | Record implementation and test evidence. |
+
+- Checks passed. Workspace typecheck, both production builds, 611/611 automated tests after rebuild (earlier Staff scaffold timeout), git diff --check. The QR test first failed with the transfer module missing.
+- Local Chrome, production build, demo customer and separate signed-out 375px browser. Decoded the on-screen QR, verified the received PNG matched all 535,892 bytes, triggered download, checked Show original hides QR, Escape, Close, invalid reload and button order at 1440px and 360px without horizontal overflow. Used synthetic catalog and AI images and reused the workspace response after dev reloads and intermittent template reads. Signed out and stopped local servers.
+- Supabase MCP verified weavelink-database. Local demo sessions and reads, encrypted Realtime tests including a separate 2,143,017-byte synthetic PNG round trip. No database schema, Storage, workflow or deployment changes. No n8n or AI calls. Still to check on a physical phone over reachable HTTPS. This does not close SF-AI-003.
+
+## 2026-12-24 15:34 +07:00 | Thanh / Codex | dev-thanh-tryon-qr | Desktop QR only
+
+- Updated apps/storefront/src/app/globals.css to hide the QR trigger at widths up to 760px and on coarse pointers without hover, including landscape phones. Updated docs/build/development-plan.md T05-8 and recorded the follow-up in docs/build/build-log.md.
+- Storefront build passed. Local Chrome showed QR left of retry at 1280 and 1440px and hid it at 360 and 760px and on touch at 390, 844 and 1024px. Direct download and retry stayed visible. Downloaded the PNG at 390px. The floating Zalo shortcut slightly overlaps the right edge of retry at that scroll position.
+- Supabase MCP target verified. Local demo sign-in, workspace read and sign-out with synthetic images. No AI, n8n, Realtime transfer or deployment. Stopped the local server. Physical phone check still open.
+
+## 2026-12-24 15:36 +07:00 | Thanh / Codex | dev-thanh-tryon-qr | S23 QR button wording
+
+- Changed apps/storefront/src/app/designs/new/personal-tryon.tsx to use “Download via QR” as the visible and accessible button name. Added “Tải qua mã QR” in packages/auth/src/vi-dictionary.ts. Updated this build log.
+- Storefront build passed. Local Chrome verified both languages beside retry at 1440, 1280 and 1024px and hidden at 360px with direct download visible. Supabase MCP target verified, demo sign-in, workspace read and sign-out. Used fixture images, stopped localhost. No n8n, AI, Realtime transfer or deployment. Physical phone check remains open.
+
+## 2026-12-24 15:38 +07:00 | Thanh / Codex | dev-thanh-tryon-qr | Gold QR button
+
+- Updated apps/storefront/src/app/globals.css to use brand gold, a darker hover shade and bold navy text for the desktop QR button. Recorded the checks in this log.
+- Storefront build passed. Local Chrome verified English and Vietnamese at 1440, 1280 and 1024px, hidden QR at 360px and direct download visible. Navy contrast was 8.36:1 on gold and 6.78:1 on hover. Verified Supabase target via MCP, used demo sign-in, workspace read and sign-out with fixture images, then stopped localhost. No AI, n8n, Realtime transfer or deployment. Physical phone check remains open.
+
+## 2026-12-24 15:50 +07:00 | Thanh / Codex | dev-thanh-mockup-alignment | S20 to S22 work shirt chest placement
+
+- Branched from updated dev cdafbecc. Reproduced collar overlap on the black two-pocket work shirt with a 70 mm square at X 320, Y 15. Missing landmarks caused fallback to the turntable projection.
+- Calibrated the front in `apps/storefront/public/design-templates/ppe-top-spin-v1/model.json` and matched all 12 front photos in `apps/storefront/src/lib/design-preview/flat-landmarks.json`. The fifth reference on this style is the top of the chest pockets. `tests/design-model-3d.test.mjs` checks clearance and reverse mapping. Updated T05-7 in `docs/build/development-plan.md` and recorded evidence here.
+- Regression failed before the fix. All 48 targeted design checks and Storefront build passed. Local Chrome at 720px showed the print move from [422,126]–[461,165] to [457,149]–[513,201], clear of collar and pocket. Checked four material combinations across black, navy and white, both chest positions, 12 frame calculations, approval PDF download and return to Design. A separate drag in 3D returned X 329.747, Y 24.04 with the original 70 × 70 mm size.
+- Supabase MCP target and read-only catalogue check, demo sign-ins, localhost reads and sign-outs. Stopped local servers. No saved design, Storage upload, migration, n8n, AI or deployment. Back and other styles unchanged. Recheck if photos or mesh change.
+
+## 2026-12-24 16:14 +07:00 | Thanh / Codex | dev-thanh-qr-multi-scan | Multiple downloads from one S23 QR
+
+The same QR stays visible through scans until the dialog closes or the original two minutes expire. Anyone with the code during that window can download the displayed preview.
+
+| File | Change |
+|---|---|
+| `apps/storefront/src/lib/preview-transfer.ts` | Keep the sender open, reuse the encrypted PNG, and repeat the broadcast for phones joining mid-transfer. |
+| `apps/storefront/src/app/designs/new/preview-qr.tsx` | Explain multiple scans and how to stop sharing. |
+| `apps/storefront/src/app/try-on-download/page.tsx` | Release the previous preview and receive a new scan when a scanner reuses a tab. |
+| `packages/auth/src/vi-dictionary.ts` | Translate sharing guidance and remove the two obsolete status messages. |
+| `tests/design-tryon-http.test.mjs` | Check simultaneous and later scans, unchanged QR, complete files and original expiry. |
+| `docs/build/development-plan.md` | Update T05-8 with the shared QR lifetime. |
+| `docs/build/build-log.md` | Record the changes and checks. |
+
+- Reproduced the sending message in the failing regression. Storefront build and 4/4 S23 tests passed. One initial browser run timed out at 22 seconds. Retest exposed same-tab reuse, now handled. Final local Chrome run decoded one QR and matched four 755,221-byte downloads across three mobile contexts including concurrent scans. Verified the QR and text stayed unchanged. Another 122,331-byte preview downloaded correctly in a reused tab. Closing the dialog disconnected the sender.
+- Supabase MCP verified the project. Local demo sessions and workspace reads, encrypted Realtime broadcasts with synthetic fixtures. Signed out and stopped localhost. No Storage, database schema change, n8n, AI generation or deployment. Physical phone verification on HTTPS remains open.
+
+## 2026-12-24 16:23 +07:00 — Thanh — dev-thanh-pocket-zones — Fit both work shirt pockets
+
+Owner requested separate exclusions for each material and colour of WL-WORK-104. Only the two stock front pocket rectangles are refined. Staff changes, other garments, the placket and previously saved checkout snapshots retain their rules.
+
+| File | Change |
+|---|---|
+| `packages/domain/design/work-shirt-pockets.json` | Trace both pocket seams from each of 12 calibrated front photos in millimetres from the top centre. |
+| `packages/domain/design/model.ts` | Resolve the selected photo's pockets and return the validated exclusions for checkout. |
+| `apps/storefront/src/app/designs/new/workspace.tsx` | Use the same outlines for red guides, drag masks and placement checks. |
+| `apps/storefront/src/lib/design-server.ts` | Save the validated exclusions with each new design version. |
+| `tests/design-shapes.test.mjs` | Check both pockets on all variants, edge contact, clear space, the placket and fallbacks. |
+| `docs/build/development-plan.md` | Record the T05-9 photo-specific decision. |
+| `docs/build/build-log.md` | Record verification and remaining work. |
+
+- Storefront production build and 166/166 design and order tests passed. Compared the traces against all 12 photos. Local Chrome checked the Design SVG against both outlines and the unchanged placket for all four fabrics while switching between Black, Navy and White. Checked screenshots of the black shirts.
+- Verified the connected Supabase project and read the published v18 catalog rules. Used localhost demo sessions, signed out and stopped the server. No catalog writes, saved designs, orders, n8n, AI generation or deployment. Review and release pending. Replacement images use the S19 defaults until traced.
+
+## 2026-12-24 17:22 +07:00 | Ngọc Anh / Claude | dev-ngocanh-contract-text | Contract cancellation clause and company contact (BUG-73, BUG-74)
+
+Requested by Ngọc Anh: correct the contract text and regenerate the unsigned contracts. Signed contracts stay unchanged (MFG-09 BR-002).
+
+| File | Change |
+|---|---|
+| `packages/domain/company-contacts.ts` | Shared read and display of the S49 contacts, moved from the Storefront. |
+| `apps/storefront/src/lib/company-contacts.ts` | Use the shared module; same behavior. |
+| `apps/staff/src/lib/contract-pdf.ts`, `contract-terms.ts`, `contract-templates.ts`, `order-operations.ts` | Party B address and phone come from System configuration and are saved in the contract snapshot. |
+| `supabase/migrations/20261224102124_contract_cancellation_clause.sql` | New version of the four Active templates: fees already incurred are charged (MFG-06 BR-013). |
+| `docs/build/contract-templates/*.txt` | Source text of the new clause (13.1 business, 8.1 individual). |
+| `tests/contract-pdf.test.mjs`, `contract-regeneration.test.mjs`, `contract-template.test.mjs` | Cover the configured seller details and the new clause. |
+| `docs/build/development-plan.md`, `docs/build/build-log.md` | Record status and evidence. |
+
+- Typecheck and both production builds passed. All 614 tests passed, run in two parallel halves; two `copilot-workflow` tests first hit their 300 ms script limit under load and passed 7/7 twice when that file ran alone. Four watermarked previews checked for the new clause, address and phone.
+- Shared database (`weavelink-database`): migration applied through the Supabase MCP. Through the local Staff app as the demo Sales Admin, SO-2026-0055 (version 6) and SO-2026-0062 (version 2) were regenerated; the PDFs match their stored SHA-256 and the prior versions are Superseded. Three Customer account names were also changed at the member's request (no orders attached).
+- SO-2026-0065 was refused (ORDER_ACTION_NOT_ALLOWED: sample required, none approved). SO-2026-0022, 0029 and 0047 hold old Ready contracts on orders past the contract step, so they were left alone.
+- No n8n, AI or email usage. Remaining: review and merge; until the release, Production generates the new clause with the old address. Order emails, the activation email and the Dony AI fallback (with its n8n workflow) still show the old contact. The team should confirm whether the F5/2B address, listed by Google Maps as a branch, belongs in contracts.
+
+## 2026-12-24 17:31 +07:00 | Ngọc Anh / Claude | dev-ngocanh-contract-text | Company contact in emails (BUG-74)
+
+| File | Change |
+|---|---|
+| `packages/domain/orders/emails.ts` | The footer of both order emails reads address and phone from System configuration. |
+| `supabase/templates/customer-activation.html` | Correct the fixed address and phone in the footer. |
+| `packages/domain/company-contacts.ts` | Comment only: also used by the order emails. |
+| `tests/order-emails.test.mjs` | Check the configured contact and its escaping. |
+| `docs/build/development-plan.md`, `docs/build/build-log.md` | Record status and evidence. |
+
+- Rendered the order placed, delivered and activation emails locally: all show the current address and phone, none the old ones. Typecheck, both builds and all tests passed. No email was sent and the database was not changed.
+- Remaining: paste the activation template into Supabase (`supabase/templates/README.vi.md`); review and merge. The Dony AI fallback was left alone (not requested).
+
+## 2026-12-24 23:48 +07:00 | Codex | dev | Dony AI triage and repair plan
+
+- Fast-forwarded dev to 92a127f6, launched Storefront with npm run dev:storefront and opened localhost:3000/catalog. Catalog returned HTTP 200.
+- Read-only n8n MCP review verified both published Copilot definitions. Local configuration selects Local test and enables policy retrieval. Local test uses Pinecone and a policy LLM chain with GPT-6 Luna text nodes. The main workflow has no policy retrieval lane. The screenshot's exact cause has not been reproduced.
+- Changed development-plan.md to record the R10 sequence for policy diagnosis, an AI Agent node, catalog choices, model evaluation and localhost acceptance. Updated this log with the checks and remaining work. No workflow executions, model calls, source changes or deployment.
+
+## 2026-12-25 | Codex | dev | Dony policy PDF
+
+- Created output/pdf/Dony-Shopping-Guide-WeaveLink-EN.pdf as a 12-page searchable English reference for Pinecone, citing WeaveLink specifications, contract templates and Dony public policies. Verified page count, extracted titles and the shipping fallback, and rendered the shipping page. No Pinecone upload, n8n run or model calls.
+
+## 2026-12-25 | Codex | dev | Local Copilot execution capture
+
+- Enabled successful and failed production-webhook execution recording on the published Catalogue Copilot Local test workflow and verified its active settings through MCP. Updated the portable JSON and SDK node parameters to match the live workflow. The n8n dashboard showed 10 trial days left and 194/1,000 executions used. Current applicable AI credit could not be verified, so no question was submitted and no execution was consumed. The shipping node trace is pending.
+
+## 2026-12-25 | Codex | dev | Local shipping policy trace
+
+- With owner-confirmed USD 0.30 trial AI credit and purchased credit, sent one signed-in localhost policy request using a synthetic Customer and signed out. Storefront HTTP 200 route policy returned a cited answer. n8n Local test execution 200 succeeded in 6.13 seconds. Pinecone retrieval, excerpt preparation, policy answer and citation validation ran. The prior fallback did not reproduce. One execution consumed; exact provider charge unknown. No workflow or application changes.
+
+## 2026-12-25 | Codex | Production | Dony AI policy rollout
+
+- Set Production MFG04_POLICY_RAG_ENABLED=true and pointed MFG04_AI_URL to the published group-b-final Local test webhook. Retained the existing protected webhook secret and verified acceptance through the live request. Redeployed the same main commit 087560a2 as dpl_4vDSWehNtT9UmQuzhLAXgnND4Br1, Ready and assigned to the Storefront production domain.
+- Sent one signed-in policy request through Production and signed out. HTTP 200, route policy, cited answer. n8n Local test execution 201 succeeded in 5.29 seconds. Vercel returned no runtime log for the request ID. One n8n execution consumed, exact AI charge unknown. No application code changes.
+
+## 2026-12-25 | Codex | dev | English Dony Shopping Guide
+
+- Created output/documents/Dony-Shopping-Guide-EN.docx from the approved customer-facing order and catalog requirements. Verified the Production home, Catalog and Contact pages returned HTTP 200. Reopened the generated Word file, verified its paragraph structure and checked the requested terminology exclusions. The packaged visual renderer could not run because LibreOffice was unavailable. No authenticated storefront, Pinecone, n8n or AI calls.
+
+## 2026-12-25 | Codex | dev | Dony guide Pinecone upload draft
+
+- Created and validated an inactive five-node n8n workflow. It uses English text extracted from the Word guide, source metadata, OpenAI text-embedding-3-small and the existing policy index with namespace clearing disabled. Saved credential-free portable JSON and SDK. No executions or vector writes. Next gate is identifying the old document vector IDs.
+
+## 2026-12-25 | AK / Codex | dev-ak-dony-ai | Product guidance and policy Agent draft
+
+- Branched from updated dev 92a127f6. Added Published category and product choices with prefilling for fabric, sizing and printing in copilot.tsx. Added sanitized reason logs in copilot.ts. Added the isolated Policy Agent Test JSON and SDK, validated the 30-node n8n draft and verified that the WeaveLink OpenAI credential lists GPT-5.4 mini. The draft binds that credential to four text nodes. Kept the existing Local test portable embedding and retrieval defaults explicit for compatibility.
+- Storefront typecheck and 31 Copilot tests passed. Local browser used the real Published catalog and a stub Copilot endpoint to verify category, product, editable prefill, and context ID. Policy verifier fixtures passed for valid citations, invalid citations, insufficient evidence and provider failure. The draft retains the existing routing layout, where multi-lane exits prevent collapsing all the routing nodes into a single valid group. No live workflow runs, provider spend or Production changes in this slice. Actual Agent tool execution, bilingual responses and latency remain to be verified once the test webhook and trial allowance are confirmed.
+- Storefront production build completed successfully, including generation of 46 pages.
+
+## 2026-12-25 | Codex | dev | English guide upload and retrieval check
+
+- Enabled manual run capture and synchronized both upload workflow backups. Executed upload once (202); Pinecone insertion succeeded. A single signed-in localhost policy request produced execution 203. The trace includes text from the new English guide and the older Vietnamese guide. The answer returned the correct VND 30,000 fallback but incorrectly denied automatic receipt confirmation after three calendar days of verified delivery. No deletions or repeated inserts. Two n8n runs, exact provider usage unknown.
+
+## 2026-12-25 | AK / Codex | dev-ak-dony-ai | Live policy Agent localhost trace
+
+- n8n dashboard before testing: 10 trial days left and 197/1,000 executions used. Published only the isolated Policy Agent Test webhook. Storefront localhost targeted it through process-scoped configuration. Used the synthetic Customer and signed out.
+- Execution 204 returned the expected fallback. The isolated embedding credential received OpenAI 429 (no credits). Rebound the isolated embedding node to the WeaveLink OpenAI credential already used by the text models. Updated retrieval-failure classification and synchronized the portable SDK and inactive JSON without credential bindings.
+- Retried once. Execution 205 succeeded in 9.675 seconds; localhost returned HTTP 200 in 12.324 seconds. Pinecone prepared four excerpts, the Agent invoked Approved policy excerpts, and the verifier accepted source 4. The two text calls consumed 1,279 tokens (1,043 input and 236 output). Embedding usage and exact charge unknown. The answer described production, transit and receipt but omitted the shipping fee and contained Russian and Armenian fragments. Two n8n executions. No Production changes.
+
+## 2026-12-25 | Codex | Local | Receipt policy retest after Pinecone cleanup
+
+- After the owner reported completing removal of the old Vietnamese records, submitted one signed-in localhost receipt-policy question and signed out. Isolated Policy Agent Test execution 206 completed. Four retrieved excerpts contained neither the three-calendar-day rule nor the prior Vietnamese guide wording. Agent answer was empty and verification returned insufficient_evidence. Storefront HTTP 200 showed the Vietnamese fallback. One execution, provider usage unknown. No workflow or application changes in this retest.
+
+## 2026-12-25 | Codex | dev-ak-dony-ai | Targeted receipt policy retrieval
+
+- Published the isolated Policy Agent Test workflow with an English query for automatic receipt questions, wider Pinecone search for that intent and evidence ranking before choosing four excerpts. Synchronized its portable JSON and SDK. SDK validation passed.
+- One signed-in localhost policy request returned HTTP 200 and the correct three-calendar-day rule from verified delivery. n8n execution 207 succeeded in 6.761 seconds, with the English guide excerpt retrieved and cited. Signed out. One workflow execution, exact AI charge unknown. No Production changes.
+
+## 2026-12-24 22:47 +07:00 | Thanh / Codex | dev-thanh-booth-frames | S23 Booth Moments
+
+| File | Change |
+|---|---|
+| `apps/storefront/src/app/designs/new/personal-tryon.tsx` | Open Booth Moments from the displayed result on desktop and mobile. Keep the plain download icon. |
+| `apps/storefront/src/app/designs/new/booth-frame.ts` | Draw Heritage, Petal, Analog and Wave with Group B / WeaveLink branding and a localized thank-you around the full photo. |
+| `apps/storefront/src/app/designs/new/booth-moments.tsx` | Preview and download the selected in-memory PNG, optionally without a frame. Reuse the desktop QR dialog for the same image. |
+| `apps/storefront/src/app/globals.css` | Fit the controls and frame picker to desktop, narrow phones and landscape touch screens. |
+| `packages/auth/src/vi-dictionary.ts` | Translate the picker and download controls. |
+| `tests/design-tryon-http.test.mjs` | Check the photo bounds, proportions, branding and both languages. |
+| `docs/build/development-plan.md` | Update T05-8 and the physical phone check. |
+| `docs/build/build-log.md` | Record the changes and local checks. |
+
+- Storefront production build including TypeScript passed. All 141 design tests and git diff --check passed.
+- Chrome on localhost used the synthetic model preset and isolated database, AI and Realtime fixtures. Checked English and Vietnamese, 320–1440 px including touch landscape, four mobile PNG downloads, rapid changes, no frame, Show original, Escape and the selected PNG URL read by the QR sender. Changing frames made no additional try-on requests.
+- No live Supabase, n8n, AI credit or deployment. Remaining work includes an actual phone download and scan on reachable HTTPS, review and release.
+
+## 2026-12-24 22:49 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Desktop QR only in Booth Moments
+
+- `apps/storefront/src/app/designs/new/booth-moments.tsx` makes QR the primary desktop action and disables it when the relay is unconfigured. `apps/storefront/src/app/globals.css` shows one action per layout. The separate plain download icon is unchanged.
+- `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records the checks.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Chrome on localhost showed only QR at 761, 1024 and 1440 px and only direct download at 760 px and touch widths 390, 844 and 1024 px. Verified the selected Analog image at the simulated QR sender and downloaded Petal on emulated mobile.
+- Isolated fixtures only. No live Supabase, n8n, AI or deployment. Physical phone verification and release remain pending.
+
+## 2026-12-24 22:52 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Vietnamese booth captions
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` shortens the Vietnamese thank-you to “Cảm ơn bạn đã trải nghiệm booth!” and uses the storefront's upright typeface with room for accents across all four frames. English styling is unchanged.
+- `tests/design-tryon-http.test.mjs` checks the complete caption in both languages. `docs/build/build-log.md` records the verification.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Downloaded all four Vietnamese PNGs using Chrome on localhost with synthetic fixtures. Inspected the captions and checked that each line uses upright type and fits without horizontal compression.
+- No live Supabase, n8n, AI or deployment. Physical phone verification and release remain pending.
+
+## 2026-12-24 22:57 +07:00 | Thanh / Codex | dev-thanh-booth-frames | New booth artwork and typography
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` replaces the four earlier designs with Cherry, Cosmic, Pop and Luna. Each uses different lettering and original canvas decorations. Both thank-you messages and the full photo aspect ratio are preserved.
+- `apps/storefront/src/app/designs/new/booth-moments.tsx` loads Lobster, Coiny, Bungee and Playfair Display through Next.js and waits for the fonts before drawing the thumbnails or export.
+- `tests/design-tryon-http.test.mjs` covers the new canvas operations with the existing copy and geometry assertions. `docs/build/build-log.md` records verification.
+- The first build could not reach Google Fonts. The network-enabled build and subsequent Storefront build passed, along with 141/141 design tests and git diff --check. On localhost, inspected English and Vietnamese PNGs with a synthetic model, refined the spacing and rechecked all four Vietnamese downloads, the four distinct heading fonts, desktop QR with a simulated receiver and direct downloads on touch layouts.
+- No live Supabase, n8n, AI generation or deployment. Physical phone checks, review and release remain pending.
+
+## 2026-12-24 23:08 +07:00 | Thanh / Codex | dev-thanh-booth-frames | VJCBI booth frame
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` adds the fifth frame with a purple mortarboard, gold tassel, diploma, connected stars and VJCBI lettering inspired by the supplied reference.
+- `apps/storefront/src/app/designs/new/booth-moments.tsx` reuses Lobster for VJCBI. `apps/storefront/src/app/globals.css` fits all five choices on desktop and touch screens.
+- `tests/design-tryon-http.test.mjs` checks the VJCBI text. `docs/build/development-plan.md` lists the five choices in T05-8. `docs/build/build-log.md` records the checks.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Local Chrome checked the English desktop QR source with a simulated receiver and Vietnamese mobile PNG download, including layout checks from 320 to 1440 px. A separate export of the artwork with the photo area cleared passed the alpha check. It is outside the repo.
+- No live Supabase, n8n, AI generation or deployment. Physical phone verification and release remain pending.
+
+## 2026-12-24 23:13 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Campus booth frame
+
+- `apps/storefront/public/brand/vjcbi.png` contains the supplied bilingual banner. `apps/storefront/public/brand/vjcbi-campus.png` supplies the building in the lower corner. Both files match the original uploads.
+- `apps/storefront/src/app/designs/new/booth-frame.ts` adds Campus with blue curves, white stars and a red WeaveLink badge. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads both assets for the preview and export. `apps/storefront/src/app/globals.css` fits six choices on desktop and touch layouts.
+- `tests/design-tryon-http.test.mjs` checks the image layers and fallback name. `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records the checks.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Local Chrome checked the desktop QR source with a simulated receiver, downloaded the Vietnamese PNG, and checked six choices at widths from 320 to 1440 px. A separate 1185 × 2010 PNG outside the repo passed center transparency and opaque border checks.
+- Synthetic local fixtures only. No live Supabase, n8n, AI generation or deployment. Physical phone checks, review and release remain pending.
+
+## 2026-12-24 23:17 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Campus and VJCBI frame details
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` fills the lower right Campus corner with the red from the left and centers GROUP B alone on the purple badge. `apps/storefront/src/app/designs/new/booth-moments.tsx` no longer loads the building image. The supplied file remains untouched.
+- `tests/design-tryon-http.test.mjs` checks the standalone badge and the two remaining Campus image layers. `docs/build/build-log.md` records verification.
+- Storefront production build and 5/5 S23 tests passed. Downloaded both samples using synthetic fixtures in Chrome on localhost. Verified the red corner pixel (#cc1327) and the clear center of both separate PNG overlays. No live services, AI generation or deployment. Physical phone verification and release remain pending.
+
+## 2026-12-24 23:22 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Redesign the four non-school frames
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` replaces Cherry, Cosmic, Pop and Luna with Muse, Film, Cobalt and Sumi. Each uses its own margins and keeps the complete photo. `apps/storefront/src/app/designs/new/booth-moments.tsx` maps the new typefaces and keeps the school font.
+- `docs/build/development-plan.md` updates the six choices in T05-8. `docs/build/build-log.md` records the checks.
+- The first build could not reach Google Fonts. A network-enabled build fetched the fonts. The final Storefront production build, 141/141 design tests and git diff --check passed.
+- On localhost with synthetic fixtures, inspected English and Vietnamese downloads and verified the VJCBI and Campus PNGs matched the previous samples byte for byte. Chrome checked the selected Cobalt QR source with a simulated receiver and direct download on touch layouts. Verified center transparency and opaque corners for all four separate overlays outside the repo.
+- No live Supabase, n8n, AI generation or deployment. Physical phone checks, review and release remain pending.
+
+## 2026-12-24 23:25 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Campus logo only
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` centers the supplied VJCBI wordmark in a smaller white header and uses only VJCBI as fallback. `tests/design-tryon-http.test.mjs` checks the crop, centering, proportions and fallback. `docs/build/build-log.md` records the checks.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Local Chrome checked the desktop QR source with a simulated receiver and the mobile download across 320–1440 px layouts. Verified the center of the standalone PNG is transparent and the pixels below the header match the previous export.
+- Synthetic fixtures only. No live services, AI or deployment. Physical phone verification and release remain pending.
+
+## 2026-12-24 23:27 +07:00 | Thanh / Codex | dev-thanh-booth-frames | VJCBI round badge
+
+- `apps/storefront/public/brand/vjcbi-round.png` preserves the supplied PNG byte for byte. `apps/storefront/src/app/designs/new/booth-moments.tsx` selects the matching school logo for each thumbnail and export. `apps/storefront/src/app/designs/new/booth-frame.ts` draws the round badge in the upper left of the purple frame and keeps the illustrated cap as fallback.
+- `tests/design-tryon-http.test.mjs` checks the badge layer, proportions and position. `docs/build/build-log.md` records the results.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Local Chrome checked the desktop QR source with a simulated receiver and Vietnamese mobile download. Verified that Campus stayed byte-identical and the separate transparent VJCBI overlay kept the same pixels below the header.
+- Synthetic local fixtures only. No live services, AI generation or deployment. Physical phone verification and release remain pending.
+
+## 2026-12-24 23:35 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Illustrated booth collection
+
+- Used Photo Time and Life4cuts for visual references. One original image generation supplies the four backgrounds in `apps/storefront/public/brand/booth-illustrations.webp`. `apps/storefront/src/app/designs/new/booth-frame.ts` draws Azure, Denim, Flora and Lune with localized captions. Denim rounds the corners and Lune masks the upper corners under an arch. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads the shared sheet and the matching fonts for previews and exports.
+- `tests/design-tryon-http.test.mjs` checks the tile for each frame and the layer order. `docs/build/development-plan.md` lists the current choices. `docs/build/build-log.md` records this check.
+- Storefront production build, 141/141 design tests and git diff --check passed. Local Chrome verified four EN and VI mobile PNG downloads, the desktop QR source with a simulated receiver, and touch/desktop behavior from 390 to 1440 px. Both school exports matched the previous files byte for byte. Four standalone VI transparent overlays passed center and corner alpha checks outside the repository.
+- Synthetic try-on only. No live try-on, Supabase, n8n or deployment. Physical phone download and real QR scan remain open.
+
+## 2026-12-24 23:36 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Campus upper corner
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` reuses the Campus footer red for the upper-right accent. `docs/build/build-log.md` records verification.
+- Storefront production build and all five S23 tests passed. Local Chrome verified the thumbnail and mobile PNG using a synthetic fixture. Only pixels in the upper-right corner differed from the previous Campus export.
+- No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-24 23:41 +07:00 | Thanh / Codex | dev-thanh-booth-frames | New Year 2027 booth frame
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` draws the cream and red 2027 print with fireworks and an EN/VI greeting. `apps/storefront/src/app/designs/new/booth-moments.tsx` uses the existing Fraunces face and exports weavelink-new-year.png. `apps/storefront/src/app/globals.css` accommodates the featured first choice and six existing options.
+- `tests/design-tryon-http.test.mjs` covers both greetings and the year. `docs/build/development-plan.md` records seven choices. `docs/build/build-log.md` records verification.
+- Production storefront build, 5/5 S23 tests and git diff --check passed. Local Chrome checked EN desktop QR with a simulated receiver, VI mobile PNG and layout from 320 to 1440 px. The six previous downloads matched their reference PNGs byte for byte. A standalone VI overlay outside the repo passed center and corner alpha checks.
+- Synthetic local fixtures only. No live services or deployment. Physical phone verification remains open. The featured year is fixed for this edition.
+
+## 2026-12-24 23:44 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Midnight silver New Year
+
+- `apps/storefront/public/brand/booth-new-year.webp` contains one original generated backdrop. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads it for the picker and export. `apps/storefront/src/app/designs/new/booth-frame.ts` keeps the header and footer proportional, adapts the sides to the photo, and draws the localized captions and fallback year.
+- `tests/design-tryon-http.test.mjs` checks the artwork layers, aspect ratios and year fallback for portrait and landscape inputs. `docs/build/build-log.md` records this change.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Local Chrome checked EN desktop QR with a simulated receiver, VI mobile download, 320–1440 px layouts and standalone overlay transparency. All six other PNGs matched their previous samples byte for byte.
+- One image generation for the artwork. Synthetic fixtures only, no live try-on, Supabase, n8n or deployment. Physical phone verification remains open.
+
+## 2026-12-24 23:51 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Chrome year alignment and four fashion prints
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` levels and centers just the chrome numerals over the localized greeting. It preserves the aspect ratio of the decorative ends across five prints and fits captions between the accessories. `apps/storefront/public/brand/booth-illustrations.webp` replaces the four backgrounds with pool pearls, silver denim, silk orchids and opalescent planets. `apps/storefront/src/app/designs/new/booth-moments.tsx` drops two unused font loads.
+- `tests/design-tryon-http.test.mjs` covers header, side and footer draws with portrait and landscape fixtures. `docs/build/build-log.md` records the results.
+- Storefront production build, 141/141 design tests and git diff --check passed. Local Chrome verified the English Lune QR source with a simulated receiver, Vietnamese downloads, and five standalone overlays with transparent centers. Both school PNGs matched their prior downloads byte for byte.
+- One original generated artwork sheet. Synthetic fixtures only. No live try-on, Supabase, n8n or deployment. Physical phone verification remains open.
+
+## 2026-12-24 23:58 +07:00 | Thanh / Codex | dev-thanh-booth-frames | DONY kangaroo booth frame
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` adds a DONY print with the home page's navy, blue and yellow thread, stitched edging and localized thanks. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads the existing DONY mark and thumbs-up kangaroo for thumbnails and exports. `apps/storefront/src/app/globals.css` pairs DONY with New Year and fits eight options in landscape.
+- `tests/design-tryon-http.test.mjs` covers the fallback name, mark and mascot placement, proportions and layering. `docs/build/development-plan.md` lists eight choices. `docs/build/build-log.md` records verification.
+- Storefront production build, 141/141 design tests and git diff --check passed. Local Chrome checked 320–1440 px layouts, EN desktop QR with a simulated receiver, VI mobile download and the standalone overlay's transparency. The other seven downloads matched their reference files byte for byte.
+- Synthetic fixtures and existing artwork only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:02 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Centered DONY frame header
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` centers WeaveLink above DONY and Group B, replacing the square badge and cross. `apps/storefront/src/app/designs/new/booth-moments.tsx` skips the unused badge load. `tests/design-tryon-http.test.mjs` verifies both lines share a center and the mascot follows the photo. `docs/build/build-log.md` records the checks.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Local Chrome verified the EN desktop QR source with a simulated receiver, VI mobile PNG and overlay transparency. Pixels below the header and all seven other downloads matched the prior samples.
+- Synthetic fixtures only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:05 +07:00 | Thanh / Codex | dev-thanh-booth-frames | DONY shirt buttons
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` replaces the two header glints with gold four-hole shirt buttons sewn with blue thread. `docs/build/build-log.md` records the checks.
+- Storefront production build and 5/5 S23 tests passed. Local Chrome verified VI download, EN desktop QR with a simulated receiver, and transparent overlay export. Pixel differences were confined to the two button areas. All seven other frame downloads were unchanged.
+- Synthetic fixtures only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:08 +07:00 | Thanh / Codex | dev-thanh-booth-frames | DONY side buttons
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` restores the header glints and places three smaller gold shirt buttons on each vertical border at 20%, 50% and 80% of the photo height. `docs/build/build-log.md` records the checks.
+- Storefront production build and 5/5 S23 tests passed. Local Chrome verified the mobile PNG, transparent overlay and desktop QR source with a simulated receiver. Comparing the export with the pre-button sample found changes only in the six side regions. The other seven frame downloads matched their references.
+- Synthetic fixtures only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:11 +07:00 | Thanh / Codex | dev-thanh-booth-frames | DONY polo placket
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` groups two pearl buttons on a navy placket along the right seam, darkens the blue surround, removes the side flourishes and softens the stitching. `docs/build/build-log.md` records verification.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Local Chrome verified VI PNG download, overlay transparency and EN desktop QR with a simulated receiver. The portrait interior matched the previous export and all seven other PNGs matched their reference files.
+- Synthetic fixtures only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:15 +07:00 | Thanh / Codex | dev-thanh-booth-frames | DONY embroidered polo print
+
+- `apps/storefront/public/brand/booth-dony.webp` contains an original generated piqué polo backdrop with a ribbed collar, embroidered wordmark, pearl buttons and striped hem. `apps/storefront/src/app/designs/new/booth-frame.ts` fits it around the portrait, adds the existing kangaroo and draws the localized caption. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads both assets for the thumbnail and export.
+- `tests/design-tryon-http.test.mjs` checks the layer order and proportions of the collar, buttons, hem and mascot on 2:3 and 3:2 fixtures. `docs/build/build-log.md` records the checks.
+- Storefront production build, 5/5 S23 tests and git diff --check passed. Local Chrome checked portrait and landscape previews, VI mobile PNG, transparent overlay and EN desktop QR with a simulated receiver. All seven other downloads matched their previous samples byte for byte.
+- One generated artwork. Synthetic try-on fixtures only. No live try-on, Supabase, n8n or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:21 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Separate DONY and Polo frames
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` restores the original six-button DONY design and adds Polo with plain mirrored seams, an embroidered collar, a wider photo and the heart pose above the hem. `apps/storefront/public/brand/booth-heart.webp` contains the new transparent mascot pose adapted from the showroom kangaroo. `apps/storefront/src/app/designs/new/booth-moments.tsx` maps the artwork and download names. `apps/storefront/src/app/globals.css` fits the nine choices in three columns.
+- `tests/design-tryon-http.test.mjs` checks both designs and their layer ordering. `docs/build/development-plan.md` lists both frames. `docs/build/build-log.md` records the checks.
+- Storefront production build, 141/141 design tests and git diff --check passed. Local Chrome checked 320–1440 px layouts, EN desktop Polo QR with a simulated receiver, VI PNG downloads and the center transparency of both standalone overlays. DONY matched the six-button reference byte for byte. The other seven frames matched their prior downloads.
+- One image generation for the mascot. Local synthetic try-on only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:30 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Four featured frames
+
+- `apps/storefront/src/app/designs/new/booth-moments.tsx` offers DONY by default, Polo, Campus, VJCBI and the existing No frame option. It skips the unused artwork and font for the five hidden designs. `apps/storefront/src/app/globals.css` arranges the four previews in two columns.
+- `docs/build/development-plan.md` records the selection in T05-8. `docs/build/build-log.md` records verification.
+- Storefront production build, 141/141 design tests and git diff --check passed. Chrome on localhost at 320–1440 px verified the four choices, the unframed download link, desktop QR with a simulated receiver and mobile downloads. All four Vietnamese PNGs matched their previous exports byte for byte. The hidden frame backgrounds were not requested.
+- Local synthetic try-on only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:40 +07:00 | Thanh / Codex | dev-thanh-booth-frames | New Year 2027 and five everyday frames
+
+- `apps/storefront/public/brand/booth-2027.webp` adds the festive red and gold artwork. `apps/storefront/public/brand/booth-postcards.webp` supplies the Amalfi, Tennis, Vinyl and Sakura backgrounds.
+- `apps/storefront/src/app/designs/new/booth-frame.ts` renders those five designs and the Flight ticket, including bilingual lettering. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads the new assets and shares the ten-frame list. `apps/storefront/src/app/globals.css` fits the choices in two desktop columns or two phone rows.
+- `tests/design-tryon-http.test.mjs` checks the new artwork, centered New Year greeting and ticket. `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records verification.
+- Storefront production build, 141/141 design tests and git diff --check passed. Local Chrome at 320–1440 px checked the English and Vietnamese previews, desktop New Year QR with a simulated receiver, all ten Vietnamese PNG downloads and No frame. DONY, Polo, Campus and VJCBI matched their earlier downloads byte for byte.
+- Two artwork generations. Synthetic local try-on only. No live transfer, n8n or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:42 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Six selected booth frames
+
+- `apps/storefront/src/app/designs/new/booth-moments.tsx` keeps New Year and Sakura alongside DONY, Polo, Campus and VJCBI. The remaining four templates are hidden. `apps/storefront/src/app/globals.css` fits the choices in three columns and two rows.
+- `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records the checks.
+- Storefront production build, focused S23 booth test and git diff --check passed. Local Chrome at 320–1440 px checked the six choices, New Year QR with a simulated receiver, No frame and mobile downloads. All six Vietnamese PNGs matched the previous exports byte for byte.
+- Synthetic try-on only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 00:50 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Jade, Muse, Alps and Hội An
+
+- `apps/storefront/public/brand/booth-collection.webp` contains the four new backgrounds. `apps/storefront/src/app/designs/new/booth-frame.ts` adds their layouts, bilingual captions and proportional corners, and lists the ten selectable frames separately from the hidden templates.
+- `apps/storefront/src/app/designs/new/booth-moments.tsx` loads the artwork and typefaces. `apps/storefront/src/app/globals.css` fits ten choices in two columns on desktop or two rows on phones.
+- `tests/design-tryon-http.test.mjs` checks the selected set, image bounds, coverage and corner proportions. `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records verification.
+- Storefront production build, 142/142 design tests and git diff --check passed. Chrome on localhost at 320–1440 px checked English and Vietnamese previews, Hội An QR with a simulated receiver, No frame and ten mobile PNG downloads. The six earlier PNGs matched their prior exports byte for byte.
+- One artwork generation. Local synthetic try-on only. No live transfer or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:00 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Polo first and four replacement frames
+
+- `apps/storefront/public/brand/booth-collection.webp` supplies Coast, Matcha, Dusk and Club. `apps/storefront/src/app/designs/new/booth-frame.ts` puts Polo before DONY, replaces the four previous layouts and simplifies the artwork scaling. `apps/storefront/src/app/designs/new/booth-moments.tsx` maps the new artwork and fonts.
+- `tests/design-tryon-http.test.mjs` verifies the default, order, coverage and Club header. `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records verification.
+- Storefront production build, 142/142 design tests and git diff --check passed. Local Chrome at 320–1440 px checked Polo as the default on desktop and mobile, English and Vietnamese previews, desktop Polo QR with a simulated receiver, No frame and ten mobile PNG downloads. The six retained designs matched previous downloads byte for byte.
+- One artwork generation. Local synthetic try-on only. No live services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:06 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Hạ Long and Studio
+
+- `apps/storefront/public/brand/booth-bay-studio.webp` supplies Hạ Long and Studio. `apps/storefront/src/app/designs/new/booth-frame.ts` adds their layouts and replaces Coast and Club in the picker while retaining those templates. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads the artwork and maps the fonts.
+- `tests/design-tryon-http.test.mjs` checks the selection and both halves of the new sheet. `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records verification.
+- Storefront production build, 142/142 design tests and git diff --check passed. Local Chrome at 320–1440 px checked English and Vietnamese previews, desktop Hạ Long QR with a simulated receiver, No frame and all ten mobile downloads. The eight retained PNGs matched their previous exports byte for byte.
+- Three generated concept sheets, one used in the app. Synthetic local try-on only. No live transfer or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:11 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Replay booth frame
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` replaces Hạ Long in the picker with Replay, a static music player illustration with a winking headphone mascot. `apps/storefront/src/app/designs/new/booth-moments.tsx` maps the font and keeps the shared image for Studio.
+- `tests/design-tryon-http.test.mjs` checks the new selection. `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records verification.
+- Storefront production build, 142/142 design tests and git diff --check passed. Chrome on localhost at 320–1440 px checked both languages, desktop Replay QR with a simulated receiver, No frame and all ten mobile PNGs. The nine retained downloads matched their earlier exports byte for byte.
+- Synthetic local try-on only. No live transfer or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:16 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Pearl white Replay
+
+- `apps/storefront/public/brand/booth-replay.webp` supplies the white and silver player with the DONY kangaroo wearing headphones. `apps/storefront/src/app/designs/new/booth-frame.ts` fits the photo to the display and draws navy lettering. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads the new artwork and selects the typeface.
+- `tests/design-tryon-http.test.mjs` checks Replay layer order and proportions in portrait and landscape. `docs/build/build-log.md` records verification.
+- Storefront production build, 142/142 design tests and git diff --check passed. Local Chrome at 320–1440 px checked English and Vietnamese previews, desktop Replay QR with a simulated receiver, No frame and ten mobile PNGs. The nine other downloads matched their previous exports byte for byte.
+- Two artwork generations using the project mascot. Synthetic local try-on only. No live transfer or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:19 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Purple Replay
+
+- `apps/storefront/public/brand/booth-replay.webp` uses the supplied purple artwork. `apps/storefront/src/app/designs/new/booth-frame.ts` draws white and lilac lettering with a dark purple fallback. `docs/build/build-log.md` records verification.
+- Storefront production build and 142/142 design tests passed. Chrome on localhost checked both languages, mobile downloads at 390 px and desktop QR with a simulated receiver. The nine other PNGs matched their prior exports byte for byte.
+- Synthetic local try-on only. No external services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:22 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Remove Replay slider
+
+- `apps/storefront/public/brand/booth-replay.webp` removes the slider from the purple player. `docs/build/build-log.md` records the asset edit and checks.
+- Built-in ImageGen prompt — “Remove only the horizontal neon progress bar, its round silver slider and their glow below the heart. Fill their exact area with seamless matching purple texture. Preserve everything else exactly, including the heart, all five buttons, kangaroo, CD, blank display, highlights, canvas size and positions. No text.”
+- Local Chrome at 320–1440 px verified the English and Vietnamese previews, QR with a simulated receiver and mobile PNG exports. Replay has no slider. Nine other exports matched the previous PNGs byte for byte.
+- Synthetic test only. No live transfer or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:27 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Camera Studio and larger Replay caption
+
+- `apps/storefront/public/brand/booth-studio.webp` supplies the instant camera and photographer mascot. `apps/storefront/src/app/designs/new/booth-moments.tsx` loads it in place of the old shared artwork. `apps/storefront/src/app/designs/new/booth-frame.ts` fits Studio to the photo, preserves the ear tip and enlarges both Replay caption lines.
+- `tests/design-tryon-http.test.mjs` checks Studio as standalone artwork for portrait and landscape photos. `docs/build/build-log.md` records verification.
+- Storefront build and 142/142 design tests passed. Local Chrome at 320–1440 px checked English and Vietnamese, desktop Studio QR with a simulated receiver and ten mobile PNGs. Eight unchanged frames matched the previous files byte for byte.
+- One built-in ImageGen run using the existing DONY mascot. Synthetic local try-on, no live transfer or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:30 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Studio 35 mm
+
+- `apps/storefront/public/brand/booth-studio.webp` replaces the cream camera with a film border, light leaks and DONY photographer. `apps/storefront/src/app/designs/new/booth-frame.ts` fits the aperture and moves the caption to the right. `apps/storefront/src/app/designs/new/booth-moments.tsx` selects the script face. `docs/build/build-log.md` records verification.
+- Storefront build and 142/142 design tests passed. Local Chrome at 320–1440 px checked English and Vietnamese, desktop Studio QR with a simulated receiver and ten mobile downloads. Nine other PNGs matched the prior exports byte for byte.
+- One built-in ImageGen run using the existing DONY mascot. Synthetic local try-on only. No live transfer or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:33 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Booth picker order
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` places Replay and Studio immediately after Sakura in both layouts. Polo remains the default. `tests/design-tryon-http.test.mjs` checks the complete order. `docs/build/development-plan.md` aligns T05-8 with the picker and `docs/build/build-log.md` records verification.
+- Storefront production build, 142/142 design tests and git diff --check passed. Local Chrome checked English desktop QR for Replay and Studio with a simulated receiver and Vietnamese mobile downloads. All ten PNGs matched the prior exports by frame name, byte for byte.
+- Local synthetic try-on only. No external services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:37 +07:00 | Thanh / Codex | dev-thanh-booth-frames | VJCBI and LMS picker names
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` names the campus design VJCBI and the purple graduation design LMS. `apps/storefront/src/app/designs/new/booth-moments.tsx` keeps the original logos and fonts associated with the renamed frames. DONY keeps its current name.
+- `tests/design-tryon-http.test.mjs` checks the new names and artwork mappings. `docs/build/development-plan.md` updates T05-8 and `docs/build/build-log.md` records verification.
+- Storefront production build, 142/142 design tests and git diff --check passed. Local Chrome tested desktop QR with a simulated receiver for both renamed frames and verified all ten mobile download filenames and byte-identical PNGs against their previous designs.
+- Local synthetic try-on only. No external services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:39 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Stitch frame name
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` renames the second frame to Stitch while retaining the DONY branding on the image. `apps/storefront/src/app/designs/new/booth-moments.tsx` maps Stitch to its existing font and mascot.
+- `tests/design-tryon-http.test.mjs` checks the renamed frame and its position. `docs/build/development-plan.md` updates T05-8. `docs/build/build-log.md` records verification.
+- Storefront production build and 142/142 design tests passed. Local Chrome checked desktop QR with a simulated receiver and verified all ten mobile filenames, including `weavelink-stitch.png`. All PNGs matched the prior exports byte for byte.
+- Synthetic local try-on only. No external services or deployment. Physical phone verification remains open.
+
+## 2026-12-25 01:43 +07:00 | Thanh / Codex | dev-thanh-booth-frames | Approved Booth Moments set
+
+- Owner confirmed all ten designs and their order. Integrated dev at `1cec8526` with feature commit `a95d18c5`. Preserved both histories in `docs/build/build-log.md`. The 17-file feature diff includes only the picker, renderer, try-on entry point, styles, localization, nine referenced assets, tests and build documentation.
+- Storefront production build, 616/616 repository tests and git diff --check passed after integration. No new provider runs. The previous localhost checks used a synthetic portrait and simulated QR receiver.
+- Submit dev for main review. Physical phone verification on HTTPS remains open.
+
+## 2026-12-25 | NHM / Claude | dev-nhm-booth-basic-frames | Basic photobooth frames
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` adds White, Black, Red and Blue one-colour frames. `booth-moments.tsx` lists their font. `apps/storefront/src/app/globals.css` fits fourteen frames on desktop, phone portrait and landscape. `tests/design-tryon-http.test.mjs` checks the new order. `docs/build/development-plan.md` updates T05-8.
+- Local browser check of the picker at 1280x800, 375x812 and 812x375 with a mascot image as the photo. QR transfer, real try-on output, Vietnamese layout and a physical phone were not checked.
+
+## 2026-12-25 | NHM / Claude | dev-nhm-booth-basic-frames | Frame motifs, Bow, Dots and Meow
+
+- Owner asked for minimal motifs instead of plain colour frames, plus bow, polka dot and cat frames. `booth-frame.ts` draws them on canvas with no new image assets. `booth-moments.tsx`, `vi-dictionary.ts`, `globals.css`, the booth test and T05-8 are updated.
+- Local browser check of all seven new frames and the picker at phone size with a mascot image. Real try-on output, QR transfer and a physical phone were not checked.
+- Follow-up on owner feedback: Bow uses four ribbon shapes on a pink lace mat and Dots drops its red bow. Booth tests (6/6) and typecheck passed. Cat photos for Meow remain open.
+- Bow redrawn after the owner reference (pink ribbons in several sizes). Meow now uses four cat photos supplied by the owner (`public/brand/booth-cat-1..4.webp`); their source and reuse rights are not confirmed.
+- Meow cats are now cut out along hand-traced outlines (local, no external service) with a white die-cut border. Added a Calico frame.
+- Cat cut-outs retraced to the cat only. Meow and Calico gained paw pads, tails, cat face icons and small speech bubbles.
+- Meow lost its tails and most paws, and the Bow and Meow thank-you text moved up. Every frame now exports at one size for a given photo; the try-on is neither cropped nor stretched, so margins differ by frame. New booth size test added.
+- Owner kept eleven frames; Replay, Studio, Matcha and Dusk left the picker (renderer code kept), and Red, Blue and Calico were removed. Every frame exports at 1080x1920 with the thank-you text raised from the bottom edge.
+- Every offered frame now shares Polo's photo window; Stitch, VJCBI, LMS and New Year (Tet 2027) were redesigned, a Hanami frame was added (owner wants new artwork for it), and each frame has its own thank-you typeface.
+- Hanami now uses booth-fuji.jpg, an illustration generated with Canva AI (1080x1920) after the owner asked for Fuji, a pagoda and sakura for a non-commercial class presentation. Service use: Canva image generations and one export.
+- Offered frames now use one fixed photo window whatever the upload shape; the customer can zoom with + / - buttons and drag the photo (mouse or touch) before downloading.
+- Owner feedback: stitched Polo thank-you; Stitch and the original VJCBI and LMS compositions restored (fitted to the fixed window); Hanami artwork raised with its lettering moved below the photo; Dots uses a tight white letter edge.
+- Polo thank-you redrawn as satin embroidery matching the sewn wordmark; zoom buttons moved clear of the preview. Checks: typecheck, booth tests 8/8, localhost view (full build and suite not rerun).
+- Polo thank-you now rendered as padded satin without outline; VJCBI larger mark, badge and outer border; LMS scroll overlaps the frame; New Year goat redrawn; Hanami brand moved above the photo. Checks: typecheck, booth tests, localhost view (full build and suite not rerun).
+- VJCBI back to the original background with logo and brand at the top and trim only around the photo; LMS scroll level with the badge; Hanami brand larger and centred above the photo. Checks: typecheck, booth tests, localhost view.
+- Sakura removed from the picker (eleven frames); slanted lighter Polo script; Stitch thank-you without outline; VJCBI smaller logo and one-line brand; smaller LMS scroll; larger New Year team name; wider Meow name bubble. Full build and test run on this state.
+- Polo thank-you now uses the same plain font as the DONY / GROUP B line; the embroidery renderer was removed. Full build and test rerun.
+- Stitch gold sweep now rises from the bottom-left corner, smaller thank-you, sparkle touching the text removed; VJCBI team name upright and uppercase. Checks: typecheck, booth tests, localhost view (full build and suite not rerun).
+- Icon-only buttons in Storefront, Staff and shared components now use centered SVG icons (packages/auth/src/icon.tsx) instead of text glyphs. Checks: typecheck, build, 618/618 tests, measured offsets on localhost with the built styles (signed-in screens not opened).
+- The cat cut-outs and the Hanami artwork (booth-cat-1..4.webp, booth-fuji.jpg) are kept out of the public repository by owner decision. Without them Meow has no cats and Hanami has a plain gradient background.
+- Owner then asked to include the cat cut-outs and the Hanami artwork; all five images are now committed, superseding the previous entry.
+
+## 2026-12-25 19:24 +07:00 | Thanh / Codex | dev-thanh-polo-embroidery | Polo embroidered caption
+
+- `apps/storefront/src/app/designs/new/booth-moments.tsx` reuses Pacifico for Polo. `apps/storefront/src/app/designs/new/booth-frame.ts` draws both localized lines in raised cream script with satin stitches and a gold underline. `tests/design-tryon-http.test.mjs` checks the caption text, font and thread fill in both languages. `docs/build/build-log.md` records the checks.
+- The new caption check failed on the old renderer. The updated Storefront production build, 618/618 tests and git diff --check passed. Inspected both languages on localhost using the frame renderer, built fonts, original assets and a blank photo. The top 1,533 rows of the Vietnamese 1080×1920 PNG matched the previous export pixel for pixel.
+- The build fetched Google Fonts. No AI try-on, Supabase or n8n runs and no deployment. Physical phone and QR checks remain open.
+- The owner approved the Polo artwork after reviewing both localized exports and requested a merge into `dev`.
+
+## 2026-12-25 19:39 +07:00 | Thanh / Codex | dev-thanh-polo-stitches | Polo satin lettering and gold sweep
+
+- `apps/storefront/public/brand/booth-polo-caption.webp` stores two transparent 600×252 panels (Vietnamese above English). Rendered offline from Pacifico at 3× with stitches oriented across the strokes, padded edges, highlights and a curved gold sweep. Replace the artwork if either caption changes.
+- `apps/storefront/src/app/designs/new/booth-moments.tsx` loads the artwork for the picker and export. `apps/storefront/src/app/designs/new/booth-frame.ts` selects the language panel and retains plain localized script if the image fails. `tests/design-tryon-http.test.mjs` checks both crops, dimensions and placement. `docs/build/build-log.md` records the results.
+- The new crop check failed against the previous renderer. Storefront production build, 618/618 tests and git diff --check passed. Localhost canvas checks used a blank photo, both languages, thumbnails and zoom/pan. The 1080×1920 exports differed from the previous PNGs only in the caption area (x 442–938, y 1537–1773). Verified all four Meow sticker draws with a repeated test asset.
+- Google Fonts used for build. No AI try-on, n8n, Supabase or deployment. Physical phone and QR verification remain open.
+
+## 2026-12-25 19:42 +07:00 | Thanh / Codex | dev-thanh-polo-stitches | Polo caption spacing
+
+- `apps/storefront/src/app/designs/new/booth-frame.ts` lowers the top of the caption by 12 export pixels and scales it to 95% to clear the hem. `tests/design-tryon-http.test.mjs` checks the larger gap. `docs/build/build-log.md` records verification.
+- The spacing check failed before the adjustment. All 8 try-on tests, Storefront typecheck and git diff --check passed. Verified both 1080×1920 exports, thumbnails and zoom using a blank photo on localhost. No external services. Physical phone and QR checks remain open.
+- The owner approved the final satin artwork and lower caption placement for both languages and requested a merge into `dev`.
+
+## 2026-12-27 00:26 +07:00 | Nguyễn Hải Minh / Claude Code | dev-nhm-order-mode-options | S31 options always visible
+
+- Owner request: S31 shows Order alone, Start a new batch and the open batches ("Our opening batches") without first asking for a date. Open batches are sorted by closing date with a from/to filter; the needed-by date is asked for the picked batch only. Start a new batch always creates a new batch, even when one with the same target is open.
+- `apps/storefront/src/app/orders/merge/choice.tsx` (layout), `apps/storefront/src/app/orders/checkout.css` (list styles), `packages/domain/production/batch-store.ts` and `apps/storefront/src/lib/orders.ts` (all open batches, exact batch match), `packages/auth/src/vi-dictionary.ts` and `vi-translate.ts` (Vietnamese), `tests/batch-options.test.mjs`.
+- Checks: typecheck, production build, 619/619 tests, git diff --check. Localhost view used a temporary page with fake data (removed afterwards); the signed-in flow against the real database was not run. No n8n, AI or Supabase use.
+- Remaining: S31 spec and MFG-10 FR-001 still describe the previous date-first layout; signed-in end-to-end check.
+- Follow-up the same day: owner asked for smaller, equal-sized cards on S31. Changed `choice.tsx` and `checkout.css`; checked on localhost with fake data for targets 50, 100 and 300.
+- Second follow-up: the three choices are numbered 1-3, the third is "Join an opening batch" with its own needed-by date (hides batches that deliver later) and closing-date filter. Changed `choice.tsx`, `checkout.css`, `vi-dictionary.ts`; checked on localhost with fake data.
+- Third follow-up: radio marks and the Batch policy checkbox removed (a line under the button states that continuing accepts the policy; the policy text is still shown and its version still saved); open batches are one per row; new-batch cards show closing and delivery dates without a needed-by date.
+- Fourth follow-up: compact one-row date filters and one-line batch table on S31.
+- Fifth follow-up: the batch table shows Joined as registered/target (for example 17/50) instead of ready and waiting counts.
+- Sixth follow-up: one required Needed by field above the three choices (ordering alone needs at least 8 days: BR-011 plus one day; the date is not yet saved for single orders); batch table shows joined/target with the number awaiting sample.
+- Owner decision 2026-12-27: earliest needed-by date is 8 days ahead, 12 with a sample, for all three S31 choices (checked in the page and, for batches, on the server). Order alone shows that date as its estimate. The Batch policy needs the "I have read and agree" button again.
+- S31 dates are dd/mm/yyyy in a small field with a calendar button; the needed-by date turns red when skipped and new-batch cards stay empty until it is filled; chosen cards can be pressed again to clear; nothing is preselected.
+- Calendar icon is an outline drawing and the focus ring surrounds the whole date field. Joining an open batch now accepts any needed-by date the batch can deliver; the 8/12-day minimum applies to ordering alone and new batches.
+- Owner decision: one minimum date (8 days, 12 with a sample) for all three choices again, joining an open batch included.
+- Batch policy consent is a checkbox above the submit button, with the full text in a dialog; the quote summary shows a countdown to quote expiry.
+- Batch policy dialog has Decline/Accept; Accept and the consent checkbox unlock only after scrolling to the end.
+- No consent checkbox: a batch choice must go through the policy dialog (scroll to the end, Accept) before the continue button works.
+- Removed the quote countdown; the accepted-policy note sits on the same line as the chosen batch name.
+- Order Summary shows a countdown of the 30-minute price hold, with a link to get a new quote after it expires.
+- The quote card no longer scrolls on its own; rows are compact and the expiry line spans the card. Checked on localhost at 1280x800.
+- Pre-commit: npm test 620/620, typecheck and production build pass; dev is up to date. 16 synthetic Open batches were added to the shared database for the 29/12 demo (8 of them for a design the demo account does not have).
+- Spec sync requested by the owner: S31 and MFG-10 now describe the 2026-12-27 batch choice screen and needed-by rule.
+- Owner asked for it now: orders.needed_by added (migration 20261227145935, applied to weavelink-database); asked on S30, prefilled on S31, shown on S33 and in Staff order detail. Checked on localhost up to Order Summary; placing an order and the Staff view were not run.
+
+### 2026-12-27 23:10 - nhm - dev-nhm-order-mode-options - demo video re-recorded for the new order screens
+
+- Re-recorded scenes 5-11 on localhost: logo moved to the other chest side and no selection outline, Needed by on the order form, numbered batch choice with policy dialog, Order Summary countdown, signing and simulated deposit. Output: `demo-voice-moi.mp4` in the local video folder (outside the repository); the previous video is kept.
+- Edited, not live: the try-on scene replays an earlier AI result whose logo was moved by hand (the account's try-on allowance of 5 was used up). In the signing scene two frames with a transient error banner were cut and a signed-out header was covered with the signed-in one (database connection resets on this machine).
+- Shared database effects: design saved as versions 2 and 3; one real synthetic order SO-2026-0148 with signed contract and simulated deposit. No Copilot or try-on provider calls; no n8n executions from the try-on attempts (refused with 429 before reaching n8n).
+- Remaining: owner reviews the video. No code change, commit or push for this entry.
+
+### 2026-12-27 23:40 - nhm - dev-nhm-order-mode-options - video timing fix, countdown check, merge to dev
+
+- Video: scenes and subtitles from 35s to 80s re-timed to the pauses in the voice track; the quotation screen now stays on screen for its sentence.
+- Countdown check: the quote code sets `expires_at` to 30 minutes, and today's stored quotes hold 1800 seconds (one copied quote from a changed needed-by date keeps the earlier expiry, 1754 seconds, so the timer does not restart). A live re-check was not possible because the browser session had ended.
+- Owner asked to merge this branch and `dev-nhm-batch-product-layout` into `dev`.
+
 ## 2026-12-22 18:55 +07:00 · Hai Minh / Claude Code · dev-nhm-sleeve-order-images · Demo rehearsal, Customer side
 
 - Ran on localhost:3000 with the signed-in demo Customer: product page, AI comparison of two polos, design request form (not submitted), AI try-on on an owner-supplied photo, order form (30 pcs), quote, batch choice screen, Order alone, order summary.

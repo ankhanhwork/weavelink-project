@@ -24,10 +24,12 @@ export type ContractSnapshot={orderNumber:string;buyerName:string;buyerType:stri
  // The account holder who confirms the contract for Party A.
  representative?:string;
  // Template editor previews carry a watermark so they cannot be mistaken for a contract.
- preview?:boolean};
+ preview?:boolean;
+ // Party B address and phone when the contract was generated.
+ seller:{address:string;phone:string}};
 
-// Seller details as written in the approved B2B/B2C templates (docs/build/contract-templates).
-const SELLER={name:"DONY Garment Manufacturing Co., Ltd.",address:{vi:"C2/1F Quách Điêu, Vĩnh Lộc A, Bình Chánh, TP. Hồ Chí Minh",en:"C2/1F Quach Dieu, Vinh Loc A, Binh Chanh, Ho Chi Minh City, Vietnam"},phone:"090 189 3234"};
+// The registered name is fixed; the address and phone come from System configuration (S49), like the website.
+const SELLER_NAME="DONY Garment Manufacturing Co., Ltd.";
 const T={
  vi:{nation:"CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",motto:"Độc lập - Tự do - Hạnh phúc",title:"HỢP ĐỒNG ĐẶT MAY",no:"Số",version:"Phiên bản",
   made:(d:string,m:string,y:string)=>`Hợp đồng này được lập ngày ${d} tháng ${m} năm ${y} trên hệ thống WeaveLink, giữa các bên sau đây:`,
@@ -96,7 +98,7 @@ export async function renderContractPdf(data:ContractSnapshot){
  if(!person||data.taxId)field(t.tax,data.taxId);
  if(person){if(signer&&signer!==data.buyerName)field(t.confirmer,signer);}else{field(t.rep,signer);field(t.position,data.signerPosition??"");}
  field(t.receiver,data.contactPhone?`${data.recipient} · ${data.phone}`:data.recipient);
- y-=6;room(LEAD*6);draw(t.partyB,M,y,SIZE,bold);y-=LEAD+1;field(t.company,SELLER.name,bold);field(t.address,SELLER.address[lang]);field(t.phone,SELLER.phone);field(t.tax,"");field(t.rep,"");field(t.position,"");
+ y-=6;room(LEAD*6);draw(t.partyB,M,y,SIZE,bold);y-=LEAD+1;field(t.company,SELLER_NAME,bold);field(t.address,data.seller.address);field(t.phone,data.seller.phone);field(t.tax,"");field(t.rep,"");field(t.position,"");
  y-=4;paragraph(t.agree);
 
  const goodsTable=()=>{

@@ -1,0 +1,2 @@
+order_id,batch_id,customer_id,quantity,needed_by,state,batch_subtotal_vnd,alone_subtotal_vnd,registered_at,ready_at,updated_at
+1e407f7c-8ff0-56cc-a4bd-30af380a010d,6afde78e-2a40-52fb-92d7-1bbc3c28d316,c381a9bb-d175-5a06-be64-7d91163c76c8,30,2026-12-31,Reserved,4020000,4350000,2026-11-28T03:05:00Z,,2026-11-28T03:05:00Z

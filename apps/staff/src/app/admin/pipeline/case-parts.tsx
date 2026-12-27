@@ -1,3 +1,4 @@
+import {Icon} from "@weavelink/auth/icon";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {useGlidingInk} from "../../ink-tabs";
 import {BOARD} from "../../../lib/pipeline-card";
@@ -63,7 +64,7 @@ export function CaseDialog({title,onClose,children}:{title:string;onClose:()=>vo
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{ref.current?.showModal();},[]);
   return <dialog ref={ref} className="cd-dialog" aria-label={title} onClose={onClose} onClick={e=>{if(e.target===ref.current)ref.current?.close();}}>
-    <header><h3>{title}</h3><button type="button" aria-label="Close" onClick={()=>ref.current?.close()}>×</button></header>
+    <header><h3>{title}</h3><button type="button" aria-label="Close" onClick={()=>ref.current?.close()}><Icon name="close" /></button></header>
     <div className="cd-dialog-body">{children}</div>
   </dialog>;
 }

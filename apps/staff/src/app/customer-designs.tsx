@@ -1,4 +1,5 @@
 "use client";
+import {Icon} from "@weavelink/auth/icon";
 import { useRef, useState } from "react";
 import { StatusBadge } from "./staff-status-badge";
 
@@ -53,7 +54,7 @@ export function CustomerDesigns({ customerId, designs }: { customerId: string; d
         <header>
           <div><h2 id="cust-dialog-title">{open.product_name}</h2>
             <p><StatusBadge status={open.status} /> <span>{SOURCE[open.source] ?? open.source}</span> · V{open.current_version}</p></div>
-          <button type="button" className="cust-dialog-close" onClick={() => dialog.current?.close()} aria-label="Close">×</button>
+          <button type="button" className="cust-dialog-close" onClick={() => dialog.current?.close()} aria-label="Close"><Icon name="close" /></button>
         </header>
         <div className="cust-dialog-views">{(["Front", "Back"] as Side[]).map(side => <figure key={side}>
           <Mockup design={open} side={side} customerId={customerId} large />

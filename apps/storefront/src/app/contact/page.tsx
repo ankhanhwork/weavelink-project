@@ -2,6 +2,7 @@ import "../home/story.css";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { LANG_COOKIE, toLang } from "@weavelink/auth/language";
+import { companyContacts, displayAddress, displayPhone } from "../../lib/company-contacts";
 import { contact } from "../home/content";
 import { copy } from "../home/copy";
 
@@ -16,7 +17,10 @@ const Clock = () => <svg viewBox="0 0 24 24" aria-hidden="true" className="size-
 const Phone = () => <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[1.1rem] fill-none stroke-current stroke-2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg>;
 
 export default async function Contact() {
-  const l = await lang(), t = copy(l).contact, c = contact;
+  const l = await lang(), t = copy(l).contact, { phone, email, address } = await companyContacts();
+  const c = { ...contact,
+    phones: [...(phone ? [{ label: contact.mainPhone, number: phone, display: displayPhone(phone) }] : []), ...contact.phones.filter(p => p.number.slice(-9) !== phone?.slice(-9))],
+    emails: [...(email ? [{ label: contact.mainEmail, address: email }] : []), ...contact.emails] };
   const info = "flex flex-col gap-2 text-paper/85";
   const head = "text-lg font-bold text-paper";
   const link = "w-fit text-paper/85 no-underline transition-colors hover:text-thread";
@@ -41,7 +45,7 @@ export default async function Contact() {
         <div className="contact-in grid gap-x-8 gap-y-7 self-center rounded-[1.5rem] border border-paper/15 bg-[#030723b3] p-5 backdrop-blur-md sm:grid-cols-2 md:p-8">
           <div className={info}>
             <h2 className={head}>{t.workshop}</h2>
-            <address className="not-italic leading-relaxed">{c.address[l]}</address>
+            {address && <address className="not-italic leading-relaxed">{displayAddress(address, l)}</address>}
             <p>{c.hours[l]}</p>
           </div>
           <div className={info}>
@@ -95,7 +99,7 @@ export default async function Contact() {
               <p className="absolute right-6 bottom-4 left-6 flex items-center gap-3 text-lg font-extrabold text-paper"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-thread text-ink"><Pin /></span>{t.place}</p>
             </div>
             <dl className="flex flex-col gap-3.5 px-6 pt-5 pb-5">
-              <div><dt className="flex items-center gap-2 text-xs font-bold tracking-[.12em] text-ink-muted uppercase"><span className="text-dony"><Pin /></span>{t.addressLabel}</dt><dd className="mt-1 mb-0 ml-0 pl-7 leading-snug text-ink">{c.address[l]}</dd></div>
+              {address && <div><dt className="flex items-center gap-2 text-xs font-bold tracking-[.12em] text-ink-muted uppercase"><span className="text-dony"><Pin /></span>{t.addressLabel}</dt><dd className="mt-1 mb-0 ml-0 pl-7 leading-snug text-ink">{displayAddress(address, l)}</dd></div>}
               <div><dt className="flex items-center gap-2 text-xs font-bold tracking-[.12em] text-ink-muted uppercase"><span className="text-dony"><Clock /></span>{t.hoursLabel}</dt><dd className="mt-1 mb-0 ml-0 pl-7 leading-snug text-ink">{c.hours[l]}</dd></div>
               <div><dt className="flex items-center gap-2 text-xs font-bold tracking-[.12em] text-ink-muted uppercase"><span className="text-dony"><Phone /></span>{t.phone}</dt><dd className="mt-1 mb-0 ml-0 pl-7 leading-snug text-ink">{c.phones[0].display} · {c.phones[0].label[l]}</dd></div>
             </dl>

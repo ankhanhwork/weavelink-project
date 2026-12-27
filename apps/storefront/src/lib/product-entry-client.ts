@@ -14,8 +14,9 @@ export function trackProductEntry(productId:string){
   controller?.abort();const abort=new AbortController();controller=abort;
   const current=()=>!disposed&&!abort.signal.aborted&&controller===abort;
   try{
-   const session=await fetch('/api/auth/session',{cache:'no-store',signal:abort.signal});
+   const session=await fetch('/api/auth/session?optional=1',{cache:'no-store',signal:abort.signal});
    if(!current())return;
+   if(session.status===204){clear();return;}
    if(!session.ok){if([401,403].includes(session.status))clear();return;}
    const user=await session.json();if(!current())return;
    if(user.capability!=='Customer'||typeof user.user_id!=='string'){clear();return;}

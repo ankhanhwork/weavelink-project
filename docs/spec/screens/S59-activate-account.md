@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-01](../specs/spec-MFG-01.md) (US-7, FR-014); the account is created by [MFG-08](../specs/spec-MFG-08.md) Add lead (FR-003, BR-014) |
 | Route | `/activate` (Customer storefront only); opened from the emailed link (`/activate#access_token=…`) or with the emailed 6-digit code |
 | Mockup image | Not captured yet (spec sync 2) |
-| Status | New 2026-12-22, written from the code at `1ae5be3d` by Claude (spec sync 2, for Long). The same page is also described in [S07](S07-customer-reset-password.md) §3.2. |
+| Status | New 2026-12-22, written from the code at `1ae5be3d` by Claude (spec sync 2, for Long); spec sync 3 (code at `4a17a2ec`, 2026-12-22): the link survives a reload. The same page is also described in [S07](S07-customer-reset-password.md) §3.2. |
 
 
 ## 1. Purpose
@@ -27,7 +27,7 @@ Not captured yet (spec sync 2).
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
 | 1 | Heading | Heading | "Activate your account"; text "Dony created this account after you contacted us. Choose your own password to follow quotes, designs and orders. If you did not contact Dony, ignore the email." | Yes | Static. |
-| 2 | Link session | Hidden value | The page reads `access_token` from the address fragment and removes it from the address bar | Conditional | At most 8192 characters. |
+| 2 | Link session | Hidden value | The page reads `access_token` from the address fragment and removes it from the address bar; the tab keeps it in session storage until the account is activated or the link is refused, so a reload or a language change does not lose it | Conditional | At most 8192 characters. |
 | 3 | Email | Email input | Shown only when the page was opened without the link session | Conditional | Valid email, at most 254 characters. |
 | 4 | 6-digit code | Numeric input | Shown only when the page was opened without the link session | Conditional | Exactly 6 digits. |
 | 5 | New password | Secret input | Label "New password (at least 12 characters)" | Yes | 12–128 characters. |
@@ -40,8 +40,8 @@ Not captured yet (spec sync 2).
 | State | What the user sees | Trigger |
 |---|---|---|
 | Loading | "Loading…" | The page is reading the address |
-| Link mode | New password and Repeat the password only | The address carried an access token |
-| Code mode | Email, 6-digit code, New password and Repeat the password | No access token in the address |
+| Link mode | New password and Repeat the password only | The address, or this tab after a reload, holds the access token |
+| Code mode | Email, 6-digit code, New password and Repeat the password | No access token in the address or kept by this tab |
 | Pending | "Saving…"; the form is disabled | Request sent |
 | Success | The browser opens S05 `/login?verified=1`, which shows the verified notice for the email | Account activated |
 | Invalid or expired | "This link or code is invalid or expired. Ask Dony to send a new one." | 409 `INVALID_TOKEN`: the link or code is wrong, used or expired, or the account is not an unactivated account Dony created |

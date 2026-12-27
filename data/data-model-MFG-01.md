@@ -105,20 +105,20 @@ Deliberate snapshots, JSON columns and asset-ID arrays are recorded in `data/04-
 
 ## 7. Schema and seed evidence
 
-The authoritative schema is `supabase/migrations/` (schema `app_private`). The seed in `data/seed/` and the SQLite validation schema in `data/schema/` still follow the 2026-11 logical model and were not regenerated in spec sync (C-19 in `docs/build/spec-sync.md`).
+The authoritative schema is `supabase/migrations/` (schema `app_private`). The synthetic seed in `data/seed/` and the generated script `data/schema/current-schema.sql` use the same table and column names; regenerated on 2026-12-22 (C-19).
 
 | Table | Seed CSV in `data/seed/` |
 |---|---|
-| `notifications` | `20_notifications.csv` |
-| `users` | `11_users.csv` |
-| `email_delivery_attempts` | Not seeded (technical table). |
-| `login_limits` | Not seeded (technical table). |
-| `one_time_tokens` | `21_one_time_tokens.csv` |
-| `outbox_events` | `07_outbox_events.csv` |
-| `password_recovery_requests` | Not seeded (technical table). |
-| `registration_limits` | Not seeded (technical table). |
-| `sessions` | `24_sessions.csv` |
-| `verification_limits` | Not seeded (technical table). |
+| `notifications` | `21_notifications.csv` |
+| `users` | `10_users.csv` |
+| `email_delivery_attempts` | No CSV (technical). |
+| `login_limits` | No CSV (technical). |
+| `one_time_tokens` | `22_one_time_tokens.csv` |
+| `outbox_events` | `04_outbox_events.csv` |
+| `password_recovery_requests` | No CSV (technical). |
+| `registration_limits` | No CSV (technical). |
+| `sessions` | `08_sessions.csv` |
+| `verification_limits` | No CSV (technical). |
 
 ## 8. End-to-end traceability
 
@@ -126,7 +126,7 @@ The authoritative schema is `supabase/migrations/` (schema `app_private`). The s
 
 ## 9. Validation record
 
-On 2026-12-22 the migrations were replayed in filename order and the tables, columns, constraints and foreign keys above were read from the result; the ERD was parsed and rendered with Mermaid 11.17.2. `uv run data/tools/check_data_package.py` reports a count mismatch against the 75-table seed until C-19 is resolved; after the seed is regenerated, `uv run data/seed/generate_seed.py` and `uv run data/schema/load_seed.py --database data/schema/weavelink-midterm.db` must both pass.
+On 2026-12-22 the migrations were replayed in filename order and the tables, columns, constraints and foreign keys above were read from the result; the ERD was parsed and rendered with Mermaid 11.17.2. After the seed regeneration (C-19) `uv run data/seed/generate_seed.py`, `uv run data/tools/check_data_package.py` and `uv run data/tools/check_end_to_end_traceability.py` pass; no load into a PostgreSQL server has been run.
 
 ## 10. Source and scope control
 

@@ -3,7 +3,8 @@ begin;
 do $$
 declare o record; admin uuid; pid uuid; n int;
 begin
-  select order_id,customer_id into o from app_private.orders limit 1;
+  select x.order_id,x.customer_id into o from app_private.orders x
+    where not exists(select 1 from app_private.payment_attempts a where a.order_id=x.order_id and a.status='Pending') limit 1;
   select user_id into admin from app_private.staff_accounts where role='SalesAdmin' and status='Active' limit 1;
   if o is null or admin is null then raise exception 'Fixture missing: order or Sales Admin'; end if;
   insert into app_private.payment_attempts(order_id,customer_id,purpose,amount_vnd) values(o.order_id,o.customer_id,'DEPOSIT',1000) returning payment_attempt_id into pid;

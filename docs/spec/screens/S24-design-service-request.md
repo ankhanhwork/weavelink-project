@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-05](../specs/spec-MFG-05.md) |
 | Route | `/design-requests/new?product_id={id}` |
 | Mockup image | img/S24-01-design-service-request.png |
-| Status | Resolved implementation specification; synced with the website 2026-12-22 (owner decision 2026-12-20 on the offline design service merged into the body); spec sync 2 (2026-12-22, Claude for Long): page language |
+| Status | Resolved implementation specification; synced with the website 2026-12-22 (owner decision 2026-12-20 on the offline design service merged into the body); spec sync 2 (2026-12-22, Claude for Long): page language; spec sync 3 (code at `4a17a2ec`, 2026-12-22): every wrong field is marked at once |
 
 
 ## 1. Purpose
@@ -30,15 +30,15 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 |---|---|---|---|---|---|
 | 1 | Heading | Heading | Breadcrumb "Catalog › Product › Request a design"; "Request a design"; "Share your ideas and let our design team turn them into a production-ready design." | Yes | — |
 | 2 | Product | Summary with "Change" | Published product from `product_id`; name and sub-category in the header language (English copy when present, MFG-04 BR-021) | Yes | Published product only. |
-| 3 | Ordering for | Radio | "My company (uniforms for staff)" (`BusinessBuyer`) or "Myself (individual, B2C)" (`Individual`) | Yes | Sets the lead's customer type (MFG-08 BR-001). |
+| 3 | Ordering for | Select ("Choose one") | "My company (uniforms for staff)" (`BusinessBuyer`) or "Myself (individual, B2C)" (`Individual`) | Yes | "Choose company or individual." Sets the lead's customer type (MFG-08 BR-001). |
 | 4 | Company name (optional) | Text | Company | No | Trimmed. |
-| 5 | Requirements | Textarea | "Describe your design idea, style, colours, logo placement or inspiration…" | Yes | Trimmed, bounded length. |
+| 5 | Requirements | Textarea | "Describe your design idea, style, colours, logo placement or inspiration…" | Yes | Trimmed, 1–5000 characters. "Describe your requirements in at most 5000 characters." |
 | 6 | Reference images | Upload | 0–5 PNG/JPEG/WebP, ≤ 10 MiB each | No | MIME checked; "Reference images stay references; they never become an approved design automatically." |
-| 7 | Phone or Zalo number | Text | "Our staff contact you on this number to discuss the design." | Yes | Valid phone. |
-| 8 | Email | Email | "Our staff may write to you here about this request. Your order form is pre-filled with it." | Yes | Valid email (MFG-05 FR-006). |
-| 9 | Expected quantity (optional) | Number | "An estimate is enough. You set sizes and exact quantities when you order." | No | Positive integer. |
+| 7 | Phone or Zalo number | Text | "Our staff contact you on this number to discuss the design." | Yes | "Use 8–15 digits, optionally starting with +." |
+| 8 | Email | Email | "Our staff may write to you here about this request. Your order form is pre-filled with it." | Yes | "Enter an email such as name@company.com." (MFG-05 FR-006). |
+| 9 | Expected quantity (optional) | Number | "An estimate is enough. You set sizes and exact quantities when you order." | No | "Use a whole number from 1 to 100,000." |
 | 10 | Best time to contact you | Select | Anytime or a time window | No | — |
-| 11 | Requested deadline | Date | "Must be at least 3 calendar days ahead. Not guaranteed." | No | ≥ today + 3 days. |
+| 11 | Requested deadline | Date | "Must be at least 3 calendar days ahead. Not guaranteed." | No | "Choose a date at least 3 calendar days ahead." |
 | 12 | How it works / Important notes | Text | Submit your request → We contact you → Get your final design → Order when ready; "A design fee, if any, applies only after you confirm it."; "A Complex design has a separate fee you accept first. It is collected only with your first production order."; "Changes are discussed directly with our staff, not on this website." | Yes | Static. |
 | 13 | Submit request / Cancel | Actions | "Submitting…"; Cancel asks "Discard this unsubmitted request?" | Yes | Idempotency key. |
 
@@ -49,6 +49,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | Loading | "Loading product…" | Opening |
 | Submitted | "Request sent!" "Dony will contact you at {phone}" and "View my request" | 201 |
 | Upload failed | "Reference upload failed. Retry submission; your requirements are preserved." | Upload error |
+| Missing or wrong details | "Some details are missing or invalid. Check the highlighted fields."; every wrong field is marked with its message and the page moves to the first one | Submit, before anything is sent |
 | Error | "Request could not be submitted." with field errors | 422 / 409 |
 
 ## 5. Interactions and navigation
@@ -68,7 +69,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 ### Acceptance scenarios
 
-1. Submitting without phone, email or requirements returns field errors and keeps the input.
+1. Submitting without phone, email or requirements marks all three fields at once, moves to the first and keeps the input.
 2. A valid request is Submitted, shows "Request sent!" and appears in S25 Requested.
 3. A sixth reference image or a file over 10 MiB is refused.
 

@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-06](../specs/spec-MFG-06.md) |
 | Route | `/admin/payments/{payment_attempt_id}` (breadcrumb "Sales / Payments / {first 8 characters}") |
 | Mockup image | img/S42-01-payment-transaction-detail.png |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2). Updated 2026-12-22 by Claude (spec sync 2, for Long): refund wording (owner answer C-26). |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). Updated 2026-12-22 by Claude (spec sync 2, for Long): refund wording (owner answer C-26). Owner answers 2026-12-22 applied (C-30, C-33). |
 
 
 ## 1. Purpose
@@ -30,7 +30,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 |---|---|---|---|---|---|
 | 1 | Summary | Facts | Transaction ID, Order, Purpose, Amount requested ("Immutable amount"), Amount received ("Not received yet — pending attempts are not revenue"), Status (Pending, Succeeded, Failed, Cancelled), Created, Settled ("Simulated payment · {time}" / "No money moved · {time}"), Provider reference | Yes | — |
 | 2 | Manual reconciliation | Form | For a Pending attempt: Verified result (Succeeded / Failed), "Failure reason (if failed)", "How it was verified", "Reconciliation note"; "Record verified result" with confirm "Record this {purpose} as {outcome}? This cannot be changed later." | Conditional | "It settles through the same rules as checkout; a successful deposit confirms the order." |
-| 3 | Refund | Section | Refund amount (the captured amount minus any fee an approved cancellation retained from the deposit, MFG-06 BR-013), with the text "Refunds return the captured amount, less any cancellation fee kept from the deposit."; Outstanding refund, "Request full refund" (confirm "Request a refund of the captured amount?"), "Record refund succeeded", "Record refund failed", "Retry full refund", "Last attempt failed" | Conditional | "Cancellation keeps the order Cancelled. A later payment cannot reactivate it." |
+| 3 | Refund | Section | Refund amount (the captured amount minus any fee an approved cancellation retained from the deposit, MFG-06 BR-013), with the text "Refunds return the captured amount, less any cancellation fee kept from the deposit."; Outstanding refund, "Request refund" (confirm "Request a refund of the captured amount?"), "Record refund succeeded", "Record refund failed", "Retry refund", "Last attempt failed" | Conditional | "Cancellation keeps the order Cancelled. A later payment cannot reactivate it." |
 | 4 | Timeline | List | Events; "No events yet." | Yes | — |
 
 ## 4. States
@@ -46,7 +46,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 | # | Element | User action | System response | Goes to screen |
 |---|---|---|---|---|
 | 1 | Record verified result | Confirm | Attempt settles; deposit success confirms the order | S42 |
-| 2 | Request full refund / record outcome | Confirm | Refund state changes; simulated, no bank contacted | S42 |
+| 2 | Request refund / record outcome | Confirm | Refund state changes; simulated, no bank contacted | S42 |
 | 3 | Payments breadcrumb | Activate | Navigate | S41 |
 
 ## 6. Screen-level rules
@@ -77,7 +77,7 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
-| 1 | The Refund section says "No partial refunds" although the outstanding refund already deducts fees retained from the deposit; see C-26 in `docs/build/spec-sync.md`. | No | Resolved 2026-12-22 (owner answer C-26): text reworded. The buttons still read "Request full refund" and "Retry full refund". |
+| 1 | The Refund section says "No partial refunds" although the outstanding refund already deducts fees retained from the deposit; see C-26 in `docs/build/spec-sync.md`. | No | Resolved 2026-12-22 (owner answer C-26): text reworded; the buttons read "Request refund" and "Retry refund" (C-33). A SERVICE_FEE transaction has no refund (C-30). |
 
 ## Completion checklist
 

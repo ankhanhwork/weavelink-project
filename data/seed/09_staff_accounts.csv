@@ -1,0 +1,7 @@
+staff_account_id,user_id,role,status,invited_at,activated_at,deleted_at,version,roles
+373cff83-d172-576c-b055-c0d04653d0e7,f2a48478-cf95-5a4c-8914-242e2187b4d7,SystemAdmin,Active,2026-10-01T01:00:00Z,2026-10-01T05:00:00Z,,1,{SystemAdmin}
+70e63737-be5d-5349-b9fc-a026e47e6ae9,a60556da-d292-552f-872b-181727ac445f,Sales,Suspended,2026-10-01T01:00:00Z,2026-10-01T05:00:00Z,,1,{Sales}
+99ae419b-75a7-5639-a66e-0219d35bb3e2,a665a2e5-2dbb-56ec-8336-85275742d2d3,SalesAdmin,Active,2026-10-01T01:00:00Z,2026-10-01T05:00:00Z,,1,{SalesAdmin}
+a8342710-5a1a-5991-91fb-de22c380372f,70ee1be1-bba9-55fc-aa33-f5da7598baf5,Sales,Deleted,2026-10-01T01:00:00Z,2026-10-01T05:00:00Z,2026-11-25T03:00:00Z,1,{Sales}
+b8c0deb3-118f-5bca-9b2c-b919fc03dc6a,8a406b9e-570d-56f2-b283-a17f635ac846,Sales,Active,2026-10-01T01:00:00Z,2026-10-01T05:00:00Z,,1,{Sales}
+d613b343-246b-553e-b58f-28615c94dae8,d837ac01-0d0f-514a-bb33-9a1f510f51d9,Sales,Invited,2026-10-01T01:00:00Z,,,1,{Sales}

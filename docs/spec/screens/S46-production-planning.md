@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-10](../specs/spec-MFG-10.md) (Batch v5.1) |
 | Route | `/admin/production-planning?tab=batches\|overview\|settings[&view=list]` (menu "Production Planning"; default tab Batches) and the batch page `/admin/production-planning/batch/{batch_id}`. The old route `/admin/merge-batches` is not used. |
 | Mockup image | img/S46-01-production-planning.png |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2). Replaces the v4 merge recommendations console. Updated 2026-12-22 by Claude (spec sync 2, for Long): board and list laid out like Sales Pipeline, batch page with "Extra orders" (Sales Admin adds paid orders to a run), per-batch value and signing status. |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). Replaces the v4 merge recommendations console. Updated 2026-12-22 by Claude (spec sync 2, for Long): board and list laid out like Sales Pipeline, batch page with "Extra orders" (Sales Admin adds paid orders to a run), per-batch value and signing status. Owner answers 2026-12-22 applied (C-29). |
 
 
 ## 1. Purpose
@@ -136,7 +136,7 @@ Support 360px through desktop; stack columns and use labelled horizontal-scroll 
 | # | Question | Blocking? | Status |
 |---|---|---|---|
 | 1 | The official delivery date after a batch closes is not computed or printed in the contract; see C-11 in `docs/build/spec-sync.md`. | No | Resolved 2026-12-22: computed at close, shown on S35 and printed in the contract (MFG-10 §5.3). |
-| 2 | The official delivery date counts only the members' Ready garments; garments of orders added to the run before close are not counted. See MFG-10 Open question 5. | No | Open |
+| 2 | The official delivery date counts only the members' Ready garments; garments of orders added to the run before close are not counted. See MFG-10 Open question 5. | No | Resolved 2026-12-22 (owner answer C-29): they are counted. |
 
 ## Completion checklist
 

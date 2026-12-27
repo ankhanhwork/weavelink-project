@@ -107,7 +107,7 @@
         "model": {
           "__rl": true,
           "mode": "id",
-          "value": "gpt-5.4-mini"
+          "value": "gpt-6-luna"
         },
         "builtInTools": {},
         "options": {
@@ -227,7 +227,7 @@
         "model": {
           "__rl": true,
           "mode": "id",
-          "value": "gpt-5.4-mini"
+          "value": "gpt-6-luna"
         },
         "builtInTools": {},
         "options": {
@@ -330,7 +330,7 @@
         "model": {
           "__rl": true,
           "mode": "id",
-          "value": "gpt-5.4-mini"
+          "value": "gpt-6-luna"
         },
         "builtInTools": {},
         "options": {
@@ -397,10 +397,10 @@
         280
       ],
       "parameters": {
+        "model": "text-embedding-3-small",
         "options": {
           "timeout": 4500
-        },
-        "model": "text-embedding-3-small"
+        }
       }
     },
     {
@@ -422,8 +422,8 @@
         },
         "prompt": "={{ $json.question }}",
         "includeDocumentMetadata": false,
-        "options": {},
-        "topK": 4
+        "topK": 4,
+        "options": {}
       },
       "onError": "continueRegularOutput",
       "alwaysOutputData": true
@@ -469,7 +469,7 @@
         "model": {
           "__rl": true,
           "mode": "id",
-          "value": "gpt-5.4-mini"
+          "value": "gpt-6-luna"
         },
         "builtInTools": {},
         "options": {
@@ -968,8 +968,8 @@
     "executionOrder": "v1",
     "saveExecutionProgress": false,
     "saveManualExecutions": false,
-    "saveDataErrorExecution": "none",
-    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
     "executionTimeout": 15,
     "binaryMode": "separate"
   },

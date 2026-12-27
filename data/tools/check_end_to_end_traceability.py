@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import re
 from pathlib import Path
 
@@ -14,7 +15,8 @@ TRACE = ROOT / "data" / "07-end-to-end-traceability.md"
 
 
 def rows(table: str) -> list[dict[str, str]]:
-    path = next(SEED.glob(f"*_{table}.csv"))
+    order = json.loads((SEED / "seed-order.json").read_text(encoding="utf-8"))
+    path = SEED / f"{order[table]:02d}_{table}.csv"
     with path.open(encoding="utf-8", newline="") as handle:
         return list(csv.DictReader(handle))
 
@@ -60,18 +62,18 @@ def main() -> None:
         if missing:
             raise AssertionError(f"{module} FR IDs missing from end-to-end traceability: {sorted(missing)}")
 
-    configs = index(rows("system_configs"), "system_config_id")
+    configs = index(rows("system_configs"), "config_id")
     events = index(rows("outbox_events"), "outbox_event_id")
     notifications = rows("notifications")
-    config_event = next(row for row in events.values() if row["event_type"] == "ConfigChanged")
+    config_event = next(row for row in events.values() if row["event_type"] == "SystemConfigActivated")
     assert config_event["source_module"] == "MFG-12"
     assert config_event["source_entity_id"] in configs
     assert any(
         row["source_event_id"] == config_event["outbox_event_id"] and row["target_route"] == "/system/configuration"
         for row in notifications
-    ), "MFG-12 ConfigChanged event has no reauthorizable notification fixture"
+    ), "MFG-12 SystemConfigActivated event has no reauthorizable notification fixture"
 
-    quotes = index(rows("quotes"), "quote_id")
+    quotes = index(rows("order_quotes"), "quote_id")
     flexible = rows("flexible_preferences")
     assert any(
         row["merge_opt_in"] == "true"
@@ -81,6 +83,14 @@ def main() -> None:
         for row in flexible
     ), "MFG-10 flexible-choice fixture is missing"
 
+    seed_files = {path.name for path in SEED.glob("*.csv")}
+    cited_files = set(re.findall(r"`(\d+_\w+\.csv)`", trace_text))
+    assert cited_files <= seed_files, f"cited seed files do not exist: {sorted(cited_files - seed_files)}"
+    seed_text = "".join((SEED / name).read_text(encoding="utf-8") for name in sorted(seed_files))
+    cited = set(re.findall(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|SO-\d{4}-\d{4}|DEMO-[A-Z]+-\d{3}", trace_text))
+    missing_rows = sorted(value for value in cited if value not in seed_text)
+    assert not missing_rows, f"cited IDs are not in the seed: {missing_rows}"
+
     assets = index(rows("assets"), "asset_id")
     design_versions = rows("design_versions")
     templates = rows("product_mockup_templates")
@@ -89,6 +99,7 @@ def main() -> None:
     assert any(row["ownership"] == "Dony" and row["mime_type"] == "PNG" and row["scan_status"] == "Safe" for row in assets.values())
 
     print("PASS every specified FR ID appears in the end-to-end traceability index")
+    print(f"PASS {len(cited_files)} cited seed files and {len(cited)} cited IDs and numbers exist")
     print("PASS MFG-12 configuration -> outbox -> notification fixture joins")
     print("PASS MFG-10 flexible quote/policy fixture joins")
     print("PASS MFG-05 virtual-try-on synthetic prerequisites are present without a personal-photo row")

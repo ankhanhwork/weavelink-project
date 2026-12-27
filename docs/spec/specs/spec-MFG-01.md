@@ -4,7 +4,7 @@
 | --- | --- |
 | Module ID | `MFG-01` |
 | Module name | Identity & Access |
-| Spec version | v1.2 (synced with website 2026-12-22; spec sync 2, 2026-12-22, Claude for Long: activation of accounts Dony creates from the Sales pipeline, staff session-ended notice) |
+| Spec version | v1.2 (synced with website 2026-12-22; spec sync 2, 2026-12-22, Claude for Long: activation of accounts Dony creates from the Sales pipeline, staff session-ended notice); owner answers 2026-12-22 (C-03) |
 | Author (team member) | Group B |
 | Date | 2026-09-19 |
 | Status | Final Group B demo specification; client operating approval not claimed |
@@ -15,7 +15,7 @@
 
 ## 1. Purpose and scope (mandatory)
 
-This module provides Customer registration, verification, email/password authentication, sign-out and password recovery through separate Customer storefront and Dony employee CRM portal entry points. Customer screens use the public storefront shell and navigation; staff screens use the internal Dony CRM shell and never show store/cart navigation. Public registration creates Customer capability only. A Customer may represent a company commissioning uniforms for internal use (Business Buyer) or an individual ordering for personal use (Individual buyer, B2C). Reseller Shop is no longer offered for new requests, orders or classifications since 2026-12-17; older records keep their label. This buyer context does not grant an internal Dony role. Sales, Sales Admin and System Admin access is provisioned only by MFG-03 through the System Admin staff screen and an emailed invitation that the employee accepts on `/staff/invitation`. Google, Facebook and other external identity-provider login are not supported.
+This module provides Customer registration, verification, email/password authentication, sign-out and password recovery through separate Customer storefront and Dony employee CRM portal entry points. Customer screens use the public storefront shell and navigation; staff screens use the internal Dony CRM shell and never show store/cart navigation. Public registration creates Customer capability only. A Customer may represent a company commissioning uniforms for internal use (Business Buyer) or an individual ordering for personal use (Individual buyer, B2C). This buyer context does not grant an internal Dony role. Sales, Sales Admin and System Admin access is provisioned only by MFG-03 through the System Admin staff screen and an emailed invitation that the employee accepts on `/staff/invitation`. Google, Facebook and other external identity-provider login are not supported.
 
 **In scope:** register and verify a Customer (`/sign-up`, `/verify-email`, `/auth/callback`); activate a Customer account that Dony created from the Sales pipeline (`/activate`, US-7); accept a staff invitation (`/staff/invitation`); authenticate existing Customers and active Dony employees through their respective portal routes; route a signed-in employee from the staff portal root `/` to the workspace of their role; revoke a session; request and complete portal-bound email recovery; show each authenticated recipient their persisted in-app notifications on both portals (S13).
 

@@ -1,0 +1,2 @@
+cancellation_id,customer_id,order_id,design_request_id,reason,status,fee_vnd,shop_note,created_at,paid_at,decided_at,decided_by_user_id
+dd120202-d0c0-5592-93ac-8c03cf8e5f49,c381a9bb-d175-5a06-be64-7d91163c76c8,,738ea704-a605-5271-a203-ff9287741d91,The event was called off (synthetic).,Approved,200000,,2026-11-10T02:00:00Z,2026-11-10T02:00:00Z,2026-11-10T06:00:00Z,a665a2e5-2dbb-56ec-8336-85275742d2d3

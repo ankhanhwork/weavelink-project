@@ -33,6 +33,11 @@ begin
      or r::text like '%WEAVELINK_SMTP_REF_TEST%' then raise exception 'shipping/reference redaction'; end if;
   r := app_private.system_config_save(admin,v+2,good || '{"smtp_secret_reference":null}','test-unbind');
   if (r->'references'->>'smtp')::boolean is not false then raise exception 'reference removal'; end if;
+  -- Save and read are separate statements: the contacts function is stable and would still see the old snapshot.
+  r := app_private.system_config_save(admin,v+3,(good - 'smtp_secret_reference') || '{"company_email":"public@example.invalid"}','test-email');
+  if r->'values'->>'company_email' <> 'public@example.invalid' then raise exception 'public email save'; end if;
+  if app_private.public_company_contacts()->>'email' <> 'public@example.invalid' then raise exception 'public email read'; end if;
+  perform pg_temp.fails(format('select app_private.system_config_save(%L,%s,%L,%L)', admin, v + 4, ((good - 'smtp_secret_reference') || '{"company_email":"not an email"}')::text, 'x'), 'WL422', 'INVALID_INPUT');
   insert into app_private.audit_events(actor_id,target_type,target_id,action,outcome,severity,request_id,buyer_organization_id)
     values(admin,'SystemConfig',admin,'FilterTest','Succeeded','INFO','test-exact-org',sa);
   r := app_private.audit_search(admin,null,'FilterTest',null,null,admin,null,now()-interval '1 day',now()+interval '1 minute',1,20,sa);

@@ -6,7 +6,7 @@ import {salesAdmin} from './analytics-export.ts';
 import {ExportRequestError} from '../../../../packages/domain/analytics/export-request.ts';
 import {asksOtherPeriod,englishQuestion,explanationEvidence,formatFact,sanitizeQuestion} from '../../../../packages/domain/analytics/explain.ts';
 import {reportAnswers,renderReportDecision} from '../../../../packages/domain/analytics/explain-catalog.ts';
-import {planProblem,proposeQuery,queryMetrics,queryPeriods,queryStages,queryStates,renderQuery,resolvePlan,type QueryPlan} from '../../../../packages/domain/analytics/explain-query.ts';
+import {requestedStageCounts,planProblem,proposeQuery,queryMetrics,queryPeriods,queryStages,queryStates,renderQuery,resolvePlan,type QueryPlan} from '../../../../packages/domain/analytics/explain-query.ts';
 import {saveExchange} from './analytics-conversations.ts';
 import {createOverview} from './analytics.ts';
 import {createFunnel} from './analytics-funnel.ts';
@@ -56,7 +56,14 @@ export async function explainAnalytics(request:Request){
       if(!body.conversation_id||result.answer_status==='proposal')return Response.json(answer,{headers});
       return Response.json({...answer,saved:await saveExchange(actor.user_id,body.conversation_id as string,{question,answer})},{headers});
     };
+    const stages=kind==='funnel'?requestedStageCounts(question):[];
+    const stageCounts=()=>{
+      const ids=stages.map(stage=>actions.find(a=>a.topic===stage+': count')?.id);
+      // The normal validator rejects the entire selection if any saved count is unavailable.
+      return renderReportDecision({contract_version:2,decision:'answer',ids},catalog,english);
+    };
     const run=async(plan:QueryPlan,userId:string)=>{
+      if(plan.sameContext&&plan.report==='funnel'&&stages.length)return reply(stageCounts());
       // The open report already holds this context: answer from it, without refreshing its figures.
       if(plan.sameContext&&(plan.report!=='ranking'||payload.by_product))return reply(renderQuery(plan,[{...payload,...source}],english));
       const reports=[],create=plan.report==='funnel'||plan.report==='waiting'?createFunnel:createOverview;
@@ -89,6 +96,7 @@ export async function explainAnalytics(request:Request){
         raw={contract_version:2,decision:raw.decision,ids:raw.ids};
       }
       let answer=renderReportDecision(raw,catalog,english);
+      if(answer.answer_status==='answered'&&stages.length)answer=stageCounts();
       // A classifier may select a valid metric for an unavailable period. Never relabel this snapshot.
       if(answer.answer_status==='answered'&&asksOtherPeriod(question)&&answer.findings.some(f=>f.evidence.some(item=>item.label!=='Report definition'&&item.label!=='Định nghĩa báo cáo'))){
         answer=renderReportDecision({contract_version:2,decision:'filters',ids:[]},catalog,english);

@@ -1,0 +1,11 @@
+code,parent_code,name_vi,name_en,sort_order,compare_group,price_key
+cat01,,Áo thun và Polo,T-shirts and Polos,1,,
+cat02,,Áo sơ mi,Shirts,2,,
+cat03,,Áo khoác,Jackets,3,,
+cat06,,Đồ bảo hộ,Protective workwear,4,,
+jacket_single,cat03,Uniform jacket,Uniform jacket,4,jacket,jacket
+polo,cat01,Fold-over collar polo,Fold-over collar polo,2,uniform_top,tee
+ppe_trousers,cat06,Protective trousers,Protective trousers,6,ppe_trousers,trousers
+ppe_vest,cat06,Reflective vest,Reflective vest,5,ppe_top,ppe_top
+shirt_office,cat02,Long-sleeve office shirt,Long-sleeve office shirt,3,uniform_top,shirt
+tee_crew_short,cat01,Crew-neck T-shirt,Crew-neck T-shirt,1,uniform_top,tee

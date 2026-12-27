@@ -1,4 +1,5 @@
 "use client";
+import {Icon} from "@weavelink/auth/icon";
 import {useEffect,useRef,useState} from "react";
 import {normalize} from "../../lib/product-search";
 import {synonyms} from "../../lib/search-config";
@@ -47,8 +48,8 @@ export function ProductFinder({value,applied,onChange,onSubmit,filters,categoryL
     if(e.key==="Escape"){e.preventDefault();setOpen(false);}
     if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();setOpen(true);const count=data?.suggestions.length??0;if(count)setActive(i=>(i+(e.key==="ArrowDown"?1:-1)+count)%count);}
     if(e.key==="Enter"){e.preventDefault();remember();if(active>=0&&data?.suggestions[active]){rememberProduct(data.suggestions[active]);}if(active>=0&&data?.suggestions[active])window.location.assign(href(data.suggestions[active].product_id));else submit(value);}
-  }} placeholder={text("Try white shirt or black polo","Thử sơ mi trắng hoặc polo đen")}/>{value&&<button type="button" className="finder-clear" aria-label={text("Clear search","Xóa từ tìm kiếm")} onClick={clear}>×</button>}</div>
-  {open&&<div className="finder-panel"><div className="finder-panel-head"><div id="finder-status" role="status" aria-live="polite">{loading?text("Finding products…","Đang tìm sản phẩm…"):error||summary}</div><button type="button" className="finder-close" aria-label={text("Close suggestions","Đóng gợi ý")} onClick={()=>setOpen(false)}>×</button></div>
+  }} placeholder={text("Try white shirt or black polo","Thử sơ mi trắng hoặc polo đen")}/>{value&&<button type="button" className="finder-clear" aria-label={text("Clear search","Xóa từ tìm kiếm")} onClick={clear}><Icon name="close" /></button>}</div>
+  {open&&<div className="finder-panel"><div className="finder-panel-head"><div id="finder-status" role="status" aria-live="polite">{loading?text("Finding products…","Đang tìm sản phẩm…"):error||summary}</div><button type="button" className="finder-close" aria-label={text("Close suggestions","Đóng gợi ý")} onClick={()=>setOpen(false)}><Icon name="close" /></button></div>
     {!!data?.ignored_terms?.length&&<p className="finder-ignored">{text("Ignored","Đã bỏ qua")}: <strong>{data.ignored_terms.join(", ")}</strong> — {text("not found in any product.","không có trong sản phẩm nào.")}</p>}
     {!value.trim()&&recent.length>0&&<div className="finder-group"><p className="finder-group-label">{text("Recent searches","Tìm kiếm gần đây")}</p><div className="finder-keywords">{recent.map(q=><button type="button" key={q} onClick={()=>submit(q)}>{q}</button>)}</div></div>}
     {!value.trim()&&!!data?.popular_keywords?.length&&<div className="finder-group"><p className="finder-group-label">{text("Popular keywords","Từ khóa phổ biến")}</p><div className="finder-keywords">{data.popular_keywords.filter(q=>!recent.includes(keyword(q))).map(q=><button type="button" key={q} onClick={()=>submit(keyword(q))}>{keyword(q)}</button>)}</div></div>}

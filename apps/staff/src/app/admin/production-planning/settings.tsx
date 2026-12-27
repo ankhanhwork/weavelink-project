@@ -1,3 +1,4 @@
+import {Icon} from "@weavelink/auth/icon";
 import {useCallback,useEffect,useState} from "react";
 import {day} from "./shared";
 
@@ -32,7 +33,7 @@ export function Settings({onSaved}:{onSaved:()=>void}){
   <div className="pp-two">
    <section className="pp-panel"><header><h2>Batch rules</h2></header>
     <div className="pp-field"><span>Batch sizes</span>
-     <div className="pp-tags">{rules.targets.map(t=><span key={t} className="pp-tag">{t}<button type="button" aria-label={`Remove ${t}`} disabled={rules.targets.length<2} onClick={()=>setRules({...rules,targets:rules.targets.filter(x=>x!==t)})}>×</button></span>)}
+     <div className="pp-tags">{rules.targets.map(t=><span key={t} className="pp-tag">{t}<button type="button" aria-label={`Remove ${t}`} disabled={rules.targets.length<2} onClick={()=>setRules({...rules,targets:rules.targets.filter(x=>x!==t)})}><Icon name="close" /></button></span>)}
       <input type="number" min={11} max={300} placeholder="Add size" value={size} onChange={e=>setSize(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")addSize();}} aria-label="New batch size"/><button type="button" className="pp-btn" onClick={addSize}>Add</button></div>
      <small>Each size must be between 11 and 300 garments.</small><small>{`Minimum to run: ${rules.targets.map(t=>`${t} → ${Math.ceil(t*rules.floorPercent/100)}`).join(" · ")}`}</small></div>
     <div className="pp-fields">{FIELDS.map(([k,t,unit,lo,hi])=><label key={k} className="pp-field"><span>{t}</span><div className="pp-unit"><input type="number" min={lo} max={hi} value={rules[k]} onChange={e=>setRules({...rules,[k]:Number(e.target.value)})}/><em>{unit}</em></div></label>)}</div>
@@ -44,7 +45,7 @@ export function Settings({onSaved}:{onSaved:()=>void}){
    </section>
    <section className="pp-panel"><header><h2>Days off</h2><span className="pp-muted">{holidays.length}</span></header>
     <div className="pp-addrow"><input type="date" value={date} onChange={e=>setDate(e.target.value)} aria-label="Date"/><input type="text" maxLength={80} placeholder="Reason (optional)" value={label} onChange={e=>setLabel(e.target.value)} aria-label="Reason"/><button type="button" className="pp-btn" onClick={addHoliday}>Add</button></div>
-    {!holidays.length?<p className="pp-muted">Weekends are always days off. Add public holidays here.</p>:<ul className="pp-holidays">{holidays.map(h=><li key={h.date} className={h.date<todayIso?"is-past":""}><span><strong>{day(h.date)}</strong> {h.label}</span><button type="button" aria-label={`Remove ${h.date}`} onClick={()=>setHolidays(holidays.filter(x=>x.date!==h.date))}>×</button></li>)}</ul>}
+    {!holidays.length?<p className="pp-muted">Weekends are always days off. Add public holidays here.</p>:<ul className="pp-holidays">{holidays.map(h=><li key={h.date} className={h.date<todayIso?"is-past":""}><span><strong>{day(h.date)}</strong> {h.label}</span><button type="button" aria-label={`Remove ${h.date}`} onClick={()=>setHolidays(holidays.filter(x=>x.date!==h.date))}><Icon name="close" /></button></li>)}</ul>}
    </section>
    </div>
   </div>

@@ -1,0 +1,3 @@
+print_shape_id,product_version_id,side,mode,label,points,display_order
+0170a520-1a91-52de-a327-74154ef65e7d,e76dfcaf-a753-5422-85e4-b542208bb11f,Front,allow,Chest,"[[20,20],[280,20],[280,300],[20,300]]",0
+c99ed461-677a-5cd9-8fee-d6e8f9fad05d,e76dfcaf-a753-5422-85e4-b542208bb11f,Front,block,Button placket,"[[140,20],[160,20],[160,140]]",1

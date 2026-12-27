@@ -47,7 +47,7 @@ export function exportTable(dataset:ExportDataset, rows:readonly Record<string,u
     !cleanText(context.definition_version)||!context.definition_version||!cleanText(context.coverage)||!context.coverage||
     (context.product_id!==null&&!uuid.test(context.product_id))||
     (context.organization_id!=null&&!uuid.test(context.organization_id))||
-    (context.buyer_type!==null&&!['BusinessBuyer','ResellerShop'].includes(context.buyer_type)))throw new Error('INVALID_EXPORT_CONTEXT');
+    (context.buyer_type!==null&&!['BusinessBuyer','Individual'].includes(context.buyer_type)))throw new Error('INVALID_EXPORT_CONTEXT');
   const columns:readonly string[]=exportColumns[dataset];
   const metadata={...context,timezone:'Asia/Ho_Chi_Minh',date_basis:bases[dataset]};
   const values=rows.map(source=>{

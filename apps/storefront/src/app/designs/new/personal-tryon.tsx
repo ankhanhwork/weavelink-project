@@ -1,7 +1,11 @@
 "use client";
+import {Icon} from "@weavelink/auth/icon";
 import {useEffect,useRef,useState} from "react";
 import {Spinner} from "./spinner";
 import {Info} from "./info";
+import dynamic from "next/dynamic";
+
+const BoothMoments=dynamic(()=>import("./booth-moments"));
 
 const MAX_FILE=10485760,MAX_PIXELS=16000000,MAX_SENT=3000000;
 const toBase64=async(blob:Blob)=>{const bytes=new Uint8Array(await blob.arrayBuffer());let s="";for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s);};
@@ -94,26 +98,31 @@ export function PersonalTryOn({session,revision,garment}:{session:TryOnSession;r
     if(blob)await addPhoto(new File([blob],"camera.jpg",{type:"image/jpeg"}));else setError("The camera photo could not be used. Try again.");
   }
   const photo=photos.find(p=>p.id===current),shown=results[Math.min(index,results.length-1)],shownPhoto=photos.find(p=>p.id===shown?.photoId);
+  const [booth,setBooth]=useState(false);
   const mine=results.filter(r=>r.photoId===current),label=!mine.length?"Try on me":mine.some(r=>r.revision===revision)?"Try on again":"Try on again with new design";
   return <section className="design-panel design-tryon" aria-label="Try on with your photo">
     <h3 className="dt-heading">Try on with your photo<Info align="end" label="About your photo">Optional. Your photos and previews stay in this page only: they are not saved to your account, the design or the order, and they disappear when you leave or reload this page.</Info></h3>
     {shown&&<figure className="design-tryon-result">
       <div className="design-tryon-stage"><img src={showOriginal&&shownPhoto?shownPhoto.url:shown.url} alt={showOriginal?"Your original photo":"AI preview of you wearing the design"}/>
-        {results.length>1&&<><button type="button" className="design-tryon-nav is-prev" aria-label="Previous preview" disabled={index<=0} onClick={()=>{setIndex(index-1);setShowOriginal(false);}}>‹</button>
-          <button type="button" className="design-tryon-nav is-next" aria-label="Next preview" disabled={index>=results.length-1} onClick={()=>{setIndex(index+1);setShowOriginal(false);}}>›</button></>}
+        {results.length>1&&<><button type="button" className="design-tryon-nav is-prev" aria-label="Previous preview" disabled={index<=0} onClick={()=>{setIndex(index-1);setShowOriginal(false);}}><Icon name="prev" /></button>
+          <button type="button" className="design-tryon-nav is-next" aria-label="Next preview" disabled={index>=results.length-1} onClick={()=>{setIndex(index+1);setShowOriginal(false);}}><Icon name="next" /></button></>}
         <span className={`design-tryon-badge${shown.revision===revision?"":" is-old"}`}>{shown.revision===revision?"Current design":"Earlier design"}</span>
         <a className="dt-icon-btn design-tryon-save" href={showOriginal&&shownPhoto?shownPhoto.url:shown.url} download={showOriginal?"my-photo.jpg":`try-on-preview-${Math.min(index,results.length-1)+1}.${shown.ext}`} aria-label={showOriginal?"Download your photo":"Download this preview"} title={showOriginal?"Download your photo":"Download this preview"}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg></a></div>
       <figcaption><span>{Math.min(index,results.length-1)+1} / {results.length}</span><button type="button" className="dt-link" onClick={()=>setShowOriginal(v=>!v)}>{showOriginal?"Show preview":"Show original"}</button><Info align="end">AI preview for illustration only; not a size, fit or colour guarantee.</Info></figcaption>
     </figure>}
     {camera!=="off"?<div className="design-tryon-camera">{camera==="starting"?<div className="dt-loading"><Spinner label="Starting camera"/></div>:<video ref={video} playsInline muted aria-label="Camera preview"/>}
       <div className="design-tryon-sources"><button type="button" className="dt-btn dt-primary" disabled={camera!=="on"} onClick={()=>void capture()}>Take photo</button><button type="button" className="dt-btn" onClick={stopCamera}>Cancel</button></div></div>
-    :<>{photos.length>0&&<div className="design-tryon-photos" role="list" aria-label="Your photos">{photos.map(p=><div key={p.id} role="listitem" className="design-tryon-thumb"><button type="button" aria-pressed={p.id===current} aria-label="Use this photo" onClick={()=>choose(p.id)}><img src={p.url} alt=""/></button><button type="button" className="dt-thumb-x" aria-label="Remove photo" title="Remove photo" onClick={()=>removePhoto(p.id)}>×</button></div>)}</div>}
+    :<>{photos.length>0&&<div className="design-tryon-photos" role="list" aria-label="Your photos">{photos.map(p=><div key={p.id} role="listitem" className="design-tryon-thumb"><button type="button" aria-pressed={p.id===current} aria-label="Use this photo" onClick={()=>choose(p.id)}><img src={p.url} alt=""/></button><button type="button" className="dt-thumb-x" aria-label="Remove photo" title="Remove photo" onClick={()=>removePhoto(p.id)}><Icon name="close" /></button></div>)}</div>}
       <div className="design-tryon-sources"><label className="dt-btn design-tryon-pick">{photos.length?"Add photo":"Choose a photo"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={photos.length>=MAX_PHOTOS} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void addPhoto(f);}}/></label>
         <button type="button" className="dt-btn" disabled={photos.length>=MAX_PHOTOS} onClick={()=>void startCamera()}>Use camera</button><Info align="end">PNG, JPEG or WebP, up to 10 MB, or take one with your camera (your browser asks for permission). Keep up to {MAX_PHOTOS} photos.</Info></div></>}
     {photo&&!photo.consent&&<label className="design-tryon-consent"><input type="checkbox" checked={false} disabled={busy} onChange={e=>setConsent(photo.id,e.target.checked)}/>
       <span>I am the person in this photo, or I have their permission. I agree that this photo and my design are sent to Dony&apos;s AI providers (n8n, then OpenAI) to create previews. Those providers may keep the data for a limited time under their own policies. Each try-on uses Dony&apos;s AI credit.</span></label>}
     {photo&&<div className="design-actions">{busy?<><span className="design-tryon-wait"><Spinner small label="Creating preview"/>Creating your preview. Please wait a moment.</span><button type="button" className="dt-btn" title="The provider may still finish and bill the request." onClick={cancel}>Cancel</button></>
-      :<button type="button" className="dt-btn dt-primary" disabled={!photo.consent} onClick={()=>{setShowOriginal(false);void generate(garment,revision);}}>{label}</button>}</div>}
+      :<>{shown&&!showOriginal&&<button type="button" className="dt-btn booth-button" aria-haspopup="dialog" onClick={()=>setBooth(true)}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M15 5H9L7 8H3v12h18v-9"/><circle cx="12" cy="13.5" r="3.5"/><path d="m19 2 1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="currentColor"/></svg>Booth Moments
+      </button>}
+      <button type="button" className="dt-btn dt-primary" disabled={!photo.consent} onClick={()=>{setShowOriginal(false);void generate(garment,revision);}}>{label}</button></>}</div>}
+    {booth&&shown&&!showOriginal&&<BoothMoments key={shown.id} preview={shown.url} onClose={()=>setBooth(false)}/>}
     {error&&<p role="alert">{error}</p>}
   </section>;
 }

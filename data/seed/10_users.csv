@@ -1,0 +1,14 @@
+user_id,email,full_name,password_hash,customer_capability,verified_at,active,closed_at,anonymized_at,version,created_at,updated_at,auth_user_id,pending_email,pending_email_session,pending_email_version,pending_email_expires_at,invited_at
+337dcc98-8efc-5de8-bf38-609ae417e2c1,demo.user07@example.invalid,Bui Nhat Khang,,true,2026-10-07T02:00:00Z,true,,,1,2026-10-07T01:00:00Z,2026-10-07T02:00:00Z,,,,,,
+4e59134b-632b-5144-bfc8-2bf67d1c1bca,demo.user09@example.invalid,Ho Nam Phuong,,true,2026-10-09T02:00:00Z,false,2026-11-20T03:00:00Z,,2,2026-10-09T01:00:00Z,2026-11-20T03:00:00Z,,,,,,
+70ee1be1-bba9-55fc-aa33-f5da7598baf5,demo.user13@example.invalid,Cao Yen Nhi,,false,2026-10-13T02:00:00Z,true,,,1,2026-10-13T01:00:00Z,2026-10-13T02:00:00Z,,,,,,
+7776aa6f-8f8f-58ce-86e6-f117df4e8646,demo.user06@example.invalid,Dang Thu Ha,,true,2026-10-06T02:00:00Z,true,,,1,2026-10-06T01:00:00Z,2026-10-06T02:00:00Z,,,,,,
+7cfeb498-15ec-584b-b9ce-ec4ca07c5bfa,demo.user04@example.invalid,Pham Duc Duy,,true,2026-10-04T02:00:00Z,true,,,1,2026-10-04T01:00:00Z,2026-10-04T02:00:00Z,,,,,,
+8a406b9e-570d-56f2-b283-a17f635ac846,demo.user02@example.invalid,Tran Gia Binh,,false,2026-10-02T02:00:00Z,true,,,1,2026-10-02T01:00:00Z,2026-10-02T02:00:00Z,,,,,,
+9c628688-57d6-5dc5-90d7-de6e32fc8346,demo.user10@example.invalid,Ta Quang Son,,true,2026-10-10T02:00:00Z,true,,,1,2026-10-10T01:00:00Z,2026-10-10T02:00:00Z,,,,,,
+a60556da-d292-552f-872b-181727ac445f,demo.user12@example.invalid,Mai Tuan Kiet,,false,2026-10-12T02:00:00Z,true,,,1,2026-10-12T01:00:00Z,2026-10-12T02:00:00Z,,,,,,
+a665a2e5-2dbb-56ec-8336-85275742d2d3,demo.user01@example.invalid,Nguyen Minh An,,false,2026-10-01T02:00:00Z,true,,,1,2026-10-01T01:00:00Z,2026-10-01T02:00:00Z,,,,,,
+c381a9bb-d175-5a06-be64-7d91163c76c8,demo.user05@example.invalid,Vo Khanh Giang,,true,2026-10-05T02:00:00Z,true,,,1,2026-10-05T01:00:00Z,2026-10-05T02:00:00Z,,,,,,
+d837ac01-0d0f-514a-bb33-9a1f510f51d9,demo.user11@example.invalid,Ly Bao Vy,,false,,true,,,1,2026-10-11T01:00:00Z,2026-10-11T02:00:00Z,,,,,,2026-10-11T01:00:00Z
+def1b0d5-e1fb-5578-9afd-e5f1df3960fa,demo.user08@example.invalid,Do Mai Lan,,true,,true,,,1,2026-10-08T01:00:00Z,2026-10-08T02:00:00Z,,,,,,2026-10-08T01:00:00Z
+f2a48478-cf95-5a4c-8914-242e2187b4d7,demo.user03@example.invalid,Le Hoai Chau,,false,2026-10-03T02:00:00Z,true,,,1,2026-10-03T01:00:00Z,2026-10-03T02:00:00Z,,,,,,

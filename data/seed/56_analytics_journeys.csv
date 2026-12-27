@@ -1,0 +1,2 @@
+journey_id,customer_id,product_id,template,product_entry_id,origin_design_id,occurred_at,dataset
+bc37497b-ea9e-5ea0-b651-af1d142fabdb,c381a9bb-d175-5a06-be64-7d91163c76c8,35f37346-e794-57d5-b077-84d35fa8d11f,self_design,e741c494-6fda-5754-ac25-abda28cc9868,,2026-11-02T02:55:00Z,synthetic

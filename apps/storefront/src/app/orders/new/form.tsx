@@ -1,4 +1,8 @@
 "use client";
+import {DateField} from "../merge/date-field";
+import {earliestNeededBy} from "../../../../../../packages/domain/production/batch";
+import {Icon} from "@weavelink/auth/icon";
+import {Problem} from "../../problem";
 import {CheckoutHeader,vnd} from "../checkout";
 import {sampleRequiredFrom} from "../../../../../../packages/domain/orders/model.ts";
 import {useEffect,useState} from "react";
@@ -62,7 +66,7 @@ function RevisionQuote({product,order:o,designId,orderId}:{product:Product;order
   return <section className="order-card quote-summary"><dl className="order-facts quote-facts"><div><dt>Product</dt><dd>{product.name}</dd></div><div><dt>Quantities</dt><dd>{sizesLabel(o.size_quantities)}</dd></div><div><dt>Buyer</dt><dd>{o.buyer_legal_name} · {buyerLabel(o.buyer_type)}</dd></div><div><dt>Recipient</dt><dd>{o.recipient_name} · {o.phone}</dd></div><div><dt>Delivery address</dt><dd>{fullAddress(o)}</dd></div></dl>
     <DesignSpec spec={product?.spec}/><DesignFiles {...design.files}/><p className="order-quote-hint">These files are saved with your order. Editing the design in My designs later does not change the order.</p>
       {design.error&&<p role="alert" className="order-quote-error">{design.error} <button type="button" className="order-link" onClick={design.retry}>Try again</button></p>}
-    <button type="button" className="order-primary" disabled={busy||design.creating} onClick={submit}>{busy?"Calculating…":"Get quote"}</button>{error&&<p role="alert" className="order-quote-error">{error}</p>}</section>;
+    <button type="button" className="order-primary" disabled={busy||design.creating} onClick={submit}>{busy?"Calculating…":"Get quote"}</button>{error&&<Problem className="order-quote-error" text={error}/>}</section>;
 }
 
 const legalKeys=["buyer_legal_name","buyer_tax_id","billing_province","billing_ward","billing_street","signer_position"];
@@ -84,6 +88,8 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
   const [initial]=useState(()=>start(product,draft)),prefilled=!!(draft??product.last_order_details);
   const [type,setType]=useState(initial.type),[v,setV]=useState(initial.values),[billingSame,setBillingSame]=useState(initial.billingSame(initial.type)),[recipientSame,setRecipientSame]=useState(initial.recipientSame);
   const [sizes,setSizes]=useState<Record<string,string>>(()=>Object.fromEntries(product.sizes.map(s=>[s,String(draft?.size_quantities?.[s]||"")]))),[sample,setSample]=useState(draft?.sample_requested===true);
+  // Only a date from this draft or quote is kept, never one from an older order.
+  const [neededBy,setNeededBy]=useState(()=>String(draft?.needed_by??""));
   const [touched,setTouched]=useState<string[]>([]),[submitted,setSubmitted]=useState(false),[server,setServer]=useState<Record<string,string>>({}),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const design=useDesignFiles(product);
   // Prefilled from the design; the Customer may change them, and only what differs is sent.
@@ -99,8 +105,11 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
 
   const body={design_id:designId,country:"VN",buyer_type:type,buyer_legal_name:v.buyer_legal_name.trim(),buyer_tax_id:company?cleanTaxId(v.buyer_tax_id):"",billing_address:fullAddress(billingSame?v:billingOf(v)),...(company?{signer_position:v.signer_position.trim()}:{}),
     contact_phone:cleanPhone(v.contact_phone),contact_email:v.contact_email.trim(),recipient_name:(recipientSame?self:v.recipient_name).trim(),phone:cleanPhone(recipientSame?v.contact_phone:v.phone),address_line:v.address_line.trim(),ward:v.ward,province:v.province,
-    ...changes,sample_requested:sample&&qty<sampleFrom,size_quantities:Object.fromEntries(product.sizes.map(s=>[s,Number(sizes[s]||0)]))};
+    ...changes,...(neededBy?{needed_by:neededBy}:{}),sample_requested:sample&&qty<sampleFrom,size_quantities:Object.fromEntries(product.sizes.map(s=>[s,Number(sizes[s]||0)]))};
   const errors:Record<string,string>={...buyerInputErrors(body),...server};
+  const earliest=earliestNeededBy(sample||qty>=sampleFrom),tooSoon=!!neededBy&&neededBy<earliest;
+  if(!neededBy)errors.needed_by="Enter the date you need the garments.";
+  else if(tooSoon)errors.needed_by=`The earliest date you can choose is ${earliest.split("-").reverse().join("/")}. Need it sooner? Contact Dony directly.`;
   const invalidSizes=product.sizes.some(s=>!/^\d{0,5}$/.test(sizes[s])||Number(sizes[s])>10000);
   if(invalidSizes)errors.sizes="Enter whole numbers only.";
   else if(qty<min)errors.sizes=`Add ${min-qty} more pieces to reach the minimum of ${min}.`;
@@ -163,7 +172,7 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
 
     <section className="order-card"><div className="order-card-head"><h2><i>3</i> Sizes and quantities *</h2><a className="order-card-link" href={`/products/${product.product_id}#size-guide`} target="_blank" rel="noreferrer">Size guide</a></div>
       {product.estimated_quantity&&!draft?<p className="order-quote-hint">{`Expected quantity from your design request: ${product.estimated_quantity}.`} <button type="button" className="order-link" onClick={split}>Split evenly across sizes</button></p>:null}
-      <div className="order-steppers">{product.sizes.map(s=><div key={s} role="group" aria-label={`Size ${s}`} className={Number(sizes[s])>0?"is-filled":undefined}><label htmlFor={`size_${s}`}>{s}</label><span className="order-qty"><button type="button" aria-label={`Remove one ${s}`} disabled={!(Number(sizes[s])>0)} onClick={()=>{setSizes({...sizes,[s]:String(Math.max(0,(Number(sizes[s])||0)-1)||"")});touch("sizes");}}>−</button><input id={`size_${s}`} aria-label={`${s} quantity`} inputMode="numeric" placeholder="0" maxLength={5} value={sizes[s]} aria-invalid={!!sizeError} aria-describedby="order-pieces" onChange={e=>setSizes({...sizes,[s]:e.target.value.trim()})} onBlur={()=>{if(qty>0)touch("sizes");}}/><button type="button" aria-label={`Add one ${s}`} onClick={()=>setSizes({...sizes,[s]:String((Number(sizes[s])||0)+1)})}>+</button></span></div>)}</div>
+      <div className="order-steppers">{product.sizes.map(s=><div key={s} role="group" aria-label={`Size ${s}`} className={Number(sizes[s])>0?"is-filled":undefined}><label htmlFor={`size_${s}`}>{s}</label><span className="order-qty"><button type="button" aria-label={`Remove one ${s}`} disabled={!(Number(sizes[s])>0)} onClick={()=>{setSizes({...sizes,[s]:String(Math.max(0,(Number(sizes[s])||0)-1)||"")});touch("sizes");}}><Icon name="minus" /></button><input id={`size_${s}`} aria-label={`${s} quantity`} inputMode="numeric" placeholder="0" maxLength={5} value={sizes[s]} aria-invalid={!!sizeError} aria-describedby="order-pieces" onChange={e=>setSizes({...sizes,[s]:e.target.value.trim()})} onBlur={()=>{if(qty>0)touch("sizes");}}/><button type="button" aria-label={`Add one ${s}`} onClick={()=>setSizes({...sizes,[s]:String((Number(sizes[s])||0)+1)})}><Icon name="plus" /></button></span></div>)}</div>
       <p id="order-pieces" className={`order-pieces${sizeError||over?" is-off":""}${qty>=min&&!over?" is-ok":""}`} aria-live="polite"><strong>{`${qty||0} pcs`}</strong> <span>{`Minimum ${min} · Maximum ${max}`}</span><span className="order-pieces-meter" aria-hidden style={{"--p":Math.min(1,(qty||0)/Math.max(1,min))} as React.CSSProperties}/>{(sizeError||over)&&<span className="order-pieces-error">{errors.sizes}</span>}</p>
       {over&&<p className="order-quote-hint">Larger orders are quoted directly by Dony. Fill in the steps below, then send the request. The price is valid for 7 days.</p>}
       {qty<sampleFrom?<label className="order-check"><input type="checkbox" checked={sample} onChange={e=>setSample(e.target.checked)}/>
@@ -189,7 +198,10 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
     <section className="order-card" id="delivery"><h2><i>6</i> Delivery in Vietnam</h2>
       {address(deliveryNames)}
       <label className="order-check"><input type="checkbox" checked={recipientSame} onChange={e=>setRecipientSame(e.target.checked)}/> <span>I will receive the goods</span></label>
-      {!recipientSame&&<>{field("recipient_name","Recipient name *",{autoComplete:"off"})}{field("phone","Recipient phone *",{type:"tel",autoComplete:"off"})}</>}</section>
+      {!recipientSame&&<>{field("recipient_name","Recipient name *",{autoComplete:"off"})}{field("phone","Recipient phone *",{type:"tel",autoComplete:"off"})}</>}
+      <div className="bp-date"><label htmlFor="needed_by"><strong>Needed by *</strong></label>
+        <DateField id="needed_by" value={neededBy} min={earliest} invalid={!!shown("needed_by")||tooSoon} onBlur={()=>touch("needed_by")} onChange={v=>{setNeededBy(v);setServer(old=>Object.fromEntries(Object.entries(old).filter(([k])=>k!=="needed_by")));}}/>
+        {(shown("needed_by")||tooSoon)&&<p className="bp-warn" role="alert">{errors.needed_by}</p>}</div></section>
   </div>
   <aside className="order-card order-quote">
     <div className="quote-title"><h2>Your quote</h2><strong>{product.name}</strong></div>
@@ -201,7 +213,7 @@ function OrderForm({product,draft,designId,trackingEnabled}:{product:Product;dra
     </dl>
     <p>{over?"Large orders are priced by Dony. A price is valid for 7 days.":"The final quote includes fabric, printing, delivery and any service fees."}</p>
     <button className="order-primary" disabled={busy||design.creating}>{over?(busy?"Sending…":"Request a quote"):(busy?"Calculating…":"Get quote")}</button>
-    {error&&(error!==friendly.INVALID_INPUT||Object.keys(errors).length>0)&&<p role="alert" className="order-quote-error">{error}</p>}
+    {error&&(error!==friendly.INVALID_INPUT||Object.keys(errors).length>0)&&<Problem className="order-quote-error" text={error}/>}
     <small>No order or payment is created until you review and submit the quote.</small>
   </aside></form>;
 }

@@ -8,7 +8,7 @@ test.use({ channel: process.env.PLAYWRIGHT_CHANNEL, trace: "off", screenshot: "o
 for (const role of ["Sales", "Sales Admin"]) {
   test(`${role} distinguishes unavailable, empty and populated quotation history`, async ({ page }) => {
     const origin = process.env.STAFF_ORIGIN;
-    const row = readFileSync(new URL("../../weavelink-guideline.md", import.meta.url), "utf8")
+    const row = readFileSync(new URL("../../docs/weavelink-guideline.md", import.meta.url), "utf8")
       .split(/\r?\n/).map(line => line.split("|").map(cell => cell.trim())).find(cells => cells[2] === role);
     const headers = { Origin: origin };
     page.setDefaultTimeout(15000);

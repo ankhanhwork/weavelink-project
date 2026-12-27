@@ -24,7 +24,7 @@ main.checkout { --navy: #0b1030; --gold: #fff110; --muted: #525d7b; --surface: #
 .checkout .design-spec { margin: 1rem 0; padding: 1rem; background: var(--surface); border-radius: .8rem; }
 .checkout .order-facts div + div { border-top: 1px solid #edf0f5; }
 .checkout .order-facts div { padding-block: .65rem; }
-.checkout .checkout-price { position: sticky; top: 5.5rem; max-height: calc(100dvh - 6.5rem); overflow-y: auto; }
+.checkout .checkout-price { position: sticky; top: 5.5rem; }
 .checkout :is(.order-quote,.checkout-price) { --pad: 1.35rem; padding: var(--pad); }
 .checkout .quote-title {
   margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) .75rem; padding: 1.25rem var(--pad);
@@ -37,12 +37,38 @@ main.checkout { --navy: #0b1030; --gold: #fff110; --muted: #525d7b; --surface: #
 .checkout .order-money div { gap: .6rem; padding-block: .6rem; }
 .checkout .order-quote dd { white-space: normal; }
 .checkout .quote-summary .order-money .is-total { background: var(--surface); font-size: 1.1rem; border-radius: .75rem; }
-.checkout .quote-expiry { display: flex; flex-wrap: wrap; justify-content: space-between; margin: .8rem 0 1.2rem; color: var(--muted); font-size: .82rem; }
-.checkout .order-back { display: block; text-align: center; margin-top: .9rem; }
-.checkout .bp-options { grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
-.checkout .bp-card { padding: 1.1rem 1rem 1.1rem 2.7rem; gap: .5rem; }
-.checkout .bp-card input { top: 1.2rem; left: 1rem; }
-.checkout .bp-price { font-size: 1.25rem; }
+.checkout .quote-expiry { box-sizing: border-box; width: 100%; max-width: none; display: flex; flex-wrap: wrap; justify-content: space-between; margin: .5rem 0 0; color: var(--muted); font-size: .82rem; }
+.checkout .order-back { display: block; min-height: 24px; padding: .25rem 0; text-align: center; margin-top: .65rem; }
+.checkout .bp-options { grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); gap: .6rem; }
+.checkout .bp-card { min-height: 9.5rem; padding: .7rem .8rem; gap: .2rem; }
+.checkout .bp-card.bp-head { display: flex; align-items: center; gap: .7rem; min-height: 0; }
+/* The whole card is the control: the radio stays for keyboard and screen readers only. */
+.checkout .bp-card input { position: absolute; opacity: 0; pointer-events: none; }
+.checkout .bp-card:has(input:focus-visible) { outline: 3px solid #2639bd; outline-offset: 2px; }
+.checkout .bp-options.bp-list { grid-template-columns: minmax(0, 1fr); }
+.checkout .bp-options.bp-list { gap: .35rem; }
+.checkout .bp-card.bp-row, .checkout .bp-row-head { display: grid; grid-template-columns: 4.5rem 1.3fr 1fr 1fr .8fr .8fr; align-items: center; gap: .5rem; min-height: 0; padding: .45rem .7rem; border-radius: .6rem; font-size: .8rem; white-space: nowrap; }
+.checkout .bp-row-head { padding-block: 0; border: 2px solid transparent; color: var(--muted); font-size: .72rem; font-weight: 700; }
+.checkout .bp-row .bp-name { font-size: .85rem; }
+.checkout .bp-row small { display: none; }
+.checkout .bp-off { color: #17603a; font-weight: 700; }
+.checkout .bp-date.bp-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; padding: .5rem .7rem !important; font-size: .8rem; }
+@media (max-width: 640px) { .checkout .bp-row-head { display: none !important; } .checkout .bp-card.bp-row { grid-template-columns: repeat(3, minmax(0, 1fr)); white-space: normal; } .checkout .bp-row small { display: block; color: var(--muted); font-weight: 600; } }
+.checkout .bp-waiting { display: block; font-style: normal; font-size: .7rem; color: var(--muted); }
+.checkout .bp-datefield { position: relative; display: inline-flex; align-items: center; border: 1px solid #c3cee0; border-radius: .45rem; background: #fff; }
+.checkout .bp-datefield input[type="text"] { width: 6.6rem; min-height: 0; height: 1.8rem; padding: 0 .45rem; border: 0; background: transparent; font-size: .8rem; }
+.checkout .bp-datefield:focus-within { outline: 2px solid #2639bd; outline-offset: 1px; }
+.checkout .bp-datefield input[type="text"]:is(:focus, :focus-visible), .checkout .bp-datefield button:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
+.checkout .bp-datefield button { display: grid; place-items: center; color: #10234a; width: 1.8rem; height: 1.8rem; padding: 0; border: 0; background: none; font-size: .8rem; cursor: pointer; }
+.checkout .bp-datefield .bp-picker { position: absolute; right: 0; bottom: 0; width: 1px; min-height: 0; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.checkout .bp-datefield.is-invalid { border-color: var(--danger); box-shadow: 0 0 0 2px #d9303033; }
+.checkout .bp-date { font-size: .8rem; }
+.checkout .bp-warn { flex-basis: 100%; margin: 0; color: var(--danger); font-size: .75rem; }
+.checkout .bp-card.is-waiting { opacity: .55; cursor: not-allowed; }
+.checkout .bp-num { flex: none; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: #2639bd; color: #fff; font-weight: 800; }
+.checkout .bp-head-text { flex: 1; display: grid; }
+.checkout .bp-step { display: grid; gap: .6rem; }
+.checkout .bp-price { font-size: 1.05rem; }
 .checkout .bp-side-name { margin: 0 0 1rem; }
 .checkout .order-choice-note { max-width: none; margin: 0; }
 .checkout .order-check .order-hint { display: block; margin-top: .25rem; line-height: 1.5; }
@@ -71,3 +97,29 @@ main.checkout { --navy: #0b1030; --gold: #fff110; --muted: #525d7b; --surface: #
   .checkout .order-design-card .design-choices { grid-template-columns: minmax(0,1fr); }
   .checkout .order-sign { padding: 1rem; }
 }
+.checkout .bp-dialog { width: min(28rem, calc(100vw - 2rem)); max-height: 90vh; padding: 1.4rem; border: 0; border-radius: 1rem; box-shadow: 0 20px 50px #10234a4d; }
+.checkout .bp-dialog::backdrop { background: #10234a80; }
+.checkout .bp-dialog h2 { margin: 0; font-size: 1.5rem; }
+.checkout .bp-dialog .bp-updated { margin: .35rem 0 0; color: #6b76a3; font-size: .78rem; }
+.checkout .bp-dialog .bp-policy-body { max-height: 56vh; margin-top: .8rem; padding: 0 .4rem 0 0; border: 0; overflow-y: auto; font-size: .86rem; line-height: 1.55; mask-image: linear-gradient(#000 85%, transparent); }
+.checkout .bp-dialog .bp-policy-body.is-read { mask-image: none; }
+.checkout .bp-dialog .bp-policy-body ul { padding-left: 1.1rem; }
+.checkout .bp-dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; margin-top: .9rem; }
+.checkout .bp-dialog-actions button { min-height: 2.6rem; border: 0; border-radius: 2rem; font-weight: 700; cursor: pointer; }
+.checkout .bp-decline { background: #e9ebf2; color: #4a5375; }
+.checkout .bp-accept { background: #2639bd; color: #fff; }
+.checkout .bp-accept:disabled { opacity: .4; cursor: not-allowed; }
+.checkout .bp-accepted button { min-height: 0; padding: 0; border: 0; background: none; color: #2639bd; font: inherit; text-decoration: underline; cursor: pointer; }
+.checkout .bp-side-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .3rem .6rem; margin: .7rem 0; }
+.checkout .bp-side-head p { margin: 0; }
+.checkout .bp-accepted { display: flex; align-items: center; gap: .25rem; color: #1b7a43; font-size: .75rem; font-weight: 700; }
+.checkout .quote-countdown { box-sizing: border-box; width: 100%; max-width: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .3rem .6rem; margin: .5rem 0 0; padding: .5rem .7rem; border-radius: .45rem; background: #fff6d6; font-size: .8rem; }
+.checkout .quote-countdown b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.checkout .quote-countdown.is-over { background: #fff0f0; color: var(--danger); }
+/* The quote card never scrolls on its own: it is compact, and stops sticking on short screens. */
+.checkout .checkout-price .order-money div { padding-block: .35rem; }
+.checkout .checkout-price .order-money .is-total { padding-block: .6rem; }
+.checkout .checkout-price .order-money { margin-bottom: .4rem; }
+.checkout .checkout-price .order-next-steps { gap: .25rem; margin: .7rem 0; }
+@media (max-height: 720px) { .checkout .checkout-price { position: static; } }
+.checkout #delivery .bp-date { padding: 0 !important; }

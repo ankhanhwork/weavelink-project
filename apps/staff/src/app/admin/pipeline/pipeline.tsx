@@ -1,4 +1,5 @@
 "use client";
+import {Icon} from "@weavelink/auth/icon";
 import {CaseDialog,CaseTabs,EditText,initialTab,Properties,StageTrack,type OrderSlots,type Step} from "./case-parts";
 import {QuoteHistory,useQuoteRequests} from "./quote-cards";
 import {BOARD,nextStep,place,type StepFacts} from "../../../lib/pipeline-card";
@@ -107,7 +108,7 @@ export function AssignDialog({leads,sales,command,onClose}:{leads:Lead[];sales:S
  const q=filter.trim().toLowerCase(),shown=sales.filter(s=>!q||s.full_name.toLowerCase().includes(q)||(s.email??"").toLowerCase().includes(q));
  return <dialog ref={ref} className="pipeline-dialog assign-dialog" onClose={onClose} aria-labelledby="assign-title">
   <header className="assign-head"><h2 id="assign-title">{reassign?"Reassign lead":`Assign lead${leads.length>1?"s":""} to Sales`}</h2>
-   <button type="button" className="assign-x" aria-label="Close" onClick={()=>ref.current?.close()}>×</button></header>
+   <button type="button" className="assign-x" aria-label="Close" onClick={()=>ref.current?.close()}><Icon name="close" /></button></header>
   <ul className="assign-leads">{leads.map(l=><li key={l.consultation_id}>
    <div className="assign-who"><span className="pb-avatar" style={{background:avatarColour(l.full_name)}} aria-hidden="true">{initials(l.full_name)}</span><b>{l.full_name}</b><span className="assign-model">{modelLabel(l.customer_model)}</span></div>
    {l.requirement_summary&&<p className="assign-summary"><small>Requirement summary</small>{l.requirement_summary}</p>}
@@ -240,7 +241,7 @@ function LeadPanel({id,requestId,salesView,admin,converted,header,order,facts,co
       :picked.why&&!(picked.why===follows&&order?.actionable)&&<p className="cd-empty"><span>{picked.label}</span>: <span>{picked.why}</span></p>)}
     {route&&<div className="cd-route"><b>Who makes the design?</b>
      <button type="button" disabled={busy} onClick={()=>{setRoute(false);setPopup(null);void onMove(l,"DESIGN_CONSULTATION",{design_source:"CustomerProvided"});}}>The customer</button>
-     {l.customer_model!=="ResellerShop"&&<button type="button" disabled={busy} onClick={()=>{setRoute(false);setPopup(null);void onMove(l,"DESIGN_CONSULTATION",{design_source:"DonySupportRequired"});}}>Dony</button>}</div>}
+     <button type="button" disabled={busy} onClick={()=>{setRoute(false);setPopup(null);void onMove(l,"DESIGN_CONSULTATION",{design_source:"DonySupportRequired"});}}>Dony</button></div>}
     {!order&&l.pipeline_stage==="DESIGN_CONSULTATION"&&gaps.map(g=><p key={g} className="cd-warn" role="alert">{g}</p>)}
     {l.technical_adjustment_required&&editable&&<p className="cd-line"><button type="button" className="is-secondary" disabled={busy} onClick={()=>void act({...base,action:"set_technical",required:false,reason:""})}>Mark as not required</button></p>}
     {order?.action}

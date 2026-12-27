@@ -1,4 +1,5 @@
 "use client";
+import {Icon} from "./icon";
 import {useEffect,useState} from "react";
 type Notice={notification_id:string;title:string;reference?:string|null;body:string;email_delivery_state:string;can_open:boolean;created_at:string;read_at:string|null;earlier?:number};
 export function NotificationPanel({back,portal,inline=false,id,onClose}:{back?:string;portal:"Customer"|"Staff";inline?:boolean;id?:string;onClose?:()=>void}){
@@ -22,7 +23,7 @@ export function NotificationPanel({back,portal,inline=false,id,onClose}:{back?:s
       return <li key={n.notification_id} className={n.read_at?"":"notification-unread"}>{n.can_open
         ?<a className="notification-row" href={`/api/notifications/${n.notification_id}/open`}>{content}</a>
         :<button type="button" className="notification-row" disabled={pending!==null} onClick={()=>{if(!n.read_at)void mark(n.notification_id);}}>{content}</button>}</li>;})}</ul>:<p className="notification-empty">You are all caught up.</p>}
-      {pages>1&&<nav className="notification-pager" aria-label="Notification pages"><button aria-label="Previous page" disabled={page===1} onClick={()=>setPage(n=>n-1)}>‹</button><span>Page {page} of {pages}</span><button aria-label="Next page" disabled={page>=pages} onClick={()=>setPage(n=>n+1)}>›</button></nav>}</>}
+      {pages>1&&<nav className="notification-pager" aria-label="Notification pages"><button aria-label="Previous page" disabled={page===1} onClick={()=>setPage(n=>n-1)}><Icon name="prev" /></button><span>Page {page} of {pages}</span><button aria-label="Next page" disabled={page>=pages} onClick={()=>setPage(n=>n+1)}><Icon name="next" /></button></nav>}</>}
   </section>;
   return inline?<div className="notification-popover" id={id} role="region" aria-label="Notifications">{panel}</div>:<main className="notification-page">{panel}</main>;
 }

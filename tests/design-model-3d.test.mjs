@@ -55,6 +55,24 @@ test("polo uses the selected Flat photo frame to align a front print on the 3D g
   assert.deepEqual(flatAlignment({front:{...front,asset_id:"missing"}}),{});
 });
 
+test("S22 work shirt keeps 70 mm chest prints clear of the collar and above both pockets", () => {
+  const spec = JSON.parse(readFileSync(new URL("../ppe-top-spin-v1/model.json", dir), "utf8"));
+  const front = {
+    asset_id: "0d289598-3d7e-4458-a1d3-0e578d3a8dd0",
+    frame: { origin: [.3506, .2362], u: [.313, 0], v: [0, .4173] },
+  };
+  const flat = flatAlignment({front}).front;
+  assert.ok(flat && spec.areas.front.landmarks);
+  const p = modelProjection(flat, spec.areas.front.landmarks);
+  // On the 720px front view the collar ends at x=282/442 and pockets start at y=226.
+  const half = 35 * Math.sqrt(p.dx * p.dy);
+  const y = projectY(p, 15 + 35);
+  assert.ok((p.x + 145 * p.dx - half) * 720 > 442);
+  assert.ok((p.x - 145 * p.dx + half) * 720 < 282);
+  assert.ok(y * 720 > 152 && (y + half) * 720 < 226);
+  for (const mm of [15, 105, 500]) assert.ok(Math.abs(unprojectY(p, projectY(p, mm)) - mm) < 1e-9);
+});
+
 test("homepage tee model file is complete: every triangle points at an existing vertex", () => {
   const file = gunzipSync(readFileSync(new URL("../apps/storefront/public/garments-3d/tee-model.bin", import.meta.url)));
   const vertices = file.readUInt32LE(0), indices = file.readUInt32LE(4), start = 20 + vertices * 10;

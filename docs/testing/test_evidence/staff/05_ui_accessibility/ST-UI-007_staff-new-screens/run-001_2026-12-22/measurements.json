@@ -1,0 +1,396 @@
+{
+  "scans": [
+    {
+      "time": "2026-12-22T15:33:16.673Z",
+      "role": "Sales",
+      "screen": "S53 1440",
+      "alerts": 0,
+      "sizes": [
+        1440,
+        1440
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 11,
+      "visible": 11
+    },
+    {
+      "time": "2026-12-22T15:33:18.839Z",
+      "role": "Sales",
+      "screen": "S53 360",
+      "alerts": 0,
+      "sizes": [
+        360,
+        360
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 11,
+      "visible": 11
+    },
+    {
+      "time": "2026-12-22T15:33:22.121Z",
+      "role": "Sales",
+      "screen": "S55 1440",
+      "alerts": 0,
+      "sizes": [
+        1440,
+        1440
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 10,
+      "visible": 10
+    },
+    {
+      "time": "2026-12-22T15:33:24.182Z",
+      "role": "Sales",
+      "screen": "S55 360",
+      "alerts": 0,
+      "sizes": [
+        360,
+        360
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 10,
+      "visible": 10
+    },
+    {
+      "time": "2026-12-22T15:33:28.388Z",
+      "role": "Sales",
+      "screen": "S56 1440",
+      "alerts": 0,
+      "sizes": [
+        1440,
+        1440
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 2,
+      "visible": 2
+    },
+    {
+      "time": "2026-12-22T15:33:30.166Z",
+      "role": "Sales",
+      "screen": "S56 360",
+      "alerts": 0,
+      "sizes": [
+        360,
+        360
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 2,
+      "visible": 2
+    },
+    {
+      "time": "2026-12-22T15:33:35.609Z",
+      "role": "Sales",
+      "screen": "S54 1440",
+      "alerts": 0,
+      "sizes": [
+        1440,
+        1440
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 11,
+      "visible": 11
+    },
+    {
+      "time": "2026-12-22T15:33:37.563Z",
+      "role": "Sales",
+      "screen": "S54 360",
+      "alerts": 0,
+      "sizes": [
+        360,
+        360
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 11,
+      "visible": 11
+    },
+    {
+      "time": "2026-12-22T15:34:16.418Z",
+      "role": "Sales Admin",
+      "screen": "S46-board 1440",
+      "alerts": 0,
+      "sizes": [
+        1440,
+        1440
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 9,
+      "visible": 9
+    },
+    {
+      "time": "2026-12-22T15:34:18.950Z",
+      "role": "Sales Admin",
+      "screen": "S46-board 360",
+      "alerts": 0,
+      "sizes": [
+        360,
+        360
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 9,
+      "visible": 9
+    },
+    {
+      "time": "2026-12-22T15:34:24.556Z",
+      "role": "Sales Admin",
+      "screen": "S46-batch 1440",
+      "alerts": 0,
+      "sizes": [
+        1440,
+        1440
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 9,
+      "visible": 9
+    },
+    {
+      "time": "2026-12-22T15:34:26.357Z",
+      "role": "Sales Admin",
+      "screen": "S46-batch 360",
+      "alerts": 0,
+      "sizes": [
+        360,
+        360
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 9,
+      "visible": 9
+    },
+    {
+      "time": "2026-12-22T15:34:30.440Z",
+      "role": "Sales Admin",
+      "screen": "S52 1440",
+      "alerts": 0,
+      "sizes": [
+        1440,
+        1440
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 9,
+      "visible": 9
+    },
+    {
+      "time": "2026-12-22T15:34:32.661Z",
+      "role": "Sales Admin",
+      "screen": "S52 360",
+      "alerts": 0,
+      "sizes": [
+        360,
+        360
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 9,
+      "visible": 9
+    },
+    {
+      "time": "2026-12-22T15:34:35.556Z",
+      "role": "Sales Admin",
+      "screen": "S57 1440",
+      "alerts": 0,
+      "sizes": [
+        1440,
+        1440
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 9,
+      "visible": 9
+    },
+    {
+      "time": "2026-12-22T15:34:37.665Z",
+      "role": "Sales Admin",
+      "screen": "S57 360",
+      "alerts": 0,
+      "sizes": [
+        360,
+        360
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 9,
+      "visible": 9
+    },
+    {
+      "time": "2026-12-22T15:34:41.015Z",
+      "role": "Sales Admin",
+      "screen": "S55 1440",
+      "alerts": 0,
+      "sizes": [
+        1440,
+        1440
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 9,
+      "visible": 9
+    },
+    {
+      "time": "2026-12-22T15:34:43.311Z",
+      "role": "Sales Admin",
+      "screen": "S55 360",
+      "alerts": 0,
+      "sizes": [
+        360,
+        360
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 9,
+      "visible": 9
+    },
+    {
+      "time": "2026-12-22T15:34:47.777Z",
+      "role": "Sales Admin",
+      "screen": "S56 1440",
+      "alerts": 0,
+      "sizes": [
+        1440,
+        1440
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 2,
+      "visible": 2
+    },
+    {
+      "time": "2026-12-22T15:34:49.668Z",
+      "role": "Sales Admin",
+      "screen": "S56 360",
+      "alerts": 0,
+      "sizes": [
+        360,
+        360
+      ],
+      "axe": "4.14.1",
+      "issues": [],
+      "tabs": 2,
+      "visible": 2
+    },
+    {
+      "time": "2026-12-22T15:34:56.610Z",
+      "role": "Sales Admin",
+      "screen": "S54 1440",
+      "alerts": 0,
+      "sizes": [
+        1440,
+        1440
+      ],
+      "axe": "4.14.1",
+      "issues": [
+        [
+          "target-size",
+          "serious",
+          1,
+          [
+            [
+              "li:nth-child(8) > .cd-drow > .cd-open",
+              null
+            ]
+          ]
+        ]
+      ],
+      "tabs": 9,
+      "visible": 9
+    },
+    {
+      "time": "2026-12-22T15:34:58.895Z",
+      "role": "Sales Admin",
+      "screen": "S54 360",
+      "alerts": 0,
+      "sizes": [
+        360,
+        360
+      ],
+      "axe": "4.14.1",
+      "issues": [
+        [
+          "target-size",
+          "serious",
+          1,
+          [
+            [
+              "li:nth-child(8) > .cd-drow > .cd-open",
+              null
+            ]
+          ]
+        ]
+      ],
+      "tabs": 9,
+      "visible": 9
+    }
+  ],
+  "repeat": [
+    [
+      "2026-12-22T15:35:31.647Z",
+      "tool",
+      "browser",
+      "159.0.8154.113"
+    ],
+    [
+      "2026-12-22T15:35:37.515Z",
+      "Sales Admin",
+      "target 1440",
+      [
+        [
+          [
+            "li:nth-child(8) > .cd-drow > .cd-open"
+          ],
+          "Fix any of the following:\n  Target has insufficient size (104px by 16px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 20.8px instead of at least 24px."
+        ]
+      ]
+    ],
+    [
+      "2026-12-22T15:35:37.545Z",
+      "Sales Admin",
+      "size 1440",
+      [
+        104,
+        16,
+        "0px"
+      ]
+    ],
+    [
+      "2026-12-22T15:35:38.851Z",
+      "Sales Admin",
+      "target 360",
+      [
+        [
+          [
+            "li:nth-child(8) > .cd-drow > .cd-open"
+          ],
+          "Fix any of the following:\n  Target has insufficient size (104px by 16px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 20.8px instead of at least 24px."
+        ]
+      ]
+    ],
+    [
+      "2026-12-22T15:35:38.862Z",
+      "Sales Admin",
+      "size 360",
+      [
+        104,
+        16,
+        "0px"
+      ]
+    ],
+    [
+      "2026-12-22T15:35:39.259Z",
+      "Sales Admin",
+      "signed out status",
+      401
+    ]
+  ]
+}

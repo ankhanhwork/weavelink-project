@@ -51,10 +51,10 @@ export function StickySummary({materialNames,name,thumb,price,sizes,customizeHre
   const v=useVariant(),[show,setShow]=useState(false);
   const customize=v?`${customizeHref}&${new URLSearchParams({material:v.material,color:v.color})}`:customizeHref;
   useEffect(()=>{const target=document.getElementById("product-name");if(!target)return;const o=new IntersectionObserver(([e])=>setShow(!e.isIntersecting&&e.boundingClientRect.top<0));o.observe(target);return()=>o.disconnect();},[]);
-  return <div className={`detail-sticky${show?" is-shown":""}`} aria-hidden={!show}>
+  return <div className={`detail-sticky${show?" is-shown":""}`} inert={!show}>
     <div className="detail-sticky-product">{thumb&&<img src={thumb} alt=""/>}<div><strong>{name}</strong>{price&&<span>{lang==="vi"?"Từ":"From"} {price}</span>}</div></div>
     {v&&<div className="detail-sticky-group"><small>{lang==="vi"?"Màu sắc":"Colour"}</small><span className="detail-sticky-colour"><i style={{background:v.hex??"#ddd"}}/>{colourLabel(v.color,lang)}</span><small>{materialNames[v.material]??v.material}</small></div>}
     <div className="detail-sticky-group"><small>{lang==="vi"?'Kích cỡ':'Sizes'}</small><span>{sizes.join(" · ")}</span><a href="#size-guide">{lang==="vi"?'Bảng size':'Size guide'}</a></div>
-    <a className="detail-sticky-cta" href={customize} tabIndex={show?0:-1}>{lang==="vi"?'Tùy chỉnh và nhận báo giá':'Customize & get a quote'}</a>
+    <a className="detail-sticky-cta" href={customize}>{lang==="vi"?'Tùy chỉnh và nhận báo giá':'Customize & get a quote'}</a>
   </div>;
 }

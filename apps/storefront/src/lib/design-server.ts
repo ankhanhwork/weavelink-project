@@ -81,7 +81,7 @@ export async function saveDesign(request:Request) {
         // Service lineage cannot be relabelled as self-created work.
         if(d.product_id!==body.product_id||d.source_design_request_id||d.source!=="CustomerUploaded")throw new DesignError(422,"INCOMPATIBLE_DESIGN","Use the original product and design workflow.");
       }else if(body.expected_version!==0)throw new DesignError(409,"STALE_DESIGN","A new design starts with expected version zero.");
-      validateConfiguration(config,rules);
+      const print_geometry=validateConfiguration(config,rules);
       await registerUploads(client,actor,body.upload_tickets??[],config.placements.flatMap(p=>p.original_asset_id?[p.asset_id,p.original_asset_id]:[p.asset_id]));
       for(const p of config.placements){
         for(const id of p.original_asset_id?[p.asset_id,p.original_asset_id]:[p.asset_id]){
@@ -94,7 +94,7 @@ export async function saveDesign(request:Request) {
       else await client.query("update app_private.designs set current_version=$2,status='Saved',updated_at=now() where design_id=$1",[designId,version]);
       // Keep pilot sleeves outside order pricing and snapshot the restrictions for checkout geometry.
       const {placements:all,...rest}=config,placements=all.filter(p=>!isSleeve(p.side)),sleeves=all.filter(p=>isSleeve(p.side));
-      const options={...rest,print_geometry:{style:rules.style,shapes:rules.shapes?.filter(s=>s.mode==="block")??[]},...(sleeves.length?{sleeve_placements:sleeves}:{})};
+      const options={...rest,print_geometry,...(sleeves.length?{sleeve_placements:sleeves}:{})};
       await client.query(`insert into app_private.design_versions(design_version_id,design_id,version,product_version_id,source,review_state,uploader_user_id,original_channel,configuration_json)
         values($1,$2,$3,$4,'CustomerUploaded','Approved',$5,'Website',$6)`,[versionId,designId,version,body.product_version_id,actor,JSON.stringify(options)]);
       for(const p of placements)await client.query(`insert into app_private.design_placements(design_version_id,asset_id,original_asset_id,side,x_mm,y_mm,width_mm,height_mm,processing_method) values($1,$2,$3,$4,$5,$6,$7,$8,$9)`,[versionId,p.asset_id,p.original_asset_id??null,p.side,p.x_mm,p.y_mm,p.width_mm,p.height_mm,p.processing_method]);

@@ -4,7 +4,8 @@ do $$
 declare o record; p record; admin uuid; other uuid:=gen_random_uuid(); rid uuid;
 begin
   select pa.order_id,pa.payment_attempt_id,pa.amount_vnd,ord.customer_id into p
-    from app_private.payment_attempts pa join app_private.orders ord using(order_id) where pa.status='Succeeded' limit 1;
+    from app_private.payment_attempts pa join app_private.orders ord using(order_id) where pa.status='Succeeded' and ord.status<>'Cancelled' and pa.purpose='DEPOSIT'
+      and not exists(select 1 from app_private.order_refunds f where f.order_id=pa.order_id) limit 1;
   if not found then raise exception 'Fixture missing: no captured payment'; end if;
   select user_id into admin from app_private.staff_accounts where role='SalesAdmin' and status='Active' limit 1;
   if admin is null then raise exception 'Fixture missing: no active Sales Admin'; end if;

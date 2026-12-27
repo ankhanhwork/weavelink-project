@@ -1,4 +1,5 @@
 "use client";
+import {problemText} from "../../../lib/problem";
 import {confirmDialog} from "../../../../../../packages/auth/src/confirm-dialog";
 import {useEffect,useState} from "react";
 
@@ -25,7 +26,7 @@ export function BatchPanel({orderId,onChanged,onLoaded}:{orderId:string;onChange
  async function alone(){
   if(!await confirmDialog(`Order alone? Your merchandise price changes to ${vnd(b!.alone_subtotal_vnd)} (+${vnd(Number(b!.alone_subtotal_vnd)-Number(b!.batch_subtotal_vnd))}).`))return;
   setBusy(true);setError("");try{const r=await fetch(`/api/orders/${orderId}/batch`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"order-alone"})}),x=await r.json();
-   if(!r.ok)throw Error(x.error?.message??"Could not switch.");setB(null);onChanged();}catch(e){setError(e instanceof Error?e.message:"Could not switch.");}finally{setBusy(false);}
+   if(!r.ok)throw Error(x.error?.message??"Could not switch.");setB(null);onChanged();}catch(e){setError(problemText(e,"Could not switch."));}finally{setBusy(false);}
  }
  return <section className="order-card order-batch" aria-label="Batch">
   <h2>Batch {b.target}</h2>

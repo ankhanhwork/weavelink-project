@@ -4,7 +4,21 @@ Owner: Quốc Anh (QA, sole tester). Follows the [test plan](test_plan.md); resu
 
 Legend: ✅ done · 🔄 in progress · ⬜ not started · ⏸ waiting on someone else
 
-## Now · Cycle 4 plan (2026-12-21): interface and accessibility, reliability, AI
+## Now · Cycle 5 preparation (2026-12-22)
+
+Thanh / Codex started the [Staff subset](test_report.md#cycle-5-staff-local-checks) at `c29e8ba1`. Full-cycle QA ownership remains with the team. Order of work and prerequisites: [test plan §2.1](test_plan.md#21-cycle-5-the-next-run).
+
+| # | Step | Status |
+|---|---|---|
+| C5-1 | Revise the test plan and registers for `dev` `4a17a2ec`; map `order-emails` to SYS-AUT-005 | ✅ 2026-12-22 on `dev-ak-test-plan-update` |
+| C5-2 | Assign the tester; freeze the target SHA in the [system report](test_report.md) | 🔄 Staff target recorded 2026-12-22 |
+| C5-3 | Update the outdated scripts ([plan §10](test_plan.md#10-known-gaps-and-outdated-scripts)) | ⬜ |
+| C5-4 | Run the baseline, then the P0 money and access cases | 🔄 2026-12-22 baseline passed again at 9bbd7c8c (581/581). ST-SEC-003 passed with additional isolated fixtures. Shared money cases pending |
+| C5-5 | Run the remaining new and rewritten cases; retest BUG-56 to BUG-60 and BUG-62 to BUG-71 | 🔄 2026-12-22 ST-INT-005/006 and ST-UI-007 passed. BUG-72 Verified. ST-AI-001 passed a focused developer retest (BUG-75 Resolved). ST-AI-002 passed with isolated browser contexts. [Staff follow-up](test_evidence/staff/test_report.md#staff-follow-up-on-9bbd7c8c) |
+| C5-6 | Retest BUG-30 and BUG-44 against the owner's answers (spec-sync C-06); BUG-30 still has "30 pieces" text on Home (C-34) | ⬜ |
+| C5-7 | UAT by members, final regression and release review | ⬜ |
+
+## Cycle 4 plan (2026-12-21): interface and accessibility, reliability, AI
 
 Assigned by the lead on 2026-12-21: evidence folders 05_ui_accessibility, 08_reliability and 09_ai. Target: `dev` `8e1c2d7` (after PR #148), branch `dev-qa-ui-reliability-ai`, local apps only. The Cycle 3 final regression on the current `dev` (risk R1 in the [release review](test_report.md#release-review)) is a separate task and is not part of this plan.
 
@@ -44,12 +58,13 @@ Branch `dev-qa-storefront-uat`, target `dev` `477efc14`, local apps. Results in 
 |---|---|---|
 | UAT-1 | Write cases SF-UAT-002 to 007; typecheck, builds and `npm test` on the target | ✅ 2026-12-22: 554/554 tests, Storefront 53/53 and Staff 45/45 pages |
 | UAT-2 | Run SF-UAT-001 and 003 to 007 | ✅ 2026-12-22: 4 PASS, 1 FAIL (BUG-65), 1 BLOCKED |
-| UAT-3 | Finish SF-UAT-007: a member types 12 invented digits, places the order and cancels it at once | ⏸ needs a member |
-| UAT-4 | SF-UAT-002: sign-up and password reset with a real mailbox | ⏸ needs a member |
-| UAT-5 | A member reviews the evidence and accepts or rejects each result | ⏸ needs a member |
+| UAT-3 | Finish SF-UAT-007: a member types 12 invented digits, places the order and cancels it at once | ✅ 2026-12-22: [run-002](test_evidence/storefront/04_uat/SF-UAT-007_individual-order-and-cancel/run-002_2026-12-22/result.md) PASS, SO-2026-0140 cancelled with nothing charged |
+| UAT-4 | SF-UAT-002: sign-up and password reset with a real mailbox | ✅ 2026-12-22: [run-001](test_evidence/storefront/04_uat/SF-UAT-002_sign-up-and-password-reset/run-001_2026-12-22/result.md) PASS |
+| UAT-9 | Rerun the cases that need no approval on the current build | ✅ 2026-12-22 at `c3ad2778`: SF-UAT-001, 003, 004, 005 PASS. SF-UAT-006 [run-002](test_evidence/storefront/04_uat/SF-UAT-006_company-order-to-completed/run-002_2026-12-22/result.md) PASS at `c8a56c52`, SO-2026-0141 Completed; opened BUG-73 and BUG-74 |
+| UAT-5 | A member reviews the evidence and accepts or rejects each result | ✅ 2026-12-22 23:32: Quốc Anh accepted all seven Storefront results. The 6-person UAT (R10) is separate and still open |
 | UAT-6 | Decision on BUG-61 (sample revision) | ✅ 2026-12-22: the Customer talks to Dony outside the website; closed, not a defect |
 | UAT-7 | Fix and retest BUG-62 to BUG-71 | ✅ 2026-12-22 on `dev-qa-uat-fixes`: [fix check](test_evidence/storefront/04_uat/UAT-fix-check_2026-12-22/result.md), SF-UAT-005 run-002 PASS |
-| UAT-8 | Merge the fixes; the reviewer confirms BUG-62 to BUG-71 | ⬜ |
+| UAT-8 | Merge the fixes; the reviewer confirms BUG-62 to BUG-71 | 🔄 merged into `dev` by PR #222 (2026-12-22); reviewer confirmation pending |
 
 ## Cycle 3 plan (2026-12-17, done)
 
@@ -84,7 +99,7 @@ Rows of [test plan §2](test_plan.md). The checkboxes there belong to the lead.
 | A | Audit of historical evidence | ⬜ |
 | B | Cycle manifest | ✅ Cycle 3 in the [system report](test_report.md) |
 | C | Automated baseline and mapping | ✅ 20 cases, PASS at `b68bc51` |
-| D | Functional, interface, permission checks and UAT | 🔄 functional and Sales permission checks done; interface and accessibility done in Cycle 4 except System Admin screens (ST-UI-005, waiting for the lead); Storefront UAT run 2026-12-22 (4 PASS, 1 FAIL, 1 BLOCKED, 1 not run), member acceptance pending |
+| D | Functional, interface, permission checks and UAT | 🔄 functional and Sales permission checks done; interface and accessibility done in Cycle 4; Storefront UAT run 2026-12-22 (4 PASS, 1 FAIL, 1 BLOCKED, 1 not run), member acceptance pending |
 | E | Shared order, cancellation and reporting scenarios | ✅ SYS-INT-001 to 003, SYS-E2E-001 and 002, ST-INT-001 |
 | F | Defects and regression | ✅ 8 defects fixed and verified; final regression 32/32 at `b68bc51`. Fixes and retests were by the same member, so no independent retest |
 | G | Performance (Thanh) | 🔄 load and stress runs recorded; the MFG-04 SC-006 staging check is open |

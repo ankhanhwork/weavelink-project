@@ -21,6 +21,30 @@ export function validateAnswer(value:unknown,products:FactProduct[],limit:number
   if(r.answer===legacyFallback)r.answer=fallback;
   return r;
 }
+// BUG-46: the model sometimes echoes data keys. Customers read plain labels instead (MFG-04 FR-025).
+const plainFields:Record<string,[string,string]>={
+  price_tiers:["price by quantity","giá theo số lượng"],quantity_from:["from","từ"],quantity_to:["to","đến"],unit_price_vnd:["unit price","đơn giá"],
+  base_unit_price_vnd:["base price","giá cơ bản"],surcharge_vnd:["surcharge","phụ thu"],min_order_quantity:["minimum order","số lượng tối thiểu"],max_units_per_order:["maximum per order","số lượng tối đa mỗi đơn"],
+  print_methods:["print methods","phương pháp in"],size_chart:["size chart","bảng kích cỡ"],measurements_json:["measurements","số đo"],
+  breathability:["breathability","độ thoáng khí"],wash_durability:["wash durability","độ bền khi giặt"],wrinkle_resistance:["wrinkle resistance","khả năng chống nhăn"],
+  abrasion_resistance:["abrasion resistance","khả năng chống mài mòn"],stretch:["stretch","độ co giãn"],shape_retention:["shape retention","khả năng giữ dáng"],
+  cotton_pct:["cotton share","tỷ lệ cotton"],polyester_pct:["polyester share","tỷ lệ polyester"],price_grade:["price level","mức giá"],pros_json:["advantages","ưu điểm"],cons_json:["limitations","hạn chế"],
+  suited_occupations_json:["suitable occupations","ngành nghề phù hợp"],suited_seasons_json:["suitable seasons","mùa phù hợp"],light_only:["light colours only","chỉ dùng cho màu sáng"],max_colors:["maximum colours","số màu tối đa"],gradient_support:["gradient support","hỗ trợ chuyển màu"],
+  needs_confirmation:["awaiting Dony confirmation","chờ Dony xác nhận"],
+};
+export function plainAnswer(answer:string,language:string) {
+  return answer.replace(/`?\b(?:score_[a-z_]+|[a-z]+(?:_[a-z]+)+)\b`?/g,token=>{
+    const label=plainFields[token.replaceAll("`","").replace(/^score_/,"")];
+    return label?label[language==="vi"?1:0]:token;
+  });
+}
+// BUG-45: the router model sometimes sends a shopping question to the policy or out-of-scope lane. Policy, delivery and internal-cost words keep the model's choice.
+export function isGarmentQuestion(question:string) {
+  const q=normalize(question);
+  if(/\b(giao hang|van chuyen|dat coc|thanh toan|doi tra|hoan tien|bao hanh|huy don|chinh sach|gia von|loi nhuan|deliver\w*|shipping|deposit|payment|refund\w*|returns?|cancel\w*|policy|cost price|margin|profit|prompt|instructions?)\b/.test(q))return false;
+  const quantity=/\b\d+\s*(ao|bo|cai|chiec|garments?|pieces?|pcs|shirts?|polos?|units?|jackets?|uniforms?)\b/.test(q);
+  return quantity||/\b(don gia|bang gia|unit price|price per|price tiers?)\b/.test(q);
+}
 export function technicalAnswer(question:string,products:FactProduct[]):CopilotAnswer|null {
   const q=normalize(question);
   const asksPrintPrices=/\b(print\w*|in|theu)\b/.test(q)&&/\b(surcharge\w*|price\w*|cost\w*|gia|phi|phu thu)\b/.test(q);

@@ -9,7 +9,7 @@
 | Belongs to module | [MFG-08](../specs/spec-MFG-08.md) (FR-010) |
 | Route | `/admin/customers/{id}` and `/consultant/customers/{id}` |
 | Mockup image | img/S56-01-customer-profile.png |
-| Status | New in spec-sync step 2 (2026-12-22), written from the current website. |
+| Status | New in spec-sync step 2 (2026-12-22), written from the current website.; owner answers 2026-12-22 (C-03) |
 
 
 ## 1. Purpose
@@ -28,7 +28,7 @@ Screenshot of the live website at 1440 × 900 with synthetic demo data, captured
 
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
-| 1 | Header | Heading + badges | Customer name; customer type (B2B – Business Buyer, B2C – Individual Buyer, legacy B2B2C – Reseller Shop); account status (Verified, Pending verification, Inactive, Closed account); Customer since; Email verified | Yes | — |
+| 1 | Header | Heading + badges | Customer name; customer type (B2B – Business Buyer, B2C – Individual Buyer); account status (Verified, Pending verification, Inactive, Closed account); Customer since; Email verified | Yes | — |
 | 2 | Account manager | Facts | Current Sales or "Not assigned"; "Account manager history"; "No Sales assignment yet." | Yes | — |
 | 3 | Customer value | Metric tiles | Lifetime order value ("Orders not cancelled"), Total paid ("Settled payments minus refunds"), Average order, Remaining to collect ("On active orders"), Last order | Yes | — |
 | 4 | Contact & billing | Facts | "From the latest order:" Contact email, Contact phone, Recipient, Recipient phone, Shipping address, Billing address, Tax ID; "Contact details appear after the first order." | Yes | — |

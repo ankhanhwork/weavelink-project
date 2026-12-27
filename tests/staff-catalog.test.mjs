@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import { staffCatalog, publishedStaffCatalog } from "../apps/staff/src/lib/staff-catalog.ts";
+import { salesProduct } from "../apps/staff/src/lib/product-admin.ts";
+import { productImage } from "../apps/staff/src/lib/product-images.ts";
 const require = createRequire(new URL("../packages/auth/package.json", import.meta.url));
 const { Pool } = require("pg");
 process.env.DATABASE_URL="postgresql://weavelink_web:synthetic@db.example.invalid/postgres";
@@ -63,4 +65,36 @@ test("Sales product list is always limited to Published products, whatever statu
   assert.match(page.sql,/p\.status='Published'/); assert.equal(page.values[0],"Published");
   database(t,"SystemAdmin"); assert.equal((await publishedStaffCatalog(request())).status,403);
   assert.equal((await publishedStaffCatalog(request("",null))).status,401);
+});
+
+// MFG-04 FR-028: product detail and images for Sales.
+const productId="a891a766-f811-41c4-b2b0-14b5a00cc553";
+function productDatabase(t,capability,status){
+  const calls=[],empty=[];
+  t.mock.method(Pool.prototype,"connect",async()=>({async query(sql,values=[]){
+    calls.push({sql,values});
+    if(sql.includes("resolve_session"))return {rows:capability?[{user_id:"synthetic",capability}]:[]};
+    if(sql.startsWith("select p.*,v.*"))return {rows:[{status,product_version_id:productId,current_version:1,version:1,name:"Polo",sku:"SKU",category:"Polo",branch:"Workwear",description:"",keywords:empty,min_order_quantity:10,max_units_per_order:500,unit_cost_vnd:"81234",merge_enabled:true,production_type_key:"SECRET-LINE"}]};
+    return {rows:empty};
+  },release(){}}));
+  return calls;
+}
+const detail=()=>salesProduct(request(),productId);
+test("Sales opens a Published product without its unit cost or production settings",async t=>{
+  for(const role of ["Sales","SalesAdmin"]){
+    const calls=productDatabase(t,role,"Published"),response=await detail(),text=await response.text();
+    assert.equal(response.status,200,text);assert.equal(JSON.parse(text).status,"Published");
+    assert.doesNotMatch(text,/unit_cost|81234|SECRET-LINE|production_type|merge_enabled|current_version/);
+    assert.ok(calls.some(c=>c.sql==="set transaction read only"));t.mock.restoreAll();
+  }
+});
+test("Draft, Hidden and Archived products are not found for Sales, and other roles are refused",async t=>{
+  for(const status of ["Draft","Hidden","Archived"]){productDatabase(t,"Sales",status);assert.equal((await detail()).status,404);t.mock.restoreAll();}
+  productDatabase(t,"SystemAdmin","Published");assert.equal((await detail()).status,403);t.mock.restoreAll();
+  productDatabase(t,null,"Published");assert.equal((await detail()).status,401);
+});
+test("Sales can open an image only when it belongs to a Published product",async t=>{
+  const calls=productDatabase(t,"Sales","Published");assert.equal((await productImage(request(),productId,true)).status,404);
+  assert.equal(calls.find(c=>c.sql.includes("app_private.assets a")).sql.match(/p\.status='Published'/g).length,2);
+  t.mock.restoreAll();productDatabase(t,"Sales","Published");assert.equal((await productImage(request(),productId)).status,403);
 });

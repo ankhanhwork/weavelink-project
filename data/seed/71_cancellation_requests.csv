@@ -1,0 +1,2 @@
+request_id,order_id,requested_by_user_id,reason,status,fee_vnd,retained_from_deposit_vnd,decided_by_user_id,decided_at,decision_note,pay_due_at,reminded_at,created_at,resolved_at
+f0d9910b-1228-517d-bd56-339bfb408558,b7505d2c-f1f8-5a3f-a187-6868cd79386c,7cfeb498-15ec-584b-b9ce-ec4ca07c5bfa,Synthetic reason: the event was cancelled.,Completed,551000,551000,a665a2e5-2dbb-56ec-8336-85275742d2d3,2026-11-23T03:00:00Z,,,,2026-11-22T02:00:00Z,2026-11-23T03:00:00Z

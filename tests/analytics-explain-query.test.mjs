@@ -52,7 +52,7 @@ test('only the exact open context runs without confirmation, and a confirmed pla
 });
 test('order journey plans never drop an unsupported filter and keep the open follow-up mode',()=>{
  const funnel=plan({report:'funnel',metrics:[],stage:'stage_5'});
- assert.equal(resolvePlan(funnel,context),'filter');assert.equal(resolvePlan({...funnel,buyer_type:'ResellerShop'},open),'filter');
+ assert.equal(resolvePlan(funnel,context),'filter');assert.equal(resolvePlan({...funnel,buyer_type:'Individual'},open),'filter');
  assert.equal(resolvePlan(plan({report:'waiting',periods:['this_month','last_month']}),open),'one_period');assert.equal(resolvePlan(plan({report:'ranking',periods:['this_month','last_month']}),open),'one_period');
  const fixed=resolvePlan(funnel,{...open,kind:'funnel',observation:{mode:'fixed_follow_up',follow_up_days:14}});
  assert.deepEqual(Object.fromEntries(fixed.queries[0]),{start_date:'2026-11-01',end_date:'2026-12-01',observation_mode:'fixed_follow_up',follow_up_days:'14'});assert.equal(fixed.stage,4);

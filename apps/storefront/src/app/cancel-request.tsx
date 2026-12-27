@@ -1,4 +1,5 @@
 "use client";
+import {problemText} from "../lib/problem";
 import {useEffect,useRef,useState} from "react";
 type Data={needs_approval:boolean;due_vnd:number;current:{status:string;reason:string;fee_vnd:number|null}|null};
 const money=(n:number)=>`${Number(n).toLocaleString("vi-VN")} ₫`;
@@ -9,7 +10,7 @@ export function CancelRequest({requestId,orderId,fallback=null}:{requestId?:stri
   const popup=useRef<HTMLDialogElement>(null);
   useEffect(()=>{fetch(`/api/cancellations?${new URLSearchParams(subject)}`,{cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error.message);setData(b);}).catch(e=>setError(e.message));},[requestId,orderId]);
   const reset=()=>{popup.current?.close();setOpen(false);setReason("");setError("");};
-  async function confirm(){setBusy(true);setError("");try{const r=await fetch("/api/cancellations",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...subject,reason,due_vnd:data!.due_vnd})}),b=await r.json();if(!r.ok)throw Error(b.error.message);location.reload();}catch(e){setError(e instanceof Error?e.message:"Action failed.");setBusy(false);}}
+  async function confirm(){setBusy(true);setError("");try{const r=await fetch("/api/cancellations",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...subject,reason,due_vnd:data!.due_vnd})}),b=await r.json();if(!r.ok)throw Error(b.error.message);location.reload();}catch(e){setError(problemText(e,"Action failed."));setBusy(false);}}
   if(!data)return error?<>{fallback??<p role="alert">{error}</p>}</>:null;
   if(data.current?.status==="Paid")return <p className="cancel-request" role="status"><span>Fee paid. Waiting for Dony to confirm your cancellation.</span> <b>{money(data.current.fee_vnd??0)}</b></p>;
   if(!data.needs_approval)return <>{fallback}{data.current&&<p className="cancel-request" role="status"><span>Cancelled by the customer</span>{Number(data.current.fee_vnd)>0&&<> · <span>Paid (simulated)</span> <b>{money(data.current.fee_vnd!)}</b></>}</p>}</>;

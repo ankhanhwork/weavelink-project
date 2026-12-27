@@ -11,7 +11,7 @@ const next = require.resolve("next/dist/bin/next");
 
 for (const app of [
   { directory: "storefront", title: "Storefront", absent: /WEAVELINK · DONY STAFF/, route: "/design-requests" },
-  { directory: "staff", title: "Staff CRM", absent: /WEAVELINK · STOREFRONT/, route: "/admin/orders", redirectTo: "/staff/login" },
+  { directory: "staff", title: "Staff CRM", absent: /WEAVELINK · STOREFRONT/, route: "/admin/orders", redirectTo: "/staff/login?return_to=%2Fadmin%2Forders" },
 ]) {
   test(`${app.directory}: production page, isolated shell and unreleased route`, { timeout: 30_000 }, async (t) => {
     const listener = createServer();
@@ -76,9 +76,10 @@ for (const app of [
       assert.equal((await fetch(`${origin}/api/designs/images/f5000000-0000-4000-8000-000000000002`)).status,401);
     } else {
       assert.equal((await fetch(`${origin}/sign-up`)).status,404);
-      const workspace = await fetch(`${origin}/consultant/design-workspace/f5000000-0000-4000-8000-000000000002`);
-      assert.equal(workspace.status, 200);
-      assert.match(await workspace.text(), /Design workspace/);
+      // Signed out: sign-in first, then back to the same design. No Staff shell is sent.
+      const workspace = await fetch(`${origin}/consultant/design-workspace/f5000000-0000-4000-8000-000000000002`, { redirect: "manual" });
+      assert.equal(workspace.status, 307);
+      assert.equal(workspace.headers.get("location"), "/staff/login?return_to=%2Fconsultant%2Fdesign-workspace%2Ff5000000-0000-4000-8000-000000000002");
     }
 
     const loginPath = app.directory === "staff" ? "/staff/login" : "/login";
@@ -92,6 +93,10 @@ for (const app of [
     const noSession = await fetch(`${origin}/api/auth/session`);
     assert.equal(noSession.status, 401);
     assert.match(noSession.headers.get("cache-control"), /no-store/);
+    assert.equal((await fetch(`${origin}/api/auth/session?optional=1`)).status, 204);
+    const missing = await fetch(`${origin}/no-such-page`);
+    assert.equal(missing.status, 404);
+    assert.match(await missing.text(), /Page not found/);
 
     const send = (path, body, requestOrigin = origin) => fetch(`${origin}/api/auth/${path}`, {
       method: "POST", headers: { Origin: requestOrigin, "Content-Type": "application/json" }, body,

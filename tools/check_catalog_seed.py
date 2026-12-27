@@ -6,7 +6,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-seed = Path(__file__).resolve().parent.parent / "data" / "seed"
+repo = Path(__file__).resolve().parent.parent
+# The committed demo-asset manifest belongs to the archived 2026-11 seed package.
+seed = repo / "data" / "archive" / "2026-11" / "seed"
 apply_demo = sys.argv[1:] == ["--apply-demo"]
 if sys.argv[1:] and not apply_demo:
     raise SystemExit("Usage: python tools/check_catalog_seed.py [--apply-demo]")
@@ -52,7 +54,7 @@ for product in tables["products"]:
 
 if apply_demo:
     # Reuse only the previously accepted and validated Git illustration bytes.
-    root = seed.parent.parent / "apps" / "storefront" / "demo-assets"
+    root = repo / "apps" / "storefront" / "demo-assets"
     published = {versions[(p["product_id"], p["current_version"])]["product_version_id"]
                  for p in tables["products"] if p["status"] == "Published"}
     for image in images:
@@ -65,7 +67,7 @@ if apply_demo:
         content = path.read_bytes()
         assert content.startswith(b"\x89PNG\r\n\x1a\n") and len(content) <= 10485760
         accepted = subprocess.run(["git", "show", "HEAD:apps/storefront/demo-assets/" + path.name],
-                                  cwd=seed.parent.parent, capture_output=True, check=True).stdout
+                                  cwd=repo, capture_output=True, check=True).stdout
         assert content == accepted, "Illustration differs from the accepted Git snapshot; validate it before import"
         asset["storage_key"] = "demo-assets/" + path.name
         asset["size_bytes"] = str(len(content))

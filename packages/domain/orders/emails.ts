@@ -3,6 +3,7 @@ import {after} from "next/server.js"; // the extension lets plain Node tests res
 import {withCatalogConnection,withOrdersConnection} from "../../auth/src/database.ts";
 import {originFor} from "../../auth/src/http.ts";
 import {viMessages} from "../../auth/src/vi-dictionary.ts";
+import {displayAddress,displayPhone,fallbackContacts,readContacts,type Contacts} from "../company-contacts.ts";
 import {mailConfigured,sendMail,type Mail} from "../../auth/src/mailer.ts";
 
 export type OrderEmailKind="placed"|"delivered";
@@ -73,12 +74,12 @@ const block=(title:Pair,lines:string[])=>`<p style="margin:0 0 8px;font:700 12px
 const steps=(items:Pair[])=>`${table('width="100%"')}${items.map(([vi,en],i)=>`<tr><td width="30" style="vertical-align:top;"><div style="width:28px;height:28px;border-radius:14px;background:${i?MIST:THREAD};color:${i?MUTED:INK};font:800 13px/28px ${FONT};text-align:center;">${i+1}</div><div style="margin-left:13px;height:25px;${i<items.length-1?`border-left:2px dashed ${LINE};`:""}"></div></td>
 <td style="vertical-align:top;padding:4px 0 10px 10px;font:${i?400:800} 14px/20px ${FONT};color:${INK};">${vi}${cap(en)}</td></tr>`).join("")}</table>`;
 
-const closing=(origin:string,sign:Pair,reason:Pair)=>`<tr><td class="pad" style="background:${PAPER};border-radius:0 0 24px 24px;padding:26px 32px;">${table()}<tr>
+const closing=(origin:string,company:Contacts,sign:Pair,reason:Pair)=>`<tr><td class="pad" style="background:${PAPER};border-radius:0 0 24px 24px;padding:26px 32px;">${table()}<tr>
 <td style="vertical-align:top;padding-right:14px;"><img src="${origin}/email/dony-mark.png" width="44" height="44" alt="" style="display:block;border-radius:50%;"></td>
 <td style="vertical-align:top;"><p style="margin:0 0 6px;font:400 14px/22px ${FONT};color:${INK};">${sign[0]}${cap(sign[1])}</p><p style="margin:0;font:800 14px/20px ${FONT};color:${INK};">Đội đồng phục Dony${cap("The Dony uniform team")}</p></td></tr></table></td></tr>
 <tr><td style="padding:24px 20px 8px;text-align:center;font:400 12px/19px ${FONT};color:${MUTED};">
 <p style="margin:0 0 8px;font:800 13px/18px ${FONT};color:${INK};">Một đường chỉ. Mọi bộ đồng phục.${cap("One thread. Every uniform.",11)}</p>
-<p style="margin:0 0 8px;">DONY Garment Manufacturing Co., Ltd. &middot; C2/1F Quách Điêu, Vĩnh Lộc A, Bình Chánh, TP. Hồ Chí Minh &middot; 090 189 3234</p>
+<p style="margin:0 0 8px;">DONY Garment Manufacturing Co., Ltd. &middot; ${esc(displayAddress(company.address??"","vi"))} &middot; ${esc(displayPhone(company.phone??""))}</p>
 <p style="margin:0 0 8px;">${reason[0]}${cap(reason[1],11)}</p>
 <p style="margin:0;"><a href="${origin}/orders" style="color:${DONY};font-weight:700;text-decoration:none;">Đơn hàng của tôi ${cap("My orders",11,FAINT,true)}</a> &nbsp;&middot;&nbsp; <a href="${origin}/contact" style="color:${DONY};font-weight:700;text-decoration:none;">Liên hệ ${cap("Contact",11,FAINT,true)}</a></p></td></tr>`;
 
@@ -105,7 +106,7 @@ ${body}
 </table></td></tr></table></body></html>`;
 
 /** Pure: one saved order in, one bilingual email out. Every stored value is escaped. */
-export function orderEmail(kind:OrderEmailKind,o:OrderEmailRow,origin:string):Omit<Mail,"to">{
+export function orderEmail(kind:OrderEmailKind,o:OrderEmailRow,origin:string,company:Contacts):Omit<Mail,"to">{
  const number=esc(o.order_number),href=`${origin}/orders/${o.order_id}`,quantity=Object.values(o.size_quantities).reduce((n,x)=>n+Number(x),0);
  const address=[o.address_line,o.ward,o.province].map(esc).join(", ");
  if(kind==="placed"){
@@ -128,7 +129,7 @@ export function orderEmail(kind:OrderEmailKind,o:OrderEmailRow,origin:string):Om
    +card(["Chi tiết đơn hàng","Order details"],product(origin,o,quantity,108)+rows(price,["Tổng cộng","Total",money(o.total_vnd)]))
    +card(["Thông tin đơn hàng","Order information"],`${table('width="100%"')}<tr><td class="col" width="55%" style="vertical-align:top;padding-right:16px;">${block(["Bên mua (in trên hợp đồng)","Buyer (on the contract)"],buyer)}</td><td class="col" width="45%" style="vertical-align:top;">${block(["Giao đến","Deliver to"],[`<b>${esc(o.recipient_name)}</b> &middot; ${esc(o.phone)}`,address])}</td></tr></table>`)
    +card(["Các bước tiếp theo","What happens next"],steps(next))
-   +closing(origin,["Cần đổi thông tin trước khi ký hợp đồng? Anh/chị chỉ cần trả lời email này.","Need to change something before the contract is signed? Just reply to this email."],["Anh/chị nhận email này vì đã đặt hàng trên cửa hàng Dony.","You're receiving this because you placed an order at the Dony store."]))};
+   +closing(origin,company,["Cần đổi thông tin trước khi ký hợp đồng? Anh/chị chỉ cần trả lời email này.","Need to change something before the contract is signed? Just reply to this email."],["Anh/chị nhận email này vì đã đặt hàng trên cửa hàng Dony.","You're receiving this because you placed an order at the Dony store."]))};
  }
  const balance=Number(o.balance_due_vnd??0),subject=`Dony – Đơn ${o.order_number} đã giao thành công`;
  // The balance clock starts at receipt: confirmed by the Customer, or recorded automatically 3 days after verified delivery.
@@ -141,7 +142,7 @@ export function orderEmail(kind:OrderEmailKind,o:OrderEmailRow,origin:string):Om
   +card(["Giao hàng","Delivery"],product(origin,o,quantity,72)+rows([["Đơn vị vận chuyển","Carrier",esc(o.carrier)],["Mã vận đơn","Tracking number",esc(o.tracking_number)],["Người nhận","Recipient",`${esc(o.recipient_name)} &middot; ${esc(o.phone)}`],["Địa chỉ","Address",address]]))
   +card(["Thanh toán","Payment"],rows([["Giá trị hợp đồng","Contract total",money(o.contract_total_vnd??o.total_vnd)],["Đã đặt cọc","Deposit paid",`&minus;${money(o.accepted_deposit_vnd)}`]],["Còn lại","Balance",money(balance)])
    +(balance>0?`<p style="margin:14px 0 0;font:400 13px/20px ${FONT};color:${MUTED};">Nếu anh/chị chưa xác nhận, hệ thống tự ghi nhận đã nhận hàng sau 3 ngày.${cap("If you do not confirm, receipt is recorded automatically after 3 days.")}</p>`:""))
-  +closing(origin,["Hàng chưa đúng số lượng hoặc có lỗi? Anh/chị trả lời email này kèm ảnh, Dony sẽ liên hệ lại.","Wrong quantity or a defect? Reply to this email with photos and Dony will get back to you."],["Anh/chị nhận email này vì có đơn hàng tại Dony.","You're receiving this because you have an order with Dony."]))};
+  +closing(origin,company,["Hàng chưa đúng số lượng hoặc có lỗi? Anh/chị trả lời email này kèm ảnh, Dony sẽ liên hệ lại.","Wrong quantity or a defect? Reply to this email with photos and Dony will get back to you."],["Anh/chị nhận email này vì có đơn hàng tại Dony.","You're receiving this because you have an order with Dony."]))};
 }
 
 export async function readOrderEmail(orderId:string,actor:string,role:string):Promise<OrderEmailRow|undefined>{
@@ -165,6 +166,8 @@ export function queueOrderEmail(kind:OrderEmailKind,orderId:string,actor:string,
  // shortcut: one attempt and no retry; the in-app notice stays authoritative. Move to an outbox worker if lost emails matter.
  after(async()=>{try{
   const order=await readOrderEmail(orderId,actor,role);
-  if(order?.contact_email)await sendMail({to:order.contact_email,...orderEmail(kind,order,originFor("Customer"))});
+  if(!order?.contact_email)return;
+  const company=await withCatalogConnection(readContacts).catch(()=>fallbackContacts);
+  await sendMail({to:order.contact_email,...orderEmail(kind,order,originFor("Customer"),company)});
  }catch(e){console.error(JSON.stringify({event:"order_email_failed",kind,order_id:orderId,reason:(e as {code?:string}).code??(e as Error).name}));}});
 }

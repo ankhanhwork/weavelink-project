@@ -1,0 +1,4 @@
+sample_id,order_id,cycle,design_version_id,status,carrier,tracking_number,revision_reason,estimated_delivery_from,estimated_delivery_to,started_at,dispatched_at,received_at,decided_at
+47bcaa69-a474-5c71-9e5c-5e55a854ebc8,9cae9cc5-406e-53ae-9412-618f0c90f51b,1,6f032fe3-c433-5c99-a779-acd81fe5597d,Shipped,Demo Carrier,SAMPLE-0004,,,,2026-11-19T02:00:00Z,2026-11-19T08:00:00Z,,
+55060991-3274-55ce-a2cf-466beaa6b027,b7505d2c-f1f8-5a3f-a187-6868cd79386c,1,de19844a-3ebd-5f96-9ab8-5cb16d8e1301,Approved,Demo Carrier,SAMPLE-0003,,,,2026-11-17T02:00:00Z,2026-11-17T08:00:00Z,2026-11-18T08:00:00Z,2026-11-18T11:00:00Z
+8db689ea-9a55-54bc-9831-7fb0ca94d4e2,424e5bc2-5059-5915-8d4d-fc9370b90cf9,1,aa86f1c5-21db-56b6-903b-85a00f16e431,Approved,Demo Carrier,SAMPLE-0001,,,,2026-11-07T02:00:00Z,2026-11-07T08:00:00Z,2026-11-08T08:00:00Z,2026-11-08T11:00:00Z

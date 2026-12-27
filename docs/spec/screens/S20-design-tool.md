@@ -7,9 +7,9 @@
 | Actor | Customer owner |
 | Priority | Must (MVP) |
 | Belongs to module | [MFG-05](../specs/spec-MFG-05.md) |
-| Route | `/designs/new?product_id={id}[&design_id={id}][&mode=design\|mockups\|try-on][&return_to=…]` |
+| Route | `/designs/new?product_id={id}[&design_id={id}][&mode=design\|mockups\|try-on][&material={fabric}&color={colour}][&return_to=…]` |
 | Mockup image | img/S20-01-design-tool.png |
-| Status | Resolved implementation specification; synced with the website 2026-12-22; spec sync 2 (2026-12-22, Claude for Long): print boundary, Quick placement avoids zones, file check before ordering |
+| Status | Resolved implementation specification; synced with the website 2026-12-22; spec sync 2 (2026-12-22, Claude for Long): print boundary, Quick placement avoids zones, file check before ordering; spec sync 3 (code at `4a17a2ec`, 2026-12-22): fabric and colour from the product page, deselect, sleeve images on orders; owner answers 2026-12-22 (C-08) |
 
 
 ## 1. Purpose
@@ -33,13 +33,13 @@ Screenshots of the website at 1440 × 900 with a synthetic logo, captured 2026-1
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
 | 1 | Header | Breadcrumb, mode tabs | "My designs › Product"; Design modes: Design, Mockups, Try on; draft state "Unsaved draft" / "Unsaved changes" | Yes | — |
-| 2 | Product options | Selectors | Fabric ("Choose fabric"), Colour, Print method (with "Logo colours", "Unlimited colours", "Gradients"), side tabs (Front, Back; for polo also Left sleeve / Right sleeve), polo Collar colour and Sleeve cuff colour ("Same as body" or a fabric colour) | Yes | Current Published rules; stale rules → `STALE_PRODUCT`, "Reload current rules". "Sizes and quantities are chosen when you order." |
+| 2 | Product options | Selectors | Fabric ("Choose fabric"), Colour, Print method (with "Logo colours", "Unlimited colours", "Gradients"), side tabs (Front, Back; for polo also Left sleeve / Right sleeve), polo Collar colour and Sleeve cuff colour ("Same as body" or a fabric colour) | Yes | Current Published rules; stale rules → `STALE_PRODUCT`, "Reload current rules". "Sizes and quantities are chosen when you order." A new design starts with the fabric and colour chosen on S15 when the product offers them, otherwise with the first ones. |
 | 3 | Tools panel | Panel (close/resize) | Upload ("Drop or choose files", "Use PNG/JPEG/WebP up to 10 MiB each.", Uploaded list with "Delete from Uploads"), Text (S20 text tool), Layers, Versions | Yes | Artwork MIME checked; at most 16 million pixels; "Place at most five artworks." |
 | 4 | Text tool | Form | Type your text, Font (Arial, Georgia, Impact, …), Size (pt), Text colour, Bold/Italic/Underline, Alignment; "Add text" | No | Text is saved as an image, counts toward the five-artwork limit and cannot be edited as text after reopening. |
 | 5 | Canvas | Print surface | Calibrated garment side with a ruler down to the hem, zoom in/out, centre target; click or drag an upload onto the garment to place it | Yes | "The artwork must stay on the garment." (garment outline enforced, not drawn). Placing over a no-print zone (S19) is rejected. "This side has no printable area." when none. A design saved on an earlier product version keeps each artwork's distance from the centre line when reopened. |
 | 6 | Quick placement | Buttons | Left chest, Centre chest, Right chest, Centre; "Keep current size" | No | Keeps the artwork size unless changed. If the preset lands on a no-print zone (pocket, placket), the artwork moves to the nearest free height in the same column. |
-| 7 | Properties panel | Panel (close/resize) | Selected artwork: Position & size (mm), Logo size (larger/smaller), "Keep proportions", rotation (±15°), Lock artwork / Unlock, Remove background (S21), Crop & erase (section 3.2), Turn into a vector logo (section 3.1), Restore original, "Remove from garment (Delete key)" | When an artwork is selected | Mockups' artworks are locked by default; a locked artwork cannot move. |
-| 8 | Polo sleeves (pilot) | Side tabs and warning | Left/Right sleeve placements and collar/cuff colours; warning under 150 dpi | Polo only | Pilot: stored in the design configuration, not in order pricing or order checks (spec-sync C-08). |
+| 7 | Properties panel | Panel (close/resize) | Selected artwork: Position & size (mm), Logo size (larger/smaller), "Keep proportions", rotation (±15°), Lock artwork / Unlock, Remove background (S21), Crop & erase (section 3.2), Turn into a vector logo (section 3.1), Restore original, "Remove from garment (Delete key)" | When an artwork is selected | Mockups' artworks are locked by default; a locked artwork cannot move. Pressing outside an artwork clears the selection, in Design and in Mockups. |
+| 8 | Polo sleeves | Side tabs and warning | Left/Right sleeve placements and collar/cuff colours; warning under 150 dpi | Polo only | Stored in the design configuration; sleeve prints are not priced separately. Sleeve logos are included in the 150 dpi check before ordering, and the order keeps a left and a right sleeve image (MFG-06 BR-022, BR-025; owner answers 2026-12-22, C-08). |
 | 9 | Download PNG | Action | "Download PNG of this side" | No | Browser only. |
 | 10 | Save | Action | Save a new immutable design version | Yes | Idempotency key; `expected_version`; stays in the editor. "Unable to save. Your draft is retained." on failure. |
 | 11 | Save & order | Action | Save, then open the file check dialog "Check your files before ordering" (element 14); "Continue to order" opens S30 with the new design | Yes | Same checks as Save plus no-print zones. |
@@ -101,7 +101,7 @@ Screenshots of the website at 1440 × 900 with a synthetic logo, captured 2026-1
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
 | SR-003 | At most five artworks per design; text counts as artwork. | MFG-05 US-1 |
 | SR-004 | No-print zones are checked in the editor, on Save and on order creation. | MFG-05 FR-022, BR-013 |
-| SR-006 | Artwork stays inside the garment outline where the product version stores one; versions without one keep their earlier limits. | MFG-05 BR-016 |
+| SR-008 | Artwork stays inside the garment outline where the product version stores one; versions without one keep their earlier limits. | MFG-05 BR-016 |
 | SR-007 | After a crop the remaining part keeps its place and scale on the garment. | MFG-05 FR-024 |
 | SR-005 | A self-design saved on an older product version must be saved again before ordering. | MFG-05 BR-015 |
 | SR-006 | An uploaded logo under 150 dpi at its print size may be saved but cannot be ordered until replaced in the file check. | MFG-05 US-1 (owner decision 2026-12-22) |

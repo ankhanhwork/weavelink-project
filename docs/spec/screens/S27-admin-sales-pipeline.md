@@ -8,8 +8,8 @@
 | Priority | Could (MVP) |
 | Belongs to module | [MFG-08](../specs/spec-MFG-08.md) (Sales pipeline, CRM); MFG-05 design data and MFG-06 order status are projected read-only. |
 | Route | `/admin/pipeline?model=&view=board\|list&q=&order_status=&product=&from=&to=&stage=&period=&owner=&awaiting=&due_missing=&page=`. `/admin/orders` and `/admin/orders/{id}` redirect here (List view, or `?order={id}`), because S36/S37 are merged into this screen and S54. Opening a card goes to the case page S54; a quote request without a lead opens `/admin/pipeline/quote/{id}`. |
-| Mockup image | img/S27-01-admin-sales-pipeline.png (Board); img/S27-02-pipeline-list.png (List); img/S27-03-assign-lead.png (Assign popup); img/S27-04-lead-admin-review.png (lead case page S54, Admin Reviews); img/S27-05-design-assessment.png (case page S54, design request assessment) |
-| Status | Synced with the website 2026-12-22 (spec-sync step 2). Replaces the earlier detail-panel design: lead and order details now open on the case page S54. Updated in spec sync 2 (code `1ae5be3d`, 2026-12-22, Claude (spec sync 2, for Long)): seven work columns with sub-columns, "Contract & deposit" (was "Closing"), quote cards, Add lead with activation link, sort, card fields and quick filters. |
+| Mockup image | img/S27-01-admin-sales-pipeline.png (Board); img/S27-02-pipeline-list.png (List); img/S27-03-assign-lead.png (Assign popup); img/S27-05-design-assessment.png (case page S54, design request assessment) |
+| Status | Synced with the website 2026-12-22 (spec-sync step 2). Replaces the earlier detail-panel design: lead and order details now open on the case page S54. Updated in spec sync 2 (code `1ae5be3d`, 2026-12-22, Claude (spec sync 2, for Long)): seven work columns with sub-columns, "Contract & deposit" (was "Closing"), quote cards, Add lead with activation link, sort, card fields and quick filters.; owner answers 2026-12-22 (C-03, C-05, C-38) |
 
 
 ## 1. Purpose
@@ -26,11 +26,9 @@
 
 ![S27 Assign popup](img/S27-03-assign-lead.png)
 
-![S27 lead case page (S54), Internal / Admin Reviews tab](img/S27-04-lead-admin-review.png)
-
 ![S27 design request assessment on the case page (S54)](img/S27-05-design-assessment.png)
 
-Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence. These images show the board and case page before the redesign in code `c153acbc` (stored-stage columns, Move buttons, Admin Reviews tab) and are out of date.
+Screenshot of the live website at 1440 × 900 with synthetic demo data, captured 2026-12-22 (spec-sync step 3). Written requirements take precedence. These images show the board and case page before the redesign in code `c153acbc` (stored-stage columns, Move buttons, old case tabs) and are out of date.
 
 ## 3. Element inventory
 
@@ -58,7 +56,7 @@ Completed and Lost start folded as narrow strips. Every column can be folded ("C
 | 2 | Customer-type tabs | Tabs with counts | All customers, B2B – Business Buyer, B2C – Individual Buyer, Unclassified (`model` = "", BusinessBuyer, Individual, Unclassified). Unclassified is shown only when it has cards or is selected. | Yes | Allowlisted. |
 | 3 | View switch | Toggle | Board / List (`view=board\|list`) | Yes | Board reads up to 500 cards (five pages of 100); List pages 20 rows. |
 | 4 | Search | Search input | "Search name, phone, email", max 100 characters (`q`). On the board it filters the loaded cards; List view searches on the server. Typing a reference that starts with SO-, DR- or CRM- switches to List view. | No | Trimmed. |
-| 5 | Filter menu | Popover | Today / All time (`period`); Status (order statuses grouped under the stored stages Proposal / Quotation, Sample & Contract, Closed Won, Closed Lost; "All statuses"); Owner ("All owners", each Sales; Sales Admin only); toggles "Awaiting assessment" and "Due date missing"; Order date From–To; "Clear filters" | No | Allowlisted keys: q, order_status, product, from, to, stage, period, owner, awaiting, due_missing. |
+| 5 | Filter menu | Popover | Today / All time (`period`); Status (order statuses grouped under the board stages Contract & deposit, Production and delivery, Completed, plus Lost; "All statuses"); Owner ("All owners", each Sales; Sales Admin only); toggles "Awaiting assessment" and "Due date missing"; Order date From–To; "Clear filters" | No | Allowlisted keys: q, order_status, product, from, to, stage, period, owner, awaiting, due_missing. |
 | 6 | Sort | Menu (Board) | Latest activity (default; orders without a Sales for 24 hours first), Waiting longest, Customer A–Z | No | — |
 | 7 | Manage fields | Menu (Board) | Show or hide on cards: Contact person, Need, Phone, Email, Owner, Status badge; remembered on this computer | No | — |
 | 8 | Quick filters | Toggle buttons (Board) | "Without a Sales" and "Dony's turn" with counts; "Counts cover the N newest of M cards." when not every card is loaded | No | — |
@@ -106,8 +104,8 @@ Dialog "Add lead": "For a customer who contacts you by phone or Zalo. A new emai
 | # | Element | Type | Content / data source | Required | Validation |
 |---|---|---|---|---|---|
 | 1 | Drag a card | Drag-and-drop | Drop on Lead, Design or Quotation opens the Move dialog (Assign for a Lead In card); drop on Lost opens Mark as lost. The same moves are made on the case page stage bar (S54). | No | Allowed only forward along Lead In → Assigned → Contacted → Design & Spec Alignment → Proposal / Quotation, or to Lost. |
-| 2 | Move dialog | Dialog | "Move {name} to {stage}". Customer contact (Channel: Phone, Email, Zalo, Messenger, Meeting, Other; When (Vietnam time); What was discussed), required when the move passes Contacted and no contact is logged ("A contact is already logged. Add another only if you want to."). "Still needed *": Product interest, Quantity, Requested deadline, Design route ("The customer has a design" / "Dony designs it"; Dony is not offered for a Reseller Shop lead). "Move" passes each stage in turn and marks the design ready before Quotation. | Per gate | Server gates (SR-004). After a refusal: "Open case"; for the contact gate: "Only a contact logged by the assigned Sales (…) counts for this move. Ask them to log it, or reassign the lead." |
-| 3 | "This card cannot go there" | Dialog | Reasons: "This card moves by itself when the order or design request changes."; "This card follows its order. It moves on its own as the order moves (design approval, sample, contract, deposit), so it cannot be dragged by hand."; "Sub-columns are filled by what has happened on the case, so a card cannot be dragged between them."; "Closed Won is set by the system when the deposit is confirmed."; "Contract & deposit and Production follow the order; they cannot be set by hand."; "A card cannot move back into Lead In."; "Cards only move forward."; "Assign this lead to a Sales first (use its Assign button)…". Shows "Now at", "Next step", "Steps in between" and "Open case". | — | Server re-checks every gate. |
+| 2 | Move dialog | Dialog | "Move {name} to {stage}". Customer contact (Channel: Phone, Email, Zalo, Messenger, Meeting, Other; When (Vietnam time); What was discussed), required when the move passes Contacted and no contact is logged ("A contact is already logged. Add another only if you want to."). "Still needed *": Product interest, Quantity, Requested deadline, Design route ("The customer has a design" / "Dony designs it"). "Move" passes each stage in turn and marks the design ready before Quotation. | Per gate | Server gates (SR-004). After a refusal: "Open case"; for the contact gate: "Only a contact logged by the assigned Sales (…) counts for this move. Ask them to log it, or reassign the lead." |
+| 3 | "This card cannot go there" | Dialog | Reasons: "This card moves by itself when the order or design request changes."; "This card follows its order. It moves on its own as the order moves (sample, contract, deposit), so it cannot be dragged by hand."; "Sub-columns are filled by what has happened on the case, so a card cannot be dragged between them."; "Closed Won is set by the system when the deposit is confirmed."; "Contract & deposit and Production follow the order; they cannot be set by hand."; "A card cannot move back into Lead In."; "Cards only move forward."; "Assign this lead to a Sales first (use its Assign button)…". Shows "Now at", "Next step", "Steps in between" and "Open case". | — | Server re-checks every gate. |
 | 4 | Mark as lost dialog | Dialog | "Mark {name} as lost". Reason: Price not accepted, Below MOQ, Deadline not feasible, Chose another supplier, No response, Requirements changed, Duplicate, Other; Note (required for Other, up to 500 characters); "Mark as lost" | Reason required | MFG-08 BR-010. |
 
 Sales Admin can reopen a Closed Lost lead from the stage bar on S54 (Contacted, Design & Spec Alignment or Proposal / Quotation).
@@ -178,8 +176,8 @@ Support 360px through desktop. On narrow screens the board scrolls horizontally;
 |---|---|---|---|
 | 1 | No first-contact SLA or timer; assignment and interaction history only. | No | Resolved |
 | 2 | Reassign only; no unassign, backward move, archive or deletion. Closed leads stay readable; Sales Admin may reopen. | No | Resolved |
-| 3 | `/admin/design-requests` (S57) is not in the staff menu. It is linked from S54 ("Review design request") only for a design request without a lead, and from the "Cancellation fee paid" / "Customer cancelled" notifications of a design request (`?request_id=`); see C-05 in `docs/build/spec-sync.md`. | No | Open |
-| 4 | The Status filter still groups order statuses under the stored stage names (Proposal / Quotation, Sample & Contract, Closed Won), while the columns use the new names; the order-card refusal still mentions "design approval", although orders no longer wait for a digital design approval. Align the wording? | No | Open |
+| 3 | The design-request triage page (S57) is removed: `/admin/design-requests?request_id=…` redirects to the request's case page (S54), and without an id to the Sales Pipeline (owner answers 2026-12-22, C-05). | No | Resolved |
+| 4 | The Status filter uses the current stage names of the board; the order-card refusal no longer mentions a design approval (owner answers 2026-12-22, C-38). | No | Resolved |
 
 ## Completion checklist
 

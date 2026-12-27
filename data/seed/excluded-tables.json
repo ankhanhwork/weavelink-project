@@ -1,0 +1,23 @@
+{
+  "batch_memberships": "legacy v4.2 batch assignment, kept for older records",
+  "catalog_ai_budgets": "technical: short-lived AI usage counters and leases",
+  "catalog_ai_leases": "technical: short-lived AI usage counters and leases",
+  "catalog_conversations": "legacy session-bound AI chat, replaced by catalog_account_conversations",
+  "catalog_mutations": "technical: idempotency replay records",
+  "design_mutations": "technical: idempotency replay records",
+  "email_delivery_attempts": "technical: email worker leases and retries",
+  "individual_production_plans": "legacy v4.2 fallback plan",
+  "login_limits": "technical: rate-limit windows",
+  "order_idempotency": "technical: idempotency replay records",
+  "order_number_counters": "technical: counter kept by the order-number function; set it past the seeded numbers before creating orders",
+  "password_recovery_requests": "technical: live password-recovery link hashes",
+  "production_batches": "legacy v4.2 production run",
+  "production_notice_settings": "legacy v4.2 waiting-notice setting",
+  "production_readiness": "legacy v4.2 readiness calendar",
+  "production_risk_notices": "legacy v4.2 risk notices",
+  "production_wait_notices": "legacy v4.2 waiting notices",
+  "registration_limits": "technical: rate-limit windows",
+  "sales_commands": "technical: idempotency replay records",
+  "staff_admin_commands": "technical: idempotency replay records",
+  "verification_limits": "technical: rate-limit windows"
+}

@@ -1,0 +1,5 @@
+placement_id,design_version_id,asset_id,original_asset_id,side,x_mm,y_mm,width_mm,height_mm,processing_method
+199c9497-3a43-5821-8611-b35758c42d71,de19844a-3ebd-5f96-9ab8-5cb16d8e1301,d99b2f84-0d72-5ab7-9f8a-ee5bb34d8edc,,Front,15,20,70,80,Original
+37c80a4a-6ab5-575c-b6b2-c6d5027176af,aa86f1c5-21db-56b6-903b-85a00f16e431,2325a34a-5c69-500a-bb85-50baf6ba7f29,fdde0c18-108f-5bac-a3a4-ee701c6594a0,Front,15,20,70,80,VectorLogo
+3daddc4c-8a91-5d5a-aa1b-e4e8109490b7,dfd2600e-21e1-557c-a8dc-c1ca1b48d5cc,a64d7416-ba06-5ebd-86e4-8999bfdba68c,,Front,15,20,70,80,Original
+c1b93a7d-f5d8-5385-9d20-ad357ee462df,6f032fe3-c433-5c99-a779-acd81fe5597d,f22a21bd-7acd-5845-8eb8-15fe973ba1d0,,Back,15,20,70,80,Original

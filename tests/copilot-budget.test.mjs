@@ -17,3 +17,8 @@ test("AI budget reservation locks the global counter, caps in-flight requests an
  used=2;assert.equal(await reserveAiCall("https://workflow.example.invalid"),null);
  used=0;active=2;assert.equal(await reserveAiCall("https://workflow.example.invalid"),null);
 });
+test("A short overlap waits for a free place instead of reporting a used-up allowance (BUG-47)",async t=>{
+ let active=2,reads=0;process.env.MFG04_AI_REQUEST_BUDGET="5";
+ t.mock.method(Pool.prototype,"connect",async()=>({async query(sql){if(sql.includes("select used"))return {rows:[{used:0}]};if(sql.includes("count(*)")){if(++reads===2)active=0;return {rows:[{n:active}]};}return {rows:[]};},release(){}}));
+ assert.match(await reserveAiCall("https://workflow.example.invalid",undefined,undefined,undefined,3),/^[a-f0-9-]{36}$/);assert.equal(reads,2);
+});

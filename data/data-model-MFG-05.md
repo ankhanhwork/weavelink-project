@@ -89,6 +89,8 @@ This module index assigns data ownership for MFG-05 Product Design, synced with 
 | `order_design_files.front_asset_id` | `assets.asset_id` | Foreign key in `supabase/migrations/20261219090000_design_service_offline_and_order_files.sql`. |
 | `order_design_files.back_asset_id` | `assets.asset_id` | Foreign key in `supabase/migrations/20261219090000_design_service_offline_and_order_files.sql`. |
 | `order_design_files.drawing_asset_id` | `assets.asset_id` | Foreign key in `supabase/migrations/20261219090000_design_service_offline_and_order_files.sql`. |
+| `order_design_files.left_asset_id` | `assets.asset_id` | Foreign key in `supabase/migrations/20261222250000_order_sleeve_images.sql`. |
+| `order_design_files.right_asset_id` | `assets.asset_id` | Foreign key in `supabase/migrations/20261222250000_order_sleeve_images.sql`. |
 | `order_quotes.design_id` | `designs.design_id` | Foreign key in `supabase/migrations/20261107010437_mfg06_server_quotes.sql`. |
 | `order_quotes.design_version_id` | `design_versions.design_version_id` | Foreign key in `supabase/migrations/20261107010437_mfg06_server_quotes.sql`. |
 | `order_samples.design_version_id` | `design_versions.design_version_id` | Foreign key in `supabase/migrations/20261107020938_mfg06_r4_completion.sql`. |
@@ -116,24 +118,24 @@ Deliberate snapshots, JSON columns and asset-ID arrays are recorded in `data/04-
 
 ## 7. Schema and seed evidence
 
-The authoritative schema is `supabase/migrations/` (schema `app_private`). The seed in `data/seed/` and the SQLite validation schema in `data/schema/` still follow the 2026-11 logical model and were not regenerated in spec sync (C-19 in `docs/build/spec-sync.md`).
+The authoritative schema is `supabase/migrations/` (schema `app_private`). The synthetic seed in `data/seed/` and the generated script `data/schema/current-schema.sql` use the same table and column names; regenerated on 2026-12-22 (C-19).
 
 | Table | Seed CSV in `data/seed/` |
 |---|---|
-| `assets` | `02_assets.csv` |
-| `customer_provided_confirmations` | `51_customer_provided_confirmations.csv` |
-| `design_placements` | `56_design_placements.csv` |
-| `design_request_assets` | `57_design_request_assets.csv` |
-| `design_requests` | `58_design_requests.csv` |
-| `design_service_cancellations` | None yet (C-19). |
-| `design_version_mockups` | None yet (C-19). |
-| `design_versions` | `60_design_versions.csv` |
-| `designs` | `59_designs.csv` |
-| `product_mockup_templates` | `40_product_mockup_templates.csv` |
-| `customer_approvals` | `50_customer_approvals.csv` |
-| `design_feedback` | `52_design_feedback.csv` |
-| `staff_replies` | `54_staff_replies.csv` |
-| `design_mutations` | Not seeded (technical table). |
+| `assets` | `14_assets.csv` |
+| `customer_provided_confirmations` | `62_customer_provided_confirmations.csv` |
+| `design_placements` | `64_design_placements.csv` |
+| `design_request_assets` | `53_design_request_assets.csv` |
+| `design_requests` | `36_design_requests.csv` |
+| `design_service_cancellations` | `72_design_service_cancellations.csv` |
+| `design_version_mockups` | `65_design_version_mockups.csv` |
+| `design_versions` | `57_design_versions.csv` |
+| `designs` | `54_designs.csv` |
+| `product_mockup_templates` | `45_product_mockup_templates.csv` |
+| `customer_approvals` | `61_customer_approvals.csv` |
+| `design_feedback` | `63_design_feedback.csv` |
+| `staff_replies` | `68_staff_replies.csv` |
+| `design_mutations` | No CSV (technical). |
 
 ## 8. End-to-end traceability
 
@@ -141,7 +143,7 @@ The authoritative schema is `supabase/migrations/` (schema `app_private`). The s
 
 ## 9. Validation record
 
-On 2026-12-22 the migrations were replayed in filename order and the tables, columns, constraints and foreign keys above were read from the result; the ERD was parsed and rendered with Mermaid 11.17.2. `uv run data/tools/check_data_package.py` reports a count mismatch against the 75-table seed until C-19 is resolved; after the seed is regenerated, `uv run data/seed/generate_seed.py` and `uv run data/schema/load_seed.py --database data/schema/weavelink-midterm.db` must both pass.
+On 2026-12-22 the migrations were replayed in filename order and the tables, columns, constraints and foreign keys above were read from the result; the ERD was parsed and rendered with Mermaid 11.17.2. After the seed regeneration (C-19) `uv run data/seed/generate_seed.py`, `uv run data/tools/check_data_package.py` and `uv run data/tools/check_end_to_end_traceability.py` pass; no load into a PostgreSQL server has been run.
 
 ## 10. Source and scope control
 

@@ -1,4 +1,4 @@
-Sequence diagrams synced with the website as of 2026-12-22 (spec-sync step 5; spec sync 2 with the code at `1ae5be3d`, 2026-12-22, Claude (spec sync 2, for Long)). Payment is simulated; business notifications are in-app; Supabase Auth sends account emails, and the project mailbox sends the order-placed and delivery-verified emails (owner decision 2026-12-22).
+Sequence diagrams synced with the website as of 2026-12-22 (spec-sync step 5; spec sync 2 with the code at `1ae5be3d`, 2026-12-22, Claude (spec sync 2, for Long)). Payment is simulated; business notifications are in-app; Supabase Auth sends account emails, and the project mailbox sends the order-placed and delivery-verified emails (owner decision 2026-12-22). Updated with owner answers 2026-12-22 (C-05).
 
 # UC-G01: View product catalog — SD-01: Browse Product Catalog (Guest)
 
@@ -308,7 +308,7 @@ sequenceDiagram
             DesignModule->>Database: reason recorded, Cancelled at once
         else Fee due
             DesignModule->>Database: reason and fee recorded as paid (simulated), cancellation Paid, in-app notice to Sales Admins
-            SalesAdmin->>StaffUI: Confirm payment and cancel (S57 or case page)
+            SalesAdmin->>StaffUI: Confirm payment and cancel (S54 case page)
             StaffUI->>DesignModule: confirm the paid cancellation
             DesignModule->>Database: cancellation Approved, request Cancelled
         end
@@ -494,7 +494,7 @@ sequenceDiagram
     alt Order from a design-service request or with a sample record (pay-then-confirm)
         Customer->>OrderModule: cancel with reason and the shown fee
         alt Fee due
-            OrderModule->>Database: cancellation Paid (simulated), order held, notify Sales Admins in-app
+            OrderModule->>Database: cancellation Paid and SERVICE_FEE payment (simulated), order held, notify Sales Admins in-app
             SalesAdmin->>StaffUI: Confirm payment and cancel
             StaffUI->>OrderModule: confirm the paid cancellation
             OrderModule->>Database: Cancelled, request full refunds of captured payments

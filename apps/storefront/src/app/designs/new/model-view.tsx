@@ -1,4 +1,5 @@
 "use client";
+import {Icon} from "@weavelink/auth/icon";
 import {useEffect,useRef,useState} from "react";
 import type {PointerEvent} from "react";
 import * as THREE from "three";
@@ -298,10 +299,10 @@ export function ModelView({spec,colour="",assets,surface,material="",fixed,thumb
       onPointerMove={e=>void move(e)} onPointerUp={()=>{drag.current=null;edit.current=null;}} onPointerCancel={()=>{drag.current=null;edit.current=null;}}
       onKeyDown={e=>{if(e.key==="ArrowLeft"){e.preventDefault();turn(1);}if(e.key==="ArrowRight"){e.preventDefault();turn(-1);}}}/>
     <div className="spin-dial" aria-label="Turn">
-      <button type="button" className="spin-step" aria-label="Turn 15° anticlockwise" onClick={()=>turn(3)}>−</button>
+      <button type="button" className="spin-step" aria-label="Turn 15° anticlockwise" onClick={()=>turn(3)}><Icon name="minus" /></button>
       <div className="spin-track"><input type="range" min={0} max={360} step={5} value={deg} style={{["--pct" as string]:`${deg/3.6}%`}} aria-label="Turn angle" aria-valuetext={`${deg} degrees`} onChange={e=>setDeg(e.target.valueAsNumber)}/>
         <div className="spin-ticks">{([[0,"Front"],[90,"Right"],[180,"Back"],[270,"Left"],[360,"Front"]] as const).map(([d,name])=><button key={d} type="button" aria-pressed={deg===d} aria-label={`Turn to ${name.toLowerCase()} (${d}°)`} onClick={()=>setDeg(d)}>{name}</button>)}</div></div>
-      <button type="button" className="spin-step" aria-label="Turn 15° clockwise" onClick={()=>turn(-3)}>+</button>
+      <button type="button" className="spin-step" aria-label="Turn 15° clockwise" onClick={()=>turn(-3)}><Icon name="plus" /></button>
       <Info align="end">{onEdit?"Drag the shirt or the slider to turn it. Unlock an artwork on the right to drag it on the shirt, or its corner to resize it.":"Drag the shirt or the slider to turn it. Appearance only."}</Info>
       <label className="spin-deg"><input type="number" min={0} max={360} step={5} value={deg} aria-label="Angle in degrees" onChange={e=>{if(Number.isFinite(e.target.valueAsNumber))setDeg(e.target.valueAsNumber);}}/>°</label>
     </div>

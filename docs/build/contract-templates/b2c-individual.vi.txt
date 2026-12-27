@@ -45,7 +45,7 @@
 7.4. Bên vi phạm hợp đồng chịu trách nhiệm và bồi thường thiệt hại theo quy định pháp luật.
 
 ĐIỀU 8. HỦY ĐƠN VÀ CHẤM DỨT HỢP ĐỒNG
-8.1. Bên A được hủy đơn trước khi đơn chuyển sang sản xuất. Bên B hoàn 100% số tiền đã thanh toán về phương thức thanh toán ban đầu và không trừ phí hủy.
+8.1. Bên A được yêu cầu hủy đơn trước khi đơn chuyển sang sản xuất. Bên A chịu các khoản phí đã phát sinh, gồm phí dịch vụ thiết kế, phí áo mẫu và chi phí áo mẫu miễn phí đã gửi (nếu có); không tính phí giao áo mẫu. Các khoản này được trừ vào số tiền hoàn lại hoặc thu riêng khi hủy, và không thu hai lần. Bên B hoàn phần tiền còn lại về phương thức thanh toán ban đầu và không thu thêm phí hủy nào khác.
 8.2. Khi đơn đã vào sản xuất, Bên A không thể hủy chỉ vì đổi ý. Quyền chấm dứt hợp đồng, hoàn tiền và bồi thường theo pháp luật vẫn được giữ nguyên.
 8.3. Nếu Bên B cung cấp thông tin bắt buộc không chính xác hoặc không đầy đủ, Bên A có quyền chấm dứt hợp đồng trong 30 ngày kể từ ngày giao kết mà không mất phí, trừ phần hàng đã sử dụng. Bên B hoàn tiền trong 30 ngày kể từ ngày Bên A thông báo chấm dứt.
 8.4. Nếu Bên B không thể thực hiện đơn do lỗi của mình, Bên B hoàn lại tiền đã nhận cho phần chưa thực hiện và bồi thường thiệt hại theo pháp luật.

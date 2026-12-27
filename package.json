@@ -19,7 +19,7 @@
     "test:auth:live": "node tools/check_auth_live.mjs",
     "test:e2e": "playwright test -c tests/e2e/playwright.config.mjs"
   },
-  "overrides": {"exceljs": {"uuid": "11.1.1"}},
+  "overrides": {"exceljs": {"uuid": "11.1.1", "unzipper": "0.12.5"}},
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.2",

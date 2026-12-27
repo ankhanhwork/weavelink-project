@@ -150,7 +150,7 @@ Ops apply to persisted logical records. Entity names follow `data/01-entity-dict
 | F-DES-024 Crop and erase | Asset | C,R | `spec-MFG-05.md §5 FR-024` |
 | F-DES-010 Publish final design | FinalDesignFile | C,U | `spec-MFG-05.md §6 FinalDesignFile`; `design_version_mockups` |
 | F-DES-013 Cancel request | DesignServiceCancellation | C,U | `spec-MFG-05.md §6 DesignServiceCancellation`; cancellation after assignment or after a design fee was accepted; with a fee the Customer pays (Paid) and Sales Admin confirms (Approved), with no fee it is Approved at once (`20261222240000_cancel_pay_then_confirm.sql`) |
-| F-DES-013 Cancel request | PaymentTransaction | C | `spec-MFG-05.md §6 DesignServiceCancellation`; simulated SERVICE_FEE payment |
+| F-DES-013 Cancel request | PaymentTransaction | C | `spec-MFG-05.md §6 DesignServiceCancellation`; simulated SERVICE_FEE payment only when an order exists (C-30) |
 | F-PAY-001 Order workflow model | Design | R | `spec-MFG-06.md §5 FR-001` |
 | F-PAY-001 Order workflow model | Product | R | `spec-MFG-06.md §5 FR-001` |
 | F-PAY-002 Create quote | Quote | C | `spec-MFG-06.md §5 FR-002` |

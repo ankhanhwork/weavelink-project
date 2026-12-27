@@ -1,6 +1,7 @@
 import {printProblem,type Fabric,type Override,type PrintRule} from "../catalog/print-rules.ts";
 import {region,regionProblem,type Region,type Shape} from "./shapes.ts";
 import modelOutlines from "./model-outlines.json" with {type:"json"};
+import workShirtPockets from "./work-shirt-pockets.json" with {type:"json"};
 // MFG-05 physical coordinates are relative to the printable area's top-left.
 export const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 export type Side = "Front" | "Back";
@@ -71,6 +72,22 @@ export function recentre(placements:Placement[],from:Pick<Area,"side"|"width_mm"
   const width=(areas:typeof from,side:string)=>Math.max(0,...areas.filter(a=>a.side===side).map(a=>Number(a.width_mm)));
   return placements.map(p=>{const a=width(from,p.side),b=width(to,p.side);return a&&b&&a!==b?{...p,x_mm:Math.round((p.x_mm+(b-a)/2)*1000)/1000}:p;});
 }
+// Only refine the two stock WL-WORK-104 rectangles. Staff edits and replacement photos keep their S19 rules.
+const stockPockets=[
+  [[-186,102],[-40,102],[-40,284],[-186,284]],
+  [[28,102],[186,102],[186,284],[28,284]],
+];
+export function rulesForPhoto(r:Rules,c:Pick<Configuration,"material"|"color">):Rules{
+  if(r.style!=="ppe_top"||!r.shapes)return r;
+  const front=r.photos?.find(p=>p.side==="Front"&&p.material===c.material&&p.color===c.color);
+  const pockets=front&&(workShirtPockets as Record<string,number[][][]>)[front.asset_id];
+  if(!pockets)return r;
+  return {...r,shapes:r.shapes.map(s=>{
+    if(s.side!=="Front"||s.mode!=="block"||s.label!=="Chest pocket")return s;
+    const index=stockPockets.findIndex(rect=>s.points.length===rect.length&&rect.every(([x,y],i)=>s.points[i][0]===x&&s.points[i][1]===y));
+    return index<0?s:{...s,points:pockets[index]};
+  })};
+}
 export function printRegion(r:Pick<Rules,"style"|"shapes">,a:Pick<Area,"side"|"width_mm"|"height_mm">):Region{
   if(isSleeve(a.side))return {outline:r.style==="polo"?poloSleeve.outlines[a.side]:undefined,block:[]};
   const zones=region(r.shapes,r.style,a.side,Number(a.width_mm),Number(a.height_mm));
@@ -100,14 +117,17 @@ export function validateConfiguration(c:Configuration,r:Rules,sizes?:string[]) {
   if(sizes&&(!sizes.length||new Set(sizes).size!==sizes.length||sizes.some(s=>!r.sizes.includes(s))))throw new DesignError(422,"UNSUPPORTED_SIZE","Select supported order sizes.");
   const pilot=pilotStyles[r.style??""];
   for(const [part,colour] of Object.entries(c.trims??{}))if(!pilot?.trims.includes(part as "collar")||!trimColours(r,c.material).includes(colour as string))throw new DesignError(422,"UNSUPPORTED_TRIM","Choose a part colour offered for this product.",{trims:part});
+  const placementRules=rulesForPhoto(r,c);
   for(const p of c.placements){
     if(isSleeve(p.side)){
       if(!r.areas.some(a=>a.side===p.side))throw new DesignError(422,"UNSUPPORTED_SIDE","This product has no sleeve print area.");
     }else if(method.sides.length&&!method.sides.includes(p.side))throw new DesignError(422,"UNSUPPORTED_SIDE","The selected print method does not support this side.");
-    const shape=checkPlacement(p,r,sizes);
+    const shape=checkPlacement(p,placementRules,sizes);
     if(shape&&"blocked" in shape)throw new DesignError(422,"NO_PRINT_ZONE",`Artwork cannot cover the ${shape.blocked.toLowerCase()}. Move or resize it off the red area.`,{placements:shape.blocked});
     if(shape)throw new DesignError(422,"OUTSIDE_PRINT_AREA","Artwork must fit on the garment for the selected side and size.",{placements:"Move or resize the artwork."});
   }
+  // Checkout uses exactly the exclusions validated here, even if the catalog photo changes later.
+  return {style:r.style,shapes:placementRules.shapes?.filter(s=>s.mode==="block")??[]};
 }
 // keepSize (owner request 2026-12-19): move only; the size changes only if it would not fit the area.
 // Owner request 2026-12-19: "Centre chest" centres the artwork across the chest line and keeps its size, like Centre.

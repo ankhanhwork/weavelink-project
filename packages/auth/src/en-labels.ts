@@ -91,7 +91,10 @@ export const enLabels: Record<string, string> = {
   "Dony bắt đầu chuẩn bị mẫu vật.": "Dony started preparing the sample.",
   "Mẫu vật đã được gửi.": "The sample has been shipped.",
   "Đơn đã đóng. Phí thiết kế và phí mẫu cần được thanh toán.": "The order is closed. The design and sample fees are due.",
-  "Dony đã ghi nhận mẫu được giao. Vui lòng duyệt hoặc yêu cầu chỉnh sửa trong 1 ngày làm việc, nếu không đơn sẽ tự đóng.": "Dony recorded the sample delivery. Approve it or request a change within 1 working day, or the order closes automatically.",
+  "Dony đã ghi nhận mẫu được giao. Vui lòng duyệt mẫu, hoặc liên hệ Dony nếu mẫu chưa đúng ý, trong 1 ngày làm việc. Nếu không phản hồi, Dony sẽ nhắc và có thể đóng đơn.": "Dony recorded the sample delivery. Approve it, or contact Dony if it is not right, within 1 working day. If you do not answer, Dony reminds you and may close the order.",
+  // Stored notices from before 2026-12-22 used wording that no longer applies.
+  "Dony đã ghi nhận mẫu được giao. Vui lòng duyệt hoặc yêu cầu chỉnh sửa trong 1 ngày làm việc, nếu không đơn sẽ tự đóng.": "Dony recorded the sample delivery. Approve it, or contact Dony if it is not right, within 1 working day. If you do not answer, Dony reminds you and may close the order.",
+  "Dony sẽ làm lại mẫu theo trao đổi với khách hàng.": "Dony will make a new sample, as agreed with the customer.",
   "Mẫu vật đã được duyệt.": "The sample was approved.",
   "Khách hàng yêu cầu chỉnh sửa mẫu.": "The customer asked for a sample change.",
   "Báo giá vòng mẫu mới đang chờ xác nhận.": "The quote for the new sample is waiting for confirmation.",
