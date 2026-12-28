@@ -62,7 +62,7 @@ The image shows the retired v4 merge choice and is out of date; written requirem
 | SR-001 | Check access and ownership on the server; never trust submitted customer, role, price, stage or status values. Apply the documented 401/403/404 behavior and field rules. | Project baseline |
 | SR-002 | IDs are UUIDs; timestamps are UTC and displayed in Asia/Ho_Chi_Minh; money and quantities are integers. Mutations use expected versions and idempotency keys where specified. | Project baseline |
 | SR-003 | Joining a batch is a free registration; the contract and the 50% deposit follow after the batch closes. | MFG-10 |
-| SR-004 | Joining requires the accepted policy version (`batch-2026-12-22.2`) and a needed-by date. The server refuses a batch needed-by date earlier than 8 days ahead (12 with a sample). | MFG-10 US-1.5 |
+| SR-004 | Joining requires the accepted policy version (`batch-2026-12-29.1`) and a needed-by date. The server refuses a batch needed-by date earlier than 8 days ahead (12 with a sample). | MFG-10 US-1.5 |
 | SR-005 | The needed-by date comes from S30, can be changed here, and is saved on the order. A quote that cannot join a batch keeps the S30 date. | Owner decision 2026-12-27 |
 
 ### Acceptance scenarios

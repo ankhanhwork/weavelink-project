@@ -598,10 +598,10 @@ sequenceDiagram
         Note over Batch,Order: price, contract and due date unchanged, Customer not told
     end
     alt Ready reaches target with minimum orders, or T arrives
-        Batch->>Batch: close, move registrations still waiting for a sample to the next batch
+        Batch->>Batch: close, move registrations still waiting for a sample to the next batch that fits
         Batch-->>Checkout: S35 and the contract show the official delivery date
         Admin->>Contract: generate contracts for Ready registrations
-        Customer->>Contract: sign and pay the deposit within 1 working day
+        Customer->>Contract: sign and pay the deposit within 1 working day of the contract
         Admin->>Batch: Confirm when signed garments and orders reach floor and minimum
         Batch->>Order: unsigned registrations Expired, their orders cancelled
         Admin->>Order: start production for confirmed batch orders and added orders
