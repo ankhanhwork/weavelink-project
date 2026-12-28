@@ -21,6 +21,8 @@ export function ProductList({readOnly=false}:{readOnly?:boolean}) {
   const [search,setSearch]=useState<string|null>(null);
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search);
+    // Staff open the list on Published; "All" stays in the URL as status=All and is not sent to the API.
+    if(!readOnly&&!params.has("status")){params.set("status","Published");history.replaceState(null,"",`${base}?${params}`);}
     setOrigin(`${base}${window.location.search}`);
     setSort(params.get("sort")??"");
     setQuery(params.get("q")??""); setStatus(readOnly?"":params.get("status")??""); setCategory(params.get("category")??""); setPageSize(params.get("page_size")??"");setSearch(window.location.search);
@@ -28,6 +30,7 @@ export function ProductList({readOnly=false}:{readOnly?:boolean}) {
   useEffect(()=>{
     if(search===null)return;
     const controller=new AbortController(), params=new URLSearchParams(search);setOrigin(`${base}${search}`);
+    if(params.get("status")==="All")params.delete("status");
     fetch(`/api${base}${params.size?`?${params}`:""}`,{signal:controller.signal,cache:"no-store"}).then(async response=>{
       const body=await response.json(); if(!response.ok)throw new Error(body.error?.message??"Products unavailable."); setData(body);
     }).catch(error=>{if(error.name!=="AbortError")setError(error.message);});
@@ -47,7 +50,7 @@ export function ProductList({readOnly=false}:{readOnly?:boolean}) {
   const tabsRef=useRef<HTMLElement>(null);
   useGlidingInk(tabsRef,[status,data]);
   function pickStatus(next:string){const href=statusHref(next);setStatus(next);history.pushState(null,"",href);setSearch(new URL(href,window.location.origin).search);}
-  useEffect(()=>{const back=()=>{setStatus(new URLSearchParams(window.location.search).get("status")??"");setSearch(window.location.search);};window.addEventListener("popstate",back);return()=>window.removeEventListener("popstate",back);},[]);
+  useEffect(()=>{const back=()=>{setStatus(new URLSearchParams(window.location.search).get("status")??"Published");setSearch(window.location.search);};window.addEventListener("popstate",back);return()=>window.removeEventListener("popstate",back);},[]);
   async function action(product:Product,action:string){
     if(busy||!await confirmDialog(action==="archive"?"Archive permanently? The product immediately leaves the public catalog; historical references remain.":action==="delete"?"Permanently delete this never-published Draft?":`${action==="publish"?"Publish":"Hide"} ${product.name??product.sku}?`))return;
     const identity=`${product.product_id}:${product.current_version}:${action}`;
@@ -58,7 +61,7 @@ export function ProductList({readOnly=false}:{readOnly?:boolean}) {
   const pages=data?Math.max(1,Math.ceil(data.total/data.pageSize)):1;
   return <section className="products-v2" aria-label="Product list">
     <div className="pl-heading"><div className="admin-intro"><p className="admin-eyebrow">Catalog / <strong>Products</strong></p><h1>Products</h1><p>{readOnly?"Look up published products, prices and options when advising customers.":"Manage your configurable garment bases."}</p></div>{!readOnly&&<div className="pl-head-actions"><a className="pe-secondary-link" href="/admin/products/categories">Categories</a><a className="admin-primary-link" href={createHref}><span aria-hidden="true">+</span> Create product</a></div>}</div>
-    {!readOnly&&<nav ref={tabsRef} className="admin-tabs" aria-label="Filter by product status">{["", "Draft", "Published", "Hidden", "Archived"].map(value=><a key={value||"all"} href={statusHref(value)} aria-current={status===value?"page":undefined} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.button!==0)return;e.preventDefault();pickStatus(value);}}>{value||"All"}{data&&<span className="admin-tab-count">{value?data.status_counts[value]??0:Object.values(data.status_counts).reduce((a,b)=>a+b,0)}</span>}</a>)}</nav>}
+    {!readOnly&&<nav ref={tabsRef} className="admin-tabs" aria-label="Filter by product status">{["All", "Draft", "Published", "Hidden", "Archived"].map(value=><a key={value} href={statusHref(value)} aria-current={status===value?"page":undefined} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.button!==0)return;e.preventDefault();pickStatus(value);}}>{value}{data&&<span className="admin-tab-count">{value!=="All"?data.status_counts[value]??0:Object.values(data.status_counts).reduce((a,b)=>a+b,0)}</span>}</a>)}</nav>}
     <form className="pl-filters tb-toolbar" onSubmit={submit}>
       <label className="pl-search tb-search"><span className="tb-label">Search</span><input type="search" value={query} maxLength={100} onChange={event=>setQuery(event.target.value)} placeholder="Search by name or SKU" /></label>
       <label className="pl-select tb-chip tb-ico-box"><span className="tb-label">Category</span><select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{category&&!data?.categories.includes(category)&&<option value={category}>{category}</option>}{data?.categories.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
@@ -66,7 +69,7 @@ export function ProductList({readOnly=false}:{readOnly?:boolean}) {
       <a className="filter-clear" href={base}>Clear filters</a>
     </form>
     {error?<p className="admin-message" role="alert">{error}</p>:null}{!data&&!error?<p className="admin-message" role="status">Loading products…</p>:null}
-    {data&&<><div className="admin-results-heading"><p className="admin-count" aria-live="polite">{data.total} {data.total===1?"product":"products"}</p><span>{readOnly?"Published":status || "All statuses"}</span></div>
+    {data&&<><div className="admin-results-heading"><p className="admin-count" aria-live="polite">{data.total} {data.total===1?"product":"products"}</p><span>{readOnly?"Published":status==="All"?"All statuses":status}</span></div>
     <div className="admin-table-wrap" role="region" aria-label="Products table" tabIndex={0}><table className="admin-table" data-cards><thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col" className="num">From price · catalog (VND)</th><th scope="col" className="num">Per order capacity</th><th scope="col" className="num">MOQ</th><th scope="col">Status</th>{!readOnly&&<><th scope="col" className="num">Version</th><th scope="col">Last updated</th><th scope="col"><span className="visually-hidden">Actions</span></th></>}</tr></thead><tbody>
     {data.products.map(product=>{const label=product.name??product.sku;const items=product.status==="Published"?["hide","archive"]:product.status==="Hidden"?["publish","archive"]:product.status==="Draft"?["publish","delete"]:[];
       const edit=`${base}/${product.product_id}${readOnly?"":"/edit"}?from=${encodeURIComponent(origin)}`;

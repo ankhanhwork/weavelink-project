@@ -2747,6 +2747,7 @@ export const viMessages: Record<string, string> = {
   "Closes": "Đóng đợt",
   "Cancel batch": "Hủy đợt",
   "Floor": "Mức tối thiểu",
+  "Floor reached": "Đã đạt mức tối thiểu",
   "Waiting for sample": "Chờ mẫu",
   "Maximum": "Tối đa",
   "Sign by": "Hạn ký",
