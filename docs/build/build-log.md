@@ -9666,3 +9666,15 @@ Requested by Ngọc Anh: correct the contract text and regenerate the unsigned c
 
 - Kept the checked consent visible as a compact row in personal-tryon.tsx and centered the Booth Moments label and icon in globals.css. Clearing the checkbox restores the disclosure and disables generation for the selected photo.
 - Storefront typecheck and git diff --check passed. Signed-in desktop and mobile localhost checks verified consent remains checked after a simulated result, clearing it disables generation, and Booth Moments content is centered. Signed out. No n8n executions or AI credit used.
+
+## 2026-12-28 23:15 +07:00 | Nguyễn Hải Minh / Claude | dev-nhm-production-planning-ui | S46 header, board scroll, settings layout
+
+- Production planning opens on Overview, with a breadcrumb and Overview/Batches/Settings tabs at the top right. The Batches board now fills the screen and each status column scrolls, sharing `use-fit-board.ts` with Sales Pipeline. Settings units stay on one line and controls in a row share one height.
+- Changed: `planning.tsx`, `batches.tsx`, `pipeline/cases.tsx`, `pipeline/use-fit-board.ts` (new), `globals.css`.
+- `npm run typecheck`, `npm run build` and `npm test` (620) passed. Signed-in visual check on localhost still pending. No n8n executions or AI credit used.
+
+## 2026-12-28 23:40 +07:00 | Nguyễn Hải Minh / Claude | dev-nhm-production-planning-ui | batch actions, meter tooltip, alignment, Products default tab
+
+- Batch Extend/Cancel buttons are rounded and filled; the fill meter has a hover tooltip (EN/VI). Batch detail text and empty box and the Products archive note use the full card width. Admin Products opens on Published (`status=All` keeps the All tab). No padding under the batch board.
+- Changed: `globals.css`, `overview.tsx`, `products/product-list.tsx`, `vi-translate.ts`, `vi-dictionary.ts`.
+- `npm run typecheck` and `npm test` (620) passed. Signed-in localhost check at 1600x850: Overview, Batches (no page scroll), Settings, batch detail and Products. Vietnamese view and narrow screens not checked. `npm run build` not rerun after this slice. No n8n executions or AI credit used.

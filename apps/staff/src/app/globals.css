@@ -2840,8 +2840,18 @@ p.cd-block.cd-empty{margin:0;padding:1rem}
 
 /* Production planning: Sales Pipeline shell around the batch board. */
 main.batch-main { max-width: none !important; padding: 0 clamp(1rem,3vw,2.5rem) 4rem !important; }
-.sales-pipeline.pp-shell { padding: 1.25rem 0 0 !important; }
+.sales-pipeline.pp-shell { padding: 0 !important; }
 .pp-shell .pb-bar { margin-bottom: .8rem; }
+main.batch-main > .pp-head { padding-top: 1.25rem; }
+.pp-crumbs { margin: 0 0 .2rem; color: var(--muted); font-size: .8rem; } .pp-crumbs b { color: var(--navy); }
+/* Settings: units stay on one line; controls sharing a row share one height. */
+.pp-settings .pp-fields { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; }
+.pp-settings .pp-unit em { white-space: nowrap; }
+.pp-settings :is(.pp-unit, .pp-tags, .pp-addrow) input, .pp-settings :is(.pp-tags, .pp-addrow) .pp-btn, .pp-settings .pp-table :is(input, .pp-btn) { box-sizing: border-box; height: 2.25rem; min-height: 2.25rem; margin: 0; }
+.pp-settings .pp-unit input { width: 5rem; flex: none; }
+.pp-settings .pp-addrow { flex-wrap: nowrap; align-items: center; }
+.pp-settings .pp-addrow input[type=date] { width: 10.5rem; flex: none; } .pp-settings .pp-addrow input[type=text] { width: auto; min-width: 0; }
+@media (max-width: 600px) { .pp-settings .pp-addrow { flex-wrap: wrap; } }
 .pp-shell .pp-sort { width: auto; min-height: 2.5rem; border-radius: .65rem; }
 .pb-board > .pb-col.col-closed { --stage: #64748b; }
 .sales-pipeline .pp-btn { min-height: 2rem; padding: 0 .7rem; border: 1px solid var(--border-strong); background: #fff; color: var(--navy); }
@@ -2856,6 +2866,17 @@ main.batch-main { max-width: none !important; padding: 0 clamp(1rem,3vw,2.5rem) 
 .pp-pair-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; } @media (max-width: 700px) { .pp-pair-cards { grid-template-columns: 1fr; } }
 .pp-sub { margin: .7rem 0 .35rem; color: var(--navy); font-size: .85rem; }
 .sales-pipeline .pp-btn.is-quiet:hover:not(:disabled) { background: #fff; border-color: var(--danger); color: var(--danger); }
+/* Batch decisions: rounded, filled buttons. */
+.staff-planning .pp-actions .pp-btn, .pipeline-case-page .pp-actions .pp-btn { border-radius: 999px; padding: 0 1rem; }
+.staff-planning .pp-actions .pp-btn:not(.is-primary, .is-quiet), .pipeline-case-page .pp-actions .pp-btn:not(.is-primary, .is-quiet) { border-color: var(--gold); background: var(--gold); color: var(--navy); }
+.staff-planning .pp-actions .pp-btn.is-quiet, .pipeline-case-page .pp-actions .pp-btn.is-quiet, .pipeline-case-page .pp-actions .pp-btn.is-quiet:hover:not(:disabled) { border-color: var(--danger); background: var(--danger); color: #fff; }
+.staff-planning .pp-actions .pp-btn:hover:not(:disabled), .pipeline-case-page .pp-actions .pp-btn:hover:not(:disabled) { filter: brightness(.94); }
+/* Fill meter tooltip. */
+.pp-meter .pp-tip { position: absolute; top: calc(100% + .45rem); left: 50%; z-index: 5; display: none; gap: .1rem; width: max-content; max-width: 16rem; padding: .35rem .6rem; transform: translateX(-50%); border-radius: .45rem; background: var(--navy); color: #fff; font-size: .72rem; font-weight: 600; line-height: 1.4; text-align: center; pointer-events: none; }
+.pp-meter:hover .pp-tip { display: grid; }
+.pp-meter::before { content: ""; position: absolute; inset: -.45rem 0; }
+/* Lines that sit under a full-width card use its width, not the reading measure of p. */
+.pipeline-case-page [role=tabpanel] p, .products-v2 .pl-note { max-width: none; }
 
 /* Icon-only buttons stay centered, even when their padding is wider than the icon. */
 button:where(:has(> .ui-icon:only-child)) { display: inline-grid; place-content: center; place-items: center; }
@@ -2866,3 +2887,5 @@ button:where(:has(> .ui-icon:only-child)) { display: inline-grid; place-content:
 /* Products table: a smaller row menu, clear of the table edge. */
 .pl-menu summary{font-size:.6rem;min-width:1.6rem}
 @media(min-width:1024px){.staff-app-shell .products-v2 .admin-table td.pl-actions{padding-left:0!important;padding-right:1rem!important}}
+/* The board ends at the window edge; no page padding under it. */
+main.batch-main:has(> .pp-shell){padding-bottom:0!important}

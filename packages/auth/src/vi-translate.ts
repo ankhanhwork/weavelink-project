@@ -9,6 +9,8 @@ const patterns: [RegExp, (...m: string[]) => string][] = [
   [/^Low resolution for this print size: about (\d+) dpi\. The edges may look blurry when printed\. .+$/, n => `Độ phân giải thấp so với cỡ in này: khoảng ${n} dpi. Viền có thể bị mờ khi in. Hãy dùng ảnh lớn hơn hoặc logo vector (từ 150 dpi, tốt nhất là 300 dpi), hoặc thu nhỏ hình.`],
   [/^You have used today's (\d+) AI edits, or one is still running\. .+$/, n => `Bạn đã dùng hết ${n} lượt AI hôm nay, hoặc một lượt đang chạy. Hãy thử lại sau; các công cụ chạy trong trình duyệt vẫn dùng được.`],
   [/^Batch (\d+)$/, n => `Đợt may ${n}`],
+  [/^(\d+) of (\d+) garments ready, floor (\d+)$/, (r, t, f) => `${r}/${t} áo sẵn sàng, mức tối thiểu ${f}`],
+  [/^(\d+) more to reach the floor$/, n => `Còn thiếu ${n} áo để đạt mức tối thiểu`],
   [/^(\d+) awaiting sample$/, n => `${n} chờ duyệt mẫu`],
   [/^Join Batch (\d+)$/, n => `Tham gia đợt may ${n}`],
   [/^Start a new Batch (\d+)$/, n => `Mở đợt may ${n}`],
