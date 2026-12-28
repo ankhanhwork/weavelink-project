@@ -1,6 +1,6 @@
 "use client";
 import {Icon} from "@weavelink/auth/icon";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,type ReactNode} from "react";
 import {Spinner} from "./spinner";
 import {Info} from "./info";
 import dynamic from "next/dynamic";
@@ -32,6 +32,8 @@ async function preparePhoto(file:File){
 type Photo={id:string;blob:Blob;url:string;consent:boolean};
 type Result={id:string;url:string;photoId:string;revision:number;ext:string};
 const MAX_PHOTOS=6;
+const CAMERA_WIDTH=1024,CAMERA_HEIGHT=1536;
+type CameraFacing="user"|"environment";
 export type TryOnSession=ReturnType<typeof useTryOnSession>;
 export function useTryOnSession(){
   const [photos,setPhotos]=useState<Photo[]>([]),[results,setResults]=useState<Result[]>([]),[current,setCurrent]=useState<string|null>(null),[index,setIndex]=useState(0);
@@ -44,7 +46,7 @@ export function useTryOnSession(){
   async function addPhoto(file:File){
     setError("");
     if(photos.length>=MAX_PHOTOS){setError(`Keep at most ${MAX_PHOTOS} photos. Remove one first.`);return;}
-    try{const blob=await preparePhoto(file),photo={id:crypto.randomUUID(),blob,url:keep(blob),consent:false};setPhotos(list=>[...list,photo]);setCurrent(photo.id);}
+    try{const blob=await preparePhoto(file),photo={id:crypto.randomUUID(),blob,url:keep(blob),consent:false};setPhotos(list=>[...list,photo]);setCurrent(photo.id);return true;}
     catch(e){setError(e instanceof Error?e.message:"This photo could not be used.");}
   }
   function removePhoto(id:string){
@@ -74,55 +76,116 @@ export function useTryOnSession(){
   return {photos,results,current,index,setIndex,busy,error,setError,addPhoto,removePhoto,setConsent,choose,generate,cancel};
 }
 
-export function PersonalTryOn({session,revision,garment}:{session:TryOnSession;revision:number;garment:()=>Promise<Blob>}){
+export function PersonalTryOn({session,revision,garment,modelPreview,modelChoices}:{session:TryOnSession;revision:number;garment:()=>Promise<Blob>;modelPreview:ReactNode;modelChoices:(active:boolean,showModel:()=>void)=>ReactNode}){
   const {photos,results,current,index,setIndex,busy,error,setError,addPhoto,removePhoto,setConsent,choose,generate,cancel}=session;
+  const [preview,setPreview]=useState<"model"|"photo"|"result">(results.length?"result":current?"photo":"model");
+  const previewRef=useRef<HTMLDivElement>(null);
   const [showOriginal,setShowOriginal]=useState(false);
+  function revealPreview(){
+    if(window.matchMedia("(max-width: 799px)").matches)previewRef.current?.scrollIntoView({block:"start"});
+  }
+  async function showNewPhoto(file:File){
+    if(await addPhoto(file)){setPreview("photo");revealPreview();}
+  }
   // Owner request 2026-12-19: take the photo with this device's camera. The browser asks for permission; frames stay in the page.
   const video=useRef<HTMLVideoElement>(null),stream=useRef<MediaStream|null>(null),[camera,setCamera]=useState<"off"|"starting"|"on">("off");
-  const stopCamera=()=>{stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;setCamera("off");};
-  async function startCamera(){
+  const cameraRequest=useRef(0);
+  const [facing,setFacing]=useState<CameraFacing>("user"),[zoom,setZoom]=useState(1);
+  const stopCamera=()=>{cameraRequest.current++;stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;setCamera("off");};
+  async function startCamera(next:CameraFacing="user",switching=false){
     setError("");
     if(!navigator.mediaDevices?.getUserMedia){setError("This browser cannot open the camera here. Choose a photo instead.");return;}
+    stopCamera();
+    const request=cameraRequest.current;
     setCamera("starting");
-    try{stream.current=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280},height:{ideal:1280}},audio:false});setCamera("on");}
-    catch(e){stopCamera();const name=e instanceof DOMException?e.name:"";
+    if(!switching)revealPreview();
+    try{
+      const opened=await navigator.mediaDevices.getUserMedia({video:{facingMode:switching?{exact:next}:{ideal:next},width:{ideal:1280},height:{ideal:1280}},audio:false});
+      if(request!==cameraRequest.current){opened.getTracks().forEach(t=>t.stop());return;}
+      stream.current=opened;
+      const actual=opened.getVideoTracks()[0]?.getSettings().facingMode;
+      setFacing(actual==="user"||actual==="environment"?actual:next);
+      if(!switching)setZoom(1);
+      setCamera("on");
+    }
+    catch(e){if(request!==cameraRequest.current)return;
+      const name=e instanceof DOMException?e.name:"";
+      if(switching&&(name==="NotFoundError"||name==="OverconstrainedError")){
+        await startCamera(facing);
+        if(cameraRequest.current===request+1)setError("The other camera is unavailable.");
+        return;
+      }
+      stopCamera();
       setError(name==="NotAllowedError"?"Camera access was not allowed. Allow the camera in your browser's site settings, or choose a photo instead.":name==="NotFoundError"||name==="OverconstrainedError"?"No camera was found on this device. Choose a photo instead.":name==="NotReadableError"?"The camera is in use by another app. Close it and try again.":"The camera could not start. Choose a photo instead.");}
   }
   useEffect(()=>{if(camera==="on"&&video.current&&stream.current){video.current.srcObject=stream.current;void video.current.play().catch(()=>undefined);}},[camera]);
-  useEffect(()=>()=>stream.current?.getTracks().forEach(t=>t.stop()),[]);
+  useEffect(()=>()=>{cameraRequest.current++;stream.current?.getTracks().forEach(t=>t.stop());},[]);
   async function capture(){
-    const v=video.current;if(!v||!v.videoWidth)return;
-    const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d")!.drawImage(v,0,0);
+    const v=video.current;if(!v||!v.videoWidth||!v.videoHeight)return;
+    const c=document.createElement("canvas");c.width=CAMERA_WIDTH;c.height=CAMERA_HEIGHT;
+    const scale=Math.max(c.width/v.videoWidth,c.height/v.videoHeight)*zoom;
+    const width=v.videoWidth*scale,height=v.videoHeight*scale;
+    const context=c.getContext("2d")!;
+    if(facing==="user"){context.translate(c.width,0);context.scale(-1,1);}
+    context.drawImage(v,(c.width-width)/2,(c.height-height)/2,width,height);
     stopCamera();
     const blob=await encode(c,"image/jpeg",.92).catch(()=>null);
-    if(blob)await addPhoto(new File([blob],"camera.jpg",{type:"image/jpeg"}));else setError("The camera photo could not be used. Try again.");
+    if(blob)await showNewPhoto(new File([blob],"camera.jpg",{type:"image/jpeg"}));else setError("The camera photo could not be used. Try again.");
   }
   const photo=photos.find(p=>p.id===current),shown=results[Math.min(index,results.length-1)],shownPhoto=photos.find(p=>p.id===shown?.photoId);
   const [booth,setBooth]=useState(false);
   const mine=results.filter(r=>r.photoId===current),label=!mine.length?"Try on me":mine.some(r=>r.revision===revision)?"Try on again":"Try on again with new design";
-  return <section className="design-panel design-tryon" aria-label="Try on with your photo">
-    <h3 className="dt-heading">Try on with your photo<Info align="end" label="About your photo">Optional. Your photos and previews stay in this page only: they are not saved to your account, the design or the order, and they disappear when you leave or reload this page.</Info></h3>
-    {shown&&<figure className="design-tryon-result">
+  const showingModel=camera==="off"&&(preview==="model"||(!photo&&!shown));
+  const showingResult=camera==="off"&&preview==="result"&&!busy&&!!shown;
+  return <>
+    <div className="design-tryon-preview" ref={previewRef}>
+    {camera!=="off"?<div className="design-tryon-camera-frame" style={{aspectRatio:`${CAMERA_WIDTH} / ${CAMERA_HEIGHT}`}}>
+      {camera==="starting"?<div className="dt-loading"><Spinner label="Starting camera"/></div>:<video ref={video} playsInline muted aria-label="Camera preview" style={{transform:`scale(${facing==="user"?-zoom:zoom}, ${zoom})`}}/>}
+    </div>:showingResult&&shown?<figure className="design-tryon-result">
       <div className="design-tryon-stage"><img src={showOriginal&&shownPhoto?shownPhoto.url:shown.url} alt={showOriginal?"Your original photo":"AI preview of you wearing the design"}/>
         {results.length>1&&<><button type="button" className="design-tryon-nav is-prev" aria-label="Previous preview" disabled={index<=0} onClick={()=>{setIndex(index-1);setShowOriginal(false);}}><Icon name="prev" /></button>
           <button type="button" className="design-tryon-nav is-next" aria-label="Next preview" disabled={index>=results.length-1} onClick={()=>{setIndex(index+1);setShowOriginal(false);}}><Icon name="next" /></button></>}
         <span className={`design-tryon-badge${shown.revision===revision?"":" is-old"}`}>{shown.revision===revision?"Current design":"Earlier design"}</span>
         <a className="dt-icon-btn design-tryon-save" href={showOriginal&&shownPhoto?shownPhoto.url:shown.url} download={showOriginal?"my-photo.jpg":`try-on-preview-${Math.min(index,results.length-1)+1}.${shown.ext}`} aria-label={showOriginal?"Download your photo":"Download this preview"} title={showOriginal?"Download your photo":"Download this preview"}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg></a></div>
       <figcaption><span>{Math.min(index,results.length-1)+1} / {results.length}</span><button type="button" className="dt-link" onClick={()=>setShowOriginal(v=>!v)}>{showOriginal?"Show preview":"Show original"}</button><Info align="end">AI preview for illustration only; not a size, fit or colour guarantee.</Info></figcaption>
-    </figure>}
-    {camera!=="off"?<div className="design-tryon-camera">{camera==="starting"?<div className="dt-loading"><Spinner label="Starting camera"/></div>:<video ref={video} playsInline muted aria-label="Camera preview"/>}
-      <div className="design-tryon-sources"><button type="button" className="dt-btn dt-primary" disabled={camera!=="on"} onClick={()=>void capture()}>Take photo</button><button type="button" className="dt-btn" onClick={stopCamera}>Cancel</button></div></div>
-    :<>{photos.length>0&&<div className="design-tryon-photos" role="list" aria-label="Your photos">{photos.map(p=><div key={p.id} role="listitem" className="design-tryon-thumb"><button type="button" aria-pressed={p.id===current} aria-label="Use this photo" onClick={()=>choose(p.id)}><img src={p.url} alt=""/></button><button type="button" className="dt-thumb-x" aria-label="Remove photo" title="Remove photo" onClick={()=>removePhoto(p.id)}><Icon name="close" /></button></div>)}</div>}
-      <div className="design-tryon-sources"><label className="dt-btn design-tryon-pick">{photos.length?"Add photo":"Choose a photo"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={photos.length>=MAX_PHOTOS} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void addPhoto(f);}}/></label>
-        <button type="button" className="dt-btn" disabled={photos.length>=MAX_PHOTOS} onClick={()=>void startCamera()}>Use camera</button><Info align="end">PNG, JPEG or WebP, up to 10 MB, or take one with your camera (your browser asks for permission). Keep up to {MAX_PHOTOS} photos.</Info></div></>}
-    {photo&&!photo.consent&&<label className="design-tryon-consent"><input type="checkbox" checked={false} disabled={busy} onChange={e=>setConsent(photo.id,e.target.checked)}/>
-      <span>I am the person in this photo, or I have their permission. I agree that this photo and my design are sent to Dony&apos;s AI providers (n8n, then OpenAI) to create previews. Those providers may keep the data for a limited time under their own policies. Each try-on uses Dony&apos;s AI credit.</span></label>}
+    </figure>:!showingModel&&photo?<div className="design-tryon-stage design-tryon-original">
+        <img src={photo.url} alt="Your photo"/>
+        <a className="dt-icon-btn design-tryon-save" href={photo.url} download="my-photo.jpg" aria-label="Download your photo">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+        </a>
+      </div>:modelPreview}
+    </div>
+    {modelChoices(showingModel,()=>{stopCamera();setPreview("model");revealPreview();})}
+    <section className="design-tryon design-tryon-controls" aria-label="Try on with your photo">
+      <h3 className="dt-heading">Try on with your photo<Info align="end" label="About your photo">Optional. Your photos and previews stay in this page only: they are not saved to your account, the design or the order, and they disappear when you leave or reload this page.</Info></h3>
+    {camera!=="off"?<>
+      {camera==="on"&&<div key="camera-zoom" className="design-tryon-sources">
+        <label className="design-tryon-zoom">Zoom <input type="range" min={1} max={3} step={0.1} value={zoom} onChange={e=>setZoom(e.target.valueAsNumber)}/><span>{zoom.toFixed(1)}×</span></label>
+        <button type="button" className="dt-btn design-tryon-switch" onClick={()=>void startCamera(facing==="user"?"environment":"user",true)}>{facing==="user"?"Use back camera":"Use front camera"}</button>
+      </div>}
+      <div className="design-tryon-sources"><button type="button" className="dt-btn dt-primary" disabled={camera!=="on"} onClick={()=>void capture()}>Take photo</button><button type="button" className="dt-btn" onClick={stopCamera}>Cancel</button></div>
+    </>:<>
+      <div key="photo-sources" className="design-tryon-sources"><label className="dt-btn design-tryon-pick">{photos.length?"Add photo":"Choose a photo"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={photos.length>=MAX_PHOTOS} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void showNewPhoto(f);}}/></label>
+        <button type="button" className="dt-btn" disabled={photos.length>=MAX_PHOTOS} onClick={()=>void startCamera()}>Use camera</button></div>
+      <p className="design-tryon-formats">PNG, JPEG or WebP · up to 10 MB · {photos.length}/{MAX_PHOTOS} photos</p>
+    {photo&&<label className={`design-tryon-consent${photo.consent?" is-checked":""}`}><input type="checkbox" checked={photo.consent} disabled={busy} onChange={e=>setConsent(photo.id,e.target.checked)}/>
+      {photo.consent?<span>I agree to AI try-on</span>:<span>I am the person in this photo, or I have their permission. I agree that this photo and my design are sent to Dony&apos;s AI providers (n8n, then OpenAI) to create previews. Those providers may keep the data for a limited time under their own policies. Each try-on uses Dony&apos;s AI credit.</span>}</label>}
     {photo&&<div className="design-actions">{busy?<><span className="design-tryon-wait"><Spinner small label="Creating preview"/>Creating your preview. Please wait a moment.</span><button type="button" className="dt-btn" title="The provider may still finish and bill the request." onClick={cancel}>Cancel</button></>
-      :<>{shown&&!showOriginal&&<button type="button" className="dt-btn booth-button" aria-haspopup="dialog" onClick={()=>setBooth(true)}>
+      :<><button type="button" className="dt-btn dt-primary" disabled={!photo.consent} onClick={()=>{setShowOriginal(false);setPreview("result");revealPreview();void generate(garment,revision);}}>{label}</button>
+      {shown&&!showingResult&&<button type="button" className="dt-btn" onClick={()=>{setShowOriginal(false);setPreview("result");revealPreview();}}>View previews</button>}
+      {showingResult&&!showOriginal&&<button type="button" className="dt-btn booth-button" aria-haspopup="dialog" onClick={()=>setBooth(true)}>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M15 5H9L7 8H3v12h18v-9"/><circle cx="12" cy="13.5" r="3.5"/><path d="m19 2 1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="currentColor"/></svg>Booth Moments
-      </button>}
-      <button type="button" className="dt-btn dt-primary" disabled={!photo.consent} onClick={()=>{setShowOriginal(false);void generate(garment,revision);}}>{label}</button></>}</div>}
+      </button>}</>}</div>}
+    </>}
     {booth&&shown&&!showOriginal&&<BoothMoments key={shown.id} preview={shown.url} onClose={()=>setBooth(false)}/>}
     {error&&<p role="alert">{error}</p>}
-  </section>;
+    </section>
+    {photos.length>0&&<section className="design-tryon-gallery" aria-label="Your photos">
+      <h3>Your photos</h3>
+      <div className="design-tryon-photos" role="list">{photos.map((p,i)=><div key={p.id} role="listitem" className="design-tryon-thumb">
+        <button type="button" aria-pressed={!showingModel&&camera==="off"&&p.id===(showingResult?shown?.photoId:current)} aria-label={`Use photo ${i+1}`} onClick={()=>{stopCamera();choose(p.id);setPreview("photo");revealPreview();}}><img src={p.url} alt=""/></button>
+        <button type="button" className="dt-thumb-x" aria-label={`Remove photo ${i+1}`} onClick={()=>removePhoto(p.id)}><Icon name="close" /></button>
+      </div>)}</div>
+    </section>}
+  </>;
 }
