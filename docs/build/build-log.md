@@ -9649,3 +9649,20 @@ Requested by Ngọc Anh: correct the contract text and regenerate the unsigned c
 - Re-recorded all 16 scenes full screen: the previous export had wrong colour-range tags (washed-out whites) and a strip under the page. Now standard BT.709 video range, subtitles over the page. File kept outside the repo.
 - Shared database: one more synthetic order `SO-2026-0146` (30 pcs, contract signed, deposit simulated, Confirmed). Two real AI Copilot calls (n8n allowance left: unknown).
 - Checked one frame per subtitle; page colours match the real page in Chrome. No application code changed and no automated tests run.
+
+## 2026-12-28 17:36 +07:00 | AK / Codex | dev-ak-tryon-camera | S23 camera framing and controls
+
+- Updated dev to 0e118fa6 and branched with owner approval. personal-tryon.tsx and globals.css now use a 2:3 camera preview and thumbnail, capture 1024x1536, support 1x–3x digital zoom, and switch front/rear cameras on touch layouts. development-plan.md records the follow-up.
+- Storefront typecheck, eight S23 tests and git diff --check passed. Signed-in localhost Playwright with an emulated phone and synthetic streams verified the frame, zoom in/out, front/back/front, portrait thumbnail, capture dimensions and track cleanup. Signed out. Local dev used fallback fonts after Google Fonts timed out.
+- No n8n executions or AI credit used. Physical-phone camera verification remains open.
+
+## 2026-12-28 17:55 +07:00 | AK / Codex | dev-ak-tryon-camera | S23 responsive preview and controls
+
+- Moved the live camera, newly uploaded and captured photos, and AI results into the model preview area. Updated photo-preview.tsx, personal-tryon.tsx and globals.css to place personal thumbnails opposite model thumbnails and group the personal actions on desktop and phones. Selecting a model returns it to the main preview.
+- Storefront typecheck, eight S23 tests and git diff --check passed. Signed-in Playwright checks on localhost at 1440 px and an emulated 390 px phone verified layout, upload, camera and zoom, mobile camera switching, capture, selecting and removing photos, consent and a simulated result with original comparison. Inspected both layouts and signed out.
+- Used simulated camera streams and intercepted the result endpoint. No n8n executions or AI credit used. Physical-phone verification remains open.
+
+## 2026-12-28 18:04 +07:00 | AK / Codex | dev-ak-tryon-camera | S23 consent and Booth Moments alignment
+
+- Kept the checked consent visible as a compact row in personal-tryon.tsx and centered the Booth Moments label and icon in globals.css. Clearing the checkbox restores the disclosure and disables generation for the selected photo.
+- Storefront typecheck and git diff --check passed. Signed-in desktop and mobile localhost checks verified consent remains checked after a simulated result, clearing it disables generation, and Booth Moments content is centered. Signed out. No n8n executions or AI credit used.
