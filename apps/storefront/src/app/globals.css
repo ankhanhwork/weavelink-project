@@ -1178,6 +1178,8 @@ tr.dg-click:hover td { background: #f8fafc; }
 .design-tryon>p,.design-tryon [role=status],.design-tryon [role=alert]{font-size:.88rem;line-height:1.5;color:var(--muted);margin:0 0 .8rem}
 .design-tryon>label{display:grid;gap:.35rem;font-size:.88rem;font-weight:600}
 .design-tryon .design-tryon-consent{font-size:.85rem;font-weight:400}
+.design-tryon .design-tryon-consent.is-checked { display: flex; align-items: center; }
+.design-tryon-consent.is-checked input { margin-top: 0; }
 .design-tryon .design-actions{border:0;padding:0;margin-top:.8rem;justify-content:flex-end}
 
 /* 360° turn dial: − / slider with view ticks / + / typed degrees */
@@ -1697,17 +1699,46 @@ form.profile-card { max-width: 30rem; }
 .dt-text-colour input { width: 2.4rem; height: 2.2rem; padding: .15rem; border: 1px solid #d6dde8; border-radius: .6rem; background: #fff; cursor: pointer; }
 .dt-wide { width: 100%; }
 .dt-mockup-edit.is-tryon { grid-template-columns: 1fr; }
-.design-photo-panel.is-person { max-width: 1320px; }
-@media (min-width: 1100px) {
-  .design-photo-panel.is-person { display: grid; grid-template-columns: minmax(0,1fr) 23rem; column-gap: 1.75rem; align-items: start; }
-  .design-photo-panel.is-person > :not(.design-tryon-side) { grid-column: 1; }
-  .design-photo-panel.is-person > .design-tryon-side { grid-column: 2; grid-row: 1 / span 4; position: sticky; top: 140px; }
+.design-photo-panel.is-person {
+  max-width: 1320px;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas: "preview preview" "controls controls" "models gallery";
+  gap: 1rem;
+  align-items: start;
 }
-.design-tryon-side .design-tryon { margin: 0; padding: 1.1rem; border: 1px solid #e1e6ee; border-radius: .9rem; background: #fff; }
-.design-tryon-sources { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0; }
-.design-tryon-pick { position: relative; display: inline-flex !important; align-items: center; cursor: pointer; }
+.design-tryon-preview { grid-area: preview; width: min(100%, 28rem, 48vh); min-width: 0; justify-self: center; scroll-margin-top: 5rem; }
+.design-tryon-models { grid-area: models; min-width: 0; }
+.design-tryon-controls { grid-area: controls; min-width: 0; padding: .85rem; border: 1px solid #e1e6ee; border-radius: .85rem; background: #f7f9fc; }
+.design-tryon-gallery { grid-area: gallery; min-width: 0; }
+.design-tryon-models h2, .design-tryon-gallery h3 { font-size: .95rem; margin: 0 0 .65rem; }
+.design-tryon-models .design-photo-choices, .design-tryon-photos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; padding: 0; overflow: visible; }
+.design-tryon-preview .design-photo-frame { width: 100%; }
+.design-tryon-preview .design-photo-frame .design-photo { max-height: none; width: 100%; border-radius: .8rem; }
+@media (min-width: 800px) {
+  .design-photo-panel.is-person {
+    grid-template-columns: minmax(0,1fr) minmax(0,2.15fr) minmax(0,1fr);
+    grid-template-areas: "models preview controls";
+    column-gap: clamp(1rem, 2.5vw, 2.25rem);
+  }
+  .design-photo-panel.is-person:has(.design-tryon-gallery) {
+    grid-template-areas: "models preview gallery" "models preview controls";
+    grid-template-rows: auto 1fr;
+  }
+  .design-tryon-photos { max-height: 37vh; overflow-y: auto; scrollbar-width: thin; }
+}
+.design-tryon-sources { display: flex; flex-wrap: wrap; gap: .5rem; margin: .55rem 0; }
+.design-page .design-tryon-controls .dt-btn { flex: 1 1 auto; min-width: 0; white-space: normal; padding: .45rem .6rem !important; text-align: center; }
+.design-tryon-controls .design-tryon-formats { font-size: .75rem; margin: .45rem 0 0; }
+.design-tryon-pick { position: relative; display: inline-flex !important; align-items: center; justify-content: center; cursor: pointer; }
+.design-tryon-pick:focus-within { outline: 2px solid var(--navy); outline-offset: 2px; }
+.design-tryon-pick:has(input:disabled) { opacity: .55; cursor: default; }
 .design-tryon-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.design-tryon-camera video { display: block; width: 100%; max-height: 22rem; border-radius: .7rem; background: #0b1830; object-fit: cover; transform: scaleX(-1); }
+.design-tryon-camera-frame { position: relative; display: grid; place-items: center; width: 100%; overflow: hidden; border-radius: .8rem; background: #eef2f7; }
+.design-tryon-camera-frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.design-tryon-zoom { display: flex; align-items: center; gap: .5rem; flex: 1 1 100%; font-size: .82rem; }
+.design-tryon-zoom input { flex: 1; min-width: 0; }
+@media not (any-pointer: coarse) { .design-tryon-switch { display: none; } }
 
 /* Design tool review round 2 (2026-12-19): info tips, icon buttons, try-on gallery, phones. */
 .dt-heading { display: flex; align-items: center; gap: .45rem; }
@@ -1728,9 +1759,9 @@ form.profile-card { max-width: 30rem; }
 .design-page .design-photo-save { position: absolute; top: .6rem; right: .6rem; z-index: 2; margin: 0; background: #ffffffe6 !important; }
 .spin-dial .dt-info { margin-left: .1rem; }
 .design-tryon .dt-heading { justify-content: space-between; }
-.design-tryon-result { margin: .8rem 0 1rem; }
+.design-tryon-result { margin: 0; }
 .design-tryon-stage { position: relative; overflow: hidden; border-radius: .8rem; background: #eef2f7; }
-.design-tryon-stage img { display: block; width: 100%; max-height: 30rem; object-fit: contain; }
+.design-tryon-stage img { display: block; width: 100%; max-width: none; aspect-ratio: 2 / 3; object-fit: contain; }
 .design-page .design-tryon-nav { position: absolute; top: 50%; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; min-height: 0 !important; padding: 0 0 .15rem !important; border: 0 !important; border-radius: 50% !important; background: #ffffffeb !important; color: var(--navy) !important; font-size: 1.6rem; line-height: 1; box-shadow: 0 2px 10px #0b183033 !important; transform: translateY(-50%); }
 .design-page .design-tryon-nav:disabled { opacity: .35; }
 .design-tryon-nav.is-prev { left: .5rem; } .design-tryon-nav.is-next { right: .5rem; }
@@ -1738,15 +1769,13 @@ form.profile-card { max-width: 30rem; }
 .design-tryon-badge.is-old { background: #fff4d6; color: #8a5a00; }
 .design-tryon-result figcaption { display: flex; align-items: center; gap: .7rem; margin-top: .5rem; color: var(--muted); font-size: .82rem; }
 .design-tryon-result figcaption > span:first-child { margin-right: auto; font-weight: 700; color: var(--navy); }
-.design-tryon-photos { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0 .6rem; }
 .design-tryon-thumb { position: relative; }
-.design-page .design-tryon-thumb > button:first-child { display: block; width: 3.6rem; height: 3.6rem; min-height: 0 !important; padding: 0 !important; overflow: hidden; border: 2px solid #d6dde8 !important; border-radius: .55rem !important; background: #fff !important; box-shadow: none !important; }
+.design-page .design-tryon-thumb > button:first-child { display: block; width: 100%; aspect-ratio: 2 / 3; min-height: 0 !important; padding: .25rem !important; overflow: hidden; border: 2px solid #d6dde8 !important; border-radius: .55rem !important; background: #fff !important; box-shadow: none !important; }
 .design-page .design-tryon-thumb > button[aria-pressed=true] { border-color: var(--navy) !important; box-shadow: 0 0 0 2px #19334f33 !important; }
-.design-tryon-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.design-page .design-tryon-thumb .dt-thumb-x { top: -.4rem; right: -.4rem; }
+.design-tryon-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: .25rem; }
 .design-tryon-sources { align-items: center; }
-.design-tryon .design-actions { display: flex; align-items: center; gap: .6rem; }
-.design-tryon .booth-button { display: inline-flex; align-items: center; gap: .4rem; padding: 0 .75rem !important; background: var(--gold) !important; border-color: var(--gold) !important; font-weight: 700; }
+.design-tryon .design-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.design-tryon .booth-button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: 0 .75rem !important; background: var(--gold) !important; border-color: var(--gold) !important; font-weight: 700; }
 .design-tryon .booth-button:hover { background: var(--gold-600) !important; border-color: var(--gold-600) !important; }
 .design-tryon .booth-button + .dt-primary { white-space: normal; padding: .35rem .75rem !important; }
 .booth-dialog { width: min(45rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 1.25rem; border: 0; border-radius: 1.25rem; color: var(--navy); background: white; }
@@ -1860,7 +1889,6 @@ form.profile-card { max-width: 30rem; }
   .design-photo-layout { display: grid; gap: .8rem; }
   .design-photo-choices { order: 2; }
   .design-page .design-photo-choices button { flex: 0 0 7.5rem; font-size: .8rem; }
-  .design-photo-panel.is-person > .design-tryon-side { margin-top: 1rem; }
 }
 @media (max-width: 760px) {
   .spin-dial { max-width: 100%; }
