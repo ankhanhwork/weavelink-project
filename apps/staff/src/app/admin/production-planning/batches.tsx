@@ -1,5 +1,6 @@
-import {useState} from "react";
+import {useRef,useState} from "react";
 import {avatarColour} from "../../../lib/pipeline-card";
+import {useFitBoard} from "../pipeline/use-fit-board";
 import {Meter} from "./overview";
 import {LABEL,attention,live,tone,when,type Act,type Batch} from "./shared";
 
@@ -32,6 +33,8 @@ function Card({b,open}:{b:Batch;open:(id:string)=>void}){
 
 export function Batches({rows,open,view,setView}:{rows:Batch[];open:(id:string)=>void;view:"board"|"list";setView:(v:"board"|"list")=>void}){
  const[sort,setSort]=useState<Sort>("closing"),[q,setQ]=useState(""),[quick,setQuick]=useState<keyof typeof QUICK|"">("");
+ const boardRef=useRef<HTMLDivElement>(null);
+ useFitBoard(boardRef);
  const text=q.trim().toLowerCase();
  const shown=rows.filter(b=>(!quick||QUICK[quick](b))&&(!text||`${b.name} ${b.sku} ${b.fabric_color} ${b.material??""}`.toLowerCase().includes(text)))
   .sort((a,b)=>sort==="closing"?a.closes_on.localeCompare(b.closes_on):sort==="fill"?b.ready/b.target-a.ready/a.target:b.target-a.target);
@@ -46,7 +49,7 @@ export function Batches({rows,open,view,setView}:{rows:Batch[];open:(id:string)=
     return <button key={k} type="button" className={cls} aria-pressed={quick===k} disabled={!n&&quick!==k} onClick={()=>setQuick(quick===k?"":k)}><b>{n}</b><span>{label}</span></button>;})}
   </div>
   {!rows.length?<p className="pp-empty">No batches yet. One opens when a customer joins a batch while creating an order.</p>
-   :view==="board"?<div className="pb-board">{COLUMNS.map(([title,cls,test])=>{const col=shown.filter(test);return <section key={title} className={`pb-col ${cls}`} aria-label={title}><h2><i/><b>{title}</b><span>{col.length}</span></h2>
+   :view==="board"?<div className="pb-board" ref={boardRef}>{COLUMNS.map(([title,cls,test])=>{const col=shown.filter(test);return <section key={title} className={`pb-col ${cls}`} aria-label={title}><h2><i/><b>{title}</b><span>{col.length}</span></h2>
      <div className="pb-col-body">{col.length?col.map(b=><Card key={b.batch_id} b={b} open={open}/>):<p className="pp-muted">No batches</p>}</div></section>;})}</div>
    :!shown.length?<p className="pp-empty">No batch matches.</p>
    :<div className="pipeline-table-wrap"><table className="pipeline-table"><thead><tr><th>Batch</th><th>Status</th><th>Progress</th><th>Orders</th><th>Signed</th><th>Closes</th><th>Can add</th></tr></thead><tbody>

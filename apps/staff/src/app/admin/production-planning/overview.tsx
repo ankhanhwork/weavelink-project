@@ -1,6 +1,6 @@
 import {advice,attention,day,live,money,pct,floorPct,when,type Act,type Batch,type Value} from "./shared";
 
-function Meter({b}:{b:Batch}){return <div className="pp-meter" role="img" aria-label={`${b.ready} of ${b.target} garments ready, floor ${b.floor}`}><i style={{width:`${pct(b)}%`}}/><b style={{left:`${floorPct(b)}%`}} title={`Floor ${b.floor}`}/></div>;}
+function Meter({b}:{b:Batch}){return <div className="pp-meter" role="img" aria-label={`${b.ready} of ${b.target} garments ready, floor ${b.floor}`}><i style={{width:`${pct(b)}%`}}/><b style={{left:`${floorPct(b)}%`}}/><span className="pp-tip"><span>{`${b.ready} of ${b.target} garments ready, floor ${b.floor}`}</span><span>{b.ready<b.floor?`${b.floor-b.ready} more to reach the floor`:"Floor reached"}</span></span></div>;}
 export {Meter};
 
 export function Overview({rows,value,act,busy,open,go}:{rows:Batch[];value:Value|null;act:Act;busy:string;open:(id:string)=>void;go:()=>void}){
@@ -22,7 +22,7 @@ export function Overview({rows,value,act,busy,open,go}:{rows:Batch[];value:Value
     <div className="pp-actions">
      {b.can_confirm&&<button type="button" className="pp-btn is-primary" disabled={!!busy} onClick={()=>act(b.batch_id,"confirm")}>Confirm run</button>}
      {b.can_extend&&<button type="button" className="pp-btn" disabled={!!busy} onClick={()=>act(b.batch_id,"extend")}>Extend</button>}
-     {b.can_cancel&&b.status==="Shortfall"&&<button type="button" className="pp-btn" disabled={!!busy} onClick={()=>act(b.batch_id,"cancel")}>Cancel</button>}
+     {b.can_cancel&&b.status==="Shortfall"&&<button type="button" className="pp-btn is-quiet" disabled={!!busy} onClick={()=>act(b.batch_id,"cancel")}>Cancel</button>}
     </div>
    </div>)}
   </section>
