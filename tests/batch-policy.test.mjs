@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {DEFAULT_RULES,sharedGap,batchDelivery,batchFloor,batchMaximum,canConfirm,closingDate,eligibleTargets,sewTogether,extendedClosing,sampleResponseDue,settleDecision,signingDeadline} from "../packages/domain/production/batch.ts";
+import {DEFAULT_RULES,batchEstimate,joinDelivery,signBy,sharedGap,batchDelivery,batchFloor,batchMaximum,canConfirm,closingDate,eligibleTargets,sewTogether,extendedClosing,sampleResponseDue,settleDecision,signingDeadline} from "../packages/domain/production/batch.ts";
 
 test("targets are above the order quantity and within five sewing days", () => {
   assert.deepEqual(eligibleTargets(20, 120), [50, 100, 300]);
@@ -76,4 +76,37 @@ test("a paid lone order is offered to a run only with the same key, room and due
   assert.equal(sewTogether({ ...batch, status: "Shortfall" }, [order], "2026-12-22").length, 0);
   // A closed batch keeps its members' official date: no extra sewing day.
   assert.equal(sewTogether({ ...batch, closed_on: "2026-12-22", garments: batch.daily, committed: batch.daily }, [order], "2026-12-22")[0].delays_batch, true);
+});
+
+test("a batch that waits for its closing date still delivers by the date shown", () => {
+  for (let n = 8; n <= 24; n++) {
+    const need = new Date(Date.UTC(2027, 0, 4 + n)).toISOString().slice(0, 10), t = closingDate("2027-01-04", need, 100, 120, 1);
+    if (!t) continue;
+    const closed = new Date(Date.parse(t) + 86400000).toISOString().slice(0, 10);
+    assert.ok(batchDelivery(closed, 100, 120, 1) <= need, need);
+    assert.equal(batchEstimate(t, 100, 120, 1), batchDelivery(closed, 100, 120, 1));
+  }
+});
+
+test("an order joins only with room for it, in time for itself and for the orders already in", () => {
+  const b = { target: 100, closes_on: "2027-01-08", garments: 99, earliest: null }, eta = joinDelivery(b, 20, null, 120, 1);
+  assert.equal(eta, batchEstimate("2027-01-08", 119, 120, 1));
+  assert.equal(joinDelivery({ ...b, garments: 589 }, 49, null, 120, 1), null);
+  assert.equal(joinDelivery(b, 20, "2027-01-11", 120, 1), null);
+  // 99 more garments need a second sewing day, which an earlier member cannot take.
+  assert.equal(joinDelivery({ ...b, earliest: eta }, 99, null, 120, 1), null);
+  assert.equal(joinDelivery({ ...b, earliest: eta }, 20, null, 120, 1), eta);
+  // A date already missed does not block orders that add no sewing day.
+  assert.equal(joinDelivery({ ...b, earliest: "2027-01-08" }, 20, null, 120, 1), eta);
+});
+
+test("a short batch closes only while its members still receive in time; a late contract gets its own signing day", () => {
+  const s = (o) => settleDecision({ status: "Shortfall", target: 50, closes_on: "2027-01-05", ready: 40, ready_orders: 3, in_time: true, ...o }, "2027-01-07");
+  assert.equal(s({}), "close");
+  assert.equal(s({ in_time: false }), null);
+  assert.equal(s({ ready: 34 }), null);
+  assert.equal(s({ ready_orders: 2 }), null);
+  assert.equal(signBy("2027-01-05", null), "2027-01-05");
+  assert.equal(signBy("2027-01-05", "2027-01-04"), "2027-01-05");
+  assert.equal(signBy("2027-01-05", "2027-01-07"), "2027-01-08");
 });

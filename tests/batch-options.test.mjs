@@ -10,8 +10,7 @@ test("Batch options list all open batches without a date and filter them by deli
  const client={async query(sql,args=[]){
   if(sql.includes("batch_settings"))return {rows:[{targets:[50],floor_percent:70,open_days:7,extension_workdays:5,signing_workdays:1,sample_response_workdays:1,max_sewing_days:5,min_orders:3,customer_share_pct:60,setup_cost_vnd:0,cutting_cost_vnd:0,coordination_cost_vnd:0,fabric_saving_pct:0}]};
   if(sql.startsWith("select batch_id,closes_on::text from"))return {rows:open[args[3]]??[]};
-  if(sql.includes("batch_progress"))return {rows:[{reserved:0,ready:10,signed:0,earliest_needed_by:null}]};
-  if(sql.includes("ready_orders"))return {rows:[{ready_orders:1,signed_orders:0}]};
+  if(sql.includes("batch_counts"))return {rows:[{reserved:0,ready:10,signed:0,ready_orders:1,signed_orders:0,extra:0,earliest_needed_by:null}]};
   return {rows:[]};
  }};
  const list=async by=>(await batchOptions(client,{product_id:"p",material_profile_id:"m",fabric_color:"Black"},{capacity_profile_id:"c",daily:100,finishing:1},20,by)).map(o=>o.batch_id??"new");

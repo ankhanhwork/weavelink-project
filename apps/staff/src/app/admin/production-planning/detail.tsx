@@ -9,7 +9,7 @@ import {useBatches} from "./use-batches";
 const STEPS=["Open","Signing","Confirmed","Completed"];
 const PAID=["Confirmed","InProduction","Shipped","DeliveredAwaitingBalance","Completed"];
 /** What the order still owes the batch: the registration alone does not say whether the contract is signed and the deposit paid. */
-const owes=(m:{state:string;order_status:string})=>m.state==="Reserved"?"Waiting for sample":PAID.includes(m.order_status)?"Signed and paid":m.order_status==="AwaitingDeposit"?"Signed, deposit unpaid":m.state==="Left"||m.state==="Expired"?m.state:"Contract not signed";
+const owes=(m:{state:string;order_status:string},batch:string)=>m.state==="Reserved"?["Open","Shortfall"].includes(batch)?"Waiting for sample":"Missed this batch, customer decides":PAID.includes(m.order_status)?"Signed and paid":m.order_status==="AwaitingDeposit"?"Signed, deposit unpaid":m.state==="Left"||m.state==="Expired"?m.state:"Contract not signed";
 const orderLink=(id:string)=>`/admin/pipeline/case/${id}?view=board`;
 
 /** One batch on its own page, laid out like a Sales Pipeline case. */
@@ -44,7 +44,7 @@ function Body({b,actions,act,busy}:{b:Batch;actions:React.ReactNode;act:Act;busy
    <button key={k} type="button" role="tab" aria-selected={tab===k} onClick={()=>setTab(k)}>{t}{n?<small className="cd-count">{n}</small>:null}</button>)}</div>
   <div role="tabpanel">
    {tab==="orders"&&(!b.members.length?<p className="pp-empty">No active orders.</p>:<div className="pipeline-table-wrap"><table className="pipeline-table"><thead><tr><th>Order</th><th>Qty</th><th>State</th><th>Needed by</th><th>Batch price</th><th>Customer saves</th></tr></thead><tbody>
-    {b.members.map(m=><tr key={m.order_id}><td><Link className="pp-orderlink" href={orderLink(m.order_id)}>{m.order_number}</Link></td><td>{m.quantity}</td><td>{owes(m)}</td><td>{day(m.needed_by)}</td><td>{money(m.batch_subtotal_vnd)} VND</td><td>{money(m.alone_subtotal_vnd-m.batch_subtotal_vnd)} VND</td></tr>)}</tbody></table></div>)}
+    {b.members.map(m=><tr key={m.order_id}><td><Link className="pp-orderlink" href={orderLink(m.order_id)}>{m.order_number}</Link></td><td>{m.quantity}</td><td>{owes(m,b.status)}</td><td>{day(m.needed_by)}</td><td>{money(m.batch_subtotal_vnd)} VND</td><td>{money(m.alone_subtotal_vnd-m.batch_subtotal_vnd)} VND</td></tr>)}</tbody></table></div>)}
    {tab==="share"&&<><p className="pp-muted">Paid orders of the same product, fabric and colour. The customer's price and due date stay the same.</p>
     {!!b.added.length&&<><h3 className="pp-sub">{`Added to this run · ${b.added.length}`}</h3><div className="pipeline-table-wrap"><table className="pipeline-table"><thead><tr><th>Order</th><th>Qty</th><th>Due</th><th>Run delivers</th><th>Fit</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>
      {b.added.map(o=><tr key={o.order_id}><td><Link className="pp-orderlink" href={orderLink(o.order_id)}>{o.order_number}</Link></td><td>{o.quantity}</td><td>{day(o.due)}</td><td>{o.run_delivery?day(o.run_delivery):"—"}</td><td><span className={`pp-pill ${o.fits?"is-ok":"is-attention"}`}>{o.fits?"In time":o.delays_batch?"Would delay the batch":"Too late"}</span></td>
