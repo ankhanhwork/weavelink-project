@@ -41,19 +41,33 @@ export function batchDelivery(closesOn: string, garments: number, dailyCapacity:
   return nextWorking(closesOn, r.signingWorkdays + sewing + Math.max(0, finishingDays), r);
 }
 
+/** Estimate before close: a batch that waits for its closing date closes the day after it. */
+export const batchEstimate = (closesOn: string, garments: number, dailyCapacity: number, finishingDays: number, r: BatchRules = DEFAULT_RULES) => batchDelivery(plusDays(closesOn, 1), garments, dailyCapacity, finishingDays, r);
+
+/** BR-005/BR-006: the estimated delivery when an order joins an open batch; null when it is too big, too late for the order,
+ *  or pushes the batch past the earliest date already promised in it. `garments` and `earliest` include orders staff added. */
+export function joinDelivery(b: { target: number; closes_on: string; garments: number; earliest: string | null }, quantity: number, neededBy: string | null, dailyCapacity: number, finishingDays: number, r: BatchRules = DEFAULT_RULES) {
+  if (b.garments + quantity > batchMaximum(dailyCapacity, r)) return null;
+  const eta = (n: number) => batchEstimate(b.closes_on, Math.max(b.target, n), dailyCapacity, finishingDays, r), after = eta(b.garments + quantity);
+  if ((neededBy && after > neededBy) || (b.earliest && after > b.earliest && after > eta(b.garments))) return null;
+  return after;
+}
+
 /** BR-006: latest closing date that still delivers by `neededBy`, within the open period after `today`; null when none fits. */
 export function closingDate(today: string, neededBy: string, garments: number, dailyCapacity: number, finishingDays: number, r: BatchRules = DEFAULT_RULES) {
   for (let t = plusDays(today, r.openDays); t > today; t = plusDays(t, -1)) {
-    if (batchDelivery(t, garments, dailyCapacity, finishingDays, r) <= neededBy) return t;
+    if (batchEstimate(t, garments, dailyCapacity, finishingDays, r) <= neededBy) return t;
   }
   return null;
 }
 
 export type BatchStatus = "Open" | "Shortfall" | "Signing" | "Confirmed" | "Cancelled" | "Completed";
-/** US-3/US-4: what an open batch should do now. Ready counts only orders without a pending sample (BR-008). */
-export function settleDecision(b: { status: BatchStatus; target: number; closes_on: string; ready: number; ready_orders: number }, today: string, r: BatchRules = DEFAULT_RULES): "close" | "shortfall" | null {
-  if (b.status !== "Open") return null;
+/** US-3/US-4: what a batch should do now. Ready counts only orders without a pending sample (BR-008).
+ *  A short batch that fills up later closes too, while its members still receive in time. */
+export function settleDecision(b: { status: BatchStatus; target: number; closes_on: string; ready: number; ready_orders: number; in_time?: boolean }, today: string, r: BatchRules = DEFAULT_RULES): "close" | "shortfall" | null {
   const enough = b.ready_orders >= r.minOrders;
+  if (b.status === "Shortfall") return enough && b.ready >= batchFloor(b.target, r) && b.in_time ? "close" : null;
+  if (b.status !== "Open") return null;
   if (b.ready >= b.target && enough) return "close";
   if (today > b.closes_on) return enough && b.ready >= batchFloor(b.target, r) ? "close" : "shortfall";
   return null;
@@ -61,6 +75,9 @@ export function settleDecision(b: { status: BatchStatus; target: number; closes_
 
 /** BR-009: the signing window ends at the end of the next working day(s) after closing. */
 export const signingDeadline = (closedOn: string, r: BatchRules = DEFAULT_RULES) => nextWorking(closedOn, r.signingWorkdays, r);
+
+/** BR-009: a Customer always has the full window after receiving the contract, even when Dony makes it late. */
+export const signBy = (deadline: string, contractOn: string | null, r: BatchRules = DEFAULT_RULES) => { const own = contractOn ? signingDeadline(contractOn, r) : deadline; return own > deadline ? own : deadline; };
 
 /** MFG-06 owner decision 2026-12-17: a delivered sample must be answered by the end of the next working day (Asia/Ho_Chi_Minh). */
 export const sampleResponseDue = (deliveredOn: string, r: BatchRules = DEFAULT_RULES) => `${nextWorking(deliveredOn, r.sampleResponseWorkdays, r)}T23:59:59+07:00`;
@@ -73,7 +90,7 @@ export function canConfirm(b: { status: BatchStatus; target: number; signing_dea
 /** BR-011: one extension, only if every member still receives by their needed-by date. */
 export function extendedClosing(closesOn: string, garments: number, dailyCapacity: number, finishingDays: number, earliestNeededBy: string, r: BatchRules = DEFAULT_RULES) {
   const t = nextWorking(closesOn, r.extensionWorkdays, r);
-  return batchDelivery(t, garments, dailyCapacity, finishingDays, r) <= earliestNeededBy ? t : null;
+  return batchEstimate(t, garments, dailyCapacity, finishingDays, r) <= earliestNeededBy ? t : null;
 }
 
 export const today = () => localDate(new Date());
@@ -86,7 +103,7 @@ export type LoneOrder = { order_id: string; order_number: string; quantity: numb
  *  the Customer's price and due date do not change, and nothing is joined automatically. */
 export function sewTogether(b: { key: string; status: string; closes_on: string; closed_on: string | null; daily: number; finishing: number; garments: number; committed?: number; maximum: number; earliest_needed_by: string | null }, orders: LoneOrder[], on: string, r: BatchRules = DEFAULT_RULES) {
   if (!["Open", "Signing", "Confirmed"].includes(b.status)) return [];
-  const closed = b.closed_on ?? b.closes_on, from = closed > on ? closed : on;
+  const closed = b.closed_on ?? plusDays(b.closes_on, 1), from = closed > on ? closed : on;
   return orders.filter(o => o.key === b.key && b.garments + o.quantity <= b.maximum).map(o => {
     const run_delivery = batchDelivery(from, b.garments + o.quantity, b.daily, b.finishing, r);
     // A closed batch has an official date in its members' contracts: an added order must not add a sewing day to it.

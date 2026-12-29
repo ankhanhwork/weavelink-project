@@ -1,6 +1,6 @@
 // MFG-10 v5.1: the Batch policy a Customer must accept before joining a batch. Figures come from the live Staff
 // settings; everything else restates the spec rules (BR-001…BR-017, US-1…US-4). Bump the version when the wording changes.
-export const BATCH_POLICY_VERSION = "batch-2026-12-22.2";
+export const BATCH_POLICY_VERSION = "batch-2026-12-29.1";
 
 export type PolicyRules = { floorPercent: number; minOrders: number; customerSharePct: number; openDays: number };
 export type PolicySection = { title: string; items: string[] };
@@ -16,11 +16,12 @@ export function batchPolicySections(r: PolicyRules): PolicySection[] {
       "Orders of 10 to 299 garments for a product that Dony has enabled for batches. Business buyers and individuals are both eligible.",
       "An order can only join a batch whose target is above its own quantity: Batch 50 takes 10–49 garments, Batch 100 takes 10–99, Batch 300 takes 10–299.",
       "Your needed-by date must be later than the estimated delivery date. If no batch can deliver in time, only ordering alone is offered.",
-      "Orders are never split. If your order would push a batch above its maximum, it goes to the next batch with the same garment, fabric and colour.",
+      "Orders are never split. An open batch is offered only if it still has room for your whole order and your garments do not make it late for customers already in it.",
     ] },
     { title: "3. Price", items: [
       `Your batch price per garment = your order-alone tier price + ${r.customerSharePct}% of the difference between the batch-target tier price and your order-alone tier price, rounded to whole VND.`,
-      "The price shown when you join is the price you sign. It never changes, even if the batch later exceeds its target or Dony edits its settings.",
+      "The price shown when you join never goes up, even if other customers leave or Dony edits its settings.",
+      "Your price can go down once: if the Ready garments have reached a larger batch size when the batch closes, everyone in it gets the price of that size, as it was on the day you joined. Example: a Batch 50 that closes with 120 garments gets the Batch 100 price. Your contract carries the lower price.",
       "Shipping, tax, the design service fee and any sample fee are charged on top and are the same as when you order alone.",
     ] },
     { title: "4. Joining is free, nothing is paid yet", items: [
@@ -35,13 +36,14 @@ export function batchPolicySections(r: PolicyRules): PolicySection[] {
     ] },
     { title: "6. When the batch closes", items: [
       `A batch stays open for at most ${r.openDays} days. It closes early when the Ready garments reach the target and at least ${r.minOrders} orders are Ready, otherwise at the closing date.`,
-      "Only Ready garments count. Orders still waiting for a sample when the batch closes move to the next batch with the same garment, fabric and colour.",
-      "After the batch closes you have 1 working day to sign the contract and pay the 50% deposit. The contract carries your batch price and the official delivery date.",
+      "Only Ready garments count. Orders still waiting for a sample when the batch closes move to the next batch with the same garment, fabric and colour that can deliver by your needed-by date. If there is none, we notify you and you can order alone or cancel.",
+      "After the batch closes, Dony makes your contract. You have 1 working day to sign it and pay the 50% deposit, counted from the later of the closing day and the day you receive the contract. The contract carries your batch price and the official delivery date.",
       "Dony buys fabric only after counting the signed orders, and production starts only after Sales Admin confirms the run.",
     ] },
     { title: "7. If the batch falls short", items: [
-      `At the closing date, if the Ready garments are below ${r.floorPercent}% of the target, or fewer than ${r.minOrders} orders are Ready, we notify you. You choose to wait (the batch is extended once, and only if every member's needed-by date still fits) or to order alone at your own tier price. No money is at stake at this stage.`,
+      `At the closing date, if the Ready garments are below ${r.floorPercent}% of the target, or fewer than ${r.minOrders} orders are Ready, we notify you. You choose to wait (the batch is extended once, and only if every member's needed-by date still fits) or to order alone at your own tier price. No money is at stake at this stage. If enough garments and orders become Ready while the batch is short, it closes for signing at once, as long as every member still receives by their date.`,
       "After the signing window, if the signed garments are below the floor or the signed orders are below the minimum, you choose to wait for the next batch, to order alone (you pay the tier difference and production starts immediately), or to cancel with a full deposit refund. These options are also written in your contract.",
+      "If Dony cancels the batch before you pay the deposit, your contract is withdrawn and you owe nothing for it. You can order alone or cancel.",
       "If Dony cannot confirm the run because fabric or the production line is unavailable, you may order alone when available (with a new date) or receive a full refund.",
     ] },
     { title: "8. Signing and cancelling", items: [

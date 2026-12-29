@@ -12,8 +12,7 @@ function client({color="Black",quantity=20,added=null,insert=1,ready=60}={}){
   if(sql.includes("select b.batch_id,pv.unit_cost_vnd"))return {rows:[{batch_id:batch,unit_cost_vnd:0,target:50,status:"Confirmed",closes_on:day(-2),closed_on:day(-2),signing_deadline:day(-1),extended:false,fabric_color:"Black",product_id:"p",material_profile_id:"m",sku:"S",name:"Polo",material:"Cotton",daily:100,finishing:1}]};
   if(sql.includes("from app_private.batch_ship_together s join"))return {rows:added?[{batch_id:batch,order_id:paid,order_number:"SO-1",order_status:added,size_quantities:{M:quantity},deposit_at:new Date()}]:[]};
   if(sql.includes("where o.status='Confirmed' and not exists"))return {rows:added?[]:[{order_id:paid,order_number:"SO-1",size_quantities:{M:quantity},product_id:"p",material_profile_id:"m",color,deposit_at:new Date()}]};
-  if(sql.includes("batch_progress"))return {rows:[{reserved:0,ready,signed:ready}]};
-  if(sql.includes("ready_orders"))return {rows:[{ready_orders:3,signed_orders:3}]};
+  if(sql.includes("batch_counts"))return {rows:[{reserved:0,ready,signed:ready,ready_orders:3,signed_orders:3,extra:added?quantity:0}]};
   if(sql.startsWith("insert into app_private.batch_ship_together"))return {rows:[],rowCount:insert};
   return {rows:[],rowCount:0};
  }};

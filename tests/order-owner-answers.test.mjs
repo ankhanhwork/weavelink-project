@@ -54,9 +54,7 @@ test("The Customer revision command no longer exists",async t=>{
 const client=(content,extra)=>({async query(sql){
  if(sql.includes("order_contracts"))return {rows:content?[{content}]:[]};
  if(sql.includes("closed_on::text"))return {rows:[{batch_id:"b",closed_on:"2026-12-25",daily:100,finishing:1}]};
- if(sql.includes("batch_extra_quantity"))return {rows:[{n:extra}]};
- if(sql.includes("batch_progress"))return {rows:[{reserved:0,ready:90,signed:0}]};
- if(sql.includes("ready_orders"))return {rows:[{ready_orders:3,signed_orders:0}]};
+ if(sql.includes("batch_counts"))return {rows:[{reserved:0,ready:90,signed:0,ready_orders:3,signed_orders:0,extra}]};
  if(sql.includes("batch_settings"))return {rows:[{targets:DEFAULT_RULES.targets,floor_percent:70,open_days:14,extension_workdays:5,signing_workdays:1,sample_response_workdays:1,max_sewing_days:3}]};
  return {rows:[]};
 }});
