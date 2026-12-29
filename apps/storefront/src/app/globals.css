@@ -1805,8 +1805,8 @@ form.profile-card { max-width: 30rem; }
 .booth-actions a.dt-btn { display: none; }
 .booth-actions .booth-qr { width: 100%; }
 @media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  .booth-actions { display: grid; gap: .5rem; }
   .booth-actions a.dt-btn { display: flex; }
-  .booth-actions .booth-qr { display: none; }
 }
 @media (max-width: 660px) {
   .booth-dialog { width: calc(100% - 1rem); padding: .9rem; }
